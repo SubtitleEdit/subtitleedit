@@ -509,7 +509,7 @@ public class LanguageSettings
         UnbreakSubtitlesShortThan = "Unbreak subtitles shorter than";
         AutoBreakLineEndingEarly = "Auto-break early for end of sentence (.!?)";
         AutoBreakCommaBreakEarly = "Auto-break early for comma";
-        AutoBreakDashEarly = "Auto-break early for dash (dialogs)";
+        AutoBreakDashEarly = "Auto-break early for dash or speaker names (dialogs)";
         AutoBreakUsePixelWidth = "Auto-break by pixel width";
         AutoBreakPreferBottomHeavy = "Auto-break prefer bottom heavy";
         AutoBreakPreferBottomPercent = "Auto-break bottom heavy percentage";
