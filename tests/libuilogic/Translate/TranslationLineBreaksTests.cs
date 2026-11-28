@@ -58,6 +58,24 @@ public class TranslationLineBreaksTests
         Assert.Equal(translation, TranslationLineBreaks.Repair(source, translation, maximumLength));
     }
 
+    // A cue of named speakers whose reply names fewer of them may have lost one. A break by length
+    // would make the reply look complete, so it stays as the model sent it, short or long.
+    [Theory]
+    [InlineData("探长：你昨晚在哪里？有人能证明你在办公室吗？\n埃里克：保安看见我离开的。", "Inspector: Where were you last night? Can anyone prove you were at the office?")]
+    [InlineData("探长：你昨晚在哪里？\n埃里克：我在办公室待到很晚。", "Inspector: Where were you last night?")]
+    [InlineData("【安娜】我整晚都在家，我发誓我没有出门。\n【探长】可是邻居听见你半夜出门了。", "【Anna】I was at home the whole night, I swear I never went out.")]
+    public void LeavesADialogueReplyThatNamesFewerSpeakersAsSent(string source, string translation)
+    {
+        Assert.Equal(translation, TranslationLineBreaks.Repair(source, translation, 43, "en"));
+    }
+
+    [Fact]
+    public void StillBreaksADialogueReplyThatNamesEverySpeaker()
+    {
+        Assert.Equal("Inspector: Where were you last night?\nErik: At the office.".ReplaceLineEndings(),
+            TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：在办公室。", "Inspector: Where were you last night? Erik: At the office.", 43, "en"));
+    }
+
     [Theory]
     [InlineData("<i>Is Nora driving?\nI hope so.</i>", "Kører Nora? Det håber jeg.", "<i>Kører Nora?\nDet håber jeg.</i>")]
     [InlineData("<b><i>Is Nora driving?\nI hope so.</i></b>", "<i>Kører Nora? Det håber jeg.</i>", "<b><i>Kører Nora?\nDet håber jeg.</i></b>")]

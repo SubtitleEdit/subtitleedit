@@ -141,7 +141,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
 
         // Translation-tuned models (TranslateGemma) can echo history into a lone line's
         // translation, so the single-line case - including bisection retries - goes context-free.
-        var history = count > 1 ? CollectHistory(rows, index, Settings.HistoryPairs) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
+        var history = count > 1 ? CollectHistory(rows, index, Settings.HistoryPairs, skipMergedDialogue: Settings.KeepLineBreaks) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
         var map = await TranslateLinesAsync(lines, history, sourceLanguageCode, targetLanguageCode, cancellationToken);
 
         // Two rows joined into one, the rest moved up and padded (Index-Translate 9B joined a
@@ -172,6 +172,10 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
             if (count > 1)
             {
                 await RetranslateEchoedLinesAsync(map, lines, sourceLanguageCode, targetLanguageCode, cancellationToken);
+                if (Settings.KeepLineBreaks)
+                {
+                    await RetranslateMergedDialogueAsync(map, lines, sourceLanguageCode, targetLanguageCode, cancellationToken);
+                }
             }
 
             var lineBreakLanguage = LineBreakLanguage(targetLanguageCode);
@@ -239,24 +243,57 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     {
         foreach (var number in FindUntranslatedEchoes(map, lines, sourceLanguageCode, targetLanguageCode))
         {
-            var line = lines.First(l => l.Number == number);
-            Dictionary<int, string> single;
-            try
-            {
-                // One request: the batch already had its warmer retry, and a line that comes back
-                // unchanged again is kept anyway - a second try only costs time (#16910).
-                single = await TranslateLinesAsync(new List<LlamaCppAdvancedProtocol.BatchLine> { new(1, line.Text) }, new List<LlamaCppAdvancedProtocol.HistoryPair>(), sourceLanguageCode, targetLanguageCode, cancellationToken, maxAttempts: 1);
-            }
-            catch (HttpRequestException)
-            {
-                continue; // the batch itself was fine - keep its answer for this line
-            }
-
-            if (single.TryGetValue(1, out var translation) && translation.Length > 0 && !LlamaCppAdvancedProtocol.IsMalformedValue(line.Text, translation))
+            var translation = await TranslateAloneAsync(lines.First(l => l.Number == number), sourceLanguageCode, targetLanguageCode, cancellationToken);
+            if (translation != null)
             {
                 map[number] = translation;
             }
         }
+    }
+
+    /// <summary>
+    /// Asks again, one line at a time and without context, for the dialogue cues a usable batch
+    /// handed back with fewer lines than their source: the model put two speakers on one line or
+    /// left one out. The history can make a model keep doing that for the rest of a file; asked
+    /// alone, it mostly keeps the lines. The lone answer wins only when it keeps them; otherwise
+    /// the batch's answer stays, as for any line that comes back the same way twice.
+    /// </summary>
+    private async Task RetranslateMergedDialogueAsync(Dictionary<int, string> map, List<LlamaCppAdvancedProtocol.BatchLine> lines, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
+    {
+        foreach (var number in FindMergedDialogueLines(map, lines))
+        {
+            var line = lines.First(l => l.Number == number);
+            var translation = await TranslateAloneAsync(line, sourceLanguageCode, targetLanguageCode, cancellationToken);
+            if (translation != null &&
+                !IsMergedDialogue(line.Text, translation) &&
+                !TranslationEchoGuard.IsUntranslatedEcho(line.Text, translation, sourceLanguageCode, targetLanguageCode))
+            {
+                map[number] = translation;
+            }
+        }
+    }
+
+    /// <summary>
+    /// One request for a single line without context, or null when it fails or the answer is not
+    /// usable - the batch itself was fine, so the caller keeps its answer for the line.
+    /// </summary>
+    private async Task<string?> TranslateAloneAsync(LlamaCppAdvancedProtocol.BatchLine line, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
+    {
+        Dictionary<int, string> single;
+        try
+        {
+            // One request: the batch already had its warmer retry, and a line that comes back the
+            // same way again is kept anyway - a second try only costs time (#16910).
+            single = await TranslateLinesAsync(new List<LlamaCppAdvancedProtocol.BatchLine> { new(1, line.Text) }, new List<LlamaCppAdvancedProtocol.HistoryPair>(), sourceLanguageCode, targetLanguageCode, cancellationToken, maxAttempts: 1);
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+
+        return single.TryGetValue(1, out var translation) && translation.Length > 0 && !LlamaCppAdvancedProtocol.IsMalformedValue(line.Text, translation)
+            ? translation
+            : null;
     }
 
     private async Task<Dictionary<int, string>> TranslateLinesAsync(List<LlamaCppAdvancedProtocol.BatchLine> lines, List<LlamaCppAdvancedProtocol.HistoryPair> history, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken, int maxAttempts = 2)
@@ -394,9 +431,11 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// those copies filled the whole history - TranslateGemma 4B, with nothing but eleven copies of
     /// an untranslated sign to go by, answered the next Danish batch in Norwegian. The nearest copy
     /// is kept, and the search goes further back for real lines, up to <see cref="HistoryScanFactor"/>
-    /// rows per pair.
+    /// rows per pair. With <paramref name="skipMergedDialogue"/>, a dialogue cue whose translation has
+    /// fewer lines than its source (<see cref="IsMergedDialogue"/>) is left out: shown as an example,
+    /// it teaches the model to merge the next one too.
     /// </summary>
-    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectHistory(IReadOnlyList<TranslateRow> rows, int index, int historyPairs)
+    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectHistory(IReadOnlyList<TranslateRow> rows, int index, int historyPairs, bool skipMergedDialogue = false)
     {
         var maxPairs = Math.Clamp(historyPairs, 0, 50);
         var history = new List<LlamaCppAdvancedProtocol.HistoryPair>(maxPairs);
@@ -416,6 +455,11 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
             if (source.Length == 0 || target.Length == 0)
             {
                 continue; // a pure override/drawing line is no use as an example pair
+            }
+
+            if (skipMergedDialogue && IsMergedDialogue(source, target))
+            {
+                continue;
             }
 
             if (!seen.Add(source))
@@ -467,6 +511,38 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// The numbers of the lines whose source is a dialogue cue and whose translation has fewer
+    /// lines (<see cref="IsMergedDialogue"/>).
+    /// </summary>
+    internal static List<int> FindMergedDialogueLines(Dictionary<int, string> map, List<LlamaCppAdvancedProtocol.BatchLine> lines)
+    {
+        var result = new List<int>();
+        foreach (var line in lines)
+        {
+            if (map.TryGetValue(line.Number, out var translation) && IsMergedDialogue(line.Text, translation))
+            {
+                result.Add(line.Number);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// True for a dialogue cue - every line starts with a speaker marker, see
+    /// <see cref="DialogueMarkers.IsDialogue"/> - whose translation has fewer lines: two speakers
+    /// on one line, or one left out. Only dialogue cues: a wrapped sentence a model puts on one line
+    /// is a translation like any other. A break written as a literal backslash-n counts, as asking
+    /// again does not change how a model writes its breaks.
+    /// </summary>
+    internal static bool IsMergedDialogue(string source, string translation)
+    {
+        return translation.Length > 0 &&
+               DialogueMarkers.IsDialogue(source) &&
+               translation.Replace("\\n", "\n").CountLines() < source.CountLines();
     }
 
     /// <summary>
