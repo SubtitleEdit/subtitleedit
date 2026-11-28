@@ -104,8 +104,9 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         }
 
         /// <summary>
-        /// True for a UNC path or a drive letter mapped to a network share. Anything that cannot be
-        /// determined counts as local, so an unknown path keeps the local-disk optimization.
+        /// True for a UNC path, a drive letter mapped to a network share, or (Linux/macOS) a path
+        /// on a network mount. Anything that cannot be determined counts as local, so an unknown
+        /// path keeps the local-disk optimization.
         /// </summary>
         private static bool IsNetworkPath(string path)
         {
@@ -122,6 +123,11 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                     return true;
                 }
 
+                if (System.IO.Path.DirectorySeparatorChar == '/')
+                {
+                    return IsOnNetworkMount(System.IO.Path.GetFullPath(path));
+                }
+
                 // Mapped network drives (Z: -> \\server\share) look local until asked.
                 var root = System.IO.Path.GetPathRoot(path);
                 if (string.IsNullOrEmpty(root) || root.Length < 2 || root[1] != ':')
@@ -135,6 +141,98 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             {
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Linux/macOS: a Samba/NFS share is just a directory under the root (/mnt/nas,
+        /// /run/user/1000/gvfs/smb-share:..., /Volumes/share), so the drive-letter check above never
+        /// sees it and the file got the 4 KB local buffer - the same crawl as #13609 (#17260).
+        /// Find the mount the file lives on (longest mount point that prefixes the path) and ask it.
+        /// </summary>
+        private static bool IsOnNetworkMount(string fullPath)
+        {
+            DriveInfo best = null;
+            var bestLength = -1;
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                string mountPoint;
+                try
+                {
+                    mountPoint = drive.RootDirectory.FullName;
+                }
+                catch
+                {
+                    continue;
+                }
+
+                if (mountPoint.Length > bestLength && IsUnderMountPoint(fullPath, mountPoint))
+                {
+                    best = drive;
+                    bestLength = mountPoint.Length;
+                }
+            }
+
+            if (best == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                if (best.DriveType == DriveType.Network)
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                // fall through to the file system name
+            }
+
+            try
+            {
+                return IsNetworkFileSystem(best.DriveFormat);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static bool IsUnderMountPoint(string fullPath, string mountPoint)
+        {
+            if (mountPoint == "/")
+            {
+                return true;
+            }
+
+            var trimmed = mountPoint.TrimEnd('/');
+            return fullPath.StartsWith(trimmed, StringComparison.Ordinal) &&
+                   (fullPath.Length == trimmed.Length || fullPath[trimmed.Length] == '/');
+        }
+
+        /// <summary>
+        /// File system names of network mounts that .NET may not report as DriveType.Network -
+        /// notably the FUSE bridges KDE (kio-fuse) and GNOME (gvfs) use when a file is opened
+        /// from an smb:// location in the file dialog.
+        /// </summary>
+        internal static bool IsNetworkFileSystem(string driveFormat)
+        {
+            if (string.IsNullOrEmpty(driveFormat))
+            {
+                return false;
+            }
+
+            var format = driveFormat.ToLowerInvariant();
+            return format == "cifs" ||
+                   format.StartsWith("smb", StringComparison.Ordinal) ||   // smbfs (macOS), smb2, smb3
+                   format.StartsWith("nfs", StringComparison.Ordinal) ||   // nfs, nfs4
+                   format == "afpfs" ||
+                   format == "webdav" ||
+                   format.Contains("kio-fuse") ||
+                   format.Contains("gvfs") ||
+                   format.Contains("sshfs") ||
+                   format.Contains("rclone");
         }
 
         public List<MatroskaTrackInfo> GetTracks(bool subtitleOnly = false)
