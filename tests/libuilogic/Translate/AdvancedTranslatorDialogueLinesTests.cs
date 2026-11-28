@@ -19,17 +19,45 @@ public class AdvancedTranslatorDialogueLinesTests
     private const string Kept = "Inspector: Where were you last night?\nErik: I stayed at the office until late.";
     private const string Dropped = "Inspector: Where were you last night?";
 
+    // Both names kept, the first part 68 characters: the break before "Erik:" would leave a line over the maximum.
+    private const string MergedLong = "Inspector: Where exactly were you last night, and who was with you? Erik: I stayed at the office until late.";
+    private const string KeptLong = "Inspector: Where exactly were you last night, and who was with you?\nErik: I stayed at the office until late.";
+
     [Fact]
-    public async Task MergedDialogueCue_IsAskedAgainAlone_AndTheLoneAnswerWins()
+    public async Task MergedDialogueCue_TheRepairSplits_IsNotAskedAgain()
     {
         var rows = TwoRows();
 
-        var (translated, requests) = await TranslateAsync(rows, batchValue: Merged, loneValue: Kept);
+        // Both names kept and short enough: written as two lines by the break before "Erik:".
+        var (translated, requests) = await TranslateAsync(rows, batchValue: Merged, loneValue: Dropped);
 
         Assert.Equal(2, translated);
-        Assert.Equal(2, requests);
+        Assert.Equal(1, requests);
         Assert.Equal(Kept.ReplaceLineEndings(), rows[0].TranslatedText);
         Assert.Equal("What time?", rows[1].TranslatedText);
+    }
+
+    [Fact]
+    public async Task MergedDialogueCue_TooLongToSplit_IsAskedAgainAlone_AndTheLoneAnswerWins()
+    {
+        var rows = TwoRows();
+
+        var (_, requests) = await TranslateAsync(rows, batchValue: MergedLong, loneValue: KeptLong);
+
+        Assert.Equal(2, requests);
+        Assert.Equal(KeptLong.ReplaceLineEndings(), rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task MergedDialogueCue_SplitByLengthInsideALine_IsAskedAgain()
+    {
+        var rows = TwoRows();
+
+        // No sentence end before "Erik:", so the repair can only split by length - inside Erik's line.
+        var (_, requests) = await TranslateAsync(rows, batchValue: "Inspector: Where were you Erik: I stayed at the office until very late", loneValue: Kept);
+
+        Assert.Equal(2, requests);
+        Assert.Equal(Kept.ReplaceLineEndings(), rows[0].TranslatedText);
     }
 
     [Fact]

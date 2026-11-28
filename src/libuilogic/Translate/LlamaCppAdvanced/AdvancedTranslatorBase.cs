@@ -253,16 +253,23 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
 
     /// <summary>
     /// Asks again, one line at a time and without context, for the dialogue cues a usable batch
-    /// handed back with fewer lines than their source: the model put two speakers on one line or
-    /// left one out. The history can make a model keep doing that for the rest of a file; asked
-    /// alone, it mostly keeps the lines. The lone answer wins only when it keeps them; otherwise
-    /// the batch's answer stays, as for any line that comes back the same way twice.
+    /// handed back with fewer lines than their source that the line-break repair cannot fix: a
+    /// speaker left out, or a merged line too long to split (<see cref="RepairKeepsSpeakers"/>).
+    /// The history can make a model keep merging for the rest of a file; asked alone, it mostly
+    /// keeps the lines. The lone answer wins only when it keeps them; otherwise the batch's answer
+    /// stays, as for any line that comes back the same way twice.
     /// </summary>
     private async Task RetranslateMergedDialogueAsync(Dictionary<int, string> map, List<LlamaCppAdvancedProtocol.BatchLine> lines, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
     {
+        var lineBreakLanguage = LineBreakLanguage(targetLanguageCode);
         foreach (var number in FindMergedDialogueLines(map, lines))
         {
             var line = lines.First(l => l.Number == number);
+            if (RepairKeepsSpeakers(line.Text, map[number], lineBreakLanguage))
+            {
+                continue; // written as two speakers' lines anyway - no request needed
+            }
+
             var translation = await TranslateAloneAsync(line, sourceLanguageCode, targetLanguageCode, cancellationToken);
             if (translation != null &&
                 !IsMergedDialogue(line.Text, translation) &&
@@ -543,6 +550,20 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         return translation.Length > 0 &&
                DialogueMarkers.IsDialogue(source) &&
                translation.Replace("\\n", "\n").CountLines() < source.CountLines();
+    }
+
+    /// <summary>
+    /// True when the line-break repair that runs on writing the row (<see cref="TranslationLineBreaks.Repair"/>)
+    /// turns a merged dialogue translation into one speaker per line: every name kept and short
+    /// enough for the break before the second one (#17259), or dashes that add up. Using the
+    /// repair itself keeps the two from drifting apart. A split by length that leaves a name
+    /// inside a line does not count - it happens when no sentence end comes before the name.
+    /// </summary>
+    internal static bool RepairKeepsSpeakers(string source, string translation, string language)
+    {
+        var repaired = TranslationLineBreaks.Repair(source, translation, Configuration.Settings.General.SubtitleLineMaximumLength, language);
+        return repaired.CountLines() == source.CountLines() &&
+               repaired.SplitToLines().All(DialogueMarkers.StartsWithMarker);
     }
 
     /// <summary>
