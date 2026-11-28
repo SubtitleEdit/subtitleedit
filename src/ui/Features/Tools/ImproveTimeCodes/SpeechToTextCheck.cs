@@ -17,8 +17,8 @@ namespace Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 /// aligner and the neighbourhood check could not: a large move is confirmed when the speech
 /// starts where the aligner put the line, and disputed when it starts where the line was.
 ///
-/// Word times from speech-to-text are coarser than the aligner's, so they are only used as
-/// a referee between two positions far enough apart to tell - never as the new time itself.
+/// Word times from speech-to-text are coarser than the aligner's. They can also recover a
+/// clipped start when a strong first-word match disagrees with the calibrated timing.
 /// </summary>
 public static class SpeechToTextCheck
 {
@@ -54,6 +54,10 @@ public static class SpeechToTextCheck
 
     /// <summary>A retimed line is only disputed when the aligner moved it at least this far from where it was heard.</summary>
     internal const double DisputeSeconds = 0.4;
+
+    private const double MinLateStartSeconds = 0.24;
+    private const double MaxLateStartSeconds = 0.45;
+    private const double MinStartHeardRatio = 0.75;
 
     /// <summary>Only one of a line's first few words can anchor it; further in, its place in the line is too much of a guess.</summary>
     private const int MaxAnchorPosition = 2;
@@ -213,12 +217,13 @@ public static class SpeechToTextCheck
     ///   is heard where the aligner put the line, and disputed when it is heard where the line was.
     /// - A move that was otherwise accepted is disputed when the speech is heard where the line
     ///   was and the aligner took it clearly away from there.
-    /// Anything the heard words do not clearly decide is left as it was.
+    /// - A strong first-word match can recover a late start when the timestamp bias is known.
     /// </summary>
-    public static void Apply(IReadOnlyList<SubtitleRetimer.Line> lines, SubtitleRetimer.LineResult[] results, IReadOnlyList<LineEvidence?> evidence)
+    public static void Apply(IReadOnlyList<SubtitleRetimer.Line> lines, SubtitleRetimer.LineResult[] results, IReadOnlyList<LineEvidence?> evidence, SubtitleRetimer.Options? options = null)
     {
+        options ??= new SubtitleRetimer.Options();
         var count = Math.Min(results.Length, evidence.Count);
-        var bias = MeasureBias(lines, results, evidence, count);
+        var bias = MeasureBias(results, evidence, count);
 
         for (var i = 0; i < count; i++)
         {
@@ -229,7 +234,7 @@ public static class SpeechToTextCheck
             }
 
             results[i] = results[i] with { HeardRatio = e.HeardRatio, HeardEndSeconds = e.LastWordEndSeconds };
-            if (e.AnchorSeconds is not { } anchor || e.HeardRatio < MinHeardRatio)
+            if (!options.AdjustStart || e.AnchorSeconds is not { } anchor || e.HeardRatio < MinHeardRatio)
             {
                 continue;
             }
@@ -242,7 +247,7 @@ public static class SpeechToTextCheck
                 continue;
             }
 
-            var heardAt = anchor - bias;
+            var heardAt = anchor - (bias ?? 0);
             var toNew = Math.Abs(ExpectedAt(results[i].StartSeconds, results[i].EndSeconds, e.AnchorFraction) - heardAt);
             var toOld = Math.Abs(ExpectedAt(lines[i].StartSeconds, lines[i].EndSeconds, e.AnchorFraction) - heardAt);
 
@@ -278,6 +283,15 @@ public static class SpeechToTextCheck
             {
                 results[i] = results[i] with { Status = SubtitleRetimer.LineStatus.DisputedBySpeech };
             }
+            else if (status == SubtitleRetimer.LineStatus.Retimed && bias.HasValue &&
+                     e.AnchorFraction == 0 && e.Words > 1 && e.HeardRatio >= MinStartHeardRatio &&
+                     results[i].StartSeconds - heardAt >= MinLateStartSeconds &&
+                     results[i].StartSeconds - heardAt <= MaxLateStartSeconds &&
+                     heardAt >= 0 && Math.Abs(heardAt - lines[i].StartSeconds) <= options.MaxShiftSeconds)
+            {
+                // Keep the reading time and any extension for the last word that was already measured.
+                results[i] = results[i] with { StartSeconds = heardAt };
+            }
         }
     }
 
@@ -289,9 +303,9 @@ public static class SpeechToTextCheck
     /// How much earlier or later speech-to-text puts a word than the aligner does. The two mark
     /// a word's start differently - Parakeet's run about 0.2 s early against a CTC aligner's -
     /// and that would eat most of <see cref="AgreeSeconds"/>. The lines the aligner re-timed
-    /// without any doubt give the offset; with too few of them, none is assumed.
+    /// without any doubt give the offset; with too few of them, it cannot be measured.
     /// </summary>
-    internal static double MeasureBias(IReadOnlyList<SubtitleRetimer.Line> lines, SubtitleRetimer.LineResult[] results, IReadOnlyList<LineEvidence?> evidence, int count)
+    private static double? MeasureBias(SubtitleRetimer.LineResult[] results, IReadOnlyList<LineEvidence?> evidence, int count)
     {
         var offsets = new List<double>();
         for (var i = 0; i < count; i++)
@@ -306,7 +320,7 @@ public static class SpeechToTextCheck
 
         if (offsets.Count < 5)
         {
-            return 0;
+            return null;
         }
 
         offsets.Sort();

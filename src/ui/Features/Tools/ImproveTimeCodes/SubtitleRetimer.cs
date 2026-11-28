@@ -299,7 +299,7 @@ public sealed partial class SubtitleRetimer
             // Words are looked for as far away as a line may move, plus room for a word's place
             // in a long line being guessed from its length.
             var evidence = SpeechToTextCheck.Match(lines, heardWords, _options.MaxShiftSeconds + 3.0);
-            SpeechToTextCheck.Apply(lines, results, evidence);
+            SpeechToTextCheck.Apply(lines, results, evidence, _options);
         }
 
         Tidy(lines, results, _options, _audio.TotalSeconds);
@@ -396,11 +396,11 @@ public sealed partial class SubtitleRetimer
                 start = newStart;
 
                 // The aligner found the line; the audio level says more exactly where it starts.
-                // Never back past where the aligner put the end of the speech before.
+                // Keep the correction between the previous speech and the end of this cue.
                 if (levels != null)
                 {
                     var earliest = k > firstFed ? cues[k - firstFed - 1].EndSeconds : 0;
-                    if (SpeechOnset.Find(levels, cue.StartSeconds, earliest) is { } onset &&
+                    if (SpeechOnset.Find(levels, cue.StartSeconds, earliest) is { } onset && onset < cue.EndSeconds &&
                         Math.Abs(windowStart + onset - line.StartSeconds) <= _options.MaxShiftSeconds)
                     {
                         start = windowStart + onset;

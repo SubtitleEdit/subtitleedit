@@ -41,9 +41,25 @@ public class SpeechOnsetTests
     }
 
     [Fact]
-    public void StartInQuiet_IsNeverMovedLater()
+    public void EarlyStart_MovesForwardAcrossQuiet()
     {
         var levels = SpeechOnset.FromSamples(Make(4, (1.80, 3.0, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.Find(levels, 1.72, 0)!.Value, 1.77, 1.81);
+    }
+
+    [Fact]
+    public void QuietSpeechAtStart_IsKept()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.72, 1.80, 0.004), (1.80, 3.0, 0.1)), Rate);
+
+        Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
+    }
+
+    [Fact]
+    public void IsolatedSoundAfterQuiet_IsIgnored()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.80, 1.81, 0.1), (1.88, 3.0, 0.1)), Rate);
 
         Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
     }

@@ -9,11 +9,8 @@ namespace Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 ///
 /// A CTC aligner puts a line's start on its own frame grid (20-80 ms) and where it first
 /// recognised a letter - wav2vec2 often a tenth to a third of a second after the voice has
-/// started. The level of the audio is far more precise about that, so a start in the sound is
-/// moved back to where the sound rose out of the quiet before it. A start is never moved later:
-/// a subtitle a little early is harmless, and the quiet before the voice may still hold a "t"
-/// or a breathy "h". Nothing is changed when there is no quiet to find (speech running on from
-/// the line before, music under it) or the speech hardly stands out.
+/// started. The audio level can locate the rise more precisely. A start in quiet can
+/// also move later when a sustained rise follows and the lead-in is quiet even at a lower threshold.
 /// </summary>
 public static class SpeechOnset
 {
@@ -25,6 +22,10 @@ public static class SpeechOnset
 
     /// <summary>Quiet this long (20 ms) before a sound makes it the start of the speech.</summary>
     private const int QuietFrames = 2;
+
+    private const int MaxLaterFrames = 25;
+    private const int MinQuietLeadFrames = 5;
+    private const int MinSoundFrames = 5;
 
     /// <summary>The longest soft consonant taken in front of the voice.</summary>
     private const int MaxLeadFrames = 12;
@@ -177,11 +178,9 @@ public static class SpeechOnset
             }
         }
 
-        // Only ever earlier. In the quiet before the voice there may still be a plosive or a
-        // breathy start the level does not count, so a start there is left as the aligner put it.
         if (!plain.IsSound(start))
         {
-            return null;
+            return FindLater(plain, bright, start, earliest);
         }
 
         // Back to where the sound rose out of quiet, never through a short dip.
@@ -224,7 +223,43 @@ public static class SpeechOnset
         }
 
         // The level crosses the line a little after the sound has begun.
-        return Math.Max(0, (onset - 1) * FrameSeconds);
+        return Math.Max(earliestSeconds, Math.Max(0, (onset - 1) * FrameSeconds));
+    }
+
+    private static double? FindLater(Track plain, Track? bright, int start, int earliest)
+    {
+        if (start < earliest)
+        {
+            return null;
+        }
+
+        var onset = start;
+        while (onset <= start + MaxLaterFrames && !plain.IsSoftSound(onset) && bright?.IsSound(onset) != true)
+        {
+            onset++;
+        }
+
+        if (onset - start < MinQuietLeadFrames || onset - start > MaxLaterFrames)
+        {
+            return null;
+        }
+
+        // Allow a quiet consonant or a rising vowel before the louder part. A click or
+        // isolated breath after the gap must not become the new start.
+        var soundFrames = 0;
+        for (var frame = onset; frame < onset + MaxLeadFrames; frame++)
+        {
+            if (plain.IsSound(frame))
+            {
+                soundFrames++;
+            }
+            else if (!plain.IsSoftSound(frame) && bright?.IsSound(frame) != true)
+            {
+                break;
+            }
+        }
+
+        return soundFrames >= MinSoundFrames ? (onset - 1) * FrameSeconds : null;
     }
 
     /// <summary>One level track, with the quiet and loud levels round a start measured.</summary>
@@ -232,14 +267,18 @@ public static class SpeechOnset
     {
         private readonly float[] _levels;
         private readonly float _threshold;
+        private readonly float _softThreshold;
 
-        private Track(float[] levels, float threshold)
+        private Track(float[] levels, float threshold, float softThreshold)
         {
             _levels = levels;
             _threshold = threshold;
+            _softThreshold = softThreshold;
         }
 
         public bool IsSound(int frame) => frame >= 0 && frame < _levels.Length && _levels[frame] >= _threshold;
+
+        public bool IsSoftSound(int frame) => frame >= 0 && frame < _levels.Length && _levels[frame] >= _softThreshold;
 
         /// <summary>Null when speech does not stand out clearly from the quiet round it.</summary>
         public static Track? Make(float[] levels, double startSeconds)
@@ -263,7 +302,7 @@ public static class SpeechOnset
                 return null;
             }
 
-            return new Track(levels, floor + Math.Max(9f, contrast * 0.4f));
+            return new Track(levels, floor + Math.Max(9f, contrast * 0.4f), floor + Math.Max(6f, contrast * 0.2f));
         }
 
         private static float Percentile(float[] levels, int from, int to, double share)

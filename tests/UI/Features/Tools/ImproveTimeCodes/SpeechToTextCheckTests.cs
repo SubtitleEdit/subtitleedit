@@ -161,6 +161,32 @@ public class SpeechToTextCheckTests
         Assert.Equal(LineStatus.Retimed, results[2].Status);
     }
 
+    [Theory]
+    [InlineData(true, true, -0.2, 0.0)]
+    [InlineData(true, true, 0.1, 0.0)]
+    [InlineData(false, true, -0.2, 0.3)]
+    [InlineData(true, false, -0.2, 0.3)]
+    public void Apply_AClippedFirstWord_UsesCalibratedSpeechTiming(
+        bool adjustStart, bool includeFirstWord, double transcriptionBias, double remainingDelay)
+    {
+        var (lines, _) = InSync();
+        var heard = Speak(lines.Select(l => (l.Text, l.StartSeconds + transcriptionBias)).ToArray());
+        if (!includeFirstWord)
+        {
+            heard.RemoveAll(w => w.Word == "Bring");
+        }
+
+        lines[5] = lines[5] with { StartSeconds = 25.25 };
+        var results = Aligned(lines);
+        results[5] = results[5] with { StartSeconds = 25.3 };
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5),
+            new SubtitleRetimer.Options { AdjustStart = adjustStart });
+
+        Assert.Equal(25 + remainingDelay, results[5].StartSeconds, 3);
+        Assert.Equal(lines[5].EndSeconds, results[5].EndSeconds);
+    }
+
     [Fact]
     public void Apply_WhenTheNeighboursOverruledTheAligner_AndTheSpeechSidesWithIt_TheAlignerWins()
     {
