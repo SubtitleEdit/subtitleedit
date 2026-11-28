@@ -57,9 +57,25 @@ public class SpeechOnsetTests
     }
 
     [Fact]
-    public void IsolatedSoundAfterQuiet_IsIgnored()
+    public void IsolatedSoundAfterQuiet_IsSteppedOver()
     {
         var levels = SpeechOnset.FromSamples(Make(4, (1.80, 1.81, 0.1), (1.88, 3.0, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.Find(levels, 1.72, 0)!.Value, 1.85, 1.89);
+    }
+
+    [Fact]
+    public void IsolatedSoundAfterQuiet_WithNoSpeechNear_IsIgnored()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.80, 1.81, 0.1), (2.20, 3.0, 0.1)), Rate);
+
+        Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
+    }
+
+    [Fact]
+    public void EarlyStart_FarFromTheSpeech_IsLeftAlone()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (2.10, 3.0, 0.1)), Rate);
 
         Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
     }

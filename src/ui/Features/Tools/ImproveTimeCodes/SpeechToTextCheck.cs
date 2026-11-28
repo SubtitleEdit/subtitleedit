@@ -55,8 +55,13 @@ public static class SpeechToTextCheck
     /// <summary>A retimed line is only disputed when the aligner moved it at least this far from where it was heard.</summary>
     internal const double DisputeSeconds = 0.4;
 
+    /// <summary>A start is only pulled earlier to its heard first word when it is at least this late...</summary>
     private const double MinLateStartSeconds = 0.24;
+
+    /// <summary>...and at most this late; further off, the match is more likely wrong than the start.</summary>
     private const double MaxLateStartSeconds = 0.45;
+
+    /// <summary>Share of a line's words that must be heard before its heard first word may set its start.</summary>
     private const double MinStartHeardRatio = 0.75;
 
     /// <summary>Only one of a line's first few words can anchor it; further in, its place in the line is too much of a guess.</summary>
@@ -217,7 +222,8 @@ public static class SpeechToTextCheck
     ///   is heard where the aligner put the line, and disputed when it is heard where the line was.
     /// - A move that was otherwise accepted is disputed when the speech is heard where the line
     ///   was and the aligner took it clearly away from there.
-    /// - A strong first-word match can recover a late start when the timestamp bias is known.
+    /// - A strong first-word match can recover a late start when the timestamp bias is known -
+    ///   but not one the audio level placed: that is more precise than a heard word's time.
     /// </summary>
     public static void Apply(IReadOnlyList<SubtitleRetimer.Line> lines, SubtitleRetimer.LineResult[] results, IReadOnlyList<LineEvidence?> evidence, SubtitleRetimer.Options? options = null)
     {
@@ -283,7 +289,7 @@ public static class SpeechToTextCheck
             {
                 results[i] = results[i] with { Status = SubtitleRetimer.LineStatus.DisputedBySpeech };
             }
-            else if (status == SubtitleRetimer.LineStatus.Retimed && bias.HasValue &&
+            else if (status == SubtitleRetimer.LineStatus.Retimed && bias.HasValue && !results[i].StartFromAudioLevel &&
                      e.AnchorFraction == 0 && e.Words > 1 && e.HeardRatio >= MinStartHeardRatio &&
                      results[i].StartSeconds - heardAt >= MinLateStartSeconds &&
                      results[i].StartSeconds - heardAt <= MaxLateStartSeconds &&

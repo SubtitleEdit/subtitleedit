@@ -23,8 +23,13 @@ public static class SpeechOnset
     /// <summary>Quiet this long (20 ms) before a sound makes it the start of the speech.</summary>
     private const int QuietFrames = 2;
 
+    /// <summary>The furthest (250 ms) a start in quiet is moved later, to where the speech begins.</summary>
     private const int MaxLaterFrames = 25;
+
+    /// <summary>Quiet this long (50 ms) after a start, even at the soft level, before it is moved later.</summary>
     private const int MinQuietLeadFrames = 5;
+
+    /// <summary>Loud frames (50 ms) that must follow a later start, so a click or a breath is not taken for it.</summary>
     private const int MinSoundFrames = 5;
 
     /// <summary>The longest soft consonant taken in front of the voice.</summary>
@@ -226,6 +231,11 @@ public static class SpeechOnset
         return Math.Max(earliestSeconds, Math.Max(0, (onset - 1) * FrameSeconds));
     }
 
+    /// <summary>
+    /// A start the aligner put in the quiet before the speech: moved later to where sustained
+    /// sound begins, or null when there is no clear quiet lead-in or no sustained sound near.
+    /// A short sound on its own - a click, a lip smack - is stepped over.
+    /// </summary>
     private static double? FindLater(Track plain, Track? bright, int start, int earliest)
     {
         if (start < earliest)
@@ -233,34 +243,46 @@ public static class SpeechOnset
             return null;
         }
 
+        var limit = start + MaxLaterFrames;
         var onset = start;
-        while (onset <= start + MaxLaterFrames && !plain.IsSoftSound(onset) && bright?.IsSound(onset) != true)
+        var minQuiet = MinQuietLeadFrames;
+        while (true)
         {
-            onset++;
-        }
-
-        if (onset - start < MinQuietLeadFrames || onset - start > MaxLaterFrames)
-        {
-            return null;
-        }
-
-        // Allow a quiet consonant or a rising vowel before the louder part. A click or
-        // isolated breath after the gap must not become the new start.
-        var soundFrames = 0;
-        for (var frame = onset; frame < onset + MaxLeadFrames; frame++)
-        {
-            if (plain.IsSound(frame))
+            var quietFrom = onset;
+            while (onset <= limit && IsQuiet(plain, bright, onset))
             {
-                soundFrames++;
+                onset++;
             }
-            else if (!plain.IsSoftSound(frame) && bright?.IsSound(frame) != true)
-            {
-                break;
-            }
-        }
 
-        return soundFrames >= MinSoundFrames ? (onset - 1) * FrameSeconds : null;
+            if (onset > limit || onset - quietFrom < minQuiet)
+            {
+                return null;
+            }
+
+            // Allow a quiet consonant or a rising vowel before the louder part.
+            var soundFrames = 0;
+            var frame = onset;
+            for (; frame < onset + MaxLeadFrames && !IsQuiet(plain, bright, frame); frame++)
+            {
+                if (plain.IsSound(frame))
+                {
+                    soundFrames++;
+                }
+            }
+
+            if (soundFrames >= MinSoundFrames)
+            {
+                return (onset - 1) * FrameSeconds;
+            }
+
+            // Too short to be the speech: look on past it, behind a quiet of its own.
+            onset = frame;
+            minQuiet = QuietFrames;
+        }
     }
+
+    private static bool IsQuiet(Track plain, Track? bright, int frame)
+        => !plain.IsSoftSound(frame) && bright?.IsSound(frame) != true;
 
     /// <summary>One level track, with the quiet and loud levels round a start measured.</summary>
     private sealed class Track

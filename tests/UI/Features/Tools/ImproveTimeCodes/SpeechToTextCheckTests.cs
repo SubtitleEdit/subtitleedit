@@ -188,6 +188,21 @@ public class SpeechToTextCheckTests
     }
 
     [Fact]
+    public void Apply_AStartPlacedByTheAudioLevel_IsNotMovedBySpeechTiming()
+    {
+        var (lines, _) = InSync();
+        var heard = Speak(lines.Select(l => (l.Text, l.StartSeconds - 0.2)).ToArray());
+        lines[5] = lines[5] with { StartSeconds = 25.25 };
+        var results = Aligned(lines);
+        results[5] = results[5] with { StartSeconds = 25.3, StartFromAudioLevel = true };
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5));
+
+        Assert.Equal(25.3, results[5].StartSeconds, 3);
+        Assert.Equal(LineStatus.Retimed, results[5].Status);
+    }
+
+    [Fact]
     public void Apply_WhenTheNeighboursOverruledTheAligner_AndTheSpeechSidesWithIt_TheAlignerWins()
     {
         var (truth, heard) = InSync();
