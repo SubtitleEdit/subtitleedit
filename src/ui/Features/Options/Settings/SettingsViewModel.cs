@@ -239,6 +239,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<string> _splitOddNumberOfLinesActions;
     [ObservableProperty] private string _selectedSplitOddNumberOfLinesAction;
     [ObservableProperty] private bool _splitAtVideoAndTextBoxPositionAllowEmptySecond;
+    [ObservableProperty] private ObservableCollection<string> _splitBehaviors;
+    [ObservableProperty] private string _selectedSplitBehavior;
     [ObservableProperty] private bool _ocrUseWordSplitList;
     [ObservableProperty] private bool _spellCheckRememberUseAlwaysList;
     [ObservableProperty] private bool _fixShortDisplayTimesAllowMoveStartTime;
@@ -790,6 +792,14 @@ public partial class SettingsViewModel : ObservableObject
         ];
         SelectedSplitOddNumberOfLinesAction = SplitOddNumberOfLinesActions[0];
 
+        SplitBehaviors =
+        [
+            Se.Language.Options.Settings.SplitBehaviorGapLeft,
+            Se.Language.Options.Settings.SplitBehaviorGapCenter,
+            Se.Language.Options.Settings.SplitBehaviorGapRight,
+        ];
+        SelectedSplitBehavior = SplitBehaviors[0];
+
         SpellCheckEngines = [Se.Language.Options.Settings.SpellCheckEngineHunSpelll];
         if (WordSpellCheck.IsWordInstalled())
         {
@@ -1007,6 +1017,7 @@ public partial class SettingsViewModel : ObservableObject
         MergeAutoBreak = Se.Settings.Tools.MergeAutoBreak;
         SelectedSplitOddNumberOfLinesAction = MapFromSplitOddActionToLanguageCode(Se.Settings.Tools.SplitOddLinesAction);
         SplitAtVideoAndTextBoxPositionAllowEmptySecond = Se.Settings.Tools.SplitAtVideoAndTextBoxPositionAllowEmptySecond;
+        SelectedSplitBehavior = SplitBehaviors[(int)SplitManager.GetSplitBehavior()];
         SelectedSpellCheckEngine = MapFromSpellCheckEngine(Se.Settings.SpellCheck.SpellCheckProvider);
         OcrUseWordSplitList = Se.Settings.Ocr.UseWordSplitList;
         SpellCheckRememberUseAlwaysList = Se.Settings.Tools.SpellCheckRememberUseAlwaysList;
@@ -1941,6 +1952,8 @@ public partial class SettingsViewModel : ObservableObject
         Se.Settings.Tools.MergeAutoBreak = MergeAutoBreak;
         Se.Settings.Tools.SplitOddLinesAction = MapFromSplitOddActionTranslationToCode(SelectedSplitOddNumberOfLinesAction);
         Se.Settings.Tools.SplitAtVideoAndTextBoxPositionAllowEmptySecond = SplitAtVideoAndTextBoxPositionAllowEmptySecond;
+        var splitBehaviorIndex = SplitBehaviors.IndexOf(SelectedSplitBehavior);
+        Se.Settings.Tools.SplitBehavior = ((SplitBehaviorType)Math.Max(0, splitBehaviorIndex)).ToString();
         Se.Settings.SpellCheck.SpellCheckProvider = MapFromUISpellCheckEngineToCode(SelectedSpellCheckEngine);
         Se.Settings.Ocr.UseWordSplitList = OcrUseWordSplitList;
         Se.Settings.Tools.SpellCheckRememberUseAlwaysList = SpellCheckRememberUseAlwaysList;

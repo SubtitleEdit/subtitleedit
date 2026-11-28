@@ -351,6 +351,10 @@ public class LanguageSettings
     public string SplitOddLineActionWeightBottom { get; set; }
     public string SplitOddLinesAction { get; set; }
     public string SplitAtVideoAndTextBoxPositionAllowEmptySecond { get; set; }
+    public string SplitBehavior { get; set; }
+    public string SplitBehaviorGapLeft { get; set; }
+    public string SplitBehaviorGapCenter { get; set; }
+    public string SplitBehaviorGapRight { get; set; }
     public string OcrUseWordSplitList { get; set; }
     public string OcrGuessUnknownWords { get; set; }
     public string SpellCheckRememberUseAlwaysList { get; set; }
@@ -763,6 +767,10 @@ public class LanguageSettings
         SplitOddLineActionWeightBottom = "Weight bottom";
         SplitOddLinesAction = "Split odd lines action";
         SplitAtVideoAndTextBoxPositionAllowEmptySecond = "Split at video and text box position: cursor at the end keeps all text in the first line (second line empty)";
+        SplitBehavior = "Split behavior (split at video position)";
+        SplitBehaviorGapLeft = "Add gap to the left of split point";
+        SplitBehaviorGapCenter = "Add gap in the center of split point";
+        SplitBehaviorGapRight = "Add gap to the right of split point";
         OcrUseWordSplitList = "OCR: use word split list";
         OcrGuessUnknownWords = "OCR: try to guess unknown words";
         SpellCheckRememberUseAlwaysList = "Spell check: remember \"Use always\" list";

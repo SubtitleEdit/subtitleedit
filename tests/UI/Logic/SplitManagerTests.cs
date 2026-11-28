@@ -15,9 +15,11 @@ public class SplitManagerTests : IDisposable
     // processing) then extended lines it must not touch (CI flake, order-dependent).
     private readonly int _minimumBetweenLinesMs = Se.Settings.General.MinimumBetweenLines.Milliseconds;
     private readonly int _minimumBetweenLinesFrames = Se.Settings.General.MinimumBetweenLines.Frames;
+    private readonly string _splitBehavior = Se.Settings.Tools.SplitBehavior;
 
     public void Dispose()
     {
+        Se.Settings.Tools.SplitBehavior = _splitBehavior;
         Se.Settings.General.MinimumBetweenLines.Milliseconds = _minimumBetweenLinesMs;
         Se.Settings.General.MinimumBetweenLines.Frames = _minimumBetweenLinesFrames;
     }
@@ -742,6 +744,7 @@ public class SplitManagerTests : IDisposable
         // User-chosen video frame becomes the new line's start; the old line ends
         // one full MinGap earlier (mirrors SE 4 SplitBehavior == 0).
         Se.Settings.General.MinimumBetweenLines.Milliseconds = 100;
+        Se.Settings.Tools.SplitBehavior = nameof(SplitBehaviorType.GapLeft);
         var manager = new SplitManager();
         var subtitle = MakeSubtitle("Hello world", 1, 3);
         var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
@@ -753,6 +756,67 @@ public class SplitManagerTests : IDisposable
         Assert.Equal(1900.0, subtitles[0].EndTime.TotalMilliseconds, 1);
         var gapMs = subtitles[1].StartTime.TotalMilliseconds - subtitles[0].EndTime.TotalMilliseconds;
         Assert.Equal(100.0, gapMs, 1);
+    }
+
+    // #17266: SE 4's "Split behavior" - which side of the video position gets the gap.
+    [Theory]
+    [InlineData(nameof(SplitBehaviorType.GapLeft), 1900.0, 2000.0)]
+    [InlineData(nameof(SplitBehaviorType.GapCenter), 1950.0, 2050.0)]
+    [InlineData(nameof(SplitBehaviorType.GapRight), 2000.0, 2100.0)]
+    [InlineData(null, 1900.0, 2000.0)]
+    [InlineData("garbage", 1900.0, 2000.0)]
+    [InlineData("7", 1900.0, 2000.0)]
+    public void Split_WithVideoPosition_HonorsSplitBehavior(string? behavior, double expectedFirstEndMs, double expectedSecondStartMs)
+    {
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 100;
+        Se.Settings.Tools.SplitBehavior = behavior!;
+        var manager = new SplitManager();
+        var subtitle = MakeSubtitle("Hello world", 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        manager.Split(subtitles, subtitle, videoPositionSeconds: 2.0, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(1000.0, subtitles[0].StartTime.TotalMilliseconds, 1);
+        Assert.Equal(expectedFirstEndMs, subtitles[0].EndTime.TotalMilliseconds, 1);
+        Assert.Equal(expectedSecondStartMs, subtitles[1].StartTime.TotalMilliseconds, 1);
+        Assert.Equal(3000.0, subtitles[1].EndTime.TotalMilliseconds, 1);
+    }
+
+    [Fact]
+    public void Split_WithoutVideoPosition_IgnoresSplitBehavior()
+    {
+        // An automatic split always centers the gap, whatever the setting (SE 4 too).
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 100;
+        Se.Settings.Tools.SplitBehavior = nameof(SplitBehaviorType.GapRight);
+        var manager = new SplitManager();
+        var subtitle = MakeSubtitle($"Hello{Environment.NewLine}World", 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        manager.Split(subtitles, subtitle, "en");
+
+        Assert.Equal(1950.0, subtitles[0].EndTime.TotalMilliseconds, 1);
+        Assert.Equal(2050.0, subtitles[1].StartTime.TotalMilliseconds, 1);
+    }
+
+    [Theory]
+    [InlineData(nameof(SplitBehaviorType.GapLeft))]
+    [InlineData(nameof(SplitBehaviorType.GapCenter))]
+    [InlineData(nameof(SplitBehaviorType.GapRight))]
+    public void Split_WithVideoPositionNearEdge_KeepsBothHalvesPositive(string behavior)
+    {
+        // A gap larger than the room left at the edge must not produce a zero/negative duration.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 500;
+        Se.Settings.Tools.SplitBehavior = behavior;
+        var manager = new SplitManager();
+        var subtitle = MakeSubtitle("Hello world", 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        manager.Split(subtitles, subtitle, videoPositionSeconds: 2.9, languageCode: "en");
+
+        Assert.True(subtitles[0].EndTime > subtitles[0].StartTime);
+        Assert.True(subtitles[1].EndTime > subtitles[1].StartTime);
+        Assert.True(subtitles[1].StartTime >= subtitles[0].EndTime);
     }
 
     // #14434: with an editable original loaded, a split used to copy the complete original
