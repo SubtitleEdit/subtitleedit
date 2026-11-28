@@ -64,13 +64,7 @@ public static class SpeechToTextCheck
     /// <summary>Share of a line's words that must be heard before its heard first word may set its start.</summary>
     private const double MinStartHeardRatio = 0.75;
 
-    /// <summary>
-    /// A line is swept (see <see cref="SpeechStartRefiner"/>) when the aligner and the heard
-    /// first word disagree at least this much about its start...
-    /// </summary>
-    internal const double MinSweepDisagreeSeconds = 0.05;
-
-    /// <summary>...and at most this much; further apart, the match is in doubt.</summary>
+    /// <summary>A line is swept (see <see cref="SpeechStartRefiner"/>) when the aligner and the heard first word are at most this far apart.</summary>
     internal const double MaxSweepSeconds = 0.5;
 
     /// <summary>A swept start is only used when it moves the start at least this far - less is noise.</summary>
@@ -273,6 +267,17 @@ public static class SpeechToTextCheck
             }
 
             var status = results[i].Status;
+
+            // The aligner gave up on the line (its text not where it said), but its first word is
+            // heard near the line's own start: the sweep can still measure the start.
+            if (status == SubtitleRetimer.LineStatus.ShiftTooLarge && startCandidates != null &&
+                e.AnchorFraction == 0 && e.HeardRatio >= MinStartHeardRatio &&
+                Math.Abs(anchor - lines[i].StartSeconds) <= options.MaxShiftSeconds)
+            {
+                startCandidates.Add(new StartCandidate(i, anchor, 0));
+                continue;
+            }
+
             if (status is not (SubtitleRetimer.LineStatus.Retimed
                 or SubtitleRetimer.LineStatus.MovedWithNeighbours
                 or SubtitleRetimer.LineStatus.LargeMoveUnconfirmed))
@@ -322,8 +327,10 @@ public static class SpeechToTextCheck
                 if (startCandidates != null)
                 {
                     // The sweep measures the start itself; the heard time only says where to look.
-                    var off = Math.Abs(results[i].StartSeconds - heardAt);
-                    if (off >= MinSweepDisagreeSeconds && off <= MaxSweepSeconds)
+                    // Every such line is swept: whether the aligner and the heard word "agree"
+                    // depends on the bias, and with few lines that is mostly their own errors -
+                    // on a short clip it made a 0.15 s late "Yeah" look right.
+                    if (Math.Abs(results[i].StartSeconds - heardAt) <= MaxSweepSeconds)
                     {
                         startCandidates.Add(new StartCandidate(i, anchor, bias ?? 0));
                     }

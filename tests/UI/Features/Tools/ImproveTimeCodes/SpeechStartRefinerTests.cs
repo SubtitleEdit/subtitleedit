@@ -82,7 +82,7 @@ public class SpeechStartRefinerTests : IDisposable
 
         await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options { MaxShiftSeconds = 2 }, CancellationToken.None);
 
-        Assert.InRange(results[0].StartSeconds, wordStart - SpeechStartRefiner.ResolutionSeconds - 0.005, wordStart + 0.005);
+        Assert.InRange(results[0].StartSeconds, wordStart - 0.09, wordStart + 0.005);
         Assert.InRange(cuts.Count, 3, 8);
         Assert.Single(Directory.GetFiles(_folder));
     }
@@ -99,8 +99,27 @@ public class SpeechStartRefinerTests : IDisposable
 
         await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options(), CancellationToken.None);
 
-        Assert.InRange(results[0].StartSeconds, 4.5, 4.535);
+        Assert.InRange(results[0].StartSeconds, 4.44, 4.535);
         Assert.Equal(travels ? end + (results[0].StartSeconds - 4.62) : end, results[0].EndSeconds, 3);
+    }
+
+    [Theory]
+    [InlineData(4.53, true)] // measured close to the line's own start: confirmed, re-timed
+    [InlineData(5.5, false)] // not found near it: left as the aligner gave up on it
+    public async Task ApplyAsync_ALineTheAlignerGaveUpOn_IsRetimedWhenTheSweepMeasuresIt(double wordStart, bool retimed)
+    {
+        var lines = new List<Line> { new("I know you've no reason to trust me.", 4.50, 6.1) };
+        var results = new[] { new LineResult(4.50, 6.1, LineStatus.ShiftTooLarge) };
+        var candidates = new List<SpeechToTextCheck.StartCandidate> { new(0, 4.52, 0) };
+        var context = new SpeechStartRefiner.Context(MakeAudio(10, wordStart), _folder, Model("i", SpeechStartRefiner.HeardPastStartSeconds, new List<double>()));
+
+        await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options(), CancellationToken.None);
+
+        Assert.Equal(retimed ? LineStatus.Retimed : LineStatus.ShiftTooLarge, results[0].Status);
+        if (!retimed)
+        {
+            Assert.Equal(4.50, results[0].StartSeconds, 3);
+        }
     }
 
     [Fact]
@@ -145,6 +164,28 @@ public class SpeechStartRefinerTests : IDisposable
             .ToList();
 
         Assert.Equal(expected, SpeechStartRefiner.StartsWith(words, "yeah"));
+    }
+
+    [Theory]
+    [InlineData(1.70)] // the model stopped hearing the word right at its voice
+    [InlineData(1.78)] // ...or 0.08 s into it
+    public void VoiceStart_FollowsTheVoiceBackFromTheCut(double cut)
+    {
+        // Noise, then a 180 Hz voice from 1.66 s.
+        var random = new Random(1);
+        var samples = new float[3 * Rate];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var t = i / (double)Rate;
+            samples[i] = (float)(((random.NextDouble() - 0.5) * 0.02) + (t >= 1.66 ? 0.2 * Math.Sin(2 * Math.PI * 180 * t) : 0));
+        }
+
+        var fileName = Path.Combine(_folder, "voice.wav");
+        SpeechStartRefiner.PcmWave.Write(fileName, samples, Rate);
+
+        var start = SpeechStartRefiner.VoiceStart(SpeechStartRefiner.PcmWave.Open(fileName)!, cut);
+
+        Assert.InRange(start!.Value, 1.57, 1.66);
     }
 
     [Fact]

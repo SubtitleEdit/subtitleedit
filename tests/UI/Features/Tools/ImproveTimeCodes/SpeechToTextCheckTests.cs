@@ -202,8 +202,7 @@ public class SpeechToTextCheckTests
 
         SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), null, candidates);
 
-        var candidate = Assert.Single(candidates);
-        Assert.Equal(5, candidate.Index);
+        var candidate = Assert.Single(candidates, c => c.Index == 5);
         Assert.Equal(said - 0.2, candidate.HeardSeconds, 3);
         Assert.Equal(-0.2, candidate.Bias, 3);
         Assert.Equal(aligned, results[5].StartSeconds);

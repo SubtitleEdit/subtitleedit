@@ -48,10 +48,26 @@ public static class SpeechStartRefiner
 
     /// <summary>
     /// How far into a word a cut may be and the word still be heard - measured on real speech
-    /// with Parakeet: 0.05 s for "Yeah", 0.08 s for "I", 0.12 s for "Why". The larger end is
-    /// taken, as a start a little early is harmless and one late cuts off the first sound.
+    /// with Parakeet: none for "I want", 0.05 s for "Yeah", 0.08 s for "I know", 0.12 s for "Why".
+    /// Only used when the voice does not show where the word starts (see <see cref="VoiceStart"/>):
+    /// then the larger end, as a start a little early is harmless and one late cuts off a sound.
     /// </summary>
     internal const double HeardPastStartSeconds = 0.1;
+
+    /// <summary>The voice is looked for this close to the last cut that heard the word.</summary>
+    internal const double VoiceNearCutSeconds = 0.04;
+
+    /// <summary>
+    /// The longest a voiced word start is followed back from that cut - a little more than the
+    /// model ever heard past a start, so voice running on from the line before is not taken.
+    /// </summary>
+    internal const double MaxVoiceBackSeconds = 0.15;
+
+    /// <summary>
+    /// The start goes this much before the first clearly voiced window: a soft "y" or "w" glides
+    /// in below the voicing threshold, and a subtitle a little early is harmless.
+    /// </summary>
+    internal const double VoiceLeadSeconds = 0.04;
 
     /// <summary>
     /// Sets the start of each candidate the sweep settles. Where it does not, the full pass's
@@ -103,7 +119,14 @@ public static class SpeechStartRefiner
             var index = candidates[c].Index;
             var swept = starts[c].HasValue;
             var start = starts[c] ?? candidates[c].HeardSeconds - candidates[c].Bias;
-            if (SpeechToTextCheck.IsStartMoveAllowed(lines[index], results[index], start, options, swept))
+
+            // A line the aligner gave up on is only re-timed when the sweep measured its start -
+            // and then also when that is close to where it was: the measurement confirms it.
+            var gaveUp = results[index].Status == SubtitleRetimer.LineStatus.ShiftTooLarge;
+            var confirmed = gaveUp && swept &&
+                            Math.Abs(start - lines[index].StartSeconds) <= options.MaxShiftSeconds &&
+                            start < results[index].EndSeconds - 0.1;
+            if (confirmed || ((swept || !gaveUp) && SpeechToTextCheck.IsStartMoveAllowed(lines[index], results[index], start, options, swept)))
             {
                 // An end that only travelled with the start travels on; one held for speech that
                 // goes on was measured, and stays.
@@ -114,6 +137,7 @@ public static class SpeechStartRefiner
                 {
                     StartSeconds = start,
                     EndSeconds = travelled ? result.EndSeconds + (start - result.StartSeconds) : result.EndSeconds,
+                    Status = gaveUp ? SubtitleRetimer.LineStatus.Retimed : result.Status,
                 };
             }
         }
@@ -154,7 +178,44 @@ public static class SpeechStartRefiner
             }
         }
 
-        return Math.Max(0, from - HeardPastStartSeconds);
+        return Math.Max(0, VoiceStart(wave, from) ?? from - HeardPastStartSeconds);
+    }
+
+    /// <summary>
+    /// Where the voice of a word starts, when the last cut that still heard the word,
+    /// <paramref name="cut"/>, lies in it: the model hears a word cut 0 to 0.12 s into it, but
+    /// a voiced word starts where its voicing does. Null when there is no voice at the cut - a
+    /// word that starts with an "s" or "f", or speech the background drowns.
+    /// </summary>
+    internal static double? VoiceStart(PcmWave wave, double cut)
+    {
+        var from = Math.Max(0, cut - MaxVoiceBackSeconds - VoiceLeadSeconds);
+        var samples = wave.Read((int)Math.Round(from * wave.SampleRate), (int)Math.Round((cut - from + VoiceNearCutSeconds + 0.05) * wave.SampleRate));
+        bool IsVoiced(double t) => SpeechOnset.Voicing(samples, wave.SampleRate, t - from) >= SpeechOnset.VoicedThreshold;
+
+        double? voiced = null;
+        for (var t = cut - VoiceNearCutSeconds; t <= cut + VoiceNearCutSeconds + 1e-9; t += SpeechOnset.FrameSeconds)
+        {
+            if (IsVoiced(t))
+            {
+                voiced = t;
+                break;
+            }
+        }
+
+        if (voiced is not { } start)
+        {
+            return null;
+        }
+
+        // Back through the voice - over a single weak frame - to where it begins.
+        while (start - SpeechOnset.FrameSeconds >= cut - MaxVoiceBackSeconds &&
+               (IsVoiced(start - SpeechOnset.FrameSeconds) || IsVoiced(start - (2 * SpeechOnset.FrameSeconds))))
+        {
+            start -= SpeechOnset.FrameSeconds;
+        }
+
+        return start - VoiceLeadSeconds;
     }
 
     /// <summary>

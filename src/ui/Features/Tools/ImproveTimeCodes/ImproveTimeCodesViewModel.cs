@@ -653,7 +653,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                     audioFileName,
                     workFolder,
                     CreateClipTranscriber(speechToTextModelPath),
-                    Math.Clamp(Environment.ProcessorCount / 4, 1, 4),
+                    Math.Clamp(Environment.ProcessorCount / 3, 1, 4),
                     new Progress<(int Done, int Total)>(p =>
                     {
                         ProgressValue = p.Total == 0 ? 100 : p.Done * 100.0 / p.Total;
