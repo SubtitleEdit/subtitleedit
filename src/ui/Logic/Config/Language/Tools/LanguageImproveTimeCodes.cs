@@ -20,6 +20,7 @@ public class LanguageImproveTimeCodes
     public string SnapToShotChangesHint { get; set; }
     public string SnapToShotChangesNoneHint { get; set; }
     public string TranscribingToCheck { get; set; }
+    public string FineTuningStartsXOfY { get; set; }
     public string SpeechToTextFailed { get; set; }
     public string SpeechToTextX { get; set; }
     public string SpeechToTextConfirmedXDisputedY { get; set; }
@@ -81,6 +82,7 @@ public class LanguageImproveTimeCodes
         SnapToShotChangesHint = "A re-timed start or end that lands very close to a shot change is moved onto it, so the subtitle does not flicker across the cut: a start up to 0.2 seconds after a cut moves back to it, or up to 0.1 seconds before one moves on to it, and an end within 0.2 seconds stops just before it.";
         SnapToShotChangesNoneHint = "No shot changes - generate or import them first (Video > Generate/import shot changes).";
         TranscribingToCheck = "Transcribing to check the alignment...";
+        FineTuningStartsXOfY = "Fine-tuning starts with speech-to-text: line {0} of {1}...";
         SpeechToTextFailed = "Speech-to-text failed - the time codes were not checked against it.";
         SpeechToTextX = "Speech-to-text: {0}";
         SpeechToTextConfirmedXDisputedY = "Speech: {0} confirmed, {1} disputed";

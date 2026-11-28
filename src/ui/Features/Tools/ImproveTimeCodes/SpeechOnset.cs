@@ -9,11 +9,8 @@ namespace Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 ///
 /// A CTC aligner puts a line's start on its own frame grid (20-80 ms) and where it first
 /// recognised a letter - wav2vec2 often a tenth to a third of a second after the voice has
-/// started. The level of the audio is far more precise about that, so a start in the sound is
-/// moved back to where the sound rose out of the quiet before it. A start is never moved later:
-/// a subtitle a little early is harmless, and the quiet before the voice may still hold a "t"
-/// or a breathy "h". Nothing is changed when there is no quiet to find (speech running on from
-/// the line before, music under it) or the speech hardly stands out.
+/// started. The audio level can locate the rise more precisely. A start in quiet can
+/// also move later when a sustained rise follows and the lead-in is quiet even at a lower threshold.
 /// </summary>
 public static class SpeechOnset
 {
@@ -26,6 +23,15 @@ public static class SpeechOnset
     /// <summary>Quiet this long (20 ms) before a sound makes it the start of the speech.</summary>
     private const int QuietFrames = 2;
 
+    /// <summary>The furthest (250 ms) a start in quiet is moved later, to where the speech begins.</summary>
+    private const int MaxLaterFrames = 25;
+
+    /// <summary>Quiet this long (50 ms) after a start, even at the soft level, before it is moved later.</summary>
+    private const int MinQuietLeadFrames = 5;
+
+    /// <summary>Loud frames (50 ms) that must follow a later start, so a click or a breath is not taken for it.</summary>
+    private const int MinSoundFrames = 5;
+
     /// <summary>The longest soft consonant taken in front of the voice.</summary>
     private const int MaxLeadFrames = 12;
 
@@ -36,14 +42,21 @@ public static class SpeechOnset
     /// </summary>
     public sealed class Levels
     {
-        public Levels(float[] plain, float[] bright)
+        public Levels(float[] plain, float[] bright, float[]? samples = null, int sampleRate = 0)
         {
             Plain = plain;
             Bright = bright;
+            Samples = samples;
+            SampleRate = sampleRate;
         }
 
         public float[] Plain { get; }
         public float[] Bright { get; }
+
+        /// <summary>The audio itself, for <see cref="VoiceEnd"/>; null when only the levels are known.</summary>
+        public float[]? Samples { get; }
+
+        public int SampleRate { get; }
         public int Count => Plain.Length;
     }
 
@@ -133,7 +146,82 @@ public static class SpeechOnset
             bright[f] = ToDb(sumBright / frameLength);
         }
 
-        return new Levels(plain, bright);
+        return new Levels(plain, bright, samples, sampleRate);
+    }
+
+    /// <summary>A stretch this periodic (normalised autocorrelation at the pitch) is voice - background stayed below 0.35.</summary>
+    internal const double VoicedThreshold = 0.45;
+
+    /// <summary>Unvoiced this long ends the voice - longer than a "t" or "s" inside a word.</summary>
+    internal const double MaxVoiceGapSeconds = 0.15;
+
+    private const double VoicingWindowSeconds = 0.04;
+
+    /// <summary>
+    /// Where the voice that is going on at <paramref name="fromSeconds"/> stops, looking no further
+    /// than <paramref name="toSeconds"/>; <paramref name="fromSeconds"/> itself when no voice goes
+    /// on there (within <see cref="MaxVoiceGapSeconds"/>), and null when the audio is not known. Voice that only starts after a pause belongs
+    /// to the next speech, so it does not count. Voicing - the pitch of a voice - stands out from
+    /// steady noise and music where the level does not.
+    /// </summary>
+    public static double? VoiceEnd(Levels levels, double fromSeconds, double toSeconds)
+    {
+        if (levels.Samples == null || levels.SampleRate <= 0)
+        {
+            return null;
+        }
+
+        var lastVoiced = fromSeconds;
+        var found = false;
+        for (var t = fromSeconds; t < toSeconds && t - lastVoiced <= MaxVoiceGapSeconds; t += FrameSeconds)
+        {
+            if (Voicing(levels.Samples, levels.SampleRate, t) >= VoicedThreshold)
+            {
+                lastVoiced = t;
+                found = true;
+            }
+        }
+
+        return found ? Math.Min(toSeconds, lastVoiced + VoicingWindowSeconds) : fromSeconds;
+    }
+
+    /// <summary>The normalised autocorrelation at the best lag for a 60-400 Hz pitch, in a 40 ms window from <paramref name="seconds"/>.</summary>
+    internal static double Voicing(float[] samples, int sampleRate, double seconds)
+    {
+        var from = (int)Math.Round(seconds * sampleRate);
+        var length = (int)Math.Round(VoicingWindowSeconds * sampleRate);
+        if (from < 0 || from + length > samples.Length)
+        {
+            return 0;
+        }
+
+        double mean = 0;
+        for (var i = 0; i < length; i++)
+        {
+            mean += samples[from + i];
+        }
+
+        mean /= length;
+        var best = 0.0;
+        for (var lag = sampleRate / 400; lag < sampleRate / 60 && lag < length; lag++)
+        {
+            double ab = 0, aa = 0, bb = 0;
+            for (var i = 0; i + lag < length; i++)
+            {
+                var a = samples[from + i] - mean;
+                var b = samples[from + i + lag] - mean;
+                ab += a * b;
+                aa += a * a;
+                bb += b * b;
+            }
+
+            if (aa > 0 && bb > 0)
+            {
+                best = Math.Max(best, ab / Math.Sqrt(aa * bb));
+            }
+        }
+
+        return best;
     }
 
     private static float ToDb(double meanSquare) => (float)(10.0 * Math.Log10(meanSquare + 1e-10));
@@ -177,11 +265,9 @@ public static class SpeechOnset
             }
         }
 
-        // Only ever earlier. In the quiet before the voice there may still be a plosive or a
-        // breathy start the level does not count, so a start there is left as the aligner put it.
         if (!plain.IsSound(start))
         {
-            return null;
+            return FindLater(plain, bright, start, earliest);
         }
 
         // Back to where the sound rose out of quiet, never through a short dip.
@@ -224,22 +310,79 @@ public static class SpeechOnset
         }
 
         // The level crosses the line a little after the sound has begun.
-        return Math.Max(0, (onset - 1) * FrameSeconds);
+        return Math.Max(earliestSeconds, Math.Max(0, (onset - 1) * FrameSeconds));
     }
+
+    /// <summary>
+    /// A start the aligner put in the quiet before the speech: moved later to where sustained
+    /// sound begins, or null when there is no clear quiet lead-in or no sustained sound near.
+    /// A short sound on its own - a click, a lip smack - is stepped over.
+    /// </summary>
+    private static double? FindLater(Track plain, Track? bright, int start, int earliest)
+    {
+        if (start < earliest)
+        {
+            return null;
+        }
+
+        var limit = start + MaxLaterFrames;
+        var onset = start;
+        var minQuiet = MinQuietLeadFrames;
+        while (true)
+        {
+            var quietFrom = onset;
+            while (onset <= limit && IsQuiet(plain, bright, onset))
+            {
+                onset++;
+            }
+
+            if (onset > limit || onset - quietFrom < minQuiet)
+            {
+                return null;
+            }
+
+            // Allow a quiet consonant or a rising vowel before the louder part.
+            var soundFrames = 0;
+            var frame = onset;
+            for (; frame < onset + MaxLeadFrames && !IsQuiet(plain, bright, frame); frame++)
+            {
+                if (plain.IsSound(frame))
+                {
+                    soundFrames++;
+                }
+            }
+
+            if (soundFrames >= MinSoundFrames)
+            {
+                return (onset - 1) * FrameSeconds;
+            }
+
+            // Too short to be the speech: look on past it, behind a quiet of its own.
+            onset = frame;
+            minQuiet = QuietFrames;
+        }
+    }
+
+    private static bool IsQuiet(Track plain, Track? bright, int frame)
+        => !plain.IsSoftSound(frame) && bright?.IsSound(frame) != true;
 
     /// <summary>One level track, with the quiet and loud levels round a start measured.</summary>
     private sealed class Track
     {
         private readonly float[] _levels;
         private readonly float _threshold;
+        private readonly float _softThreshold;
 
-        private Track(float[] levels, float threshold)
+        private Track(float[] levels, float threshold, float softThreshold)
         {
             _levels = levels;
             _threshold = threshold;
+            _softThreshold = softThreshold;
         }
 
         public bool IsSound(int frame) => frame >= 0 && frame < _levels.Length && _levels[frame] >= _threshold;
+
+        public bool IsSoftSound(int frame) => frame >= 0 && frame < _levels.Length && _levels[frame] >= _softThreshold;
 
         /// <summary>Null when speech does not stand out clearly from the quiet round it.</summary>
         public static Track? Make(float[] levels, double startSeconds)
@@ -263,7 +406,7 @@ public static class SpeechOnset
                 return null;
             }
 
-            return new Track(levels, floor + Math.Max(9f, contrast * 0.4f));
+            return new Track(levels, floor + Math.Max(9f, contrast * 0.4f), floor + Math.Max(6f, contrast * 0.2f));
         }
 
         private static float Percentile(float[] levels, int from, int to, double share)

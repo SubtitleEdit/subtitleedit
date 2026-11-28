@@ -102,7 +102,8 @@ public sealed partial class SubtitleRetimer
         /// <summary>
         /// Moves each start the aligner gave to where the sound of the speech rises out of the
         /// quiet before it (see <see cref="SpeechOnset"/>) - far more precise than the aligner's
-        /// frame grid, and than wav2vec2's starts, which tend to come late.
+        /// frame grid, and than wav2vec2's starts, which tend to come late. A start the aligner
+        /// put in the quiet before the speech is moved later, to where sustained sound begins.
         /// </summary>
         public bool RefineStartsWithAudioLevel { get; init; } = true;
     }
@@ -180,6 +181,12 @@ public sealed partial class SubtitleRetimer
         /// the whole subtitle was synced first - a line that is not re-timed still keeps the sync.
         /// </summary>
         public (double StartSeconds, double EndSeconds)? Fallback { get; init; }
+
+        /// <summary>
+        /// The start was placed by the audio level (see <see cref="SpeechOnset"/>), which is more
+        /// precise than speech-to-text's word times - so those do not move it again.
+        /// </summary>
+        public bool StartFromAudioLevel { get; init; }
     }
 
     public sealed record Progress(int BatchIndex, int BatchCount, double Percent);
@@ -217,11 +224,16 @@ public sealed partial class SubtitleRetimer
     /// A word-level transcription of the same audio, when there is one: the aligner's moves are
     /// then checked against it (see <see cref="SpeechToTextCheck"/>).
     /// </param>
+    /// <param name="startRefiner">
+    /// With heard words: how to transcribe clips, so starts the aligner and speech-to-text
+    /// disagree on are measured by moving a cut in the audio (see <see cref="SpeechStartRefiner"/>).
+    /// </param>
     public async Task<IReadOnlyList<LineResult>> RetimeAsync(
         IReadOnlyList<Line> lines,
         IProgress<Progress>? progress = null,
         CancellationToken cancellationToken = default,
-        IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null)
+        IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null,
+        SpeechStartRefiner.Context? startRefiner = null)
     {
         ArgumentNullException.ThrowIfNull(lines);
 
@@ -299,7 +311,14 @@ public sealed partial class SubtitleRetimer
             // Words are looked for as far away as a line may move, plus room for a word's place
             // in a long line being guessed from its length.
             var evidence = SpeechToTextCheck.Match(lines, heardWords, _options.MaxShiftSeconds + 3.0);
-            SpeechToTextCheck.Apply(lines, results, evidence);
+            var startCandidates = startRefiner != null ? new List<SpeechToTextCheck.StartCandidate>() : null;
+            SpeechToTextCheck.Apply(lines, results, evidence, _options, startCandidates);
+            if (startCandidates != null)
+            {
+                await SpeechStartRefiner
+                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         Tidy(lines, results, _options, _audio.TotalSeconds);
@@ -385,6 +404,7 @@ public sealed partial class SubtitleRetimer
             // A start that wants to move too far means the aligner did not find this line where
             // the subtitle says it is - its text may not be what is said - so nothing of it is used.
             var start = line.StartSeconds;
+            var startFromAudioLevel = false;
             if (_options.AdjustStart && startMeasured)
             {
                 if (Math.Abs(newStart - line.StartSeconds) > _options.MaxShiftSeconds)
@@ -396,14 +416,15 @@ public sealed partial class SubtitleRetimer
                 start = newStart;
 
                 // The aligner found the line; the audio level says more exactly where it starts.
-                // Never back past where the aligner put the end of the speech before.
+                // Keep the correction between the previous speech and the end of this cue.
                 if (levels != null)
                 {
                     var earliest = k > firstFed ? cues[k - firstFed - 1].EndSeconds : 0;
-                    if (SpeechOnset.Find(levels, cue.StartSeconds, earliest) is { } onset &&
+                    if (SpeechOnset.Find(levels, cue.StartSeconds, earliest) is { } onset && onset < cue.EndSeconds &&
                         Math.Abs(windowStart + onset - line.StartSeconds) <= _options.MaxShiftSeconds)
                     {
                         start = windowStart + onset;
+                        startFromAudioLevel = true;
                     }
                 }
             }
@@ -420,6 +441,16 @@ public sealed partial class SubtitleRetimer
             {
                 end = line.EndSeconds + (start - line.StartSeconds);
                 var speechEnd = newEnd + EndTailSeconds;
+
+                // A CTC aligner can stretch a last word over the pause to the next line: only
+                // hold the line for as long as the voice really goes on.
+                if (levels != null && speechEnd > end &&
+                    SpeechOnset.VoiceEnd(levels, end - windowStart, newEnd - windowStart) is { } voiceEnd)
+                {
+                    speechEnd = voiceEnd > end - windowStart
+                        ? Math.Min(speechEnd, windowStart + voiceEnd + EndTailSeconds)
+                        : end; // no voice going on past the end: nothing to hold it for
+                }
                 if (endMeasured && speechEnd > end && speechEnd - end <= MaxEndExtensionSeconds)
                 {
                     end = speechEnd;
@@ -432,7 +463,7 @@ public sealed partial class SubtitleRetimer
                 continue;
             }
 
-            results[index] = new LineResult(start, end, LineStatus.Retimed);
+            results[index] = new LineResult(start, end, LineStatus.Retimed) { StartFromAudioLevel = startFromAudioLevel };
         }
     }
 

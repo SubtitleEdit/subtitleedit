@@ -161,6 +161,68 @@ public class SpeechToTextCheckTests
         Assert.Equal(LineStatus.Retimed, results[2].Status);
     }
 
+    [Theory]
+    [InlineData(true, true, -0.2, 0.0)]
+    [InlineData(true, true, 0.1, 0.0)]
+    [InlineData(false, true, -0.2, 0.3)]
+    [InlineData(true, false, -0.2, 0.3)]
+    public void Apply_AClippedFirstWord_UsesCalibratedSpeechTiming(
+        bool adjustStart, bool includeFirstWord, double transcriptionBias, double remainingDelay)
+    {
+        var (lines, _) = InSync();
+        var heard = Speak(lines.Select(l => (l.Text, l.StartSeconds + transcriptionBias)).ToArray());
+        if (!includeFirstWord)
+        {
+            heard.RemoveAll(w => w.Word == "Bring");
+        }
+
+        lines[5] = lines[5] with { StartSeconds = 25.25 };
+        var results = Aligned(lines);
+        results[5] = results[5] with { StartSeconds = 25.3 };
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5),
+            new SubtitleRetimer.Options { AdjustStart = adjustStart });
+
+        Assert.Equal(25 + remainingDelay, results[5].StartSeconds, 3);
+        Assert.Equal(lines[5].EndSeconds, results[5].EndSeconds);
+    }
+
+    [Theory]
+    [InlineData(25.3, 25.0)] // late
+    [InlineData(24.8, 25.0)] // early
+    public void Apply_WithStartCandidates_CollectsEarlyAndLateStarts_WithoutMovingThem(double aligned, double said)
+    {
+        var (lines, _) = InSync();
+        var heard = Speak(lines.Select(l => (l.Text, l.StartSeconds - 0.2)).ToArray());
+        heard.RemoveAll(w => w.Word == "Bring");
+        heard.Add(new SpeechToTextCheck.HeardWord("Bring", said - 0.2, said));
+        var results = Aligned(lines);
+        results[5] = results[5] with { StartSeconds = aligned };
+        var candidates = new List<SpeechToTextCheck.StartCandidate>();
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), null, candidates);
+
+        var candidate = Assert.Single(candidates, c => c.Index == 5);
+        Assert.Equal(said - 0.2, candidate.HeardSeconds, 3);
+        Assert.Equal(-0.2, candidate.Bias, 3);
+        Assert.Equal(aligned, results[5].StartSeconds);
+    }
+
+    [Fact]
+    public void Apply_AStartPlacedByTheAudioLevel_IsNotMovedBySpeechTiming()
+    {
+        var (lines, _) = InSync();
+        var heard = Speak(lines.Select(l => (l.Text, l.StartSeconds - 0.2)).ToArray());
+        lines[5] = lines[5] with { StartSeconds = 25.25 };
+        var results = Aligned(lines);
+        results[5] = results[5] with { StartSeconds = 25.3, StartFromAudioLevel = true };
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5));
+
+        Assert.Equal(25.3, results[5].StartSeconds, 3);
+        Assert.Equal(LineStatus.Retimed, results[5].Status);
+    }
+
     [Fact]
     public void Apply_WhenTheNeighboursOverruledTheAligner_AndTheSpeechSidesWithIt_TheAlignerWins()
     {

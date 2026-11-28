@@ -41,11 +41,61 @@ public class SpeechOnsetTests
     }
 
     [Fact]
-    public void StartInQuiet_IsNeverMovedLater()
+    public void EarlyStart_MovesForwardAcrossQuiet()
     {
         var levels = SpeechOnset.FromSamples(Make(4, (1.80, 3.0, 0.1)), Rate);
 
+        Assert.InRange(SpeechOnset.Find(levels, 1.72, 0)!.Value, 1.77, 1.81);
+    }
+
+    [Fact]
+    public void QuietSpeechAtStart_IsKept()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.72, 1.80, 0.004), (1.80, 3.0, 0.1)), Rate);
+
         Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
+    }
+
+    [Fact]
+    public void IsolatedSoundAfterQuiet_IsSteppedOver()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.80, 1.81, 0.1), (1.88, 3.0, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.Find(levels, 1.72, 0)!.Value, 1.85, 1.89);
+    }
+
+    [Fact]
+    public void IsolatedSoundAfterQuiet_WithNoSpeechNear_IsIgnored()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.80, 1.81, 0.1), (2.20, 3.0, 0.1)), Rate);
+
+        Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
+    }
+
+    [Fact]
+    public void EarlyStart_FarFromTheSpeech_IsLeftAlone()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (2.10, 3.0, 0.1)), Rate);
+
+        Assert.Null(SpeechOnset.Find(levels, 1.72, 0));
+    }
+
+    [Fact]
+    public void VoiceEnd_FollowsTheVoice_ButNotAcrossAPause()
+    {
+        // A voice to 3.45 s, a pause, then the next speaker from 4.53 s.
+        var levels = SpeechOnset.FromSamples(Make(6, (3.2, 3.45, 0.1), (4.53, 5.5, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.VoiceEnd(levels, 3.3, 4.62)!.Value, 3.42, 3.5);
+        Assert.Equal(4.0, SpeechOnset.VoiceEnd(levels, 4.0, 4.62));
+    }
+
+    [Fact]
+    public void VoiceEnd_WithoutTheAudio_IsUnknown()
+    {
+        var levels = new SpeechOnset.Levels(new float[100], new float[100]);
+
+        Assert.Null(SpeechOnset.VoiceEnd(levels, 0.1, 0.5));
     }
 
     [Fact]
