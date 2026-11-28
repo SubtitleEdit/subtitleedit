@@ -3906,7 +3906,7 @@
       "unbreakSubtitlesShortThan": "Unbreak subtitles shorter than",
       "autoBreakLineEndingEarly": "Auto-break early for end of sentence (.!?)",
       "autoBreakCommaBreakEarly": "Auto-break early for comma",
-      "autoBreakDashEarly": "Auto-break early for dash (dialogs)",
+      "autoBreakDashEarly": "Auto-break early for dash or speaker names (dialogs)",
       "autoBreakUsePixelWidth": "Auto-break by pixel width",
       "autoBreakPreferBottomHeavy": "Auto-break prefer bottom heavy",
       "autoBreakPreferBottomPercent": "Auto-break bottom heavy percentage",

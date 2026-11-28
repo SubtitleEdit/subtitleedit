@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Common
 {
@@ -153,13 +154,50 @@ namespace Nikse.SubtitleEdit.Core.Common
             return line1.Length > 0 && chars.Contains(line1[^1]);
         }
 
+        /// <summary>
+        /// A break that reads as a change of speaker: the first line ends a sentence, and the second
+        /// starts with a dialog dash, or both lines start with a speaker name
+        /// (<see cref="StartsWithSpeakerName"/>). Such a break wins over the balanced one and may leave
+        /// a line over the maximum - the lines belong to different speakers, as with dashes. A name on
+        /// the second line alone does not count: after an ordinary sentence, "Note: ..." is prose.
+        /// </summary>
         private static bool IsDialog(TextSplitResult textSplitResult)
         {
             var line1 = textSplitResult.Lines[0].TrimEnd(QuoteChars).Span;
             var line2 = textSplitResult.Lines[1].TrimStart(QuoteChars).Span;
-            return line2.Length > 0 && line1.Length > 0 &&
-                   line2[0] == '-' && EndLineChars.Contains(line1[^1]);
+            if (line1.Length == 0 || line2.Length == 0 || !EndLineChars.Contains(line1[^1]))
+            {
+                return false;
+            }
+
+            return line2[0] == '-' ||
+                   StartsWithSpeakerName(line2) && StartsWithSpeakerName(textSplitResult.Lines[0].TrimStart(QuoteChars).Span);
         }
+
+        /// <summary>
+        /// A speaker name at the start of a line: one or two capitalised words, a colon and a space
+        /// ("Erik: ...", "Dr. Jones: ...", "MAN: ..."). Translation models often hand a two-speaker
+        /// cue back on one line with both names kept. The second word must be capitalised too, so
+        /// "The truth is:" or "Then he said:" never counts; no digit, so a time ("10:30") does not
+        /// either, and the space after the colon rules out "http://". A word may end with a period
+        /// only as a title ("Dr.", "Mrs.") before a name, so a short sentence such as "Ok." in
+        /// "Ok. Inspector: ..." is not taken for the first word of a name.
+        /// </summary>
+        private static bool StartsWithSpeakerName(ReadOnlySpan<char> line)
+        {
+            // The pattern is anchored and short, so only the start of the line is copied for it.
+            return line.Length > 0 && char.IsUpper(line[0]) &&
+                   SpeakerNameRegex.IsMatch(line.Slice(0, Math.Min(line.Length, SpeakerNameMaxLength)).ToString());
+        }
+
+        // Two words of up to 15 characters, the space between them, the colon and the space after it.
+        private const int SpeakerNameMaxLength = 33;
+
+        // Either a title with a period and a name ("Dr. Jones"), or one or two words without a period.
+        private static readonly Regex SpeakerNameRegex = new Regex(
+            @"^(?:(?i:Dr|Mr|Mrs|Ms|Mme|Mlle|Prof|St|Sr|Jr|Sgt|Lt|Capt|Col|Gen|Rev|Fr|Hr)\. \p{Lu}[\p{L}'\u2019\-]{0,14}" +
+            @"|\p{Lu}[\p{L}'\u2019\-]{0,14}(?: \p{Lu}[\p{L}'\u2019\-]{0,14})?):\s",
+            RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         public static List<string> SplitMulti(string input, int numberOfParts, string language)
         {
