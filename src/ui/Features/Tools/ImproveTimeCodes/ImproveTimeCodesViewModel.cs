@@ -486,6 +486,33 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Transcribes the short clip files of <see cref="SpeechStartRefiner"/> with the same model
+    /// as the full pass; a failed run only means fewer runs to agree.
+    /// </summary>
+    private SpeechStartRefiner.ClipTranscriber CreateClipTranscriber(string modelPath)
+    {
+        var language = string.IsNullOrEmpty(_languageCode) ? "auto" : _languageCode;
+        var transcriber = new CrispAsrWordTranscriber(
+            _engine.GetExecutable(), _engine.BackendName, modelPath, CrispAsrWordTranscriber.FindVadModel(_engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
+        return async (waveFileName, cancellationToken) =>
+        {
+            try
+            {
+                return await transcriber.TranscribeAsync(waveFileName, language, null, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                Se.WriteToolsLog(exception is ForcedAlignerException e ? $"{e.Message}{Environment.NewLine}{e.Detail}" : exception.ToString(), true);
+                return null;
+            }
+        };
+    }
+
     [RelayCommand]
     private async Task Align()
     {
@@ -621,8 +648,11 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
             using var audio = new FfmpegWindowAudioSource(GetFfmpegPath(), audioFileName, totalSeconds, workFolder);
             var runner = new CrispAsrAlignOnlyRunner(_engine.GetExecutable(), modelPath, Se.WriteToolsLog);
+            var startRefiner = heardWords != null && speechToTextModelPath != null
+                ? new SpeechStartRefiner.Context(audioFileName, workFolder, CreateClipTranscriber(speechToTextModelPath))
+                : null;
             var results = (await Task.Run(
-                () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords),
+                () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords, startRefiner),
                 cancellationToken)).ToArray();
             if (sync != null)
             {

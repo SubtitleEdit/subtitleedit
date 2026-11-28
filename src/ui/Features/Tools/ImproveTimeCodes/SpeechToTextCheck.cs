@@ -64,6 +64,17 @@ public static class SpeechToTextCheck
     /// <summary>Share of a line's words that must be heard before its heard first word may set its start.</summary>
     private const double MinStartHeardRatio = 0.75;
 
+    /// <summary>
+    /// With repeated runs (see <see cref="SpeechStartRefiner"/>) a start is measured precisely
+    /// enough to move it either way, when it is at least this far off.
+    /// </summary>
+    internal const double MinRefinedShiftSeconds = 0.1;
+
+    /// <summary>A line whose start speech-to-text may set, once repeated runs agree on it.</summary>
+    /// <param name="HeardSeconds">Where the full pass heard the first word, before the bias is taken off.</param>
+    /// <param name="Bias">How much earlier or later speech-to-text puts a word than the aligner.</param>
+    public sealed record StartCandidate(int Index, double HeardSeconds, double Bias);
+
     /// <summary>Only one of a line's first few words can anchor it; further in, its place in the line is too much of a guess.</summary>
     private const int MaxAnchorPosition = 2;
 
@@ -224,8 +235,15 @@ public static class SpeechToTextCheck
     ///   was and the aligner took it clearly away from there.
     /// - A strong first-word match can recover a late start when the timestamp bias is known -
     ///   but not one the audio level placed: that is more precise than a heard word's time.
+    ///   With <paramref name="startCandidates"/>, such lines - late or early - are only collected
+    ///   there, to be measured again by <see cref="SpeechStartRefiner"/>.
     /// </summary>
-    public static void Apply(IReadOnlyList<SubtitleRetimer.Line> lines, SubtitleRetimer.LineResult[] results, IReadOnlyList<LineEvidence?> evidence, SubtitleRetimer.Options? options = null)
+    public static void Apply(
+        IReadOnlyList<SubtitleRetimer.Line> lines,
+        SubtitleRetimer.LineResult[] results,
+        IReadOnlyList<LineEvidence?> evidence,
+        SubtitleRetimer.Options? options = null,
+        List<StartCandidate>? startCandidates = null)
     {
         options ??= new SubtitleRetimer.Options();
         var count = Math.Min(results.Length, evidence.Count);
@@ -290,15 +308,42 @@ public static class SpeechToTextCheck
                 results[i] = results[i] with { Status = SubtitleRetimer.LineStatus.DisputedBySpeech };
             }
             else if (status == SubtitleRetimer.LineStatus.Retimed && bias.HasValue && !results[i].StartFromAudioLevel &&
-                     e.AnchorFraction == 0 && e.Words > 1 && e.HeardRatio >= MinStartHeardRatio &&
-                     results[i].StartSeconds - heardAt >= MinLateStartSeconds &&
-                     results[i].StartSeconds - heardAt <= MaxLateStartSeconds &&
-                     heardAt >= 0 && Math.Abs(heardAt - lines[i].StartSeconds) <= options.MaxShiftSeconds)
+                     e.AnchorFraction == 0 && e.Words > 1 && e.HeardRatio >= MinStartHeardRatio)
             {
-                // Keep the reading time and any extension for the last word that was already measured.
-                results[i] = results[i] with { StartSeconds = heardAt };
+                if (startCandidates != null)
+                {
+                    // Either way: the repeated runs decide, and IsStartMoveAllowed checks again.
+                    var off = Math.Abs(results[i].StartSeconds - heardAt);
+                    if (off >= MinRefinedShiftSeconds && off <= MaxLateStartSeconds + MaxShiftSlackSeconds)
+                    {
+                        startCandidates.Add(new StartCandidate(i, anchor, bias.Value));
+                    }
+                }
+                else if (results[i].StartSeconds - heardAt >= MinLateStartSeconds &&
+                         IsStartMoveAllowed(lines[i], results[i], heardAt, options))
+                {
+                    // One coarse word time only ever recovers a clipped start, never cuts one.
+                    // Keep the reading time and any extension for the last word that was already measured.
+                    results[i] = results[i] with { StartSeconds = heardAt };
+                }
             }
         }
+    }
+
+    /// <summary>Room for the repeated runs to measure a candidate a little further off than the full pass did.</summary>
+    private const double MaxShiftSlackSeconds = 0.1;
+
+    /// <summary>
+    /// Whether a line's start may be set to where its first word was heard: not too far from the
+    /// aligner's start or the line's own, and well before its end.
+    /// </summary>
+    internal static bool IsStartMoveAllowed(SubtitleRetimer.Line line, SubtitleRetimer.LineResult result, double heardAt, SubtitleRetimer.Options options)
+    {
+        var off = Math.Abs(result.StartSeconds - heardAt);
+        return off <= MaxLateStartSeconds &&
+               heardAt >= 0 &&
+               heardAt < result.EndSeconds - MinRefinedShiftSeconds &&
+               Math.Abs(heardAt - line.StartSeconds) <= options.MaxShiftSeconds;
     }
 
     /// <summary>Where a line with these times would have its anchor word.</summary>

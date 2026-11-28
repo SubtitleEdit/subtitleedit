@@ -224,11 +224,16 @@ public sealed partial class SubtitleRetimer
     /// A word-level transcription of the same audio, when there is one: the aligner's moves are
     /// then checked against it (see <see cref="SpeechToTextCheck"/>).
     /// </param>
+    /// <param name="startRefiner">
+    /// With heard words: how to transcribe clips again, so starts speech-to-text disputes are
+    /// measured with repeated runs (see <see cref="SpeechStartRefiner"/>).
+    /// </param>
     public async Task<IReadOnlyList<LineResult>> RetimeAsync(
         IReadOnlyList<Line> lines,
         IProgress<Progress>? progress = null,
         CancellationToken cancellationToken = default,
-        IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null)
+        IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null,
+        SpeechStartRefiner.Context? startRefiner = null)
     {
         ArgumentNullException.ThrowIfNull(lines);
 
@@ -306,7 +311,14 @@ public sealed partial class SubtitleRetimer
             // Words are looked for as far away as a line may move, plus room for a word's place
             // in a long line being guessed from its length.
             var evidence = SpeechToTextCheck.Match(lines, heardWords, _options.MaxShiftSeconds + 3.0);
-            SpeechToTextCheck.Apply(lines, results, evidence, _options);
+            var startCandidates = startRefiner != null ? new List<SpeechToTextCheck.StartCandidate>() : null;
+            SpeechToTextCheck.Apply(lines, results, evidence, _options, startCandidates);
+            if (startCandidates != null)
+            {
+                await SpeechStartRefiner
+                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken)
+                    .ConfigureAwait(false);
+            }
         }
 
         Tidy(lines, results, _options, _audio.TotalSeconds);
