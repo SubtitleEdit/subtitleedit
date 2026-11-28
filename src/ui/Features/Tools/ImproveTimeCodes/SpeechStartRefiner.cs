@@ -8,15 +8,17 @@ using System.Threading.Tasks;
 namespace Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 
 /// <summary>
-/// Measures a line's start again with speech-to-text, more precisely than the one pass over the
-/// whole audio could. A speech-to-text model puts words on its own frame grid (40-80 ms), so a
-/// single word time can be off by most of a frame. Here the audio round each line in doubt is
-/// cut out and transcribed a few times, each time shifted a little against that grid; the times
-/// the runs give for the line's first word are only used when they agree, and then their median.
+/// Measures where a line's first word starts by cutting the audio in front of it: a clip that
+/// starts before the word lets speech-to-text hear the word, one that starts well into it does
+/// not. The cut is moved forward and back (a binary search) to the last place the word is still
+/// heard. That does not lean on the model's word times at all - Parakeet put an "I" 0.4 s early,
+/// on a noise burst before it, while a clip cut there still heard "I".
 ///
-/// Each clip is its own file, with silence round it: several clips in one file made Parakeet drop
-/// and repeat words and misplace the rest. A run on a few seconds of audio takes well under a
-/// second. When the runs do not settle a line, the one-pass rule decides as before.
+/// The model still hears a word with its first few hundredths cut off, so the start is put
+/// <see cref="HeardPastStartSeconds"/> before the last cut. Each clip is its own file with
+/// silence round it and no VAD: several clips in one file carried words from one into the
+/// next, and VAD put the words of a short clip 0.4 s late. A run takes well under a second;
+/// lines are swept side by side. When a sweep does not settle a line, the one-pass rule decides.
 /// </summary>
 public static class SpeechStartRefiner
 {
@@ -25,40 +27,34 @@ public static class SpeechStartRefiner
 
     /// <param name="AudioFileName">The whole audio as a 16-bit PCM WAV file - the one the heard words came from.</param>
     /// <param name="WorkFolder">Where the clip files are written (and deleted again).</param>
-    public sealed record Context(string AudioFileName, string WorkFolder, ClipTranscriber Transcribe);
+    /// <param name="Parallel">How many clips are transcribed at the same time.</param>
+    /// <param name="Progress">Lines swept so far, and how many there are.</param>
+    public sealed record Context(string AudioFileName, string WorkFolder, ClipTranscriber Transcribe, int Parallel = 1, IProgress<(int Done, int Total)>? Progress = null);
 
-    /// <summary>The shifts against the model's frame grid - spread over one 80 ms frame.</summary>
-    internal static readonly double[] Offsets = { 0.0, 0.02, 0.04, 0.06 };
-
-    /// <summary>Audio taken before where the first word was heard.</summary>
-    internal const double LeadSeconds = 1.0;
-
-    /// <summary>Audio taken after where the first word was heard - enough for a few words to give context.</summary>
-    internal const double TailSeconds = 2.0;
-
-    /// <summary>Silence before and after a clip.</summary>
-    internal const double GapSeconds = 1.0;
-
-    /// <summary>
-    /// A run's first word must be heard this close to where the full pass heard it - the runs
-    /// sharpen that time, they do not overrule it.
-    /// </summary>
+    /// <summary>The sweep looks this far round both the aligner's start and the heard one.</summary>
     internal const double SearchSeconds = 0.25;
 
-    /// <summary>A clip that would start inside the word before starts this long before that word instead.</summary>
-    internal const double BeforeWordSeconds = 0.2;
+    /// <summary>
+    /// Audio after the latest cut - the first word and a little more. Longer is not better:
+    /// with 1.2 s, running on into a noise burst, Parakeet heard nothing at all in a clip.
+    /// </summary>
+    internal const double ContextSeconds = 0.6;
 
-    /// <summary>The longest a clip reaches back for the word before.</summary>
-    internal const double MaxLeadSeconds = 3.0;
+    /// <summary>Silence before and after a clip.</summary>
+    internal const double PadSeconds = 0.5;
 
-    /// <summary>Runs that must find the first word.</summary>
-    internal const int MinRuns = 3;
-
-    /// <summary>The runs' times for the first word must lie this close together.</summary>
-    internal const double MaxSpreadSeconds = 0.08;
+    /// <summary>The sweep stops when the cut is known this closely.</summary>
+    internal const double ResolutionSeconds = 0.02;
 
     /// <summary>
-    /// Sets the start of each candidate the runs agree on. Where they do not, the full pass's
+    /// How far into a word a cut may be and the word still be heard - measured on real speech
+    /// with Parakeet: 0.05 s for "Yeah", 0.08 s for "I", 0.12 s for "Why". The larger end is
+    /// taken, as a start a little early is harmless and one late cuts off the first sound.
+    /// </summary>
+    internal const double HeardPastStartSeconds = 0.1;
+
+    /// <summary>
+    /// Sets the start of each candidate the sweep settles. Where it does not, the full pass's
     /// time may still recover a clipped start. Either way only within
     /// <see cref="SpeechToTextCheck.IsStartMoveAllowed"/>.
     /// </summary>
@@ -68,8 +64,7 @@ public static class SpeechStartRefiner
         IReadOnlyList<SpeechToTextCheck.StartCandidate> candidates,
         Context context,
         SubtitleRetimer.Options options,
-        CancellationToken cancellationToken,
-        IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null)
+        CancellationToken cancellationToken)
     {
         if (candidates.Count == 0)
         {
@@ -82,45 +77,138 @@ public static class SpeechStartRefiner
             return;
         }
 
-        var gapSamples = (int)Math.Round(GapSeconds * wave.SampleRate);
-        var extraSamples = (int)Math.Ceiling(Offsets.Max() * wave.SampleRate);
-        var heardStarts = heardWords?.OrderBy(w => w.StartSeconds).ToList() ?? new List<SpeechToTextCheck.HeardWord>();
-
-        foreach (var candidate in candidates)
+        using var gate = new SemaphoreSlim(Math.Max(1, context.Parallel));
+        var done = 0;
+        context.Progress?.Report((0, candidates.Count));
+        var starts = await Task.WhenAll(candidates.Select(async candidate =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var times = new List<double>();
+            var heardAt = candidate.HeardSeconds - candidate.Bias;
             var firstWord = FirstWord(lines[candidate.Index].Text);
-            if (firstWord.Length > 0)
+            if (firstWord.Length == 0)
             {
-                var from = Math.Max(0, (int)Math.Round(ClipStart(candidate.HeardSeconds, heardStarts) * wave.SampleRate));
-                var length = (int)Math.Round((candidate.HeardSeconds + TailSeconds) * wave.SampleRate) - from;
-                var samples = wave.Read(from, length + extraSamples);
-                foreach (var offset in Offsets)
-                {
-                    var shift = (int)Math.Round(offset * wave.SampleRate);
-                    var clip = new float[gapSamples + length + gapSamples];
-                    Array.Copy(samples, Math.Min(shift, samples.Length), clip, gapSamples, Math.Max(0, Math.Min(length, samples.Length - shift)));
-
-                    var words = await TranscribeAsync(context, clip, wave.SampleRate, cancellationToken).ConfigureAwait(false);
-                    var audioStart = (from + shift) / (double)wave.SampleRate;
-                    if (words != null &&
-                        FindWord(words, firstWord, GapSeconds, length / (double)wave.SampleRate, audioStart, candidate.HeardSeconds) is { } time)
-                    {
-                        times.Add(time);
-                    }
-                }
+                return (double?)null;
             }
 
-            var median = Agree(times);
-            var refined = median.HasValue;
-            var heardAt = (median ?? candidate.HeardSeconds) - candidate.Bias;
-            if (SpeechToTextCheck.IsStartMoveAllowed(lines[candidate.Index], results[candidate.Index], heardAt, options, refined))
+            var aligned = results[candidate.Index].StartSeconds;
+            var from = Math.Max(0, Math.Min(aligned, heardAt) - SearchSeconds);
+            var to = Math.Max(aligned, heardAt) + SearchSeconds;
+            var end = to + ContextSeconds;
+            var start = await SweepAsync(wave, context, gate, firstWord, from, to, end, cancellationToken).ConfigureAwait(false);
+            context.Progress?.Report((Interlocked.Increment(ref done), candidates.Count));
+            return start;
+        })).ConfigureAwait(false);
+
+        for (var c = 0; c < candidates.Count; c++)
+        {
+            var index = candidates[c].Index;
+            var swept = starts[c].HasValue;
+            var start = starts[c] ?? candidates[c].HeardSeconds - candidates[c].Bias;
+            if (SpeechToTextCheck.IsStartMoveAllowed(lines[index], results[index], start, options, swept))
             {
-                results[candidate.Index] = results[candidate.Index] with { StartSeconds = heardAt };
+                results[index] = results[index] with { StartSeconds = start };
             }
         }
+    }
+
+    /// <summary>
+    /// Where <paramref name="word"/> starts between <paramref name="from"/> and <paramref name="to"/>,
+    /// or null when a cut at <paramref name="from"/> does not hear it or one at <paramref name="to"/>
+    /// still does - then it does not start in between.
+    /// </summary>
+    internal static async Task<double?> SweepAsync(
+        PcmWave wave,
+        Context context,
+        SemaphoreSlim gate,
+        string word,
+        double from,
+        double to,
+        double end,
+        CancellationToken cancellationToken)
+    {
+        if (!await HearsFirstAsync(wave, context, gate, word, from, end, cancellationToken).ConfigureAwait(false) ||
+            await HearsFirstAsync(wave, context, gate, word, to, end, cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        // Heard at "from", not at "to": the last cut that still hears it lies in between.
+        while (to - from > ResolutionSeconds)
+        {
+            var middle = (from + to) / 2;
+            if (await HearsFirstAsync(wave, context, gate, word, middle, end, cancellationToken).ConfigureAwait(false))
+            {
+                from = middle;
+            }
+            else
+            {
+                to = middle;
+            }
+        }
+
+        return Math.Max(0, from - HeardPastStartSeconds);
+    }
+
+    /// <summary>
+    /// Whether a clip from <paramref name="cut"/> to <paramref name="end"/> is heard to start with
+    /// <paramref name="word"/> - or with it second, after the tail of the word before.
+    /// </summary>
+    private static async Task<bool> HearsFirstAsync(
+        PcmWave wave,
+        Context context,
+        SemaphoreSlim gate,
+        string word,
+        double cut,
+        double end,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var from = (int)Math.Round(cut * wave.SampleRate);
+        var length = (int)Math.Round(end * wave.SampleRate) - from;
+        var pad = (int)Math.Round(PadSeconds * wave.SampleRate);
+        var samples = wave.Read(from, length);
+        var clip = new float[pad + samples.Length + pad];
+        Array.Copy(samples, 0, clip, pad, samples.Length);
+
+        IReadOnlyList<SpeechToTextCheck.HeardWord>? words;
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            words = await TranscribeAsync(context, clip, wave.SampleRate, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+
+        return words != null && StartsWith(words, word);
+    }
+
+    /// <summary>
+    /// Whether the heard words start with <paramref name="word"/>, perhaps after one other - also
+    /// when the model split it, as Parakeet hears "Yeah" as "Ye ah".
+    /// </summary>
+    internal static bool StartsWith(IReadOnlyList<SpeechToTextCheck.HeardWord> words, string word)
+    {
+        var heard = words
+            .OrderBy(w => w.StartSeconds)
+            .Select(w => SpeechToTextCheck.Normalize(w.Word))
+            .Where(w => w.Length > 0)
+            .Take(4)
+            .ToList();
+        for (var first = 0; first < Math.Min(2, heard.Count); first++)
+        {
+            var joined = string.Empty;
+            for (var k = first; k < heard.Count && joined.Length < word.Length; k++)
+            {
+                joined += heard[k];
+                if (joined == word)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static async Task<IReadOnlyList<SpeechToTextCheck.HeardWord>?> TranscribeAsync(Context context, float[] samples, int sampleRate, CancellationToken cancellationToken)
@@ -136,77 +224,6 @@ public static class SpeechStartRefiner
             TryDelete(fileName);
             TryDelete(Path.Combine(context.WorkFolder, Path.GetFileNameWithoutExtension(fileName) + "-words.srt"));
         }
-    }
-
-    /// <summary>
-    /// Where the clip for a word heard at <paramref name="heardSeconds"/> starts: a second before
-    /// it - or, when that is inside the word before, just before that word. A clip that starts in
-    /// the middle of a word has the model drop the word and misplace the next one.
-    /// </summary>
-    internal static double ClipStart(double heardSeconds, IReadOnlyList<SpeechToTextCheck.HeardWord> heardWords)
-    {
-        var cut = heardSeconds - LeadSeconds;
-        var start = cut;
-        foreach (var word in heardWords)
-        {
-            if (word.StartSeconds < cut && word.EndSeconds > cut)
-            {
-                start = Math.Min(start, Math.Max(heardSeconds - MaxLeadSeconds, word.StartSeconds - BeforeWordSeconds));
-            }
-        }
-
-        return Math.Max(0, start);
-    }
-
-    /// <summary>The median of the runs' times, or null when too few found the word or they disagree.</summary>
-    internal static double? Agree(List<double> times)
-    {
-        if (times.Count < MinRuns)
-        {
-            return null;
-        }
-
-        var sorted = times.OrderBy(t => t).ToList();
-        if (sorted[^1] - sorted[0] > MaxSpreadSeconds)
-        {
-            return null;
-        }
-
-        var middle = sorted.Count / 2;
-        return sorted.Count % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2.0;
-    }
-
-    /// <summary>
-    /// Where in the audio a run heard <paramref name="word"/> in the clip that starts at
-    /// <paramref name="clipStart"/> in the run's file - the one nearest to where the full pass
-    /// heard it - or null.
-    /// </summary>
-    internal static double? FindWord(
-        IReadOnlyList<SpeechToTextCheck.HeardWord> words,
-        string word,
-        double clipStart,
-        double clipSeconds,
-        double audioStart,
-        double expectedSeconds)
-    {
-        double? best = null;
-        foreach (var w in words)
-        {
-            if (w.StartSeconds < clipStart || w.StartSeconds >= clipStart + clipSeconds ||
-                SpeechToTextCheck.Normalize(w.Word) != word)
-            {
-                continue;
-            }
-
-            var time = audioStart + (w.StartSeconds - clipStart);
-            if (Math.Abs(time - expectedSeconds) <= SearchSeconds &&
-                (best == null || Math.Abs(time - expectedSeconds) < Math.Abs(best.Value - expectedSeconds)))
-            {
-                best = time;
-            }
-        }
-
-        return best;
     }
 
     private static string FirstWord(string text)

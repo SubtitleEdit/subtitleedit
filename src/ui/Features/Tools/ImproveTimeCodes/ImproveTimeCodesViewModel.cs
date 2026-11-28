@@ -488,7 +488,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Transcribes the short clip files of <see cref="SpeechStartRefiner"/> with the same model
-    /// as the full pass; a failed run only means fewer runs to agree. No VAD: a clip is a few
+    /// as the full pass; a failed run counts as the word not heard. No VAD: a clip is a few
     /// seconds, and with the silence round it cut away crispasr put the words 0.4 s late.
     /// </summary>
     private SpeechStartRefiner.ClipTranscriber CreateClipTranscriber(string modelPath)
@@ -649,7 +649,16 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             using var audio = new FfmpegWindowAudioSource(GetFfmpegPath(), audioFileName, totalSeconds, workFolder);
             var runner = new CrispAsrAlignOnlyRunner(_engine.GetExecutable(), modelPath, Se.WriteToolsLog);
             var startRefiner = heardWords != null && speechToTextModelPath != null
-                ? new SpeechStartRefiner.Context(audioFileName, workFolder, CreateClipTranscriber(speechToTextModelPath))
+                ? new SpeechStartRefiner.Context(
+                    audioFileName,
+                    workFolder,
+                    CreateClipTranscriber(speechToTextModelPath),
+                    Math.Clamp(Environment.ProcessorCount / 4, 1, 4),
+                    new Progress<(int Done, int Total)>(p =>
+                    {
+                        ProgressValue = p.Total == 0 ? 100 : p.Done * 100.0 / p.Total;
+                        StatusText = string.Format(l.FineTuningStartsXOfY, Math.Min(p.Done + 1, p.Total), p.Total);
+                    }))
                 : null;
             var results = (await Task.Run(
                 () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords, startRefiner),

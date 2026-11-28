@@ -225,8 +225,8 @@ public sealed partial class SubtitleRetimer
     /// then checked against it (see <see cref="SpeechToTextCheck"/>).
     /// </param>
     /// <param name="startRefiner">
-    /// With heard words: how to transcribe clips again, so starts speech-to-text disputes are
-    /// measured with repeated runs (see <see cref="SpeechStartRefiner"/>).
+    /// With heard words: how to transcribe clips, so starts the aligner and speech-to-text
+    /// disagree on are measured by moving a cut in the audio (see <see cref="SpeechStartRefiner"/>).
     /// </param>
     public async Task<IReadOnlyList<LineResult>> RetimeAsync(
         IReadOnlyList<Line> lines,
@@ -316,7 +316,7 @@ public sealed partial class SubtitleRetimer
             if (startCandidates != null)
             {
                 await SpeechStartRefiner
-                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken, heardWords)
+                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

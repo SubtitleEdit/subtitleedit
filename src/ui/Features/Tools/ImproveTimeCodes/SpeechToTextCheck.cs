@@ -65,25 +65,21 @@ public static class SpeechToTextCheck
     private const double MinStartHeardRatio = 0.75;
 
     /// <summary>
-    /// With repeated runs (see <see cref="SpeechStartRefiner"/>) a start is moved earlier when it
-    /// is at least this late. A heard word's time is good to about a tenth of a second, and a
-    /// start a little early is harmless.
+    /// A line is swept (see <see cref="SpeechStartRefiner"/>) when the aligner and the heard
+    /// first word disagree at least this much about its start...
     /// </summary>
-    internal const double MinRefinedEarlierSeconds = 0.1;
+    internal const double MinSweepDisagreeSeconds = 0.05;
 
-    /// <summary>
-    /// ...and later only when it is at least this early: a start moved too far later cuts off the
-    /// first sound of the line, which is far worse than one a little early.
-    /// </summary>
-    internal const double MinRefinedLaterSeconds = 0.24;
+    /// <summary>...and at most this much; further apart, the match is in doubt.</summary>
+    internal const double MaxSweepSeconds = 0.5;
 
-    /// <summary>A line is measured again when it is this close to being off enough - the runs may find it further off.</summary>
-    private const double CandidateSlackSeconds = 0.05;
+    /// <summary>A swept start is only used when it moves the start at least this far - less is noise.</summary>
+    internal const double MinSweptShiftSeconds = 0.03;
 
     /// <summary>The fewest re-timed lines whose heard first word gives the bias - few, so a short clip has one too.</summary>
     private const int MinBiasLines = 3;
 
-    /// <summary>A line whose start speech-to-text may set, once repeated runs agree on it.</summary>
+    /// <summary>A line whose start the sweep of <see cref="SpeechStartRefiner"/> measures.</summary>
     /// <param name="HeardSeconds">Where the full pass heard the first word, before the bias is taken off.</param>
     /// <param name="Bias">How much earlier or later speech-to-text puts a word than the aligner.</param>
     public sealed record StartCandidate(int Index, double HeardSeconds, double Bias);
@@ -248,8 +244,8 @@ public static class SpeechToTextCheck
     ///   was and the aligner took it clearly away from there.
     /// - A strong first-word match can recover a late start when the timestamp bias is known -
     ///   but not one the audio level placed: that is more precise than a heard word's time.
-    ///   With <paramref name="startCandidates"/>, such lines - late or early - are only collected
-    ///   there, to be measured again by <see cref="SpeechStartRefiner"/>.
+    ///   With <paramref name="startCandidates"/>, lines whose start the aligner and the heard
+    ///   word disagree on - either way - are only collected there, for <see cref="SpeechStartRefiner"/>.
     /// </summary>
     public static void Apply(
         IReadOnlyList<SubtitleRetimer.Line> lines,
@@ -320,20 +316,20 @@ public static class SpeechToTextCheck
             {
                 results[i] = results[i] with { Status = SubtitleRetimer.LineStatus.DisputedBySpeech };
             }
-            else if (status == SubtitleRetimer.LineStatus.Retimed && bias.HasValue && !results[i].StartFromAudioLevel &&
-                     e.AnchorFraction == 0 && e.Words > 1 && e.HeardRatio >= MinStartHeardRatio)
+            else if (status == SubtitleRetimer.LineStatus.Retimed && !results[i].StartFromAudioLevel &&
+                     e.AnchorFraction == 0 && e.HeardRatio >= MinStartHeardRatio)
             {
                 if (startCandidates != null)
                 {
-                    // Either way: the repeated runs decide, and IsStartMoveAllowed checks again.
-                    var late = results[i].StartSeconds - heardAt;
-                    if ((late >= MinRefinedEarlierSeconds - CandidateSlackSeconds || -late >= MinRefinedLaterSeconds - CandidateSlackSeconds) &&
-                        Math.Abs(late) <= MaxLateStartSeconds + CandidateSlackSeconds)
+                    // The sweep measures the start itself; the heard time only says where to look.
+                    var off = Math.Abs(results[i].StartSeconds - heardAt);
+                    if (off >= MinSweepDisagreeSeconds && off <= MaxSweepSeconds)
                     {
-                        startCandidates.Add(new StartCandidate(i, anchor, bias.Value));
+                        startCandidates.Add(new StartCandidate(i, anchor, bias ?? 0));
                     }
                 }
-                else if (IsStartMoveAllowed(lines[i], results[i], heardAt, options, refined: false))
+                else if (bias.HasValue && e.Words > 1 &&
+                         IsStartMoveAllowed(lines[i], results[i], heardAt, options, swept: false))
                 {
                     // One coarse word time only ever recovers a clipped start, never cuts one.
                     // Keep the reading time and any extension for the last word that was already measured.
@@ -344,22 +340,21 @@ public static class SpeechToTextCheck
     }
 
     /// <summary>
-    /// Whether a line's start may be set to where its first word was heard: off by enough to be
-    /// sure - more for a later start than an earlier one - but not so far that the match is in
-    /// doubt, within the max shift of the line's own start, and well before its end. One coarse
-    /// word time (<paramref name="refined"/> false) only ever recovers a clipped start.
+    /// Whether a line's start may be set to <paramref name="newStart"/>: within the max shift of
+    /// the line's own start and well before its end. A swept start is measured in the audio, so
+    /// it may move either way; one coarse heard word time (<paramref name="swept"/> false) only
+    /// ever recovers a clearly clipped start.
     /// </summary>
-    internal static bool IsStartMoveAllowed(SubtitleRetimer.Line line, SubtitleRetimer.LineResult result, double heardAt, SubtitleRetimer.Options options, bool refined)
+    internal static bool IsStartMoveAllowed(SubtitleRetimer.Line line, SubtitleRetimer.LineResult result, double newStart, SubtitleRetimer.Options options, bool swept)
     {
-        var late = result.StartSeconds - heardAt;
-        var offEnough = late > 0
-            ? late >= (refined ? MinRefinedEarlierSeconds : MinLateStartSeconds)
-            : refined && -late >= MinRefinedLaterSeconds;
+        var late = result.StartSeconds - newStart;
+        var offEnough = swept
+            ? Math.Abs(late) >= MinSweptShiftSeconds && Math.Abs(late) <= MaxSweepSeconds
+            : late >= MinLateStartSeconds && late <= MaxLateStartSeconds;
         return offEnough &&
-               Math.Abs(late) <= MaxLateStartSeconds &&
-               heardAt >= 0 &&
-               heardAt < result.EndSeconds - MinRefinedEarlierSeconds &&
-               Math.Abs(heardAt - line.StartSeconds) <= options.MaxShiftSeconds;
+               newStart >= 0 &&
+               newStart < result.EndSeconds - 0.1 &&
+               Math.Abs(newStart - line.StartSeconds) <= options.MaxShiftSeconds;
     }
 
     /// <summary>Where a line with these times would have its anchor word.</summary>

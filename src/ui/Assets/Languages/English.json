@@ -2284,6 +2284,7 @@
       "snapToShotChangesHint": "A re-timed start or end that lands very close to a shot change is moved onto it, so the subtitle does not flicker across the cut: a start up to 0.2 seconds after a cut moves back to it, or up to 0.1 seconds before one moves on to it, and an end within 0.2 seconds stops just before it.",
       "snapToShotChangesNoneHint": "No shot changes - generate or import them first (Video > Generate/import shot changes).",
       "transcribingToCheck": "Transcribing to check the alignment...",
+      "fineTuningStartsXOfY": "Fine-tuning starts with speech-to-text: line {0} of {1}...",
       "speechToTextFailed": "Speech-to-text failed - the time codes were not checked against it.",
       "speechToTextX": "Speech-to-text: {0}",
       "speechToTextConfirmedXDisputedY": "Speech: {0} confirmed, {1} disputed",
