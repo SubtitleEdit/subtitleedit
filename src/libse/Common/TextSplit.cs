@@ -179,7 +179,9 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// ("Erik: ...", "Dr. Jones: ...", "MAN: ..."). Translation models often hand a two-speaker
         /// cue back on one line with both names kept. The second word must be capitalised too, so
         /// "The truth is:" or "Then he said:" never counts; no digit, so a time ("10:30") does not
-        /// either, and the space after the colon rules out "http://".
+        /// either, and the space after the colon rules out "http://". A word may end with a period
+        /// only as a title ("Dr.", "Mrs.") before a name, so a short sentence such as "Ok." in
+        /// "Ok. Inspector: ..." is not taken for the first word of a name.
         /// </summary>
         private static bool StartsWithSpeakerName(ReadOnlySpan<char> line)
         {
@@ -191,8 +193,10 @@ namespace Nikse.SubtitleEdit.Core.Common
         // Two words of up to 15 characters, the space between them, the colon and the space after it.
         private const int SpeakerNameMaxLength = 33;
 
+        // Either a title with a period and a name ("Dr. Jones"), or one or two words without a period.
         private static readonly Regex SpeakerNameRegex = new Regex(
-            @"^\p{Lu}[\p{L}'\u2019.\-]{0,14}(?: \p{Lu}[\p{L}'\u2019.\-]{0,14})?:\s",
+            @"^(?:(?i:Dr|Mr|Mrs|Ms|Mme|Mlle|Prof|St|Sr|Jr|Sgt|Lt|Capt|Col|Gen|Rev|Fr|Hr)\. \p{Lu}[\p{L}'\u2019\-]{0,14}" +
+            @"|\p{Lu}[\p{L}'\u2019\-]{0,14}(?: \p{Lu}[\p{L}'\u2019\-]{0,14})?):\s",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         public static List<string> SplitMulti(string input, int numberOfParts, string language)

@@ -9,39 +9,26 @@ namespace LibSETests.Common;
 /// balanced break and may leave a line over the maximum. A name on the second line alone does not
 /// count, so ordinary text breaks as before.
 /// </summary>
-[Collection("NonParallelTests")] // changes the global AutoBreakDashEarly
-public class AutoBreakSpeakerTagTest : IDisposable
+// Reads but never changes the global auto-break settings: tests in other classes run in parallel
+// and would see a changed value. AutoBreakDashEarly is on by default, and the dialog break needs it.
+public class AutoBreakSpeakerTagTest
 {
     private const int MaximumLength = 43;
-    private readonly bool _dashEarly = Configuration.Settings.Tools.AutoBreakDashEarly;
-
-    public AutoBreakSpeakerTagTest()
-    {
-        Configuration.Settings.Tools.AutoBreakDashEarly = true; // the default; the dialog break depends on it
-    }
-
-    public void Dispose()
-    {
-        Configuration.Settings.Tools.AutoBreakDashEarly = _dashEarly;
-    }
 
     private static string Break(string text)
     {
         return Utilities.AutoBreakLine(text, MaximumLength, 33, "en").Replace(Environment.NewLine, "|");
     }
 
-    /// <summary>The same break with the dialog preference off: what the length rule alone gives.</summary>
-    private static string BreakByLengthOnly(string text)
+    /// <summary>
+    /// The split with and without the dialog preference, other preferences fixed, so the result does
+    /// not depend on global settings another test may be changing.
+    /// </summary>
+    private static string Split(string text, bool breakEarlyDialog)
     {
-        Configuration.Settings.Tools.AutoBreakDashEarly = false;
-        try
-        {
-            return Break(text);
-        }
-        finally
-        {
-            Configuration.Settings.Tools.AutoBreakDashEarly = true;
-        }
+        return new TextSplit(text, MaximumLength, "en")
+            .AutoBreak(breakEarlyDialog, breakEarlyLineEnding: true, breakEarlyComma: false, usePixelWidth: false)
+            .Replace(Environment.NewLine, "|");
     }
 
     [Theory]
@@ -74,11 +61,13 @@ public class AutoBreakSpeakerTagTest : IDisposable
 
     // Ordinary text breaks as before, within the maximum: a capitalised phrase and a colon after a
     // sentence, a name after narration, bracketed sound tags and names, the full-width colon, a time,
-    // a colon mid-sentence, a URL and a wrapped sentence.
+    // a colon mid-sentence, a URL and a wrapped sentence. "Ok." is a sentence, not the first word of a
+    // name, so a line starting "Ok. Inspector:" does not start with a speaker name.
     [Theory]
     [InlineData("I have not seen you for a long time now, my friend. The truth is: I missed you.")]
     [InlineData("Thank you all for coming here tonight to support us. Note: the bar closes at eleven.")]
     [InlineData("Ok. Inspector: I can hear it quite clearly, the wall is thin and the door is open.")]
+    [InlineData("Ok. Inspector: I can hear it quite clearly now. Erik: Don't.")]
     [InlineData("The door opened again. Inspector: Sit down, both of you, this will take a while.")]
     [InlineData("He sat down at the kitchen table without a single word. [door slams] What was that?")]
     [InlineData("[LAUGHS] That is the funniest thing I have heard all week. [music] Turn it up.")]
@@ -90,10 +79,9 @@ public class AutoBreakSpeakerTagTest : IDisposable
     [InlineData("The lab report arrived this morning, and the results matched what I expected.")]
     public void OrdinaryTextBreaksAsBeforeWithinTheMaximum(string text)
     {
-        var broken = Break(text);
+        Assert.Equal(Split(text, breakEarlyDialog: false), Split(text, breakEarlyDialog: true));
 
-        Assert.Equal(BreakByLengthOnly(text), broken);
-        var lines = broken.Split('|');
+        var lines = Break(text).Split('|');
         Assert.Equal(2, lines.Length);
         Assert.All(lines, line => Assert.True(line.Length <= MaximumLength, $"{line.Length} characters: {line}"));
     }
