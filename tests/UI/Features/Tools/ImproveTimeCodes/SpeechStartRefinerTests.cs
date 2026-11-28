@@ -87,6 +87,22 @@ public class SpeechStartRefinerTests : IDisposable
         Assert.Single(Directory.GetFiles(_folder));
     }
 
+    [Theory]
+    [InlineData(6.24, true)] // end only travelled with the start (4.48 -> 4.62): it travels on
+    [InlineData(6.5, false)] // end held for speech that goes on: it stays
+    public async Task ApplyAsync_AMovedStart_TakesATravellingEndAlong(double end, bool travels)
+    {
+        var lines = new List<Line> { new("I know you've no reason to trust me.", 4.48, 6.1) };
+        var results = new[] { new LineResult(4.62, end, LineStatus.Retimed) };
+        var candidates = new List<SpeechToTextCheck.StartCandidate> { new(0, 4.40, 0) };
+        var context = new SpeechStartRefiner.Context(MakeAudio(10, 4.53), _folder, Model("i", SpeechStartRefiner.HeardPastStartSeconds, new List<double>()));
+
+        await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options(), CancellationToken.None);
+
+        Assert.InRange(results[0].StartSeconds, 4.5, 4.535);
+        Assert.Equal(travels ? end + (results[0].StartSeconds - 4.62) : end, results[0].EndSeconds, 3);
+    }
+
     [Fact]
     public async Task ApplyAsync_WhenTheWordIsNeverHeard_FallsBackToTheOnePassRule()
     {

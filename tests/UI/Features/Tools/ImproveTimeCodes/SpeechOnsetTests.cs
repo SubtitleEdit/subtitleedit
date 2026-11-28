@@ -81,6 +81,24 @@ public class SpeechOnsetTests
     }
 
     [Fact]
+    public void VoiceEnd_FollowsTheVoice_ButNotAcrossAPause()
+    {
+        // A voice to 3.45 s, a pause, then the next speaker from 4.53 s.
+        var levels = SpeechOnset.FromSamples(Make(6, (3.2, 3.45, 0.1), (4.53, 5.5, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.VoiceEnd(levels, 3.3, 4.62)!.Value, 3.42, 3.5);
+        Assert.Equal(4.0, SpeechOnset.VoiceEnd(levels, 4.0, 4.62));
+    }
+
+    [Fact]
+    public void VoiceEnd_WithoutTheAudio_IsUnknown()
+    {
+        var levels = new SpeechOnset.Levels(new float[100], new float[100]);
+
+        Assert.Null(SpeechOnset.VoiceEnd(levels, 0.1, 0.5));
+    }
+
+    [Fact]
     public void RunningSpeech_WithNoQuietBefore_IsLeftAlone()
     {
         var levels = SpeechOnset.FromSamples(Make(4, (0.5, 3.0, 0.1)), Rate);

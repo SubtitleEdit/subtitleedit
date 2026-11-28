@@ -42,14 +42,21 @@ public static class SpeechOnset
     /// </summary>
     public sealed class Levels
     {
-        public Levels(float[] plain, float[] bright)
+        public Levels(float[] plain, float[] bright, float[]? samples = null, int sampleRate = 0)
         {
             Plain = plain;
             Bright = bright;
+            Samples = samples;
+            SampleRate = sampleRate;
         }
 
         public float[] Plain { get; }
         public float[] Bright { get; }
+
+        /// <summary>The audio itself, for <see cref="VoiceEnd"/>; null when only the levels are known.</summary>
+        public float[]? Samples { get; }
+
+        public int SampleRate { get; }
         public int Count => Plain.Length;
     }
 
@@ -139,7 +146,82 @@ public static class SpeechOnset
             bright[f] = ToDb(sumBright / frameLength);
         }
 
-        return new Levels(plain, bright);
+        return new Levels(plain, bright, samples, sampleRate);
+    }
+
+    /// <summary>A stretch this periodic (normalised autocorrelation at the pitch) is voice - background stayed below 0.35.</summary>
+    internal const double VoicedThreshold = 0.45;
+
+    /// <summary>Unvoiced this long ends the voice - longer than a "t" or "s" inside a word.</summary>
+    internal const double MaxVoiceGapSeconds = 0.15;
+
+    private const double VoicingWindowSeconds = 0.04;
+
+    /// <summary>
+    /// Where the voice that is going on at <paramref name="fromSeconds"/> stops, looking no further
+    /// than <paramref name="toSeconds"/>; <paramref name="fromSeconds"/> itself when no voice goes
+    /// on there (within <see cref="MaxVoiceGapSeconds"/>), and null when the audio is not known. Voice that only starts after a pause belongs
+    /// to the next speech, so it does not count. Voicing - the pitch of a voice - stands out from
+    /// steady noise and music where the level does not.
+    /// </summary>
+    public static double? VoiceEnd(Levels levels, double fromSeconds, double toSeconds)
+    {
+        if (levels.Samples == null || levels.SampleRate <= 0)
+        {
+            return null;
+        }
+
+        var lastVoiced = fromSeconds;
+        var found = false;
+        for (var t = fromSeconds; t < toSeconds && t - lastVoiced <= MaxVoiceGapSeconds; t += FrameSeconds)
+        {
+            if (Voicing(levels.Samples, levels.SampleRate, t) >= VoicedThreshold)
+            {
+                lastVoiced = t;
+                found = true;
+            }
+        }
+
+        return found ? Math.Min(toSeconds, lastVoiced + VoicingWindowSeconds) : fromSeconds;
+    }
+
+    /// <summary>The normalised autocorrelation at the best lag for a 60-400 Hz pitch, in a 40 ms window from <paramref name="seconds"/>.</summary>
+    internal static double Voicing(float[] samples, int sampleRate, double seconds)
+    {
+        var from = (int)Math.Round(seconds * sampleRate);
+        var length = (int)Math.Round(VoicingWindowSeconds * sampleRate);
+        if (from < 0 || from + length > samples.Length)
+        {
+            return 0;
+        }
+
+        double mean = 0;
+        for (var i = 0; i < length; i++)
+        {
+            mean += samples[from + i];
+        }
+
+        mean /= length;
+        var best = 0.0;
+        for (var lag = sampleRate / 400; lag < sampleRate / 60 && lag < length; lag++)
+        {
+            double ab = 0, aa = 0, bb = 0;
+            for (var i = 0; i + lag < length; i++)
+            {
+                var a = samples[from + i] - mean;
+                var b = samples[from + i + lag] - mean;
+                ab += a * b;
+                aa += a * a;
+                bb += b * b;
+            }
+
+            if (aa > 0 && bb > 0)
+            {
+                best = Math.Max(best, ab / Math.Sqrt(aa * bb));
+            }
+        }
+
+        return best;
     }
 
     private static float ToDb(double meanSquare) => (float)(10.0 * Math.Log10(meanSquare + 1e-10));

@@ -105,7 +105,16 @@ public static class SpeechStartRefiner
             var start = starts[c] ?? candidates[c].HeardSeconds - candidates[c].Bias;
             if (SpeechToTextCheck.IsStartMoveAllowed(lines[index], results[index], start, options, swept))
             {
-                results[index] = results[index] with { StartSeconds = start };
+                // An end that only travelled with the start travels on; one held for speech that
+                // goes on was measured, and stays.
+                var result = results[index];
+                var travelled = options.AdjustEnd &&
+                                Math.Abs(result.EndSeconds - (lines[index].EndSeconds + (result.StartSeconds - lines[index].StartSeconds))) < 0.001;
+                results[index] = result with
+                {
+                    StartSeconds = start,
+                    EndSeconds = travelled ? result.EndSeconds + (start - result.StartSeconds) : result.EndSeconds,
+                };
             }
         }
     }

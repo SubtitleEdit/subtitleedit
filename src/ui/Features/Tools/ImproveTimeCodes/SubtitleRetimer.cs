@@ -441,6 +441,16 @@ public sealed partial class SubtitleRetimer
             {
                 end = line.EndSeconds + (start - line.StartSeconds);
                 var speechEnd = newEnd + EndTailSeconds;
+
+                // A CTC aligner can stretch a last word over the pause to the next line: only
+                // hold the line for as long as the voice really goes on.
+                if (levels != null && speechEnd > end &&
+                    SpeechOnset.VoiceEnd(levels, end - windowStart, newEnd - windowStart) is { } voiceEnd)
+                {
+                    speechEnd = voiceEnd > end - windowStart
+                        ? Math.Min(speechEnd, windowStart + voiceEnd + EndTailSeconds)
+                        : end; // no voice going on past the end: nothing to hold it for
+                }
                 if (endMeasured && speechEnd > end && speechEnd - end <= MaxEndExtensionSeconds)
                 {
                     end = speechEnd;
