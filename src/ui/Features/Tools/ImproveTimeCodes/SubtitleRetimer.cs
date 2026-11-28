@@ -316,7 +316,7 @@ public sealed partial class SubtitleRetimer
             if (startCandidates != null)
             {
                 await SpeechStartRefiner
-                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken)
+                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken, heardWords)
                     .ConfigureAwait(false);
             }
         }

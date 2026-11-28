@@ -488,13 +488,13 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// Transcribes the short clip files of <see cref="SpeechStartRefiner"/> with the same model
-    /// as the full pass; a failed run only means fewer runs to agree.
+    /// as the full pass; a failed run only means fewer runs to agree. No VAD: a clip is a few
+    /// seconds, and with the silence round it cut away crispasr put the words 0.4 s late.
     /// </summary>
     private SpeechStartRefiner.ClipTranscriber CreateClipTranscriber(string modelPath)
     {
         var language = string.IsNullOrEmpty(_languageCode) ? "auto" : _languageCode;
-        var transcriber = new CrispAsrWordTranscriber(
-            _engine.GetExecutable(), _engine.BackendName, modelPath, CrispAsrWordTranscriber.FindVadModel(_engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
+        var transcriber = new CrispAsrWordTranscriber(_engine.GetExecutable(), _engine.BackendName, modelPath, null);
         return async (waveFileName, cancellationToken) =>
         {
             try

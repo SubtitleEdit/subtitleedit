@@ -65,10 +65,23 @@ public static class SpeechToTextCheck
     private const double MinStartHeardRatio = 0.75;
 
     /// <summary>
-    /// With repeated runs (see <see cref="SpeechStartRefiner"/>) a start is measured precisely
-    /// enough to move it either way, when it is at least this far off.
+    /// With repeated runs (see <see cref="SpeechStartRefiner"/>) a start is moved earlier when it
+    /// is at least this late. A heard word's time is good to about a tenth of a second, and a
+    /// start a little early is harmless.
     /// </summary>
-    internal const double MinRefinedShiftSeconds = 0.1;
+    internal const double MinRefinedEarlierSeconds = 0.1;
+
+    /// <summary>
+    /// ...and later only when it is at least this early: a start moved too far later cuts off the
+    /// first sound of the line, which is far worse than one a little early.
+    /// </summary>
+    internal const double MinRefinedLaterSeconds = 0.24;
+
+    /// <summary>A line is measured again when it is this close to being off enough - the runs may find it further off.</summary>
+    private const double CandidateSlackSeconds = 0.05;
+
+    /// <summary>The fewest re-timed lines whose heard first word gives the bias - few, so a short clip has one too.</summary>
+    private const int MinBiasLines = 3;
 
     /// <summary>A line whose start speech-to-text may set, once repeated runs agree on it.</summary>
     /// <param name="HeardSeconds">Where the full pass heard the first word, before the bias is taken off.</param>
@@ -313,14 +326,14 @@ public static class SpeechToTextCheck
                 if (startCandidates != null)
                 {
                     // Either way: the repeated runs decide, and IsStartMoveAllowed checks again.
-                    var off = Math.Abs(results[i].StartSeconds - heardAt);
-                    if (off >= MinRefinedShiftSeconds && off <= MaxLateStartSeconds + MaxShiftSlackSeconds)
+                    var late = results[i].StartSeconds - heardAt;
+                    if ((late >= MinRefinedEarlierSeconds - CandidateSlackSeconds || -late >= MinRefinedLaterSeconds - CandidateSlackSeconds) &&
+                        Math.Abs(late) <= MaxLateStartSeconds + CandidateSlackSeconds)
                     {
                         startCandidates.Add(new StartCandidate(i, anchor, bias.Value));
                     }
                 }
-                else if (results[i].StartSeconds - heardAt >= MinLateStartSeconds &&
-                         IsStartMoveAllowed(lines[i], results[i], heardAt, options))
+                else if (IsStartMoveAllowed(lines[i], results[i], heardAt, options, refined: false))
                 {
                     // One coarse word time only ever recovers a clipped start, never cuts one.
                     // Keep the reading time and any extension for the last word that was already measured.
@@ -330,19 +343,22 @@ public static class SpeechToTextCheck
         }
     }
 
-    /// <summary>Room for the repeated runs to measure a candidate a little further off than the full pass did.</summary>
-    private const double MaxShiftSlackSeconds = 0.1;
-
     /// <summary>
-    /// Whether a line's start may be set to where its first word was heard: not too far from the
-    /// aligner's start or the line's own, and well before its end.
+    /// Whether a line's start may be set to where its first word was heard: off by enough to be
+    /// sure - more for a later start than an earlier one - but not so far that the match is in
+    /// doubt, within the max shift of the line's own start, and well before its end. One coarse
+    /// word time (<paramref name="refined"/> false) only ever recovers a clipped start.
     /// </summary>
-    internal static bool IsStartMoveAllowed(SubtitleRetimer.Line line, SubtitleRetimer.LineResult result, double heardAt, SubtitleRetimer.Options options)
+    internal static bool IsStartMoveAllowed(SubtitleRetimer.Line line, SubtitleRetimer.LineResult result, double heardAt, SubtitleRetimer.Options options, bool refined)
     {
-        var off = Math.Abs(result.StartSeconds - heardAt);
-        return off <= MaxLateStartSeconds &&
+        var late = result.StartSeconds - heardAt;
+        var offEnough = late > 0
+            ? late >= (refined ? MinRefinedEarlierSeconds : MinLateStartSeconds)
+            : refined && -late >= MinRefinedLaterSeconds;
+        return offEnough &&
+               Math.Abs(late) <= MaxLateStartSeconds &&
                heardAt >= 0 &&
-               heardAt < result.EndSeconds - MinRefinedShiftSeconds &&
+               heardAt < result.EndSeconds - MinRefinedEarlierSeconds &&
                Math.Abs(heardAt - line.StartSeconds) <= options.MaxShiftSeconds;
     }
 
@@ -369,7 +385,7 @@ public static class SpeechToTextCheck
             }
         }
 
-        if (offsets.Count < 5)
+        if (offsets.Count < MinBiasLines)
         {
             return null;
         }

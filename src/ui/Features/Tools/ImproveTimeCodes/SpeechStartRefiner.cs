@@ -14,8 +14,9 @@ namespace Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 /// cut out and transcribed a few times, each time shifted a little against that grid; the times
 /// the runs give for the line's first word are only used when they agree, and then their median.
 ///
-/// All the clips of one shift are put in one file, apart by silence, so the model runs once per
-/// shift and not once per line.
+/// Each clip is its own file, with silence round it: several clips in one file made Parakeet drop
+/// and repeat words and misplace the rest. A run on a few seconds of audio takes well under a
+/// second. When the runs do not settle a line, the one-pass rule decides as before.
 /// </summary>
 public static class SpeechStartRefiner
 {
@@ -35,11 +36,20 @@ public static class SpeechStartRefiner
     /// <summary>Audio taken after where the first word was heard - enough for a few words to give context.</summary>
     internal const double TailSeconds = 2.0;
 
-    /// <summary>Silence between two clips in a file.</summary>
+    /// <summary>Silence before and after a clip.</summary>
     internal const double GapSeconds = 1.0;
 
-    /// <summary>A run's first word must be heard this close to where the full pass heard it.</summary>
-    internal const double SearchSeconds = 0.5;
+    /// <summary>
+    /// A run's first word must be heard this close to where the full pass heard it - the runs
+    /// sharpen that time, they do not overrule it.
+    /// </summary>
+    internal const double SearchSeconds = 0.25;
+
+    /// <summary>A clip that would start inside the word before starts this long before that word instead.</summary>
+    internal const double BeforeWordSeconds = 0.2;
+
+    /// <summary>The longest a clip reaches back for the word before.</summary>
+    internal const double MaxLeadSeconds = 3.0;
 
     /// <summary>Runs that must find the first word.</summary>
     internal const int MinRuns = 3;
@@ -48,9 +58,9 @@ public static class SpeechStartRefiner
     internal const double MaxSpreadSeconds = 0.08;
 
     /// <summary>
-    /// Sets the start of each candidate the runs agree on. A start is not moved when the runs do
-    /// not agree, or when the new start is too far from the line's own (see
-    /// <see cref="SpeechToTextCheck.IsStartMoveAllowed"/>).
+    /// Sets the start of each candidate the runs agree on. Where they do not, the full pass's
+    /// time may still recover a clipped start. Either way only within
+    /// <see cref="SpeechToTextCheck.IsStartMoveAllowed"/>.
     /// </summary>
     public static async Task ApplyAsync(
         IReadOnlyList<SubtitleRetimer.Line> lines,
@@ -58,7 +68,8 @@ public static class SpeechStartRefiner
         IReadOnlyList<SpeechToTextCheck.StartCandidate> candidates,
         Context context,
         SubtitleRetimer.Options options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null)
     {
         if (candidates.Count == 0)
         {
@@ -71,88 +82,80 @@ public static class SpeechStartRefiner
             return;
         }
 
-        var clipSeconds = LeadSeconds + TailSeconds;
-        var clipSamples = (int)Math.Round(clipSeconds * wave.SampleRate);
         var gapSamples = (int)Math.Round(GapSeconds * wave.SampleRate);
         var extraSamples = (int)Math.Ceiling(Offsets.Max() * wave.SampleRate);
+        var heardStarts = heardWords?.OrderBy(w => w.StartSeconds).ToList() ?? new List<SpeechToTextCheck.HeardWord>();
 
-        // Every clip once, long enough for the largest shift.
-        var clips = new List<(SpeechToTextCheck.StartCandidate Candidate, string FirstWord, int FromSample, float[] Samples)>();
         foreach (var candidate in candidates)
-        {
-            var firstWord = FirstWord(lines[candidate.Index].Text);
-            if (firstWord.Length == 0)
-            {
-                continue;
-            }
-
-            var from = Math.Max(0, (int)Math.Round((candidate.HeardSeconds - LeadSeconds) * wave.SampleRate));
-            clips.Add((candidate, firstWord, from, wave.Read(from, clipSamples + extraSamples)));
-        }
-
-        if (clips.Count == 0)
-        {
-            return;
-        }
-
-        var heard = clips.Select(_ => new List<double>()).ToArray();
-        for (var run = 0; run < Offsets.Length; run++)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var shift = (int)Math.Round(Offsets[run] * wave.SampleRate);
-            var joined = new float[gapSamples + (clips.Count * (clipSamples + gapSamples))];
-            for (var j = 0; j < clips.Count; j++)
+            var times = new List<double>();
+            var firstWord = FirstWord(lines[candidate.Index].Text);
+            if (firstWord.Length > 0)
             {
-                var at = gapSamples + (j * (clipSamples + gapSamples));
-                var source = clips[j].Samples;
-                var length = Math.Max(0, Math.Min(clipSamples, source.Length - shift));
-                Array.Copy(source, Math.Min(shift, source.Length), joined, at, length);
-            }
-
-            var fileName = Path.Combine(context.WorkFolder, $"se-start-check-{Guid.NewGuid():N}-{run}.wav");
-            IReadOnlyList<SpeechToTextCheck.HeardWord>? words;
-            try
-            {
-                PcmWave.Write(fileName, joined, wave.SampleRate);
-                words = await context.Transcribe(fileName, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                TryDelete(fileName);
-                TryDelete(Path.Combine(context.WorkFolder, Path.GetFileNameWithoutExtension(fileName) + "-words.srt"));
-            }
-
-            if (words == null)
-            {
-                continue;
-            }
-
-            for (var j = 0; j < clips.Count; j++)
-            {
-                var clipStart = (gapSamples + (j * (clipSamples + gapSamples))) / (double)wave.SampleRate;
-                var audioStart = (clips[j].FromSample + shift) / (double)wave.SampleRate;
-                if (FindWord(words, clips[j].FirstWord, clipStart, clipSeconds, audioStart, clips[j].Candidate.HeardSeconds) is { } time)
+                var from = Math.Max(0, (int)Math.Round(ClipStart(candidate.HeardSeconds, heardStarts) * wave.SampleRate));
+                var length = (int)Math.Round((candidate.HeardSeconds + TailSeconds) * wave.SampleRate) - from;
+                var samples = wave.Read(from, length + extraSamples);
+                foreach (var offset in Offsets)
                 {
-                    heard[j].Add(time);
+                    var shift = (int)Math.Round(offset * wave.SampleRate);
+                    var clip = new float[gapSamples + length + gapSamples];
+                    Array.Copy(samples, Math.Min(shift, samples.Length), clip, gapSamples, Math.Max(0, Math.Min(length, samples.Length - shift)));
+
+                    var words = await TranscribeAsync(context, clip, wave.SampleRate, cancellationToken).ConfigureAwait(false);
+                    var audioStart = (from + shift) / (double)wave.SampleRate;
+                    if (words != null &&
+                        FindWord(words, firstWord, GapSeconds, length / (double)wave.SampleRate, audioStart, candidate.HeardSeconds) is { } time)
+                    {
+                        times.Add(time);
+                    }
                 }
             }
-        }
 
-        for (var j = 0; j < clips.Count; j++)
-        {
-            if (Agree(heard[j]) is not { } median)
-            {
-                continue;
-            }
-
-            var candidate = clips[j].Candidate;
-            var heardAt = median - candidate.Bias;
-            if (SpeechToTextCheck.IsStartMoveAllowed(lines[candidate.Index], results[candidate.Index], heardAt, options))
+            var median = Agree(times);
+            var refined = median.HasValue;
+            var heardAt = (median ?? candidate.HeardSeconds) - candidate.Bias;
+            if (SpeechToTextCheck.IsStartMoveAllowed(lines[candidate.Index], results[candidate.Index], heardAt, options, refined))
             {
                 results[candidate.Index] = results[candidate.Index] with { StartSeconds = heardAt };
             }
         }
+    }
+
+    private static async Task<IReadOnlyList<SpeechToTextCheck.HeardWord>?> TranscribeAsync(Context context, float[] samples, int sampleRate, CancellationToken cancellationToken)
+    {
+        var fileName = Path.Combine(context.WorkFolder, $"se-start-check-{Guid.NewGuid():N}.wav");
+        try
+        {
+            PcmWave.Write(fileName, samples, sampleRate);
+            return await context.Transcribe(fileName, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            TryDelete(fileName);
+            TryDelete(Path.Combine(context.WorkFolder, Path.GetFileNameWithoutExtension(fileName) + "-words.srt"));
+        }
+    }
+
+    /// <summary>
+    /// Where the clip for a word heard at <paramref name="heardSeconds"/> starts: a second before
+    /// it - or, when that is inside the word before, just before that word. A clip that starts in
+    /// the middle of a word has the model drop the word and misplace the next one.
+    /// </summary>
+    internal static double ClipStart(double heardSeconds, IReadOnlyList<SpeechToTextCheck.HeardWord> heardWords)
+    {
+        var cut = heardSeconds - LeadSeconds;
+        var start = cut;
+        foreach (var word in heardWords)
+        {
+            if (word.StartSeconds < cut && word.EndSeconds > cut)
+            {
+                start = Math.Min(start, Math.Max(heardSeconds - MaxLeadSeconds, word.StartSeconds - BeforeWordSeconds));
+            }
+        }
+
+        return Math.Max(0, start);
     }
 
     /// <summary>The median of the runs' times, or null when too few found the word or they disagree.</summary>

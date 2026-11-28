@@ -36,25 +36,20 @@ public class SpeechStartRefinerTests : IDisposable
     /// <summary>
     /// A speech-to-text model on an 80 ms frame grid: hears each line's first word where it is
     /// really said, snapped down to the frame it falls in - so one run is off by up to 80 ms.
+    /// The refiner runs every shift of a clip before the next clip, each clip in its own file.
     /// </summary>
     private static SpeechStartRefiner.ClipTranscriber FrameGridModel(IReadOnlyList<(string Word, double Seconds)> said, List<string> files)
     {
         return (fileName, _) =>
         {
+            var call = files.Count;
             files.Add(fileName);
-            var run = int.Parse(Path.GetFileNameWithoutExtension(fileName).Split('-')[^1]);
-            var shift = SpeechStartRefiner.Offsets[run];
-            var clipSeconds = SpeechStartRefiner.LeadSeconds + SpeechStartRefiner.TailSeconds;
-            var words = new List<SpeechToTextCheck.HeardWord>();
-            for (var j = 0; j < said.Count; j++)
-            {
-                var clipStart = SpeechStartRefiner.GapSeconds + (j * (clipSeconds + SpeechStartRefiner.GapSeconds));
-                var audioStart = Math.Round((said[j].Seconds - SpeechStartRefiner.LeadSeconds) * Rate) / Rate + shift;
-                var inFile = clipStart + (said[j].Seconds - audioStart);
-                var snapped = Math.Floor(inFile / Frame) * Frame;
-                words.Add(new SpeechToTextCheck.HeardWord(said[j].Word, snapped, snapped + 0.2));
-            }
-
+            var (word, seconds) = said[call / SpeechStartRefiner.Offsets.Length];
+            var shift = SpeechStartRefiner.Offsets[call % SpeechStartRefiner.Offsets.Length];
+            var audioStart = Math.Round((seconds - SpeechStartRefiner.LeadSeconds) * Rate) / Rate + shift;
+            var inFile = SpeechStartRefiner.GapSeconds + (seconds - audioStart);
+            var snapped = Math.Floor(inFile / Frame) * Frame;
+            var words = new List<SpeechToTextCheck.HeardWord> { new(word, snapped, snapped + 0.2) };
             return Task.FromResult<IReadOnlyList<SpeechToTextCheck.HeardWord>?>(words);
         };
     }
@@ -78,7 +73,7 @@ public class SpeechStartRefinerTests : IDisposable
     }
 
     [Fact]
-    public async Task ApplyAsync_AllClipsOfARun_GoInOneFile()
+    public async Task ApplyAsync_EachClip_IsRunInItsOwnFiles()
     {
         var lines = new List<Line> { new("Bring him inside.", 10.1, 12), new("Out looking for the dog.", 20.1, 22) };
         var results = new[] { new LineResult(10.3, 12, LineStatus.Retimed), new LineResult(20.3, 22, LineStatus.Retimed) };
@@ -88,22 +83,35 @@ public class SpeechStartRefinerTests : IDisposable
 
         await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options(), CancellationToken.None);
 
-        Assert.Equal(SpeechStartRefiner.Offsets.Length, files.Count);
+        Assert.Equal(2 * SpeechStartRefiner.Offsets.Length, files.Distinct().Count());
         Assert.InRange(results[0].StartSeconds, 9.955, 10.005);
         Assert.InRange(results[1].StartSeconds, 19.955, 20.005);
     }
 
-    [Fact]
-    public async Task ApplyAsync_WhenTheRunsDoNotHearTheWord_LeavesTheStart()
+    [Theory]
+    [InlineData(20.15, 20.15)] // a little late: one coarse time does not move it
+    [InlineData(20.3, 20.0)] // clearly late: the full pass's time recovers it
+    [InlineData(19.7, 19.7)] // early: one coarse time never moves a start later
+    public async Task ApplyAsync_WhenTheRunsDoNotHearTheWord_FallsBackToTheOnePassRule(double aligned, double expected)
     {
         var lines = new List<Line> { new("Bring him inside.", 20.1, 22) };
-        var results = new[] { new LineResult(20.3, 22, LineStatus.Retimed) };
+        var results = new[] { new LineResult(aligned, 22, LineStatus.Retimed) };
         var candidates = new List<SpeechToTextCheck.StartCandidate> { new(0, 20.0, 0) };
         var context = new SpeechStartRefiner.Context(MakeAudio(30), _folder, FrameGridModel(new[] { ("Sing", 20.0) }, new List<string>()));
 
         await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options(), CancellationToken.None);
 
-        Assert.Equal(20.3, results[0].StartSeconds);
+        Assert.Equal(expected, results[0].StartSeconds, 3);
+    }
+
+    [Fact]
+    public void ClipStart_NeverCutsIntoTheWordBefore()
+    {
+        // "Yeah?" runs from 3.06 to 4.10: a cut a second before "I" at 4.18 would split it.
+        var heard = new List<SpeechToTextCheck.HeardWord> { new("job.", 2.26, 2.98), new("Yeah?", 3.06, 4.10), new("I", 4.18, 4.5) };
+
+        Assert.Equal(2.86, SpeechStartRefiner.ClipStart(4.18, heard), 3);
+        Assert.Equal(3.26, SpeechStartRefiner.ClipStart(4.26, new List<SpeechToTextCheck.HeardWord> { new("job.", 2.26, 2.98) }), 3);
     }
 
     [Fact]
