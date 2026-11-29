@@ -170,7 +170,7 @@ Use it for audio with loud or constant music: trailers, music videos, action sce
 
 ## Post-Processing Settings
 
-Click the **Post-processing** button to configure:
+Click the settings button next to **Post processing** to configure:
 - Adjust timings (using waveform peak data)
 - Fix short durations
 - Fix casing
