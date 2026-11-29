@@ -143,21 +143,25 @@ public class MergeAndSplitHelperTests
     [Theory]
     [InlineData("pause", 2)]
     [InlineData("speaker", 2)]
+    [InlineData("speaker not close enough", 3)]
     [InlineData("early speaker", 3)]
     [InlineData("overlap", 3)]
     [InlineData("already at a boundary", 3)]
     public async Task GoogleV1_PrefersNaturalCutPointsOnlyNearTheSizeLimit(string boundary, int expected)
     {
+        // A natural cut is taken only when the request keeps at least 90% of its text: "Go."
+        // leaves the boundary that close to the end, "The door." does not.
         var first = new string('a', 39) + ".";
         var second = new string('b', 39) + ".";
-        var third = "The door.";
+        var third = boundary == "speaker not close enough" ? "The door." : "Go.";
         var fourth = new string('c', 39) + ".";
+        var speakerChange = boundary is "speaker" or "speaker not close enough";
         var rows = MakeRows(
             "[SPEAKER_00] : " + first,
             (boundary == "early speaker" ? "[SPEAKER_01] : " : "[SPEAKER_00] : ") + second,
-            (boundary is "speaker" or "early speaker" or "already at a boundary" ? "[SPEAKER_01] : " : "[SPEAKER_00] : ") + third,
+            (speakerChange || boundary is "early speaker" or "already at a boundary" ? "[SPEAKER_01] : " : "[SPEAKER_00] : ") + third,
             (boundary == "already at a boundary" ? "[SPEAKER_02] : " :
-                boundary is "speaker" or "early speaker" ? "[SPEAKER_01] : " : "[SPEAKER_00] : ") + fourth);
+                speakerChange || boundary == "early speaker" ? "[SPEAKER_01] : " : "[SPEAKER_00] : ") + fourth);
         if (boundary is "pause" or "overlap")
         {
             rows[2].Show = rows[1].Hide + TimeSpan.FromSeconds(31);
@@ -220,7 +224,7 @@ public class MergeAndSplitHelperTests
         var first = new string('a', 39) + ".";
         var second = new string('b', 39) + ".";
         var rows = MakeRows("[SPEAKER_00] : " + first, "[SPEAKER_00] : " + second,
-            "[SPEAKER_01] : The door.", "[SPEAKER_01] : " + new string('c', 39) + ".");
+            "[SPEAKER_01] : Go.", "[SPEAKER_01] : " + new string('c', 39) + ".");
         BudgetEchoTranslator translator = lineBreakPreserving
             ? new BudgetEchoLineBreakTranslator { RequestBudget = 105 }
             : new BudgetEchoTranslator { RequestBudget = 105 };

@@ -15,6 +15,7 @@ public static partial class MergeAndSplitHelper
     private const int MinCharsForHalving = 500;
     private const int MaxGapBetweenContinuousLinesMs = 1000;
     private static readonly TimeSpan PreferredCutPause = TimeSpan.FromSeconds(30);
+    private const double PreferredCutMinShare = 0.9;
     private const char PeriodPlaceholder = '¤';
     private static readonly char[] SentenceEndChars = ['.', '?', '!'];
 
@@ -127,11 +128,14 @@ public static partial class MergeAndSplitHelper
             var cut = FindPreferredCut(rows, index, mergeResult);
             if (cut > 0)
             {
-                // Merge the shorter window and measure that text: it is exactly what is sent.
+                // Merge the shorter window and measure that text: it is exactly what is sent. Only
+                // cut when the boundary is very close to the end - the shorter request keeps at
+                // least 90% of the text - so the cut never costs much context.
                 var cutSubtitle = tempSubtitle[..cut];
                 var cutResult = MergeMultipleLines(cutSubtitle, 0, maxChars, noSentenceEndingSource, noSentenceEndingTarget,
                     sourceLanguage, joinContinuousRowsWithLineBreak);
-                if (!cutResult.HasError && Utilities.UrlEncodeLength(cutResult.Text) >= maxChars * 3 / 4)
+                if (!cutResult.HasError &&
+                    Utilities.UrlEncodeLength(cutResult.Text) >= Utilities.UrlEncodeLength(mergeResult.Text) * PreferredCutMinShare)
                 {
                     tempSubtitle = cutSubtitle;
                     mergeResult = cutResult;
@@ -319,7 +323,7 @@ public static partial class MergeAndSplitHelper
     /// <summary>
     /// The latest completed merge item boundary that falls at a speaker change or a long pause,
     /// as a row count from <paramref name="index"/>; 0 when there is none or the size limit
-    /// already falls at one. The caller checks the request budget the cut still uses.
+    /// already falls at one. The caller checks the cut is close enough to the end.
     /// </summary>
     private static int FindPreferredCut(ObservableCollection<TranslateRow> rows, int index, MergeResult merge)
     {
