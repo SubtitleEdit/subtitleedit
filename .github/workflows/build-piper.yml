@@ -2,11 +2,6 @@ name: Build Piper 1.8.0
 
 on:
   workflow_dispatch:
-  push:
-    branches: [piper-1.8.0-engine]
-    paths:
-      - '.github/workflows/build-piper.yml'
-      - 'scripts/piper/**'
 
 permissions:
   contents: read

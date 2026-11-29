@@ -436,9 +436,7 @@ public static class DownloadHashManager
 
     public static class Piper
     {
-        // Hashes of the release archive (.zip / .tar.gz) - recognised from the .installed.sha256
-        // sidecar written at install time. Piper is pinned to a single fixed rhasspy/piper release,
-        // so each key currently has just one known hash.
+        // Release archive hashes used to verify downloads and track the installed engine.
         public const string Windows = "Piper.Windows";
         public const string MacOs = "Piper.MacOs";
         public const string MacOsArm64 = "Piper.MacOs.Arm64";
@@ -3219,23 +3217,30 @@ public static class DownloadHashManager
                 "673f49ffd2c0653b195a57f566038c05b2a962defc3e1c9c2664c8306d09352d", // v0.1.2 (current download URL)
             },
 
-            // Piper — https://github.com/rhasspy/piper/releases. Pinned to release 2023.11.14-2 in
-            // TtsDownloadService.cs; index 0 must match that release.
+            // Piper archives from SubtitleEdit/support-files. Index 0 is the active download.
             [Piper.Windows] = new[]
             {
-                "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea", // 2023.11.14-2 (current download URL)
-            },
-            [Piper.MacOs] = new[]
-            {
-                "ced85c0a3df13945b1e623b878a48fdc2854d5c485b4b67f62857cf551deaf8b", // 2023.11.14-2 (current download URL)
+                "1433b59740768c4e02b230b549c0cd27a3a30514e98395c1c9cd51458aa63b41", // 1.8.0
+                "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea", // 2023.11.14-2
             },
             [Piper.LinuxX64] = new[]
             {
-                "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992", // 2023.11.14-2 (current download URL)
+                "f686ebf635e0924102ce135684d3d7d0ecc7d82ec6ce41525439ec1538fcb59f", // 1.8.0
+                "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992", // 2023.11.14-2
             },
             [Piper.LinuxArm64] = new[]
             {
-                "fea0fd2d87c54dbc7078d0f878289f404bd4d6eea6e7444a77835d1537ab88eb", // 2023.11.14-2 (current download URL)
+                "161ed7057e898cc749cab25526c5f209bffec22815513c2c33a47f21a2bb7fe7", // 1.8.0
+                "fea0fd2d87c54dbc7078d0f878289f404bd4d6eea6e7444a77835d1537ab88eb", // 2023.11.14-2
+            },
+            [Piper.MacOs] = new[]
+            {
+                "1017ca0e09d7fe0464bfde9ee234cc4cac55ddb1ca4de5e6a25a59b6e6034c05", // 1.8.0
+                "ced85c0a3df13945b1e623b878a48fdc2854d5c485b4b67f62857cf551deaf8b", // 2023.11.14-2
+            },
+            [Piper.MacOsArm64] = new[]
+            {
+                "675df7e535d18c4eab784fcd1c1e1ef1a9b0b421bc1d654d69984b987996c929", // 1.8.0
             },
 
             // whisper.cpp — https://github.com/ggml-org/whisper.cpp/releases (and SE-repackaged builds
