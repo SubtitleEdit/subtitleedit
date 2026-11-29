@@ -24,7 +24,8 @@ internal static class ContainerSubtitleLoader
         SubtitleFormat Format,
         string LanguageCode,
         int? TrackNumber,
-        bool IsForced = false);
+        bool IsForced = false,
+        bool IsForcedCuesCopy = false);
 
     /// <summary>
     /// Returns the list of tracks if <paramref name="filePath"/> is a recognised container,

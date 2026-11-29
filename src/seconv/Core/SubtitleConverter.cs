@@ -206,6 +206,10 @@ internal class SubtitleConverter
             // to text and re-rasterising at the CLI's default font. Detect once up front so
             // the per-file loop below sees only text-eligible inputs.
             var imageTargetHandler = ImageOutputWriter.TryCreateHandler(LibSEIntegration.NormalizeFormatName(options.Format));
+            if (imageTargetHandler is not null && options.ForcedCues != ForcedCuesMode.All)
+            {
+                result.Warnings.Add($"--forced-cues applies to text output only and was ignored for '{options.Format}'.");
+            }
 
             var fileIndex = 1;
             foreach (var inputFile in inputFiles)
@@ -270,10 +274,10 @@ internal class SubtitleConverter
                                 "--output-filename can only target a single track. Use --track-number to select one.");
                         }
 
-                        foreach (var track in tracks)
+                        foreach (var track in ExpandForcedCues(tracks, options, inputFile, result))
                         {
                             CliCancellation.ThrowIfCancellationRequested();
-                            var outputFile = ResolveOutputFileName(inputFile, options, AppendForcedToken(translateToSuffix ?? LanguageToken(options, track.LanguageCode), track.IsForced), track.TrackNumber, _usedOutputFileNames);
+                            var outputFile = ResolveOutputFileName(inputFile, ForcedCuesCopyOptions(options, track), AppendForcedToken(translateToSuffix ?? LanguageToken(options, track.LanguageCode), track.IsForced), track.TrackNumber, _usedOutputFileNames);
                             EnsureBurnInWritable(outputFile, options);
                             var trackLabel = track.TrackNumber.HasValue ? $"#{track.TrackNumber.Value} " : string.Empty;
                             var langLabel = string.IsNullOrEmpty(track.LanguageCode) ? string.Empty : $"[{track.LanguageCode}] ";
@@ -324,6 +328,80 @@ internal class SubtitleConverter
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// <c>--forced-cues</c>: turns each loaded track into the outputs asked for, by the forced
+    /// flag on each cue (see <see cref="ImageOcrLoader"/>). "only" keeps just the forced cues,
+    /// "both" adds a forced-only copy after the full track - same OCR text and times, no second
+    /// OCR run. A forced-only output is marked forced, so it is named "name.forced.srt". A track
+    /// with no forced cues gets no forced-only output, and the run says so.
+    /// </summary>
+    internal static List<ContainerSubtitleLoader.LoadedTrack> ExpandForcedCues(
+        List<ContainerSubtitleLoader.LoadedTrack> tracks, ConversionOptions options, string inputFile, ConversionResult result)
+    {
+        if (options.ForcedCues == ForcedCuesMode.All)
+        {
+            return tracks;
+        }
+
+        var expanded = new List<ContainerSubtitleLoader.LoadedTrack>();
+        foreach (var track in tracks)
+        {
+            var total = track.Subtitle.Paragraphs.Count;
+            var forced = track.Subtitle.Paragraphs.Where(p => p.Forced).ToList();
+            var trackLabel = track.TrackNumber.HasValue ? $" track #{track.TrackNumber.Value}" : string.Empty;
+            if (!options.Quiet)
+            {
+                var name = Path.GetFileName(inputFile);
+                if (forced.Count > 0)
+                {
+                    AnsiConsole.MarkupLineInterpolated($"[dim]{name}{trackLabel}: {forced.Count} of {total} cue(s) flagged forced.[/]");
+                }
+                else
+                {
+                    AnsiConsole.MarkupLineInterpolated($"[dim]{name}{trackLabel}: no embedded forced cues detected.[/]");
+                }
+            }
+
+            if (options.ForcedCues == ForcedCuesMode.Both)
+            {
+                expanded.Add(track);
+            }
+
+            if (forced.Count == 0)
+            {
+                result.Warnings.Add(options.ForcedCues == ForcedCuesMode.Only
+                    ? $"{Path.GetFileName(inputFile)}{trackLabel}: no embedded forced cues detected - nothing saved (--forced-cues:only)."
+                    : $"{Path.GetFileName(inputFile)}{trackLabel}: no embedded forced cues detected - forced-only file not saved.");
+                continue;
+            }
+
+            var forcedSubtitle = new Subtitle(track.Subtitle, false);
+            forcedSubtitle.Paragraphs.Clear();
+            forcedSubtitle.Paragraphs.AddRange(forced.Select(p => new Nikse.SubtitleEdit.Core.Common.Paragraph(p)));
+            forcedSubtitle.Renumber();
+            expanded.Add(track with { Subtitle = forcedSubtitle, IsForced = true, IsForcedCuesCopy = true });
+        }
+
+        return expanded;
+    }
+
+    /// <summary>
+    /// <c>--forced-cues:both</c> with <c>--output-filename</c>: the full file takes the given
+    /// name and the forced-only copy gets ".forced" before the extension ("out.srt" →
+    /// "out.forced.srt") instead of the collision fallback "out_2.srt".
+    /// </summary>
+    private static ConversionOptions ForcedCuesCopyOptions(ConversionOptions options, ContainerSubtitleLoader.LoadedTrack track)
+    {
+        if (!track.IsForcedCuesCopy || options.ForcedCues != ForcedCuesMode.Both || string.IsNullOrEmpty(options.OutputFilename))
+        {
+            return options;
+        }
+
+        var ext = Path.GetExtension(options.OutputFilename);
+        var stem = options.OutputFilename.Substring(0, options.OutputFilename.Length - ext.Length);
+        return options with { OutputFilename = stem + ".forced" + ext };
     }
 
     /// <summary>
@@ -1365,6 +1443,14 @@ internal class SubtitleConverter
     }
 }
 
+/// <summary><c>--forced-cues</c>: all cues, only the cues flagged forced, or both files from one OCR run.</summary>
+internal enum ForcedCuesMode
+{
+    All,
+    Only,
+    Both,
+}
+
 internal record class ConversionOptions
 {
     public required IReadOnlyList<string> Patterns { get; init; }
@@ -1475,6 +1561,13 @@ internal record class ConversionOptions
     public string? CustomFormatFile { get; init; }
     public IReadOnlyList<int> TrackNumbers { get; init; } = [];
     public bool ForcedOnly { get; init; }
+
+    /// <summary>
+    /// <c>--forced-cues</c>: which cues of an image source to save, by each cue's own forced
+    /// flag (PGS composition object, VobSub/HD-DVD forced display command) - not the
+    /// container's track-level forced flag, which <see cref="ForcedOnly"/> filters on.
+    /// </summary>
+    public ForcedCuesMode ForcedCues { get; init; } = ForcedCuesMode.All;
 
     /// <summary>OCR engine identifier: <c>tesseract</c> | <c>nocr</c> | <c>binaryocr</c> | <c>ollama</c> | <c>llamacpp</c> | <c>paddle</c> | <c>applevision</c>.</summary>
     public string OcrEngine { get; init; } = "tesseract";

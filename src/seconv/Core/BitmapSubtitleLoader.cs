@@ -37,7 +37,8 @@ internal static class BitmapSubtitleLoader
         SKBitmap Bitmap,
         int? ScreenWidth = null,
         int? ScreenHeight = null,
-        SKPointI? Position = null) : IDisposable
+        SKPointI? Position = null,
+        bool IsForced = false) : IDisposable
     {
         public void Dispose() => Bitmap.Dispose();
     }
@@ -81,7 +82,8 @@ internal static class BitmapSubtitleLoader
                 bmp,
                 1920,
                 1080,
-                picture.ImagePosition));
+                picture.ImagePosition,
+                picture.Forced));
         }
 
         return items;
@@ -212,7 +214,8 @@ internal static class BitmapSubtitleLoader
                 bmp,
                 screenWidth,
                 screenHeight,
-                new SKPointI(position.Left, position.Top)));
+                new SKPointI(position.Left, position.Top),
+                pack.IsForced));
         }
         WarnSkippedBitmaps(skipped, "VobSub");
         return items;
@@ -676,7 +679,7 @@ internal static class BitmapSubtitleLoader
             }
             var position = pcs.GetPosition();
             items.Add(new BitmapSubtitleItem(pcs.StartTimeCode, pcs.EndTimeCode, bmp, screenWidth, screenHeight,
-                new SKPointI(position.Left, position.Top)));
+                new SKPointI(position.Left, position.Top), pcs.IsForced));
         }
         return items;
     }

@@ -581,7 +581,7 @@ internal static class ImageOcrLoader
     /// <param name="callerOwnsBitmap">False when <paramref name="rentBitmap"/> decodes a fresh bitmap we must release.</param>
     internal static void AddWithAlignment(
         Subtitle subtitle, string text, double startMilliseconds, double endMilliseconds,
-        Func<SKBitmap?> rentBitmap, bool callerOwnsBitmap, SKPointI position, SKSizeI frame)
+        Func<SKBitmap?> rentBitmap, bool callerOwnsBitmap, SKPointI position, SKSizeI frame, bool forced = false)
     {
         var aligned = text;
         if (frame.Width > 0 && frame.Height > 0)
@@ -606,7 +606,7 @@ internal static class ImageOcrLoader
         {
             // The tagged lines are joined with "\n"; paragraphs use the platform line break.
             var paragraphText = string.Join(Environment.NewLine, group.SplitToLines());
-            subtitle.Paragraphs.Add(new LibSeParagraph(paragraphText, startMilliseconds, endMilliseconds));
+            subtitle.Paragraphs.Add(new LibSeParagraph(paragraphText, startMilliseconds, endMilliseconds) { Forced = forced });
         }
     }
 
@@ -666,12 +666,12 @@ internal static class ImageOcrLoader
 
                 AddWithAlignment(
                     subtitle, text, item.StartTime.TotalMilliseconds, item.EndTime.TotalMilliseconds, () => item.Bitmap,
-                    callerOwnsBitmap: true, item.Position ?? default, item.Position is null ? default : frame);
+                    callerOwnsBitmap: true, item.Position ?? default, item.Position is null ? default : frame, item.IsForced);
             }
             else if (ocr is null || !string.IsNullOrWhiteSpace(text))
             {
                 subtitle.Paragraphs.Add(new LibSeParagraph(
-                    text, items[i].StartTime.TotalMilliseconds, items[i].EndTime.TotalMilliseconds));
+                    text, items[i].StartTime.TotalMilliseconds, items[i].EndTime.TotalMilliseconds) { Forced = items[i].IsForced });
             }
             else
             {
@@ -740,11 +740,12 @@ internal static class ImageOcrLoader
                 var frame = pcs.GetScreenSize();
                 AddWithAlignment(
                     subtitle, text, pcs.StartTime / 90.0, pcs.EndTime / 90.0, pcs.GetBitmap, callerOwnsBitmap: false,
-                    new SKPointI(position.Left, position.Top), new SKSizeI((int)frame.Width, (int)frame.Height));
+                    new SKPointI(position.Left, position.Top), new SKSizeI((int)frame.Width, (int)frame.Height), pcs.IsForced);
                 continue;
             }
 
-            subtitle.Paragraphs.Add(new LibSeParagraph(text, pcs.StartTime / 90.0, pcs.EndTime / 90.0));
+            // Keep the cue's own forced flag (PGS composition object 0x40) for --forced-cues.
+            subtitle.Paragraphs.Add(new LibSeParagraph(text, pcs.StartTime / 90.0, pcs.EndTime / 90.0) { Forced = pcs.IsForced });
         }
 
         if (showProgress)
@@ -792,11 +793,11 @@ internal static class ImageOcrLoader
                 using var bitmap = picture.GetBitmap();
                 AddWithAlignment(
                     subtitle, text, picture.StartTime.TotalMilliseconds, picture.EndTime.TotalMilliseconds, () => bitmap,
-                    callerOwnsBitmap: true, picture.ImagePosition, frame);
+                    callerOwnsBitmap: true, picture.ImagePosition, frame, picture.Forced);
                 continue;
             }
 
-            subtitle.Paragraphs.Add(new LibSeParagraph(text, picture.StartTime.TotalMilliseconds, picture.EndTime.TotalMilliseconds));
+            subtitle.Paragraphs.Add(new LibSeParagraph(text, picture.StartTime.TotalMilliseconds, picture.EndTime.TotalMilliseconds) { Forced = picture.Forced });
         }
 
         if (showProgress)
