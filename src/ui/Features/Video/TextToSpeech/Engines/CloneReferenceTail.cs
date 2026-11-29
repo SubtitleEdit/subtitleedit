@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.CloneReferenceCleaning;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
 using System;
@@ -36,6 +37,13 @@ namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 /// re-imported voice is prepared again and a recipe change invalidates every cached copy.
 /// Preparation is best-effort: when ffmpeg is missing or fails, synthesis uses the reference as
 /// is, exactly as before.
+/// </para>
+/// <para>
+/// Trimming only the tail cannot help when the whole reference sits on a noise floor: Higgs
+/// copied the -45 dB room tone of the Danish NST recordings into a hiss after every line. With
+/// <c>cleanWithSidon</c> the reference first goes through <see cref="SidonAudioCpp"/> (when its
+/// model is installed), which took that floor to -60 dB, and the tail recipe runs on the cleaned
+/// audio. The cleaned copy replaces the plain one in the same file; the stamp says which it is.
 /// </para>
 /// </remarks>
 public static class CloneReferenceTail
@@ -101,7 +109,11 @@ public static class CloneReferenceTail
     /// cancellation.
     /// </summary>
     /// <param name="enginePrefix">Engine name for log lines, e.g. "Higgs Audio v3 (audio.cpp)".</param>
-    public static async Task<string> PrepareAsync(string referenceFileName, string enginePrefix, CancellationToken cancellationToken)
+    /// <param name="cleanWithSidon">
+    /// Run the reference through Sidon first when its model is installed. Falls back to the plain
+    /// recipe when Sidon is missing or fails.
+    /// </param>
+    public static async Task<string> PrepareAsync(string referenceFileName, string enginePrefix, CancellationToken cancellationToken, bool cleanWithSidon = false)
     {
         if (string.IsNullOrEmpty(referenceFileName) || !File.Exists(referenceFileName))
         {
@@ -112,6 +124,12 @@ public static class CloneReferenceTail
         if (stamp == null)
         {
             return referenceFileName;
+        }
+
+        var useSidon = cleanWithSidon && IsSidonAvailable() && !SidonFailedThisSession.Contains(referenceFileName);
+        if (useSidon)
+        {
+            stamp += SidonStampSuffix;
         }
 
         var prepared = GetPreparedFileName(referenceFileName);
@@ -135,14 +153,29 @@ public static class CloneReferenceTail
             }
 
             var partFileName = prepared + ".part.wav";
+            var sidonFileName = prepared + ".sidon.wav";
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(prepared)!);
                 TryDelete(partFileName);
 
-                var peakDbfs = await TtsSilenceThreshold.MeasurePeakDbfsAsync(referenceFileName, cancellationToken, FfmpegTimeout);
+                var source = referenceFileName;
+                if (useSidon)
+                {
+                    if (await TryCleanWithSidonAsync(referenceFileName, sidonFileName, enginePrefix, cancellationToken))
+                    {
+                        source = sidonFileName;
+                    }
+                    else
+                    {
+                        SidonFailedThisSession.Add(referenceFileName);
+                        stamp = stamp[..^SidonStampSuffix.Length];
+                    }
+                }
+
+                var peakDbfs = await TtsSilenceThreshold.MeasurePeakDbfsAsync(source, cancellationToken, FfmpegTimeout);
                 using (var ffmpeg = FfmpegGenerator.PrepareCloneReferenceTail(
-                           referenceFileName,
+                           source,
                            partFileName,
                            TtsSilenceThreshold.Amplitude(peakDbfs),
                            FadeOutSeconds,
@@ -167,6 +200,7 @@ public static class CloneReferenceTail
                 File.WriteAllText(stampFileName, stamp);
                 Se.WriteToolsLog(
                     $"{enginePrefix}: prepared cloning reference '{Path.GetFileName(referenceFileName)}' "
+                    + (source == sidonFileName ? "(Sidon-cleaned) " : string.Empty)
                     + $"(peak {FormatDb(peakDbfs)}, trim threshold {TtsSilenceThreshold.DbLiteral(peakDbfs)}, "
                     + $"fade {FadeOutSeconds * 1000:0} ms, pad {SilencePadSeconds * 1000:0} ms) -> {prepared}");
                 return prepared;
@@ -184,10 +218,51 @@ public static class CloneReferenceTail
                 Se.WriteToolsLog($"{enginePrefix}: could not prepare cloning reference '{referenceFileName}' ({ex.Message}); using it as is");
                 return referenceFileName;
             }
+            finally
+            {
+                TryDelete(sidonFileName);
+            }
         }
         finally
         {
             Gate.Release();
+        }
+    }
+
+    /// <summary>Marks a stamp whose prepared copy was cleaned with Sidon.</summary>
+    internal const string SidonStampSuffix = "|sidon";
+
+    private static readonly HashSet<string> SidonFailedThisSession = new(StringComparer.Ordinal);
+
+    private static bool IsSidonAvailable()
+    {
+        try
+        {
+            return SidonAudioCpp.IsModelInstalled() && File.Exists(SidonAudioCpp.GetCliExecutable());
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static async Task<bool> TryCleanWithSidonAsync(string referenceFileName, string outputFileName, string enginePrefix, CancellationToken cancellationToken)
+    {
+        try
+        {
+            TryDelete(outputFileName);
+            await SidonAudioCpp.RestoreFileAsync(referenceFileName, outputFileName, cancellationToken);
+            return File.Exists(outputFileName) && new FileInfo(outputFileName).Length > 44;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Se.LogError(ex, $"{enginePrefix}: Sidon could not clean cloning reference '{referenceFileName}'; preparing it uncleaned");
+            Se.WriteToolsLog($"{enginePrefix}: Sidon could not clean cloning reference '{referenceFileName}' ({ex.Message}); preparing it uncleaned");
+            return false;
         }
     }
 
