@@ -408,6 +408,11 @@ seconv movie.srt subrip --translate-to:de --translate-engine:deepl --translate-a
 seconv movie.sup subrip --ocr-engine:tesseract --ocr-language:eng --translate-to:de
 ```
 
+`openai-compatible` asks the model to skip thinking (`chat_template_kwargs.enable_thinking=false`),
+retries without that field if the server rejects it, and stops with an error when a reply has only
+thinking and no translation. See
+[Thinking models](../features/auto-translate.md#thinking-models-openai-compatible-api).
+
 #### Custom prompt
 
 `--translate-prompt` is the command-line equivalent of the prompt field the GUI offers for the
