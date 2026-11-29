@@ -357,7 +357,7 @@ The rows above the waveform (in layout 14, and in the other layouts with **Show 
 Because the text has rows of its own, the waveform below shows only the timing of each line (its region, number and duration), not the text.
 
 <!-- Screenshot: Layout chooser window showing thumbnails -->
-![Layout Chooser](../screenshots/layout-chooser.png)
+![Layout chooser showing all 15 layout thumbnails](../screenshots/layout-chooser.png)
 
 Panel sizes can be adjusted by dragging the splitters (dividers) between areas. Your layout preferences are saved automatically.
 

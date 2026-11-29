@@ -17,8 +17,8 @@ The **More** submenu is shown while a video is loaded, and ffmpeg is required (y
 2. **Input video** is filled with the loaded video, and its own audio is placed first in the audio list (with several audio tracks you are asked which one to use)
 3. **Add...** the audio files and, optionally, the subtitle files
 4. Pick the **Output format** and check the **Output file** name
-5. Click **Remux**; a progress bar shows how far ffmpeg has come
-6. When done, a file-saved prompt appears and **Open containing folder** and **Play** buttons show up next to **Done**
+5. Click **Remux video** at the bottom right. The progress bar tracks the FFmpeg run
+6. When the file has been saved, a confirmation opens. Back in the Remux video window, **Open containing folder** appears at the bottom left
 
 **Cancel** while remuxing stops ffmpeg and deletes the partial output file. The window is not modal, so the main window stays usable while it is open; only one remux window can be open at a time.
 

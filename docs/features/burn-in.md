@@ -15,8 +15,7 @@ Hardcode (burn-in) subtitles permanently into a video file using FFmpeg.
 3. Configure font settings (name, size, colors, outline, shadow)
 4. Configure video encoding settings (encoder, preset, CRF, pixel format)
 5. Configure audio settings (encoder, sample rate, bit rate, stereo)
-6. Select an output folder
-7. Click **Generate** to start encoding (or use the **Generate** split-button item **Prompt for ffmpeg parameters and generate** to edit the FFmpeg command line first)
+6. Click **Generate** and choose where to save the output video. To edit the FFmpeg command line before encoding, open the **Generate** split-button menu and select **Prompt for ffmpeg parameters and generate**
 
 ### Burn in selected lines only
 
@@ -142,7 +141,7 @@ builds all include VideoToolbox.
 
 ## Batch Mode
 
-Click **Batch mode** to queue several video/subtitle pairs (**Single mode** switches back). The list shows file name, size, subtitle file and status, with **Add...**, **Remove**, **Clear** and **Pick subtitle file...** buttons. **Output properties...** sets the output folder and naming; the chosen folder (or **Use source folder**) is shown next to it.
+Click **Batch mode** at the bottom left to queue several video/subtitle pairs. Click **Single mode** in the same control to switch back. The list shows file name, size, subtitle file and status, with **Add...**, **Remove**, **Clear** and **Pick subtitle file...** buttons. **Output properties...** sets the output folder and naming; the chosen folder (or **Use source folder**) is shown next to it.
 
 ## Keyboard Shortcuts
 

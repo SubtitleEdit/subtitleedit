@@ -53,8 +53,8 @@ red — so the lines that need a human eye stand out while the OCR is still runn
 
 ## Remove burned-in subtitles
 
-After an OCR run, **Remove burned-in subtitles...** uses the OCR lines to find the text in each
-frame and remove it from the video. Only the area around each line is changed, and only while
+Once the OCR results contain lines, click **Remove burned-in subtitles...** in the bottom bar.
+It uses the OCR lines to find the text in each frame and remove it from the video. Only the area around each line is changed, and only while
 the line is shown.
 
 **Methods:**
