@@ -28,4 +28,10 @@ public class PluginParagraph
     public bool Forced { get; set; }
     public bool NewSection { get; set; }
     public string? Bookmark { get; set; }
+
+    /// <summary>
+    /// Which bookmark color <see cref="Bookmark"/> is shown in: 0 = bookmark color, 1 = bookmark
+    /// color 2, 2 = bookmark color 3 (same as "clr" in .SE.bookmarks). Ignored without a bookmark.
+    /// </summary>
+    public int BookmarkColor { get; set; }
 }

@@ -168,6 +168,7 @@ public static class PluginRequestHelper
             Forced = p.Forced,
             NewSection = p.NewSection,
             Bookmark = p.Bookmark,
+            BookmarkColor = p.Bookmark != null ? ClampBookmarkColor(p.BookmarkColor) : 0,
         };
     }
 
@@ -189,7 +190,13 @@ public static class PluginRequestHelper
             Forced = p.Forced,
             NewSection = p.NewSection,
             Bookmark = p.Bookmark,
+            BookmarkColor = p.Bookmark != null ? ClampBookmarkColor(p.BookmarkColor) : 0,
         };
+    }
+
+    private static int ClampBookmarkColor(int color)
+    {
+        return Math.Clamp(color, 0, BookmarkColors.Count - 1);
     }
 
     public static bool HasSubtitle(PluginSubtitle? subtitle)
