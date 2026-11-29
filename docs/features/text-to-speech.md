@@ -13,12 +13,14 @@ Generate speech audio from subtitle text using various TTS engines.
 1. Open **Video → Text to speech...**
 2. Select a TTS engine from the dropdown
 3. Select a language and voice
-4. Optionally enable **Review audio segments** to check each line before the final mix
+4. Optionally enable **TTS - Review audio segments** to check each line before the final mix
 5. Optionally enable **Add audio to video file** to mux the result into a new video file (the settings button next to it opens the encoding settings); **Advanced...** below opens further TTS settings
 6. Click **Generate speech from text** to start
 7. Close the window with **OK** to apply the session's subtitle changes (lines merged before generation, text edits made in the review window) to the subtitle in the main window — or **Cancel** to discard them
 
-The bottom bar holds **Set up cast** (when speakers are present), **Import...**, **OK**, **Cancel** and **Generate speech from text**. OK is hidden while generating, and Cancel then stops the generation.
+Use **Import...** at the top left of the window to [resume a saved session](#continuing-a-session-later). The same toolbar has **Set up cast** when the subtitle has multiple named speakers and **Edit spoken text...** for changing what the engine reads while keeping the subtitle text intact.
+
+The bottom bar holds **Cancel**, **OK** and **Generate speech from text**. While speech is generating, **OK** is hidden and **Cancel** stops generation.
 
 ## Remove the Original Speech From the Video
 
@@ -35,7 +37,7 @@ By default **Add audio to video file** replaces the video's sound with the new s
 
 ## Set Up Cast: One Voice per Speaker
 
-When the subtitle carries speaker names — the **Actor** field in ASSA/SSA, or `<v Name>` voices in WebVTT — a **Set up cast** button appears (with the speaker count). It opens a dialog where each actor is assigned an engine, voice, and optionally a model and voice instruction of their own. Lines without an actor use the globally selected voice. The cast is remembered between sessions, so the same actors open already assigned next time.
+When the subtitle identifies multiple speakers — the **Actor** field in ASSA/SSA, or `<v Name>` voices in WebVTT — a **Set up cast** button appears (with the speaker count). It opens a dialog where each actor is assigned an engine, voice, and optionally a model and voice instruction of their own. Lines without an actor use the globally selected voice. The cast is remembered between sessions, so the same actors open already assigned next time.
 
 If the speaker names are written into the text instead (an SDH subtitle), see the speaker prompt below — and for a video where nobody labeled the speakers at all, [Find Voices in Video and Clone](#find-voices-in-video-and-clone) works out the cast by listening.
 
@@ -202,7 +204,7 @@ Supported for every file-backed cloning voice: the CrispASR engines (Chatterbox,
 
 ### Voice Manager
 
-Click the voice-manager button (the head-and-microphone icon next to the voice combo box) or pick **Voice manager...** from the combo box's right-click menu to open one window for all voices of all engines.
+Click the voice-manager button (the address book icon next to the voice combo box) or pick **Voice manager...** from the combo box's right-click menu to open one window for all voices of all engines.
 
 - **Engines** that support voice cloning are listed on the left; pick one to list its voices with type (cloned voice or built-in preset), duration, format and whether a transcript is present. Search filters the list.
 - **Play** (Space, or double-click) plays a cloned voice's reference recording; the waveform below shows the whole clip with a playhead, and clicking the waveform seeks.
@@ -305,7 +307,7 @@ The models offered are `eleven_v4_turbo` (the default), `eleven_v4`, `eleven_tur
 
 ## Review Audio Clips
 
-When **Review audio segments** is enabled, a dedicated review window opens after generation. This window lets you inspect, play, and regenerate audio for every subtitle line before the result is used. A 120px waveform of the original video audio is shown above the grid as a reference. The session (clips, per-line voice and engine, includes, text edits) can be written to `SubtitleEditTts.json` and imported again later — see [Continuing a Session Later](#continuing-a-session-later). Regeneration history is kept for the current session only and is not part of the export.
+When **TTS - Review audio segments** is enabled, a dedicated review window opens after generation. This window lets you inspect, play, and regenerate audio for every subtitle line before the result is used. The waveform below the grid shows the original video audio as a reference. The session (clips, per-line voice and engine, includes, text edits) can be written to `SubtitleEditTts.json` and imported again later — see [Continuing a Session Later](#continuing-a-session-later). Regeneration history is kept for the current session only and is not part of the export.
 
 ### The Review Grid
 
@@ -314,17 +316,20 @@ Each subtitle line is shown as a row with the following columns:
 | Column | Description |
 |--------|-------------|
 | **Enabled** | Checkbox to include or exclude the line from the final output |
+| Row actions | Regenerate the clip, show its history, or play or stop it |
 | **#** | Subtitle line number |
-| **Text** | The subtitle text (editable — double-click to modify before regenerating). Text edits are applied to the subtitle in the main window when the Text to speech window is closed with **OK** |
 | **Voice** | The voice used for that line |
+| **Chars/sec** | Characters per second for the subtitle line |
 | **Speed** | The speed factor applied to fit the audio into the subtitle's duration |
-| **CPS** | Characters per second for the subtitle line |
+| **Text** | The subtitle text |
+
+Select a line to edit its subtitle text in the field below the grid. Use **Spoken text** below that field to override what the engine reads when you regenerate the line. Clicking **OK** in the Text to speech window applies subtitle text edits to the main window.
 
 ### Playback Controls
 
-- **Play** — Plays the selected line's audio clip
+- **Play line** — Plays that line's audio clip
 - **Stop** — Stops playback
-- **Auto-continue** — When enabled, playback automatically advances to the next line as soon as the current clip finishes
+- **Auto-continue playing** — Turn on this switch at the bottom left to play the next line automatically when the current clip finishes
 
 Right-click a line in the waveform for **Play line**, **Regenerate audio**, **Show history** and two timing fixes: **Fit duration to generated audio** ends the line where the generated speech ends, and **Reset timing** restores the times the line had when the window opened.
 
@@ -334,7 +339,7 @@ You can regenerate the audio for any individual line:
 
 1. Select the line in the grid
 2. Choose the desired engine, voice, language, model, or style from the dropdowns
-3. Click **Regenerate** or press **R** (or **Ctrl+R**)
+3. Click **Regenerate audio** on the row or press **R** (or **Ctrl+R**)
 
 The new clip is trimmed for silence and automatically speed-adjusted to fit the subtitle timing. After regeneration the new clip plays back immediately for review.
 
@@ -342,7 +347,7 @@ For ElevenLabs, extra fine-tuning parameters are available when that engine is s
 
 ### Regeneration History
 
-Every time a clip is regenerated, the previous version is saved. To review the history for a line, click the **History** button on that row. The history dialog shows all generated versions with their voice name and speed, and lets you play each one. Selecting a version and clicking **OK** restores it as the active clip for that line.
+Every time a clip is regenerated, the previous version is saved. To review the history for a line, click the **Show history** button on that row. The history dialog shows all generated versions with their voice name and speed, and lets you play each one. Selecting a version and clicking **OK** restores it as the active clip for that line.
 
 ### Including / Excluding Lines
 
@@ -350,14 +355,14 @@ Uncheck the **Enabled** checkbox on any row to exclude that line's audio from th
 
 ### Exporting Clips
 
-Click **Export** to save all audio clips and a `SubtitleEditTts.json` metadata file to a folder of your choice. The JSON file records the audio file names, subtitle timings, voice names, engine names, speed factors, and text for each line, making it easy to re-import or post-process the clips externally.
+Click **Export...** in the bottom bar to save all audio clips and a `SubtitleEditTts.json` metadata file to a folder of your choice. The JSON file records the audio file names, subtitle timings, voice names, engine names, speed factors, and text for each line, making it easy to re-import or post-process the clips externally.
 
 ## Continuing a Session Later
 
 A long video does not have to be dubbed in one sitting. Export the session when you stop, and import it when you come back:
 
-1. In the review window, click **Export...** and pick a folder. Subtitle Edit writes `SubtitleEditTts.json` there, plus a `wav` subfolder with every generated clip.
-2. Next time, open **Video → Text to speech...** and click **Import...**, then pick that `SubtitleEditTts.json`.
+1. In the review window, click **Export...** at the bottom right and pick a folder. Subtitle Edit writes `SubtitleEditTts.json` there, plus a `wav` subfolder with every generated clip.
+2. Next time, open **Video → Text to speech...** and click **Import...** at the top left, then select `SubtitleEditTts.json`.
 3. The review window opens again with all the lines and their audio, and you carry on where you left off.
 
 What comes back with the session:

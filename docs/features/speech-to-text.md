@@ -98,11 +98,11 @@ The general `qwen3-asr-1.7b` and Whisper `large-v3-turbo` models are also strong
 2. Go to **Video → Speech to text...**
 3. Select an **Engine** from the dropdown. Next to it are buttons for the engine website, engine download (when it is not installed yet) and engine settings (backend and update status, for installed local engines). A **Backend** dropdown appears below for Whisper CPP and Crisp ASR
 4. Select a **Model** (larger models usually improve accuracy but take more time and disk space)
-5. Select the **Language** of the audio, or use auto-language when the selected engine supports it
+5. Select the **Input language** of the audio, or use auto-language when the selected engine supports it
 6. Optionally enable:
    - **Translate to English** — Translate non-English audio to English
-   - **Post-processing** — Adjust timings, fix casing, merge lines, add periods, etc. (the settings button next to it opens the options)
-7. Click **Transcribe**
+   - **Post processing** — Adjust timings, fix casing, merge lines, add periods, etc. (the settings button next to it opens the options)
+7. Click **Transcribe** at the bottom right
 
 ## Models
 
@@ -118,7 +118,7 @@ Models ending in `.en` are English-only and perform better for English audio. Mo
 ## Batch Mode
 
 Transcribe multiple video files at once:
-1. Click **Batch mode**
+1. Switch to **Batch mode** at the bottom left. If you open Speech to text without a video, the window starts in batch mode.
 2. Add video files
 3. Click **Transcribe**
 4. Results are saved as `.srt` files next to the video files
