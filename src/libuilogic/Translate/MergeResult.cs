@@ -11,6 +11,7 @@ public static partial class MergeAndSplitHelper
 
         /// <summary>The merge ran through the last row it was given without stopping.</summary>
         public bool ReachedEndOfRows { get; set; }
+        internal bool ReachedSizeLimit { get; set; }
         public bool NoSentenceEndingSource { get; set; }
         public bool NoSentenceEndingTarget { get; set; }
 

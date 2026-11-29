@@ -14,6 +14,8 @@ public static partial class MergeAndSplitHelper
 {
     private const int MinCharsForHalving = 500;
     private const int MaxGapBetweenContinuousLinesMs = 1000;
+    private static readonly TimeSpan PreferredCutPause = TimeSpan.FromSeconds(30);
+    private const double PreferredCutMinShare = 0.9;
     private const char PeriodPlaceholder = '¤';
     private static readonly char[] SentenceEndChars = ['.', '?', '!'];
 
@@ -83,6 +85,9 @@ public static partial class MergeAndSplitHelper
 
         var joinContinuousRowsWithLineBreak = autoTranslator is ILineBreakPreservingTranslator;
 
+        var preferNaturalCut = !forceSingleLineMode;
+        var sourceLanguage = TextRulesLanguage(source.TwoLetterIsoLanguageName ?? source.Code);
+
         // Only the rows from index up to where the merge stops are used, so copy and format a
         // window of rows (indexes relative to it) instead of every remaining row per request -
         // that was O(N^2) over a run, and per line in single-line mode. The merge is sequential,
@@ -103,7 +108,8 @@ public static partial class MergeAndSplitHelper
             // of the text being sent, not of the language being requested.
             formattingList = HandleFormatting(tempSubtitle, 0, TextRulesLanguage(source.Code));
             noSentenceEndingSource = initialNoSentenceEndingSource;
-            mergeResult = TryMergeLines(tempSubtitle, 0, maxChars, ref noSentenceEndingSource, noSentenceEndingTarget, TextRulesLanguage(source.TwoLetterIsoLanguageName ?? source.Code), joinContinuousRowsWithLineBreak);
+            mergeResult = TryMergeLines(tempSubtitle, 0, maxChars, ref noSentenceEndingSource, noSentenceEndingTarget,
+                sourceLanguage, joinContinuousRowsWithLineBreak);
             if (!mergeResult.ReachedEndOfRows || index + count >= rows.Count)
             {
                 break;
@@ -115,6 +121,26 @@ public static partial class MergeAndSplitHelper
         if (mergeResult.HasError)
         {
             return 0;
+        }
+
+        if (preferNaturalCut && mergeResult.ReachedSizeLimit)
+        {
+            var cut = FindPreferredCut(rows, index, mergeResult);
+            if (cut > 0)
+            {
+                // Merge the shorter window and measure that text: it is exactly what is sent. Only
+                // cut when the boundary is very close to the end - the shorter request keeps at
+                // least 90% of the text - so the cut never costs much context.
+                var cutSubtitle = tempSubtitle[..cut];
+                var cutResult = MergeMultipleLines(cutSubtitle, 0, maxChars, noSentenceEndingSource, noSentenceEndingTarget,
+                    sourceLanguage, joinContinuousRowsWithLineBreak);
+                if (!cutResult.HasError &&
+                    Utilities.UrlEncodeLength(cutResult.Text) >= Utilities.UrlEncodeLength(mergeResult.Text) * PreferredCutMinShare)
+                {
+                    tempSubtitle = cutSubtitle;
+                    mergeResult = cutResult;
+                }
+            }
         }
 
         await DelayBetweenRequestsIfNeeded(cancellationToken);
@@ -293,6 +319,81 @@ public static partial class MergeAndSplitHelper
     }
 
     private const int InitialWindowSize = 64;
+
+    /// <summary>
+    /// The latest completed merge item boundary that falls at a speaker change or a long pause,
+    /// as a row count from <paramref name="index"/>; 0 when there is none or the size limit
+    /// already falls at one. The caller checks the cut is close enough to the end.
+    /// </summary>
+    private static int FindPreferredCut(ObservableCollection<TranslateRow> rows, int index, MergeResult merge)
+    {
+        var preferred = new HashSet<int>();
+        var latestEnd = rows[index].Hide;
+        var speaker = GetSpeakerTurn(rows[index].Text).Speaker;
+        for (var offset = 1; offset <= merge.ParagraphCount; offset++)
+        {
+            var row = rows[index + offset];
+            var turn = GetSpeakerTurn(row.Text);
+            if (row.Show - latestEnd > PreferredCutPause || turn.StartsDialogue ||
+                (turn.Speaker.Length > 0 && turn.Speaker != speaker))
+            {
+                preferred.Add(offset);
+            }
+
+            if (row.Hide > latestEnd)
+            {
+                latestEnd = row.Hide;
+            }
+
+            if (turn.Speaker.Length > 0 || turn.StartsDialogue)
+            {
+                speaker = turn.Speaker;
+            }
+        }
+
+        if (preferred.Contains(merge.ParagraphCount))
+        {
+            return 0; // The size limit already falls at a natural boundary.
+        }
+
+        // Only back up at completed merge items (all but the last). Count rows per item, as
+        // FinalizeResult does for ParagraphCount: an empty row's item does not carry its own
+        // row index. Only the latest boundary is worth trying - an earlier one sends less text,
+        // so if the latest misses the budget check, every earlier one does too.
+        var end = 0;
+        var latestPreferred = 0;
+        for (var i = 0; i < merge.MergeResultItems.Count - 1; i++)
+        {
+            var item = merge.MergeResultItems[i];
+            end += item.EndIndex - item.StartIndex + 1;
+            if (preferred.Contains(end))
+            {
+                latestPreferred = end;
+            }
+        }
+
+        return latestPreferred;
+    }
+
+    private static (string Speaker, bool StartsDialogue) GetSpeakerTurn(string text)
+    {
+        var plain = HtmlUtil.RemoveHtmlTags(text, true).TrimStart();
+        var match = SpeakerLabelPrefix.Regex().Match(plain);
+        // "[SPEAKER_01]", "Speaker 1:" and "(speaker-001)" are one speaker: compare the number.
+        var speaker = string.Empty;
+        if (match.Success)
+        {
+            speaker = match.Groups["name"].Value["speaker".Length..].TrimStart(' ', '_', '-').TrimStart('0');
+            if (speaker.Length == 0)
+            {
+                speaker = "0";
+            }
+        }
+        var dialogue = plain.AsSpan(match.Length);
+        var startsDialogue = dialogue.Length > 0 && Array.IndexOf(DialogDashes, dialogue[0]) >= 0 &&
+            (dialogue.Length == 1 || char.IsWhiteSpace(dialogue[1]) || dialogue[0] is '—' or '–');
+        return (speaker, startsDialogue);
+    }
 
     private static TranslateRow[] CreateTempSubtitle(ObservableCollection<TranslateRow> rows, int start, int count)
     {
@@ -835,7 +936,6 @@ public static partial class MergeAndSplitHelper
         // Initialize with the first subtitle line
         InitializeFirstItem(result, context);
 
-        // Process remaining lines
         result.ReachedEndOfRows = true;
         for (var i = index + 1; i < sourceSubtitle.Length; i++)
         {
@@ -850,6 +950,7 @@ public static partial class MergeAndSplitHelper
 
             if (ExceedsMaxSize(result, context, currentRow, maxTextSize))
             {
+                result.ReachedSizeLimit = true;
                 result.ReachedEndOfRows = false;
                 break;
             }
@@ -1290,6 +1391,12 @@ public static partial class MergeAndSplitHelper
             return SplitIntoTwoParts(text, item, language);
         }
 
+        if (item.Paragraphs.Count == paragraphCount &&
+            TrySplitAtRetainedSemicolon(text, item, language) is { } semicolonSplit)
+        {
+            return semicolonSplit;
+        }
+
         return TextSplit.SplitMulti(text, paragraphCount, language);
     }
 
@@ -1344,6 +1451,12 @@ public static partial class MergeAndSplitHelper
 
     private static List<string> SplitIntoTwoParts(string text, MergeResultItem item, string language)
     {
+        var semicolonSplit = TrySplitAtRetainedSemicolon(text, item, language);
+        if (semicolonSplit != null)
+        {
+            return semicolonSplit;
+        }
+
         var candidates = GenerateSplitCandidates(text, item, language);
 
         if (candidates.Count == 0)
@@ -1355,6 +1468,104 @@ public static partial class MergeAndSplitHelper
 
         var bestCandidate = SelectBestCandidate(candidates, item);
         return [bestCandidate.Part1, bestCandidate.Part2];
+    }
+
+    private static readonly char[] SemicolonChars = [';', '；', '؛'];
+
+    /// <summary>
+    /// A sentence over several cues where cues end with a semicolon: when the translation kept
+    /// as many semicolons as the source has, cut it after the ones that match those cue ends,
+    /// then split each piece over its own cues as usual. Every cut must sit about where the
+    /// source cue boundary does, so a semicolon the engine moved does not leave a stub cue.
+    /// Null when the rule does not apply.
+    /// </summary>
+    private static List<string>? TrySplitAtRetainedSemicolon(string text, MergeResultItem item, string language)
+    {
+        var cues = item.Paragraphs.Select(p => p.Text.Trim()).ToList();
+        if (cues.Count < 2)
+        {
+            return null;
+        }
+
+        // Source semicolons in order; a cue (not the last) ending with one anchors a cut.
+        var anchors = new List<(int Row, int Ordinal, int SourceEnd)>();
+        var sourceSemicolons = 0;
+        var sourceLength = 0;
+        for (var row = 0; row < cues.Count; row++)
+        {
+            sourceSemicolons += cues[row].AsSpan().Count(';');
+            sourceLength += (row > 0 ? 1 : 0) + cues[row].Length;
+            if (row < cues.Count - 1 && cues[row].EndsWith(';'))
+            {
+                anchors.Add((row, sourceSemicolons - 1, sourceLength));
+            }
+        }
+
+        if (anchors.Count == 0)
+        {
+            return null;
+        }
+
+        var positions = new List<int>();
+        for (var i = text.IndexOfAny(SemicolonChars); i >= 0; i = text.IndexOfAny(SemicolonChars, i + 1))
+        {
+            positions.Add(i);
+        }
+
+        if (positions.Count != sourceSemicolons)
+        {
+            return null;
+        }
+
+        var result = new List<string>();
+        var textStart = 0;
+        var firstRow = 0;
+        foreach (var anchor in anchors)
+        {
+            var cut = positions[anchor.Ordinal] + 1;
+            if (Math.Abs((double)anchor.SourceEnd / sourceLength - (double)cut / text.Length) > 0.15)
+            {
+                return null;
+            }
+
+            var segment = text[textStart..cut].Trim();
+            if (segment.Length == 0 || string.IsNullOrWhiteSpace(text[cut..]))
+            {
+                return null;
+            }
+
+            result.AddRange(SplitSegment(segment, item.Paragraphs.GetRange(firstRow, anchor.Row - firstRow + 1), language));
+            textStart = cut;
+            firstRow = anchor.Row + 1;
+        }
+
+        result.AddRange(SplitSegment(text[textStart..].Trim(), item.Paragraphs.GetRange(firstRow, cues.Count - firstRow), language));
+        return result.Count == cues.Count && result.All(part => !string.IsNullOrWhiteSpace(part)) ? result : null;
+    }
+
+    private static List<string> SplitSegment(string text, List<TranslateRow> rows, string language)
+    {
+        if (rows.Count == 1)
+        {
+            return [text];
+        }
+
+        if (rows.Count == 2)
+        {
+            // No cue in a segment but its last ends with an anchoring semicolon, so this does
+            // not come back to the semicolon rule.
+            var segmentItem = new MergeResultItem
+            {
+                StartIndex = 0,
+                EndIndex = 1,
+                Continuous = true,
+                Paragraphs = rows,
+                Text = string.Join(" ", rows.Select(r => r.Text.Trim())),
+            };
+            return SplitIntoTwoParts(text, segmentItem, language);
+        }
+
+        return TextSplit.SplitMulti(text, rows.Count, language);
     }
 
     private static List<SplitCandidate> GenerateSplitCandidates(string text, MergeResultItem item, string language)
