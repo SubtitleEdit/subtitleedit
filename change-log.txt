@@ -3,6 +3,36 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-beta16 (29th of November 2026)
+
+* Settings: subtitle text box below the grid, above it, or inline editing in the grid
+* macOS: more native look and behaviour (system language on first start, translated app menu, edited dot, title file icon, recent documents) - thx drzaphod85
+* TTS: Irodori Japanese engine, and per-line "Spoken text" (e.g. kana readings) that leaves the subtitle as is
+* Improve time codes: more precise line starts from audio level, voicing and speech-to-text
+* Auto-translate: diarization speaker labels ([SPEAKER_00]) kept out of the engine and preserved - thx mudment
+* Auto-translate: prefer batch cuts at speaker changes, pauses and semicolons
+* Auto-translate: post-translation dictionaries for 16 more languages (55 total), plus fixes for literal apologies/replies in da/sv/nb/de/nl/fr/es/it/pt
+* Auto-break: break before the second speaker's name when both lines start with a name - thx Makar8000
+* Change casing: Fix names shows the first preview line, keeps selections on refresh, and Cancel cancels everything - thx pandalamp
+* Multiple replace: Space toggles, better Tab order and keyboard shortcuts - thx fuadmuslic-a11
+* Single-click action: focus text box without seeking video; undock waveform only keeps the video docked - thx v2901061-bit
+* Settings: restore "Split behavior" for splits at video position - thx kadrimarzouki
+* Settings window opens faster; command palette and settings search more forgiving
+* Screen reader fixes from a live UI Automation audit - thx Shaima-Almarzooqi
+* mpv: play only the front center channel when the setting is on - thx willian-as
+* Matroska: fast open from Samba shares on Linux/macOS - thx nitram3
+* Whisper CPP Vulkan: no crash on CPUs without AVX-512 (whispercpp-197 with runtime CPU variants) - thx roberts-bh
+* Speech to text: honor Purfview XXL --ff_track when transcribing a WAV
+* Plugins: bookmark color carried on paragraphs (bookmarkColor) - thx FabriceM76
+* seconv: Ctrl+C stops cleanly (exit code 130), sup/VobSub output written via temp file
+* seconv: --remove-unicode-control-chars removes bidi marks like the UI
+* Update German translation - thx FunkyKnilch
+* Update Italian translation - thx bovirus
+* Update Japanese translation - thx hisui3393
+* Update Portuguese translation - thx hugok79
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta15 (27th of November 2026)
 
 * Video menu: undock video only or waveform only - thx v2901061-bit
