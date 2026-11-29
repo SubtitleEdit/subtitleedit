@@ -395,6 +395,9 @@ seconv movie.srt subrip --translate-to:de --translate-url:http://192.168.1.10:80
 # Ollama
 seconv movie.srt subrip --translate-to:da --translate-engine:ollama --translate-model:gemma2
 
+# Rapid-MLX on Apple Silicon (rapid-mlx serve <model>) listens on the default URL
+seconv movie.srt subrip --translate-to:de --translate-engine:openai-compatible --translate-model:<model>
+
 # Any OpenAI-compatible API (vLLM, Together, ...)
 seconv movie.srt subrip --translate-to:de --translate-engine:openai-compatible --translate-url:https://api.example.com/v1 --translate-api-key:<key> --translate-model:<model>
 
