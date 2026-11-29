@@ -35,6 +35,15 @@ jobs:
         run: python scripts/piper/package.py ${{ matrix.platform }}
       - name: Verify packaged synthesis
         run: python scripts/piper/smoke.py piper-1.8.0-${{ matrix.platform }}.zip
+      - uses: actions/setup-dotnet@v4
+        if: runner.os == 'Windows'
+        with:
+          dotnet-version: '10.0.x'
+      - name: Verify Subtitle Edit's upgrade and synthesis on Windows
+        if: runner.os == 'Windows'
+        env:
+          SE_PIPER_UPGRADE_TEST_FIXTURES: ${{ github.workspace }}
+        run: dotnet test tests/UI/UITests.csproj --filter FullyQualifiedName~PiperPackagedUpgradeTests --logger "console;verbosity=normal"
       - uses: actions/upload-artifact@v4
         with:
           name: piper-1.8.0-${{ matrix.platform }}

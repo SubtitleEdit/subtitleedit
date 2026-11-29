@@ -1,54 +1,55 @@
+using System.IO.Compression;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.DownloadTts;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
+using Nikse.SubtitleEdit.Logic.Compression;
 
 namespace UITests.Features.Video.TextToSpeech.DownloadTts;
 
-public class DownloadTtsViewModelTests
+public sealed class DownloadTtsViewModelTests : IDisposable
 {
-    [Fact]
-    public void PiperLinuxSymbolicLinks_UsesVersionIndependentLibraryPatterns()
-    {
-        var links = DownloadTtsViewModel.PiperLinuxSymbolicLinks.ToList();
+    private readonly string _folder = Directory.CreateTempSubdirectory("Piper upgrade ").FullName;
 
-        Assert.Contains(links, link =>
-            link.SourceFilePattern == "libpiper_phonemize.so.1.*" &&
-            link.LinkFileName == "libpiper_phonemize.so.1");
-        Assert.Contains(links, link =>
-            link.SourceFilePattern == "libespeak-ng.so.1.*" &&
-            link.LinkFileName == "libespeak-ng.so.1");
+    [Fact]
+    public void InstallPiper_PreservesVoicesAndInstallsTheEngineBesideThem()
+    {
+        const string model = "ur_PK-fasih-medium.onnx";
+        File.WriteAllText(Path.Combine(_folder, model), "model");
+        File.WriteAllText(Path.Combine(_folder, model + ".json"), "config");
+        File.WriteAllText(Path.Combine(_folder, Piper.ExecutableName), "old runtime");
+
+        using var archive = MakeArchive(Piper.ExecutableName);
+        DownloadTtsViewModel.InstallPiper(new ZipUnpacker(), archive, _folder);
+
+        Assert.Equal("model", File.ReadAllText(Path.Combine(_folder, model)));
+        Assert.Equal("config", File.ReadAllText(Path.Combine(_folder, model + ".json")));
+        Assert.Equal("new runtime", File.ReadAllText(Path.Combine(_folder, Piper.EngineFolderName, Piper.ExecutableName)));
     }
 
     [Fact]
-    public void FindSymbolicLinkSource_FindsVersionedLibraryFile()
+    public void InstallPiper_MissingExecutableLeavesPreviousEngineUsable()
     {
-        var folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
+        var engine = Directory.CreateDirectory(Path.Combine(_folder, Piper.EngineFolderName)).FullName;
+        var executable = Path.Combine(engine, Piper.ExecutableName);
+        File.WriteAllText(executable, "previous runtime");
 
-        try
+        using var archive = MakeArchive("other-file");
+        Assert.Throws<InvalidDataException>(() => DownloadTtsViewModel.InstallPiper(new ZipUnpacker(), archive, _folder));
+
+        Assert.Equal("previous runtime", File.ReadAllText(executable));
+    }
+
+    private static MemoryStream MakeArchive(string fileName)
+    {
+        var stream = new MemoryStream();
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        using (var writer = new StreamWriter(zip.CreateEntry($"piper/{Piper.EngineFolderName}/{fileName}").Open()))
         {
-            var sourcePath = Path.Combine(folder, "libespeak-ng.so.1.53.0.0");
-            File.WriteAllText(sourcePath, string.Empty);
-
-            var result = DownloadTtsViewModel.FindSymbolicLinkSource(folder, "libespeak-ng.so.1.*");
-
-            Assert.Equal(sourcePath, result);
+            writer.Write("new runtime");
         }
-        finally
-        {
-            Directory.Delete(folder, true);
-        }
+
+        stream.Position = 0;
+        return stream;
     }
 
-    [Fact]
-    public void CreateSymbolicLinkProcessStartInfo_UsesForceNoDereferenceLinkCommand()
-    {
-        var processStartInfo = DownloadTtsViewModel.CreateSymbolicLinkProcessStartInfo(
-            "/tmp/piper/libespeak-ng.so.1.53.0.0",
-            "/tmp/piper/libespeak-ng.so.1");
-
-        Assert.Equal("/bin/bash", processStartInfo.FileName);
-        Assert.Equal("-c", processStartInfo.ArgumentList[0]);
-        Assert.Contains("ln -sfn --", processStartInfo.ArgumentList[1]);
-        Assert.Contains("'/tmp/piper/libespeak-ng.so.1.53.0.0'", processStartInfo.ArgumentList[1]);
-        Assert.Contains("'/tmp/piper/libespeak-ng.so.1'", processStartInfo.ArgumentList[1]);
-    }
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
 }

@@ -441,6 +441,7 @@ public static class DownloadHashManager
         // so each key currently has just one known hash.
         public const string Windows = "Piper.Windows";
         public const string MacOs = "Piper.MacOs";
+        public const string MacOsArm64 = "Piper.MacOs.Arm64";
         public const string LinuxX64 = "Piper.Linux.X64";
         public const string LinuxArm64 = "Piper.Linux.Arm64";
     }
@@ -4491,7 +4492,7 @@ public static class DownloadHashManager
 
         if (OperatingSystem.IsMacOS())
         {
-            return Piper.MacOs;
+            return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? Piper.MacOsArm64 : Piper.MacOs;
         }
 
         if (OperatingSystem.IsLinux())
