@@ -113,36 +113,60 @@ public partial class AudioVisualizer : Control
         set
         {
             _emptyBackgroundTile = value;
-            _emptyBackgroundBrush = null;
             InvalidateVisual();
         }
     }
 
     private Avalonia.Media.Imaging.Bitmap? _emptyBackgroundTile;
-    private ImageBrush? _emptyBackgroundBrush;
-    private double _emptyBackgroundBrushHeight;
+    private double _timelineTracksHeight;
 
-    protected void DrawEmptyBackground(DrawingContext context, Rect boundsRect)
+    internal void SetTimelineTracksHeight(double height)
     {
-        var tile = _emptyBackgroundTile;
-        if (WavePeaks != null || tile == null || tile.Size.Height <= 0)
+        if (_timelineTracksHeight == height)
         {
             return;
         }
 
-        if (_emptyBackgroundBrush == null || Math.Abs(_emptyBackgroundBrushHeight - boundsRect.Height) > 0.5)
+        _timelineTracksHeight = height;
+        if (WavePeaks == null && _emptyBackgroundTile != null)
         {
-            var tileWidth = tile.Size.Width * boundsRect.Height / tile.Size.Height;
-            _emptyBackgroundBrush = new ImageBrush(tile)
-            {
-                TileMode = TileMode.Tile,
-                Stretch = Stretch.Fill,
-                DestinationRect = new RelativeRect(0, 0, tileWidth, boundsRect.Height, RelativeUnit.Absolute),
-            };
-            _emptyBackgroundBrushHeight = boundsRect.Height;
+            InvalidateVisual();
+        }
+    }
+
+    internal bool DrawEmptyBackground(DrawingContext context, Rect boundsRect, bool forTimelineTracks = false)
+    {
+        var tile = _emptyBackgroundTile;
+        if (WavePeaks != null || tile == null || tile.Size.Height <= 0)
+        {
+            return false;
         }
 
-        context.DrawRectangle(_emptyBackgroundBrush, null, boundsRect);
+        var combinedHeight = Bounds.Height + _timelineTracksHeight;
+        if (combinedHeight <= 0)
+        {
+            return false;
+        }
+
+        var tileWidth = tile.Size.Width * combinedHeight / tile.Size.Height;
+        if (tileWidth <= 0)
+        {
+            return false;
+        }
+
+        // Both controls paint clipped slices of the same tile sequence. Overlap by one device
+        // pixel so fractional tile positions never expose the solid background between tiles.
+        var devicePixel = 1 / (TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+        var top = forTimelineTracks ? 0 : -_timelineTracksHeight;
+        using (context.PushClip(boundsRect))
+        {
+            for (var x = 0.0; x < boundsRect.Width; x += tileWidth)
+            {
+                context.DrawImage(tile, new Rect(x, top, tileWidth + devicePixel, combinedHeight));
+            }
+        }
+
+        return true;
     }
 
     public Color WaveformSelectedColor

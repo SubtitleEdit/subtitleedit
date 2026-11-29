@@ -313,6 +313,15 @@ public class TimelineTracks : Control, IDisposable
         base.OnDetachedFromVisualTree(e);
     }
 
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (_hooked)
+        {
+            _source?.SetTimelineTracksHeight(e.NewSize.Height);
+        }
+    }
+
     public void Dispose()
     {
         _trackTimer.Stop();
@@ -329,6 +338,7 @@ public class TimelineTracks : Control, IDisposable
 
         _source.PropertyChanged += OnSourcePropertyChanged;
         _source.Rendered += OnSourceRendered;
+        _source.SetTimelineTracksHeight(Bounds.Height);
         _source.IsSameTrack = (a, b) => _grouping == TimelineTrackGrouping.None || GetGroupTrackIndex(a) == GetGroupTrackIndex(b);
         _hooked = true;
     }
@@ -342,6 +352,7 @@ public class TimelineTracks : Control, IDisposable
 
         _source.PropertyChanged -= OnSourcePropertyChanged;
         _source.Rendered -= OnSourceRendered;
+        _source.SetTimelineTracksHeight(0);
         _source.HitTestFilter = null;
         _source.IsSameTrack = null;
         _hooked = false;
@@ -349,7 +360,8 @@ public class TimelineTracks : Control, IDisposable
 
     private void OnSourcePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == AudioVisualizer.StartPositionSecondsProperty ||
+        if (e.Property == BoundsProperty ||
+            e.Property == AudioVisualizer.StartPositionSecondsProperty ||
             e.Property == AudioVisualizer.ZoomFactorProperty ||
             e.Property == AudioVisualizer.CurrentVideoPositionSecondsProperty ||
             e.Property == AudioVisualizer.WavePeaksProperty ||
@@ -573,15 +585,18 @@ public class TimelineTracks : Control, IDisposable
 
         var bounds = new Rect(0, 0, width, height);
         var videoRow = new Rect(0, 0, width, VideoRowHeight);
-        context.DrawRectangle(_backgroundBrush, null, bounds);
-        if (_showVideoRow)
+        if (source?.DrawEmptyBackground(context, bounds, forTimelineTracks: true) != true)
         {
-            context.DrawRectangle(_rowBrush, null, videoRow);
-        }
+            context.DrawRectangle(_backgroundBrush, null, bounds);
+            if (_showVideoRow)
+            {
+                context.DrawRectangle(_rowBrush, null, videoRow);
+            }
 
-        for (var i = 0; i < _tracks.Count; i++)
-        {
-            context.DrawRectangle(_rowBrush, null, GetTrackRect(i, width));
+            for (var i = 0; i < _tracks.Count; i++)
+            {
+                context.DrawRectangle(_rowBrush, null, GetTrackRect(i, width));
+            }
         }
 
         var sampleRate = source?.SampleRate ?? 0;
