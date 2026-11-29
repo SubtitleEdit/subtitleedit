@@ -131,6 +131,12 @@ public class BatchConvertSettingsWindow : Window
             ToolTip.SetTip(toggleVobSubIsolateColors, Se.Language.Ocr.VobSubIsolateColorsHint);
         }
 
+        var comboBoxForcedCues = Combo(vm.ForcedCuesOptions, vm, nameof(vm.SelectedForcedCuesOption), Se.Language.Tools.BatchConvert.ForcedCues);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(comboBoxForcedCues, Se.Language.Tools.BatchConvert.ForcedCuesHint);
+        }
+
         // One row per engine setting; each shows only for the engine it belongs to
         var ocr = new StackPanel
         {
@@ -150,6 +156,7 @@ public class BatchConvertSettingsWindow : Window
                 EditorChrome.MakeLabeledRow(Se.Language.General.Model, comboBoxCrispEmbedModels, LabelWidth, wrap: true, visibleProperty: nameof(vm.IsCrispEmbedVisible)),
                 EditorChrome.MakeLabeledRow(Se.Language.General.Language, comboBoxAppleVisionLanguages, LabelWidth, wrap: true, visibleProperty: nameof(vm.IsAppleVisionVisible)),
                 vobSubIsolateColors,
+                EditorChrome.MakeLabeledRow(Se.Language.Tools.BatchConvert.ForcedCues, comboBoxForcedCues, LabelWidth, wrap: true),
             }
         };
 

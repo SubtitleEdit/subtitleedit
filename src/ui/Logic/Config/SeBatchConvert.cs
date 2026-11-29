@@ -237,6 +237,18 @@ public class SeBatchConvert
     public const string ScanFolderVideoFilesInclude = "Include";
     public const string ScanFolderVideoFilesSkip = "Skip";
 
+    /// <summary>
+    /// OCR of an image source (Blu-ray sup, MKV PGS, VobSub...) to a text format: which cues to
+    /// save, by the forced flag on each cue (#17294). <see cref="ForcedCuesAll"/> saves every
+    /// cue, <see cref="ForcedCuesOnly"/> only the forced ones as "name.forced.srt", and
+    /// <see cref="ForcedCuesBoth"/> saves both files from one OCR run.
+    /// </summary>
+    public string ForcedCues { get; set; } = ForcedCuesAll;
+
+    public const string ForcedCuesAll = "All";
+    public const string ForcedCuesOnly = "Only";
+    public const string ForcedCuesBoth = "Both";
+
     public bool ImageAdjustBrightnessOn { get; set; }
     public double ImageAdjustBrightness { get; set; }
     public double ImageAdjustContrast { get; set; }

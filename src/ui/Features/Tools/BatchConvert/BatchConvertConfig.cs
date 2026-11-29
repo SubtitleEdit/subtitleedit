@@ -16,6 +16,9 @@ public class BatchConvertConfig
     public string OutputFolder { get; set; }
     public bool SaveInSourceFolder { get; set; }
     public bool Overwrite { get; set; }
+
+    /// <summary>See <see cref="Nikse.SubtitleEdit.Logic.Config.SeBatchConvert.ForcedCues"/>.</summary>
+    public string ForcedCues { get; set; } = Nikse.SubtitleEdit.Logic.Config.SeBatchConvert.ForcedCuesAll;
     public bool KeepSourceTimestamp { get; set; }
     public string TargetFormatName { get; set; }
     public string TargetEncoding { get; set; }
