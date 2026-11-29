@@ -60,6 +60,21 @@ public class TranslationPostProcessDictionaryTests
         Assert.Null(TranslationPostProcessDictionary.Get(jawi, english));
     }
 
+    [Theory]
+    [InlineData("DARI", "fa-AF", "fa-AF")]
+    [InlineData("Dari", "Dari", "fa-AF")]
+    [InlineData("Dari", "prs_Arab", "")]
+    [InlineData("Dari", "prs", "prs")]
+    public void DariDoesNotUseThePersianDictionary(string name, string code, string iso)
+    {
+        var english = new TranslationPair("English", "en");
+        var dari = new TranslationPair(name, code, iso);
+        Assert.Equal("prs", TranslationPostProcessDictionary.GetLanguage(dari));
+        Assert.Null(TranslationPostProcessDictionary.Get(english, dari));
+        Assert.Null(TranslationPostProcessDictionary.Get(dari, english));
+        Assert.Equal("fa", TranslationPostProcessDictionary.GetLanguage(new TranslationPair("Persian", "fa-IR", "fa")));
+    }
+
     [Fact]
     public void DanishRequiresTheObservedSourceAndDraft()
     {

@@ -230,6 +230,13 @@ public sealed class TranslationPostProcessDictionary
             return "pa-arab";
         }
 
+        // Dari is not Iranian Persian, so it must not use the fa dictionary.
+        if (code is "fa-af" or "prs" || iso is "fa-af" or "prs" || code.StartsWith("prs-", StringComparison.Ordinal) ||
+            iso.StartsWith("prs-", StringComparison.Ordinal))
+        {
+            return "prs";
+        }
+
         var neutral = (iso.Length == 0 ? code : iso).Split('-')[0];
         if ((neutral is "ms" or "msa" or "may" or "zsm") && (code.Split('-').Contains("arab") || iso.Split('-').Contains("arab")))
         {
