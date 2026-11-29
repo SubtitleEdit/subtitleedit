@@ -13,9 +13,9 @@ The music is made on your own computer by **ACE-Step 1.5 Turbo** (MIT license) r
 
 1. Open **Video → More → Generate background music...**
 2. Pick a **Preset**, or choose *Custom* and write your own **Prompt**.
-3. Click **Generate**. The first time, the runtime and the model are downloaded (see [Requirements](#requirements)). The progress bar shows the current step - loading the model, composing, generating audio, decoding audio, creating a seamless loop - and the estimated time left.
-4. Click **Play** to listen (click **Stop** to stop). Not happy? Click **Generate** again - with **Random** seed checked, every run gives a different piece.
-5. Click **Add to video...** to write a copy of the video with the music, or **Save audio...** to save the music as a `.wav` file.
+3. Click **Generate** at the bottom right. The first time, the runtime and the model are downloaded (see [Requirements](#requirements)). The progress bar shows the current step - loading the model, composing, generating audio, decoding audio, creating a seamless loop - and the estimated time left.
+4. In the **Output** section, click **Play** to listen or **Stop** to stop playback. Not happy? Click **Generate** again - with **Random** seed checked, every run gives a different piece.
+5. In the same section, click **Add to video...** to write a copy of the video with the music, or **Save audio...** to save the music as a `.wav` file.
 
 The window is not modal, so the main window stays usable while it is open; only one background music window can be open at a time. **Cancel** while generating or adding stops the work; otherwise the button reads **Close**.
 

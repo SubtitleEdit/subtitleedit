@@ -11,8 +11,8 @@ Automatically translate subtitles using various translation engines and AI servi
 ## How to Use
 
 1. Open **Translate → Auto-translate...**
-2. Select a translation engine
-3. Select the source and target languages (the button between them swaps the two)
+2. Select a translation engine in the top toolbar. Its settings gear is at the far right
+3. Select the source and target languages in the same toolbar. The button between them swaps the two
 4. Click **Translate** to start
 5. Review the translations in the grid
 6. Click **OK** to apply
