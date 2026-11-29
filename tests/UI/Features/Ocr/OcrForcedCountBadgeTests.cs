@@ -15,7 +15,7 @@ namespace UITests.Features.Ocr;
 
 /// <summary>
 /// #17294: the OCR window shows how many lines the image stream flags forced (signs, foreign
-/// dialogue) - but only when there is at least one.
+/// dialogue) - but only when there is at least one - and OK hands the flag to the main window.
 /// </summary>
 public class OcrForcedCountBadgeTests
 {
@@ -86,6 +86,26 @@ public class OcrForcedCountBadgeTests
             Assert.Equal(string.Format(Se.Language.Ocr.XOfYLinesFlaggedForced, 2, 5), vm.ForcedCountHint);
         }
         finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Ok_KeepsForcedFlagOnOcredLines()
+    {
+        var (window, vm, _) = Show(false, true, false, true);
+        for (var i = 0; i < vm.OcrSubtitleItems.Count; i++)
+        {
+            vm.OcrSubtitleItems[i].Text = "Line " + (i + 1);
+        }
+
+        vm.OkCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(vm.OkPressed);
+        Assert.Equal(new[] { false, true, false, true }, vm.OcredSubtitle.Select(p => p.Forced));
+        if (window.IsVisible)
         {
             window.Close();
         }
