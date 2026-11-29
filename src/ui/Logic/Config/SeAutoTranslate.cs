@@ -27,6 +27,8 @@ public class SeAutoTranslate
     public string OpenAiCompatiblePrompt { get; set; }
     public string OpenAiCompatibleApiKey { get; set; }
     public string OpenAiCompatibleModel { get; set; }
+    public string OpenCodeGoApiKey { get; set; } = string.Empty;
+    public string OpenCodeGoModel { get; set; } = OpenCodeGoTranslate.DefaultModel;
     public string OllamaPrompt { get; set; }
     public string OllamaModel { get; set; }
     public string OllamaModels { get; set; }

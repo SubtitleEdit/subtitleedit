@@ -165,6 +165,7 @@ public partial class AutoTranslateViewModel : ObservableObject
             new MyMemoryApi(),
             new ChatGptTranslate(),
             new OpenAiCompatibleTranslate(),
+            new OpenCodeGoTranslate(),
             new OpenAiCompatibleAdvancedTranslate(),
             new LmStudioTranslate(),
             new LmStudioAdvancedTranslate(),
@@ -413,6 +414,13 @@ public partial class AutoTranslateViewModel : ObservableObject
             Configuration.Settings.Tools.ChatGptApiKey = apiKey.Trim();
             Configuration.Settings.Tools.ChatGptUrl = apiUrl.Trim();
             Configuration.Settings.Tools.ChatGptModel = apiModel.Trim();
+        }
+
+        if (translator is OpenCodeGoTranslate openCodeGo)
+        {
+            openCodeGo.GoApiKey = Se.Settings.AutoTranslate.OpenCodeGoApiKey = apiKey.Trim();
+            openCodeGo.GoModel = Se.Settings.AutoTranslate.OpenCodeGoModel =
+                string.IsNullOrWhiteSpace(apiModel) ? OpenCodeGoTranslate.DefaultModel : apiModel.Trim();
         }
 
         if (engineType == typeof(OpenAiCompatibleTranslate))
@@ -931,7 +939,11 @@ public partial class AutoTranslateViewModel : ObservableObject
         var apiKey = ApiKeyText; // a server that asks for a key asks for it on the model list too
         var result = await _windowService.ShowDialogAsync<PickOllamaModelWindow, PickOllamaModelViewModel>(Window!, vm =>
         {
-            if (isOpenAiStyle)
+            if (SelectedAutoTranslator is OpenCodeGoTranslate)
+            {
+                vm.InitializeOpenAiCompatible(Se.Language.General.PickModel, ModelText, OpenCodeGoTranslate.ModelsUrl, apiKey: null, modelType: "chat");
+            }
+            else if (isOpenAiStyle)
             {
                 vm.InitializeOpenAiCompatible(Se.Language.General.PickModel, ModelText, ApiUrlText, apiKey);
             }
@@ -1581,7 +1593,7 @@ public partial class AutoTranslateViewModel : ObservableObject
     /// </summary>
     internal static bool ApiKeyIsOptional(IAutoTranslator translator)
     {
-        return translator is LibreTranslate or MyMemoryApi or OpenAiCompatibleTranslate
+        return translator is LibreTranslate or MyMemoryApi or (OpenAiCompatibleTranslate and not OpenCodeGoTranslate)
             or LlamaCppTranslate or OllamaTranslate or LmStudioTranslate or AdvancedTranslatorBase;
     }
 
@@ -2035,6 +2047,7 @@ public partial class AutoTranslateViewModel : ObservableObject
             NoLanguageLeftBehindApi => settings.AutoTranslateNllbApiUrl,
             NoLanguageLeftBehindServe => settings.AutoTranslateNllbServeUrl,
             ChatGptTranslate => settings.ChatGptUrl,
+            OpenCodeGoTranslate => OpenCodeGoTranslate.ChatCompletionsUrl,
             OpenAiCompatibleTranslate => settings.OpenAiCompatibleTranslateUrl,
             LmStudioTranslate => settings.LmStudioApiUrl,
             OllamaTranslate => settings.OllamaApiUrl,
@@ -2436,6 +2449,16 @@ public partial class AutoTranslateViewModel : ObservableObject
 
             ApiKeyText = Configuration.Settings.Tools.ChatGptApiKey;
             ApiKeyIsVisible = true;
+            return;
+        }
+
+        if (engineType == typeof(OpenCodeGoTranslate))
+        {
+            ApiKeyText = Se.Settings.AutoTranslate.OpenCodeGoApiKey;
+            ApiKeyIsVisible = true;
+            ModelText = Se.Settings.AutoTranslate.OpenCodeGoModel;
+            ModelIsVisible = true;
+            ModelBrowseIsVisible = true;
             return;
         }
 

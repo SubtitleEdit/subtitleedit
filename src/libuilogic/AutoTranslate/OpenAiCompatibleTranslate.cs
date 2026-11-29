@@ -18,9 +18,9 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         private HttpClient _httpClient = null!;
 
         public static string StaticName { get; set; } = "OpenAI Compatible API";
-        public override string ToString() => StaticName;
-        public string Name => StaticName;
-        public string Url => "https://platform.openai.com/docs/api-reference/chat";
+        public override string ToString() => Name;
+        public virtual string Name => StaticName;
+        public virtual string Url => "https://platform.openai.com/docs/api-reference/chat";
         public string Error { get; set; } = string.Empty;
         public int MaxCharacters => 1500;
 
@@ -28,6 +28,29 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// Endpoint used when the url in settings is only the service base - see <see cref="AutoTranslateUrl"/>.
         /// </summary>
         public const string DefaultUrl = "http://localhost:8000/v1/chat/completions";
+
+        protected virtual string Endpoint => AutoTranslateUrl.Complete(Configuration.Settings.Tools.OpenAiCompatibleTranslateUrl, DefaultUrl);
+        protected virtual string ApiKey => Configuration.Settings.Tools.OpenAiCompatibleTranslateApiKey;
+        protected virtual string Model => Configuration.Settings.Tools.OpenAiCompatibleTranslateModel;
+        protected virtual string Prompt
+        {
+            get
+            {
+                var settings = Configuration.Settings.Tools;
+                if (string.IsNullOrWhiteSpace(settings.OpenAiCompatibleTranslatePrompt))
+                {
+                    settings.OpenAiCompatibleTranslatePrompt = new ToolsSettings().OpenAiCompatibleTranslatePrompt;
+                }
+
+                return settings.OpenAiCompatibleTranslatePrompt;
+            }
+        }
+
+        protected virtual bool TryDisableThinking => true;
+
+        protected virtual void ConfigureRequestHeaders(HttpRequestHeaders headers)
+        {
+        }
 
         // Every request asks the chat template to skip thinking (chat_template_kwargs.enable_thinking=false,
         // read by llama-server, mlx_lm.server, vLLM, Rapid-MLX, ...). A hybrid model such as Qwen3.5
@@ -39,18 +62,22 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
         public void Initialize()
         {
-            _sendThinkingSwitch = true;
+            _sendThinkingSwitch = TryDisableThinking;
+            Error = string.Empty;
             _httpClient?.Dispose();
             _httpClient = HttpClientFactoryWithProxy.CreateHttpClientWithProxy();
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Content-Type", "application/json");
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("accept", "application/json");
-            _httpClient.BaseAddress = new Uri(AutoTranslateUrl.Complete(Configuration.Settings.Tools.OpenAiCompatibleTranslateUrl, DefaultUrl));
+            _httpClient.BaseAddress = new Uri(Endpoint);
             _httpClient.Timeout = TimeSpan.FromMinutes(15);
 
-            if (!string.IsNullOrEmpty(Configuration.Settings.Tools.OpenAiCompatibleTranslateApiKey))
+            var apiKey = ApiKey;
+            if (!string.IsNullOrEmpty(apiKey))
             {
-                _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + Configuration.Settings.Tools.OpenAiCompatibleTranslateApiKey);
+                _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer " + apiKey);
             }
+
+            ConfigureRequestHeaders(_httpClient.DefaultRequestHeaders);
         }
 
         public List<TranslationPair> GetSupportedSourceLanguages()
@@ -67,26 +94,22 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         {
             // Model stays optional: single-model servers (e.g. llama.cpp, vLLM with one
             // model loaded) ignore it, while hosted providers require it.
-            var model = Configuration.Settings.Tools.OpenAiCompatibleTranslateModel;
+            var model = Model;
             var modelJson = string.Empty;
             if (!string.IsNullOrEmpty(model))
             {
                 modelJson = "\"model\": \"" + Json.EncodeJsonText(model) + "\",";
             }
 
-            if (string.IsNullOrWhiteSpace(Configuration.Settings.Tools.OpenAiCompatibleTranslatePrompt))
-            {
-                Configuration.Settings.Tools.OpenAiCompatibleTranslatePrompt = new ToolsSettings().OpenAiCompatibleTranslatePrompt;
-            }
             var encodedUserMessage = LlmTranslatePrompt.BuildEncodedUserMessage(
-                Configuration.Settings.Tools.OpenAiCompatibleTranslatePrompt, sourceLanguageCode, targetLanguageCode, text);
+                Prompt, sourceLanguageCode, targetLanguageCode, text);
             var (statusCode, json) = await PostAsync(BuildRequestJson(modelJson, encodedUserMessage, _sendThinkingSwitch), cancellationToken);
             if (_sendThinkingSwitch && IsClientError(statusCode) && !cancellationToken.IsCancellationRequested)
             {
                 var retry = await PostAsync(BuildRequestJson(modelJson, encodedUserMessage, false), cancellationToken);
                 if (IsSuccess(retry.statusCode))
                 {
-                    SeLogger.Error(StaticName + ": server rejected chat_template_kwargs.enable_thinking, sending requests without it: " + json);
+                    SeLogger.Error(Name + ": server rejected chat_template_kwargs.enable_thinking, sending requests without it: " + json);
                     _sendThinkingSwitch = false;
                     (statusCode, json) = retry;
                 }
@@ -95,7 +118,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             if (!IsSuccess(statusCode))
             {
                 Error = json;
-                SeLogger.Error("Error calling " + StaticName + ": Status code=" + statusCode + Environment.NewLine + json);
+                SeLogger.Error("Error calling " + Name + ": Status code=" + statusCode + Environment.NewLine + json);
                 throw new HttpRequestException("Response status code does not indicate success: " + (int)statusCode + " (" + statusCode + ").", null, statusCode);
             }
 
@@ -109,7 +132,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
                 if (!string.IsNullOrWhiteSpace(parser.GetFirstObject(json, "reasoning_content")) ||
                     !string.IsNullOrWhiteSpace(parser.GetFirstObject(json, "reasoning")))
                 {
-                    SeLogger.Error(StaticName + ": reply had reasoning only, no content: " + json);
+                    SeLogger.Error(Name + ": reply had reasoning only, no content: " + json);
                     throw new InvalidOperationException(ReasoningOnlyMessage);
                 }
 
