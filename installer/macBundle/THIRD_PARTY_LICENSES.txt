@@ -20,7 +20,7 @@ Project:        FFmpeg                https://ffmpeg.org/
 License:        GPL v2 or later (this build is the GPL build, not the LGPL one)
 Build source:   osxexperts.net        https://www.osxexperts.net/
                 Static, single-binary builds of upstream FFmpeg release sources.
-                arm64: https://www.osxexperts.net/ffmpeg81arm.zip
+                arm64: https://www.osxexperts.net/ffmpeg91arm.zip
                 x64:   https://www.osxexperts.net/ffmpeg80intel.zip
 
 Notes:          As a GPL build, FFmpeg's source code is available from the
