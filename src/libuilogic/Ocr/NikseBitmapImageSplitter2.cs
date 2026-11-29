@@ -480,6 +480,8 @@ public class NikseBitmapImageSplitter2
             lineBitmaps = splitOld;
         }
 
+        MergeMarkOnlyLines(lineBitmaps);
+
         if (!topToBottom)
         {
             lineBitmaps.Reverse();
@@ -526,6 +528,73 @@ public class NikseBitmapImageSplitter2
         }
 
         return list;
+    }
+
+    /// <summary>
+    /// In a line with no ascender reaching above them, the accents and i-dots ("À trois",
+    /// "camion") are a band of their own over the letters, and in large (4K) text the band plus
+    /// its gap is taller than the line splitters allow for: the band was cut off as a line of its
+    /// own, read as "4" or "'", and "camion" lost its dot to "camlon" (#17285). A line well under
+    /// a third the height of the line below it, closer to it than its own height, and within its
+    /// columns, is the marks of that line and goes back into it.
+    /// </summary>
+    private static void MergeMarkOnlyLines(List<ImageSplitterItem2> lines)
+    {
+        for (var i = lines.Count - 2; i >= 0; i--)
+        {
+            var mark = lines[i];
+            var body = lines[i + 1];
+            var a = mark.NikseBitmap;
+            var b = body.NikseBitmap;
+            if (a == null || b == null ||
+                !TryGetInkBounds(a, out var aLeft, out var aTop, out var aRight, out var aBottom) ||
+                !TryGetInkBounds(b, out var bLeft, out var bTop, out var bRight, out var bBottom))
+            {
+                continue;
+            }
+
+            var markHeight = aBottom - aTop + 1;
+            var bodyHeight = bBottom - bTop + 1;
+            var gap = body.Y + bTop - (mark.Y + aBottom) - 1;
+            if (markHeight * 3 > bodyHeight || gap > markHeight ||
+                mark.X + aLeft < body.X + bLeft || mark.X + aRight > body.X + bRight)
+            {
+                continue;
+            }
+
+            var left = Math.Min(mark.X, body.X);
+            var top = Math.Min(mark.Y, body.Y);
+            var merged = new NikseBitmap2(Math.Max(mark.X + a.Width, body.X + b.Width) - left, Math.Max(mark.Y + a.Height, body.Y + b.Height) - top);
+            CopyInk(b, merged, body.X - left, body.Y - top);
+            CopyInk(a, merged, mark.X - left, mark.Y - top);
+            body.X = left;
+            body.Y = top;
+            body.NikseBitmap = merged;
+            lines.RemoveAt(i);
+        }
+    }
+
+    private static bool TryGetInkBounds(NikseBitmap2 bmp, out int left, out int top, out int right, out int bottom)
+    {
+        left = bmp.Width;
+        top = bmp.Height;
+        right = -1;
+        bottom = -1;
+        for (var y = 0; y < bmp.Height; y++)
+        {
+            for (var x = 0; x < bmp.Width; x++)
+            {
+                if (bmp.GetAlpha(x, y) > 0)
+                {
+                    left = Math.Min(left, x);
+                    right = Math.Max(right, x);
+                    top = Math.Min(top, y);
+                    bottom = y;
+                }
+            }
+        }
+
+        return right >= 0;
     }
 
     /// <summary>
