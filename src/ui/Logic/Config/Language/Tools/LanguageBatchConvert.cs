@@ -58,6 +58,13 @@ public class LanguageBatchConvert
     public string SelectFolderToConvert { get; set; }
     public string IncludeSubfolders { get; set; }
     public string VideoFilesWhenAddingFolder { get; set; }
+    public string ForcedCues { get; set; }
+    public string ForcedCuesAll { get; set; }
+    public string ForcedCuesOnly { get; set; }
+    public string ForcedCuesBoth { get; set; }
+    public string ForcedCuesHint { get; set; }
+    public string NoEmbeddedForcedCuesDetected { get; set; }
+    public string ConvertedForcedCuesXOfY { get; set; }
     public string VideoFilesAsk { get; set; }
     public string VideoFilesInclude { get; set; }
     public string VideoFilesSkip { get; set; }
@@ -162,6 +169,13 @@ public class LanguageBatchConvert
         SelectFolderToConvert = "Select folder with files to convert";
         IncludeSubfolders = "Include subfolders when adding a folder";
         VideoFilesWhenAddingFolder = "Video files (mkv, mp4, ts...) when adding a folder";
+        ForcedCues = "Forced cues";
+        ForcedCuesAll = "Save all cues";
+        ForcedCuesOnly = "Save forced cues only (.forced)";
+        ForcedCuesBoth = "Save both (all + .forced)";
+        ForcedCuesHint = "Image subtitles (Blu-ray sup, PGS, VobSub) can flag single cues as forced, like signs or foreign dialogue. Choose to save every cue, only the forced cues as \"name.forced.srt\", or both files from one OCR run.";
+        NoEmbeddedForcedCuesDetected = "No embedded forced cues detected";
+        ConvertedForcedCuesXOfY = "Converted ({0} of {1} cues forced)";
         VideoFilesAsk = "Ask";
         VideoFilesInclude = "Add their subtitle tracks";
         VideoFilesSkip = "Skip";

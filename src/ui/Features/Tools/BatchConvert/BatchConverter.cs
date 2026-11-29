@@ -93,6 +93,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     private int _currentTargetNumber;
     private int _targetLanguageCount = 1;
 
+    // "Forced cues: both/only" (#17294): true while the forced-only copy of an OCR'd image
+    // source is converted and saved - its output name gets ".forced" ("movie.en.forced.srt").
+    private bool _currentForcedCuesVariant;
+
     public SubtitleFormat Format { get; set; } = new SubRip();
 
     public Encoding Encoding { get; set; } = Encoding.UTF8;
@@ -474,6 +478,125 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             }
         }
 
+        var forcedCuesVariants = GetForcedCuesVariants(item, imageSubtitle, out var forcedCount, out var cueCount);
+        if (forcedCuesVariants == null)
+        {
+            await ConvertAndSaveAsync(item, imageSubtitle, cancellationToken);
+            return;
+        }
+
+        if (forcedCuesVariants.Count == 0)
+        {
+            // "Forced only" and no cue is flagged forced - nothing to save.
+            item.Status = Se.Language.Tools.BatchConvert.NoEmbeddedForcedCuesDetected;
+            return;
+        }
+
+        try
+        {
+            foreach (var (subtitle, isForced) in forcedCuesVariants)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _currentForcedCuesVariant = isForced;
+                item.Subtitle = subtitle;
+                await ConvertAndSaveAsync(item, imageSubtitle, cancellationToken);
+                if (TryGetErrorStatusMessage(item.Status, out _) || item.Status == Se.Language.General.Cancelled)
+                {
+                    return; // keep the error/cancel status - the count would hide it
+                }
+            }
+        }
+        finally
+        {
+            _currentForcedCuesVariant = false;
+        }
+
+        if (item.Status == Se.Language.General.Converted)
+        {
+            item.Status = string.Format(Se.Language.Tools.BatchConvert.ConvertedForcedCuesXOfY, forcedCount, cueCount);
+        }
+    }
+
+    /// <summary>
+    /// "Forced cues" (#17294) for an image source OCR'd to text: tags each OCR'd paragraph with
+    /// its image's forced flag and returns what to save - the full subtitle and/or a forced-only
+    /// copy (same text and times, no second OCR run). Null when the setting does not apply
+    /// ("All", an image-to-image target, a text source); an empty list for "Only" with no
+    /// forced cues.
+    /// </summary>
+    internal List<(Subtitle Subtitle, bool IsForced)>? GetForcedCuesVariants(
+        BatchConvertItem item, IOcrSubtitle? imageSubtitle, out int forcedCount, out int cueCount)
+    {
+        forcedCount = 0;
+        cueCount = 0;
+        var mode = _config.ForcedCues;
+        if (imageSubtitle == null || item.Subtitle == null || _config.IsTargetFormatImageBased ||
+            (mode != SeBatchConvert.ForcedCuesOnly && mode != SeBatchConvert.ForcedCuesBoth))
+        {
+            return null;
+        }
+
+        TagForcedCues(item.Subtitle, imageSubtitle);
+        var forced = item.Subtitle.Paragraphs.Where(p => p.Forced).ToList();
+        forcedCount = forced.Count;
+        cueCount = item.Subtitle.Paragraphs.Count;
+
+        var variants = new List<(Subtitle, bool)>();
+        if (mode == SeBatchConvert.ForcedCuesBoth)
+        {
+            variants.Add((item.Subtitle, false));
+        }
+
+        if (forced.Count > 0)
+        {
+            var forcedSubtitle = new Subtitle(item.Subtitle, false);
+            forcedSubtitle.Paragraphs.Clear();
+            forcedSubtitle.Paragraphs.AddRange(forced.Select(p => new Paragraph(p)));
+            forcedSubtitle.Renumber();
+            variants.Add((forcedSubtitle, true));
+        }
+
+        return variants;
+    }
+
+    /// <summary>
+    /// The OCR runners make one paragraph per image ("new Paragraph(text, GetStartTime(i),
+    /// GetEndTime(i))") but do not copy the image's forced flag. Match by index when every image
+    /// got a paragraph, otherwise by start time (a runner that drops blank images).
+    /// </summary>
+    internal static void TagForcedCues(Subtitle subtitle, IOcrSubtitle imageSubtitle)
+    {
+        if (subtitle.Paragraphs.Count == imageSubtitle.Count)
+        {
+            for (var i = 0; i < imageSubtitle.Count; i++)
+            {
+                subtitle.Paragraphs[i].Forced = imageSubtitle.GetIsForced(i);
+            }
+
+            return;
+        }
+
+        var forcedStarts = new HashSet<long>();
+        for (var i = 0; i < imageSubtitle.Count; i++)
+        {
+            if (imageSubtitle.GetIsForced(i))
+            {
+                forcedStarts.Add((long)Math.Round(imageSubtitle.GetStartTime(i).TotalMilliseconds));
+            }
+        }
+
+        foreach (var p in subtitle.Paragraphs)
+        {
+            p.Forced = forcedStarts.Contains((long)Math.Round(p.StartTime.TotalMilliseconds));
+        }
+    }
+
+    /// <summary>
+    /// Runs the convert functions on <see cref="BatchConvertItem.Subtitle"/> and saves it - once,
+    /// or once per target language when translating into several.
+    /// </summary>
+    private async Task ConvertAndSaveAsync(BatchConvertItem item, IOcrSubtitle? imageSubtitle, CancellationToken cancellationToken)
+    {
         // Run convert functions (remove formatting, etc.)
         var imageToImage = _config.IsTargetFormatImageBased && imageSubtitle != null;
         var targetLanguages = imageToImage || item.Subtitle == null
@@ -4337,6 +4460,11 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         if (languagePart.Length > 0 && fileName.EndsWith(languagePart, StringComparison.InvariantCultureIgnoreCase))
         {
             languagePart = string.Empty; // base name already carries the language token
+        }
+
+        if (_currentForcedCuesVariant)
+        {
+            languagePart += ".forced"; // player convention: "movie.en.forced.srt"
         }
 
         var outputFileName = Path.Combine(outputFolder, fileName + languagePart + targetExtension);

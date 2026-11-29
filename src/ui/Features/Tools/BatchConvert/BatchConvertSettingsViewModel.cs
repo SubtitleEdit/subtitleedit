@@ -39,6 +39,8 @@ public partial class BatchConvertSettingsViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<string> _ocrEngines;
     [ObservableProperty] private string? _selectedOcrEngine;
     [ObservableProperty] private bool _vobSubIsolateColors;
+    [ObservableProperty] private ObservableCollection<string> _forcedCuesOptions;
+    [ObservableProperty] private string? _selectedForcedCuesOption;
 
     [ObservableProperty] private ObservableCollection<string> _languagePostFixes;
     [ObservableProperty] private string? _selectedLanguagePostFix;
@@ -101,8 +103,23 @@ public partial class BatchConvertSettingsViewModel : ObservableObject
         SeBatchConvert.ScanFolderVideoFilesSkip,
     };
 
+    private static readonly string[] ForcedCuesValues =
+    {
+        SeBatchConvert.ForcedCuesAll,
+        SeBatchConvert.ForcedCuesOnly,
+        SeBatchConvert.ForcedCuesBoth,
+    };
+
     public BatchConvertSettingsViewModel(IFolderHelper folderHelper, IWindowService windowService)
     {
+        // same order as ForcedCuesValues
+        ForcedCuesOptions = new ObservableCollection<string>
+        {
+            Se.Language.Tools.BatchConvert.ForcedCuesAll,
+            Se.Language.Tools.BatchConvert.ForcedCuesOnly,
+            Se.Language.Tools.BatchConvert.ForcedCuesBoth,
+        };
+
         var encodings = EncodingHelper.GetEncodings().Select(p => p.DisplayName).ToList();
         encodings.Insert(0, EncodingHelper.TryToUseSourceEncoding);
         TargetEncodings = new ObservableCollection<string>(encodings);
@@ -231,6 +248,8 @@ public partial class BatchConvertSettingsViewModel : ObservableObject
             ?? TargetEncodings.First();
         SelectedOcrEngine = OcrEngines.FirstOrDefault(p => p == Se.Settings.Tools.BatchConvert.OcrEngine) ?? OcrEngines.First();
         VobSubIsolateColors = Se.Settings.Tools.BatchConvert.VobSubIsolateColors;
+        var forcedCuesIndex = Array.IndexOf(ForcedCuesValues, Se.Settings.Tools.BatchConvert.ForcedCues);
+        SelectedForcedCuesOption = ForcedCuesOptions[Math.Max(0, forcedCuesIndex)];
         ScanFolderRecursive = Se.Settings.Tools.BatchConvert.ScanFolderRecursive;
         var videoFilesIndex = Array.IndexOf(ScanFolderVideoFilesValues, Se.Settings.Tools.BatchConvert.ScanFolderVideoFiles);
         SelectedScanFolderVideoFilesOption = ScanFolderVideoFilesOptions[Math.Max(0, videoFilesIndex)];
@@ -247,6 +266,8 @@ public partial class BatchConvertSettingsViewModel : ObservableObject
         Se.Settings.Tools.BatchConvert.LanguagePostFix = SelectedLanguagePostFix ?? Se.Language.General.TwoLetterLanguageCode;
         Se.Settings.Tools.BatchConvert.OcrEngine = SelectedOcrEngine ?? "nOcr";
         Se.Settings.Tools.BatchConvert.VobSubIsolateColors = VobSubIsolateColors;
+        var selectedForcedCuesIndex = SelectedForcedCuesOption == null ? 0 : ForcedCuesOptions.IndexOf(SelectedForcedCuesOption);
+        Se.Settings.Tools.BatchConvert.ForcedCues = ForcedCuesValues[Math.Max(0, selectedForcedCuesIndex)];
         Se.Settings.Tools.BatchConvert.ScanFolderRecursive = ScanFolderRecursive;
         var selectedVideoFilesIndex = SelectedScanFolderVideoFilesOption == null ? 0 : ScanFolderVideoFilesOptions.IndexOf(SelectedScanFolderVideoFilesOption);
         Se.Settings.Tools.BatchConvert.ScanFolderVideoFiles = ScanFolderVideoFilesValues[Math.Max(0, selectedVideoFilesIndex)];

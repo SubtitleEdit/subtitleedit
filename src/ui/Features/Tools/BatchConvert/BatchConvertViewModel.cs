@@ -3752,6 +3752,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             SaveInSourceFolder = Se.Settings.Tools.BatchConvert.SaveInSourceFolder,
             OutputFolder = Se.Settings.Tools.BatchConvert.OutputFolder,
             Overwrite = Se.Settings.Tools.BatchConvert.Overwrite,
+            ForcedCues = Se.Settings.Tools.BatchConvert.ForcedCues,
             KeepSourceTimestamp = Se.Settings.Tools.BatchConvert.KeepSourceTimestamp,
             TargetFormatName = SelectedTargetFormat ?? string.Empty,
             TargetEncoding = Se.Settings.Tools.BatchConvert.TargetEncoding,
