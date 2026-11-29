@@ -7,6 +7,7 @@ using Nikse.SubtitleEdit.Features.Video.TextToSpeech.DownloadTts;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.IndexTts25License;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.ModelLicense;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.VoiceManager.VoicePacks;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Download;
@@ -25,6 +26,7 @@ namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 public static class TtsEngineInstaller
 {
     private static bool _sidonOfferedForHiggs;
+    private static bool _voicePacksOfferedForFireRed;
 
     /// <param name="apiKey">The API key to validate for cloud engines; pass null to use the
     /// engine's saved key from settings (review window, which has no API-key field).</param>
@@ -536,7 +538,7 @@ public static class TtsEngineInstaller
         if (engine is FireRedTts3AudioCpp)
         {
             // Apache-2.0 weights: no licence gate, otherwise the same runtime + model flow.
-            return await EnsureAudioCppEngineWithLicense(
+            var fireRedReady = await EnsureAudioCppEngineWithLicense(
                 window, windowService, refreshVoices,
                 engineDisplayName: "FireRedTTS3",
                 requiredFamily: FireRedTts3AudioCpp.FamilyName,
@@ -545,6 +547,22 @@ public static class TtsEngineInstaller
                 modelKey: FireRedTts3AudioCpp.ResolveModelKey(model),
                 areModelsInstalled: FireRedTts3AudioCpp.AreModelsInstalled,
                 startDownloadModels: (vm, key) => vm.StartDownloadFireRedTts3AudioCppModels(key));
+
+            // FireRedTTS3 has no built-in voices. It seeds from the shared English pack only when
+            // another engine already fetched it, so as the default engine it usually starts empty:
+            // offer the voice packs once per session, with the English pack ticked.
+            if (fireRedReady && !_voicePacksOfferedForFireRed && (await engine.GetVoices(string.Empty)).Length == 0)
+            {
+                _voicePacksOfferedForFireRed = true;
+                var result = await windowService.ShowDialogAsync<DownloadVoicePacksWindow, DownloadVoicePacksViewModel>(
+                    window, vm => vm.Initialize([engine], engine, VoicePackCatalog.EnglishStandardId));
+                if (result.InstalledCount > 0)
+                {
+                    await refreshVoices();
+                }
+            }
+
+            return fireRedReady;
         }
 
         if (engine is KugelAudioAudioCpp)

@@ -72,7 +72,7 @@ Listen to the subtitle instead of generating an audio file: **Speak from current
 2. Choose **Speak from current line...**
 3. Pick an engine, a voice and (for Supertonic) a language, then click **OK** - a missing engine or voice is downloaded at this point
 
-Only the engines fast enough to keep up with speech are offered: **Supertonic** (the default), **Kokoro TTS**, **Edge TTS** and **Piper** (not on macOS). The choice is remembered for next time. The first line can take a few seconds while a local engine starts; after that the next line is generated while the current one plays, so the lines follow each other without gaps.
+Only the engines fast enough to keep up with speech are offered: **Supertonic** (the default here), **Kokoro TTS**, **Edge TTS** and **Piper** (not on macOS). The choice is remembered for next time. The first line can take a few seconds while a local engine starts; after that the next line is generated while the current one plays, so the lines follow each other without gaps.
 
 While reading, the selected line, the video position and the waveform follow the line being spoken. Time codes are ignored - each line is simply read after the previous one. The video is paused when reading starts.
 
@@ -96,6 +96,34 @@ Watch a video with its subtitles spoken, like a live dub - handy for a course or
 The next few lines are generated ahead while the video plays. If the engine falls behind - for example while a local engine starts - the video waits for it. Pausing the video pauses the speech, seeking (clicking the waveform, a line or the position slider) continues from the new position, and the waveform toolbar's **Speed** applies to both the video and the speech. The subtitle is read as it was when you started - edits made while playing are spoken after a restart.
 
 - **Stop:** press **Escape**, choose **Stop speaking** in the grid's right-click menu, or run the command (or shortcut) again
+
+## Choosing an Engine
+
+**FireRedTTS3 (audio.cpp)** is the default for new installs. It cloned voices most faithfully in SE's own comparison and its weights are Apache-2.0, so the audio it makes can be used commercially. The first time it is used, SE downloads the model (about 3.9 GB) and, since it has no built-in voices, offers the **English - standard voices** pack so there is something to pick. If you used another engine before, SE keeps that one.
+
+Measured in SE on an Apple M4: each cloning engine cloned four English reference voices and read the same six subtitle lines. "Voice match" is how close the clone sounds to the reference (two different real people score about 0.10); "Speed" is seconds of work per second of speech, so below 1 is faster than real time.
+
+| Engine | Voice match | Word errors | Speed | Licence of the weights |
+|---|---|---|---|---|
+| **FireRedTTS3 (audio.cpp)** | 0.79 | none | 1.7 | Apache-2.0 |
+| MOSS-TTS (CrispASR) | 0.76 | few | 3.2 | Apache-2.0 |
+| OmniVoice | 0.75 | none | 4.3 (standalone), less on CrispASR | Apache-2.0 |
+| IndexTTS 2.5 (audio.cpp) | 0.74 | none | 3.2 | bilibili Model Use License |
+| Higgs Audio v3 (audio.cpp) | 0.73 | few | 1.6 | Research / non-commercial |
+| Qwen3 TTS (CrispASR) | 0.72 | none | 0.9 | Apache-2.0 |
+| Chatterbox TTS (CrispASR) | 0.71 | none | 1.4 | MIT |
+| Fish Audio S2 Pro (audio.cpp) | 0.70 | none | 3.7 | Research |
+| KugelAudio (audio.cpp) | 0.66 | few | 2.2 | MIT |
+| VoxCPM2 (CrispASR) | 0.64 | few | 1.4 | Apache-2.0 |
+| CosyVoice3 (CrispASR) | 0.61 | few | 1.2 | Apache-2.0 |
+| Pocket TTS (CrispASR) | 0.59 | few | 0.3 | CC BY 4.0 + Kyutai terms |
+| VibeVoice (CrispASR) | 0.31 | few | 0.9 | MIT |
+
+- **Best clone:** FireRedTTS3. **Best clone for its speed:** Qwen3 TTS, faster than real time. **Fastest:** Pocket TTS (cloning) and Supertonic (preset voices).
+- **Commercial work:** check the licence column. Higgs Audio v3, Fish Audio S2 Pro and Breeze TTS 2 are research or non-commercial only, and SE shows a licence window before their download.
+- **VibeVoice** reads clearly but barely takes on the reference voice.
+- **Danish:** use **OmniVoice** or **Higgs Audio v3**. FireRedTTS3 has no Danish, and the other engines that list Danish (Chatterbox, Fish Audio S2 Pro, KugelAudio, MOSS-TTS, VoxCPM2) garbled too many words in a Danish test to be usable. Higgs is about three times faster than OmniVoice; for commercial work, OmniVoice is the one to use.
+- **No GPU or no download:** Edge TTS needs neither (but sends the text to Microsoft), and Supertonic is a 200 MB local engine with preset voices.
 
 ## Supported Engines
 
@@ -124,10 +152,10 @@ The next few lines are generated ahead while the video plays. If the engine fall
 - **VibeVoice (CrispASR)** — Microsoft VibeVoice 1.5B via the CrispASR runtime, with voice cloning; a single GGUF with no separate codec file
 - **Confucius4-TTS (CrispASR)** — NetEase Youdao Confucius4-TTS at 22.05 kHz, 14 languages; cloning only — a reference voice is required, there is no default voice
 - **Pocket TTS (CrispASR)** — Kyutai Pocket TTS 100M; the smallest and fastest cloning engine (one 124-365 MB GGUF per language, 6 languages), and the reference is sent per request
-- **Higgs Audio v3 (audio.cpp)** — Boson AI Higgs Audio v3 4B on the audio.cpp runtime; zero-shot cloning in 100+ languages, per-request reference so switching voice does not restart the server. Higgs copies background noise from the reference into a hiss after the last word, so SE cleans its references with Sidon when Sidon is installed (it offers the download once) and cuts any remaining hiss from the end of each line
+- **Higgs Audio v3 (audio.cpp)** — Boson AI Higgs Audio v3 4B on the audio.cpp runtime; zero-shot cloning in 100+ languages, per-request reference so switching voice does not restart the server. One of the two engines that speak Danish well (with OmniVoice). Higgs copies background noise from the reference into a hiss after the last word, so SE cleans its references with Sidon when Sidon is installed (it offers the download once) and cuts any remaining hiss from the end of each line. The weights are research / non-commercial only
 - **Fish Audio S2 Pro (audio.cpp)** — Fish Audio S2 Pro on the audio.cpp runtime; zero-shot cloning in 80+ languages at 44.1 kHz, per-request reference
 - **Breeze TTS 2 (audio.cpp)** — BreezeBlue's Breeze TTS 2 on the audio.cpp runtime; English and Chinese only, at 24 kHz. The **Default** voice is designed from the voice instruction (for example "A warm female narrator with calm pacing"). With a cloned voice, the instruction directs the delivery instead (tone, emotion, pace), and the reference needs its transcript. Per-request reference. The weights are licensed for research and non-commercial use only, and that also covers the audio it generates, so it shows a licence window before the first download
-- **FireRedTTS3 (audio.cpp)** — FireRedTTS3-Base on the audio.cpp runtime; zero-shot cloning in 24 languages at 24 kHz with the best published speaker similarity of the open models, per-request reference. Pick the language explicitly (there is no auto-detection); numbers and dates are only spelled out for English, Chinese and Cantonese. Every reference needs its transcript — without one the model produces noise, so a voice imported without a transcript is asked for it when picked, and [Clone from video](#clone-from-video-voice-of-each-line) needs the original subtitle loaded. It clones best when the reference and the text are in the same language; for dubbing a video into another language, Fish Audio S2 Pro or CosyVoice3 hold up much better
+- **FireRedTTS3 (audio.cpp)** — The default engine. FireRedTTS3-Base on the audio.cpp runtime; zero-shot cloning in 24 languages (not Danish) at 24 kHz, with the closest voice match in SE's comparison, per-request reference. Apache-2.0, so no licence window. Pick the language explicitly (there is no auto-detection); numbers and dates are only spelled out for English, Chinese and Cantonese. Every reference needs its transcript — without one the model produces noise, so a voice imported without a transcript is asked for it when picked, and [Clone from video](#clone-from-video-voice-of-each-line) needs the original subtitle loaded. It clones best when the reference and the text are in the same language; for dubbing a video into another language, Fish Audio S2 Pro or CosyVoice3 hold up much better
 
 Local downloadable engines are installed into the Subtitle Edit data folder when you accept the download prompt.
 
@@ -270,7 +298,7 @@ Qwen3 TTS runs through the CrispASR runtime and shares the `CrispASR/models` dir
 Chatterbox TTS runs through the CrispASR runtime (shared with the speech-to-text feature) and supports voice cloning.
 
 - Available model choices are **Base** and **Turbo**.
-- The **Base** model is multilingual: pick one of its 23 languages (Arabic, Chinese, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese, Korean, Malay, Norwegian, Polish, Portuguese, Russian, Spanish, Swahili, Swedish, Turkish) in the language dropdown. **Auto** sends no language and lets the model guess — non-English text usually comes out with an English accent that way, so picking the language explicitly is recommended. **Turbo** is an English-only distillation and has no language choice.
+- The **Base** model is multilingual: pick one of its 23 languages. Danish is in the list but came out unintelligible in testing - use OmniVoice or Higgs Audio v3 for Danish (Arabic, Chinese, Danish, Dutch, English, Finnish, French, German, Greek, Hebrew, Hindi, Italian, Japanese, Korean, Malay, Norwegian, Polish, Portuguese, Russian, Spanish, Swahili, Swedish, Turkish) in the language dropdown. **Auto** sends no language and lets the model guess — non-English text usually comes out with an English accent that way, so picking the language explicitly is recommended. **Turbo** is an English-only distillation and has no language choice.
 - If the models were downloaded before the multilingual release, Subtitle Edit will prompt to download them again — the older files are English-only and ignore the language selection.
 - Imported reference WAV voices are sent as the per-request voice for runtime cloning.
 

@@ -205,7 +205,7 @@ public class SeVideoTextToSpeech
 
     public SeVideoTextToSpeech()
     {
-        Engine = "Piper";
+        Engine = "FireRedTTS3 (audio.cpp)";
         Voice = string.Empty;
         ElevenLabsApiKey = string.Empty;
         AzureApiKey = string.Empty;
