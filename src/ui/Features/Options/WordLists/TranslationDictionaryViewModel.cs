@@ -3,7 +3,9 @@ using Avalonia.Input;
 using Nikse.SubtitleEdit.Logic;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 using System;
 using System.Collections.Generic;
@@ -22,6 +24,16 @@ public partial class TranslationDictionaryViewModel : ObservableObject
     }
 
     private string _folder = string.Empty;
+    private readonly IFileHelper _fileHelper;
+
+    public TranslationDictionaryViewModel() : this(new FileHelper())
+    {
+    }
+
+    public TranslationDictionaryViewModel(IFileHelper fileHelper)
+    {
+        _fileHelper = fileHelper;
+    }
 
     public Window? Window { get; set; }
     public IReadOnlyList<LanguageChoice> Languages { get; } = TranslationPostProcessDictionary.Languages
@@ -44,6 +56,8 @@ public partial class TranslationDictionaryViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SaveRuleCommand))]
     [NotifyCanExecuteChangedFor(nameof(RemoveRuleCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ImportRulesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportRulesCommand))]
     private bool _canEdit;
 
     public void Initialize(LanguageItem? preferredLanguage)
@@ -176,6 +190,138 @@ public partial class TranslationDictionaryViewModel : ObservableObject
             Status = Se.Language.General.FileSaved;
         }
     }
+
+    /// <summary>
+    /// Reads rules from a JSON (the dictionary's own format), TSV or CSV file into the selected
+    /// target language (#17282). Rules that fail validation are skipped and counted; the rest
+    /// replace the current rules or are added to them.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async System.Threading.Tasks.Task ImportRules()
+    {
+        if (Window == null || TargetLanguage == null)
+        {
+            return;
+        }
+
+        var l = Se.Language.Options.WordLists;
+        var fileName = await _fileHelper.PickOpenFile(Window, l.ImportRules, l.TranslationDictionaryFiles, ".json;.tsv;.csv;.txt");
+        if (string.IsNullOrEmpty(fileName))
+        {
+            return;
+        }
+
+        TranslationDictionaryFile.ReadResult result;
+        try
+        {
+            result = TranslationDictionaryFile.Read(fileName, GetDefaultSourceLanguage()?.Code ?? "en");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            await MessageBox.Show(Window, Se.Language.General.Error, ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        if (result.Target != null && !result.Target.Equals(TargetLanguage.Code, StringComparison.OrdinalIgnoreCase))
+        {
+            var name = FindLanguage(result.Target)?.Name ?? result.Target;
+            await MessageBox.Show(Window, l.ImportRules, string.Format(l.ImportRulesWrongTargetX, name), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var valid = new List<TranslationPostProcessDictionary.Entry>();
+        var skipped = 0;
+        string? firstError = null;
+        foreach (var entry in result.Entries)
+        {
+            var normalized = entry with { SourceLanguage = FindLanguage(entry.SourceLanguage)?.Code ?? entry.SourceLanguage };
+            var error = TranslationPostProcessDictionary.GetError(TargetLanguage.Code, normalized);
+            if (error == null)
+            {
+                valid.Add(normalized);
+            }
+            else
+            {
+                skipped++;
+                firstError ??= error;
+            }
+        }
+
+        if (valid.Count == 0)
+        {
+            var message = firstError == null ? l.ImportRulesNoneFound : l.ImportRulesNoneFound + Environment.NewLine + Environment.NewLine + firstError;
+            await MessageBox.Show(Window, l.ImportRules, message, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var existing = Entries.ToList();
+        if (existing.Count > 0)
+        {
+            var answer = await MessageBox.Show(Window, l.ImportRules, l.ImportRulesReplaceQuestion, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (answer == MessageBoxResult.Yes)
+            {
+                existing.Clear();
+            }
+            else if (answer != MessageBoxResult.No)
+            {
+                return;
+            }
+        }
+
+        if (TrySave(TranslationDictionaryFile.Merge(existing, valid)))
+        {
+            NewRule();
+            Status = skipped == 0
+                ? string.Format(l.ImportRulesXImported, valid.Count)
+                : string.Format(l.ImportRulesXImportedYSkipped, valid.Count, skipped, firstError);
+        }
+    }
+
+    /// <summary>Saves the selected target language's rules as JSON, TSV or CSV - the type picked in the save dialog.</summary>
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private async System.Threading.Tasks.Task ExportRules()
+    {
+        if (Window == null || TargetLanguage == null)
+        {
+            return;
+        }
+
+        var l = Se.Language.Options.WordLists;
+        if (Entries.Count == 0)
+        {
+            await MessageBox.Show(Window, l.ExportRules, l.ExportRulesNothing, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var fileTypes = new List<(string Name, string Extension)>
+        {
+            (l.TranslationDictionaryJson, ".json"),
+            (Se.Language.Translate.GlossaryTabSeparated, ".tsv"),
+            (Se.Language.Translate.GlossaryCommaSeparated, ".csv"),
+        };
+        var fileName = await _fileHelper.PickSaveFile(Window, fileTypes, "translation-dictionary-" + TargetLanguage.Code, l.ExportRules);
+        if (string.IsNullOrEmpty(fileName))
+        {
+            return;
+        }
+
+        try
+        {
+            TranslationDictionaryFile.Write(fileName, TargetLanguage.Code, Entries,
+                TranslationDictionaryFile.GetFormat(fileName) ?? TranslationDictionaryFile.Format.Json);
+            Status = string.Format(l.ExportRulesXExported, Entries.Count);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await MessageBox.Show(Window, Se.Language.General.Error, ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    /// <summary>The source language for imported rows that do not name one: the editor's, else Auto Translate's.</summary>
+    private LanguageChoice? GetDefaultSourceLanguage() =>
+        SourceLanguage != null && SourceLanguage != TargetLanguage ? SourceLanguage
+        : _preferredSourceLanguage != null && _preferredSourceLanguage != TargetLanguage ? _preferredSourceLanguage
+        : TargetLanguage?.Code.Equals("en", StringComparison.OrdinalIgnoreCase) == true ? null : FindLanguage("en");
 
     [RelayCommand]
     private void Close() => Window?.Close();

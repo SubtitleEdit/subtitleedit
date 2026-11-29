@@ -99,14 +99,26 @@ public sealed class TranslationPostProcessDictionary
         using var stream = file != null && File.Exists(file)
             ? File.OpenRead(file)
             : typeof(TranslationPostProcessDictionary).Assembly.GetManifestResourceStream(resource)!;
-        using var json = JsonDocument.Parse(stream);
+        var (fileTarget, entries) = ReadJson(stream);
+        if (!string.Equals(fileTarget, target, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException("The dictionary target does not match the selected language.");
+        }
+
+        Validate(target, entries);
+        return entries;
+    }
+
+    /// <summary>
+    /// Reads a dictionary in its JSON format - <c>target_language</c> plus <c>rules</c> by source
+    /// language - without validating the rules (an import checks them one by one).
+    /// </summary>
+    public static (string Target, IReadOnlyList<Entry> Entries) ReadJson(Stream stream)
+    {
         try
         {
-            if (!string.Equals(json.RootElement.GetProperty("target_language").GetString(), target, StringComparison.OrdinalIgnoreCase))
-            {
-                throw new InvalidDataException("The dictionary target does not match the selected language.");
-            }
-
+            using var json = JsonDocument.Parse(stream);
+            var target = json.RootElement.GetProperty("target_language").GetString() ?? string.Empty;
             var entries = new List<Entry>();
             foreach (var source in json.RootElement.GetProperty("rules").EnumerateObject())
             {
@@ -123,8 +135,7 @@ public sealed class TranslationPostProcessDictionary
                 }
             }
 
-            Validate(target, entries);
-            return entries;
+            return (target, entries);
         }
         catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException)
         {
@@ -142,47 +153,8 @@ public sealed class TranslationPostProcessDictionary
         try
         {
             using (var stream = File.Create(temporaryFile))
-            using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
             {
-                writer.WriteStartObject();
-                writer.WriteString("target_language", target);
-                writer.WriteStartObject("rules");
-                foreach (var group in entries.GroupBy(entry => entry.SourceLanguage, StringComparer.OrdinalIgnoreCase))
-                {
-                    writer.WriteStartArray(group.Key);
-                    foreach (var entry in group)
-                    {
-                        writer.WriteStartObject();
-                        writer.WriteString("source", entry.Source);
-                        writer.WriteString("draft", entry.Draft);
-                        if (entry.Rule.Replacement is { } replacement)
-                        {
-                            writer.WriteString("replacement", replacement);
-                        }
-                        else
-                        {
-                            writer.WriteStartArray("suggestions");
-                            foreach (var suggestion in entry.Rule.Suggestions)
-                            {
-                                writer.WriteStringValue(suggestion);
-                            }
-
-                            writer.WriteEndArray();
-                        }
-
-                        if (!string.IsNullOrEmpty(entry.Rule.Note))
-                        {
-                            writer.WriteString("note", entry.Rule.Note);
-                        }
-
-                        writer.WriteEndObject();
-                    }
-
-                    writer.WriteEndArray();
-                }
-
-                writer.WriteEndObject();
-                writer.WriteEndObject();
+                WriteJson(stream, target, entries);
             }
 
             File.Move(temporaryFile, file, overwrite: true);
@@ -193,40 +165,107 @@ public sealed class TranslationPostProcessDictionary
         }
     }
 
+    /// <summary>Writes <paramref name="entries"/> in the dictionary's JSON format (also the export format).</summary>
+    public static void WriteJson(Stream stream, string target, IReadOnlyList<Entry> entries)
+    {
+        using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        writer.WriteStartObject();
+        writer.WriteString("target_language", target);
+        writer.WriteStartObject("rules");
+        foreach (var group in entries.GroupBy(entry => entry.SourceLanguage, StringComparer.OrdinalIgnoreCase))
+        {
+            writer.WriteStartArray(group.Key);
+            foreach (var entry in group)
+            {
+                writer.WriteStartObject();
+                writer.WriteString("source", entry.Source);
+                writer.WriteString("draft", entry.Draft);
+                if (entry.Rule.Replacement is { } replacement)
+                {
+                    writer.WriteString("replacement", replacement);
+                }
+                else
+                {
+                    writer.WriteStartArray("suggestions");
+                    foreach (var suggestion in entry.Rule.Suggestions)
+                    {
+                        writer.WriteStringValue(suggestion);
+                    }
+
+                    writer.WriteEndArray();
+                }
+
+                if (!string.IsNullOrEmpty(entry.Rule.Note))
+                {
+                    writer.WriteString("note", entry.Rule.Note);
+                }
+
+                writer.WriteEndObject();
+            }
+
+            writer.WriteEndArray();
+        }
+
+        writer.WriteEndObject();
+        writer.WriteEndObject();
+    }
+
+    /// <summary>The reason <paramref name="entry"/> cannot be saved for <paramref name="target"/>, or null when it can.</summary>
+    public static string? GetError(string target, Entry entry)
+    {
+        try
+        {
+            ValidateEntry(target, entry);
+            return null;
+        }
+        catch (InvalidDataException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    /// <summary>The key two rules collide on: the same source language, source cue and engine translation.</summary>
+    public static (string Language, string Source, string Draft) GetKey(Entry entry) =>
+        (entry.SourceLanguage.ToLowerInvariant(), Normalize(entry.Source), Normalize(entry.Draft));
+
     private static void Validate(string target, IReadOnlyList<Entry> entries)
     {
-        var targetCode = target.ToLowerInvariant();
-        var allowLiteralBrackets = targetCode == "he" || TranslationCueFormatter.IsArabicScriptLanguage(targetCode);
         var keys = new HashSet<(string Language, string Source, string Draft)>();
         foreach (var entry in entries)
         {
-            var language = entry.SourceLanguage.ToLowerInvariant();
-            if (!Resources.Value.ContainsKey(language) || language == targetCode)
-            {
-                throw new InvalidDataException("Choose a different source language.");
-            }
-
-            var replacement = entry.Rule.Replacement;
-            var suggestions = entry.Rule.Suggestions;
-            if (!IsPlainCue(entry.Source) || !IsPlainCue(entry.Draft) ||
-                (replacement != null
-                    ? !IsValidRuleOutput(replacement, allowLiteralBrackets) || suggestions.Count != 0
-                    : suggestions.Count == 0 || !suggestions.All(text => IsValidRuleOutput(text, allowLiteralBrackets))))
-            {
-                throw new InvalidDataException("Enter a plain, single-line source cue, engine translation, and replacement or suggestions.");
-            }
-
-            // Match compares the dialogue after a speaker label, so a rule with a label never applies.
-            if (new[] { entry.Source, entry.Draft }.Concat(replacement != null ? [replacement] : suggestions)
-                .Any(text => SpeakerLabelPrefix.TrySplit(text, out _, out _)))
-            {
-                throw new InvalidDataException("Remove the speaker label. Rules apply to the dialogue after a label.");
-            }
-
-            if (!keys.Add((language, Normalize(entry.Source), Normalize(entry.Draft))))
+            ValidateEntry(target, entry);
+            if (!keys.Add(GetKey(entry)))
             {
                 throw new InvalidDataException("A rule already exists for this source cue and engine translation.");
             }
+        }
+    }
+
+    private static void ValidateEntry(string target, Entry entry)
+    {
+        var targetCode = target.ToLowerInvariant();
+        var allowLiteralBrackets = targetCode == "he" || TranslationCueFormatter.IsArabicScriptLanguage(targetCode);
+        var language = entry.SourceLanguage.ToLowerInvariant();
+        if (!Resources.Value.ContainsKey(language) || language == targetCode)
+        {
+            throw new InvalidDataException("Choose a different source language.");
+        }
+
+        var replacement = entry.Rule.Replacement;
+        var suggestions = entry.Rule.Suggestions;
+        if (!IsPlainCue(entry.Source) || !IsPlainCue(entry.Draft) ||
+            (replacement != null
+                ? !IsValidRuleOutput(replacement, allowLiteralBrackets) || suggestions.Count != 0
+                : suggestions.Count == 0 || !suggestions.All(text => IsValidRuleOutput(text, allowLiteralBrackets))))
+        {
+            throw new InvalidDataException("Enter a plain, single-line source cue, engine translation, and replacement or suggestions.");
+        }
+
+        // Match compares the dialogue after a speaker label, so a rule with a label never applies.
+        if (new[] { entry.Source, entry.Draft }.Concat(replacement != null ? [replacement] : suggestions)
+            .Any(text => SpeakerLabelPrefix.TrySplit(text, out _, out _)))
+        {
+            throw new InvalidDataException("Remove the speaker label. Rules apply to the dialogue after a label.");
         }
     }
 

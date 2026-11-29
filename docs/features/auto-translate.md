@@ -35,6 +35,13 @@ A changed line shows the engine's text struck through under the fix in the grid.
 
 Click **Edit dictionary...** to change the rules for the selected languages. Select a rule to edit or remove, or start a new rule. Enter the exact source cue and engine translation. Use **Suggest for review** for wording that depends on the scene; the first suggestion is the one applied. Saving or deleting a rule updates your personal copy for that target language, and the next run uses it.
 
+**Import...** and **Export...** (next to the target language) load and save the rules of the selected target language:
+
+- **Subtitle Edit dictionary (JSON)** (`.json`) — the dictionary's own format, with every rule detail. A file for another target language is refused: select that language first
+- **Tab-separated** (`.tsv`) and **Comma-separated** (`.csv`) — one rule per row, for a spreadsheet. Export writes the columns *Source language, Source, Engine translation, Replacement, Suggestions, Note*, with ` | ` between suggestions; a rule with a replacement leaves *Suggestions* empty. On import the header row may list these columns in any order. Without a header row the columns are *Source, Engine translation, Replacement, Note*, for the source language selected in the editor
+
+Import asks whether to replace the current rules or add to them; an imported rule replaces a rule for the same source language, source cue and engine translation. Rules that are not valid (markup, a speaker label, the target language as source) are skipped, and the status line says how many and why.
+
 The dictionary is used only in the Auto Translate window. Batch Convert does not apply it.
 
 ## Supported Engines
