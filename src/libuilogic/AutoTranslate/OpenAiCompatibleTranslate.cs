@@ -29,8 +29,17 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// </summary>
         public const string DefaultUrl = "http://localhost:8000/v1/chat/completions";
 
+        // Every request asks the chat template to skip thinking (chat_template_kwargs.enable_thinking=false,
+        // read by llama-server, mlx_lm.server, vLLM, Rapid-MLX, ...). A hybrid model such as Qwen3.5
+        // otherwise thinks by default there: the request sends no max_tokens, so one line takes
+        // minutes, or the server's own cap is spent on thoughts and "content" comes back empty.
+        // A strict server (a hosted provider) can reject the unknown field with a 4xx - the request
+        // is then sent again without it, and the field stays off until the next Initialize.
+        private bool _sendThinkingSwitch = true;
+
         public void Initialize()
         {
+            _sendThinkingSwitch = true;
             _httpClient?.Dispose();
             _httpClient = HttpClientFactoryWithProxy.CreateHttpClientWithProxy();
             _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Content-Type", "application/json");
@@ -71,24 +80,39 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             }
             var encodedUserMessage = LlmTranslatePrompt.BuildEncodedUserMessage(
                 Configuration.Settings.Tools.OpenAiCompatibleTranslatePrompt, sourceLanguageCode, targetLanguageCode, text);
-            var input = "{" + modelJson + "\"messages\": [{ \"role\": \"user\", \"content\": \"" + encodedUserMessage + "\" }]}";
-            var content = new StringContent(input, Encoding.UTF8);
-            content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-            var result = await _httpClient.PostAsync(string.Empty, content, cancellationToken);
-            var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
-            var json = Encoding.UTF8.GetString(bytes).Trim();
-            if (!result.IsSuccessStatusCode)
+            var (statusCode, json) = await PostAsync(BuildRequestJson(modelJson, encodedUserMessage, _sendThinkingSwitch), cancellationToken);
+            if (_sendThinkingSwitch && IsClientError(statusCode) && !cancellationToken.IsCancellationRequested)
             {
-                Error = json;
-                SeLogger.Error("Error calling " + StaticName + ": Status code=" + result.StatusCode + Environment.NewLine + json);
+                var retry = await PostAsync(BuildRequestJson(modelJson, encodedUserMessage, false), cancellationToken);
+                if (IsSuccess(retry.statusCode))
+                {
+                    SeLogger.Error(StaticName + ": server rejected chat_template_kwargs.enable_thinking, sending requests without it: " + json);
+                    _sendThinkingSwitch = false;
+                    (statusCode, json) = retry;
+                }
             }
 
-            result.EnsureSuccessStatusCode();
+            if (!IsSuccess(statusCode))
+            {
+                Error = json;
+                SeLogger.Error("Error calling " + StaticName + ": Status code=" + statusCode + Environment.NewLine + json);
+                throw new HttpRequestException("Response status code does not indicate success: " + (int)statusCode + " (" + statusCode + ").", null, statusCode);
+            }
 
             var parser = new SeJsonParser();
             var resultText = parser.GetFirstObject(json, "content");
-            if (resultText == null)
+            if (string.IsNullOrWhiteSpace(resultText) || string.IsNullOrWhiteSpace(Json.DecodeJsonText(resultText)))
             {
+                // A thinking model that never got to the answer: report it instead of returning a
+                // blank line that looks like a translation.
+                // llama-server and KoboldCpp use "reasoning_content", mlx_lm.server and Ollama "reasoning".
+                if (!string.IsNullOrWhiteSpace(parser.GetFirstObject(json, "reasoning_content")) ||
+                    !string.IsNullOrWhiteSpace(parser.GetFirstObject(json, "reasoning")))
+                {
+                    SeLogger.Error(StaticName + ": reply had reasoning only, no content: " + json);
+                    throw new InvalidOperationException(ReasoningOnlyMessage);
+                }
+
                 return string.Empty;
             }
 
@@ -103,6 +127,30 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             outputText = ChatGptTranslate.DecodeUnicodeEscapes(outputText);
             return outputText.Trim();
         }
+
+        internal const string ReasoningOnlyMessage =
+            "The model replied with reasoning (thinking) only and no translation. " +
+            "Turn thinking off on the server (for llama-server: --reasoning off) or pick a model that does not think. " +
+            "Ollama ignores the thinking switch on this endpoint - use the Ollama engine for it.";
+
+        internal static string BuildRequestJson(string modelJson, string encodedUserMessage, bool disableThinking)
+        {
+            var thinkingJson = disableThinking ? ", \"chat_template_kwargs\": { \"enable_thinking\": false }" : string.Empty;
+            return "{" + modelJson + "\"messages\": [{ \"role\": \"user\", \"content\": \"" + encodedUserMessage + "\" }]" + thinkingJson + "}";
+        }
+
+        private async Task<(System.Net.HttpStatusCode statusCode, string json)> PostAsync(string input, CancellationToken cancellationToken)
+        {
+            var content = new StringContent(input, Encoding.UTF8);
+            content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+            using var result = await _httpClient.PostAsync(string.Empty, content, cancellationToken);
+            var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
+            return (result.StatusCode, Encoding.UTF8.GetString(bytes).Trim());
+        }
+
+        private static bool IsSuccess(System.Net.HttpStatusCode statusCode) => (int)statusCode >= 200 && (int)statusCode < 300;
+
+        private static bool IsClientError(System.Net.HttpStatusCode statusCode) => (int)statusCode >= 400 && (int)statusCode < 500;
 
         public void Dispose()
         {
