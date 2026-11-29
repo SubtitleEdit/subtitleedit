@@ -2389,6 +2389,9 @@ public partial class OcrViewModel : ObservableObject
                     Text = groupText,
                     StartTime = item.StartTime,
                     EndTime = item.EndTime,
+                    // The image's own forced flag (PGS/VobSub/BDN), so the main window's Forced
+                    // column and "Forced lines only..." export work right after OCR (#17294).
+                    Forced = item.IsForced,
                 };
                 OcredSubtitle.Add(line);
                 lineSourceIndices[line.Id] = item.SourceIndex;
