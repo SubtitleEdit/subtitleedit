@@ -225,7 +225,50 @@ public sealed class TranslationPostProcessDictionary
             }
         }
 
-        var neutral = iso.Split('-')[0];
-        return neutral == "no" ? "nb" : neutral;
+        if (IsShahmukhiPunjabi(code) || IsShahmukhiPunjabi(iso))
+        {
+            return "pa-arab";
+        }
+
+        // Dari is not Iranian Persian, so it must not use the fa dictionary.
+        if (code is "fa-af" or "prs" || iso is "fa-af" or "prs" || code.StartsWith("prs-", StringComparison.Ordinal) ||
+            iso.StartsWith("prs-", StringComparison.Ordinal))
+        {
+            return "prs";
+        }
+
+        var neutral = (iso.Length == 0 ? code : iso).Split('-')[0];
+        if ((neutral is "ms" or "msa" or "may" or "zsm") && (code.Split('-').Contains("arab") || iso.Split('-').Contains("arab")))
+        {
+            return "ms-arab";
+        }
+
+        return neutral switch
+        {
+            "no" => "nb",
+            "hin" => "hi",
+            "ben" => "bn",
+            "urd" => "ur",
+            "pan" => "pa",
+            "fas" or "pes" => "fa",
+            "iw" or "heb" => "he",
+            "tha" => "th",
+            "tam" => "ta",
+            "tel" => "te",
+            "mar" => "mr",
+            "mal" => "ml",
+            "kan" => "kn",
+            "guj" => "gu",
+            "msa" or "may" or "zsm" => "ms",
+            "swa" or "swh" => "sw",
+            _ => neutral,
+        };
+    }
+
+    private static bool IsShahmukhiPunjabi(string tag)
+    {
+        var parts = tag.Split('-');
+        return parts[0] == "pnb" ||
+            (parts[0] is "pa" or "pan" && (parts.Contains("arab") || (parts.Contains("pk") && !parts.Contains("guru"))));
     }
 }

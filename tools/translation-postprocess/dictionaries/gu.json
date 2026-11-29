@@ -1,0 +1,42 @@
+{
+  "target_language": "gu",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "તમારો ખૂબ ખૂબ આભાર."},
+      {"source": "Thank you very much.", "draft": "તમારો ખૂબ ખૂબ આભાર", "replacement": "તમારો ખૂબ ખૂબ આભાર."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "કાલે મળીએ."},
+      {"source": "See you tomorrow.", "draft": "કાલે મળીએ", "replacement": "કાલે મળીએ."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "શુભ રાત્રિ."},
+      {"source": "Good night.", "draft": "શુભ રાત્રિ", "replacement": "શુભ રાત્રિ."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "જન્મદિવસની શુભેચ્છાઓ!"},
+      {"source": "Happy birthday!", "draft": "જન્મદિવસની શુભેચ્છાઓ", "replacement": "જન્મદિવસની શુભેચ્છાઓ!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "જલ્દી મળીશું."},
+      {"source": "See you soon.", "draft": "જલ્દી મળીશું", "replacement": "જલ્દી મળીશું."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "આભાર."},
+      {"source": "Thank you.", "draft": "આભાર", "replacement": "આભાર."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "તમે કોણ છો?"},
+      {"source": "Who are you?", "draft": "તમે કોણ છો", "replacement": "તમે કોણ છો?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "મને ખબર નથી."},
+      {"source": "I don't know.", "draft": "મને ખબર નથી", "replacement": "મને ખબર નથી."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "શુભ સવાર."},
+      {"source": "Good morning.", "draft": "શુભ સવાર", "replacement": "શુભ સવાર."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "પછી મળીશું."},
+      {"source": "See you later.", "draft": "પછી મળીશું", "replacement": "પછી મળીશું."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "મને મદદ કરો!"},
+      {"source": "Help me!", "draft": "મને મદદ કરો", "replacement": "મને મદદ કરો!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "તમારું નામ શું છે?"},
+      {"source": "What's your name?", "draft": "તમારું નામ શું છે", "replacement": "તમારું નામ શું છે?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "શું તમે મને સાંભળી શકો છો?"},
+      {"source": "Can you hear me?", "draft": "શું તમે મને સાંભળી શકો છો", "replacement": "શું તમે મને સાંભળી શકો છો?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "આપણે ક્યાં છીએ?"},
+      {"source": "Where are we?", "draft": "આપણે ક્યાં છીએ", "replacement": "આપણે ક્યાં છીએ?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "તમે ઠીક છો?"},
+      {"source": "Are you okay?", "draft": "તમે ઠીક છો", "replacement": "તમે ઠીક છો?"},
+      {"source": "...you have your robotics, and I just want to be awesome in space.", "draft": "...તમારી પાસે તમારું રોબોટિક્સ છે, અને હું ખાલી જગ્યામાં અદ્ભુત બનવા માંગુ છું.", "replacement": "...તમારી પાસે તમારું રોબોટિક્સ છે, અને મારે તો અંતરિક્ષમાં કમાલ કરવી છે."},
+      {"source": "How's it looking, Barley?", "draft": "તે કેવું લાગે છે, જવ?", "replacement": "કેમ ચાલી રહ્યું છે, બાર્લી?"},
+      {"source": "...and I just want to be awesome in space.", "draft": "...અને હું ખાલી જગ્યામાં અદ્ભુત બનવા માંગુ છું.", "replacement": "...અને મારે તો અંતરિક્ષમાં કમાલ કરવી છે."},
+      {"source": "We're out of time!", "draft": "અમે સમય બહાર છે!", "replacement": "આપણી પાસે હવે સમય નથી!"},
+      {"source": "Cut!", "draft": "કાપો!", "suggestions": ["કટ!"], "note": "Use this on a film set when someone calls for the take to stop."}
+    ]
+  }
+}

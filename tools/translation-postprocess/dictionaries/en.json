@@ -21,6 +21,16 @@
       {"source": "Кой си ти?", "draft": "Кой си ти?", "replacement": "Who are you?"},
       {"source": "Не знам.", "draft": "Не знам.", "replacement": "I don't know."}
     ],
+    "bn": [
+      {"source": "অনেক ধন্যবাদ।","draft": "অনেক ধন্যবাদ।","replacement": "Thank you very much."},
+      {"source": "কাল দেখা হবে।","draft": "কাল দেখা হবে।","replacement": "See you tomorrow."},
+      {"source": "শুভরাত্রি।","draft": "শুভরাত্রি।","replacement": "Good night."},
+      {"source": "শুভ জন্মদিন!","draft": "শুভ জন্মদিন!","replacement": "Happy birthday!"},
+      {"source": "শিগগিরই দেখা হবে।","draft": "শিগগিরই দেখা হবে।","replacement": "See you soon."},
+      {"source": "ধন্যবাদ।","draft": "ধন্যবাদ।","replacement": "Thank you."},
+      {"source": "আপনি কে?","draft": "আপনি কে?","replacement": "Who are you?"},
+      {"source": "আমি জানি না।","draft": "আমি জানি না।","replacement": "I don't know."}
+    ],
     "bs": [
       {"source": "Hvala lijepa.", "draft": "Hvala lijepa.", "replacement": "Thank you very much."},
       {"source": "Vidimo se sutra.", "draft": "Vidimo se sutra.", "replacement": "See you tomorrow."},
@@ -91,6 +101,16 @@
       {"source": "Kes sa oled?", "draft": "Kes sa oled?", "replacement": "Who are you?"},
       {"source": "Ma ei tea.", "draft": "Ma ei tea.", "replacement": "I don't know."}
     ],
+    "fa": [
+      {"source": "خیلی ممنونم.","draft": "خیلی ممنونم.","replacement": "Thank you very much."},
+      {"source": "فردا می‌بینمت.","draft": "فردا می‌بینمت.","replacement": "See you tomorrow."},
+      {"source": "شب بخیر.","draft": "شب بخیر.","replacement": "Good night."},
+      {"source": "تولدت مبارک!","draft": "تولدت مبارک!","replacement": "Happy birthday!"},
+      {"source": "به‌زودی می‌بینمت.","draft": "به‌زودی می‌بینمت.","replacement": "See you soon."},
+      {"source": "ممنون.","draft": "ممنون.","replacement": "Thank you."},
+      {"source": "تو کی هستی؟","draft": "تو کی هستی؟","replacement": "Who are you?"},
+      {"source": "نمی‌دانم.","draft": "نمی‌دانم.","replacement": "I don't know."}
+    ],
     "fi": [
       {"source": "Kiitos paljon.", "draft": "Kiitos paljon.", "replacement": "Thank you very much."},
       {"source": "Nähdään huomenna.", "draft": "Nähdään huomenna.", "replacement": "See you tomorrow."},
@@ -110,6 +130,45 @@
       {"source": "Merci.", "draft": "Merci.", "replacement": "Thank you."},
       {"source": "Qui es-tu ?", "draft": "Qui es-tu ?", "replacement": "Who are you?"},
       {"source": "Je ne sais pas.", "draft": "Je ne sais pas.", "replacement": "I don't know."}
+    ],
+    "gu": [
+      {"source": "તમારો ખૂબ ખૂબ આભાર.", "draft": "તમારો ખૂબ ખૂબ આભાર.", "replacement": "Thank you very much."},
+      {"source": "કાલે મળીએ.", "draft": "કાલે મળીએ.", "replacement": "See you tomorrow."},
+      {"source": "શુભ રાત્રિ.", "draft": "શુભ રાત્રિ.", "replacement": "Good night."},
+      {"source": "જન્મદિવસની શુભેચ્છાઓ!", "draft": "જન્મદિવસની શુભેચ્છાઓ!", "replacement": "Happy birthday!"},
+      {"source": "જલ્દી મળીશું.", "draft": "જલ્દી મળીશું.", "replacement": "See you soon."},
+      {"source": "આભાર.", "draft": "આભાર.", "replacement": "Thank you."},
+      {"source": "તમે કોણ છો?", "draft": "તમે કોણ છો?", "replacement": "Who are you?"},
+      {"source": "મને ખબર નથી.", "draft": "મને ખબર નથી.", "replacement": "I don't know."},
+      {"source": "શુભ સવાર.", "draft": "શુભ સવાર.", "replacement": "Good morning."},
+      {"source": "પછી મળીશું.", "draft": "પછી મળીશું.", "replacement": "See you later."},
+      {"source": "મને મદદ કરો!", "draft": "મને મદદ કરો!", "replacement": "Help me!"},
+      {"source": "તમારું નામ શું છે?", "draft": "તમારું નામ શું છે?", "replacement": "What's your name?"},
+      {"source": "શું તમે મને સાંભળી શકો છો?", "draft": "શું તમે મને સાંભળી શકો છો?", "replacement": "Can you hear me?"},
+      {"source": "આપણે ક્યાં છીએ?", "draft": "આપણે ક્યાં છીએ?", "replacement": "Where are we?"},
+      {"source": "તમે ઠીક છો?", "draft": "તમે ઠીક છો?", "replacement": "Are you okay?"}
+    ],
+    "he": [
+      {"source": "תודה רבה.","draft": "תודה רבה.","replacement": "Thank you very much."},
+      {"source": "נתראה מחר.","draft": "נתראה מחר.","replacement": "See you tomorrow."},
+      {"source": "לילה טוב.","draft": "לילה טוב.","replacement": "Good night."},
+      {"source": "יום הולדת שמח!","draft": "יום הולדת שמח!","replacement": "Happy birthday!"},
+      {"source": "נתראה בקרוב.","draft": "נתראה בקרוב.","replacement": "See you soon."},
+      {"source": "תודה.","draft": "תודה.","replacement": "Thank you."},
+      {"source": "מי אתה?","draft": "מי אתה?","replacement": "Who are you?"},
+      {"source": "מי את?","draft": "מי את?","replacement": "Who are you?"},
+      {"source": "אני לא יודע.","draft": "אני לא יודע.","replacement": "I don't know."},
+      {"source": "אני לא יודעת.","draft": "אני לא יודעת.","replacement": "I don't know."}
+    ],
+    "hi": [
+      {"source": "बहुत-बहुत धन्यवाद।","draft": "बहुत-बहुत धन्यवाद।","replacement": "Thank you very much."},
+      {"source": "कल मिलते हैं।","draft": "कल मिलते हैं।","replacement": "See you tomorrow."},
+      {"source": "शुभ रात्रि।","draft": "शुभ रात्रि।","replacement": "Good night."},
+      {"source": "जन्मदिन मुबारक हो!","draft": "जन्मदिन मुबारक हो!","replacement": "Happy birthday!"},
+      {"source": "जल्द मिलते हैं।","draft": "जल्द मिलते हैं।","replacement": "See you soon."},
+      {"source": "धन्यवाद।","draft": "धन्यवाद।","replacement": "Thank you."},
+      {"source": "आप कौन हैं?","draft": "आप कौन हैं?","replacement": "Who are you?"},
+      {"source": "मुझे नहीं पता।","draft": "मुझे नहीं पता।","replacement": "I don't know."}
     ],
     "hr": [
       {"source": "Hvala lijepa.", "draft": "Hvala lijepa.", "replacement": "Thank you very much."},
@@ -161,6 +220,23 @@
       {"source": "あなたは誰ですか？", "draft": "あなたは誰ですか？", "replacement": "Who are you?"},
       {"source": "わかりません。", "draft": "わかりません。", "replacement": "I don't know."}
     ],
+    "kn": [
+      {"source": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು.", "draft": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು.", "replacement": "Thank you very much."},
+      {"source": "ನಾಳೆ ಸಿಗೋಣ.", "draft": "ನಾಳೆ ಸಿಗೋಣ.", "replacement": "See you tomorrow."},
+      {"source": "ಶುಭ ರಾತ್ರಿ.", "draft": "ಶುಭ ರಾತ್ರಿ.", "replacement": "Good night."},
+      {"source": "ಜನ್ಮದಿನದ ಶುಭಾಶಯಗಳು!", "draft": "ಜನ್ಮದಿನದ ಶುಭಾಶಯಗಳು!", "replacement": "Happy birthday!"},
+      {"source": "ಮತ್ತೆ ಬೇಗ ಸಿಗೋಣ.", "draft": "ಮತ್ತೆ ಬೇಗ ಸಿಗೋಣ.", "replacement": "See you soon."},
+      {"source": "ಧನ್ಯವಾದಗಳು.", "draft": "ಧನ್ಯವಾದಗಳು.", "replacement": "Thank you."},
+      {"source": "ನೀವು ಯಾರು?", "draft": "ನೀವು ಯಾರು?", "replacement": "Who are you?"},
+      {"source": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ.", "draft": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ.", "replacement": "I don't know."},
+      {"source": "ಶುಭೋದಯ.", "draft": "ಶುಭೋದಯ.", "replacement": "Good morning."},
+      {"source": "ಆಮೇಲೆ ಸಿಗೋಣ.", "draft": "ಆಮೇಲೆ ಸಿಗೋಣ.", "replacement": "See you later."},
+      {"source": "ನನಗೆ ಸಹಾಯ ಮಾಡಿ!", "draft": "ನನಗೆ ಸಹಾಯ ಮಾಡಿ!", "replacement": "Help me!"},
+      {"source": "ನಿಮ್ಮ ಹೆಸರೇನು?", "draft": "ನಿಮ್ಮ ಹೆಸರೇನು?", "replacement": "What's your name?"},
+      {"source": "ನನ್ನ ಧ್ವನಿ ನಿಮಗೆ ಕೇಳಿಸುತ್ತಿದೆಯಾ?", "draft": "ನನ್ನ ಧ್ವನಿ ನಿಮಗೆ ಕೇಳಿಸುತ್ತಿದೆಯಾ?", "replacement": "Can you hear me?"},
+      {"source": "ನಾವು ಎಲ್ಲಿದ್ದೇವೆ?", "draft": "ನಾವು ಎಲ್ಲಿದ್ದೇವೆ?", "replacement": "Where are we?"},
+      {"source": "ನೀವು ಚೆನ್ನಾಗಿದ್ದೀರಾ?", "draft": "ನೀವು ಚೆನ್ನಾಗಿದ್ದೀರಾ?", "replacement": "Are you okay?"}
+    ],
     "ko": [
       {"source": "정말 감사합니다.", "draft": "정말 감사합니다.", "replacement": "Thank you very much."},
       {"source": "내일 봐요.", "draft": "내일 봐요.", "replacement": "See you tomorrow."},
@@ -201,6 +277,57 @@
       {"source": "Кој си ти?", "draft": "Кој си ти?", "replacement": "Who are you?"},
       {"source": "Не знам.", "draft": "Не знам.", "replacement": "I don't know."}
     ],
+    "ml": [
+      {"source": "വളരെ നന്ദി.", "draft": "വളരെ നന്ദി.", "replacement": "Thank you very much."},
+      {"source": "നാളെ കാണാം.", "draft": "നാളെ കാണാം.", "replacement": "See you tomorrow."},
+      {"source": "ശുഭരാത്രി.", "draft": "ശുഭരാത്രി.", "replacement": "Good night."},
+      {"source": "ജന്മദിനാശംസകൾ!", "draft": "ജന്മദിനാശംസകൾ!", "replacement": "Happy birthday!"},
+      {"source": "ഉടൻ കാണാം.", "draft": "ഉടൻ കാണാം.", "replacement": "See you soon."},
+      {"source": "നന്ദി.", "draft": "നന്ദി.", "replacement": "Thank you."},
+      {"source": "നിങ്ങൾ ആരാണ്?", "draft": "നിങ്ങൾ ആരാണ്?", "replacement": "Who are you?"},
+      {"source": "എനിക്കറിയില്ല.", "draft": "എനിക്കറിയില്ല.", "replacement": "I don't know."},
+      {"source": "സുപ്രഭാതം.", "draft": "സുപ്രഭാതം.", "replacement": "Good morning."},
+      {"source": "പിന്നെ കാണാം.", "draft": "പിന്നെ കാണാം.", "replacement": "See you later."},
+      {"source": "എന്നെ സഹായിക്കൂ!", "draft": "എന്നെ സഹായിക്കൂ!", "replacement": "Help me!"},
+      {"source": "നിങ്ങളുടെ പേര് എന്താണ്?", "draft": "നിങ്ങളുടെ പേര് എന്താണ്?", "replacement": "What's your name?"},
+      {"source": "എന്റെ ശബ്ദം കേൾക്കുന്നുണ്ടോ?", "draft": "എന്റെ ശബ്ദം കേൾക്കുന്നുണ്ടോ?", "replacement": "Can you hear me?"},
+      {"source": "നമ്മൾ എവിടെയാണ്?", "draft": "നമ്മൾ എവിടെയാണ്?", "replacement": "Where are we?"},
+      {"source": "നിങ്ങൾക്ക് കുഴപ്പമൊന്നുമില്ലേ?", "draft": "നിങ്ങൾക്ക് കുഴപ്പമൊന്നുമില്ലേ?", "replacement": "Are you okay?"}
+    ],
+    "mr": [
+      {"source": "खूप खूप धन्यवाद.", "draft": "खूप खूप धन्यवाद.", "replacement": "Thank you very much."},
+      {"source": "उद्या भेटू.", "draft": "उद्या भेटू.", "replacement": "See you tomorrow."},
+      {"source": "शुभ रात्री.", "draft": "शुभ रात्री.", "replacement": "Good night."},
+      {"source": "वाढदिवसाच्या शुभेच्छा!", "draft": "वाढदिवसाच्या शुभेच्छा!", "replacement": "Happy birthday!"},
+      {"source": "लवकरच भेटू.", "draft": "लवकरच भेटू.", "replacement": "See you soon."},
+      {"source": "धन्यवाद.", "draft": "धन्यवाद.", "replacement": "Thank you."},
+      {"source": "तू कोण आहेस?", "draft": "तू कोण आहेस?", "replacement": "Who are you?"},
+      {"source": "मला माहीत नाही.", "draft": "मला माहीत नाही.", "replacement": "I don't know."},
+      {"source": "सुप्रभात.", "draft": "सुप्रभात.", "replacement": "Good morning."},
+      {"source": "नंतर भेटू.", "draft": "नंतर भेटू.", "replacement": "See you later."},
+      {"source": "मला मदत करा!", "draft": "मला मदत करा!", "replacement": "Help me!"},
+      {"source": "तुझे नाव काय आहे?", "draft": "तुझे नाव काय आहे?", "replacement": "What's your name?"},
+      {"source": "माझा आवाज ऐकू येतोय का?", "draft": "माझा आवाज ऐकू येतोय का?", "replacement": "Can you hear me?"},
+      {"source": "आपण कुठे आहोत?", "draft": "आपण कुठे आहोत?", "replacement": "Where are we?"},
+      {"source": "तू ठीक आहेस ना?", "draft": "तू ठीक आहेस ना?", "replacement": "Are you okay?"}
+    ],
+    "ms": [
+      {"source": "Terima kasih banyak-banyak.", "draft": "Terima kasih banyak-banyak.", "replacement": "Thank you very much."},
+      {"source": "Jumpa esok.", "draft": "Jumpa esok.", "replacement": "See you tomorrow."},
+      {"source": "Selamat malam.", "draft": "Selamat malam.", "suggestions": ["Good evening.", "Good night."], "note": "Choose the greeting or farewell that fits the scene."},
+      {"source": "Selamat hari jadi!", "draft": "Selamat hari jadi!", "replacement": "Happy birthday!"},
+      {"source": "Jumpa tidak lama lagi.", "draft": "Jumpa tidak lama lagi.", "replacement": "See you soon."},
+      {"source": "Terima kasih.", "draft": "Terima kasih.", "replacement": "Thank you."},
+      {"source": "Siapa awak?", "draft": "Siapa awak?", "replacement": "Who are you?"},
+      {"source": "Saya tidak tahu.", "draft": "Saya tidak tahu.", "replacement": "I don't know."},
+      {"source": "Selamat pagi.", "draft": "Selamat pagi.", "replacement": "Good morning."},
+      {"source": "Jumpa lagi.", "draft": "Jumpa lagi.", "replacement": "See you later."},
+      {"source": "Tolong saya!", "draft": "Tolong saya!", "replacement": "Help me!"},
+      {"source": "Siapa nama awak?", "draft": "Siapa nama awak?", "replacement": "What's your name?"},
+      {"source": "Awak boleh dengar saya?", "draft": "Awak boleh dengar saya?", "replacement": "Can you hear me?"},
+      {"source": "Kita di mana?", "draft": "Kita di mana?", "replacement": "Where are we?"},
+      {"source": "Awak okey?", "draft": "Awak okey?", "replacement": "Are you okay?"}
+    ],
     "nb": [
       {"source": "Tusen takk.", "draft": "Tusen takk.", "replacement": "Thank you very much."},
       {"source": "Vi ses i morgen.", "draft": "Vi ses i morgen.", "replacement": "See you tomorrow."},
@@ -220,6 +347,26 @@
       {"source": "Bedankt.", "draft": "Bedankt.", "replacement": "Thank you."},
       {"source": "Wie ben je?", "draft": "Wie ben je?", "replacement": "Who are you?"},
       {"source": "Ik weet het niet.", "draft": "Ik weet het niet.", "replacement": "I don't know."}
+    ],
+    "pa": [
+      {"source": "ਬਹੁਤ ਧੰਨਵਾਦ।","draft": "ਬਹੁਤ ਧੰਨਵਾਦ।","replacement": "Thank you very much."},
+      {"source": "ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ।","draft": "ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ।","replacement": "See you tomorrow."},
+      {"source": "ਸ਼ੁਭ ਰਾਤਰੀ।","draft": "ਸ਼ੁਭ ਰਾਤਰੀ।","replacement": "Good night."},
+      {"source": "ਜਨਮਦਿਨ ਮੁਬਾਰਕ!","draft": "ਜਨਮਦਿਨ ਮੁਬਾਰਕ!","replacement": "Happy birthday!"},
+      {"source": "ਜਲਦੀ ਮਿਲਦੇ ਹਾਂ।","draft": "ਜਲਦੀ ਮਿਲਦੇ ਹਾਂ।","replacement": "See you soon."},
+      {"source": "ਧੰਨਵਾਦ।","draft": "ਧੰਨਵਾਦ।","replacement": "Thank you."},
+      {"source": "ਤੁਸੀਂ ਕੌਣ ਹੋ?","draft": "ਤੁਸੀਂ ਕੌਣ ਹੋ?","replacement": "Who are you?"},
+      {"source": "ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।","draft": "ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।","replacement": "I don't know."}
+    ],
+    "pa-Arab": [
+      {"source": "بہت شکریہ۔","draft": "بہت شکریہ۔","replacement": "Thank you very much."},
+      {"source": "کل ملدے آں۔","draft": "کل ملدے آں۔","replacement": "See you tomorrow."},
+      {"source": "شب بخیر۔","draft": "شب بخیر۔","replacement": "Good night."},
+      {"source": "جنم دن مبارک!","draft": "جنم دن مبارک!","replacement": "Happy birthday!"},
+      {"source": "چھیتی ملدے آں۔","draft": "چھیتی ملدے آں۔","replacement": "See you soon."},
+      {"source": "شکریہ۔","draft": "شکریہ۔","replacement": "Thank you."},
+      {"source": "تسی کون او؟","draft": "تسی کون او؟","replacement": "Who are you?"},
+      {"source": "مینوں نہیں پتا۔","draft": "مینوں نہیں پتا۔","replacement": "I don't know."}
     ],
     "pl": [
       {"source": "Dziękuję bardzo.", "draft": "Dziękuję bardzo.", "replacement": "Thank you very much."},
@@ -337,6 +484,74 @@
       {"source": "Vem är du?", "draft": "Vem är du?", "replacement": "Who are you?"},
       {"source": "Jag vet inte.", "draft": "Jag vet inte.", "replacement": "I don't know."}
     ],
+    "sw": [
+      {"source": "Asante sana.", "draft": "Asante sana.", "replacement": "Thank you very much."},
+      {"source": "Tuonane kesho.", "draft": "Tuonane kesho.", "replacement": "See you tomorrow."},
+      {"source": "Usiku mwema.", "draft": "Usiku mwema.", "replacement": "Good night."},
+      {"source": "Heri ya siku ya kuzaliwa!", "draft": "Heri ya siku ya kuzaliwa!", "replacement": "Happy birthday!"},
+      {"source": "Tuonane hivi karibuni.", "draft": "Tuonane hivi karibuni.", "replacement": "See you soon."},
+      {"source": "Asante.", "draft": "Asante.", "replacement": "Thank you."},
+      {"source": "Wewe ni nani?", "draft": "Wewe ni nani?", "replacement": "Who are you?"},
+      {"source": "Sijui.", "draft": "Sijui.", "replacement": "I don't know."},
+      {"source": "Habari za asubuhi.", "draft": "Habari za asubuhi.", "replacement": "Good morning."},
+      {"source": "Tuonane baadaye.", "draft": "Tuonane baadaye.", "replacement": "See you later."},
+      {"source": "Nisaidie!", "draft": "Nisaidie!", "replacement": "Help me!"},
+      {"source": "Unaitwa nani?", "draft": "Unaitwa nani?", "replacement": "What's your name?"},
+      {"source": "Unaweza kunisikia?", "draft": "Unaweza kunisikia?", "replacement": "Can you hear me?"},
+      {"source": "Tuko wapi?", "draft": "Tuko wapi?", "replacement": "Where are we?"},
+      {"source": "Uko sawa?", "draft": "Uko sawa?", "replacement": "Are you okay?"}
+    ],
+    "ta": [
+      {"source": "மிக்க நன்றி.", "draft": "மிக்க நன்றி.", "replacement": "Thank you very much."},
+      {"source": "நாளை சந்திப்போம்.", "draft": "நாளை சந்திப்போம்.", "replacement": "See you tomorrow."},
+      {"source": "இரவு வணக்கம்.", "draft": "இரவு வணக்கம்.", "replacement": "Good night."},
+      {"source": "பிறந்தநாள் வாழ்த்துகள்!", "draft": "பிறந்தநாள் வாழ்த்துகள்!", "replacement": "Happy birthday!"},
+      {"source": "விரைவில் சந்திப்போம்.", "draft": "விரைவில் சந்திப்போம்.", "replacement": "See you soon."},
+      {"source": "நன்றி.", "draft": "நன்றி.", "replacement": "Thank you."},
+      {"source": "நீங்கள் யார்?", "draft": "நீங்கள் யார்?", "replacement": "Who are you?"},
+      {"source": "எனக்குத் தெரியாது.", "draft": "எனக்குத் தெரியாது.", "replacement": "I don't know."},
+      {"source": "காலை வணக்கம்.", "draft": "காலை வணக்கம்.", "replacement": "Good morning."},
+      {"source": "பிறகு பார்க்கலாம்.", "draft": "பிறகு பார்க்கலாம்.", "replacement": "See you later."},
+      {"source": "எனக்கு உதவுங்கள்!", "draft": "எனக்கு உதவுங்கள்!", "replacement": "Help me!"},
+      {"source": "உங்கள் பெயர் என்ன?", "draft": "உங்கள் பெயர் என்ன?", "replacement": "What's your name?"},
+      {"source": "என் குரல் கேட்கிறதா?", "draft": "என் குரல் கேட்கிறதா?", "replacement": "Can you hear me?"},
+      {"source": "நாம் எங்கே இருக்கிறோம்?", "draft": "நாம் எங்கே இருக்கிறோம்?", "replacement": "Where are we?"},
+      {"source": "நீங்கள் நலமா?", "draft": "நீங்கள் நலமா?", "suggestions": ["Are you okay?", "How are you?"], "note": "Choose a check on someone’s well-being or a greeting according to the scene."}
+    ],
+    "te": [
+      {"source": "చాలా ధన్యవాదాలు.", "draft": "చాలా ధన్యవాదాలు.", "replacement": "Thank you very much."},
+      {"source": "రేపు కలుద్దాం.", "draft": "రేపు కలుద్దాం.", "replacement": "See you tomorrow."},
+      {"source": "శుభరాత్రి.", "draft": "శుభరాత్రి.", "replacement": "Good night."},
+      {"source": "పుట్టినరోజు శుభాకాంక్షలు!", "draft": "పుట్టినరోజు శుభాకాంక్షలు!", "replacement": "Happy birthday!"},
+      {"source": "త్వరలో కలుద్దాం.", "draft": "త్వరలో కలుద్దాం.", "replacement": "See you soon."},
+      {"source": "ధన్యవాదాలు.", "draft": "ధన్యవాదాలు.", "replacement": "Thank you."},
+      {"source": "మీరు ఎవరు?", "draft": "మీరు ఎవరు?", "replacement": "Who are you?"},
+      {"source": "నాకు తెలియదు.", "draft": "నాకు తెలియదు.", "replacement": "I don't know."},
+      {"source": "శుభోదయం.", "draft": "శుభోదయం.", "replacement": "Good morning."},
+      {"source": "తర్వాత కలుద్దాం.", "draft": "తర్వాత కలుద్దాం.", "replacement": "See you later."},
+      {"source": "నాకు సహాయం చేయండి!", "draft": "నాకు సహాయం చేయండి!", "replacement": "Help me!"},
+      {"source": "మీ పేరు ఏమిటి?", "draft": "మీ పేరు ఏమిటి?", "replacement": "What's your name?"},
+      {"source": "నా గొంతు మీకు వినిపిస్తోందా?", "draft": "నా గొంతు మీకు వినిపిస్తోందా?", "replacement": "Can you hear me?"},
+      {"source": "మనం ఎక్కడున్నాం?", "draft": "మనం ఎక్కడున్నాం?", "replacement": "Where are we?"},
+      {"source": "మీరు బాగున్నారా?", "draft": "మీరు బాగున్నారా?", "replacement": "Are you okay?"}
+    ],
+    "th": [
+      {"source": "ขอบคุณมาก", "draft": "ขอบคุณมาก", "replacement": "Thank you very much."},
+      {"source": "เจอกันพรุ่งนี้", "draft": "เจอกันพรุ่งนี้", "replacement": "See you tomorrow."},
+      {"source": "ราตรีสวัสดิ์", "draft": "ราตรีสวัสดิ์", "replacement": "Good night."},
+      {"source": "สุขสันต์วันเกิด!", "draft": "สุขสันต์วันเกิด!", "replacement": "Happy birthday!"},
+      {"source": "แล้วเจอกันเร็ว ๆ นี้", "draft": "แล้วเจอกันเร็ว ๆ นี้", "replacement": "See you soon."},
+      {"source": "ขอบคุณ", "draft": "ขอบคุณ", "replacement": "Thank you."},
+      {"source": "คุณเป็นใคร?", "draft": "คุณเป็นใคร?", "replacement": "Who are you?"},
+      {"source": "ไม่รู้", "draft": "ไม่รู้", "replacement": "I don't know."},
+      {"source": "สวัสดีตอนเช้า", "draft": "สวัสดีตอนเช้า", "replacement": "Good morning."},
+      {"source": "แล้วเจอกัน", "draft": "แล้วเจอกัน", "replacement": "See you later."},
+      {"source": "ช่วยฉันด้วย!", "draft": "ช่วยฉันด้วย!", "replacement": "Help me!"},
+      {"source": "คุณชื่ออะไร?", "draft": "คุณชื่ออะไร?", "replacement": "What's your name?"},
+      {"source": "คุณได้ยินฉันไหม?", "draft": "คุณได้ยินฉันไหม?", "replacement": "Can you hear me?"},
+      {"source": "เราอยู่ที่ไหน?", "draft": "เราอยู่ที่ไหน?", "replacement": "Where are we?"},
+      {"source": "คุณโอเคไหม?", "draft": "คุณโอเคไหม?", "replacement": "Are you okay?"}
+    ],
     "tr": [
       {"source": "Çok teşekkür ederim.", "draft": "Çok teşekkür ederim.", "replacement": "Thank you very much."},
       {"source": "Yarın görüşürüz.", "draft": "Yarın görüşürüz.", "replacement": "See you tomorrow."},
@@ -356,6 +571,16 @@
       {"source": "Дякую.", "draft": "Дякую.", "replacement": "Thank you."},
       {"source": "Хто ти?", "draft": "Хто ти?", "replacement": "Who are you?"},
       {"source": "Не знаю.", "draft": "Не знаю.", "replacement": "I don't know."}
+    ],
+    "ur": [
+      {"source": "بہت شکریہ۔","draft": "بہت شکریہ۔","replacement": "Thank you very much."},
+      {"source": "کل ملتے ہیں۔","draft": "کل ملتے ہیں۔","replacement": "See you tomorrow."},
+      {"source": "شب بخیر۔","draft": "شب بخیر۔","replacement": "Good night."},
+      {"source": "سالگرہ مبارک!","draft": "سالگرہ مبارک!","replacement": "Happy birthday!"},
+      {"source": "جلد ملتے ہیں۔","draft": "جلد ملتے ہیں۔","replacement": "See you soon."},
+      {"source": "شکریہ۔","draft": "شکریہ۔","replacement": "Thank you."},
+      {"source": "آپ کون ہیں؟","draft": "آپ کون ہیں؟","replacement": "Who are you?"},
+      {"source": "مجھے نہیں معلوم۔","draft": "مجھے نہیں معلوم۔","replacement": "I don't know."}
     ],
     "vi": [
       {"source": "Cảm ơn rất nhiều.", "draft": "Cảm ơn rất nhiều.", "replacement": "Thank you very much."},

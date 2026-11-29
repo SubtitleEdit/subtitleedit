@@ -1,0 +1,38 @@
+{
+  "target_language": "te",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "చాలా ధన్యవాదాలు."},
+      {"source": "Thank you very much.", "draft": "చాలా ధన్యవాదాలు", "replacement": "చాలా ధన్యవాదాలు."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "రేపు కలుద్దాం."},
+      {"source": "See you tomorrow.", "draft": "రేపు కలుద్దాం", "replacement": "రేపు కలుద్దాం."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "శుభరాత్రి."},
+      {"source": "Good night.", "draft": "శుభరాత్రి", "replacement": "శుభరాత్రి."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "పుట్టినరోజు శుభాకాంక్షలు!"},
+      {"source": "Happy birthday!", "draft": "పుట్టినరోజు శుభాకాంక్షలు", "replacement": "పుట్టినరోజు శుభాకాంక్షలు!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "త్వరలో కలుద్దాం."},
+      {"source": "See you soon.", "draft": "త్వరలో కలుద్దాం", "replacement": "త్వరలో కలుద్దాం."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "ధన్యవాదాలు."},
+      {"source": "Thank you.", "draft": "ధన్యవాదాలు", "replacement": "ధన్యవాదాలు."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "మీరు ఎవరు?"},
+      {"source": "Who are you?", "draft": "మీరు ఎవరు", "replacement": "మీరు ఎవరు?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "నాకు తెలియదు."},
+      {"source": "I don't know.", "draft": "నాకు తెలియదు", "replacement": "నాకు తెలియదు."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "శుభోదయం."},
+      {"source": "Good morning.", "draft": "శుభోదయం", "replacement": "శుభోదయం."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "తర్వాత కలుద్దాం."},
+      {"source": "See you later.", "draft": "తర్వాత కలుద్దాం", "replacement": "తర్వాత కలుద్దాం."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "నాకు సహాయం చేయండి!"},
+      {"source": "Help me!", "draft": "నాకు సహాయం చేయండి", "replacement": "నాకు సహాయం చేయండి!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "మీ పేరు ఏమిటి?"},
+      {"source": "What's your name?", "draft": "మీ పేరు ఏమిటి", "replacement": "మీ పేరు ఏమిటి?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "నా గొంతు మీకు వినిపిస్తోందా?"},
+      {"source": "Can you hear me?", "draft": "నా గొంతు మీకు వినిపిస్తోందా", "replacement": "నా గొంతు మీకు వినిపిస్తోందా?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "మనం ఎక్కడున్నాం?"},
+      {"source": "Where are we?", "draft": "మనం ఎక్కడున్నాం", "replacement": "మనం ఎక్కడున్నాం?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "మీరు బాగున్నారా?"},
+      {"source": "Are you okay?", "draft": "మీరు బాగున్నారా", "replacement": "మీరు బాగున్నారా?"},
+      {"source": "No.", "draft": "నం.", "replacement": "లేదు."}
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "target_language": "sw",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "Asante sana."},
+      {"source": "Thank you very much.", "draft": "Asante sana", "replacement": "Asante sana."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "Tuonane kesho."},
+      {"source": "See you tomorrow.", "draft": "Tuonane kesho", "replacement": "Tuonane kesho."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "Usiku mwema."},
+      {"source": "Good night.", "draft": "Usiku mwema", "replacement": "Usiku mwema."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "Heri ya siku ya kuzaliwa!"},
+      {"source": "Happy birthday!", "draft": "Heri ya siku ya kuzaliwa", "replacement": "Heri ya siku ya kuzaliwa!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "Tuonane hivi karibuni."},
+      {"source": "See you soon.", "draft": "Tuonane hivi karibuni", "replacement": "Tuonane hivi karibuni."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "Asante."},
+      {"source": "Thank you.", "draft": "Asante", "replacement": "Asante."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "Wewe ni nani?"},
+      {"source": "Who are you?", "draft": "Wewe ni nani", "replacement": "Wewe ni nani?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "Sijui."},
+      {"source": "I don't know.", "draft": "Sijui", "replacement": "Sijui."},
+      {"source": "I don't know.", "draft": "sijui.", "replacement": "Sijui."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "Habari za asubuhi."},
+      {"source": "Good morning.", "draft": "Habari za asubuhi", "replacement": "Habari za asubuhi."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "Tuonane baadaye."},
+      {"source": "See you later.", "draft": "Tuonane baadaye", "replacement": "Tuonane baadaye."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "Nisaidie!"},
+      {"source": "Help me!", "draft": "Nisaidie", "replacement": "Nisaidie!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "Unaitwa nani?"},
+      {"source": "What's your name?", "draft": "Unaitwa nani", "replacement": "Unaitwa nani?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "Unaweza kunisikia?"},
+      {"source": "Can you hear me?", "draft": "Unaweza kunisikia", "replacement": "Unaweza kunisikia?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "Tuko wapi?"},
+      {"source": "Where are we?", "draft": "Tuko wapi", "replacement": "Tuko wapi?"},
+      {"source": "Where are we?", "draft": "tuko wapi?", "replacement": "Tuko wapi?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "Uko sawa?"},
+      {"source": "Are you okay?", "draft": "Uko sawa", "replacement": "Uko sawa?"},
+      {"source": "I'm okay.", "draft": "niko sawa.", "replacement": "Niko sawa."}
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "target_language": "ur",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.","draft": "Thank you very much.","replacement": "بہت شکریہ۔"},
+      {"source": "See you tomorrow.","draft": "See you tomorrow.","replacement": "کل ملتے ہیں۔"},
+      {"source": "Good night.","draft": "Good night.","replacement": "شب بخیر۔"},
+      {"source": "Happy birthday!","draft": "Happy birthday!","replacement": "سالگرہ مبارک!"},
+      {"source": "See you soon.","draft": "See you soon.","replacement": "جلد ملتے ہیں۔"},
+      {"source": "Thank you.","draft": "Thank you.","replacement": "شکریہ۔"},
+      {"source": "Who are you?","draft": "Who are you?","replacement": "آپ کون ہیں؟"},
+      {"source": "I don't know.","draft": "I don't know.","replacement": "مجھے نہیں معلوم۔"},
+      {"source": "Thank you very much.","draft": "بہت شکریہ","replacement": "بہت شکریہ۔"},
+      {"source": "See you tomorrow.","draft": "کل ملتے ہیں","replacement": "کل ملتے ہیں۔"},
+      {"source": "Good night.","draft": "شب بخیر","replacement": "شب بخیر۔"},
+      {"source": "Happy birthday!","draft": "سالگرہ مبارک","replacement": "سالگرہ مبارک!"},
+      {"source": "See you soon.","draft": "جلد ملتے ہیں","replacement": "جلد ملتے ہیں۔"},
+      {"source": "Thank you.","draft": "شکریہ","replacement": "شکریہ۔"},
+      {"source": "Who are you?","draft": "آپ کون ہیں","replacement": "آپ کون ہیں؟"},
+      {"source": "I don't know.","draft": "مجھے نہیں معلوم","replacement": "مجھے نہیں معلوم۔"},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "صبح بخیر۔"},
+      {"source": "Good morning.", "draft": "صبح بخیر", "replacement": "صبح بخیر۔"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "ہم کہاں ہیں؟"},
+      {"source": "Where are we?", "draft": "ہم کہاں ہیں", "replacement": "ہم کہاں ہیں؟"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "کیا آپ کو میری آواز آ رہی ہے؟"},
+      {"source": "Can you hear me?", "draft": "کیا آپ کو میری آواز آ رہی ہے", "replacement": "کیا آپ کو میری آواز آ رہی ہے؟"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "تم ٹھیک ہو؟"},
+      {"source": "Are you okay?", "draft": "تم ٹھیک ہو", "replacement": "تم ٹھیک ہو؟"},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "میری مدد کرو!"},
+      {"source": "Help me!", "draft": "میری مدد کرو", "replacement": "میری مدد کرو!"}
+    ]
+  }
+}

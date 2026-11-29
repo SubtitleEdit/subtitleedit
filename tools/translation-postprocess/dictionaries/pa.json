@@ -1,0 +1,23 @@
+{
+  "target_language": "pa",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.","draft": "Thank you very much.","replacement": "ਬਹੁਤ ਧੰਨਵਾਦ।"},
+      {"source": "See you tomorrow.","draft": "See you tomorrow.","replacement": "ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ।"},
+      {"source": "Good night.","draft": "Good night.","replacement": "ਸ਼ੁਭ ਰਾਤਰੀ।"},
+      {"source": "Happy birthday!","draft": "Happy birthday!","replacement": "ਜਨਮਦਿਨ ਮੁਬਾਰਕ!"},
+      {"source": "See you soon.","draft": "See you soon.","replacement": "ਜਲਦੀ ਮਿਲਦੇ ਹਾਂ।"},
+      {"source": "Thank you.","draft": "Thank you.","replacement": "ਧੰਨਵਾਦ।"},
+      {"source": "Who are you?","draft": "Who are you?","replacement": "ਤੁਸੀਂ ਕੌਣ ਹੋ?"},
+      {"source": "I don't know.","draft": "I don't know.","replacement": "ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।"},
+      {"source": "Thank you very much.","draft": "ਬਹੁਤ ਧੰਨਵਾਦ","replacement": "ਬਹੁਤ ਧੰਨਵਾਦ।"},
+      {"source": "See you tomorrow.","draft": "ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ","replacement": "ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ।"},
+      {"source": "Good night.","draft": "ਸ਼ੁਭ ਰਾਤਰੀ","replacement": "ਸ਼ੁਭ ਰਾਤਰੀ।"},
+      {"source": "Happy birthday!","draft": "ਜਨਮਦਿਨ ਮੁਬਾਰਕ","replacement": "ਜਨਮਦਿਨ ਮੁਬਾਰਕ!"},
+      {"source": "See you soon.","draft": "ਜਲਦੀ ਮਿਲਦੇ ਹਾਂ","replacement": "ਜਲਦੀ ਮਿਲਦੇ ਹਾਂ।"},
+      {"source": "Thank you.","draft": "ਧੰਨਵਾਦ","replacement": "ਧੰਨਵਾਦ।"},
+      {"source": "Who are you?","draft": "ਤੁਸੀਂ ਕੌਣ ਹੋ","replacement": "ਤੁਸੀਂ ਕੌਣ ਹੋ?"},
+      {"source": "I don't know.","draft": "ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ","replacement": "ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।"}
+    ]
+  }
+}

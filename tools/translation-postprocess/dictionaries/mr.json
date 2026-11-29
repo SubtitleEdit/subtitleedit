@@ -1,0 +1,40 @@
+{
+  "target_language": "mr",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "खूप खूप धन्यवाद."},
+      {"source": "Thank you very much.", "draft": "खूप खूप धन्यवाद", "replacement": "खूप खूप धन्यवाद."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "उद्या भेटू."},
+      {"source": "See you tomorrow.", "draft": "उद्या भेटू", "replacement": "उद्या भेटू."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "शुभ रात्री."},
+      {"source": "Good night.", "draft": "शुभ रात्री", "replacement": "शुभ रात्री."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "वाढदिवसाच्या शुभेच्छा!"},
+      {"source": "Happy birthday!", "draft": "वाढदिवसाच्या शुभेच्छा", "replacement": "वाढदिवसाच्या शुभेच्छा!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "लवकरच भेटू."},
+      {"source": "See you soon.", "draft": "लवकरच भेटू", "replacement": "लवकरच भेटू."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "धन्यवाद."},
+      {"source": "Thank you.", "draft": "धन्यवाद", "replacement": "धन्यवाद."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "तू कोण आहेस?"},
+      {"source": "Who are you?", "draft": "तू कोण आहेस", "replacement": "तू कोण आहेस?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "मला माहीत नाही."},
+      {"source": "I don't know.", "draft": "मला माहीत नाही", "replacement": "मला माहीत नाही."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "सुप्रभात."},
+      {"source": "Good morning.", "draft": "सुप्रभात", "replacement": "सुप्रभात."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "नंतर भेटू."},
+      {"source": "See you later.", "draft": "नंतर भेटू", "replacement": "नंतर भेटू."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "मला मदत करा!"},
+      {"source": "Help me!", "draft": "मला मदत करा", "replacement": "मला मदत करा!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "तुझे नाव काय आहे?"},
+      {"source": "What's your name?", "draft": "तुझे नाव काय आहे", "replacement": "तुझे नाव काय आहे?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "माझा आवाज ऐकू येतोय का?"},
+      {"source": "Can you hear me?", "draft": "माझा आवाज ऐकू येतोय का", "replacement": "माझा आवाज ऐकू येतोय का?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "आपण कुठे आहोत?"},
+      {"source": "Where are we?", "draft": "आपण कुठे आहोत", "replacement": "आपण कुठे आहोत?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "तू ठीक आहेस ना?"},
+      {"source": "Are you okay?", "draft": "तू ठीक आहेस ना", "replacement": "तू ठीक आहेस ना?"},
+      {"source": "I just want to answer the phone.", "draft": "मला फक्त फोनला उत्तर द्यायचे आहे.", "replacement": "मला फक्त फोन उचलायचा आहे."},
+      {"source": "Follow me!", "draft": "माझे अनुसरण करा!", "suggestions": ["माझ्या मागे या!", "मला फॉलो करा!"], "note": "Choose according to whether someone should come along or follow an account or updates."},
+      {"source": "Tired?", "draft": "थकले?", "suggestions": ["थकलास?", "थकलीस?", "थकलात?"], "note": "Choose according to the person being addressed and the level of formality."}
+    ]
+  }
+}

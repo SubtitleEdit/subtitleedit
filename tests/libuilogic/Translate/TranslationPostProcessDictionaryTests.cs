@@ -25,6 +25,56 @@ public class TranslationPostProcessDictionaryTests
         Assert.Equal(expected, rule?.Replacement ?? rule?.Suggestions[0]);
     }
 
+    [Theory]
+    [InlineData("tha_Thai", "", "th", "ขอบคุณ")]
+    [InlineData("tam_Taml", "tam", "ta", "நன்றி.")]
+    [InlineData("tel_Telu", "tel", "te", "ధన్యవాదాలు.")]
+    [InlineData("mar_Deva", "mr", "mr", "धन्यवाद.")]
+    [InlineData("mal_Mlym", "mal", "ml", "നന്ദി.")]
+    [InlineData("kan_Knda", "", "kn", "ಧನ್ಯವಾದಗಳು.")]
+    [InlineData("guj_Gujr", "guj", "gu", "આભાર.")]
+    [InlineData("zsm_Latn", "", "ms", "Terima kasih.")]
+    [InlineData("swh_Latn", "swh", "sw", "Asante.")]
+    [InlineData("sw-KE", "sw-KE", "sw", "Asante.")]
+    public void NewStarterDictionariesResolveProviderCodesInBothDirections(string code, string iso, string expectedCode, string phrase)
+    {
+        var english = new TranslationPair("English", "en");
+        var language = new TranslationPair(code, code, iso);
+        Assert.Equal(expectedCode, TranslationPostProcessDictionary.GetLanguage(language));
+        var forward = TranslationPostProcessDictionary.Get(english, language);
+        var reverse = TranslationPostProcessDictionary.Get(language, english);
+
+        Assert.NotNull(forward);
+        Assert.NotNull(reverse);
+        Assert.Equal(phrase, forward.Match("Thank you.", "Thank you.")?.Replacement);
+        Assert.Equal("Thank you.", reverse.Match(phrase, phrase)?.Replacement);
+        Assert.Null(forward.Match("Thank you!", "Thank you."));
+    }
+
+    [Fact]
+    public void MalayArabicScriptDoesNotUseTheLatinMalayDictionary()
+    {
+        var english = new TranslationPair("English", "en");
+        var jawi = new TranslationPair("Malay (Jawi Script)", "ms-Arab-MY", "ms");
+        Assert.Null(TranslationPostProcessDictionary.Get(english, jawi));
+        Assert.Null(TranslationPostProcessDictionary.Get(jawi, english));
+    }
+
+    [Theory]
+    [InlineData("DARI", "fa-AF", "fa-AF")]
+    [InlineData("Dari", "Dari", "fa-AF")]
+    [InlineData("Dari", "prs_Arab", "")]
+    [InlineData("Dari", "prs", "prs")]
+    public void DariDoesNotUseThePersianDictionary(string name, string code, string iso)
+    {
+        var english = new TranslationPair("English", "en");
+        var dari = new TranslationPair(name, code, iso);
+        Assert.Equal("prs", TranslationPostProcessDictionary.GetLanguage(dari));
+        Assert.Null(TranslationPostProcessDictionary.Get(english, dari));
+        Assert.Null(TranslationPostProcessDictionary.Get(dari, english));
+        Assert.Equal("fa", TranslationPostProcessDictionary.GetLanguage(new TranslationPair("Persian", "fa-IR", "fa")));
+    }
+
     [Fact]
     public void DanishRequiresTheObservedSourceAndDraft()
     {

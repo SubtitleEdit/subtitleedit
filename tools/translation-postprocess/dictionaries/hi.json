@@ -1,0 +1,23 @@
+{
+  "target_language": "hi",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "बहुत-बहुत धन्यवाद।"},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "कल मिलते हैं।"},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "शुभ रात्रि।"},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "जन्मदिन मुबारक हो!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "जल्द मिलते हैं।"},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "धन्यवाद।"},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "आप कौन हैं?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "मुझे नहीं पता।"},
+      {"source": "Thank you very much.", "draft": "बहुत-बहुत धन्यवाद", "replacement": "बहुत-बहुत धन्यवाद।"},
+      {"source": "See you tomorrow.", "draft": "कल मिलते हैं", "replacement": "कल मिलते हैं।"},
+      {"source": "Good night.", "draft": "शुभ रात्रि", "replacement": "शुभ रात्रि।"},
+      {"source": "Happy birthday!", "draft": "जन्मदिन मुबारक हो", "replacement": "जन्मदिन मुबारक हो!"},
+      {"source": "See you soon.", "draft": "जल्द मिलते हैं", "replacement": "जल्द मिलते हैं।"},
+      {"source": "Thank you.", "draft": "धन्यवाद", "replacement": "धन्यवाद।"},
+      {"source": "Who are you?", "draft": "आप कौन हैं", "replacement": "आप कौन हैं?"},
+      {"source": "I don't know.", "draft": "मुझे नहीं पता", "replacement": "मुझे नहीं पता।"}
+    ]
+  }
+}
