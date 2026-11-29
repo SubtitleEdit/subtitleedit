@@ -89,6 +89,10 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
         [Description("Forced subtitles only")]
         public bool ForcedOnly { get; init; }
 
+        [CommandOption("--forced-cues|--forcedcues")]
+        [Description("Image sources (Blu-ray/HD-DVD sup, VobSub, MKV PGS): which cues to save, by the forced flag on each cue: all (default) | only | both. 'only' writes name.forced.srt with just the forced cues; 'both' runs OCR once and writes the full file plus name.forced.srt")]
+        public string? ForcedCues { get; init; }
+
         [CommandOption("--fps")]
         [Description("Frame rate")]
         public double? Fps { get; init; }
@@ -546,6 +550,13 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
                     settings,
                     $"OCR engine '{settings.OcrEngine}' is not supported (pass via --ocr-engine). " +
                     "Use one of: tesseract, nocr, binaryocr, ollama, llamacpp, paddle, applevision.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(settings.ForcedCues) && ParseForcedCues(settings.ForcedCues) is null)
+            {
+                return Fail(
+                    settings,
+                    $"--forced-cues value '{settings.ForcedCues}' is not supported. Use one of: all, only, both.");
             }
 
             // Apple Vision is macOS-only, and returns nothing for a language it does not know.
@@ -1034,6 +1045,7 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
                 PlainTextLineBetweenSubtitles = !settings.PlainTextNoBlankLine,
                 TrackNumbers = ParseTrackNumbers(settings.TrackNumber),
                 ForcedOnly = settings.ForcedOnly,
+                ForcedCues = ParseForcedCues(settings.ForcedCues) ?? ForcedCuesMode.All,
                 OcrEngine = string.IsNullOrWhiteSpace(settings.OcrEngine) ? "tesseract" : settings.OcrEngine,
                 // No "eng" here: the engines take different code sets (Tesseract "eng", Paddle
                 // "en", Ollama/llama.cpp a human name like "English") and each has its own
@@ -1612,6 +1624,23 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
         }
 
         return null;
+    }
+
+    /// <summary><c>--forced-cues</c> value → mode; null for an unknown value, All when not given.</summary>
+    internal static ForcedCuesMode? ParseForcedCues(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return ForcedCuesMode.All;
+        }
+
+        return value.Trim().ToLowerInvariant() switch
+        {
+            "all" or "full" => ForcedCuesMode.All,
+            "only" or "forced" or "forced-only" => ForcedCuesMode.Only,
+            "both" => ForcedCuesMode.Both,
+            _ => null,
+        };
     }
 
     private static List<int> ParseTrackNumbers(string? csv)
