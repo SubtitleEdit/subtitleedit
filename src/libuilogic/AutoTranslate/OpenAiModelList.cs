@@ -54,7 +54,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// Fetches the model ids. Sends "Authorization: Bearer" when an API key is given.
         /// Throws on network/HTTP/parse errors - callers log and show an empty list.
         /// </summary>
-        public static async Task<List<string>> GetModelsAsync(string? chatCompletionsUrl, string? apiKey, CancellationToken cancellationToken = default)
+        public static async Task<List<string>> GetModelsAsync(string? chatCompletionsUrl, string? apiKey, CancellationToken cancellationToken = default, string? modelType = null)
         {
             var modelsUrl = GetModelsUrl(chatCompletionsUrl);
             if (string.IsNullOrEmpty(modelsUrl))
@@ -75,13 +75,13 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
                 throw new HttpRequestException($"GET {modelsUrl} failed with {(int)response.StatusCode} {response.StatusCode}: {json}");
             }
 
-            return ParseModelIds(json);
+            return ParseModelIds(json, modelType);
         }
 
         /// <summary>
         /// Parses an OpenAI "list models" response: { "data": [ { "id": "..." }, ... ] }.
         /// </summary>
-        public static List<string> ParseModelIds(string json)
+        public static List<string> ParseModelIds(string json, string? modelType = null)
         {
             var result = new List<string>();
             using var document = JsonDocument.Parse(json);
@@ -96,7 +96,10 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             {
                 if (item.ValueKind == JsonValueKind.Object &&
                     item.TryGetProperty("id", out var id) &&
-                    id.ValueKind == JsonValueKind.String)
+                    id.ValueKind == JsonValueKind.String &&
+                    (modelType == null || (item.TryGetProperty("type", out var type) &&
+                                          type.ValueKind == JsonValueKind.String &&
+                                          type.GetString() == modelType)))
                 {
                     var name = id.GetString();
                     if (!string.IsNullOrWhiteSpace(name) && !result.Contains(name))

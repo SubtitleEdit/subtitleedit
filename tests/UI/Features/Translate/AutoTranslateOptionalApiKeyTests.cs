@@ -53,6 +53,7 @@ public class AutoTranslateOptionalApiKeyTests
     {
         Assert.False(AutoTranslateViewModel.ApiKeyIsOptional(new DeepLTranslate()));
         Assert.False(AutoTranslateViewModel.ApiKeyIsOptional(new ChatGptTranslate()));
+        Assert.False(AutoTranslateViewModel.ApiKeyIsOptional(new OpenCodeGoTranslate()));
     }
 
     [AvaloniaFact]

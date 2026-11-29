@@ -90,7 +90,7 @@ public partial class PickOllamaModelViewModel : ObservableObject
     /// Populates the picker from an OpenAI-compatible server (GET {base}/v1/models) - OpenAI-compatible,
     /// LM Studio and LM Studio advanced engines. Errors are logged and leave the list empty, like Ollama.
     /// </summary>
-    public void InitializeOpenAiCompatible(string title, string? selectedModel, string url, string? apiKey)
+    public void InitializeOpenAiCompatible(string title, string? selectedModel, string url, string? apiKey, string? modelType = null)
     {
         Title = title;
         Models.Clear();
@@ -102,7 +102,7 @@ public partial class PickOllamaModelViewModel : ObservableObject
             var fetched = new List<(string Name, bool IsVision)>();
             try
             {
-                var names = await OpenAiModelList.GetModelsAsync(url, apiKey);
+                var names = await OpenAiModelList.GetModelsAsync(url, apiKey, modelType: modelType);
                 fetched.AddRange(names.Select(name => (name, false)));
             }
             catch (Exception ex)
