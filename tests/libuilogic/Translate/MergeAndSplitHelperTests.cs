@@ -202,6 +202,67 @@ public class MergeAndSplitHelperTests
     }
 
     [Fact]
+    public void SplitTranslationInTwo_KeepsTheClauseAfterTheSemicolonInTheNextCue()
+    {
+        var rows = MakeRows("Follow our passions;", "you have your robotics, and I want to go to space.");
+
+        var result = MergeAndSplitHelper.SplitTranslationInTwo(
+            "Suivons nos passions ; vous avez votre robotique, et je veux aller dans l'espace.", rows[0], rows[1], "fr");
+
+        Assert.NotNull(result);
+        Assert.Equal("Suivons nos passions ;", result[0]);
+        Assert.StartsWith("vous avez votre robotique", result[1]);
+    }
+
+    [Fact]
+    public void SplitContinuousSentence_IgnoresASemicolonTheEngineMovedToTheStart()
+    {
+        var rows = MakeRows("Follow our passions;", "you have your robotics, and I want to go to space.");
+        var merged = MergeAndSplitHelper.MergeMultipleLines(rows.ToArray(), 0, 1500, false, false, "en");
+        var result = MergeAndSplitHelper.SplitMultipleLines(merged,
+            "Oui; suivons nos passions, vous avez votre robotique, et je veux aller dans l'espace.", "fr");
+
+        Assert.Equal(2, result.Count);
+        Assert.NotEqual("Oui;", result[0]);
+    }
+
+    [Fact]
+    public async Task GoogleV1_EmptyRowDoesNotCutTheRequestAfterTheFirstCue()
+    {
+        // The speaker change after "Hi." is the only natural boundary and is far too early to
+        // cut at; a blank row later in the request must not move the cut back to it.
+        var second = new string('b', 80) + ".";
+        var rows = MakeRows("[SPEAKER_00] : Hi.", "[SPEAKER_01] : " + second, "",
+            "[SPEAKER_01] : " + new string('c', 9) + ".", "[SPEAKER_01] : " + new string('d', 39) + ".");
+        using var translator = new RecordingGoogleTranslator { RequestBudget = 110 };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, forceSingleLineMode: false, CancellationToken.None);
+
+        Assert.True(count >= 3, $"count was {count}");
+        Assert.Contains(second, Assert.Single(translator.Requests));
+    }
+
+    [Fact]
+    public async Task GoogleV1_SameSpeakerWrittenDifferentlyIsNotACutPoint()
+    {
+        var first = new string('a', 39) + ".";
+        var second = new string('b', 39) + ".";
+        var third = "The door.";
+        var fourth = new string('c', 39) + ".";
+        var rows = MakeRows("[SPEAKER_00] : " + first, "[SPEAKER_00] : " + second, "Speaker 0: " + third, "Speaker 0: " + fourth);
+        using var translator = new RecordingGoogleTranslator { RequestBudget = 105 };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, forceSingleLineMode: false, CancellationToken.None);
+
+        Assert.Equal(3, count);
+        Assert.Equal(string.Join(Environment.NewLine, first, second, third), Assert.Single(translator.Requests));
+    }
+
+    [Fact]
     public async Task SpeakerLabels_AreNotSentAndEveryRowGetsItsOwnBack()
     {
         // #17224: WhisperX-style labels went to the engine inside a merged sentence, the engine
