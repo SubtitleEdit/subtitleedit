@@ -58,8 +58,10 @@ def main():
     text = "یہ ایک سادہ جملہ ہے۔"
     if windows:
         result = synthesize(folder / executable_name, folder, MODEL, text)
-        if result.returncode == 0 or b"Unsupported model IR version: 10" not in result.stderr:
+        if result.returncode == 0 or b"is not a single codepoint" not in result.stderr:
             raise RuntimeError(f"Unexpected legacy Piper result: {result.returncode} {result.stderr!r}")
+
+        print(f"Legacy Windows Piper failed as expected: {result.stderr!r}", flush=True)
 
     shutil.unpack_archive(archive, install)
     executable = folder / "engine-1.8.0" / executable_name
