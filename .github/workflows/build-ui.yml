@@ -557,10 +557,10 @@ jobs:
           - arch: arm64
             arch_label: ARM64
             runtime: osx-arm64
-            ffmpeg_url: https://www.osxexperts.net/ffmpeg81arm.zip
+            ffmpeg_url: https://www.osxexperts.net/ffmpeg91arm.zip
             voikko_url: https://github.com/SubtitleEdit/support-files/releases/download/voikko-4.3-fi-2024-06/libvoikko-4.3.3-macos-arm64.zip
             voikko_sha256: 21a131d6a972890384c7900f2aace608a6c8baa14da8c63863ee7433def9bb2b
-            ffmpeg_sha256: ebb82529562b71170807bbc6b0e7eb4f0b13af8cbb0e085bb9e8f6fe709598ad
+            ffmpeg_sha256: 2d645bb619ba294ae7a4f7a01aa251d549610bfdcd82c7ec03fc963afcb59d5a
             dmg_format: UDBZ
             expected_arch: arm64
           - arch: x64
