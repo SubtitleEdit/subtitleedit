@@ -1387,6 +1387,12 @@ public static partial class MergeAndSplitHelper
             return SplitIntoTwoParts(text, item, language);
         }
 
+        if (item.Paragraphs.Count == paragraphCount &&
+            TrySplitAtRetainedSemicolon(text, item, language) is { } semicolonSplit)
+        {
+            return semicolonSplit;
+        }
+
         return TextSplit.SplitMulti(text, paragraphCount, language);
     }
 
@@ -1441,7 +1447,7 @@ public static partial class MergeAndSplitHelper
 
     private static List<string> SplitIntoTwoParts(string text, MergeResultItem item, string language)
     {
-        var semicolonSplit = TrySplitAtRetainedSemicolon(text, item);
+        var semicolonSplit = TrySplitAtRetainedSemicolon(text, item, language);
         if (semicolonSplit != null)
         {
             return semicolonSplit;
@@ -1463,34 +1469,99 @@ public static partial class MergeAndSplitHelper
     private static readonly char[] SemicolonChars = [';', '；', '؛'];
 
     /// <summary>
-    /// When the first of two source cues ends with the sentence's only semicolon and the
-    /// translation kept exactly one, cut after it - as long as it sits about where the source
-    /// cue boundary does, so a semicolon the engine moved does not leave a stub cue.
+    /// A sentence over several cues where cues end with a semicolon: when the translation kept
+    /// as many semicolons as the source has, cut it after the ones that match those cue ends,
+    /// then split each piece over its own cues as usual. Every cut must sit about where the
+    /// source cue boundary does, so a semicolon the engine moved does not leave a stub cue.
+    /// Null when the rule does not apply.
     /// </summary>
-    private static List<string>? TrySplitAtRetainedSemicolon(string text, MergeResultItem item)
+    private static List<string>? TrySplitAtRetainedSemicolon(string text, MergeResultItem item, string language)
     {
-        var firstCue = item.Paragraphs[0].Text.TrimEnd();
-        var secondCue = item.Paragraphs[1].Text.Trim();
-        if (!firstCue.EndsWith(';') || firstCue.AsSpan().Count(';') + secondCue.AsSpan().Count(';') != 1)
+        var cues = item.Paragraphs.Select(p => p.Text.Trim()).ToList();
+        if (cues.Count < 2)
         {
             return null;
         }
 
-        var delimiter = text.IndexOfAny(SemicolonChars);
-        if (delimiter <= 0 || delimiter != text.LastIndexOfAny(SemicolonChars) ||
-            string.IsNullOrWhiteSpace(text[(delimiter + 1)..]))
+        // Source semicolons in order; a cue (not the last) ending with one anchors a cut.
+        var anchors = new List<(int Row, int Ordinal, int SourceEnd)>();
+        var sourceSemicolons = 0;
+        var sourceLength = 0;
+        for (var row = 0; row < cues.Count; row++)
+        {
+            sourceSemicolons += cues[row].AsSpan().Count(';');
+            sourceLength += (row > 0 ? 1 : 0) + cues[row].Length;
+            if (row < cues.Count - 1 && cues[row].EndsWith(';'))
+            {
+                anchors.Add((row, sourceSemicolons - 1, sourceLength));
+            }
+        }
+
+        if (anchors.Count == 0)
         {
             return null;
         }
 
-        var sourceShare = (double)firstCue.Length / (firstCue.Length + 1 + secondCue.Length);
-        var translationShare = (double)(delimiter + 1) / text.Length;
-        if (Math.Abs(sourceShare - translationShare) > 0.15)
+        var positions = new List<int>();
+        for (var i = text.IndexOfAny(SemicolonChars); i >= 0; i = text.IndexOfAny(SemicolonChars, i + 1))
+        {
+            positions.Add(i);
+        }
+
+        if (positions.Count != sourceSemicolons)
         {
             return null;
         }
 
-        return [text[..(delimiter + 1)].Trim(), text[(delimiter + 1)..].Trim()];
+        var result = new List<string>();
+        var textStart = 0;
+        var firstRow = 0;
+        foreach (var anchor in anchors)
+        {
+            var cut = positions[anchor.Ordinal] + 1;
+            if (Math.Abs((double)anchor.SourceEnd / sourceLength - (double)cut / text.Length) > 0.15)
+            {
+                return null;
+            }
+
+            var segment = text[textStart..cut].Trim();
+            if (segment.Length == 0 || string.IsNullOrWhiteSpace(text[cut..]))
+            {
+                return null;
+            }
+
+            result.AddRange(SplitSegment(segment, item.Paragraphs.GetRange(firstRow, anchor.Row - firstRow + 1), language));
+            textStart = cut;
+            firstRow = anchor.Row + 1;
+        }
+
+        result.AddRange(SplitSegment(text[textStart..].Trim(), item.Paragraphs.GetRange(firstRow, cues.Count - firstRow), language));
+        return result.Count == cues.Count && result.All(part => !string.IsNullOrWhiteSpace(part)) ? result : null;
+    }
+
+    private static List<string> SplitSegment(string text, List<TranslateRow> rows, string language)
+    {
+        if (rows.Count == 1)
+        {
+            return [text];
+        }
+
+        if (rows.Count == 2)
+        {
+            // No cue in a segment but its last ends with an anchoring semicolon, so this does
+            // not come back to the semicolon rule.
+            var segmentItem = new MergeResultItem
+            {
+                StartIndex = 0,
+                EndIndex = 1,
+                Continuous = true,
+                Paragraphs = rows,
+                Text = string.Join(" ", rows.Select(r => r.Text.Trim())),
+            };
+            return SplitIntoTwoParts(text, segmentItem, language);
+        }
+
+        return TextSplit.SplitMulti(text, rows.Count, language);
     }
 
     private static List<SplitCandidate> GenerateSplitCandidates(string text, MergeResultItem item, string language)

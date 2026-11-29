@@ -247,6 +247,55 @@ public class MergeAndSplitHelperTests
     }
 
     [Fact]
+    public void SplitContinuousSentence_ThreeCues_KeepsTheClauseAfterTheSemicolonInTheNextCue()
+    {
+        var rows = MakeRows("We talk about it being a process or a journey;", "about land being central,",
+            "and about our relationship to the water.");
+        var merged = MergeAndSplitHelper.MergeMultipleLines(rows.ToArray(), 0, 1500, false, false, "en");
+        Assert.Equal(3, merged.ParagraphCount);
+
+        var result = MergeAndSplitHelper.SplitMultipleLines(merged,
+            "Nous parlons d'un processus ou d'un voyage ; du fait que la terre est centrale, et de notre relation à l'eau.", "fr");
+
+        Assert.Equal(3, result.Count);
+        Assert.Equal("Nous parlons d'un processus ou d'un voyage ;", result[0]);
+        Assert.StartsWith("du fait que la terre", result[1]);
+        Assert.StartsWith("et de notre relation", result[2]);
+    }
+
+    [Fact]
+    public void SplitContinuousSentence_FourCuesTwoSemicolons_CutsAtBoth()
+    {
+        var rows = MakeRows("He taught me to fish;", "he taught me about the ocean;", "and my grandmother how",
+            "to cut the fish we caught.");
+        var merged = MergeAndSplitHelper.MergeMultipleLines(rows.ToArray(), 0, 1500, false, false, "en");
+        Assert.Equal(4, merged.ParagraphCount);
+
+        var result = MergeAndSplitHelper.SplitMultipleLines(merged,
+            "Il m'a appris à pêcher ; il m'a appris l'océan ; et ma grand-mère comment découper le poisson que nous attrapions.", "fr");
+
+        Assert.Equal(4, result.Count);
+        Assert.Equal("Il m'a appris à pêcher ;", result[0]);
+        Assert.Equal("il m'a appris l'océan ;", result[1]);
+        Assert.StartsWith("et ma grand-mère", result[2]);
+        Assert.EndsWith("attrapions.", result[3]);
+    }
+
+    [Fact]
+    public void SplitContinuousSentence_ThreeCues_SemicolonCountMismatchUsesTheUsualSplit()
+    {
+        var rows = MakeRows("We talk about it being a process or a journey;", "about land being central,",
+            "and about our relationship to the water.");
+        var merged = MergeAndSplitHelper.MergeMultipleLines(rows.ToArray(), 0, 1500, false, false, "en");
+
+        var result = MergeAndSplitHelper.SplitMultipleLines(merged,
+            "Nous parlons d'un processus ou d'un voyage, du fait que la terre est centrale, et de notre relation à l'eau.", "fr");
+
+        Assert.Equal(3, result.Count);
+        Assert.All(result, part => Assert.False(string.IsNullOrWhiteSpace(part)));
+    }
+
+    [Fact]
     public void SplitTranslationInTwo_KeepsTheClauseAfterTheSemicolonInTheNextCue()
     {
         var rows = MakeRows("Follow our passions;", "you have your robotics, and I want to go to space.");
