@@ -77,7 +77,8 @@ public partial class DownloadVoicePacksViewModel : ObservableObject
         }
     }
 
-    internal void Initialize(List<ITtsEngine> cloningEngines, ITtsEngine selected)
+    /// <param name="preselectPackId">A pack to tick up front, e.g. when an engine with no voices yet opens this.</param>
+    internal void Initialize(List<ITtsEngine> cloningEngines, ITtsEngine selected, string? preselectPackId = null)
     {
         foreach (var engine in cloningEngines)
         {
@@ -85,6 +86,14 @@ public partial class DownloadVoicePacksViewModel : ObservableObject
         }
 
         SelectedTargetEngine = TargetEngines.FirstOrDefault(e => ReferenceEquals(e, selected)) ?? TargetEngines.FirstOrDefault();
+
+        foreach (var item in Packs)
+        {
+            if (string.Equals(item.Pack.Id, preselectPackId, StringComparison.Ordinal))
+            {
+                item.IsSelected = true;
+            }
+        }
     }
 
     partial void OnIsDownloadingChanged(bool value)

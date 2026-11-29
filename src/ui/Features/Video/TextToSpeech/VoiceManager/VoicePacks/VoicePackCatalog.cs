@@ -16,11 +16,14 @@ namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech.VoiceManager.VoicePacks
 /// </remarks>
 public static class VoicePackCatalog
 {
+    /// <summary>The English pack - the same voices the cloning engines seed from.</summary>
+    public const string EnglishStandardId = "en-standard";
+
     private const string PacksUrlBase = "https://github.com/SubtitleEdit/support-files/releases/download/tts-voice-packs-2026-09/";
 
     public static IReadOnlyList<VoicePack> All { get; } = new List<VoicePack>
     {
-        new("en-standard", "English - standard voices", "English", "en",
+        new(EnglishStandardId, "English - standard voices", "English", "en",
             "18 English reference voices (male/female, plus a few well-known narrators) with transcripts.",
             "https://github.com/SubtitleEdit/support-files/releases/download/qwen3-tts-cpp-2026-5/voices.zip",
             18, 7560781, "Wikimedia Commons / CC",

@@ -119,6 +119,17 @@ public class TtsEngineCatalogTests
     }
 
     [Fact]
+    public void TheDefaultEngineIsFireRedTts3AndIsOffered()
+    {
+        // The default is restored by name; a rename that left the setting behind would silently
+        // fall back to the first engine in the list.
+        var defaultName = new Nikse.SubtitleEdit.Logic.Config.SeVideoTextToSpeech().Engine;
+
+        var engine = Assert.Single(TtsEngineCatalog.CreateAll(null!), e => e.Name == defaultName);
+        Assert.IsType<FireRedTts3AudioCpp>(engine);
+    }
+
+    [Fact]
     public void EngineNamesAreUnique()
     {
         // The clone menu shows one sub item per engine, labelled by name - two engines sharing a
