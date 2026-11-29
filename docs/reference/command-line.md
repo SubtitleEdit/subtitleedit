@@ -809,7 +809,7 @@ Operations run after the structural transforms (offset, fps, renumber, adjust-du
 | `--remove-formatting-rules:<list>` | Remove only some kinds of formatting (CSV; supports `all,-RuleId`) |
 | `--remove-line-breaks` | Remove line breaks |
 | `--remove-text-for-hi` | Remove text for hearing impaired |
-| `--remove-unicode-control-chars` | Remove Unicode control characters |
+| `--remove-unicode-control-chars` | Remove Unicode bidi control characters (LRM, RLM, embeddings, overrides) and turn no-break spaces into spaces, like the UI command |
 | `--reverse-rtl-start-end` | Reverse RTL start/end |
 | `--split-long-lines` | Split long lines |
 

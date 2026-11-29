@@ -977,9 +977,12 @@ internal static class LibSEIntegration
 
     private static void RemoveUnicodeControlChars(Subtitle subtitle)
     {
+        // Same as the UI command and Batch convert: strips the bidi marks (LRM/RLM, embeddings,
+        // overrides, ...) and turns no-break spaces into spaces. RemoveControlCharacters only
+        // removed C0/C1 controls - including the line breaks, which merged two-line cues.
         foreach (var p in subtitle.Paragraphs)
         {
-            p.Text = p.Text.RemoveControlCharacters();
+            p.Text = Utilities.RemoveUnicodeControlChars(p.Text);
         }
     }
 
