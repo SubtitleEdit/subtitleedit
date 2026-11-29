@@ -219,8 +219,13 @@ launched as `dotnet <entry> <requestFilePath>`.
   characters, single-byte code page), the ASSA `[Script Info]`/styles sections, etc.
 - `subtitle.paragraphs` are the lines exactly as Subtitle Edit holds them, including
   fields SubRip cannot carry (`style`, `actor`, `layer`, `marginL/R/V`, `region`,
-  `effect`, `extra`, `isComment`, `forced`, `newSection`, `bookmark`). Times are in
-  milliseconds. For EBU STL / DVB Teletext, `marginV` is the teletext row (vertical
+  `effect`, `extra`, `isComment`, `forced`, `newSection`, `bookmark`,
+  `bookmarkColor`). Times are in milliseconds. `bookmarkColor` picks which of the
+  three bookmark colors (Settings > Appearance) a `bookmark` is shown in: `0` =
+  Bookmark color (default when omitted), `1` = Bookmark color 2, `2` = Bookmark
+  color 3 - the same values as `clr` in `.SE.bookmarks`. It is ignored when
+  `bookmark` is null, and other values are clamped. (Not to be confused with
+  `themeColors.bookmarkColor`, the hex color of the first one.) For EBU STL / DVB Teletext, `marginV` is the teletext row (vertical
   position) the line starts on, and colors/box/alignment are in the text as
   `<font color="...">`, `<box>` and `{\anN}` tags.
 - For a **binary format** (EBU STL, PAC, Cavena, ...) `subtitle.native` is empty —
