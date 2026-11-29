@@ -74,7 +74,21 @@ public sealed class TranslationDictionaryWindow : Window
             RowSpacing = 10,
             Margin = new Thickness(14),
         };
-        sections.Add(Field(language.TranslationTargetLanguage, target), 0, 0);
+        // Import/Export next to the target language they apply to (#17282).
+        var top = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+        top.Add(Field(language.TranslationTargetLanguage, target), 0, 0);
+        top.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Children =
+            {
+                EditorChrome.MakeTextToolButton("fa-solid fa-file-import", Se.Language.General.ImportDotDotDot, vm.ImportRulesCommand),
+                EditorChrome.MakeTextToolButton("fa-solid fa-file-export", Se.Language.General.ExportDotDotDot, vm.ExportRulesCommand),
+            },
+        }, 0, 1);
+        sections.Add(top, 0, 0);
         sections.Add(body, 1, 0);
         var status = EditorChrome.MakeStatusText(nameof(vm.Status));
         status.TextWrapping = TextWrapping.Wrap;

@@ -143,7 +143,7 @@ public static class GlossaryFile
         return result;
     }
 
-    private static string ReadText(string fileName)
+    internal static string ReadText(string fileName)
     {
         var bytes = File.ReadAllBytes(fileName);
         if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
@@ -184,13 +184,13 @@ public static class GlossaryFile
         return firstLine.Contains('=') ? Format.Text : Format.Csv;
     }
 
-    private static char DetectCsvSeparator(string text)
+    internal static char DetectCsvSeparator(string text)
     {
         var firstLine = text.Split('\n')[0];
         return firstLine.Count(c => c == ';') > firstLine.Count(c => c == ',') ? ';' : ',';
     }
 
-    private static List<List<string>> SplitRows(string text, char separator, bool quoted)
+    internal static List<List<string>> SplitRows(string text, char separator, bool quoted)
     {
         var rows = new List<List<string>>();
         var row = new List<string>();
@@ -451,7 +451,7 @@ public static class GlossaryFile
     /// <summary>The glossary is one term per line: line breaks inside a cell become spaces.</summary>
     private static string OneLine(string text) => Regex.Replace(text ?? string.Empty, @"\s*[\r\n]+\s*", " ").Trim();
 
-    private static string CsvField(string text) =>
+    internal static string CsvField(string text) =>
         text.IndexOfAny(new[] { ',', ';', '"', '\r', '\n' }) >= 0 || text != text.Trim()
             ? "\"" + text.Replace("\"", "\"\"") + "\""
             : text;
