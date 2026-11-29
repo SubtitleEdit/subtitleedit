@@ -1,0 +1,42 @@
+name: Build Piper 1.8.0
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [piper-1.8.0-engine]
+    paths:
+      - '.github/workflows/build-piper.yml'
+      - 'scripts/piper/**'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-2022, platform: win-x64, arch: x64 }
+          - { runner: macos-15-intel, platform: osx-x64, arch: x64 }
+          - { runner: macos-15, platform: osx-arm64, arch: arm64 }
+          - { runner: ubuntu-22.04, platform: linux-x64, arch: x64 }
+          - { runner: ubuntu-22.04-arm, platform: linux-arm64, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - name: Install build dependencies
+        run: python -m pip install piper-tts==1.8.0 onnxruntime==1.22.0 pyinstaller==6.18.0
+      - name: Package Piper
+        run: python scripts/piper/package.py ${{ matrix.platform }}
+      - name: Verify packaged synthesis
+        run: python scripts/piper/smoke.py piper-1.8.0-${{ matrix.platform }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: piper-1.8.0-${{ matrix.platform }}
+          path: piper-1.8.0-${{ matrix.platform }}.zip
+          if-no-files-found: error
