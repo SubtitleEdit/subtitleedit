@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,6 +14,7 @@ using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Tools.AiReview;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 
 namespace Nikse.SubtitleEdit.Features.Translate.LlamaCppAdvanced;
@@ -42,18 +46,32 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
     [ObservableProperty] private bool _canGenerate;
     [ObservableProperty] private string _generateButtonText = Se.Language.Tools.AiReview.GenerateContext;
     [ObservableProperty] private string _generateStatus = string.Empty;
+    [ObservableProperty] private string _glossaryStatus = string.Empty;
 
     public Window? Window { get; set; }
     public bool OkPressed { get; private set; }
 
+    private readonly IFileHelper _fileHelper;
     private AiReviewContextGenerate? _generateContext;
     private CancellationTokenSource? _generateCancellation;
+    private string? _sourceLanguage;
+    private string? _targetLanguage;
+
+    public LlamaCppAdvancedSettingsViewModel(IFileHelper fileHelper)
+    {
+        _fileHelper = fileHelper;
+    }
 
     /// <param name="generateContext">Drafts the synopsis from the subtitle with the local model
     /// (#16589); null hides the "Generate with AI" button (batch convert has no single subtitle).</param>
-    public void Initialize(AiReviewContextGenerate? generateContext = null)
+    /// <param name="sourceLanguage">Language code ("en") that picks the source column of a
+    /// multilingual glossary file on import, and is written to a TBX export; null or "auto" when unknown.</param>
+    /// <param name="targetLanguage">The same for the target column.</param>
+    public void Initialize(AiReviewContextGenerate? generateContext = null, string? sourceLanguage = null, string? targetLanguage = null)
     {
         _generateContext = generateContext;
+        _sourceLanguage = sourceLanguage;
+        _targetLanguage = targetLanguage;
         CanGenerate = generateContext != null;
 
         var settings = Se.Settings.AutoTranslate.LlamaCppAdvanced;
@@ -197,6 +215,103 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
     {
         _generateCancellation?.Cancel();
         Window?.Close();
+    }
+
+    /// <summary>
+    /// Reads a TSV/CSV/text/TBX glossary file into the glossary box (#17282) - replacing what is
+    /// there, or adding to it (an imported term wins over the same term already in the box).
+    /// </summary>
+    [RelayCommand]
+    private async Task ImportGlossary()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        var l = Se.Language.Translate;
+        var fileName = await _fileHelper.PickOpenFile(Window, l.ImportGlossary, l.GlossaryFiles,
+            string.Join(";", GlossaryFile.Extensions.Select(e => e.Extension)));
+        if (string.IsNullOrEmpty(fileName))
+        {
+            return;
+        }
+
+        List<KeyValuePair<string, string>> imported;
+        try
+        {
+            imported = GlossaryFile.Read(fileName, _sourceLanguage, _targetLanguage);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            await MessageBox.Show(Window, Se.Language.General.Error, e.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        if (imported.Count == 0)
+        {
+            await MessageBox.Show(Window, l.ImportGlossary, l.GlossaryNoTermsFound, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var existing = LlamaCppAdvancedProtocol.ParseGlossary(Glossary);
+        if (existing.Count > 0)
+        {
+            var answer = await MessageBox.Show(Window, l.ImportGlossary, l.GlossaryReplaceQuestion,
+                MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+            if (answer == MessageBoxResult.Yes)
+            {
+                existing.Clear();
+            }
+            else if (answer != MessageBoxResult.No)
+            {
+                return;
+            }
+        }
+
+        Glossary = GlossaryFile.ToGlossaryText(GlossaryFile.Merge(existing, imported));
+        GlossaryStatus = string.Format(l.GlossaryXTermsImported, imported.Count);
+    }
+
+    /// <summary>Saves the glossary box as TSV, CSV, text or TBX - the file type picked in the save dialog.</summary>
+    [RelayCommand]
+    private async Task ExportGlossary()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        var l = Se.Language.Translate;
+        var pairs = LlamaCppAdvancedProtocol.ParseGlossary(Glossary);
+        if (pairs.Count == 0)
+        {
+            await MessageBox.Show(Window, l.ExportGlossary, l.GlossaryNothingToExport, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var fileTypes = new List<(string Name, string Extension)>
+        {
+            (l.GlossaryTabSeparated, ".tsv"),
+            (l.GlossaryCommaSeparated, ".csv"),
+            (l.GlossaryText, ".txt"),
+            (l.GlossaryTbx, ".tbx"),
+        };
+        var fileName = await _fileHelper.PickSaveFile(Window, fileTypes, "glossary", l.ExportGlossary);
+        if (string.IsNullOrEmpty(fileName))
+        {
+            return;
+        }
+
+        try
+        {
+            GlossaryFile.Write(fileName, pairs, GlossaryFile.GetFormat(fileName) ?? GlossaryFile.Format.Tsv, _sourceLanguage, _targetLanguage);
+            GlossaryStatus = string.Format(l.GlossaryXTermsExported, pairs.Count);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            await MessageBox.Show(Window, Se.Language.General.Error, e.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     [RelayCommand]

@@ -1195,7 +1195,9 @@ public partial class AutoTranslateViewModel : ObservableObject
             Window!,
             vm => vm.Initialize(_subtitle.Paragraphs.Count > 0
                 ? new AiReviewContextGenerate((owner, progress, cancellationToken) => GenerateLlamaCppAdvancedSynopsisAsync(owner, progress, cancellationToken, vm.RequestJson))
-                : null));
+                : null,
+                SelectedSourceLanguage?.Code,
+                SelectedTargetLanguage?.Code));
     }
 
     /// <summary>

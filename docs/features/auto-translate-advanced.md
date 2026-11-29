@@ -21,7 +21,12 @@ With an advanced engine selected, click **Advanced...** in the engine settings r
 ### Context
 
 - **Synopsis** — Optional description of the content (genre, setting, tone), included in every request so the model picks a fitting style. **Generate with AI** drafts it, with names and terms, from the whole subtitle: llama.cpp advanced uses the local model, or your own server when **Use external server (URL)** is on, the other advanced engines their own server, model and key
-- **Glossary** — Terms the model must translate a certain way, one per line: `source term = translation`
+- **Glossary** — Terms the model must translate a certain way, one per line: `source term = translation` (a tab between the two works too, so two columns pasted from a spreadsheet are read as they are). **Import...** reads a glossary file and **Export...** saves one:
+  - **Tab-separated** (`.tsv`) and **Comma-separated** (`.csv`, quoted fields; semicolon lists from Excel are detected too) — a first row of column names (`Source`, `Target`) or of language codes (`en`, `de`) is skipped. With language codes, the columns for the Auto Translate source and target languages are used, so a multilingual term list works; otherwise the first two columns
+  - **Text** (`.txt`) — the glossary box's own `source term = translation` lines
+  - **TBX** (`.tbx`, TermBase eXchange) — termbases exported from CAT tools such as memoQ, Trados MultiTerm or Smartcat (TBX 2 and TBX 3). The terms for the source and target languages are used, otherwise the first two languages in the file. Export writes TBX 2 (TBX-Basic) with the selected languages
+
+  When the box already has terms, import asks whether to replace them or add to them; an imported term replaces the same term already there
 - **Prompt text** — Custom system instructions replacing the built-in prompt (`{0}` = source language, `{1}` = target language); leave empty to use the built-in prompt
 - **Previous lines as context** — How many already-translated lines before the batch are sent as history for consistency (default 12)
 - **Lines per batch** — Subtitle lines per request (default 10). If the model returns an invalid reply, the batch is retried and then halved automatically
