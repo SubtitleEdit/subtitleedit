@@ -201,6 +201,9 @@ public class OcrWindow : Window
         toggleButtonShowOnlyForced.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.HasForcedSubtitles)));
         toggleButtonShowOnlyForced.Bind(InputElement.IsEnabledProperty, new Binding(nameof(vm.IsOcrRunning)) { Converter = InverseBooleanConverter.Instance });
 
+        // Forced line count (#17294) - only when the image stream flags at least one line forced.
+        var forcedCountBadge = MakeForcedCountBadge();
+
         var panelRight = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -210,6 +213,7 @@ public class OcrWindow : Window
             Children =
             {
                 EditorChrome.MakeToolbarSeparator(),
+                forcedCountBadge,
                 toggleButtonShowOnlyForced,
                 toggleButtonCaptureAlignment,
                 toggleButtonPreProcessing,
@@ -448,6 +452,41 @@ public class OcrWindow : Window
     /// <summary>
     /// Flat icon toggle for the toolbar; lit in the accent while on.
     /// </summary>
+    private static StackPanel MakeForcedCountBadge()
+    {
+        var badge = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 4,
+            Margin = new Thickness(4, 0, 2, 0),
+            Background = Brushes.Transparent, // hit-testable for the tooltip
+            Children =
+            {
+                new Icon
+                {
+                    Value = "fa-solid fa-flag",
+                    FontSize = 12,
+                    Foreground = EditorChrome.IconBrush,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+                new TextBlock
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    [!TextBlock.TextProperty] = new Binding(nameof(OcrViewModel.ForcedCountText)),
+                },
+            },
+        };
+        badge.Bind(Visual.IsVisibleProperty, new Binding(nameof(OcrViewModel.HasForcedSubtitles)));
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            badge.Bind(ToolTip.TipProperty, new Binding(nameof(OcrViewModel.ForcedCountHint)));
+        }
+
+        AutomationProperties.SetName(badge, Se.Language.General.Forced);
+        return badge;
+    }
+
     private static ToggleButton MakeToolToggle(string icon, string name)
     {
         var toggle = new ToggleButton

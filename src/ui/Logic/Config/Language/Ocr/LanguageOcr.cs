@@ -70,6 +70,8 @@ public class LanguageOcr
     public string BorderSize { get; set; }
     public string CaptureTopAlign { get; set; }
     public string ShowOnlyForcedSubtitles { get; set; }
+    public string XForced { get; set; }
+    public string XOfYLinesFlaggedForced { get; set; }
     public string OcrImage { get; set; }
     public string OneColor { get; set; }
     public string DarknessThreshold { get; set; }
@@ -281,6 +283,8 @@ public class LanguageOcr
         BorderSize = "Border size";
         CaptureTopAlign = "Auto-detect ASSA alignment";
         ShowOnlyForcedSubtitles = "Show only forced subtitles";
+        XForced = "{0} forced";
+        XOfYLinesFlaggedForced = "{0} of {1} lines are flagged forced in the image stream (signs, foreign dialogue)";
         OcrImage = "OCR image";
         OneColor = "One color (white)";
         DarknessThreshold = "Darkness threshold";
