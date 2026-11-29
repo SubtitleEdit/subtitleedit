@@ -85,13 +85,21 @@ public static class LlamaCppAdvancedProtocol
         return sb.ToString();
     }
 
-    /// <summary>Glossary text box format: one "source term = translation" per line.</summary>
+    /// <summary>
+    /// Glossary text box format: one "source term = translation" per line. A tab works too, so two
+    /// columns pasted from a spreadsheet are read as they are (#17282).
+    /// </summary>
     public static List<KeyValuePair<string, string>> ParseGlossary(string glossary)
     {
         var result = new List<KeyValuePair<string, string>>();
         foreach (var line in (glossary ?? string.Empty).SplitToLines())
         {
             var idx = line.IndexOf('=');
+            if (idx < 0)
+            {
+                idx = line.IndexOf('\t');
+            }
+
             if (idx <= 0)
             {
                 continue;

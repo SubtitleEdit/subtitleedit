@@ -40,6 +40,18 @@ public class LanguageTranslate
     public string SynopsisHint { get; set; }
     public string Glossary { get; set; }
     public string GlossaryHint { get; set; }
+    public string ImportGlossary { get; set; }
+    public string ExportGlossary { get; set; }
+    public string GlossaryFiles { get; set; }
+    public string GlossaryTabSeparated { get; set; }
+    public string GlossaryCommaSeparated { get; set; }
+    public string GlossaryText { get; set; }
+    public string GlossaryTbx { get; set; }
+    public string GlossaryReplaceQuestion { get; set; }
+    public string GlossaryNoTermsFound { get; set; }
+    public string GlossaryNothingToExport { get; set; }
+    public string GlossaryXTermsImported { get; set; }
+    public string GlossaryXTermsExported { get; set; }
     public string PreviousLinesAsContext { get; set; }
     public string LinesPerBatch { get; set; }
     public string KeepLineBreaks { get; set; }
@@ -118,7 +130,19 @@ public class LanguageTranslate
         Synopsis = "Synopsis";
         SynopsisHint = "Optional description of the content (genre, setting, tone) - included in every request";
         Glossary = "Glossary";
-        GlossaryHint = "One per line: source term = translation";
+        GlossaryHint = "One per line: source term = translation (a tab works too)";
+        ImportGlossary = "Import glossary";
+        ExportGlossary = "Export glossary";
+        GlossaryFiles = "Glossary files";
+        GlossaryTabSeparated = "Tab-separated";
+        GlossaryCommaSeparated = "Comma-separated";
+        GlossaryText = "Text (source = translation)";
+        GlossaryTbx = "TBX (TermBase eXchange)";
+        GlossaryReplaceQuestion = "Replace the current glossary?" + System.Environment.NewLine + System.Environment.NewLine + "No adds the imported terms to it.";
+        GlossaryNoTermsFound = "No terms found in the file.";
+        GlossaryNothingToExport = "The glossary is empty.";
+        GlossaryXTermsImported = "{0} terms imported";
+        GlossaryXTermsExported = "{0} terms exported";
         PreviousLinesAsContext = "Previous lines as context";
         LinesPerBatch = "Lines per batch";
         KeepLineBreaks = "Keep line breaks";

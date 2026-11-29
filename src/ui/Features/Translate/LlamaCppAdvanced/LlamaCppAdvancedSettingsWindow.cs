@@ -93,14 +93,8 @@ public class LlamaCppAdvancedSettingsWindow : Window
         synopsisBox[!TextBox.IsReadOnlyProperty] = new Binding(nameof(vm.IsGenerating));
 
         // "Generate with AI" under the synopsis, as in AI review's prompt dialog (#16589).
-        var buttonGenerate = UiUtil.MakeButton(Se.Language.Tools.AiReview.GenerateContext, vm.GenerateContextCommand);
+        var buttonGenerate = MakeSmallButton(Se.Language.Tools.AiReview.GenerateContext, vm.GenerateContextCommand, Se.Language.Tools.AiReview.GenerateContextHint);
         buttonGenerate.Bind(Button.ContentProperty, new Binding(nameof(vm.GenerateButtonText)));
-        buttonGenerate.MinHeight = 28;
-        buttonGenerate.Height = EditorChrome.ScaledSize(28);
-        buttonGenerate.Padding = new Thickness(10, 0);
-        buttonGenerate.FontSize = EditorChrome.FieldFontSize;
-        buttonGenerate.VerticalContentAlignment = VerticalAlignment.Center;
-        SetHint(buttonGenerate, Se.Language.Tools.AiReview.GenerateContextHint);
         var labelGenerateStatus = EditorChrome.MakeBoundHint(nameof(vm.GenerateStatus));
         labelGenerateStatus.FontSize = EditorChrome.FieldFontSize;
         labelGenerateStatus.VerticalAlignment = VerticalAlignment.Center;
@@ -115,6 +109,20 @@ public class LlamaCppAdvancedSettingsWindow : Window
         var glossaryBox = MakeMultilineTextBox(vm, nameof(vm.Glossary), 76, Se.Language.Translate.Glossary);
         glossaryBox.PlaceholderText = Se.Language.Translate.GlossaryHint;
         SetHint(glossaryBox, Se.Language.Translate.GlossaryHint);
+
+        // Import/Export under the glossary (#17282): TSV, CSV, text and TBX files.
+        var buttonImportGlossary = MakeSmallButton(Se.Language.General.ImportDotDotDot, vm.ImportGlossaryCommand, Se.Language.Translate.ImportGlossary);
+        var buttonExportGlossary = MakeSmallButton(Se.Language.General.ExportDotDotDot, vm.ExportGlossaryCommand, Se.Language.Translate.ExportGlossary);
+        var labelGlossaryStatus = EditorChrome.MakeBoundHint(nameof(vm.GlossaryStatus));
+        labelGlossaryStatus.FontSize = EditorChrome.FieldFontSize;
+        labelGlossaryStatus.VerticalAlignment = VerticalAlignment.Center;
+        var panelGlossaryFile = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children = { buttonImportGlossary, buttonExportGlossary, labelGlossaryStatus },
+        };
+        var rowGlossaryFile = EditorChrome.MakeLabeledRow(string.Empty, panelGlossaryFile, LabelWidth, spacing: 10);
 
         var promptBox = MakeMultilineTextBox(vm, nameof(vm.Prompt), 56, Se.Language.Translate.PromptText);
         promptBox.PlaceholderText = LlamaCppAdvancedProtocol.DefaultPrompt;
@@ -165,6 +173,7 @@ public class LlamaCppAdvancedSettingsWindow : Window
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.Synopsis, synopsisBox, LabelWidth, spacing: 10, alignTop: true),
                 rowGenerate,
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.Glossary, glossaryBox, LabelWidth, spacing: 10, alignTop: true),
+                rowGlossaryFile,
                 promptRow,
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.PreviousLinesAsContext, historyPairs, LabelWidth, spacing: 10),
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.LinesPerBatch, batchSize, LabelWidth, spacing: 10),
@@ -267,6 +276,18 @@ public class LlamaCppAdvancedSettingsWindow : Window
         textBox.VerticalContentAlignment = VerticalAlignment.Top;
         AutomationProperties.SetName(textBox, name);
         return textBox;
+    }
+
+    private static Button MakeSmallButton(string text, CommunityToolkit.Mvvm.Input.IRelayCommand command, string hint)
+    {
+        var button = UiUtil.MakeButton(text, command);
+        button.MinHeight = 28;
+        button.Height = EditorChrome.ScaledSize(28);
+        button.Padding = new Thickness(10, 0);
+        button.FontSize = EditorChrome.FieldFontSize;
+        button.VerticalContentAlignment = VerticalAlignment.Center;
+        SetHint(button, hint);
+        return button;
     }
 
     private static void SetHint(Control control, string hint)

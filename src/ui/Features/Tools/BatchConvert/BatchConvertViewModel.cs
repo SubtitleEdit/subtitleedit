@@ -3340,7 +3340,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
 
         await _windowService.ShowDialogAsync<LlamaCppAdvancedSettingsWindow, LlamaCppAdvancedSettingsViewModel>(
             Window,
-            vm => vm.Initialize());
+            vm => vm.Initialize(null, SelectedSourceLanguage?.Code, SelectedTargetLanguage?.Code));
     }
 
     /// <summary>
