@@ -166,6 +166,26 @@ your own OpenAI-compatible server (vLLM, KoboldCpp, ...), paste it into the engi
 Headless runs take the same prompt via `seconv --translate-prompt:<text|file>` — see
 [Auto-translate (command line)](../reference/command-line.md#custom-prompt).
 
+## Thinking models (OpenAI Compatible API)
+
+Some models, such as Qwen3.5, think before they answer by default. **OpenAI Compatible API** asks
+the model to skip that step: every request carries `"chat_template_kwargs": {"enable_thinking": false}`,
+which llama-server, mlx_lm.server, vLLM and Rapid-MLX pass on to the model's chat template. Without
+it, one subtitle line can take minutes, or the server's reply limit is used up by the thinking and
+the translation comes back empty.
+
+- A server that does not know the field and rejects the request (some hosted providers do) gets
+  the same request again without it. Subtitle Edit then leaves the field out for the rest of the
+  run.
+- Ollama's OpenAI-compatible endpoint ignores the field, so a thinking model keeps thinking there.
+  Use the **Ollama** engine for Ollama instead.
+- If a reply holds only the model's thinking and no translation, Subtitle Edit stops with an error
+  instead of writing an empty line. Turn thinking off on the server (llama-server:
+  `--reasoning off`) or pick a model that does not think.
+
+The advanced engines handle thinking their own way; see
+[Advanced local engines](auto-translate-advanced.md).
+
 ## Engine Configuration
 
 Depending on the selected engine, you may need to provide:
