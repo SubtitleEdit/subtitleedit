@@ -75,7 +75,7 @@ public sealed record DownloadedSubtitleInfo(string FilePath, string LanguageCode
 public class YtDlpDownloadService : IYtDlpDownloadService
 {
     private readonly HttpClient _httpClient;
-    internal const string CurrentVersion = "2026.10.26";
+    internal const string CurrentVersion = "2026.11.23";
     // First-run extraction of the self-extracting yt-dlp bundle (especially
     // yt-dlp_macos) routinely needs more than 5s on slower disks; bumped to 15s
     // so the timeout doesn't masquerade as "version unknown / outdated".
@@ -93,19 +93,19 @@ public class YtDlpDownloadService : IYtDlpDownloadService
     internal static readonly IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> KnownSha256 =
         new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
         {
-            ["2026.10.21"] = new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["yt-dlp.exe"] = "33121d192d706e62f684a06f80918e3f3a8ba52ac3a65213b6951c39c7d9f555",
-                ["yt-dlp_linux"] = "d8bd33fca9d5b23bd5b9952b3fca36db5c46331933fda9f598a3da14ce2c243f",
-                ["yt-dlp_linux_aarch64"] = "e137c2171b0b8ef648e6136e86aa70c65923e93e434f01c93901d64744b190aa",
-                ["yt-dlp_macos"] = "7a6fe71d7d680f1fb0ac18d4949873d77db2859e90017c0f44bd94b23be4ee40",
-            },
             ["2026.10.26"] = new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["yt-dlp.exe"] = "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d",
                 ["yt-dlp_linux"] = "767ba9dce7052aa196f8b12652f433d76de128ba168966fa84b6394d5e6c6795",
                 ["yt-dlp_linux_aarch64"] = "e87e9533e89fe5889abaa21f5114dfe7756d6aa6219b83551add04d48b18e483",
                 ["yt-dlp_macos"] = "0f922c15ccc0b83eefa1c8bc9104e434318c4bf16e408e1ee93b7745a6efe0aa",
+            },
+            ["2026.11.23"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["yt-dlp.exe"] = "622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c",
+                ["yt-dlp_linux"] = "249ddb058234276bc449b9cd9492aad9f133bda5923c61a9e39983ae114ef17d",
+                ["yt-dlp_linux_aarch64"] = "fb847a2e4a9ddc8cf5fcfb4bb7f42ba8969ecf72068def0278074f9d300bd13c",
+                ["yt-dlp_macos"] = "57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb",
             },
         };
 
