@@ -96,6 +96,28 @@ public class NetflixCheckerRegressionTests
         Assert.Equal(1000, subtitle.Paragraphs[0].EndTime.TotalMilliseconds);
     }
 
+    [Theory]
+    [InlineData(true, true, "I have five apples…")]
+    [InlineData(true, false, "I have 5 apples…")]
+    [InlineData(false, true, "I have five apples...")]
+    public void TwoTextRepairsOnTheSameCueAreBothApplied(bool applyEllipses, bool applyNumbers, string expected)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("I have 5 apples...", 0, 3000));
+        var ellipses = new NetflixCheckEllipsesNotThreeDots("ellipses");
+        var numbers = new NetflixCheckNumbersOneToTenSpellOut("numbers");
+
+        var rows = Preview(subtitle, ellipses, numbers);
+        Assert.Equal(2, rows.Count);
+        rows.Single(r => r.Checker == ellipses).Apply = applyEllipses;
+        rows.Single(r => r.Checker == numbers).Apply = applyNumbers;
+
+        var result = FixNetflixErrorsViewModel.ApplySelectedFixes(subtitle, rows, new NetflixQualityController());
+
+        Assert.Equal(expected, result.Paragraphs[0].Text);
+        Assert.Equal("I have 5 apples...", subtitle.Paragraphs[0].Text);
+    }
+
     private static List<FixNetflixErrorsItem> Preview(Subtitle subtitle, params INetflixQualityChecker[] checkers)
     {
         var viewModel = new FixNetflixErrorsViewModel(null!, null!);

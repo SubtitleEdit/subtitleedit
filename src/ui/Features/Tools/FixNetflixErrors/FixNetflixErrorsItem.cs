@@ -12,9 +12,10 @@ public partial class FixNetflixErrorsItem : ObservableObject
     public string After { get; set; }
     public string Reason { get; set; }
     public NetflixQualityController.Record Record { get; set; }
+    public INetflixQualityChecker? Checker { get; set; }
     public bool CanBeFixed { get; set; }
 
-    public FixNetflixErrorsItem(bool canBeFixed, int index, string before, string after, NetflixQualityController.Record record)
+    public FixNetflixErrorsItem(bool canBeFixed, int index, string before, string after, NetflixQualityController.Record record, INetflixQualityChecker? checker = null)
     {
         Apply = canBeFixed;
         Index = index;
@@ -22,6 +23,7 @@ public partial class FixNetflixErrorsItem : ObservableObject
         Before = before;
         After = after;
         Record = record;
+        Checker = checker;
         Reason = record.Comment;
         CanBeFixed = canBeFixed;
     }

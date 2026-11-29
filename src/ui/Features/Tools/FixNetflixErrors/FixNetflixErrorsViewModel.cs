@@ -1,4 +1,4 @@
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -73,6 +73,7 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
     private readonly Timer _timer;
     private volatile bool _isClosing;
     private bool _dirty;
+    private NetflixQualityController? _previewController;
 
     private readonly IWindowService _windowService;
     private readonly IFileHelper _fileHelper;
@@ -188,30 +189,50 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
     {
         SaveSettings();
         OkPressed = true;
-        FixedSubtitle = ApplySelectedFixes(_subtitle, Fixes);
+        FixedSubtitle = ApplySelectedFixes(_subtitle, Fixes, _previewController);
         Window?.Close();
     }
 
-    internal static Subtitle ApplySelectedFixes(Subtitle subtitle, IEnumerable<FixNetflixErrorsItem> fixes)
+    internal static Subtitle ApplySelectedFixes(Subtitle subtitle, IEnumerable<FixNetflixErrorsItem> fixes, NetflixQualityController? controller = null)
     {
         var result = new Subtitle(subtitle, false);
-        foreach (var fix in fixes)
+        var selected = fixes
+            .Where(fix => fix.Apply && fix.CanBeFixed && fix.Record.FixedParagraph != null &&
+                          fix.Index >= 0 && fix.Index < subtitle.Paragraphs.Count)
+            .ToList();
+
+        // Text first. Every checker proposes its text against the original cue, so a second text
+        // fix on the same cue would overwrite the first one. Re-run that checker on the text as
+        // it is now and take its proposal for the cue instead (none means it is already satisfied).
+        foreach (var fix in selected)
         {
-            if (!fix.Apply || !fix.CanBeFixed || fix.Record.FixedParagraph is not { } proposed)
+            var original = subtitle.Paragraphs[fix.Index];
+            var proposed = fix.Record.FixedParagraph!;
+            if (string.Equals(proposed.Text, original.Text, StringComparison.Ordinal))
             {
                 continue;
             }
 
-            var original = subtitle.Paragraphs[fix.Index];
             var target = result.Paragraphs[fix.Index];
-
-            // Each checker proposes a change against the original cue. Copy only the fields
-            // it changed so applying a timing fix does not undo a selected text correction.
-            if (!string.Equals(proposed.Text, original.Text, StringComparison.Ordinal))
+            if (string.Equals(target.Text, original.Text, StringComparison.Ordinal) || fix.Checker == null)
             {
                 target.Text = proposed.Text;
+                continue;
             }
 
+            var rerunText = RerunTextFix(result, target, fix.Checker, controller);
+            if (rerunText != null)
+            {
+                target.Text = rerunText;
+            }
+        }
+
+        // Then timing: copy only the times a checker changed, so a timing fix keeps the text.
+        foreach (var fix in selected)
+        {
+            var original = subtitle.Paragraphs[fix.Index];
+            var proposed = fix.Record.FixedParagraph!;
+            var target = result.Paragraphs[fix.Index];
             var start = proposed.StartTime.TotalMilliseconds != original.StartTime.TotalMilliseconds
                 ? proposed.StartTime.TotalMilliseconds
                 : target.StartTime.TotalMilliseconds;
@@ -227,6 +248,24 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
 
         result.RemoveEmptyLines();
         return result;
+    }
+
+    private static string? RerunTextFix(Subtitle current, Paragraph target, INetflixQualityChecker checker, NetflixQualityController? template)
+    {
+        var controller = new NetflixQualityController
+        {
+            Language = template?.Language ?? "en",
+            FrameRate = template?.FrameRate ?? Configuration.Settings.General.CurrentFrameRate,
+            VideoFileName = template?.VideoFileName ?? string.Empty,
+            IsChildrenProgram = template?.IsChildrenProgram ?? false,
+            IsSDH = template?.IsSDH ?? false,
+        };
+        checker.Check(current, controller);
+
+        return controller.Records
+            .Where(record => record.CanBeFixed && ReferenceEquals(record.OriginalParagraph, target) && record.FixedParagraph != null)
+            .Select(record => record.FixedParagraph!.Text)
+            .FirstOrDefault(text => !string.Equals(text, target.Text, StringComparison.Ordinal));
     }
 
     [RelayCommand]
@@ -318,7 +357,16 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
             IsSDH = IsSdh,
         };
 
-        controller.RunChecks(_subtitle, selectedChecks);
+        // Run the checks one at a time so every row knows which checker produced it: applying
+        // several text fixes to one cue re-runs the later checkers on the already fixed text.
+        var records = new List<(NetflixQualityController.Record Record, INetflixQualityChecker Checker)>();
+        foreach (var checker in selectedChecks)
+        {
+            controller.RunChecks(_subtitle, new List<INetflixQualityChecker> { checker });
+            records.AddRange(controller.Records.Select(record => (record, checker)));
+        }
+
+        _previewController = controller;
 
         var paragraphIndexes = new Dictionary<Paragraph, int>(_subtitle.Paragraphs.Count);
         for (var index = 0; index < _subtitle.Paragraphs.Count; index++)
@@ -326,7 +374,7 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
             paragraphIndexes.TryAdd(_subtitle.Paragraphs[index], index);
         }
 
-        foreach (var record in controller.Records)
+        foreach (var (record, checker) in records.OrderBy(r => r.Record.OriginalParagraph?.Number ?? 0))
         {
             var original = record.OriginalParagraph;
             var index = original != null && paragraphIndexes.TryGetValue(original, out var cueIndex) ? cueIndex : -1;
@@ -353,7 +401,7 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
                 }
             }
 
-            var item = new FixNetflixErrorsItem(canBeFixed, index, before, after, record);
+            var item = new FixNetflixErrorsItem(canBeFixed, index, before, after, record, checker);
             item.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(FixNetflixErrorsItem.Apply))
