@@ -37,7 +37,10 @@ public class NetflixCheckTwoFramesGap : INetflixQualityChecker
                 SubtitleFormat.MillisecondsToFrames(next.StartTime.TotalMilliseconds - p.EndTime.TotalMilliseconds, controller.FrameRate) < 2 &&
                 !p.StartTime.IsMaxTime)
             {
-                var fixedParagraph = new Paragraph(p, false) { EndTime = { TotalMilliseconds = next.StartTime.TotalMilliseconds - twoFramesGap } };
+                var newEnd = next.StartTime.TotalMilliseconds - twoFramesGap;
+                var fixedParagraph = newEnd > p.StartTime.TotalMilliseconds
+                    ? new Paragraph(p, false) { EndTime = { TotalMilliseconds = newEnd } }
+                    : null;
                 string comment;
 
                 if (p.EndTime.TotalMilliseconds > next.StartTime.TotalMilliseconds)
@@ -49,7 +52,7 @@ public class NetflixCheckTwoFramesGap : INetflixQualityChecker
                     comment = Se.Language.Tools.NetflixCheckAndFix.MinimumTwoFramesGap;
                 }
 
-                controller.AddRecord(p, fixedParagraph, comment, string.Empty, true);
+                controller.AddRecord(p, fixedParagraph, comment, string.Empty, fixedParagraph != null);
             }
         }
     }

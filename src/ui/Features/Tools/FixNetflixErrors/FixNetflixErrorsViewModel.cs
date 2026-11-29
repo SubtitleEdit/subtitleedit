@@ -156,24 +156,14 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
             return;
         }
 
-        var csvBuilder = new StringBuilder();
-
-        // Header
-        csvBuilder.AppendLine("LineNumber,TimeCode,Context,Comment");
-
-        // Rows
-        foreach (var fix in Fixes)
-        {
-            csvBuilder.AppendLine(fix.Record.ToCsvRow());
-        }
-
+        var csv = BuildCsvReport(Fixes);
         var fileName = await _fileHelper.PickSaveFile(Window, ".csv", "netflix_report.csv", Se.Language.Tools.NetflixCheckAndFix.SaveNetflixQualityReport);
         if (string.IsNullOrWhiteSpace(fileName))
         {
             return;
         }
 
-        await System.IO.File.WriteAllTextAsync(fileName, csvBuilder.ToString());
+        await System.IO.File.WriteAllTextAsync(fileName, csv);
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>
         {
@@ -181,40 +171,62 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
         });
     }
 
+    internal static string BuildCsvReport(IEnumerable<FixNetflixErrorsItem> fixes)
+    {
+        var csvBuilder = new StringBuilder();
+        csvBuilder.AppendLine("LineNumber,TimeCode,Context,Comment");
+        foreach (var fix in fixes)
+        {
+            csvBuilder.AppendLine(fix.Record.ToCsvRow());
+        }
+
+        return csvBuilder.ToString();
+    }
+
     [RelayCommand]
     private void Ok()
     {
         SaveSettings();
         OkPressed = true;
-        FixedSubtitle = new Subtitle(_subtitle, false);
-        FixedSubtitle.Paragraphs.Clear();
-        for (var index = 0; index < _subtitle.Paragraphs.Count; index++)
+        FixedSubtitle = ApplySelectedFixes(_subtitle, Fixes);
+        Window?.Close();
+    }
+
+    internal static Subtitle ApplySelectedFixes(Subtitle subtitle, IEnumerable<FixNetflixErrorsItem> fixes)
+    {
+        var result = new Subtitle(subtitle, false);
+        foreach (var fix in fixes)
         {
-            var p = _subtitle.Paragraphs[index];
-            var fixedParagraph = Fixes.FirstOrDefault(ri => ri.Index == index);
-            if (fixedParagraph != null && fixedParagraph.Apply)
+            if (!fix.Apply || !fix.CanBeFixed || fix.Record.FixedParagraph is not { } proposed)
             {
-                // Apply the whole fixed paragraph, not just its text: writing only Text left
-                // every timing fix (minimum duration, gaps, shot changes) with no effect at all.
-                var fixedFrom = fixedParagraph.Record?.FixedParagraph;
-                if (fixedFrom != null)
-                {
-                    p.Text = fixedFrom.Text;
-                    p.StartTime.TotalMilliseconds = fixedFrom.StartTime.TotalMilliseconds;
-                    p.EndTime.TotalMilliseconds = fixedFrom.EndTime.TotalMilliseconds;
-                }
-                else
-                {
-                    p.Text = fixedParagraph.After;
-                }
+                continue;
             }
 
-            FixedSubtitle.Paragraphs.Add(p);
+            var original = subtitle.Paragraphs[fix.Index];
+            var target = result.Paragraphs[fix.Index];
+
+            // Each checker proposes a change against the original cue. Copy only the fields
+            // it changed so applying a timing fix does not undo a selected text correction.
+            if (!string.Equals(proposed.Text, original.Text, StringComparison.Ordinal))
+            {
+                target.Text = proposed.Text;
+            }
+
+            var start = proposed.StartTime.TotalMilliseconds != original.StartTime.TotalMilliseconds
+                ? proposed.StartTime.TotalMilliseconds
+                : target.StartTime.TotalMilliseconds;
+            var end = proposed.EndTime.TotalMilliseconds != original.EndTime.TotalMilliseconds
+                ? proposed.EndTime.TotalMilliseconds
+                : target.EndTime.TotalMilliseconds;
+            if (end > start)
+            {
+                target.StartTime.TotalMilliseconds = start;
+                target.EndTime.TotalMilliseconds = end;
+            }
         }
 
-        FixedSubtitle.RemoveEmptyLines();
-
-        Window?.Close();
+        result.RemoveEmptyLines();
+        return result;
     }
 
     [RelayCommand]
@@ -308,71 +320,40 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
 
         controller.RunChecks(_subtitle, selectedChecks);
 
-        // Map paragraph to proposed text changes (ignore pure timing-only changes for now)
-        var fixMap = new Dictionary<int, (string Before, string After, Paragraph P, NetflixQualityController.Record)>();
-
-        // A check can flag most lines, so a Paragraphs.IndexOf per record is quadratic.
         var paragraphIndexes = new Dictionary<Paragraph, int>(_subtitle.Paragraphs.Count);
-        for (var i = 0; i < _subtitle.Paragraphs.Count; i++)
+        for (var index = 0; index < _subtitle.Paragraphs.Count; index++)
         {
-            paragraphIndexes.TryAdd(_subtitle.Paragraphs[i], i);
+            paragraphIndexes.TryAdd(_subtitle.Paragraphs[index], index);
         }
 
-        foreach (var r in controller.Records)
+        foreach (var record in controller.Records)
         {
-            if (r.OriginalParagraph == null)
+            var original = record.OriginalParagraph;
+            var index = original != null && paragraphIndexes.TryGetValue(original, out var cueIndex) ? cueIndex : -1;
+            var proposed = record.FixedParagraph;
+            var before = original?.Text ?? record.Context;
+            var after = string.Empty;
+            var canBeFixed = false;
+
+            if (index >= 0 && proposed != null)
             {
-                continue;
+                var textChanged = !string.Equals(before, proposed.Text, StringComparison.Ordinal);
+                var timesChanged = original!.StartTime.TotalMilliseconds != proposed.StartTime.TotalMilliseconds ||
+                                   original.EndTime.TotalMilliseconds != proposed.EndTime.TotalMilliseconds;
+                canBeFixed = record.CanBeFixed && (textChanged || timesChanged);
+
+                if (textChanged)
+                {
+                    after = proposed.Text;
+                }
+                else if (timesChanged)
+                {
+                    before = original.StartTime.ToDisplayString() + " --> " + original.EndTime.ToDisplayString();
+                    after = proposed.StartTime.ToDisplayString() + " --> " + proposed.EndTime.ToDisplayString();
+                }
             }
 
-            if (!paragraphIndexes.TryGetValue(r.OriginalParagraph, out var idx))
-            {
-                continue;
-            }
-
-            if (r.FixedParagraph == null)
-            {
-                continue;
-            }
-
-            var before = r.OriginalParagraph.Text;
-            var after = r.FixedParagraph.Text;
-            var textChanged = !string.IsNullOrEmpty(after) && !string.Equals(before, after, StringComparison.Ordinal);
-
-            // Several checks (minimum duration, two-frames gap, maximum duration, bridge gaps,
-            // shot changes) produce a fix that only moves the times - comparing text alone meant
-            // those never became a fixable row at all, so the tool could report them but never
-            // correct them.
-            var timesChanged =
-                Math.Abs(r.OriginalParagraph.StartTime.TotalMilliseconds - r.FixedParagraph.StartTime.TotalMilliseconds) > 0.5 ||
-                Math.Abs(r.OriginalParagraph.EndTime.TotalMilliseconds - r.FixedParagraph.EndTime.TotalMilliseconds) > 0.5;
-
-            if (!textChanged && !timesChanged)
-            {
-                continue;
-            }
-
-            if (!textChanged)
-            {
-                // Nothing to show in a text diff - show the timing change instead.
-                before = r.OriginalParagraph.StartTime.ToDisplayString() + " --> " + r.OriginalParagraph.EndTime.ToDisplayString();
-                after = r.FixedParagraph.StartTime.ToDisplayString() + " --> " + r.FixedParagraph.EndTime.ToDisplayString();
-            }
-
-            // If multiple fixes affect the same paragraph, keep last suggestion
-            fixMap[idx] = (before, after, r.OriginalParagraph, r);
-        }
-
-        if (fixMap.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var kvp in fixMap.OrderBy(k => k.Key))
-        {
-            var index = kvp.Key;
-            var (before, after, p, r) = kvp.Value;
-            var item = new FixNetflixErrorsItem(r.CanBeFixed, index, before, after, p, r);
+            var item = new FixNetflixErrorsItem(canBeFixed, index, before, after, record);
             item.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(FixNetflixErrorsItem.Apply))
