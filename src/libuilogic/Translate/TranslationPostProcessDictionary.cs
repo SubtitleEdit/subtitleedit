@@ -25,7 +25,6 @@ public sealed class TranslationPostProcessDictionary
         _rules = entries.ToDictionary(entry => (Normalize(entry.Source), Normalize(entry.Draft)), entry => entry.Rule);
     }
 
-
     public static IEnumerable<string> Languages => Resources.Value.Keys.Order(StringComparer.Ordinal);
 
     public static TranslationPostProcessDictionary? Get(TranslationPair? source, TranslationPair? target, string? userFolder = null)
