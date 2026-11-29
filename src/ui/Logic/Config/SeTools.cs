@@ -59,6 +59,10 @@ public class SeTools
     public string? SplitSubtitleEncoding { get; set; }
     public string SplitOddLinesAction { get; set; }
 
+    // #17266: SE 4's "Split behavior" - where the minimum gap goes when splitting at a video
+    // position. Value is a SplitBehaviorType name; GapLeft keeps SE 5's earlier behavior.
+    public string SplitBehavior { get; set; }
+
     // #16095: "Split line at video and text box position" with the caret at the end keeps all
     // text in the first half and leaves the second empty (SE 4). Off falls back to the line
     // break like a caret at the start (#14962).
@@ -237,6 +241,7 @@ public class SeTools
         SplitRebalanceLongLinesSplit = true;
         SplitRebalanceLongLinesRebalance = true;
         SplitOddLinesAction = nameof(SplitOddLinesActionType.Smart);
+        SplitBehavior = nameof(SplitBehaviorType.GapLeft);
         UnicodeSymbolsToInsert = "♪;♫;—;…;°;∙;©;®;☺;☹;♥;☮;☯;Σ;∞;≡;⇒;π";
         MusicSymbol = "♪";
         MusicSymbolReplace = "â™ª,â™«," + // ♪ + ♫ in UTF-8 opened as ANSI

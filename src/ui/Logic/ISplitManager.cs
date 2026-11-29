@@ -94,12 +94,24 @@ public class SplitManager : ISplitManager
 
         if (hasUserVideoPosition)
         {
-            // User picked a video frame — that frame becomes the start of the new
-            // line; the old line ends one full MinGap earlier. Mirrors SE 4's
-            // SplitBehavior == 0 path in SetSplitTime.
+            // User picked a video frame — the "Split behavior" setting decides on which
+            // side of it the full MinGap goes (SE 4's SplitBehavior in SetSplitTime, #17266).
             var divideMs = videoPositionSeconds * 1000.0;
-            newSubtitleStartMs = divideMs;
-            subtitleEndMs = divideMs - minGapMs;
+            switch (GetSplitBehavior())
+            {
+                case SplitBehaviorType.GapCenter:
+                    subtitleEndMs = divideMs - halfGapMs;
+                    newSubtitleStartMs = divideMs + halfGapMs;
+                    break;
+                case SplitBehaviorType.GapRight:
+                    subtitleEndMs = divideMs;
+                    newSubtitleStartMs = divideMs + minGapMs;
+                    break;
+                default: // GapLeft: the frame becomes the start of the new line
+                    subtitleEndMs = divideMs - minGapMs;
+                    newSubtitleStartMs = divideMs;
+                    break;
+            }
         }
         else
         {
@@ -160,6 +172,14 @@ public class SplitManager : ISplitManager
         newSubtitle.SetStartTimeOnly(TimeSpan.FromMilliseconds(newSubtitleStartMs));
 
         subtitles.Insert(idx + 1, newSubtitle);
+    }
+
+    /// <summary>The configured <see cref="SplitBehaviorType"/>; an unknown or missing value is <see cref="SplitBehaviorType.GapLeft"/>.</summary>
+    public static SplitBehaviorType GetSplitBehavior()
+    {
+        return Enum.TryParse<SplitBehaviorType>(Se.Settings.Tools.SplitBehavior, out var behavior) && Enum.IsDefined(behavior)
+            ? behavior
+            : SplitBehaviorType.GapLeft;
     }
 
     /// <summary>True when <paramref name="textIndex"/> has text before it and only whitespace (or nothing) after it.</summary>
