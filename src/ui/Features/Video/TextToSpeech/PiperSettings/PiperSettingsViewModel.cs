@@ -20,16 +20,13 @@ namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech.PiperSettings;
 
 public partial class PiperSettingsViewModel : ObservableObject
 {
-    // Piper is pinned to a single fixed rhasspy/piper release (see TtsDownloadService.cs).
-    private const string PiperReleaseTag = "2023.11.14-2";
-
     private readonly IWindowService _windowService;
     private readonly IFolderHelper _folderHelper;
 
     [ObservableProperty] private string _backendLabel = string.Empty;
     [ObservableProperty] private string _statusLabel = string.Empty;
     [ObservableProperty] private IBrush _statusBrush = Brushes.Gray;
-    [ObservableProperty] private string _releaseTag = PiperReleaseTag;
+    [ObservableProperty] private string _releaseTag = TtsDownloadService.PiperVersion;
     [ObservableProperty] private string _installFolder = string.Empty;
 
     [ObservableProperty]
@@ -115,7 +112,7 @@ public partial class PiperSettingsViewModel : ObservableObject
     {
         if (Configuration.IsRunningOnMac)
         {
-            return "macOS x64";
+            return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "macOS ARM64" : "macOS x64";
         }
 
         if (Configuration.IsRunningOnLinux)

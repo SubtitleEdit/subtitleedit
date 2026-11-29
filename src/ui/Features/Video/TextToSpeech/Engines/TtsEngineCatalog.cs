@@ -23,10 +23,7 @@ public static class TtsEngineCatalog
     {
         var engines = new List<ITtsEngine>();
 
-        if (!OperatingSystem.IsMacOS())
-        {
-            engines.Add(new Piper(ttsDownloadService));
-        }
+        engines.Add(new Piper(ttsDownloadService));
 
         engines.Add(new EdgeTts());
         engines.Add(new AllTalk(ttsDownloadService));

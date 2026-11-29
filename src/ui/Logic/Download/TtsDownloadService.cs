@@ -9,7 +9,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -89,10 +88,23 @@ public interface ITtsDownloadService
 public class TtsDownloadService : ITtsDownloadService
 {
     private readonly HttpClient _httpClient;
-    private const string WindowsPiperUrl = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip";
-    private const string MacPiperUrl = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_macos_x64.tar.gz";
-    private const string LinuxPiperUrl = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz";
-    private const string LinuxPiperArmUrl = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_aarch64.tar.gz";
+    public const string PiperVersion = "1.8.0";
+    private const string PiperReleaseUrl = "https://github.com/SubtitleEdit/support-files/releases/download/piper-1.8.0";
+
+    private static string GetPiperDownloadUrl()
+    {
+        var platform = DownloadHashManager.ResolvePiperKey() switch
+        {
+            DownloadHashManager.Piper.Windows => "win-x64",
+            DownloadHashManager.Piper.MacOs => "osx-x64",
+            DownloadHashManager.Piper.MacOsArm64 => "osx-arm64",
+            DownloadHashManager.Piper.LinuxX64 => "linux-x64",
+            DownloadHashManager.Piper.LinuxArm64 => "linux-arm64",
+            _ => throw new PlatformNotSupportedException(),
+        };
+
+        return $"{PiperReleaseUrl}/piper-{PiperVersion}-{platform}.zip";
+    }
 
     public TtsDownloadService(HttpClient httpClient)
     {
@@ -101,23 +113,14 @@ public class TtsDownloadService : ITtsDownloadService
 
     public async Task DownloadPiper(string destinationFileName, IProgress<float>? progress, CancellationToken cancellationToken)
     {
-        var url = OperatingSystem.IsWindows() ? WindowsPiperUrl : MacPiperUrl;
-        await DownloadHelper.DownloadFileAsync(_httpClient, url, destinationFileName, progress, cancellationToken);
+        await DownloadHelper.DownloadFileAsync(_httpClient, GetPiperDownloadUrl(), destinationFileName, progress, cancellationToken);
+        await DownloadHashManager.VerifyDownloadAsync(destinationFileName, DownloadHashManager.ResolvePiperKey(), "Piper", cancellationToken);
     }
 
     public async Task DownloadPiper(Stream stream, IProgress<float>? progress, CancellationToken cancellationToken)
     {
-        var url = WindowsPiperUrl;
-        if (OperatingSystem.IsLinux())
-        {
-            url = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? LinuxPiperArmUrl : LinuxPiperUrl;
-        }
-        else if (OperatingSystem.IsMacOS())
-        {
-            url = MacPiperUrl;
-        }
-
-        await DownloadHelper.DownloadFileAsync(_httpClient, url, stream, progress, cancellationToken);
+        await DownloadHelper.DownloadFileAsync(_httpClient, GetPiperDownloadUrl(), stream, progress, cancellationToken);
+        await DownloadHashManager.VerifyDownloadAsync(stream, DownloadHashManager.ResolvePiperKey(), "Piper", cancellationToken);
     }
 
     public async Task DownloadPiperModel(string destinationFileName, PiperVoice voice, IProgress<float>? progress, CancellationToken cancellationToken)
