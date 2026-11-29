@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from postprocess import DICTIONARIES, DECORATION, load_rules, process
+from postprocess import DICTIONARIES, DECORATION, is_valid_output, load_rules, process, validate_rule
 
 
 def subrip(cues, first_second=0, newline="\n", *, bom=False):
@@ -44,8 +44,10 @@ class PostprocessTests(unittest.TestCase):
                     for entry in entries:
                         self.assertNotEqual("replacement" in entry, "suggestions" in entry)
                         choices = [entry["replacement"]] if "replacement" in entry else entry["suggestions"]
-                        for phrase in [entry["source"], entry["draft"], *choices]:
+                        for phrase in [entry["source"], entry["draft"]]:
                             self.assertFalse(DECORATION.search(phrase))
+                        for phrase in choices:
+                            self.assertTrue(is_valid_output(phrase, path.stem))
                     rules = load_rules(source, path.stem)
                     self.source.write_bytes(subrip([entry["source"] for entry in entries]))
                     self.draft.write_bytes(subrip([entry["draft"] for entry in entries]))
@@ -69,6 +71,26 @@ class PostprocessTests(unittest.TestCase):
         process(self.source, self.draft, rules, self.output)
         edited = ["Tak.", *draft[1:4], "Det ved jeg ikke.", draft[5]]
         self.assertEqual(self.output.read_bytes(), subrip(edited, newline="\r\n", bom=True))
+
+    def test_rule_outputs_follow_the_auto_translate_validator(self):
+        for text in [r"\{NASA\}", "< NASA >", "[NASA]", "﹛NASA﹜", "רגע (NASA [2025])"]:
+            with self.subTest(text=text):
+                self.assertTrue(is_valid_output(text, "he"))
+                self.assertTrue(is_valid_output(text, "pa-Arab"))
+        self.assertFalse(is_valid_output("[NASA]", "da"))
+        for text in ["{NASA}", "<NASA>", r"\{\i1\}", "[Speaker 1] hi", "[NASA", "<i>NASA</i>"]:
+            with self.subTest(text=text):
+                self.assertFalse(is_valid_output(text, "he"))
+
+    def test_rules_with_speaker_labels_are_rejected(self):
+        for rule in [
+            {"source": "Speaker 1: Thank you.", "draft": "Tak", "replacement": "Tak."},
+            {"source": "Thank you.", "draft": "SPEAKER_00: Tak", "replacement": "Tak."},
+            {"source": "Thank you.", "draft": "Tak", "suggestions": ["Speaker 2: Tak."]},
+        ]:
+            with self.subTest(rule=rule), self.assertRaisesRegex(ValueError, "speaker label"):
+                validate_rule(rule, "da")
+        validate_rule({"source": "Thank you.", "draft": "Tak", "replacement": "Tak."}, "da")
 
     def test_timing_mismatch_fails_before_writing(self):
         self.source.write_bytes(subrip(["Thank you."]))

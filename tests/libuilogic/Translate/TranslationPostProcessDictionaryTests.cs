@@ -492,10 +492,63 @@ public class TranslationPostProcessDictionaryTests
         Assert.Equal(draftLabel + "Tak.", rules.Match(sourceLabel + "Thank\r\nyou.", draftLabel + "Thank\nyou.")?.Replacement);
         Assert.Null(rules.Match(sourceLabel + "Thank you.", draftLabel + "Thank\nSpeaker 6: you."));
         Assert.Null(rules.Match(sourceLabel + "Thank you.", draftLabel + "Thank\n- you."));
-        Assert.Null(rules.Match("Thank\nyou.", "Thank\nyou."));
+        Assert.Equal("Tak.", rules.Match("Thank\nyou.", "Thank\nyou.")?.Replacement);
         Assert.Null(rules.Match(sourceLabel + "Thank you.", draftLabel + "\nThank you."));
         Assert.Null(rules.Match(sourceLabel + "Thank you.", draftLabel + "<i>Thank you.</i>"));
         Assert.Null(rules.Match(sourceLabel + "Thank you.", "Thank you."));
+    }
+
+    [Fact]
+    public void UnlabeledCuesMatchAcrossDraftLineBreaksWithoutDirectionMarks()
+    {
+        var hebrew = TranslationPostProcessDictionary.Get(new TranslationPair("English", "en"), new TranslationPair("Hebrew", "he"));
+        Assert.NotNull(hebrew);
+        // Only a Latin speaker label sets the paragraph direction, so plain cues need no marks.
+        Assert.Equal("נתראה\nמחר.", hebrew.Match("See you\ntomorrow.", "נתראה\nמחר")?.Replacement);
+        Assert.Equal("תודה.", hebrew.Match("Thank you.", "Thank you.")?.Replacement);
+        Assert.Null(hebrew.Match("See you tomorrow.", "נתראה\n- מחר"));
+        Assert.Null(hebrew.Match("See you tomorrow.", "נתראה\nSpeaker 2: מחר"));
+        Assert.Null(hebrew.Match("See you tomorrow.", "<i>נתראה\nמחר</i>"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("[SPEAKER_05] : ")]
+    public void AssEscapesInPathsGetAWordJoinerWithOrWithoutALabel(string label)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            TranslationPostProcessDictionary.Save("da",
+                [new("en", "Open the folder.", "Åbn mappen.", new(@"Åbn C:\new\Hold.", [], null))], folder.FullName);
+            var rules = TranslationPostProcessDictionary.Get(
+                new TranslationPair("English", "en"), new TranslationPair("Danish", "da"), folder.FullName);
+            Assert.NotNull(rules);
+            Assert.Equal(label + "Åbn C:\\\u2060new\\Hold.", rules.Match(label + "Open the folder.", label + "Åbn mappen.")?.Replacement);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("Speaker 1: Thank you.", "Tak.", "Tak!")]
+    [InlineData("Thank you.", "SPEAKER_00: Tak.", "Tak!")]
+    [InlineData("Thank you.", "Tak.", "Speaker 2: Tak!")]
+    public void RulesWithSpeakerLabelsAreRejected(string source, string draft, string replacement)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var error = Assert.Throws<InvalidDataException>(() => TranslationPostProcessDictionary.Save("da",
+                [new("en", source, draft, new(replacement, [], null))], folder.FullName));
+            Assert.Contains("speaker label", error.Message);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Fact]
