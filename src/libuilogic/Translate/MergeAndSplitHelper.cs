@@ -14,6 +14,7 @@ public static partial class MergeAndSplitHelper
 {
     private const int MinCharsForHalving = 500;
     private const int MaxGapBetweenContinuousLinesMs = 1000;
+    private static readonly TimeSpan GoogleV1PreferredPause = TimeSpan.FromSeconds(30);
     private const char PeriodPlaceholder = '¤';
     private static readonly char[] SentenceEndChars = ['.', '?', '!'];
 
@@ -83,6 +84,9 @@ public static partial class MergeAndSplitHelper
 
         var joinContinuousRowsWithLineBreak = autoTranslator is ILineBreakPreservingTranslator;
 
+        var preferNaturalCut = autoTranslator is GoogleTranslateV1 && !forceSingleLineMode;
+        var sourceLanguage = TextRulesLanguage(source.TwoLetterIsoLanguageName ?? source.Code);
+
         // Only the rows from index up to where the merge stops are used, so copy and format a
         // window of rows (indexes relative to it) instead of every remaining row per request -
         // that was O(N^2) over a run, and per line in single-line mode. The merge is sequential,
@@ -103,7 +107,8 @@ public static partial class MergeAndSplitHelper
             // of the text being sent, not of the language being requested.
             formattingList = HandleFormatting(tempSubtitle, 0, TextRulesLanguage(source.Code));
             noSentenceEndingSource = initialNoSentenceEndingSource;
-            mergeResult = TryMergeLines(tempSubtitle, 0, maxChars, ref noSentenceEndingSource, noSentenceEndingTarget, TextRulesLanguage(source.TwoLetterIsoLanguageName ?? source.Code), joinContinuousRowsWithLineBreak);
+            mergeResult = TryMergeLines(tempSubtitle, 0, maxChars, ref noSentenceEndingSource, noSentenceEndingTarget,
+                sourceLanguage, joinContinuousRowsWithLineBreak);
             if (!mergeResult.ReachedEndOfRows || index + count >= rows.Count)
             {
                 break;
@@ -115,6 +120,17 @@ public static partial class MergeAndSplitHelper
         if (mergeResult.HasError)
         {
             return 0;
+        }
+
+        if (preferNaturalCut && mergeResult.ReachedSizeLimit)
+        {
+            var cut = FindPreferredGoogleV1Cut(rows, index, mergeResult, maxChars);
+            if (cut > 0)
+            {
+                tempSubtitle = tempSubtitle[..cut];
+                mergeResult = MergeMultipleLines(tempSubtitle, 0, maxChars, noSentenceEndingSource, noSentenceEndingTarget,
+                    sourceLanguage, joinContinuousRowsWithLineBreak);
+            }
         }
 
         await DelayBetweenRequestsIfNeeded(cancellationToken);
@@ -293,6 +309,66 @@ public static partial class MergeAndSplitHelper
     }
 
     private const int InitialWindowSize = 64;
+
+    private static int FindPreferredGoogleV1Cut(ObservableCollection<TranslateRow> rows, int index, MergeResult merge, int maxChars)
+    {
+        var preferred = new HashSet<int>();
+        var latestEnd = rows[index].Hide;
+        var speaker = GetSpeakerTurn(rows[index].Text).Speaker;
+        for (var offset = 1; offset <= merge.ParagraphCount; offset++)
+        {
+            var row = rows[index + offset];
+            var turn = GetSpeakerTurn(row.Text);
+            if (row.Show - latestEnd > GoogleV1PreferredPause || turn.StartsDialogue ||
+                (turn.Speaker.Length > 0 && turn.Speaker != speaker))
+            {
+                preferred.Add(offset);
+            }
+
+            if (row.Hide > latestEnd)
+            {
+                latestEnd = row.Hide;
+            }
+
+            if (turn.Speaker.Length > 0 || turn.StartsDialogue)
+            {
+                speaker = turn.Speaker;
+            }
+        }
+
+        if (preferred.Contains(merge.ParagraphCount))
+        {
+            return 0; // The size limit already falls at a natural boundary.
+        }
+
+        // Only back up at completed merge items and keep at least three quarters of
+        // the request budget so early boundaries do not cost too much context.
+        for (var i = merge.MergeResultItems.Count - 2; i >= 0; i--)
+        {
+            var item = merge.MergeResultItems[i];
+            var cut = item.EndIndex + 1;
+            if (preferred.Contains(cut) && item.TextIndexEnd > 0 && item.TextIndexEnd <= merge.Text.Length &&
+                Utilities.UrlEncodeLength(merge.Text[..item.TextIndexEnd]) >= maxChars * 3 / 4)
+            {
+                return cut;
+            }
+        }
+
+        return 0;
+    }
+
+    private static (string Speaker, bool StartsDialogue) GetSpeakerTurn(string text)
+    {
+        var plain = HtmlUtil.RemoveHtmlTags(text, true).TrimStart();
+        var match = SpeakerLabelPrefix.Regex().Match(plain);
+        var speaker = match.Success
+            ? match.Groups["name"].Value["speaker".Length..].TrimStart(' ', '_', '-')
+            : string.Empty;
+        var dialogue = plain.AsSpan(match.Length);
+        var startsDialogue = dialogue.Length > 0 && Array.IndexOf(DialogDashes, dialogue[0]) >= 0 &&
+            (dialogue.Length == 1 || char.IsWhiteSpace(dialogue[1]) || dialogue[0] is '—' or '–');
+        return (speaker, startsDialogue);
+    }
 
     private static TranslateRow[] CreateTempSubtitle(ObservableCollection<TranslateRow> rows, int start, int count)
     {
@@ -835,7 +911,6 @@ public static partial class MergeAndSplitHelper
         // Initialize with the first subtitle line
         InitializeFirstItem(result, context);
 
-        // Process remaining lines
         result.ReachedEndOfRows = true;
         for (var i = index + 1; i < sourceSubtitle.Length; i++)
         {
@@ -850,6 +925,7 @@ public static partial class MergeAndSplitHelper
 
             if (ExceedsMaxSize(result, context, currentRow, maxTextSize))
             {
+                result.ReachedSizeLimit = true;
                 result.ReachedEndOfRows = false;
                 break;
             }
@@ -1344,6 +1420,17 @@ public static partial class MergeAndSplitHelper
 
     private static List<string> SplitIntoTwoParts(string text, MergeResultItem item, string language)
     {
+        var firstCue = item.Paragraphs[0].Text.TrimEnd();
+        if (firstCue.EndsWith(';') && item.Text.AsSpan().Count(';') == 1)
+        {
+            var delimiter = text.IndexOfAny([';', '；', '؛']);
+            if (delimiter > 0 && delimiter == text.LastIndexOfAny([';', '；', '؛']) &&
+                !string.IsNullOrWhiteSpace(text[(delimiter + 1)..]))
+            {
+                return [text[..(delimiter + 1)].Trim(), text[(delimiter + 1)..].Trim()];
+            }
+        }
+
         var candidates = GenerateSplitCandidates(text, item, language);
 
         if (candidates.Count == 0)
