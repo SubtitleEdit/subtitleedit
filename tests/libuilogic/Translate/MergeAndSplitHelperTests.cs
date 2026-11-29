@@ -188,6 +188,51 @@ public class MergeAndSplitHelperTests
         Assert.Equal(originalTimings, rows.Select(row => (row.Show, row.Hide)));
     }
 
+    private class BudgetEchoTranslator : IAutoTranslator
+    {
+        public int RequestBudget { get; init; } = 1500;
+        public List<string> Requests { get; } = new();
+        public string Name => "BudgetEcho";
+        public string Url => "https://example.com";
+        public string Error { get; set; } = string.Empty;
+        public int MaxCharacters => RequestBudget;
+        public void Initialize() { }
+        public List<TranslationPair> GetSupportedSourceLanguages() => new();
+        public List<TranslationPair> GetSupportedTargetLanguages() => new();
+
+        public Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
+        {
+            Requests.Add(text);
+            return Task.FromResult(text);
+        }
+    }
+
+    private sealed class BudgetEchoLineBreakTranslator : BudgetEchoTranslator, ILineBreakPreservingTranslator
+    {
+    }
+
+    // The natural cut is not a Google V1 special case: every engine that merges rows gets it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnyMergingEngine_CutsAtASpeakerChangeNearTheSizeLimit(bool lineBreakPreserving)
+    {
+        var first = new string('a', 39) + ".";
+        var second = new string('b', 39) + ".";
+        var rows = MakeRows("[SPEAKER_00] : " + first, "[SPEAKER_00] : " + second,
+            "[SPEAKER_01] : The door.", "[SPEAKER_01] : " + new string('c', 39) + ".");
+        BudgetEchoTranslator translator = lineBreakPreserving
+            ? new BudgetEchoLineBreakTranslator { RequestBudget = 105 }
+            : new BudgetEchoTranslator { RequestBudget = 105 };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, forceSingleLineMode: false, CancellationToken.None);
+
+        Assert.Equal(2, count);
+        Assert.Equal(string.Join(Environment.NewLine, first, second), Assert.Single(translator.Requests));
+    }
+
     [Fact]
     public void SplitContinuousSentence_KeepsTheClauseAfterTheSemicolonInTheNextCue()
     {

@@ -14,7 +14,7 @@ public static partial class MergeAndSplitHelper
 {
     private const int MinCharsForHalving = 500;
     private const int MaxGapBetweenContinuousLinesMs = 1000;
-    private static readonly TimeSpan GoogleV1PreferredPause = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan PreferredCutPause = TimeSpan.FromSeconds(30);
     private const char PeriodPlaceholder = '¤';
     private static readonly char[] SentenceEndChars = ['.', '?', '!'];
 
@@ -84,7 +84,7 @@ public static partial class MergeAndSplitHelper
 
         var joinContinuousRowsWithLineBreak = autoTranslator is ILineBreakPreservingTranslator;
 
-        var preferNaturalCut = autoTranslator is GoogleTranslateV1 && !forceSingleLineMode;
+        var preferNaturalCut = !forceSingleLineMode;
         var sourceLanguage = TextRulesLanguage(source.TwoLetterIsoLanguageName ?? source.Code);
 
         // Only the rows from index up to where the merge stops are used, so copy and format a
@@ -124,7 +124,7 @@ public static partial class MergeAndSplitHelper
 
         if (preferNaturalCut && mergeResult.ReachedSizeLimit)
         {
-            var cut = FindPreferredGoogleV1Cut(rows, index, mergeResult);
+            var cut = FindPreferredCut(rows, index, mergeResult);
             if (cut > 0)
             {
                 // Merge the shorter window and measure that text: it is exactly what is sent.
@@ -321,7 +321,7 @@ public static partial class MergeAndSplitHelper
     /// as a row count from <paramref name="index"/>; 0 when there is none or the size limit
     /// already falls at one. The caller checks the request budget the cut still uses.
     /// </summary>
-    private static int FindPreferredGoogleV1Cut(ObservableCollection<TranslateRow> rows, int index, MergeResult merge)
+    private static int FindPreferredCut(ObservableCollection<TranslateRow> rows, int index, MergeResult merge)
     {
         var preferred = new HashSet<int>();
         var latestEnd = rows[index].Hide;
@@ -330,7 +330,7 @@ public static partial class MergeAndSplitHelper
         {
             var row = rows[index + offset];
             var turn = GetSpeakerTurn(row.Text);
-            if (row.Show - latestEnd > GoogleV1PreferredPause || turn.StartsDialogue ||
+            if (row.Show - latestEnd > PreferredCutPause || turn.StartsDialogue ||
                 (turn.Speaker.Length > 0 && turn.Speaker != speaker))
             {
                 preferred.Add(offset);
