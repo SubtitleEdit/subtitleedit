@@ -1,0 +1,42 @@
+{
+  "target_language": "ml",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "വളരെ നന്ദി."},
+      {"source": "Thank you very much.", "draft": "വളരെ നന്ദി", "replacement": "വളരെ നന്ദി."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "നാളെ കാണാം."},
+      {"source": "See you tomorrow.", "draft": "നാളെ കാണാം", "replacement": "നാളെ കാണാം."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "ശുഭരാത്രി."},
+      {"source": "Good night.", "draft": "ശുഭരാത്രി", "replacement": "ശുഭരാത്രി."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "ജന്മദിനാശംസകൾ!"},
+      {"source": "Happy birthday!", "draft": "ജന്മദിനാശംസകൾ", "replacement": "ജന്മദിനാശംസകൾ!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "ഉടൻ കാണാം."},
+      {"source": "See you soon.", "draft": "ഉടൻ കാണാം", "replacement": "ഉടൻ കാണാം."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "നന്ദി."},
+      {"source": "Thank you.", "draft": "നന്ദി", "replacement": "നന്ദി."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "നിങ്ങൾ ആരാണ്?"},
+      {"source": "Who are you?", "draft": "നിങ്ങൾ ആരാണ്", "replacement": "നിങ്ങൾ ആരാണ്?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "എനിക്കറിയില്ല."},
+      {"source": "I don't know.", "draft": "എനിക്കറിയില്ല", "replacement": "എനിക്കറിയില്ല."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "സുപ്രഭാതം."},
+      {"source": "Good morning.", "draft": "സുപ്രഭാതം", "replacement": "സുപ്രഭാതം."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "പിന്നെ കാണാം."},
+      {"source": "See you later.", "draft": "പിന്നെ കാണാം", "replacement": "പിന്നെ കാണാം."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "എന്നെ സഹായിക്കൂ!"},
+      {"source": "Help me!", "draft": "എന്നെ സഹായിക്കൂ", "replacement": "എന്നെ സഹായിക്കൂ!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "നിങ്ങളുടെ പേര് എന്താണ്?"},
+      {"source": "What's your name?", "draft": "നിങ്ങളുടെ പേര് എന്താണ്", "replacement": "നിങ്ങളുടെ പേര് എന്താണ്?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "എന്റെ ശബ്ദം കേൾക്കുന്നുണ്ടോ?"},
+      {"source": "Can you hear me?", "draft": "എന്റെ ശബ്ദം കേൾക്കുന്നുണ്ടോ", "replacement": "എന്റെ ശബ്ദം കേൾക്കുന്നുണ്ടോ?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "നമ്മൾ എവിടെയാണ്?"},
+      {"source": "Where are we?", "draft": "നമ്മൾ എവിടെയാണ്", "replacement": "നമ്മൾ എവിടെയാണ്?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "നിങ്ങൾക്ക് കുഴപ്പമൊന്നുമില്ലേ?"},
+      {"source": "Are you okay?", "draft": "നിങ്ങൾക്ക് കുഴപ്പമൊന്നുമില്ലേ", "replacement": "നിങ്ങൾക്ക് കുഴപ്പമൊന്നുമില്ലേ?"},
+      {"source": "Shouldn't you be down there?", "draft": "നീ അവിടെ താഴെ ഇരിക്കേണ്ടതല്ലേ?", "replacement": "നീ അവിടെ താഴെയായിരിക്കേണ്ടതല്ലേ?"},
+      {"source": "Look Celia.", "draft": "സീലിയയെ നോക്കൂ.", "replacement": "നോക്കൂ, സീലിയ."},
+      {"source": "Abort!", "draft": "അലസിപ്പിക്കുക!", "replacement": "നിർത്തൂ!"},
+      {"source": "Good ad-lib.", "draft": "നല്ല പരസ്യം.", "replacement": "അപ്പോൾ തോന്നിപ്പറഞ്ഞത് നന്നായി."},
+      {"source": "Cut!", "draft": "മുറിക്കുക!", "suggestions": ["കട്ട്!"], "note": "Use this on a film set when someone calls for the take to stop."}
+    ]
+  }
+}

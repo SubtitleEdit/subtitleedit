@@ -1,0 +1,38 @@
+{
+  "target_language": "he",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.","draft": "Thank you very much.","replacement": "תודה רבה."},
+      {"source": "Thank you very much.","draft": "תודה רבה","replacement": "תודה רבה."},
+      {"source": "See you tomorrow.","draft": "See you tomorrow.","replacement": "נתראה מחר."},
+      {"source": "See you tomorrow.","draft": "נתראה מחר","replacement": "נתראה מחר."},
+      {"source": "Good night.","draft": "Good night.","replacement": "לילה טוב."},
+      {"source": "Good night.","draft": "לילה טוב","replacement": "לילה טוב."},
+      {"source": "Happy birthday!","draft": "Happy birthday!","replacement": "יום הולדת שמח!"},
+      {"source": "Happy birthday!","draft": "יום הולדת שמח","replacement": "יום הולדת שמח!"},
+      {"source": "See you soon.","draft": "See you soon.","replacement": "נתראה בקרוב."},
+      {"source": "See you soon.","draft": "נתראה בקרוב","replacement": "נתראה בקרוב."},
+      {"source": "Thank you.","draft": "Thank you.","replacement": "תודה."},
+      {"source": "Thank you.","draft": "תודה","replacement": "תודה."},
+      {"source": "Who are you?","draft": "Who are you?","suggestions": ["מי אתה?","מי את?"],"note": "Choose the Hebrew form that fits the person in the scene."},
+      {"source": "Who are you?","draft": "מי אתה","replacement": "מי אתה?"},
+      {"source": "Who are you?","draft": "מי את","replacement": "מי את?"},
+      {"source": "I don't know.","draft": "I don't know.","suggestions": ["אני לא יודע.","אני לא יודעת."],"note": "Choose the Hebrew form that fits the person in the scene."},
+      {"source": "I don't know.","draft": "אני לא יודע","replacement": "אני לא יודע."},
+      {"source": "I don't know.","draft": "אני לא יודעת","replacement": "אני לא יודעת."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "בוקר טוב."},
+      {"source": "Good morning.", "draft": "בוקר טוב", "replacement": "בוקר טוב."},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "איפה אנחנו?"},
+      {"source": "Where are we?", "draft": "איפה אנחנו", "replacement": "איפה אנחנו?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "suggestions": ["אתה שומע אותי?", "את שומעת אותי?"], "note": "Choose the form that fits the person being addressed."},
+      {"source": "Can you hear me?", "draft": "אתה שומע אותי", "replacement": "אתה שומע אותי?"},
+      {"source": "Can you hear me?", "draft": "את שומעת אותי", "replacement": "את שומעת אותי?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "suggestions": ["אתה בסדר?", "את בסדר?"], "note": "Choose the form that fits the person being addressed."},
+      {"source": "Are you okay?", "draft": "אתה בסדר", "replacement": "אתה בסדר?"},
+      {"source": "Are you okay?", "draft": "את בסדר", "replacement": "את בסדר?"},
+      {"source": "Help me!", "draft": "Help me!", "suggestions": ["עזור לי!", "עזרי לי!"], "note": "Choose the form that fits the person being addressed."},
+      {"source": "Help me!", "draft": "עזור לי", "replacement": "עזור לי!"},
+      {"source": "Help me!", "draft": "עזרי לי", "replacement": "עזרי לי!"}
+    ]
+  }
+}

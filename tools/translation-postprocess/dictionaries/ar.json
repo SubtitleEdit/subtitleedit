@@ -17,7 +17,19 @@
       {"source": "See you soon.", "draft": "أراك قريبًا", "replacement": "أراك قريبًا."},
       {"source": "Thank you.", "draft": "شكرًا", "replacement": "شكرًا."},
       {"source": "Who are you?", "draft": "من أنت", "replacement": "من أنت؟"},
-      {"source": "I don't know.", "draft": "لا أعرف", "replacement": "لا أعرف."}
+      {"source": "I don't know.", "draft": "لا أعرف", "replacement": "لا أعرف."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "صباح الخير."},
+      {"source": "Good morning.", "draft": "صباح الخير", "replacement": "صباح الخير."},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "أين نحن؟"},
+      {"source": "Where are we?", "draft": "أين نحن", "replacement": "أين نحن؟"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "suggestions": ["هل تسمعني؟", "هل تسمعينني؟"], "note": "Choose the form that fits the person being addressed."},
+      {"source": "Can you hear me?", "draft": "هل تسمعني", "replacement": "هل تسمعني؟"},
+      {"source": "Can you hear me?", "draft": "هل تسمعينني", "replacement": "هل تسمعينني؟"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "هل أنت بخير؟"},
+      {"source": "Are you okay?", "draft": "هل أنت بخير", "replacement": "هل أنت بخير؟"},
+      {"source": "Help me!", "draft": "Help me!", "suggestions": ["ساعدني!", "ساعديني!"], "note": "Choose the form that fits the person being addressed."},
+      {"source": "Help me!", "draft": "ساعدني", "replacement": "ساعدني!"},
+      {"source": "Help me!", "draft": "ساعديني", "replacement": "ساعديني!"}
     ]
   }
 }

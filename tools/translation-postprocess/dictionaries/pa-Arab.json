@@ -1,0 +1,33 @@
+{
+  "target_language": "pa-Arab",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.","draft": "Thank you very much.","replacement": "بہت شکریہ۔"},
+      {"source": "See you tomorrow.","draft": "See you tomorrow.","replacement": "کل ملدے آں۔"},
+      {"source": "Good night.","draft": "Good night.","replacement": "شب بخیر۔"},
+      {"source": "Happy birthday!","draft": "Happy birthday!","replacement": "جنم دن مبارک!"},
+      {"source": "See you soon.","draft": "See you soon.","replacement": "چھیتی ملدے آں۔"},
+      {"source": "Thank you.","draft": "Thank you.","replacement": "شکریہ۔"},
+      {"source": "Who are you?","draft": "Who are you?","replacement": "تسی کون او؟"},
+      {"source": "I don't know.","draft": "I don't know.","replacement": "مینوں نہیں پتا۔"},
+      {"source": "Thank you very much.","draft": "بہت شکریہ","replacement": "بہت شکریہ۔"},
+      {"source": "See you tomorrow.","draft": "کل ملدے آں","replacement": "کل ملدے آں۔"},
+      {"source": "Good night.","draft": "شب بخیر","replacement": "شب بخیر۔"},
+      {"source": "Happy birthday!","draft": "جنم دن مبارک","replacement": "جنم دن مبارک!"},
+      {"source": "See you soon.","draft": "چھیتی ملدے آں","replacement": "چھیتی ملدے آں۔"},
+      {"source": "Thank you.","draft": "شکریہ","replacement": "شکریہ۔"},
+      {"source": "Who are you?","draft": "تسی کون او","replacement": "تسی کون او؟"},
+      {"source": "I don't know.","draft": "مینوں نہیں پتا","replacement": "مینوں نہیں پتا۔"},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "صبح بخیر۔"},
+      {"source": "Good morning.", "draft": "صبح بخیر", "replacement": "صبح بخیر۔"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "اسی کتھے آں؟"},
+      {"source": "Where are we?", "draft": "اسی کتھے آں", "replacement": "اسی کتھے آں؟"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "تہانوں میری آواز آ رہی اے؟"},
+      {"source": "Can you hear me?", "draft": "تہانوں میری آواز آ رہی اے", "replacement": "تہانوں میری آواز آ رہی اے؟"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "تسی ٹھیک او؟"},
+      {"source": "Are you okay?", "draft": "تسی ٹھیک او", "replacement": "تسی ٹھیک او؟"},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "میری مدد کرو!"},
+      {"source": "Help me!", "draft": "میری مدد کرو", "replacement": "میری مدد کرو!"}
+    ]
+  }
+}

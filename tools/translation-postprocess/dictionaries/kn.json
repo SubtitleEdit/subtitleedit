@@ -1,0 +1,42 @@
+{
+  "target_language": "kn",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು."},
+      {"source": "Thank you very much.", "draft": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು", "replacement": "ತುಂಬಾ ಧನ್ಯವಾದಗಳು."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "ನಾಳೆ ಸಿಗೋಣ."},
+      {"source": "See you tomorrow.", "draft": "ನಾಳೆ ಸಿಗೋಣ", "replacement": "ನಾಳೆ ಸಿಗೋಣ."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "ಶುಭ ರಾತ್ರಿ."},
+      {"source": "Good night.", "draft": "ಶುಭ ರಾತ್ರಿ", "replacement": "ಶುಭ ರಾತ್ರಿ."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "ಜನ್ಮದಿನದ ಶುಭಾಶಯಗಳು!"},
+      {"source": "Happy birthday!", "draft": "ಜನ್ಮದಿನದ ಶುಭಾಶಯಗಳು", "replacement": "ಜನ್ಮದಿನದ ಶುಭಾಶಯಗಳು!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "ಮತ್ತೆ ಬೇಗ ಸಿಗೋಣ."},
+      {"source": "See you soon.", "draft": "ಮತ್ತೆ ಬೇಗ ಸಿಗೋಣ", "replacement": "ಮತ್ತೆ ಬೇಗ ಸಿಗೋಣ."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "ಧನ್ಯವಾದಗಳು."},
+      {"source": "Thank you.", "draft": "ಧನ್ಯವಾದಗಳು", "replacement": "ಧನ್ಯವಾದಗಳು."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "ನೀವು ಯಾರು?"},
+      {"source": "Who are you?", "draft": "ನೀವು ಯಾರು", "replacement": "ನೀವು ಯಾರು?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ."},
+      {"source": "I don't know.", "draft": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ", "replacement": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "ಶುಭೋದಯ."},
+      {"source": "Good morning.", "draft": "ಶುಭೋದಯ", "replacement": "ಶುಭೋದಯ."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "ಆಮೇಲೆ ಸಿಗೋಣ."},
+      {"source": "See you later.", "draft": "ಆಮೇಲೆ ಸಿಗೋಣ", "replacement": "ಆಮೇಲೆ ಸಿಗೋಣ."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "ನನಗೆ ಸಹಾಯ ಮಾಡಿ!"},
+      {"source": "Help me!", "draft": "ನನಗೆ ಸಹಾಯ ಮಾಡಿ", "replacement": "ನನಗೆ ಸಹಾಯ ಮಾಡಿ!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "ನಿಮ್ಮ ಹೆಸರೇನು?"},
+      {"source": "What's your name?", "draft": "ನಿಮ್ಮ ಹೆಸರೇನು", "replacement": "ನಿಮ್ಮ ಹೆಸರೇನು?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "ನನ್ನ ಧ್ವನಿ ನಿಮಗೆ ಕೇಳಿಸುತ್ತಿದೆಯಾ?"},
+      {"source": "Can you hear me?", "draft": "ನನ್ನ ಧ್ವನಿ ನಿಮಗೆ ಕೇಳಿಸುತ್ತಿದೆಯಾ", "replacement": "ನನ್ನ ಧ್ವನಿ ನಿಮಗೆ ಕೇಳಿಸುತ್ತಿದೆಯಾ?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "ನಾವು ಎಲ್ಲಿದ್ದೇವೆ?"},
+      {"source": "Where are we?", "draft": "ನಾವು ಎಲ್ಲಿದ್ದೇವೆ", "replacement": "ನಾವು ಎಲ್ಲಿದ್ದೇವೆ?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "ನೀವು ಚೆನ್ನಾಗಿದ್ದೀರಾ?"},
+      {"source": "Are you okay?", "draft": "ನೀವು ಚೆನ್ನಾಗಿದ್ದೀರಾ", "replacement": "ನೀವು ಚೆನ್ನಾಗಿದ್ದೀರಾ?"},
+      {"source": "Why don't you just admit that you're freaked out by my robot hand?", "draft": "ನನ್ನ ರೋಬೋಟ್ ಕೈಯಿಂದ ನೀವು ಹುಚ್ಚರಾಗಿದ್ದೀರಿ ಎಂದು ನೀವು ಏಕೆ ಒಪ್ಪಿಕೊಳ್ಳಬಾರದು?", "replacement": "ನನ್ನ ರೋಬೋಟ್ ಕೈ ನೋಡಿ ಹೆದರಿದ್ದೀರಿ ಎಂದು ಯಾಕೆ ಒಪ್ಪಿಕೊಳ್ಳುವುದಿಲ್ಲ?"},
+      {"source": "We should have about ten minutes...", "draft": "ನಾವು ಸುಮಾರು ಹತ್ತು ನಿಮಿಷಗಳನ್ನು ಕಳೆಯಬೇಕು ...", "replacement": "ನಮಗೆ ಸುಮಾರು ಹತ್ತು ನಿಮಿಷ ಸಮಯ ಇರಬೇಕು..."},
+      {"source": "You love her.", "draft": "ನೀನು ಅವಳನ್ನು ಪ್ರೀತಿಸು.", "replacement": "ನೀನು ಅವಳನ್ನು ಪ್ರೀತಿಸುತ್ತೀಯೆ."},
+      {"source": "Good ad-lib.", "draft": "ಉತ್ತಮ ಜಾಹೀರಾತು.", "replacement": "ತಕ್ಷಣ ಹೊಳೆದ ಮಾತು ಚೆನ್ನಾಗಿತ್ತು."},
+      {"source": "Cut!", "draft": "ಕತ್ತರಿಸಿ!", "suggestions": ["ಕಟ್!"], "note": "Use this on a film set when someone calls for the take to stop."}
+    ]
+  }
+}

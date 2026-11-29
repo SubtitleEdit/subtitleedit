@@ -1,0 +1,37 @@
+{
+  "target_language": "fa",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.","draft": "Thank you very much.","replacement": "خیلی ممنونم."},
+      {"source": "See you tomorrow.","draft": "See you tomorrow.","replacement": "فردا می‌بینمت."},
+      {"source": "Good night.","draft": "Good night.","replacement": "شب بخیر."},
+      {"source": "Happy birthday!","draft": "Happy birthday!","replacement": "تولدت مبارک!"},
+      {"source": "See you soon.","draft": "See you soon.","replacement": "به‌زودی می‌بینمت."},
+      {"source": "Thank you.","draft": "Thank you.","replacement": "ممنون."},
+      {"source": "Who are you?","draft": "Who are you?","replacement": "تو کی هستی؟"},
+      {"source": "I don't know.","draft": "I don't know.","replacement": "نمی‌دانم."},
+      {"source": "Thank you very much.","draft": "خیلی ممنونم","replacement": "خیلی ممنونم."},
+      {"source": "See you tomorrow.","draft": "فردا می‌بینمت","replacement": "فردا می‌بینمت."},
+      {"source": "Good night.","draft": "شب بخیر","replacement": "شب بخیر."},
+      {"source": "Happy birthday!","draft": "تولدت مبارک","replacement": "تولدت مبارک!"},
+      {"source": "See you soon.","draft": "به‌زودی می‌بینمت","replacement": "به‌زودی می‌بینمت."},
+      {"source": "Thank you.","draft": "ممنون","replacement": "ممنون."},
+      {"source": "Who are you?","draft": "تو کی هستی","replacement": "تو کی هستی؟"},
+      {"source": "I don't know.","draft": "نمی‌دانم","replacement": "نمی‌دانم."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "صبح بخیر."},
+      {"source": "Good morning.", "draft": "صبح بخیر", "replacement": "صبح بخیر."},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "ما کجا هستیم؟"},
+      {"source": "Where are we?", "draft": "ما کجا هستیم", "replacement": "ما کجا هستیم؟"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "صدای من را می‌شنوی؟"},
+      {"source": "Can you hear me?", "draft": "صدای من را می‌شنوی", "replacement": "صدای من را می‌شنوی؟"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "حالت خوبه؟"},
+      {"source": "Are you okay?", "draft": "حالت خوبه", "replacement": "حالت خوبه؟"},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "کمکم کن!"},
+      {"source": "Help me!", "draft": "کمکم کن", "replacement": "کمکم کن!"},
+      {"source": "See you tomorrow.", "draft": "فردا میبینمت", "replacement": "فردا می‌بینمت."},
+      {"source": "See you soon.", "draft": "به زودی می بینمت.", "replacement": "به‌زودی می‌بینمت."},
+      {"source": "I don't know.", "draft": "من نمی دانم.", "replacement": "من نمی‌دانم."},
+      {"source": "Can you hear me?", "draft": "صدای من را می شنوی؟", "replacement": "صدای من را می‌شنوی؟"}
+    ]
+  }
+}

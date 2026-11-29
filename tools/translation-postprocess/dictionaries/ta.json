@@ -1,0 +1,39 @@
+{
+  "target_language": "ta",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "மிக்க நன்றி."},
+      {"source": "Thank you very much.", "draft": "மிக்க நன்றி", "replacement": "மிக்க நன்றி."},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "நாளை சந்திப்போம்."},
+      {"source": "See you tomorrow.", "draft": "நாளை சந்திப்போம்", "replacement": "நாளை சந்திப்போம்."},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "இரவு வணக்கம்."},
+      {"source": "Good night.", "draft": "இரவு வணக்கம்", "replacement": "இரவு வணக்கம்."},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "பிறந்தநாள் வாழ்த்துகள்!"},
+      {"source": "Happy birthday!", "draft": "பிறந்தநாள் வாழ்த்துகள்", "replacement": "பிறந்தநாள் வாழ்த்துகள்!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "விரைவில் சந்திப்போம்."},
+      {"source": "See you soon.", "draft": "விரைவில் சந்திப்போம்", "replacement": "விரைவில் சந்திப்போம்."},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "நன்றி."},
+      {"source": "Thank you.", "draft": "நன்றி", "replacement": "நன்றி."},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "நீங்கள் யார்?"},
+      {"source": "Who are you?", "draft": "நீங்கள் யார்", "replacement": "நீங்கள் யார்?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "எனக்குத் தெரியாது."},
+      {"source": "I don't know.", "draft": "எனக்குத் தெரியாது", "replacement": "எனக்குத் தெரியாது."},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "காலை வணக்கம்."},
+      {"source": "Good morning.", "draft": "காலை வணக்கம்", "replacement": "காலை வணக்கம்."},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "பிறகு பார்க்கலாம்."},
+      {"source": "See you later.", "draft": "பிறகு பார்க்கலாம்", "replacement": "பிறகு பார்க்கலாம்."},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "எனக்கு உதவுங்கள்!"},
+      {"source": "Help me!", "draft": "எனக்கு உதவுங்கள்", "replacement": "எனக்கு உதவுங்கள்!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "உங்கள் பெயர் என்ன?"},
+      {"source": "What's your name?", "draft": "உங்கள் பெயர் என்ன", "replacement": "உங்கள் பெயர் என்ன?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "என் குரல் கேட்கிறதா?"},
+      {"source": "Can you hear me?", "draft": "என் குரல் கேட்கிறதா", "replacement": "என் குரல் கேட்கிறதா?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "நாம் எங்கே இருக்கிறோம்?"},
+      {"source": "Where are we?", "draft": "நாம் எங்கே இருக்கிறோம்", "replacement": "நாம் எங்கே இருக்கிறோம்?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "நீங்கள் நலமா?"},
+      {"source": "Are you okay?", "draft": "நீங்கள் நலமா", "replacement": "நீங்கள் நலமா?"},
+      {"source": "No.", "draft": "இல்லை", "replacement": "இல்லை."},
+      {"source": "Tired?", "draft": "சோர்வாக?", "replacement": "சோர்வா?"}
+    ]
+  }
+}

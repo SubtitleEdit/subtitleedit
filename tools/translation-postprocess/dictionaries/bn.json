@@ -1,0 +1,23 @@
+{
+  "target_language": "bn",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.","draft": "Thank you very much.","replacement": "অনেক ধন্যবাদ।"},
+      {"source": "See you tomorrow.","draft": "See you tomorrow.","replacement": "কাল দেখা হবে।"},
+      {"source": "Good night.","draft": "Good night.","replacement": "শুভরাত্রি।"},
+      {"source": "Happy birthday!","draft": "Happy birthday!","replacement": "শুভ জন্মদিন!"},
+      {"source": "See you soon.","draft": "See you soon.","replacement": "শিগগিরই দেখা হবে।"},
+      {"source": "Thank you.","draft": "Thank you.","replacement": "ধন্যবাদ।"},
+      {"source": "Who are you?","draft": "Who are you?","replacement": "আপনি কে?"},
+      {"source": "I don't know.","draft": "I don't know.","replacement": "আমি জানি না।"},
+      {"source": "Thank you very much.","draft": "অনেক ধন্যবাদ","replacement": "অনেক ধন্যবাদ।"},
+      {"source": "See you tomorrow.","draft": "কাল দেখা হবে","replacement": "কাল দেখা হবে।"},
+      {"source": "Good night.","draft": "শুভরাত্রি","replacement": "শুভরাত্রি।"},
+      {"source": "Happy birthday!","draft": "শুভ জন্মদিন","replacement": "শুভ জন্মদিন!"},
+      {"source": "See you soon.","draft": "শিগগিরই দেখা হবে","replacement": "শিগগিরই দেখা হবে।"},
+      {"source": "Thank you.","draft": "ধন্যবাদ","replacement": "ধন্যবাদ।"},
+      {"source": "Who are you?","draft": "আপনি কে","replacement": "আপনি কে?"},
+      {"source": "I don't know.","draft": "আমি জানি না","replacement": "আমি জানি না।"}
+    ]
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "target_language": "th",
+  "rules": {
+    "en": [
+      {"source": "Thank you very much.", "draft": "Thank you very much.", "replacement": "ขอบคุณมาก"},
+      {"source": "Thank you very much.", "draft": "ขอบคุณมาก.", "replacement": "ขอบคุณมาก"},
+      {"source": "See you tomorrow.", "draft": "See you tomorrow.", "replacement": "เจอกันพรุ่งนี้"},
+      {"source": "See you tomorrow.", "draft": "เจอกันพรุ่งนี้.", "replacement": "เจอกันพรุ่งนี้"},
+      {"source": "Good night.", "draft": "Good night.", "replacement": "ราตรีสวัสดิ์"},
+      {"source": "Good night.", "draft": "ราตรีสวัสดิ์.", "replacement": "ราตรีสวัสดิ์"},
+      {"source": "Happy birthday!", "draft": "Happy birthday!", "replacement": "สุขสันต์วันเกิด!"},
+      {"source": "Happy birthday!", "draft": "สุขสันต์วันเกิด", "replacement": "สุขสันต์วันเกิด!"},
+      {"source": "See you soon.", "draft": "See you soon.", "replacement": "แล้วเจอกันเร็ว ๆ นี้"},
+      {"source": "Thank you.", "draft": "Thank you.", "replacement": "ขอบคุณ"},
+      {"source": "Thank you.", "draft": "ขอบคุณ.", "replacement": "ขอบคุณ"},
+      {"source": "Who are you?", "draft": "Who are you?", "replacement": "คุณเป็นใคร?"},
+      {"source": "Who are you?", "draft": "คุณเป็นใคร", "replacement": "คุณเป็นใคร?"},
+      {"source": "I don't know.", "draft": "I don't know.", "replacement": "ไม่รู้"},
+      {"source": "Good morning.", "draft": "Good morning.", "replacement": "สวัสดีตอนเช้า"},
+      {"source": "Good morning.", "draft": "สวัสดีตอนเช้า.", "replacement": "สวัสดีตอนเช้า"},
+      {"source": "See you later.", "draft": "See you later.", "replacement": "แล้วเจอกัน"},
+      {"source": "Help me!", "draft": "Help me!", "replacement": "ช่วยฉันด้วย!"},
+      {"source": "Help me!", "draft": "ช่วยฉันด้วย", "replacement": "ช่วยฉันด้วย!"},
+      {"source": "What's your name?", "draft": "What's your name?", "replacement": "คุณชื่ออะไร?"},
+      {"source": "What's your name?", "draft": "คุณชื่ออะไร", "replacement": "คุณชื่ออะไร?"},
+      {"source": "Can you hear me?", "draft": "Can you hear me?", "replacement": "คุณได้ยินฉันไหม?"},
+      {"source": "Can you hear me?", "draft": "คุณได้ยินฉันไหม", "replacement": "คุณได้ยินฉันไหม?"},
+      {"source": "Where are we?", "draft": "Where are we?", "replacement": "เราอยู่ที่ไหน?"},
+      {"source": "Where are we?", "draft": "เราอยู่ที่ไหน", "replacement": "เราอยู่ที่ไหน?"},
+      {"source": "Are you okay?", "draft": "Are you okay?", "replacement": "คุณโอเคไหม?"},
+      {"source": "Are you okay?", "draft": "คุณโอเคไหม", "replacement": "คุณโอเคไหม?"},
+      {"source": "Listen.", "draft": "ฟัง.", "replacement": "ฟัง"},
+      {"source": "Follow me!", "draft": "ติดตามฉัน!", "suggestions": ["ตามฉันมา!", "ติดตามฉัน!"], "note": "Choose according to whether someone should come along or follow an account or updates."}
+    ]
+  }
+}
