@@ -2,6 +2,7 @@
 using Avalonia.Threading;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Shared;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.CloneReferenceCleaning;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.DownloadTts;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.IndexTts25License;
@@ -23,6 +24,8 @@ namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 /// </summary>
 public static class TtsEngineInstaller
 {
+    private static bool _sidonOfferedForHiggs;
+
     /// <param name="apiKey">The API key to validate for cloud engines; pass null to use the
     /// engine's saved key from settings (review window, which has no API-key field).</param>
     public static async Task<bool> EnsureEngineInstalled(
@@ -481,7 +484,7 @@ public static class TtsEngineInstaller
 
         if (engine is HiggsTtsAudioCpp)
         {
-            return await EnsureAudioCppEngineWithLicense(
+            var higgsReady = await EnsureAudioCppEngineWithLicense(
                 window, windowService, refreshVoices,
                 engineDisplayName: "Higgs Audio v3",
                 requiredFamily: HiggsTtsAudioCpp.FamilyName,
@@ -490,6 +493,18 @@ public static class TtsEngineInstaller
                 modelKey: HiggsTtsAudioCpp.ResolveModelKey(model),
                 areModelsInstalled: HiggsTtsAudioCpp.AreModelsInstalled,
                 startDownloadModels: (vm, key) => vm.StartDownloadHiggsTtsAudioCppModels(key));
+
+            // Higgs cleans its references with Sidon when it is there (see CloneReferenceTail);
+            // check once per session that it is - the model, and an audio.cpp runtime with the
+            // sidon family (an older runtime has Higgs but not Sidon). It only asks when something
+            // is missing, and declining is fine: Higgs then clones from the reference as it is.
+            if (higgsReady && !_sidonOfferedForHiggs)
+            {
+                _sidonOfferedForHiggs = true;
+                await CloneReferenceCleaner.EnsureInstalledAsync(window, windowService);
+            }
+
+            return higgsReady;
         }
 
         if (engine is FishTtsAudioCpp)
