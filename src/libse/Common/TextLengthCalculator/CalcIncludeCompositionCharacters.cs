@@ -47,6 +47,11 @@ namespace Nikse.SubtitleEdit.Core.Common.TextLengthCalculator
                         ch != '\u202C' &&
                         ch != '\u202D' &&
                         ch != '\u202E' &&
+                        ch != '\u2060' &&
+                        ch != '\u2066' &&
+                        ch != '\u2067' &&
+                        ch != '\u2068' &&
+                        ch != '\u2069' &&
                         !(ch >= '\u064B' && ch <= '\u0653'))
                     {
                         length++;

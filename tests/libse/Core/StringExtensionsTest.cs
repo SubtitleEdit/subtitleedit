@@ -224,6 +224,23 @@ public class StringExtensionsTest
     }
 
     [Fact]
+    public void CountLettersIgnoresBidiIsolatesAndWordJoiner()
+    {
+        // Translation post-processing writes these invisible marks into right-to-left cues.
+        const string marked = "\u2067שלום \u2066(NASA)\u2069\u2069 path\u2060name";
+        const string plain = "שלום (NASA) pathname";
+        Assert.All(CalcFactory.Calculators, calculator =>
+            Assert.Equal(calculator.CountCharacters(plain, false), calculator.CountCharacters(marked, false)));
+    }
+
+    [Fact]
+    public void RemoveUnicodeControlCharsRemovesBidiIsolatesAndWordJoiner()
+    {
+        Assert.Equal("שלום (NASA) C:\\new", Utilities.RemoveUnicodeControlChars("\u2067שלום \u2066(NASA)\u2069\u2069 C:\\\u2060new"));
+        Assert.True("\u2067 \u2069\u2060".IsOnlyControlCharactersOrWhiteSpace());
+    }
+
+    [Fact]
     public void CountLetters1()
     {
         var input = " Hallo  world! ";

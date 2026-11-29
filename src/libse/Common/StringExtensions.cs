@@ -11,7 +11,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 {
     public static class StringExtensions
     {
-        public static char[] UnicodeControlChars { get; } = { '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E' };
+        public static char[] UnicodeControlChars { get; } = { '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2060', '\u2066', '\u2067', '\u2068', '\u2069' };
 
 #if NET8_0_OR_GREATER
         private static readonly SearchValues<char> UnicodeControlCharsSearchValues = SearchValues.Create(UnicodeControlChars);

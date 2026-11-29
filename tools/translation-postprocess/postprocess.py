@@ -18,6 +18,13 @@ HEADER = re.compile(
     re.DOTALL,
 )
 DECORATION = re.compile(r"[<>\[\]{}♪♫\r\n\u2028\u2029]|^[-–—−]")
+# Keep in step with SpeakerLabelPrefix and TranslationPostProcessDictionary in libuilogic.
+SPEAKER_LABEL = re.compile(
+    r"^\s*(?:[\(\[]\s*speaker[ _-]*\d+\s*[\)\]](?:\s*:)?|speaker[ _-]*\d+\s*:)\s*", re.IGNORECASE)
+LITERAL_RULE_DELIMITERS = re.compile(r"[\[\]]|\\[{}]|<(?= )|(?<= )>")
+BRACKET_OPENINGS = "([{﹛<⟨〈"
+BRACKET_CLOSINGS = ")]}﹜>⟩〉"
+LITERAL_BRACKET_TARGETS = {"he", "ar", "ur", "fa", "pa-arab"}
 
 
 def load_subrip(path):
@@ -38,6 +45,53 @@ def load_subrip(path):
     return chunks, cues, data.startswith(codecs.BOM_UTF8)
 
 
+def is_plain(text):
+    return bool(text.strip()) and not DECORATION.search(text)
+
+
+def balanced_bracket_pairs(text):
+    openings, pairs = [], []
+    for index, mark in enumerate(text):
+        if mark in BRACKET_OPENINGS:
+            openings.append(index)
+            continue
+        closing = BRACKET_CLOSINGS.find(mark)
+        if closing < 0:
+            continue
+        if not openings or text[openings[-1]] != BRACKET_OPENINGS[closing]:
+            return None
+        start = openings.pop()
+        # The ASS escape belongs to the brace.
+        if mark == "}" and start > 0 and text[start - 1] == "\\":
+            start -= 1
+        pairs.append((start, index))
+    return None if openings else pairs
+
+
+def is_valid_output(text, target_language):
+    """Hebrew and Arabic-script rules may write literal brackets that look like markup."""
+    if is_plain(text):
+        return True
+    if target_language.lower() not in LITERAL_BRACKET_TARGETS:
+        return False
+    pairs = balanced_bracket_pairs(text)
+    return (is_plain(LITERAL_RULE_DELIMITERS.sub("", text)) and bool(pairs) and not any(
+        SPEAKER_LABEL.match(text[start:]) or (text[start] == "\\" and text[start + 2:end].lstrip().startswith("\\"))
+        for start, end in pairs))
+
+
+def validate_rule(rule, target_language):
+    outputs = [rule["replacement"]] if "replacement" in rule else rule.get("suggestions", [])
+    if ("replacement" in rule) == ("suggestions" in rule) or not outputs:
+        raise ValueError(f"{rule['source']!r}: give either a replacement or suggestions")
+    if not is_plain(rule["source"]) or not is_plain(rule["draft"]) or not all(
+            is_valid_output(text, target_language) for text in outputs):
+        raise ValueError(f"{rule['source']!r}: rules need a plain, single-line source, draft, and output")
+    # Auto Translate matches the dialogue after a speaker label, so a labeled rule never applies.
+    if any(SPEAKER_LABEL.match(text) for text in [rule["source"], rule["draft"], *outputs]):
+        raise ValueError(f"{rule['source']!r}: remove the speaker label")
+
+
 def rule_key(source, draft):
     return tuple(unicodedata.normalize("NFC", text).replace("’", "'") for text in (source, draft))
 
@@ -49,6 +103,7 @@ def load_rules(source_language, target_language):
         raise ValueError(f"No {source_language} → {target_language} rules")
     rules = {}
     for rule in document["rules"][source_language]:
+        validate_rule(rule, target_language)
         key = rule_key(rule["source"], rule["draft"])
         if key in rules:
             raise ValueError(f"{path}: duplicate rule {key!r}")

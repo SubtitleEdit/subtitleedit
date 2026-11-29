@@ -3109,7 +3109,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             return index;
         }
 
-        private static readonly char[] UnicodeControlCharsAndNoBreakSpace = { '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u00A0' };
+        private static readonly char[] UnicodeControlCharsAndNoBreakSpace = { '\u200E', '\u200F', '\u202A', '\u202B', '\u202C', '\u202D', '\u202E', '\u2060', '\u2066', '\u2067', '\u2068', '\u2069', '\u00A0' };
 
 #if NET8_0_OR_GREATER
         private static readonly System.Buffers.SearchValues<char> UnicodeControlCharsAndNoBreakSpaceSearchValues =
@@ -3119,8 +3119,8 @@ namespace Nikse.SubtitleEdit.Core.Common
         public static string RemoveUnicodeControlChars(string input)
         {
             // Runs per line in fix passes and auto-break, and most lines contain none of the
-            // eight characters - bail with the original instance after one vectorized scan
-            // instead of eight chained Replace scans. Lines that do contain one keep the
+            // thirteen characters - bail with the original instance after one vectorized scan
+            // instead of thirteen chained Replace scans. Lines that do contain one keep the
             // chained Replaces: .NET's vectorized Replace beats a scalar rewrite loop.
 #if NET8_0_OR_GREATER
             if (!input.AsSpan().ContainsAny(UnicodeControlCharsAndNoBreakSpaceSearchValues))
@@ -3141,6 +3141,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 .Replace("\u202C", string.Empty)
                 .Replace("\u202D", string.Empty)
                 .Replace("\u202E", string.Empty)
+                .Replace("\u2060", string.Empty)
+                .Replace("\u2066", string.Empty)
+                .Replace("\u2067", string.Empty)
+                .Replace("\u2068", string.Empty)
+                .Replace("\u2069", string.Empty)
                 .Replace("\u00A0", " "); // no break space
         }
 

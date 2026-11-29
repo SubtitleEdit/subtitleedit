@@ -11,11 +11,17 @@ public sealed class TranslationPostProcessDictionary
 
     private const string ResourcePrefix = "TranslationPostProcess/";
     private static readonly Regex Decorated = new(@"[<>\[\]{}♪♫\r\n\u2028\u2029]|^[-–—−]");
+    private static readonly Regex LiteralRuleDelimiters = new(@"[\[\]]|\\[{}]|<(?= )|(?<= )>");
     private static readonly Lazy<Dictionary<string, string>> Resources = new(FindResources);
     private readonly Dictionary<(string Source, string Draft), Rule> _rules;
 
-    private TranslationPostProcessDictionary(IEnumerable<Entry> entries)
+    private readonly bool _cjkSource;
+    private readonly TranslationCueFormatter _formatter;
+
+    private TranslationPostProcessDictionary(IEnumerable<Entry> entries, string sourceCode, string targetCode)
     {
+        _cjkSource = TranslationCueFormatter.UsesUnspacedCjk(sourceCode);
+        _formatter = new TranslationCueFormatter(targetCode);
         _rules = entries.ToDictionary(entry => (Normalize(entry.Source), Normalize(entry.Draft)), entry => entry.Rule);
     }
 
@@ -47,14 +53,43 @@ public sealed class TranslationPostProcessDictionary
         }
 
         var rules = entries.Where(entry => entry.SourceLanguage.Equals(sourceCode, StringComparison.OrdinalIgnoreCase)).ToList();
-        return rules.Count == 0 ? null : new TranslationPostProcessDictionary(rules);
+        return rules.Count == 0 ? null : new TranslationPostProcessDictionary(rules, sourceCode, targetCode);
     }
 
     public Rule? Match(string source, string draft)
     {
-        return Decorated.IsMatch(source) || Decorated.IsMatch(draft)
-            ? null
-            : _rules.GetValueOrDefault((Normalize(source), Normalize(draft)));
+        var sourceHasLabel = SpeakerLabelPrefix.TrySplit(source, out var sourceLabel, out var sourceDialogue);
+        var draftHasLabel = SpeakerLabelPrefix.TrySplit(draft, out var draftLabel, out var draftDialogue);
+        var draftLayout = draftDialogue;
+        if (sourceHasLabel != draftHasLabel || HasLineBreak(sourceLabel) || HasLineBreak(draftLabel) ||
+            !TryUnwrapDialogue(sourceDialogue, _cjkSource, out sourceDialogue, out var compactSource) ||
+            !TryUnwrapDialogue(draftDialogue, _formatter.CjkTarget, out draftDialogue, out var compactDraft))
+        {
+            return null;
+        }
+
+        var rule = _rules.GetValueOrDefault((Normalize(sourceDialogue), Normalize(draftDialogue)));
+        if (rule == null && (compactSource != sourceDialogue || compactDraft != draftDialogue))
+        {
+            rule = _rules.GetValueOrDefault((Normalize(compactSource), Normalize(compactDraft)));
+        }
+
+        if (rule == null)
+        {
+            return null;
+        }
+
+        // Auto Translate writes the source label in front of the draft. Keep the draft's
+        // label as written: the rule replaces only the dialogue.
+        string Format(string text) => draftHasLabel
+            ? _formatter.FormatLabeled(draftLabel, draftLayout, text)
+            : _formatter.Format(draftLayout, text);
+
+        return rule with
+        {
+            Replacement = rule.Replacement == null ? null : Format(rule.Replacement),
+            Suggestions = rule.Suggestions.Select(Format).ToArray(),
+        };
     }
 
     public static IReadOnlyList<Entry> Read(string target, string? userFolder = null)
@@ -160,11 +195,13 @@ public sealed class TranslationPostProcessDictionary
 
     private static void Validate(string target, IReadOnlyList<Entry> entries)
     {
+        var targetCode = target.ToLowerInvariant();
+        var allowLiteralBrackets = targetCode == "he" || TranslationCueFormatter.IsArabicScriptLanguage(targetCode);
         var keys = new HashSet<(string Language, string Source, string Draft)>();
         foreach (var entry in entries)
         {
             var language = entry.SourceLanguage.ToLowerInvariant();
-            if (!Resources.Value.ContainsKey(language) || language == target.ToLowerInvariant())
+            if (!Resources.Value.ContainsKey(language) || language == targetCode)
             {
                 throw new InvalidDataException("Choose a different source language.");
             }
@@ -172,9 +209,18 @@ public sealed class TranslationPostProcessDictionary
             var replacement = entry.Rule.Replacement;
             var suggestions = entry.Rule.Suggestions;
             if (!IsPlainCue(entry.Source) || !IsPlainCue(entry.Draft) ||
-                (replacement != null ? !IsPlainCue(replacement) || suggestions.Count != 0 : suggestions.Count == 0 || !suggestions.All(IsPlainCue)))
+                (replacement != null
+                    ? !IsValidRuleOutput(replacement, allowLiteralBrackets) || suggestions.Count != 0
+                    : suggestions.Count == 0 || !suggestions.All(text => IsValidRuleOutput(text, allowLiteralBrackets))))
             {
                 throw new InvalidDataException("Enter a plain, single-line source cue, engine translation, and replacement or suggestions.");
+            }
+
+            // Match compares the dialogue after a speaker label, so a rule with a label never applies.
+            if (new[] { entry.Source, entry.Draft }.Concat(replacement != null ? [replacement] : suggestions)
+                .Any(text => SpeakerLabelPrefix.TrySplit(text, out _, out _)))
+            {
+                throw new InvalidDataException("Remove the speaker label. Rules apply to the dialogue after a label.");
             }
 
             if (!keys.Add((language, Normalize(entry.Source), Normalize(entry.Draft))))
@@ -183,6 +229,65 @@ public sealed class TranslationPostProcessDictionary
             }
         }
     }
+
+    // The subtitle layout can wrap one speaker's dialogue after translation. Match the
+    // words across that wrap while still rejecting markup and additional speaker turns.
+    private static bool TryUnwrapDialogue(string dialogue, bool cjk, out string unwrapped, out string compact)
+    {
+        if (!HasLineBreak(dialogue))
+        {
+            compact = unwrapped = dialogue;
+            return IsPlainCue(dialogue);
+        }
+
+        var lines = dialogue.Replace("\r\n", "\n").Split(['\r', '\n', '\u2028', '\u2029'],
+            StringSplitOptions.TrimEntries);
+        if (lines.Any(line => !IsPlainCue(line) || SpeakerLabelPrefix.TrySplit(line, out _, out _)))
+        {
+            compact = unwrapped = string.Empty;
+            return false;
+        }
+
+        compact = unwrapped = string.Join(' ', lines);
+        if (cjk)
+        {
+            // Chinese and Japanese wraps do not normally imply spaces. Keep spaces between Latin
+            // fragments and try the original space-joined lookup before using this form.
+            var joined = new StringBuilder(lines[0]);
+            for (var i = 1; i < lines.Length; i++)
+            {
+                var previous = lines[i - 1];
+                var lastCharacter = previous.Length - (char.IsLowSurrogate(previous[^1]) && previous.Length > 1 ? 2 : 1);
+                if (!TranslationCueFormatter.IsCjkAt(previous, lastCharacter) && !TranslationCueFormatter.IsCjkAt(lines[i], 0))
+                {
+                    joined.Append(' ');
+                }
+
+                joined.Append(lines[i]);
+            }
+
+            compact = joined.ToString();
+        }
+
+        return true;
+    }
+
+    private static bool IsValidRuleOutput(string text, bool allowLiteralBrackets)
+    {
+        if (IsPlainCue(text))
+        {
+            return true;
+        }
+
+        // Only explicitly literal output can use ASCII bracket forms that resemble markup.
+        // SRT-to-ASS rendering needs escaped braces and spaces inside ASCII angle brackets.
+        return allowLiteralBrackets && IsPlainCue(LiteralRuleDelimiters.Replace(text, "")) &&
+            TranslationCueFormatter.GetBalancedBracketPairs(text) is { Count: > 0 } pairs &&
+            !pairs.Any(pair => SpeakerLabelPrefix.TrySplit(text[pair.Start..], out _, out _) ||
+                (text[pair.Start] == '\\' && text.AsSpan(pair.Start + 2, pair.End - pair.Start - 2).TrimStart().StartsWith("\\")));
+    }
+
+    internal static bool HasLineBreak(string text) => text.IndexOfAny(['\r', '\n', '\u2028', '\u2029']) >= 0;
 
     private static bool IsPlainCue(string text) => !string.IsNullOrWhiteSpace(text) && !Decorated.IsMatch(text);
     private static string Normalize(string text) => text.Normalize(NormalizationForm.FormC).Replace('’', '\'');
