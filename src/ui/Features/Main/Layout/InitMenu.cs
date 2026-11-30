@@ -594,6 +594,12 @@ public static class InitMenu
             },
             new MenuItem
             {
+                Header = Se.Language.General.RenameActors + "...",
+                Command = vm.RenameActorCommand,
+                [!Visual.IsVisibleProperty] = new Binding(nameof(vm.HasFormatActor)) { Source = vm },
+            },
+            new MenuItem
+            {
                 Header = l.RemoveUnicodeCharacters,
                 Command = vm.ShowToolsRemoveUnicodeCharactersCommand,
             },

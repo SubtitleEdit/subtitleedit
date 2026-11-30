@@ -1,10 +1,16 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Features.Main.RenameActors;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.UndoRedo;
 using System.Reflection;
 
@@ -67,6 +73,76 @@ public class RenameActorUndoTests : IDisposable
 
         Assert.Equal("Bob", vm.Subtitles[0].Actor);
         Assert.Equal(1, undoRedo.UndoCount);
+    }
+
+    [AvaloniaFact]
+    public async Task RenameActorsWindow_FiltersLinesAndRefreshesAfterMergingActors()
+    {
+        var (window, vm) = CreateMainViewModel();
+        AddLine(vm, "One", "Bob");
+        AddLine(vm, "Two", "Alice");
+        AddLine(vm, "Three", "Bob");
+
+        var dialog = new RenameActorsWindow(vm.Subtitles.ToList(), vm.GetActorsInSubtitle,
+            vm.RenameActorInAllLines, "Alice", null, -1, _ => Task.FromResult(string.Empty));
+        _windows.Insert(0, dialog);
+        dialog.Show();
+        var controls = dialog.GetLogicalDescendants().OfType<Control>().ToList();
+        var actors = controls.OfType<ListBox>().Single(list => AutomationProperties.GetName(list) == Se.Language.General.Actors);
+        var lines = controls.OfType<ListBox>().Single(list => AutomationProperties.GetName(list) == Se.Language.General.Lines);
+        var name = controls.OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == Se.Language.General.Name);
+        var rename = controls.OfType<Button>().Single(button => Equals(button.Content, Se.Language.General.Rename));
+
+        Assert.Equal(new[] { "Two" }, lines.Items.OfType<SubtitleLineViewModel>().Select(line => line.Text));
+        actors.SelectedItem = "Bob";
+        Assert.Equal("Bob", name.Text);
+        Assert.Equal(new[] { "One", "Three" }, lines.Items.OfType<SubtitleLineViewModel>().Select(line => line.Text));
+
+        name.Text = " Alice ";
+        await SettleAsync(window);
+        Assert.True(rename.IsEnabled);
+        rename.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+        Assert.Equal(new[] { "Alice" }, actors.Items.OfType<string>());
+        Assert.Equal("Alice", actors.SelectedItem);
+        Assert.Equal(new[] { "One", "Two", "Three" }, lines.Items.OfType<SubtitleLineViewModel>().Select(line => line.Text));
+    }
+
+    [AvaloniaFact]
+    public void RenameActorsToolsItem_FollowsActorSupport()
+    {
+        var (_, vm) = CreateMainViewModel();
+        InitMenu.Make(vm);
+        var tools = vm.Menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Se.Language.Main.Menu.Tools));
+        var rename = tools.Items.OfType<MenuItem>().Single(item => ReferenceEquals(item.Command, vm.RenameActorCommand));
+
+        vm.HasFormatActor = false;
+        Assert.False(rename.IsVisible);
+        vm.HasFormatActor = true;
+        Assert.True(rename.IsVisible);
+        vm.HasFormatActor = false;
+        Assert.False(rename.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task RenameActor_WebVttPreservesOtherVoicesAndCueMarkup()
+    {
+        var (window, vm) = CreateMainViewModel();
+        vm.IsFormatWebVtt = true;
+        const string original = "<v Alice><i>One</i></v> <v Bob>Two</v> <v  Bob >Three</v>";
+        AddLine(vm, original, string.Empty);
+        SetPrivateField(vm, "_changeSubtitleHash", vm.GetFastHash());
+        var undoRedo = GetUndoRedoManager(vm);
+        undoRedo.Do(vm.MakeUndoRedoObject("loaded"));
+
+        vm.RenameActorInAllLines("Bob", "Robin");
+        await SettleAsync(window);
+
+        Assert.Equal("<v Alice><i>One</i></v> <v Robin>Two</v> <v Robin>Three</v>", vm.Subtitles[0].Text);
+        Assert.Equal(2, undoRedo.UndoCount);
+        vm.UndoCommand.Execute(null);
+        await SettleAsync(window);
+        Assert.Equal(original, vm.Subtitles[0].Text);
     }
 
     private static void AddLine(MainViewModel vm, string text, string actor)
