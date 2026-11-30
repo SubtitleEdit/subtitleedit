@@ -1278,15 +1278,20 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     // Letters whose accent sits where the dot is - nOCR's typical misread of a plain "i" ("ìs", "movíes").
     private const string DotPositionAccents = "ìíîÌÍÎ";
 
+    // A tilde is a wide mark of its own, never a dot or serif nOCR adds to a plain letter, so "ñ"
+    // is not stripped: French Hunspell accepts "pina" (from "piner") and turned "piña" into it (#17311).
+    private const string KeepMarkAccents = "ñÑ";
+
     private string GetAccentLookalikesForLanguage(char c)
     {
         var lookalikes = GetAccentLookalikes(c);
-        if (!PlainLatinLanguages.Contains(_twoLetterIsoLanguageName) || DotPositionAccents.Contains(c))
+        if (PlainLatinLanguages.Contains(_twoLetterIsoLanguageName) && !DotPositionAccents.Contains(c) ||
+            KeepMarkAccents.Contains(c))
         {
-            return lookalikes;
+            return new string(lookalikes.Where(ch => ch > 127).ToArray());
         }
 
-        return new string(lookalikes.Where(ch => ch > 127).ToArray());
+        return lookalikes;
     }
 
     private static string GetAccentLookalikes(char c)
