@@ -270,24 +270,52 @@ public class Qwen3AsrCppEngine : ISpeechToTextEngine
     /// (e.g. a file is locked), keeps using the legacy folder so nothing has to be
     /// downloaded again.
     /// </summary>
+    private static bool HasAnyFile(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder) &&
+                   Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Any();
+        }
+        catch
+        {
+            // Unreadable: treat as holding files, so it is neither replaced nor moved over.
+            return true;
+        }
+    }
+
     internal static string ResolveFolder(string legacyFolder, string targetFolder)
     {
-        if (!Directory.Exists(legacyFolder))
+        // Only files count: GetAndCreateWhisperModelFolder creates an empty "models" subfolder,
+        // so a folder holding nothing but empty folders is a skeleton, not an install.
+        if (!HasAnyFile(legacyFolder))
         {
+            if (Directory.Exists(legacyFolder))
+            {
+                try
+                {
+                    Directory.Delete(legacyFolder, recursive: true);
+                }
+                catch
+                {
+                    // Only empty folders - harmless if it stays.
+                }
+            }
+
             return targetFolder;
         }
 
         if (Directory.Exists(targetFolder))
         {
-            if (Directory.EnumerateFileSystemEntries(targetFolder).Any())
+            if (HasAnyFile(targetFolder))
             {
-                // Both exist: the new location wins, the old one is left alone.
+                // Both hold files: the new location wins, the old one is left alone.
                 return targetFolder;
             }
 
             try
             {
-                Directory.Delete(targetFolder);
+                Directory.Delete(targetFolder, recursive: true);
             }
             catch
             {

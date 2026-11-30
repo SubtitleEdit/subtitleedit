@@ -74,3 +74,40 @@ public class Qwen3AsrCppEngineFolderTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Legacy, "old.txt")));
     }
 }
+
+public class Qwen3AsrCppEngineFolderSkeletonTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "se-qwen3-skeleton-" + Guid.NewGuid().ToString("N"));
+    private string Legacy => Path.Combine(_root, "Qwen3ASR");
+    private string Target => Path.Combine(_root, "SpeechToText", "Qwen3ASR");
+
+    public Qwen3AsrCppEngineFolderSkeletonTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, true); } catch { /* best effort */ }
+    }
+
+    [Fact]
+    public void ResolveFolder_TargetHasOnlyEmptyModelsFolder_MovesLegacyInstall()
+    {
+        Directory.CreateDirectory(Legacy);
+        File.WriteAllText(Path.Combine(Legacy, "qwen3-asr-cli"), "x");
+        Directory.CreateDirectory(Path.Combine(Target, "models"));
+
+        Assert.Equal(Target, Qwen3AsrCppEngine.ResolveFolder(Legacy, Target));
+        Assert.True(File.Exists(Path.Combine(Target, "qwen3-asr-cli")));
+        Assert.False(Directory.Exists(Legacy));
+    }
+
+    [Fact]
+    public void ResolveFolder_LegacyIsEmptySkeleton_RemovesItAndUsesTarget()
+    {
+        Directory.CreateDirectory(Path.Combine(Legacy, "models"));
+        Directory.CreateDirectory(Path.Combine(Target, "models"));
+
+        Assert.Equal(Target, Qwen3AsrCppEngine.ResolveFolder(Legacy, Target));
+        Assert.False(Directory.Exists(Legacy));
+        Assert.True(Directory.Exists(Path.Combine(Target, "models")));
+    }
+}
