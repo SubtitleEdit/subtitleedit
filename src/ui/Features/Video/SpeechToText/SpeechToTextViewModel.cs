@@ -3865,6 +3865,10 @@ public partial class SpeechToTextViewModel : ObservableObject
         {
             RefreshDownloadStatus(vm.SelectedModel?.Model);
         }
+        else if (vm.ModelDeleted)
+        {
+            RefreshDownloadStatus(null);
+        }
     }
 
     [RelayCommand]

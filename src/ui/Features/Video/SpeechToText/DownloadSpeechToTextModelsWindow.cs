@@ -33,6 +33,8 @@ public class DownloadSpeechToTextModelsWindow : Window
         buttonDownload.Bind(Button.IsVisibleProperty, new Binding(nameof(vm.IsModelPickerVisible)));
 
         var buttonOpenFolder = EditorChrome.CreateToolButton("fa-solid fa-folder-open", Se.Language.General.OpenContainingFolder, vm.OpenModelFolderCommand, 28);
+        var buttonDeleteModel = EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.Video.AudioToText.DeleteModel, vm.DeleteModelCommand, 28);
+        buttonDeleteModel.Bind(Button.IsEnabledProperty, new Binding(nameof(vm.CanDeleteModel)));
 
         var buttonAddCustomModel = UiUtil.MakeButton(Se.Language.Video.AudioToText.AddCustomModelDotDotDot, vm.AddCustomModelCommand)
             .WithIconLeft("fa-solid fa-plus");
@@ -53,7 +55,7 @@ public class DownloadSpeechToTextModelsWindow : Window
         labelCustomModelHelp.Bind(TextBlock.TextProperty, new Binding(nameof(vm.CustomModelHelpText)));
 
         var modelRows = new StackPanel { Spacing = 8 };
-        modelRows.Children.Add(SpeechToTextChrome.WithTrailing(comboBoxModel, buttonOpenFolder));
+        modelRows.Children.Add(SpeechToTextChrome.WithTrailing(comboBoxModel, buttonOpenFolder, buttonDeleteModel));
         modelRows.Children.Add(buttonAddCustomModel);
         modelRows.Children.Add(labelCustomModelHelp);
 
