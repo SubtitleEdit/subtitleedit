@@ -42,9 +42,16 @@ public partial class DownloadSpeechToTextModelsViewModel : ObservableObject, ICl
     [ObservableProperty] private string _customModelHelpText;
     [ObservableProperty] private bool _isModelPickerVisible;
     [ObservableProperty] private string _downloadingModelText;
+    [ObservableProperty] private bool _canDeleteModel;
 
     public Window? Window { get; set; }
     public bool OkPressed { get; internal set; }
+
+    /// <summary>
+    /// True when a model was deleted, so the caller refreshes its model list even when the
+    /// dialog was closed with Cancel.
+    /// </summary>
+    public bool ModelDeleted { get; private set; }
 
     private IWhisperDownloadService _whisperDownloadService;
     private ISpeechToTextEngine? _whisperEngine;
@@ -103,6 +110,8 @@ public partial class DownloadSpeechToTextModelsViewModel : ObservableObject, ICl
         {
             SelectedModel = models[0];
         }
+
+        UpdateCanDeleteModel();
     }
 
     private readonly Lock _lockObj = new();
@@ -333,6 +342,84 @@ public partial class DownloadSpeechToTextModelsViewModel : ObservableObject, ICl
         await _folderHelper.OpenFolder(Window!, folder);
     }
 
+    partial void OnSelectedModelChanged(SpeechToTextModelDisplay? value)
+    {
+        UpdateCanDeleteModel();
+    }
+
+    private void UpdateCanDeleteModel()
+    {
+        try
+        {
+            CanDeleteModel = _whisperEngine != null &&
+                             SelectedModel != null &&
+                             SpeechToTextModelFiles.GetPathsToDelete(_whisperEngine, SelectedModel.Model).Count > 0;
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, "Speech-to-text: could not check model files");
+            CanDeleteModel = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task DeleteModel()
+    {
+        if (_whisperEngine == null || SelectedModel is not { } display || Window == null || !DownloadIsEnabled)
+        {
+            return;
+        }
+
+        var paths = SpeechToTextModelFiles.GetPathsToDelete(_whisperEngine, display.Model);
+        if (paths.Count == 0)
+        {
+            UpdateCanDeleteModel();
+            return;
+        }
+
+        var size = Utilities.FormatBytesToDisplayFileSize(SpeechToTextModelFiles.GetSize(paths));
+        var answer = await MessageBox.Show(
+            Window,
+            Se.Language.Video.AudioToText.DeleteModel,
+            string.Format(Se.Language.Video.AudioToText.DeleteModelXQuestion, display.Model.Name, size, Environment.NewLine, string.Join(Environment.NewLine, paths)),
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            SpeechToTextModelFiles.Delete(paths);
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, "Speech-to-text: could not delete model " + display.Model.Name);
+            await MessageBox.Show(
+                Window,
+                Se.Language.General.Error,
+                string.Format(Se.Language.Video.AudioToText.CouldNotDeleteModelX, display.Model.Name, exception.Message),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+        }
+
+        // Even a partial delete changes what is installed.
+        ModelDeleted = true;
+
+        // Replace the item so the combo re-renders its "not installed" text (Display is cached).
+        var index = Models.IndexOf(display);
+        var refreshed = new SpeechToTextModelDisplay { Model = display.Model, Engine = display.Engine };
+        if (index >= 0)
+        {
+            Models[index] = refreshed;
+        }
+
+        SelectedModel = refreshed;
+        UpdateCanDeleteModel();
+    }
+
     [RelayCommand]
     private async Task AddCustomModel()
     {
@@ -430,6 +517,7 @@ public partial class DownloadSpeechToTextModelsViewModel : ObservableObject, ICl
         }
 
         DownloadIsEnabled = false;
+        CanDeleteModel = false;
         _downloadUrls.Clear();
         _downloadUrls.AddRange(model.Model.Urls);
         _downloadIndex = 0;

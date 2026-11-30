@@ -111,6 +111,9 @@ public class LanguageAudioToText
     public string CrispAsrGpuFallbackCheckDriver { get; set; }
     public string CrispAsrGpuFallbackMissingLibrariesX { get; set; }
     public string CrispAsrGpuFallbackInstallToolkitX { get; set; }
+    public string DeleteModel { get; set; }
+    public string DeleteModelXQuestion { get; set; }
+    public string CouldNotDeleteModelX { get; set; }
     public string CouldNotGenerateAudioFileX { get; set; }
     public string NoVideoFile { get; set; }
     public string NoVideoFileFound { get; set; }
@@ -159,6 +162,9 @@ public class LanguageAudioToText
         CrispAsrGpuFallbackCheckDriver = "Check that the NVIDIA driver is installed and working (\"nvidia-smi\" should list the GPU), and that the CUDA toolkit is installed. Or download the speech to text engine again and choose the Vulkan build, which only needs the GPU driver.";
         CrispAsrGpuFallbackMissingLibrariesX = "Missing libraries: {0}";
         CrispAsrGpuFallbackInstallToolkitX = "The Linux CUDA build does not include the CUDA runtime. Install the {0} toolkit from your distribution (it provides libcudart and libcublas). If your distribution ships a different CUDA version, download the speech to text engine again and choose the CUDA build that matches it, or choose Vulkan, which only needs the GPU driver.";
+        DeleteModel = "Delete model";
+        DeleteModelXQuestion = "Delete the model \"{0}\" ({1})?{2}{2}{3}";
+        CouldNotDeleteModelX = "Could not delete the model \"{0}\": {1}";
         CouldNotGenerateAudioFileX = "Could not generate the audio file (ffmpeg exit code {0}).\nPlease check the tools log for the ffmpeg output.";
         NoVideoFile = "No video file";
         NoVideoFileFound = "No video file found!";
