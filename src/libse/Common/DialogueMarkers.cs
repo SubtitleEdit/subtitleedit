@@ -81,6 +81,28 @@ namespace Nikse.SubtitleEdit.Core.Common
             return string.IsNullOrEmpty(text) ? 0 : NameInTextRegex.Matches(text).Count;
         }
 
+        /// <summary>
+        /// True when <see cref="CountSpeakerNames"/> and <see cref="StartsWithMarker"/> can see the
+        /// names in a translated text: its first letter is a capital, or Chinese, Japanese or Korean.
+        /// Names in Arabic, Hebrew, Persian, Thai, Hindi or Georgian have no capitals, so a name
+        /// count there says nothing about a missing speaker.
+        /// </summary>
+        public static bool CanCountSpeakerNames(string text)
+        {
+            foreach (var c in text ?? string.Empty)
+            {
+                if (char.IsLetter(c))
+                {
+                    return char.IsUpper(c) ||
+                           c >= 0x4E00 && c <= 0x9FFF || // CJK unified ideographs
+                           c >= 0x3040 && c <= 0x30FF || // Hiragana, Katakana
+                           c >= 0xAC00 && c <= 0xD7AF;   // Hangul syllables
+                }
+            }
+
+            return false;
+        }
+
         private const string Dashes = "-–—−";
 
         // Two words of up to 15 characters, the space between them, the colon and the space after it.

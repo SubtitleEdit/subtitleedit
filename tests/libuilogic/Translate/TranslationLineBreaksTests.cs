@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 
@@ -74,6 +75,27 @@ public class TranslationLineBreaksTests
     {
         Assert.Equal("Inspector: Where were you last night?\nErik: At the office.".ReplaceLineEndings(),
             TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：在办公室。", "Inspector: Where were you last night? Erik: At the office.", 43, "en"));
+    }
+
+    // Names without capitals cannot be counted, so a reply in such a script is broken by length as
+    // before, not left on one line as if a speaker were missing.
+    [Theory]
+    [InlineData("المحقق: أين كنت الليلة الماضية؟ إريك: بقيت في المكتب حتى وقت متأخر.", "ar")]
+    [InlineData("המפקח: איפה היית אתמול בלילה? אריק: נשארתי במשרד עד מאוחר.", "he")]
+    public void BreaksADialogueReplyInAScriptWithoutCapitalsAsBefore(string translation, string language)
+    {
+        var repaired = TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：我在办公室待到很晚。", translation, 43, language);
+
+        Assert.Equal(2, repaired.CountLines());
+    }
+
+    // A model can write a line break as a literal backslash-n.
+    [Theory]
+    [InlineData("探长：你昨晚在哪里？\n埃里克：在办公室。", "Inspector: Where were you last night?\\nErik: At the office.", "Inspector: Where were you last night?\nErik: At the office.")]
+    [InlineData("I have to go\nbecause it is dark.", "Jeg må gå\\nfordi det er mørkt.", "Jeg må gå\nfordi det er mørkt.")]
+    public void TurnsALiteralBackslashNIntoALineBreak(string source, string translation, string expected)
+    {
+        Assert.Equal(expected.ReplaceLineEndings(), TranslationLineBreaks.Repair(source, translation, 43));
     }
 
     [Theory]

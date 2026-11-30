@@ -66,4 +66,22 @@ public class DialogueMarkersTest
     {
         Assert.Equal(expected, DialogueMarkers.CountSpeakerNames(text));
     }
+
+    [Theory]
+    [InlineData("Inspector: Where were you last night?", true)]
+    [InlineData("- Where were you last night?", true)]
+    [InlineData("Инспектор: Где вы были вчера вечером?", true)]
+    [InlineData("探长：你昨晚在哪里？", true)]
+    [InlineData("刑事：昨夜はどこにいた？", true)]
+    [InlineData("형사: 어젯밤에 어디 있었어요?", true)]
+    [InlineData("المحقق: أين كنت الليلة الماضية؟", false)]
+    [InlineData("המפקח: איפה היית אתמול בלילה?", false)]
+    [InlineData("ผู้ตรวจ: เมื่อคืนคุณอยู่ที่ไหน?", false)]
+    [InlineData("इंस्पेक्टर: तुम कल रात कहाँ थे?", false)]
+    [InlineData("ინსპექტორი: სად იყავით წუხელ?", false)]
+    [InlineData("", false)]
+    public void CanCountSpeakerNames(string text, bool expected)
+    {
+        Assert.Equal(expected, DialogueMarkers.CanCountSpeakerNames(text));
+    }
 }

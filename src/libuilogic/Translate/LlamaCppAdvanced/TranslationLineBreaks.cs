@@ -36,6 +36,13 @@ internal static class TranslationLineBreaks
 
     internal static string Repair(string source, string translation, int maximumLength, string language = "")
     {
+        // A model can write a line break as a literal backslash-n. With fewer lines than the source,
+        // that is what it is.
+        if (translation.Contains("\\n") && translation.CountLines() < source.CountLines())
+        {
+            translation = translation.Replace("\\n", Environment.NewLine);
+        }
+
         if (source.CountLines() == translation.CountLines() ||
             source.IndexOfAny(ProtectedCharacters) >= 0 ||
             translation.IndexOfAny(ProtectedCharacters) >= 0)
@@ -89,11 +96,14 @@ internal static class TranslationLineBreaks
     /// A cue of named speakers, one per line (<see cref="DialogueMarkers.IsDialogue"/>), whose
     /// one-line reply holds fewer names than the cue has lines: a speaker may be missing, and a
     /// break by length would make the reply look complete. It is left as the model sent it, as a
-    /// dash dialog is when the dashes do not add up.
+    /// dash dialog is when the dashes do not add up. Only where the names can be counted
+    /// (<see cref="DialogueMarkers.CanCountSpeakerNames"/>): a reply in Arabic or Thai is broken
+    /// by length as before.
     /// </summary>
     private static bool MayMissASpeaker(string source, string translation)
     {
         return DialogueMarkers.IsDialogue(source) &&
+               DialogueMarkers.CanCountSpeakerNames(translation) &&
                DialogueMarkers.CountSpeakerNames(translation) < source.CountLines();
     }
 

@@ -174,7 +174,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
                 await RetranslateEchoedLinesAsync(map, lines, sourceLanguageCode, targetLanguageCode, cancellationToken);
                 if (Settings.KeepLineBreaks)
                 {
-                    await RetranslateMergedDialogueAsync(map, lines, sourceLanguageCode, targetLanguageCode, cancellationToken);
+                    await RetranslateMergedDialogueAsync(map, lines, stripped, sourceLanguageCode, targetLanguageCode, cancellationToken);
                 }
             }
 
@@ -256,23 +256,24 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// handed back with fewer lines than their source that the line-break repair cannot fix: a
     /// speaker left out, or a merged line too long to split (<see cref="RepairKeepsSpeakers"/>).
     /// The history can make a model keep merging for the rest of a file; asked alone, it mostly
-    /// keeps the lines. The lone answer wins only when it keeps them; otherwise the batch's answer
-    /// stays, as for any line that comes back the same way twice.
+    /// keeps the lines. The lone answer wins when it keeps them or the repair can split it;
+    /// otherwise the batch's answer stays, as for any line that comes back the same way twice.
     /// </summary>
-    private async Task RetranslateMergedDialogueAsync(Dictionary<int, string> map, List<LlamaCppAdvancedProtocol.BatchLine> lines, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
+    private async Task RetranslateMergedDialogueAsync(Dictionary<int, string> map, List<LlamaCppAdvancedProtocol.BatchLine> lines, StrippedLine[] stripped, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
     {
         var lineBreakLanguage = LineBreakLanguage(targetLanguageCode);
         foreach (var number in FindMergedDialogueLines(map, lines))
         {
             var line = lines.First(l => l.Number == number);
-            if (RepairKeepsSpeakers(line.Text, map[number], lineBreakLanguage))
+            var source = stripped[number - 1];
+            if (RepairKeepsSpeakers(source, map[number], lineBreakLanguage))
             {
                 continue; // written as two speakers' lines anyway - no request needed
             }
 
             var translation = await TranslateAloneAsync(line, sourceLanguageCode, targetLanguageCode, cancellationToken);
             if (translation != null &&
-                !IsMergedDialogue(line.Text, translation) &&
+                (!IsMergedDialogue(line.Text, translation) || RepairKeepsSpeakers(source, translation, lineBreakLanguage)) &&
                 !TranslationEchoGuard.IsUntranslatedEcho(line.Text, translation, sourceLanguageCode, targetLanguageCode))
             {
                 map[number] = translation;
@@ -542,28 +543,31 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// True for a dialogue cue - every line starts with a speaker marker, see
     /// <see cref="DialogueMarkers.IsDialogue"/> - whose translation has fewer lines: two speakers
     /// on one line, or one left out. Only dialogue cues: a wrapped sentence a model puts on one line
-    /// is a translation like any other. A break written as a literal backslash-n counts, as asking
-    /// again does not change how a model writes its breaks.
+    /// is a translation like any other.
     /// </summary>
     internal static bool IsMergedDialogue(string source, string translation)
     {
         return translation.Length > 0 &&
                DialogueMarkers.IsDialogue(source) &&
-               translation.Replace("\\n", "\n").CountLines() < source.CountLines();
+               translation.CountLines() < source.CountLines();
     }
 
     /// <summary>
-    /// True when the line-break repair that runs on writing the row (<see cref="TranslationLineBreaks.Repair"/>)
-    /// turns a merged dialogue translation into one speaker per line: every name kept and short
-    /// enough for the break before the second one (#17259), or dashes that add up. Using the
-    /// repair itself keeps the two from drifting apart. A split by length that leaves a name
-    /// inside a line does not count - it happens when no sentence end comes before the name.
+    /// True when the line-break repair writes a merged dialogue translation as one speaker per
+    /// line: every name kept and short enough for the break before the second one (#17259),
+    /// dashes that add up, or a break the model wrote as a literal backslash-n. It runs
+    /// <see cref="TranslationLineBreaks.Restore"/>, the same call that writes the row, so the two
+    /// cannot drift apart: a cue wrapped in music notes or with an override tag in front is not
+    /// repaired there, and is not here. A split by length that leaves a name inside a line does not
+    /// count - it happens when no sentence end comes before the name - except in a script whose
+    /// names cannot be counted (<see cref="DialogueMarkers.CanCountSpeakerNames"/>).
     /// </summary>
-    internal static bool RepairKeepsSpeakers(string source, string translation, string language)
+    internal static bool RepairKeepsSpeakers(StrippedLine source, string translation, string language)
     {
-        var repaired = TranslationLineBreaks.Repair(source, translation, Configuration.Settings.General.SubtitleLineMaximumLength, language);
-        return repaired.CountLines() == source.CountLines() &&
-               repaired.SplitToLines().All(DialogueMarkers.StartsWithMarker);
+        var restored = TranslationLineBreaks.Restore(source, translation, Configuration.Settings.General.SubtitleLineMaximumLength, language);
+        var lines = restored.SplitToLines().Select(l => HtmlUtil.RemoveHtmlTags(l, true).Trim().TrimStart('♪', '♫').TrimStart()).ToList();
+        return lines.Count == source.Text.CountLines() &&
+               (!DialogueMarkers.CanCountSpeakerNames(lines[0]) || lines.All(DialogueMarkers.StartsWithMarker));
     }
 
     /// <summary>

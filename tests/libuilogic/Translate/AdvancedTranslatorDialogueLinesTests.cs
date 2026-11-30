@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using LibUiLogicTests.AutoTranslate;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 
@@ -116,12 +117,55 @@ public class AdvancedTranslatorDialogueLinesTests
         Assert.Equal(3, all.Count);
     }
 
-    [Theory]
-    [InlineData("Inspector: Where were you last night?\\nErik: At the office.", false)] // a literal backslash-n is a break
-    [InlineData("Inspector: Where were you last night? Erik: At the office.", true)]
-    public void LiteralBackslashN_CountsAsALineBreak(string translation, bool merged)
+    [Fact]
+    public async Task DroppedSpeaker_TheLoneAnswerTheRepairCanSplit_Wins()
     {
-        Assert.Equal(merged, AdvancedTranslatorBase.IsMergedDialogue(Dialogue, translation));
+        var rows = TwoRows();
+
+        // The batch left Erik out; asked alone, the model keeps both names on one line, short
+        // enough for the break before "Erik:".
+        var (_, requests) = await TranslateAsync(rows, batchValue: Dropped, loneValue: Merged);
+
+        Assert.Equal(2, requests);
+        Assert.Equal(Kept.ReplaceLineEndings(), rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task LiteralBackslashN_IsWrittenAsALineBreak_WithoutAskingAgain()
+    {
+        var rows = TwoRows();
+
+        var (_, requests) = await TranslateAsync(rows, batchValue: "Inspector: Where were you last night?\\nErik: I stayed at the office until late.", loneValue: Dropped);
+
+        Assert.Equal(1, requests);
+        Assert.Equal(Kept.ReplaceLineEndings(), rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task OverrideTagInFront_TheRowIsNotRepaired_SoTheCueIsAskedAgain()
+    {
+        // The repair leaves a cue with an override tag in front as the model sent it, so asking
+        // again is the only way to get the speakers on their own lines.
+        var rows = TwoRows();
+        rows[0].Text = "{\\an8}" + Dialogue;
+
+        var (_, requests) = await TranslateAsync(rows, batchValue: Merged, loneValue: Kept);
+
+        Assert.Equal(2, requests);
+        Assert.Equal("{\\an8}" + Kept.ReplaceLineEndings(), rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task ArabicReply_KeepingBothNames_IsSplitByLength_WithoutAskingAgain()
+    {
+        // Arabic names have no capitals, so the names cannot be counted: the reply is broken by
+        // length as before this change, and nothing is asked again.
+        var rows = TwoRows();
+
+        var (_, requests) = await TranslateAsync(rows, batchValue: "المحقق: أين كنت الليلة الماضية؟ إريك: بقيت في المكتب حتى وقت متأخر.", loneValue: Dropped, targetLanguage: "Arabic");
+
+        Assert.Equal(1, requests);
+        Assert.Equal(2, rows[0].TranslatedText.CountLines());
     }
 
     private static ObservableCollection<TranslateRow> TwoRows() => new()
@@ -135,7 +179,7 @@ public class AdvancedTranslatorDialogueLinesTests
     /// <paramref name="batchValue"/> for line 1 and "What time?" for line 2, and a request for a
     /// single line with <paramref name="loneValue"/>.
     /// </summary>
-    private static async Task<(int Translated, int Requests)> TranslateAsync(ObservableCollection<TranslateRow> rows, string batchValue, string loneValue, bool keepLineBreaks = true, int batchSize = 10)
+    private static async Task<(int Translated, int Requests)> TranslateAsync(ObservableCollection<TranslateRow> rows, string batchValue, string loneValue, bool keepLineBreaks = true, int batchSize = 10, string targetLanguage = "English")
     {
         var requests = 0;
         var (listener, url) = LlamaCppTranslateEchoTests.StartListener();
@@ -182,7 +226,7 @@ public class AdvancedTranslatorDialogueLinesTests
                 translator.Settings = new SeLlamaCppAdvanced { BatchSize = batchSize, HistoryPairs = 0, KeepLineBreaks = keepLineBreaks };
                 translator.Initialize();
                 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-                var translated = await translator.TranslateBatchAsync(rows, 0, "Chinese", "English", null, timeout.Token);
+                var translated = await translator.TranslateBatchAsync(rows, 0, "Chinese", targetLanguage, null, timeout.Token);
                 return (translated, requests);
             }
             finally
