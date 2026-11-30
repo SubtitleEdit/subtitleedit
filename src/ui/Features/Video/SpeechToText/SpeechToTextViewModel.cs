@@ -5786,6 +5786,8 @@ public partial class SpeechToTextViewModel : ObservableObject
                    or WhisperEngineCTranslate2
                    or WhisperEngineConstMe
                    or WhisperEnginePurfviewFasterWhisperXxl
+                   or WhisperEngineWhisperX
+                   or Qwen3AsrCppEngine
                    or ICrispAsrEngine;
 
     [RelayCommand]

@@ -212,8 +212,22 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
             };
         }
 
-        // Single-backend engines (CTranslate2 / ConstMe / Purfview): no variant to disambiguate -
-        // just show the OS/arch the install is for so the row says something useful.
+        // Qwen3 ASR CPP ships a CPU and (win64 / linux-x64) a Vulkan build into the same folder.
+        var osArch = GetOsArchLabel();
+        if (engine is Qwen3AsrCppEngine && Qwen3AsrCppDownloadService.IsVulkanBuildAvailable())
+        {
+            return DownloadHashManager.IsQwen3AsrCppVulkanInstall(folder)
+                ? $"{osArch} (Vulkan)"
+                : $"{osArch} (CPU)";
+        }
+
+        // Single-backend engines (CTranslate2 / ConstMe / Purfview / WhisperX): no variant to
+        // disambiguate - just show the OS/arch the install is for so the row says something useful.
+        return osArch;
+    }
+
+    private static string GetOsArchLabel()
+    {
         if (Configuration.IsRunningOnMac)
         {
             return RuntimeInformation.ProcessArchitecture == Architecture.Arm64
@@ -231,10 +245,15 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
 
     private static DownloadHashManager.UpdateStatus ComputeStatus(ISpeechToTextEngine engine, string folder)
     {
+        // WhisperX: sidecar only - every build that could install it also wrote one.
         var lookup = TryReadSidecarHash(folder)
-                     ?? (engine is ICrispAsrEngine
-                         ? TryHashCrispAsrExecutable(engine, folder)
-                         : TryHashWhisperCppExecutable(engine));
+                     ?? engine switch
+                     {
+                         ICrispAsrEngine => TryHashCrispAsrExecutable(engine, folder),
+                         Qwen3AsrCppEngine => TryHashQwen3AsrCppExecutable(engine, folder),
+                         WhisperEngineWhisperX => null,
+                         _ => TryHashWhisperCppExecutable(engine),
+                     };
 
         return lookup is var (key, hash)
             ? DownloadHashManager.GetStatus(key, hash)
@@ -270,6 +289,26 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
         try
         {
             var key = DownloadHashManager.ResolveWhisperCppExecutableKey(engine.Choice);
+            if (key == null)
+            {
+                return null;
+            }
+            var hash = Sha256Util.ComputeSha256(engine.GetExecutable());
+            return hash == null ? null : (key, hash);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    // Same fallback as the Qwen3 update prompt in SpeechToTextViewModel: installs older than
+    // the sidecar are recognized by the hash of the unpacked qwen3-asr-cli.
+    private static (string key, string hash)? TryHashQwen3AsrCppExecutable(ISpeechToTextEngine engine, string folder)
+    {
+        try
+        {
+            var key = DownloadHashManager.ResolveQwen3AsrCppExecutableKey(DownloadHashManager.IsQwen3AsrCppVulkanInstall(folder));
             if (key == null)
             {
                 return null;
