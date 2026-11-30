@@ -3,6 +3,24 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-beta17 (30th of November 2026)
+
+* seconv/Batch convert/OCR: forced cues all, only or both for image sources (e.g. full and forced-only SRT from one Blu-ray track) - thx skylinekiller
+* Auto-translate: OpenCode Go engine - thx andersonru
+* Auto-translate: import/export glossary (TSV, CSV, text, TBX) and post-processing dictionary rules (JSON, TSV, CSV)
+* OpenAI Compatible translate: ask the model to skip thinking, docs mention Rapid-MLX - thx raullenchai
+* TTS: FireRedTTS3 is the default engine, cloning engines ordered by measured quality
+* TTS: Piper 1.8.0 and refreshed voice list (189 voices, incl. Urdu)
+* TTS: Higgs cleans references and cuts the hiss after the last word
+* nOCR: accents and dots stay with their letters in large text - thx Codling
+* Netflix checker: fixes for two-frame gaps, report-only warnings, multiple suggestions per cue and TTML frame rate
+* Themes: refreshed Classic and Pastel video/waveform artwork, seamless empty waveform background
+* Update yt-dlp to 2026.11.23
+* Update German translation - thx FunkyKnilch
+* Update Japanese translation - thx yuk1-kondo/hisui3393
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta16 (29th of November 2026)
 
 * Settings: subtitle text box below the grid, above it, or inline editing in the grid
