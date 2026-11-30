@@ -240,21 +240,77 @@ public class Qwen3AsrCppEngine : ISpeechToTextEngine
         return File.Exists(executableFile);
     }
 
+    private const string FolderName = "Qwen3ASR";
+    private static readonly object FolderLock = new();
+    private static string? _resolvedFolder;
+
     public string GetAndCreateWhisperFolder()
     {
-        var baseFolder = Se.DataFolder;
-        if (!Directory.Exists(baseFolder))
+        lock (FolderLock)
         {
-            Directory.CreateDirectory(baseFolder);
+            // Resolve (and migrate) once per session, but re-create the folder if it was
+            // deleted meanwhile so callers always get an existing directory.
+            _resolvedFolder ??= ResolveFolder(
+                Path.Combine(Se.DataFolder, FolderName),
+                Path.Combine(Se.SpeechToTextFolder, FolderName));
+
+            if (!Directory.Exists(_resolvedFolder))
+            {
+                Directory.CreateDirectory(_resolvedFolder);
+            }
+
+            return _resolvedFolder;
+        }
+    }
+
+    /// <summary>
+    /// Qwen3 ASR used to live directly in the data folder, unlike the other local
+    /// speech-to-text engines, which live under "SpeechToText" (issue #17313).
+    /// Moves an existing legacy install to the new location; if the move fails
+    /// (e.g. a file is locked), keeps using the legacy folder so nothing has to be
+    /// downloaded again.
+    /// </summary>
+    internal static string ResolveFolder(string legacyFolder, string targetFolder)
+    {
+        if (!Directory.Exists(legacyFolder))
+        {
+            return targetFolder;
         }
 
-        var folder = Path.Combine(baseFolder, "Qwen3ASR");
-        if (!Directory.Exists(folder))
+        if (Directory.Exists(targetFolder))
         {
-            Directory.CreateDirectory(folder);
+            if (Directory.EnumerateFileSystemEntries(targetFolder).Any())
+            {
+                // Both exist: the new location wins, the old one is left alone.
+                return targetFolder;
+            }
+
+            try
+            {
+                Directory.Delete(targetFolder);
+            }
+            catch
+            {
+                return legacyFolder;
+            }
         }
 
-        return folder;
+        try
+        {
+            var parent = Path.GetDirectoryName(targetFolder);
+            if (!string.IsNullOrEmpty(parent))
+            {
+                Directory.CreateDirectory(parent);
+            }
+
+            Directory.Move(legacyFolder, targetFolder);
+            return targetFolder;
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, $"Could not move {legacyFolder} to {targetFolder} - using the old folder");
+            return Directory.Exists(targetFolder) && !Directory.Exists(legacyFolder) ? targetFolder : legacyFolder;
+        }
     }
 
     public string GetAndCreateWhisperModelFolder(WhisperModel? whisperModel)
