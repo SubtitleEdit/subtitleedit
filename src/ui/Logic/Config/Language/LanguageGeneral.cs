@@ -400,6 +400,7 @@ public class LanguageGeneral
     public string NoSubtitleLoaded { get; set; }
     public string NoSubtitlesFound { get; set; }
     public string NoSymbolLines { get; set; }
+    public string NoActorsFound { get; set; }
     public string NoVideoLoaded { get; set; }
     public string None { get; set; }
     public string NormalCasing { get; set; }
@@ -526,6 +527,7 @@ public class LanguageGeneral
     public string RemoveTextForHearingImpaired { get; set; }
     public string RemoveUnderline { get; set; }
     public string Rename { get; set; }
+    public string RenameActors { get; set; }
     public string Replace { get; set; }
     public string ReplaceLine { get; set; } = string.Empty;
     public string ReplaceWith { get; set; }
@@ -1459,6 +1461,7 @@ public class LanguageGeneral
         NoSubtitleLoaded = "No subtitle loaded";
         NoSubtitlesFound = "No subtitles found!";
         NoSymbolLines = "#Lines";
+        NoActorsFound = "No actors found";
         NoVideoLoaded = "No video loaded";
         None = "None";
         NormalCasing = "Normal casing";
@@ -1585,6 +1588,7 @@ public class LanguageGeneral
         RemoveTextForHearingImpaired = "Remove text for hearing impaired";
         RemoveUnderline = "Remove underline";
         Rename = "Rename";
+        RenameActors = "Rename actors";
         Replace = "Replace";
         ReplaceLine = "Replace line";
         ReplaceWith = "Replace with";

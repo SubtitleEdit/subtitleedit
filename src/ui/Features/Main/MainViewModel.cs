@@ -79,6 +79,7 @@ using Nikse.SubtitleEdit.Features.Help.CheckForUpdates;
 using Nikse.SubtitleEdit.Features.Main.GridColumns;
 using Nikse.SubtitleEdit.Features.Main.Layout;
 using Nikse.SubtitleEdit.Features.Main.MainHelpers;
+using Nikse.SubtitleEdit.Features.Main.RenameActors;
 using Nikse.SubtitleEdit.Features.Ocr;
 using Nikse.SubtitleEdit.Features.Options.CustomErrorRules;
 using Nikse.SubtitleEdit.Features.Options.Shortcuts.CustomShortcuts;
@@ -25502,37 +25503,59 @@ public partial class MainViewModel :
     private void RemoveActor() => SetActorForSelectedLines(string.Empty);
 
     [RelayCommand]
-    private async Task RenameActor(string? oldActorName)
+    private async Task RenameSelectedActor(string? actor)
     {
-        if (string.IsNullOrWhiteSpace(oldActorName))
+        if (string.IsNullOrWhiteSpace(actor))
         {
-            oldActorName = SubtitleGridSelectedItems.Cast<SubtitleLineViewModel>()
-                .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Actor))?.Actor;
-        }
-
-        if (string.IsNullOrWhiteSpace(oldActorName))
-        {
-            var actors = GetActorsInSubtitle();
-            if (actors.Count == 1)
-            {
-                oldActorName = actors[0];
-            }
-            else
-            {
-                return;
-            }
+            return;
         }
 
         var result = await ShowDialogAsync<PromptTextBoxWindow, PromptTextBoxViewModel>(vm =>
         {
-            vm.Initialize(Se.Language.General.Actor + " - " + Se.Language.General.Rename, oldActorName, 250, 20, true);
+            vm.Initialize(Se.Language.General.Rename + " " + Se.Language.General.Actor, actor, 250, 20, true);
         });
 
         if (result.OkPressed)
         {
-            var newActorName = result.Text;
-            Dispatcher.UIThread.Post(() => RenameActorInAllLines(oldActorName, newActorName));
+            RenameActorInAllLines(actor, result.Text);
         }
+    }
+
+    [RelayCommand]
+    private async Task RenameActor()
+    {
+        if (Window is not { } owner || !HasFormatActor)
+        {
+            return;
+        }
+
+        if (GetVideoPlayerControl() is { } videoPlayer)
+        {
+            PauseVideoAndFreezePlayhead(videoPlayer);
+        }
+
+        Func<SubtitleLineViewModel, IEnumerable<string>> getLineActors = IsFormatWebVtt
+            ? line => WebVTT.GetVoices(line.Text)
+            : line => [line.Actor];
+        var initialActor = SubtitleGridSelectedItems.OfType<SubtitleLineViewModel>()
+            .SelectMany(getLineActors).FirstOrDefault(actor => !string.IsNullOrWhiteSpace(actor));
+
+        var dialog = new RenameActorsWindow(
+            Subtitles.ToList(),
+            IsFormatWebVtt
+                ? () => Subtitles.SelectMany(getLineActors).Where(actor => !string.IsNullOrWhiteSpace(actor))
+                    .Distinct().OrderBy(actor => actor).ToList()
+                : GetActorsInSubtitle,
+            RenameActorInAllLines,
+            initialActor,
+            _videoFileName,
+            _audioTrack?.Id ?? -1,
+            dialogOwner => _fileHelper.PickOpenVideoFile(dialogOwner, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _subtitleFileName),
+            (line, actor) => getLineActors(line).Contains(actor),
+            IsFormatWebVtt ? IsValidWebVttActorName : null);
+        await WindowService.ShowModalAsync(owner, dialog);
+        _shortcutManager.ClearKeys();
+        RestoreFocusIfLost();
     }
 
     /// <summary>
@@ -25542,7 +25565,8 @@ public partial class MainViewModel :
     internal void RenameActorInAllLines(string oldActorName, string? newActorName)
     {
         newActorName = newActorName?.Trim();
-        if (string.IsNullOrEmpty(newActorName) || newActorName == oldActorName)
+        if (string.IsNullOrEmpty(newActorName) || newActorName == oldActorName ||
+            IsFormatWebVtt && !IsValidWebVttActorName(newActorName))
         {
             return;
         }
@@ -25551,25 +25575,43 @@ public partial class MainViewModel :
         // theirs first (as in SubtitleOpenOriginal).
         _undoRedoManager.CheckForChanges(null);
 
-        // Make sure the old name is known, then let the new name take over its shortcut position.
-        GetActorsInSubtitle();
-        _actorOrder.Rename(oldActorName, newActorName);
-
-        foreach (var line in Subtitles)
+        if (IsFormatWebVtt)
         {
-            if (line.Actor == oldActorName)
+            string RenameVoice(string text) => Regex.Replace(text, @"<v ([^>]+)>", match =>
+                match.Groups[1].Value.Trim() == oldActorName ? $"<v {newActorName}>" : match.Value);
+
+            foreach (var line in Subtitles)
             {
-                line.Actor = newActorName;
+                line.Text = RenameVoice(line.Text);
+            }
+
+            foreach (var paragraph in _subtitle.Paragraphs)
+            {
+                paragraph.Text = RenameVoice(paragraph.Text);
             }
         }
-
-        if (_subtitle?.Paragraphs != null)
+        else
         {
-            foreach (var p in _subtitle.Paragraphs)
+            // Make sure the old name is known, then let the new name take over its shortcut position.
+            GetActorsInSubtitle();
+            _actorOrder.Rename(oldActorName, newActorName);
+
+            foreach (var line in Subtitles)
             {
-                if (p.Actor == oldActorName)
+                if (line.Actor == oldActorName)
                 {
-                    p.Actor = newActorName;
+                    line.Actor = newActorName;
+                }
+            }
+
+            if (_subtitle?.Paragraphs != null)
+            {
+                foreach (var p in _subtitle.Paragraphs)
+                {
+                    if (p.Actor == oldActorName)
+                    {
+                        p.Actor = newActorName;
+                    }
                 }
             }
         }
@@ -25577,6 +25619,9 @@ public partial class MainViewModel :
         _undoRedoManager.Do(MakeUndoRedoObject(Se.Language.General.Actor + " - " + Se.Language.General.Rename));
         RefreshSubtitlePreview();
     }
+
+    private static bool IsValidWebVttActorName(string name) => !name.Contains('<') && !name.Contains('>') &&
+        !name.Contains('\r') && !name.Contains('\n');
 
     [RelayCommand]
     private async Task SetNewActor()
@@ -34208,38 +34253,21 @@ public partial class MainViewModel :
                     Command = SetNewActorForSelectedLinesCommand,
                 });
 
-                if (actorsInSubtitle.Count > 0)
+                var selectedActor = SubtitleGridSelectedItems.OfType<SubtitleLineViewModel>()
+                    .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line.Actor))?.Actor;
+                if (selectedActor == null && actorsInSubtitle.Count == 1)
                 {
-                    var selectedActor = SubtitleGridSelectedItems.Cast<SubtitleLineViewModel>()
-                        .FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Actor))?.Actor;
+                    selectedActor = actorsInSubtitle[0];
+                }
 
-                    if (!string.IsNullOrEmpty(selectedActor))
+                if (!string.IsNullOrWhiteSpace(selectedActor))
+                {
+                    MenuItemActors.Items.Add(new MenuItem
                     {
-                        MenuItemActors.Items.Add(new MenuItem
-                        {
-                            Header = string.Format("{0} '{1}'...", Se.Language.General.Rename, selectedActor),
-                            Command = RenameActorCommand,
-                            CommandParameter = selectedActor,
-                        });
-                    }
-
-                    if (actorsInSubtitle.Count > 1 || string.IsNullOrEmpty(selectedActor))
-                    {
-                        var renameSubMenu = new MenuItem
-                        {
-                            Header = Se.Language.General.Rename,
-                        };
-                        foreach (var actor in actorsInSubtitle)
-                        {
-                            renameSubMenu.Items.Add(new MenuItem
-                            {
-                                Header = actor + "...",
-                                Command = RenameActorCommand,
-                                CommandParameter = actor,
-                            });
-                        }
-                        MenuItemActors.Items.Add(renameSubMenu);
-                    }
+                        Header = Se.Language.General.Rename + "...",
+                        Command = RenameSelectedActorCommand,
+                        CommandParameter = selectedActor,
+                    });
                 }
 
                 var removeActorMenuItem = new MenuItem
