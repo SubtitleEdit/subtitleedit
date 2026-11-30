@@ -138,6 +138,26 @@ public class OcrFixAccentMisreadTests : IDisposable
         Assert.Equal("Počkej tady.", engine.FixOcrErrors(0, "Poëkej tady.", doTryToGuessUnknownWords: false).GetText());
     }
 
+    [Theory]
+    [InlineData("fra", "C'est une piña colada.")]
+    [InlineData("fra", "PIÑA COLADA.")]
+    [InlineData("eng", "A piña colada.")]
+    public void FixOcrErrors_Tilde_IsNotStripped(string language, string input)
+    {
+        // French Hunspell accepts "pina" (from "piner"), which turned a correct "piña" into it (#17311).
+        var engine = CreateEngine(language, "c'est", "une", "pina", "colada", "a");
+
+        Assert.Equal(input, engine.FixOcrErrors(0, input, doTryToGuessUnknownWords: false).GetText());
+    }
+
+    [Fact]
+    public void FixOcrErrors_Tilde_OtherAccentedLookalikeStillFixed()
+    {
+        var engine = CreateEngine("pol", "koń", "jest");
+
+        Assert.Equal("Koń jest.", engine.FixOcrErrors(0, "Koñ jest.", doTryToGuessUnknownWords: false).GetText());
+    }
+
     [Fact]
     public void FixOcrErrors_NoLookalikeInDictionary_IsLeftAlone()
     {
