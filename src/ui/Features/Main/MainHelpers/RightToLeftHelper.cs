@@ -59,6 +59,11 @@ internal static class RightToLeftHelper
         };
     }
 
+    private const string MirroredTag = "mirrored";
+
+    /// <summary>True when <see cref="MirrorTextEditGrid"/> has mirrored the text edit grid for right to left.</summary>
+    internal static bool IsTextEditGridMirrored(Grid grid) => Equals(grid.Tag, MirroredTag);
+
     /// <summary>
     /// Mirrors the main text edit grid so the current and original text boxes keep
     /// matching the mirrored subtitle grid columns (issue #12249). Setting
@@ -70,13 +75,12 @@ internal static class RightToLeftHelper
     private static void MirrorTextEditGrid(Grid grid, FlowDirection flowDirection)
     {
         var wantMirrored = flowDirection == FlowDirection.RightToLeft;
-        var isMirrored = Equals(grid.Tag, "mirrored");
-        if (wantMirrored == isMirrored)
+        if (wantMirrored == IsTextEditGridMirrored(grid))
         {
             return;
         }
 
-        grid.Tag = wantMirrored ? "mirrored" : null;
+        grid.Tag = wantMirrored ? MirroredTag : null;
 
         var definitions = grid.ColumnDefinitions.ToList();
         grid.ColumnDefinitions.Clear();

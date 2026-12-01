@@ -116,6 +116,17 @@ public class Layout10EditBoxPlacementTests
             Assert.Equal(Grid.GetColumn(originalEditor), Grid.GetColumn(vm.PanelSingleLineLengthsOriginal));
             Assert.Equal(Grid.GetColumn(textEditor), Grid.GetColumn(vm.PanelSingleLineLengths));
 
+            // Toggling right to left after a live reorder mirrors the reordered editors,
+            // and a reorder after the toggle still lands on the correct side.
+            Se.Settings.Appearance.RightToLeft = !rightToLeft;
+            RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+            Assert.Equal(!rightToLeft, Grid.GetColumn(originalEditor) < Grid.GetColumn(textEditor));
+
+            vm.SubtitleGridColumnManager.ApplyOrder([OriginalText, Text]);
+            Assert.Equal(rightToLeft, Grid.GetColumn(originalEditor) < Grid.GetColumn(textEditor));
+            Assert.Same(originalColumn, grid.ColumnDefinitions[Grid.GetColumn(originalEditor)]);
+            Assert.Equal(Grid.GetColumn(originalEditor), Grid.GetColumn(vm.PanelSingleLineLengthsOriginal));
+
             vm.ShowColumnOriginalText = false;
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(new GridLength(0), originalColumn.Width);

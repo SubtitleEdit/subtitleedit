@@ -2402,7 +2402,7 @@ public static partial class InitListViewAndEditBox
             {
                 var columns = columnManager.Columns;
                 var originalFirst = columns.TakeWhile(column => column != textColumn).Contains(originalColumn);
-                var isMirrored = Grid.GetColumn(buttonPanel) == 0;
+                var isMirrored = MainHelpers.RightToLeftHelper.IsTextEditGridMirrored(textEditGrid);
                 var firstEditorColumn = isMirrored ? 1 : 0;
                 var originalOnLeft = originalFirst != isMirrored;
                 var originalIndex = originalOnLeft ? firstEditorColumn : firstEditorColumn + 1;
