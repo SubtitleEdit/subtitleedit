@@ -574,6 +574,15 @@ public static class TextDiffHighlighter
 
     private static List<(int pos1, int pos2, int length)> FindLongestCommonSubstrings(string s1, string s2, int minLength)
     {
+        // Every round below scans all s1 x s2 cells and there is a round per common run, so a
+        // very long line (a pasted transcript, #17333) took over ten seconds per diff - and the
+        // Multiple Replace preview diffs each fix twice per render. Subtitle lines are far below
+        // this size and keep the exact character diff; longer text is diffed word by word.
+        if ((long)s1.Length * s2.Length > MaxCharacterDiffCells)
+        {
+            return FindCommonRunsByWords(s1, s2, minLength);
+        }
+
         var result = new List<(int pos1, int pos2, int length)>();
         var used1 = new bool[s1.Length];
         var used2 = new bool[s2.Length];
@@ -612,6 +621,130 @@ public static class TextDiffHighlighter
         result.Sort((a, b) => a.pos1.CompareTo(b.pos1));
 
         return result;
+    }
+
+    private const long MaxCharacterDiffCells = 250_000;
+    private const long MaxWordDiffCells = 16_000_000;
+
+    /// <summary>
+    /// Common runs of two long texts from a longest-common-subsequence over word tokens (a run of
+    /// word characters, or a single other character) - one O(words1 x words2) pass. Consecutive
+    /// matched tokens merge into one run; runs shorter than <paramref name="minLength"/> are
+    /// dropped like in the character diff. Beyond <see cref="MaxWordDiffCells"/> nothing is
+    /// matched, so the middle is simply marked as changed.
+    /// </summary>
+    private static List<(int pos1, int pos2, int length)> FindCommonRunsByWords(string s1, string s2, int minLength)
+    {
+        var result = new List<(int pos1, int pos2, int length)>();
+        var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+        var (tokens1, starts1) = Tokenize(s1, ids);
+        var (tokens2, starts2) = Tokenize(s2, ids);
+        var n = tokens1.Count;
+        var m = tokens2.Count;
+        if (n == 0 || m == 0 || (long)n * m > MaxWordDiffCells)
+        {
+            return result;
+        }
+
+        // lcs[i, j] = LCS length of tokens1[i..] and tokens2[j..]; the cap keeps it below 2^16.
+        var width = m + 1;
+        var lcs = new ushort[(n + 1) * width];
+        for (var i = n - 1; i >= 0; i--)
+        {
+            for (var j = m - 1; j >= 0; j--)
+            {
+                lcs[i * width + j] = tokens1[i] == tokens2[j]
+                    ? (ushort)(lcs[(i + 1) * width + j + 1] + 1)
+                    : Math.Max(lcs[(i + 1) * width + j], lcs[i * width + j + 1]);
+            }
+        }
+
+        var runStart1 = -1;
+        var runStart2 = -1;
+        var runLength = 0;
+
+        void FlushRun()
+        {
+            if (runLength >= minLength)
+            {
+                result.Add((runStart1, runStart2, runLength));
+            }
+
+            runLength = 0;
+        }
+
+        int a = 0, b = 0;
+        while (a < n && b < m)
+        {
+            if (tokens1[a] == tokens2[b])
+            {
+                var tokenLength = TokenEnd(starts1, a, s1.Length) - starts1[a];
+                if (runLength > 0 && starts1[a] == runStart1 + runLength && starts2[b] == runStart2 + runLength)
+                {
+                    runLength += tokenLength;
+                }
+                else
+                {
+                    FlushRun();
+                    runStart1 = starts1[a];
+                    runStart2 = starts2[b];
+                    runLength = tokenLength;
+                }
+
+                a++;
+                b++;
+            }
+            else if (lcs[(a + 1) * width + b] >= lcs[a * width + b + 1])
+            {
+                a++;
+            }
+            else
+            {
+                b++;
+            }
+        }
+
+        FlushRun();
+        return result;
+    }
+
+    private static int TokenEnd(List<int> starts, int index, int textLength)
+    {
+        return index + 1 < starts.Count ? starts[index + 1] : textLength;
+    }
+
+    private static (List<int> tokens, List<int> starts) Tokenize(string text, Dictionary<string, int> ids)
+    {
+        var tokens = new List<int>();
+        var starts = new List<int>();
+        var i = 0;
+        while (i < text.Length)
+        {
+            var start = i;
+            if (IsWordChar(text[i]))
+            {
+                while (i < text.Length && IsWordChar(text[i]))
+                {
+                    i++;
+                }
+            }
+            else
+            {
+                i++;
+            }
+
+            var token = text.Substring(start, i - start);
+            if (!ids.TryGetValue(token, out var id))
+            {
+                id = ids.Count;
+                ids[token] = id;
+            }
+
+            tokens.Add(id);
+            starts.Add(start);
+        }
+
+        return (tokens, starts);
     }
 
     private static (int maxLen, int maxPos1, int maxPos2) FindLongestUnusedRunByWalk(string s1, string s2, bool[] used1, bool[] used2)
