@@ -423,7 +423,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
         var folder = _engine.GetAndCreateWhisperFolder();
         var installedVariant = OperatingSystem.IsLinux()
-            ? DownloadHashManager.DetectCrispAsrLinuxVariant(folder)
+            ? DownloadHashManager.DetectCrispAsrLinuxVariant(folder) ?? "cpu"
             : OperatingSystem.IsMacOS() ? null : DownloadHashManager.DetectCrispAsrWindowsVariant(folder);
         await DownloadEngineAsync(installedVariant);
         var executable = _engine.GetExecutable();
