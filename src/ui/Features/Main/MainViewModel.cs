@@ -23731,7 +23731,7 @@ public partial class MainViewModel :
     private void TogglePlaybackSpeed()
     {
         var vp = GetVideoPlayerControl();
-        if (AudioVisualizer == null || vp == null)
+        if (vp == null)
         {
             return;
         }
@@ -23754,7 +23754,7 @@ public partial class MainViewModel :
     private void PlaybackSlower()
     {
         var vp = GetVideoPlayerControl();
-        if (AudioVisualizer == null || vp == null)
+        if (vp == null)
         {
             return;
         }
@@ -23772,7 +23772,7 @@ public partial class MainViewModel :
     private void PlaybackFaster()
     {
         var vp = GetVideoPlayerControl();
-        if (AudioVisualizer == null || vp == null)
+        if (vp == null)
         {
             return;
         }
@@ -24668,7 +24668,7 @@ public partial class MainViewModel :
         }
 
         var vp = GetVideoPlayerControl();
-        if (vp == null || string.IsNullOrEmpty(_videoFileName) || AudioVisualizer == null)
+        if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return false;
         }
@@ -25921,8 +25921,9 @@ public partial class MainViewModel :
 
     private void MoveVideoPositionMs(int ms, bool pause = false)
     {
+        // No waveform check: layouts without one (e.g. layout 7) still seek the video (#17340).
         var vp = GetVideoPlayerControl();
-        if (vp == null || string.IsNullOrEmpty(_videoFileName) || AudioVisualizer == null)
+        if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return;
         }
@@ -25983,7 +25984,7 @@ public partial class MainViewModel :
         CancelFrameStepPlayBlip(); // ...and the frame-with-play anchor, for the same reason
 
         var vp = GetVideoPlayerControl();
-        if (vp == null || string.IsNullOrEmpty(_videoFileName) || AudioVisualizer == null)
+        if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return;
         }
@@ -26012,7 +26013,12 @@ public partial class MainViewModel :
             return;
         }
 
-        var av = AudioVisualizer;
+        // Layouts without a waveform (e.g. layout 7) have nothing to scroll (#17340).
+        if (AudioVisualizer is not { } av)
+        {
+            return;
+        }
+
         if (WaveformCenter)
         {
             var waveformHalfSeconds = (av.EndPositionSeconds - av.StartPositionSeconds) / 2.0;
