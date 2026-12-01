@@ -444,9 +444,8 @@ public partial class SpeechToTextViewModel : ObservableObject
             }
         }
 
-        // "CPP" is also the value of a never-touched setting, so while no Whisper CPP backend has
-        // been downloaded the CPU backend is not a choice the user made: start on the backend
-        // that fits this computer's GPU instead (#16944). A saved cuBLAS/Vulkan choice is kept.
+        // Recommend a Whisper CPP backend for this computer before the first Whisper CPP download.
+        // Keep a saved cuBLAS/Vulkan choice (#16944).
         if (whisperCppEngine != null &&
             savedChoice is not (WhisperChoice.CppCuBlas or WhisperChoice.CppVulkan or WhisperChoice.CppCuBlasLib))
         {
