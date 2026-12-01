@@ -1,4 +1,4 @@
-using Avalonia.Controls.Documents;
+﻿using Avalonia.Controls.Documents;
 using Avalonia.Media;
 using Nikse.SubtitleEdit.Features.Files.Compare;
 using System.Reflection;
@@ -351,5 +351,35 @@ public class TextDiffHighlighterTests
             Assert.False(splitsWord,
                 $"Run boundary {i} splits a word: '{runs[i - 1]}' | '{runs[i]}'");
         }
+    }
+
+    [Fact]
+    public void CompareReplacement_VeryLongLine_IsFastAndMarksOnlyTheReplacements()
+    {
+        // A pasted ~4,900 character transcript in one line froze Multiple Replace: the character
+        // diff took over ten seconds per fix, twice per render (#17333). Long text is diffed per
+        // word instead, which still marks just the replaced commas.
+        var words = new[] { "the", "quick", "brown", "fox", "jumps", "over", "lazy", "dog", "and", "then" };
+        var sb = new System.Text.StringBuilder();
+        for (var i = 0; sb.Length < 4888; i++)
+        {
+            sb.Append(words[i % words.Length]).Append(i % 7 == 0 ? ", " : " ");
+        }
+
+        var beforeText = sb.ToString();
+        var afterText = beforeText.Replace(",", "\uFF0C");
+
+        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+        var (before, after) = TextDiffHighlighter.CompareReplacement(beforeText, afterText);
+        stopwatch.Stop();
+
+        Assert.True(stopwatch.ElapsedMilliseconds < 2000, $"Diff took {stopwatch.ElapsedMilliseconds} ms");
+        Assert.Equal(beforeText, JoinRuns(before.Inlines));
+        Assert.Equal(afterText, JoinRuns(after.Inlines));
+
+        var markedBefore = string.Concat(before.Inlines!.Cast<Run>().Where(r => r.IsSet(Run.ForegroundProperty)).Select(r => r.Text));
+        var markedAfter = string.Concat(after.Inlines!.Cast<Run>().Where(r => r.IsSet(Run.ForegroundProperty)).Select(r => r.Text));
+        Assert.Equal(new string(',', beforeText.Count(c => c == ',')), markedBefore);
+        Assert.Equal(new string('\uFF0C', beforeText.Count(c => c == ',')), markedAfter);
     }
 }
