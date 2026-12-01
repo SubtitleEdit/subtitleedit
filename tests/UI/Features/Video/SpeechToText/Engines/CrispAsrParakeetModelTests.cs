@@ -19,11 +19,9 @@ public class CrispAsrParakeetModelTests
     }
 
     [Fact]
-    public void Models_DefaultToParakeetUltra()
+    public void Models_DefaultToParakeetUltraF16()
     {
-        // With no saved model the window selects the first one. v3 garbles Danish and Swedish
-        // without VAD, Ultra does not, so Ultra q4_k leads the list.
-        Assert.Equal("parakeet-ultra-q4_k.gguf", new CrispAsrParakeet().Models[0].Name);
+        Assert.Equal("parakeet-ultra-f16.gguf", new CrispAsrParakeet().Models[0].Name);
     }
 
     [Fact]
