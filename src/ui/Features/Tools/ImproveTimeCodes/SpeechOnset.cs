@@ -156,7 +156,7 @@ public static class SpeechOnset
     /// <summary>Unvoiced this long ends the voice - longer than a "t" or "s" inside a word.</summary>
     internal const double MaxVoiceGapSeconds = 0.15;
 
-    private const double VoicingWindowSeconds = 0.04;
+    internal const double VoicingWindowSeconds = 0.04;
 
     /// <summary>
     /// Where the voice that is going on at <paramref name="fromSeconds"/> stops, looking no further
