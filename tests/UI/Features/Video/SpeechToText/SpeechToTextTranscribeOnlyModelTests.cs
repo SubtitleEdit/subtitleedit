@@ -18,28 +18,30 @@ public class SpeechToTextTranscribeOnlyModelTests
         public object? GetService(Type serviceType) => null;
     }
 
-    private static SpeechToTextModelDisplay Display(WhisperModel model) => new()
+    private static SpeechToTextModelDisplay Display(WhisperModel model, ISpeechToTextEngine engine) => new()
     {
         Model = model,
-        Engine = new WhisperEnginePurfviewFasterWhisperXxl(),
+        Engine = engine,
     };
 
     [AvaloniaFact]
     public void TranscribeOnlyModel_HidesAndClearsTranslate()
     {
         var vm = new SpeechToTextViewModel(new WindowService(new NullServiceProvider()), new FileHelper(), new FolderHelper());
-        var models = new WhisperPurfviewFasterWhisperModel().Models;
-        vm.SelectedModel = Display(models.Single(m => m.Name == "large-v3"));
+        var engine = new WhisperEnginePurfviewFasterWhisperXxl();
+        vm.SelectedEngine = engine;
+        var models = engine.Models;
+        vm.SelectedModel = Display(models.Single(m => m.Name == "large-v3"), engine);
         var translateVisibleForLargeV3 = vm.IsTranslateVisible;
         Assert.True(translateVisibleForLargeV3);
         vm.DoTranslateToEnglish = translateVisibleForLargeV3;
 
-        vm.SelectedModel = Display(models.Single(m => m.Name == "anime.ja"));
+        vm.SelectedModel = Display(models.Single(m => m.Name == "anime.ja"), engine);
 
         Assert.False(vm.IsTranslateVisible);
         Assert.False(vm.DoTranslateToEnglish);
 
-        vm.SelectedModel = Display(models.Single(m => m.Name == "large-v3"));
+        vm.SelectedModel = Display(models.Single(m => m.Name == "large-v3"), engine);
 
         Assert.Equal(translateVisibleForLargeV3, vm.IsTranslateVisible);
     }
