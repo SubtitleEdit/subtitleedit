@@ -123,29 +123,29 @@
       },
       "Optris.Icons.Avalonia": {
         "type": "Direct",
-        "requested": "[12.1.0, )",
-        "resolved": "12.1.0",
-        "contentHash": "//UqPLU0nbHUMQd0NY4WxHn7NBEWeczIqtyxrNW5vLZsJjL4q4QTNjMjlGU0zu8aTPccfE5VB8vsCnzVCIKwYA==",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "8lAMgv1PA34TDPoWveo1+00/ztBv1/i6nHAGEnp1Q3LVFPgx8aqyO6/Qn9X5fEHlGyu9HgU3N8TicdHWaWAM1g==",
         "dependencies": {
-          "Avalonia": "12.1.6"
+          "Avalonia": "12.2.0"
         }
       },
       "Optris.Icons.Avalonia.FontAwesome": {
         "type": "Direct",
-        "requested": "[12.1.0, )",
-        "resolved": "12.1.0",
-        "contentHash": "HKbptSGsCkpWdOUcZDUtjWOJFEfgQHUHwiRp+T6K5+4YnZeebs+/GKIf+UWXX2xnYKLflCL53SL1yw3cY6wGDg==",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "15s2ucvYKE5Dd3N5Su2XfAyip3Kdeev9wzKtdkynLqj3mYAIrCHOiXhty62oAhlOfrXBA4KQHMDk2UsXLTFbaw==",
         "dependencies": {
-          "Optris.Icons.Avalonia": "12.1.0"
+          "Optris.Icons.Avalonia": "12.2.1"
         }
       },
       "Optris.Icons.Avalonia.MaterialDesign": {
         "type": "Direct",
-        "requested": "[12.1.0, )",
-        "resolved": "12.1.0",
-        "contentHash": "Df3nQ1YK/gF9LnyCRGF/EZ84K+qW2QiHNCrNCVB4OX8AtQaHwQ1xNoDgEMKn9mf7OJjs6DRAhSb9YhGvEJOgDA==",
+        "requested": "[12.2.1, )",
+        "resolved": "12.2.1",
+        "contentHash": "UH9Of/6yXfosybMNNu1D0Yx7/Wkuy5Fbrp7SvvO5Yd8OJugXM0PFGUQInIylPC77MVPSR7FQFqS+fg6Lcc84aA==",
         "dependencies": {
-          "Optris.Icons.Avalonia": "12.1.0"
+          "Optris.Icons.Avalonia": "12.2.1"
         }
       },
       "SharpCompress": {
