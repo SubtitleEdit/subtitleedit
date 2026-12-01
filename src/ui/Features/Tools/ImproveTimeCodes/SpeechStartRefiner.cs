@@ -70,6 +70,15 @@ public static class SpeechStartRefiner
     internal const double VoiceLeadSeconds = 0.04;
 
     /// <summary>
+    /// The longest stretch (50 ms) of weakly periodic sound inside a word that the walk back
+    /// through the voice steps over - an "r" or "l" is voiced, but less clearly than a vowel.
+    /// </summary>
+    private const int MaxWeakVoiceFrames = 5;
+
+    /// <summary>A weak stretch longer than one frame is only stepped over while it stays this close (dB) to the voice's level.</summary>
+    private const double WeakVoiceLevelDb = 10;
+
+    /// <summary>
     /// Sets the start of each candidate the sweep settles. Where it does not, the full pass's
     /// time may still recover a clipped start. Either way only within
     /// <see cref="SpeechToTextCheck.IsStartMoveAllowed"/>.
@@ -208,14 +217,55 @@ public static class SpeechStartRefiner
             return null;
         }
 
-        // Back through the voice - over a single weak frame - to where it begins.
-        while (start - SpeechOnset.FrameSeconds >= cut - MaxVoiceBackSeconds &&
-               (IsVoiced(start - SpeechOnset.FrameSeconds) || IsVoiced(start - (2 * SpeechOnset.FrameSeconds))))
+        // Back through the voice to where it begins. A single weak frame is stepped over; a longer
+        // weak stretch only while it is as loud as the voice - the "rr" in "Sorry" - and only to
+        // more voice, so a walk never ends in it.
+        var voiceLevel = Level(start);
+        while (true)
         {
-            start -= SpeechOnset.FrameSeconds;
+            double? previous = null;
+            var loud = true;
+            for (var k = 1; k <= MaxWeakVoiceFrames + 1; k++)
+            {
+                var t = start - (k * SpeechOnset.FrameSeconds);
+                if (t < cut - MaxVoiceBackSeconds - 1e-9)
+                {
+                    break;
+                }
+
+                if (IsVoiced(t))
+                {
+                    previous = k <= 2 || loud ? t : null;
+                    break;
+                }
+
+                loud &= Level(t) >= voiceLevel - WeakVoiceLevelDb;
+            }
+
+            if (previous is not { } voicedBefore)
+            {
+                break;
+            }
+
+            start = voicedBefore;
+            voiceLevel = Math.Max(voiceLevel, Level(start));
         }
 
         return start - VoiceLeadSeconds;
+
+        double Level(double t)
+        {
+            var offset = Math.Clamp((int)Math.Round((t - from) * wave.SampleRate), 0, samples.Length);
+            // Over the same window as the voicing, so a frame's level and its voicing describe the same sound.
+            var length = Math.Min(samples.Length - offset, (int)Math.Round(SpeechOnset.VoicingWindowSeconds * wave.SampleRate));
+            double sum = 0;
+            for (var i = 0; i < length; i++)
+            {
+                sum += samples[offset + i] * samples[offset + i];
+            }
+
+            return 10.0 * Math.Log10((length > 0 ? sum / length : 0) + 1e-10);
+        }
     }
 
     /// <summary>
