@@ -41,4 +41,25 @@ public class UndockModeTests
         // Settings from before #17218 only had UndockVideoControls = true, which meant both.
         Assert.Equal(UndockMode.Both, UndockModeHelper.FromSettings(true, saved));
     }
+
+    [Theory]
+    [InlineData(UndockMode.None, true, UndockMode.VideoOnly)]
+    [InlineData(UndockMode.WaveformOnly, true, UndockMode.Both)]
+    [InlineData(UndockMode.Both, false, UndockMode.WaveformOnly)]
+    [InlineData(UndockMode.VideoOnly, false, UndockMode.None)]
+    public void WithVideo_KeepsWaveform(UndockMode mode, bool undocked, UndockMode expected)
+    {
+        // Undocking one window must not dock the other back (#17329).
+        Assert.Equal(expected, UndockModeHelper.WithVideo(mode, undocked));
+    }
+
+    [Theory]
+    [InlineData(UndockMode.None, true, UndockMode.WaveformOnly)]
+    [InlineData(UndockMode.VideoOnly, true, UndockMode.Both)]
+    [InlineData(UndockMode.Both, false, UndockMode.VideoOnly)]
+    [InlineData(UndockMode.WaveformOnly, false, UndockMode.None)]
+    public void WithWaveform_KeepsVideo(UndockMode mode, bool undocked, UndockMode expected)
+    {
+        Assert.Equal(expected, UndockModeHelper.WithWaveform(mode, undocked));
+    }
 }
