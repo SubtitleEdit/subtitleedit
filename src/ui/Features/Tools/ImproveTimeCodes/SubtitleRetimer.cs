@@ -384,7 +384,8 @@ public sealed partial class SubtitleRetimer
 
         const double edgeSeconds = 0.25;
         var windowLength = windowEnd - windowStart;
-        var levels = _options.RefineStartsWithAudioLevel && _options.AdjustStart
+        var refineStart = _options.RefineStartsWithAudioLevel && _options.AdjustStart;
+        var levels = refineStart || _options.AdjustEnd
             ? SpeechOnset.FromWaveFile(audioFileName)
             : null;
 
@@ -417,7 +418,7 @@ public sealed partial class SubtitleRetimer
 
                 // The aligner found the line; the audio level says more exactly where it starts.
                 // Keep the correction between the previous speech and the end of this cue.
-                if (levels != null)
+                if (refineStart && levels != null)
                 {
                     var earliest = k > firstFed ? cues[k - firstFed - 1].EndSeconds : 0;
                     if (SpeechOnset.Find(levels, cue.StartSeconds, earliest) is { } onset && onset < cue.EndSeconds &&

@@ -41,6 +41,38 @@ public class SpeechOnsetTests
     }
 
     [Fact]
+    public void LateStart_IncludesTheQuietSoundBeforeALouderVowel()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.72, 1.80, 0.008), (1.80, 3.0, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.Find(levels, 1.92, 0)!.Value, 1.70, 1.73);
+    }
+
+    [Fact]
+    public void Spectrogram_RecoversAQuietLeadOverSteadyLowFrequencyNoise()
+    {
+        var samples = Make(4, (0, 4, 0.015), (1.80, 3.0, 0.2));
+        for (var i = (int)(1.73 * Rate); i < (int)(1.80 * Rate); i++)
+        {
+            samples[i] += 0.0025f * (float)Math.Sin(2 * Math.PI * 1800 * i / Rate);
+        }
+
+        var levels = SpeechOnset.FromSamples(samples, Rate);
+        var volumeOnly = new SpeechOnset.Levels(levels.Plain, levels.Bright);
+
+        Assert.InRange(SpeechOnset.Find(volumeOnly, 1.92, 0)!.Value, 1.78, 1.81);
+        Assert.InRange(SpeechOnset.Find(levels, 1.92, 0)!.Value, 1.71, 1.74);
+    }
+
+    [Fact]
+    public void StartInAStopConsonantClosure_FollowsTheSoundBeforeIt()
+    {
+        var levels = SpeechOnset.FromSamples(Make(4, (1.70, 1.85, 0.1), (1.87, 3.0, 0.1)), Rate);
+
+        Assert.InRange(SpeechOnset.Find(levels, 1.86, 0)!.Value, 1.67, 1.71);
+    }
+
+    [Fact]
     public void EarlyStart_MovesForwardAcrossQuiet()
     {
         var levels = SpeechOnset.FromSamples(Make(4, (1.80, 3.0, 0.1)), Rate);
