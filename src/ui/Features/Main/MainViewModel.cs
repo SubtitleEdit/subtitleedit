@@ -9184,7 +9184,7 @@ public partial class MainViewModel :
         var hasOriginal = ShowColumnOriginalText && lines.Any(p => !string.IsNullOrEmpty(p.OriginalText));
         var result = await ShowDialogAsync<MergeTwoSubtitlesWindow, MergeTwoSubtitlesViewModel>(vm =>
         {
-            vm.Initialize(lines, hasOriginal);
+            vm.Initialize(lines, hasOriginal, _subtitleFileName);
         });
 
         if (!result.OkPressed)

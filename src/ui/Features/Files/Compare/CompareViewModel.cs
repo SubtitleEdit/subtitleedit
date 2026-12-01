@@ -730,7 +730,7 @@ public partial class CompareViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenSubtitleFile(Window!, Se.Language.General.OpenSubtitleFileTitle);
+        var fileName = await _fileHelper.PickOpenSubtitleFile(Window!, Se.Language.General.OpenSubtitleFileTitle, lastOpenedFilePath: GetPickStartPath(LeftFileName, RightFileName));
         if (string.IsNullOrEmpty(fileName))
         {
             return;
@@ -746,13 +746,26 @@ public partial class CompareViewModel : ObservableObject
     [RelayCommand]
     private async Task PickRightSubtitleFile()
     {
-        var fileName = await _fileHelper.PickOpenSubtitleFile(Window!, Se.Language.General.OpenSubtitleFileTitle);
+        var fileName = await _fileHelper.PickOpenSubtitleFile(Window!, Se.Language.General.OpenSubtitleFileTitle, lastOpenedFilePath: GetPickStartPath(RightFileName, LeftFileName));
         if (string.IsNullOrEmpty(fileName))
         {
             return;
         }
 
         await LoadRightFileAsync(fileName);
+    }
+
+    /// <summary>
+    /// The file picker starts in this side's folder, or - the first time - in the other side's folder (like SE 4).
+    /// </summary>
+    private static string? GetPickStartPath(string sameSideFileName, string otherSideFileName)
+    {
+        if (!string.IsNullOrEmpty(sameSideFileName))
+        {
+            return sameSideFileName;
+        }
+
+        return string.IsNullOrEmpty(otherSideFileName) ? null : otherSideFileName;
     }
 
     /// <summary>Loads a file as the current subtitle - after the discard prompt, and only when it can be read.</summary>
