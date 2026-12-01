@@ -2353,10 +2353,12 @@ public static partial class InitListViewAndEditBox
         editSection = editGrid;
         if (!detachedEditBox && editBoxPosition == SubtitleEditBoxPosition.Inline)
         {
-            // Inline editing (prototype): no docked edit section. The text box is lifted out of
-            // the (unparented) edit section and floated over the Text cell of the selected row.
+            // Inline editing (prototype): no docked edit section. The text boxes are lifted out
+            // of the (unparented) edit section and floated over the Text / Original text cells
+            // of the selected row.
             textEditGrid.Children.Remove(textEditor);
-            AttachInlineTextEditor(vm, mainGrid, subtitleGrid, textEditor);
+            textEditGrid.Children.Remove(textBoxOriginal);
+            AttachInlineTextEditor(vm, mainGrid, subtitleGrid, textEditor, textBoxOriginal);
         }
         else if (!detachedEditBox)
         {
