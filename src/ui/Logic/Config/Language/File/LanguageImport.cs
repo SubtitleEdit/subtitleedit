@@ -48,6 +48,7 @@ public class LanguageImport
     public string GapMs { get; set; }
     public string UseFixedDuration { get; set; }
     public string FixedDurationMs { get; set; }
+    public string AppendToCurrentSubtitle { get; set; }
     public string AlignViaSpeechToText { get; set; }
     public string AlignViaForcedAligner { get; set; }
     public string ForcedAlignerProgress { get; set; }
@@ -113,6 +114,7 @@ Rules:
         GapMs = "Gap (ms)";
         UseFixedDuration = "Use fixed duration";
         FixedDurationMs = "Fixed duration (ms)";
+        AppendToCurrentSubtitle = "Append to current subtitle";
         AlignViaSpeechToText = "Align time codes via \"Speech to text\"...";
         AlignViaForcedAligner = "Align time codes via forced aligner...";
         ForcedAlignerProgress = "Aligning... window {0} of {1}, {2} of {3} lines";

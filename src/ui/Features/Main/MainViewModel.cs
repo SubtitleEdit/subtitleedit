@@ -6504,24 +6504,68 @@ public partial class MainViewModel :
             return;
         }
 
-        if (!await HasChangesContinue())
+        // With lines in the grid the dialog offers to append, and only replacing needs the
+        // save-changes prompt - so for that case it comes after the dialog.
+        var hasLines = Subtitles.Count > 0;
+        if (!hasLines && !await HasChangesContinue())
         {
             return;
         }
 
-        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm => vm.Initialize(_subtitle, _videoFileName));
-        if (result.OkPressed && result.Subtitles.Count > 0)
+        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm =>
         {
-            _subtitleFileName = string.Empty;
-            ResetSubtitle();
-            foreach (var item in result.Subtitles)
-            {
-                Subtitles.Add(item);
-            }
-
-            Renumber();
-            _updateAudioVisualizer = true;
+            vm.Initialize(_subtitle, _videoFileName);
+            vm.InitializeAppend(hasLines, GetDefaultAppendStartTime());
+        });
+        if (!result.OkPressed || result.Subtitles.Count == 0)
+        {
+            return;
         }
+
+        if (hasLines && result.AppendToCurrentSubtitle)
+        {
+            AppendImportedPlainText(result.Subtitles);
+            return;
+        }
+
+        if (hasLines && !await HasChangesContinue())
+        {
+            return;
+        }
+
+        _subtitleFileName = string.Empty;
+        ResetSubtitle();
+        foreach (var item in result.Subtitles)
+        {
+            Subtitles.Add(item);
+        }
+
+        Renumber();
+        _updateAudioVisualizer = true;
+    }
+
+    /// <summary>
+    /// Where appended plain text starts: a second after the last line, so a transcript for the
+    /// rest of the video continues where the timed part ends (#17333).
+    /// </summary>
+    private TimeSpan GetDefaultAppendStartTime()
+    {
+        return Subtitles.Count == 0 ? TimeSpan.Zero : Subtitles.Max(s => s.EndTime) + TimeSpan.FromSeconds(1);
+    }
+
+    private void AppendImportedPlainText(IReadOnlyList<SubtitleLineViewModel> lines)
+    {
+        var inserted = new List<SubtitleLineViewModel>();
+        foreach (var line in lines)
+        {
+            var index = _insertService.InsertInCorrectPosition(Subtitles, line);
+            SetDefaultAssaStyleForNewParagraph(line, index);
+            inserted.Add(line);
+        }
+
+        Renumber();
+        SelectAndScrollToRows(inserted);
+        _updateAudioVisualizer = true;
     }
 
     /// <summary>
@@ -6536,9 +6580,20 @@ public partial class MainViewModel :
             return;
         }
 
-        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm => vm.Initialize(_subtitle, _videoFileName, fileName));
+        var hasLines = Subtitles.Count > 0;
+        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm =>
+        {
+            vm.Initialize(_subtitle, _videoFileName, fileName);
+            vm.InitializeAppend(hasLines, GetDefaultAppendStartTime());
+        });
         if (!result.OkPressed || result.Subtitles.Count == 0)
         {
+            return;
+        }
+
+        if (hasLines && result.AppendToCurrentSubtitle)
+        {
+            AppendImportedPlainText(result.Subtitles);
             return;
         }
 
