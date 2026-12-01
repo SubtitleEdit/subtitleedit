@@ -6,6 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
+using Nikse.SubtitleEdit.Features.Options.Settings;
+using Nikse.SubtitleEdit.Logic.Config;
+using static Nikse.SubtitleEdit.Features.Main.Layout.InitListViewAndEditBox.SubtitleGridColumnKeys;
 
 namespace UITests.Features.Main;
 
@@ -72,6 +76,61 @@ public class Layout10EditBoxPlacementTests
                 .First(g => g.RowDefinitions.Count == 2));
             Assert.Contains(sharedGrid, editGrid.GetLogicalAncestors());
             Assert.Contains(sharedGrid.Children, c => c is GridSplitter);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1, SubtitleEditBoxPosition.Below, false)]
+    [InlineData(1, SubtitleEditBoxPosition.Above, true)]
+    [InlineData(10, SubtitleEditBoxPosition.Below, true)]
+    public void EditorsFollowSavedAndLiveGridOrder(int layout, SubtitleEditBoxPosition position, bool rightToLeft)
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft", "Appearance.SubtitleEditBoxPosition",
+            "General.SubtitleGridColumnOrder");
+        Se.Settings.Appearance.RightToLeft = rightToLeft;
+        Se.Settings.Appearance.SubtitleEditBoxPosition = position.ToString();
+        Se.Settings.General.SubtitleGridColumnOrder = [OriginalText, Text];
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            InitLayout.MakeLayout(vm.MainView!, vm, layout);
+            Dispatcher.UIThread.RunJobs();
+            RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+
+            var grid = FindEditGrid(window);
+            var originalEditor = vm.EditTextBoxOriginal.ContentControl;
+            var textEditor = vm.EditTextBox.ContentControl;
+            var originalColumn = grid.ColumnDefinitions[Grid.GetColumn(originalEditor)];
+            vm.ShowColumnOriginalText = true;
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(!rightToLeft, Grid.GetColumn(originalEditor) < Grid.GetColumn(textEditor));
+
+            vm.SubtitleGridColumnManager!.ApplyOrder([Text, OriginalText]);
+            Assert.Equal(rightToLeft, Grid.GetColumn(originalEditor) < Grid.GetColumn(textEditor));
+            Assert.Same(originalColumn, grid.ColumnDefinitions[Grid.GetColumn(originalEditor)]);
+            Assert.Equal(Grid.GetColumn(originalEditor), Grid.GetColumn(vm.PanelSingleLineLengthsOriginal));
+            Assert.Equal(Grid.GetColumn(textEditor), Grid.GetColumn(vm.PanelSingleLineLengths));
+
+            // Toggling right to left after a live reorder mirrors the reordered editors,
+            // and a reorder after the toggle still lands on the correct side.
+            Se.Settings.Appearance.RightToLeft = !rightToLeft;
+            RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+            Assert.Equal(!rightToLeft, Grid.GetColumn(originalEditor) < Grid.GetColumn(textEditor));
+
+            vm.SubtitleGridColumnManager.ApplyOrder([OriginalText, Text]);
+            Assert.Equal(rightToLeft, Grid.GetColumn(originalEditor) < Grid.GetColumn(textEditor));
+            Assert.Same(originalColumn, grid.ColumnDefinitions[Grid.GetColumn(originalEditor)]);
+            Assert.Equal(Grid.GetColumn(originalEditor), Grid.GetColumn(vm.PanelSingleLineLengthsOriginal));
+
+            vm.ShowColumnOriginalText = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new GridLength(0), originalColumn.Width);
+            Assert.Equal(GridLength.Star, grid.ColumnDefinitions[Grid.GetColumn(textEditor)].Width);
         }
         finally
         {
