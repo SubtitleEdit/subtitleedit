@@ -253,14 +253,19 @@ public static class SpeechOnset
 
         var earliest = Math.Max(0, Math.Max(start - (int)Math.Round(MaxEarlierSeconds / FrameSeconds), (int)Math.Ceiling(earliestSeconds / FrameSeconds)));
         // An aligner start in a short break inside the word (the closure before a "p" or "t")
-        // belongs to the sound just before it.
+        // belongs to the sound just before it - when that sound lasted, as a click in front of
+        // quiet does not.
         if (!plain.IsSound(start))
         {
             for (var offset = 1; offset <= QuietFrames && start - offset >= earliest; offset++)
             {
                 if (plain.IsSound(start - offset))
                 {
-                    start -= offset;
+                    if (LastsBack(plain, bright, start - offset, MinSoundFrames))
+                    {
+                        start -= offset;
+                    }
+
                     break;
                 }
             }
@@ -268,7 +273,14 @@ public static class SpeechOnset
 
         if (!plain.IsSound(start))
         {
-            return FindLater(plain, bright, start, earliest);
+            // A start too early, in the quiet: the soft first sound may again only show in the spectrum.
+            if (FindLater(plain, bright, start, earliest) is not { } later)
+            {
+                return null;
+            }
+
+            later -= FindSpectralLead(levels, later, earliest);
+            return Math.Max(earliestSeconds, Math.Max(0, (later - 1) * FrameSeconds));
         }
 
         // Back to where the sound rose out of quiet, never through a short dip.
@@ -388,9 +400,9 @@ public static class SpeechOnset
     /// <summary>
     /// A start the aligner put in the quiet before the speech: moved later to where sustained
     /// sound begins, or null when there is no clear quiet lead-in or no sustained sound near.
-    /// A short sound on its own - a click, a lip smack - is stepped over.
+    /// A short sound on its own - a click, a lip smack - is stepped over. Returns the first frame of the sound.
     /// </summary>
-    private static double? FindLater(Track plain, Track? bright, int start, int earliest)
+    private static int? FindLater(Track plain, Track? bright, int start, int earliest)
     {
         if (start < earliest)
         {
@@ -426,13 +438,27 @@ public static class SpeechOnset
 
             if (soundFrames >= MinSoundFrames)
             {
-                return (onset - 1) * FrameSeconds;
+                return onset;
             }
 
             // Too short to be the speech: look on past it, behind a quiet of its own.
             onset = frame;
             minQuiet = QuietFrames;
         }
+    }
+
+    /// <summary>Whether the sound at <paramref name="frame"/> goes back at least <paramref name="frames"/> frames without a quiet one.</summary>
+    private static bool LastsBack(Track plain, Track? bright, int frame, int frames)
+    {
+        for (var k = 0; k < frames; k++)
+        {
+            if (IsQuiet(plain, bright, frame - k))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsQuiet(Track plain, Track? bright, int frame)
