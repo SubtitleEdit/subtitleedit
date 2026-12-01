@@ -137,6 +137,15 @@ public class ImproveTimeCodesWindow : Window
         var checkEnd = SwitchRow(vm, nameof(vm.AdjustEnd), l.AdjustEndTimes);
         var checkIsolate = SwitchRow(vm, nameof(vm.IsolateSpeech), l.IsolateSpeech);
         checkIsolate.Bind(IsEnabledProperty, new Binding(nameof(vm.IsIdle)) { Source = vm });
+        var comboIsolationModel = new ComboBox
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            ItemsSource = ImproveTimeCodesViewModel.SpeechIsolationModelNames,
+            [!SelectingItemsControl.SelectedIndexProperty] = new Binding(nameof(vm.SpeechIsolationModelIndex)) { Source = vm, Mode = BindingMode.TwoWay },
+            [!IsVisibleProperty] = new Binding(nameof(vm.IsolateSpeech)) { Source = vm },
+        }.BindIsEnabled(vm, nameof(vm.IsIdle));
+        AutomationProperties.SetName(comboIsolationModel, l.IsolateSpeech);
+
         var checkSpeechToText = SwitchRow(vm, nameof(vm.CheckWithSpeechToText), l.CheckWithSpeechToText);
         checkSpeechToText.Bind(IsEnabledProperty, new Binding(nameof(vm.CanCheckWithSpeechToText)) { Source = vm });
         var checkShotChanges = SwitchRow(vm, nameof(vm.SnapToShotChanges), l.SnapToShotChanges);
@@ -176,7 +185,7 @@ public class ImproveTimeCodesWindow : Window
                 Group(checkEnd),
                 Group(checkSpeechToText),
                 Group(checkShotChanges),
-                Group(checkIsolate), // last: slow, and seldom needed
+                Group(checkIsolate, comboIsolationModel),
             },
         };
 
