@@ -15907,6 +15907,8 @@ public partial class MainViewModel :
         }
     }
 
+    internal string? LastSettingsSectionId { get; set; }
+
     private bool _oldGenerateSpectrogram;
     private string _oldSpectrogramStyle = string.Empty;
     private bool _oldFfmpegUseCenterChannelOnly;

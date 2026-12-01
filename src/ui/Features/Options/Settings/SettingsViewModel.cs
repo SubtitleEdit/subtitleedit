@@ -3067,7 +3067,17 @@ public partial class SettingsViewModel : ObservableObject
 
     partial void OnSelectedSectionChanged(SettingsSection? oldValue, SettingsSection? newValue)
     {
-        if (_isNavigatingSectionHistory || oldValue == null || newValue == null || oldValue == newValue)
+        if (oldValue == null || newValue == null || oldValue == newValue)
+        {
+            return;
+        }
+
+        if (_mainViewModel != null)
+        {
+            _mainViewModel.LastSettingsSectionId = newValue.Id;
+        }
+
+        if (_isNavigatingSectionHistory)
         {
             return;
         }
@@ -3576,6 +3586,10 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     internal string InitialSearchText { get; set; } = string.Empty;
+
+    internal string? InitialSectionId => string.IsNullOrWhiteSpace(InitialSearchText)
+        ? _mainViewModel?.LastSettingsSectionId
+        : null;
 
     internal void Initialize(MainViewModel mainViewModel)
     {

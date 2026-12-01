@@ -52,7 +52,8 @@ public class SettingsPage : UserControl
     {
         _vm = vm;
         _vm.Sections = CreateSections();
-        _vm.SelectedSection ??= _vm.Sections.FirstOrDefault();
+        _vm.SelectedSection ??= _vm.Sections.FirstOrDefault(section => section.Id == vm.InitialSectionId)
+            ?? _vm.Sections.FirstOrDefault();
 
         _searchBox = new TextBox
         {
@@ -440,7 +441,7 @@ public class SettingsPage : UserControl
     {
         var sections = new List<SettingsSection>();
 
-        sections.Add(new SettingsSection(Se.Language.General.Rules, IconNames.PoliceBadge, "#e0705a",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.Rules), Se.Language.General.Rules, IconNames.PoliceBadge, "#e0705a",
         [
             new SettingsItem(Se.Language.General.Profiles, () => new StackPanel
             {
@@ -503,7 +504,7 @@ public class SettingsPage : UserControl
             new SettingsItem(Se.Language.Options.Settings.CpsLineLengthIgnoreTagsRegex, () => UiUtil.MakeEditableComboBox(250, IgnoreTagsRegexPresets, _vm, nameof(_vm.CpsLineLengthIgnoreTagsRegex))),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.General, IconNames.Cogs, "#8494a4",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.General), Se.Language.General.General, IconNames.Cogs, "#8494a4",
         [
             MakeNumericSettingInt(Se.Language.Options.Settings.NewEmptyDefaultMs, nameof(_vm.NewEmptyDefaultMs)),
             MakeNumericSettingInt(Se.Language.Options.Settings.TimeCodeUpDownStepMs, nameof(_vm.TimeCodeUpDownStepMs), 1, 5000),
@@ -667,7 +668,7 @@ public class SettingsPage : UserControl
             MakeNumericSettingInt(Se.Language.Options.Settings.SettingsBackupMaxCount, nameof(_vm.SettingsBackupMaxCount), 1),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.SubtitleFormats, IconNames.ClosedCaption, "#7fa8f0",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.SubtitleFormats), Se.Language.General.SubtitleFormats, IconNames.ClosedCaption, "#7fa8f0",
         [
             new SettingsItem(Se.Language.Options.Settings.DefaultFormat, () => new ComboBox
             {
@@ -699,7 +700,7 @@ public class SettingsPage : UserControl
                 new Binding(nameof(_vm.AssaAutoSetResolution)) { Source = _vm }),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.SyntaxColoring, IconNames.Palette, "#d966a0",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.SyntaxColoring), Se.Language.General.SyntaxColoring, IconNames.Palette, "#d966a0",
         [
             MakeCheckboxSetting(Se.Language.Options.Settings.ColorDurationTooShort, nameof(_vm.ColorDurationTooShort)),
             MakeCheckboxSetting(Se.Language.Options.Settings.ColorDurationTooLong, nameof(_vm.ColorDurationTooLong)),
@@ -750,7 +751,7 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowErrorDetailsOnHover, nameof(_vm.ShowErrorDetailsOnHover)),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.VideoPlayer, IconNames.PlayBox, "#a78bfa",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.VideoPlayer), Se.Language.General.VideoPlayer, IconNames.PlayBox, "#a78bfa",
         [
             new SettingsItem(Se.Language.General.VideoPlayer, MakeVideoPlayerComboBox),
             new SettingsItem(Se.Language.Options.Settings.VideoControls,
@@ -863,7 +864,7 @@ public class SettingsPage : UserControl
 
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.WaveformSpectrogram, IconNames.Waveform, "#f0b429",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.WaveformSpectrogram), Se.Language.General.WaveformSpectrogram, IconNames.Waveform, "#f0b429",
         [
             new SettingsItem(Se.Language.Options.Settings.WaveformDrawStyle,
                 () => UiUtil.MakeComboBox(_vm.WaveformDrawStyles, _vm, nameof(_vm.SelectedWaveformDrawStyle))),
@@ -1027,7 +1028,7 @@ public class SettingsPage : UserControl
             }),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.Tools, IconNames.Tools, "#f0885a",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.Tools), Se.Language.General.Tools, IconNames.Tools, "#f0885a",
         [
             MakeCheckboxSetting(Se.Language.Options.Settings.AllowSingleLetterShortcutsInTextbox, nameof(_vm.AllowSingleLetterShortcutsInTextbox)),
             MakeCheckboxSetting(Se.Language.Options.Settings.AllowTextNavigationShortcutsInTextbox, nameof(_vm.AllowTextNavigationShortcutsInTextbox)),
@@ -1119,7 +1120,7 @@ public class SettingsPage : UserControl
                 () => UiUtil.MakeTextBox(300, _vm, nameof(_vm.MusicSymbolReplace))),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.Appearance, IconNames.EyeSettings, "#4fc3e8",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.Appearance), Se.Language.General.Appearance, IconNames.EyeSettings, "#4fc3e8",
         [
             new SettingsItem(Se.Language.General.Theme, () => ThemePicker.Make(_vm)),
             new SettingsItem(Se.Language.Options.Settings.IconTheme, () => UiUtil.MakeComboBox(_vm.IconThemes, _vm, nameof(_vm.SelectedIconTheme))),
@@ -1241,10 +1242,10 @@ public class SettingsPage : UserControl
             }),
         ]));
 
-        sections.Add(new SettingsSection(Se.Language.General.Toolbar, IconNames.DotsHorizontal, "#58c9b4",
+        sections.Add(new SettingsSection(nameof(Se.Language.General.Toolbar), Se.Language.General.Toolbar, IconNames.DotsHorizontal, "#58c9b4",
             _vm.ToolbarItems.Select(MakeToolbarSetting)) { WrapItems = true });
 
-        sections.Add(new SettingsSection(Se.Language.Options.Settings.Network, IconNames.Network, "#6bb84e",
+        sections.Add(new SettingsSection(nameof(Se.Language.Options.Settings.Network), Se.Language.Options.Settings.Network, IconNames.Network, "#6bb84e",
         [
             new SettingsItem(Se.Language.Options.Settings.ProxyAddress, () => UiUtil.MakeTextBox(250, _vm, nameof(_vm.ProxyAddress))),
             MakeCheckboxSetting(Se.Language.Options.Settings.ProxyUseSystemCredentials, nameof(_vm.ProxyUseDefaultCredentials)),
@@ -1281,11 +1282,11 @@ public class SettingsPage : UserControl
             }
         }));
 
-        sections.Add(new SettingsSection(Se.Language.Options.Settings.Updates, IconNames.CloudDownload, "#d0a24e", updateItems));
+        sections.Add(new SettingsSection(nameof(Se.Language.Options.Settings.Updates), Se.Language.Options.Settings.Updates, IconNames.CloudDownload, "#d0a24e", updateItems));
 
         if (_vm.IsFileTypeAssociationsVisible)
         {
-            sections.Add(new SettingsSection(Se.Language.Options.Settings.FileTypeAssociations, IconNames.FileCog, "#b98a5a",
+            sections.Add(new SettingsSection(nameof(Se.Language.Options.Settings.FileTypeAssociations), Se.Language.Options.Settings.FileTypeAssociations, IconNames.FileCog, "#b98a5a",
             [
                 new SettingsItem(string.Empty, () => new ItemsControl
                 {
@@ -1328,7 +1329,7 @@ public class SettingsPage : UserControl
             ]));
         }
 
-        sections.Add(new SettingsSection(Se.Language.Options.Settings.FilesAndLogs, IconNames.FileMultiple, "#5fa8e0",
+        sections.Add(new SettingsSection(nameof(Se.Language.Options.Settings.FilesAndLogs), Se.Language.Options.Settings.FilesAndLogs, IconNames.FileMultiple, "#5fa8e0",
         [
             new SettingsItem(Se.Language.Options.Settings.ShowErrorLogFile,
                 () => UiUtil.MakeLink(Se.GetErrorLogFilePath(), _vm.ShowErrorLogFileCommand).WithBindEnabed(_vm, nameof(_vm.ExistsErrorLogFile)).WithEllipsis()),

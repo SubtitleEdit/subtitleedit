@@ -97,6 +97,51 @@ public class SettingsCategoryNavigationTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void ReopeningSettings_RestoresLastCategory_AndSearchKeepsItsDefault()
+    {
+        var services = new ServiceCollection();
+        services.AddSubtitleEditServices();
+        Locator.Services = services.BuildServiceProvider();
+        var mainViewModel = Locator.Services.GetRequiredService<MainViewModel>();
+
+        var (firstWindow, firstVm) = OpenSettings(mainViewModel);
+        try
+        {
+            firstVm.ScrollToSectionCommand.Execute(Se.Language.General.VideoPlayer);
+        }
+        finally
+        {
+            firstWindow.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        var (searchWindow, searchVm) = OpenSettings(mainViewModel, Se.Language.General.FontSize);
+        try
+        {
+            Assert.Same(searchVm.Sections[0], searchVm.SelectedSection);
+            Assert.True(ShownSections(searchVm).Count > 1);
+        }
+        finally
+        {
+            searchWindow.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        var (reopenedWindow, reopenedVm) = OpenSettings(mainViewModel);
+        try
+        {
+            var videoPlayer = reopenedVm.Sections.Single(s => s.Title == Se.Language.General.VideoPlayer);
+            Assert.Same(videoPlayer, reopenedVm.SelectedSection);
+            Assert.Equal([videoPlayer], ShownSections(reopenedVm));
+        }
+        finally
+        {
+            reopenedWindow.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }
+
+    [AvaloniaFact]
     public void Search_ShowsEveryMatchingCategory_AndClearingItReturnsToTheSelectedOne()
     {
         var (window, vm) = OpenSettings();
@@ -280,13 +325,23 @@ public class SettingsCategoryNavigationTests : IDisposable
         }
     }
 
-    private static (SettingsWindow Window, SettingsViewModel Vm) OpenSettings()
+    private static (SettingsWindow Window, SettingsViewModel Vm) OpenSettings(
+        MainViewModel? mainViewModel = null, string searchText = "")
     {
-        var services = new ServiceCollection();
-        services.AddSubtitleEditServices();
-        Locator.Services = services.BuildServiceProvider();
+        if (mainViewModel == null)
+        {
+            var services = new ServiceCollection();
+            services.AddSubtitleEditServices();
+            Locator.Services = services.BuildServiceProvider();
+        }
 
         var vm = Locator.Services.GetRequiredService<SettingsViewModel>();
+        if (mainViewModel != null)
+        {
+            vm.Initialize(mainViewModel);
+        }
+
+        vm.InitialSearchText = searchText;
         var window = new SettingsWindow(vm);
         window.Show();
         Dispatcher.UIThread.RunJobs();

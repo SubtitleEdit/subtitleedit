@@ -12,6 +12,7 @@ namespace Nikse.SubtitleEdit.Features.Options.Settings;
 
 public class SettingsSection
 {
+    public string Id { get; }
     public string Title { get; init; }
     public string IconName { get; }
     public IBrush Brush { get; }
@@ -21,8 +22,9 @@ public class SettingsSection
 
     public bool IsVisible => _items.Any(i => i.IsVisible);
 
-    public SettingsSection(string title, string iconName, string colorHex, IEnumerable<SettingsItem> items)
+    public SettingsSection(string id, string title, string iconName, string colorHex, IEnumerable<SettingsItem> items)
     {
+        Id = id;
         Title = title;
         IconName = iconName;
         Brush = new SolidColorBrush(Color.Parse(colorHex));
