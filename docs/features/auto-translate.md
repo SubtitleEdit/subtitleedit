@@ -65,6 +65,7 @@ The dictionary is used only in the Auto Translate window. Batch Convert does not
 - **Groq** — AI translation (requires API key)
 - **OpenRouter** — AI translation (requires API key)
 - **API Route** — AI translation through [api-route.com](https://www.api-route.com) (requires API key)
+- **Morse** — AI translation through [Morse](https://trymorse.ai/inference?src=gh-subtitleedit), a private API with uncensored and standard open-weight models (requires API key)
 - **Lara** — AI translation (requires API key)
 - **Perplexity** — AI translation (requires API key)
 - **Google Gemini** — AI translation (requires API key)

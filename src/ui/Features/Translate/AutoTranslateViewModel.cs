@@ -178,6 +178,7 @@ public partial class AutoTranslateViewModel : ObservableObject
             new OpenRouterTranslate(),
             new ApiRouteTranslate(),
             new OpperTranslate(),
+            new MorseTranslate(),
             new LaraTranslate(),
             new PerplexityTranslate(),
             new GeminiTranslate(),
@@ -421,6 +422,13 @@ public partial class AutoTranslateViewModel : ObservableObject
             openCodeGo.GoApiKey = Se.Settings.AutoTranslate.OpenCodeGoApiKey = apiKey.Trim();
             openCodeGo.GoModel = Se.Settings.AutoTranslate.OpenCodeGoModel =
                 string.IsNullOrWhiteSpace(apiModel) ? OpenCodeGoTranslate.DefaultModel : apiModel.Trim();
+        }
+
+        if (translator is MorseTranslate morse)
+        {
+            morse.MorseApiKey = Se.Settings.AutoTranslate.MorseApiKey = apiKey.Trim();
+            morse.MorseModel = Se.Settings.AutoTranslate.MorseModel =
+                string.IsNullOrWhiteSpace(apiModel) ? MorseTranslate.DefaultModel : apiModel.Trim();
         }
 
         if (engineType == typeof(OpenAiCompatibleTranslate))
@@ -942,6 +950,10 @@ public partial class AutoTranslateViewModel : ObservableObject
             if (SelectedAutoTranslator is OpenCodeGoTranslate)
             {
                 vm.InitializeOpenAiCompatible(Se.Language.General.PickModel, ModelText, OpenCodeGoTranslate.ModelsUrl, apiKey: null, modelType: "chat");
+            }
+            else if (SelectedAutoTranslator is MorseTranslate)
+            {
+                vm.InitializeOpenAiCompatible(Se.Language.General.PickModel, ModelText, MorseTranslate.ModelsUrl, apiKey: null, modelType: "chat");
             }
             else if (isOpenAiStyle)
             {
@@ -1593,7 +1605,7 @@ public partial class AutoTranslateViewModel : ObservableObject
     /// </summary>
     internal static bool ApiKeyIsOptional(IAutoTranslator translator)
     {
-        return translator is LibreTranslate or MyMemoryApi or (OpenAiCompatibleTranslate and not OpenCodeGoTranslate)
+        return translator is LibreTranslate or MyMemoryApi or (OpenAiCompatibleTranslate and not OpenCodeGoTranslate and not MorseTranslate)
             or LlamaCppTranslate or OllamaTranslate or LmStudioTranslate or AdvancedTranslatorBase;
     }
 
@@ -2048,6 +2060,7 @@ public partial class AutoTranslateViewModel : ObservableObject
             NoLanguageLeftBehindServe => settings.AutoTranslateNllbServeUrl,
             ChatGptTranslate => settings.ChatGptUrl,
             OpenCodeGoTranslate => OpenCodeGoTranslate.ChatCompletionsUrl,
+            MorseTranslate => MorseTranslate.ChatCompletionsUrl,
             OpenAiCompatibleTranslate => settings.OpenAiCompatibleTranslateUrl,
             LmStudioTranslate => settings.LmStudioApiUrl,
             OllamaTranslate => settings.OllamaApiUrl,
@@ -2457,6 +2470,16 @@ public partial class AutoTranslateViewModel : ObservableObject
             ApiKeyText = Se.Settings.AutoTranslate.OpenCodeGoApiKey;
             ApiKeyIsVisible = true;
             ModelText = Se.Settings.AutoTranslate.OpenCodeGoModel;
+            ModelIsVisible = true;
+            ModelBrowseIsVisible = true;
+            return;
+        }
+
+        if (engineType == typeof(MorseTranslate))
+        {
+            ApiKeyText = Se.Settings.AutoTranslate.MorseApiKey;
+            ApiKeyIsVisible = true;
+            ModelText = Se.Settings.AutoTranslate.MorseModel;
             ModelIsVisible = true;
             ModelBrowseIsVisible = true;
             return;

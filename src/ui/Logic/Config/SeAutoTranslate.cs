@@ -29,6 +29,8 @@ public class SeAutoTranslate
     public string OpenAiCompatibleModel { get; set; }
     public string OpenCodeGoApiKey { get; set; } = string.Empty;
     public string OpenCodeGoModel { get; set; } = OpenCodeGoTranslate.DefaultModel;
+    public string MorseApiKey { get; set; } = string.Empty;
+    public string MorseModel { get; set; } = MorseTranslate.DefaultModel;
     public string OllamaPrompt { get; set; }
     public string OllamaModel { get; set; }
     public string OllamaModels { get; set; }
