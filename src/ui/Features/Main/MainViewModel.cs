@@ -400,6 +400,10 @@ public partial class MainViewModel :
     /// </summary>
     public bool AreTimeCodesEditable => !AreTimeCodesLocked;
     [ObservableProperty] private bool _areVideoControlsUndocked;
+    // Which undock/dock menu items apply (#17329) - see SetUndockMode.
+    [ObservableProperty] private bool _isUndockModeVideoOnly;
+    [ObservableProperty] private bool _isUndockModeWaveformOnly;
+    [ObservableProperty] private bool _isUndockModeBoth;
     [ObservableProperty] private bool _isFormatAssa;
     [ObservableProperty] private bool _isFormatSsa;
     [ObservableProperty] private bool _isFormatAssaOrSsa;
@@ -727,6 +731,15 @@ public partial class MainViewModel :
     VideoPlayerUndockedViewModel? _videoPlayerUndockedViewModel;
     UndockMode _undockMode = UndockMode.None;
     private bool IsVideoUndocked => UndockModeHelper.IsVideoUndocked(_undockMode);
+
+    private void SetUndockMode(UndockMode mode)
+    {
+        _undockMode = mode;
+        AreVideoControlsUndocked = mode != UndockMode.None;
+        IsUndockModeVideoOnly = mode == UndockMode.VideoOnly;
+        IsUndockModeWaveformOnly = mode == UndockMode.WaveformOnly;
+        IsUndockModeBoth = mode == UndockMode.Both;
+    }
     AudioVisualizerUndockedViewModel? _audioVisualizerUndockedViewModel;
     bool _foregroundBelongsToMainWindow;
     bool _undockedWindowPointerPressed;
@@ -10888,16 +10901,58 @@ public partial class MainViewModel :
         UndockControls(UndockMode.Both);
     }
 
+    /// <summary>
+    /// Undocks the video and leaves the waveform as it is - with the waveform already undocked
+    /// both end up undocked (#17329).
+    /// </summary>
     [RelayCommand]
     private void VideoUndockVideoOnly()
     {
-        UndockControls(UndockMode.VideoOnly);
+        UndockControls(UndockModeHelper.WithVideo(_undockMode, true));
     }
 
+    /// <summary>
+    /// Undocks the waveform and leaves the video as it is (#17329).
+    /// </summary>
     [RelayCommand]
     private void VideoUndockWaveformOnly()
     {
-        UndockControls(UndockMode.WaveformOnly);
+        UndockControls(UndockModeHelper.WithWaveform(_undockMode, true));
+    }
+
+    /// <summary>
+    /// Docks the video back into the main window, keeping an undocked waveform undocked (#17329).
+    /// </summary>
+    [RelayCommand]
+    private void VideoDockVideo()
+    {
+        DockOrUndock(UndockModeHelper.WithVideo(_undockMode, false));
+    }
+
+    /// <summary>
+    /// Docks the waveform back into the main window, keeping an undocked video undocked (#17329).
+    /// </summary>
+    [RelayCommand]
+    private void VideoDockWaveform()
+    {
+        DockOrUndock(UndockModeHelper.WithWaveform(_undockMode, false));
+    }
+
+    private void DockOrUndock(UndockMode mode)
+    {
+        if (mode == _undockMode)
+        {
+            return;
+        }
+
+        if (mode == UndockMode.None)
+        {
+            VideoRedockControls();
+        }
+        else
+        {
+            UndockControls(mode);
+        }
     }
 
     private static UndockMode GetSavedUndockMode()
@@ -10936,8 +10991,7 @@ public partial class MainViewModel :
             // Leaving a mode with the video undocked (a shortcut still works while the menu items
             // are hidden): there is no docked player for the rebuild to carry over (#17218).
             var wasVideoUndocked = IsVideoUndocked;
-            _undockMode = mode;
-            AreVideoControlsUndocked = true;
+            SetUndockMode(mode);
             var undockVideo = UndockModeHelper.IsVideoUndocked(mode);
             var undockWaveform = UndockModeHelper.IsWaveformUndocked(mode);
 
@@ -11289,8 +11343,7 @@ public partial class MainViewModel :
     [RelayCommand]
     private void VideoRedockControls()
     {
-        AreVideoControlsUndocked = false;
-        _undockMode = UndockMode.None;
+        SetUndockMode(UndockMode.None);
         var videoFileName = _videoFileName ?? string.Empty;
 
         // Re-docking re-opens the video in the rebuilt layout's player, and VideoOpenFile clears
