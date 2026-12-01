@@ -484,7 +484,7 @@ public static partial class InitListViewAndEditBox
             },
         });
 
-        columnManager.Add(new SeTableViewColumn
+        var textColumn = new SeTableViewColumn
         {
             Header = Se.Language.General.Text,
             Tag = SubtitleGridColumnKeys.Text,
@@ -527,7 +527,8 @@ public static partial class InitListViewAndEditBox
                 border.Child = textBlock;
                 return border;
             })
-        });
+        };
+        columnManager.Add(textColumn);
 
         var originalColumn = new SeTableViewColumn
         {
@@ -2387,12 +2388,50 @@ public static partial class InitListViewAndEditBox
         }
 
 
-        textEditGrid.ColumnDefinitions[1].Bind(ColumnDefinition.WidthProperty, new Binding(nameof(vm.ShowColumnOriginalText))
+        var originalEditColumn = textEditGrid.ColumnDefinitions[1];
+        originalEditColumn.Bind(ColumnDefinition.WidthProperty, new Binding(nameof(vm.ShowColumnOriginalText))
         {
             Mode = BindingMode.OneWay,
             Source = vm,
             Converter = booleanToGridLengthConverter
         });
+
+        if (detachedEditBox || editBoxPosition != SubtitleEditBoxPosition.Inline)
+        {
+            void SyncEditorOrder()
+            {
+                var columns = columnManager.Columns;
+                var originalFirst = columns.TakeWhile(column => column != textColumn).Contains(originalColumn);
+                var isMirrored = Grid.GetColumn(buttonPanel) == 0;
+                var firstEditorColumn = isMirrored ? 1 : 0;
+                var originalOnLeft = originalFirst != isMirrored;
+                var originalIndex = originalOnLeft ? firstEditorColumn : firstEditorColumn + 1;
+                var previousOriginalIndex = Grid.GetColumn(textBoxOriginal);
+                if (previousOriginalIndex == originalIndex)
+                {
+                    return;
+                }
+
+                // Move the definition with its visibility binding. Spanning controls such as
+                // the QC chips still cover both editors and keep their original placement.
+                textEditGrid.ColumnDefinitions.RemoveAt(previousOriginalIndex);
+                textEditGrid.ColumnDefinitions.Insert(originalIndex, originalEditColumn);
+                foreach (var child in textEditGrid.Children)
+                {
+                    var column = Grid.GetColumn(child);
+                    if (Grid.GetColumnSpan(child) == 1 && (column == originalIndex || column == previousOriginalIndex))
+                    {
+                        Grid.SetColumn(child, column == originalIndex ? previousOriginalIndex : originalIndex);
+                    }
+                }
+
+                textLabelOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 3, 0) : new Thickness(3, 0, 0, 0);
+                textBoxOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 2, 0) : new Thickness(2, 0, 0, 0);
+            }
+
+            SyncEditorOrder();
+            columnManager.OrderChanged += SyncEditorOrder;
+        }
 
         return mainGrid;
     }

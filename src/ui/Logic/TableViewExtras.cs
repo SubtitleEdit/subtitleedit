@@ -222,6 +222,8 @@ public sealed class TableViewColumnManager
     /// <summary>All managed columns in display order, including hidden ones.</summary>
     public IReadOnlyList<TableViewColumn> Columns => _columns;
 
+    internal event Action? OrderChanged;
+
     public void Add(TableViewColumn column)
     {
         _columns.Add(column);
@@ -283,6 +285,7 @@ public sealed class TableViewColumnManager
         // live list first and let it rebuild in the new order.
         _tableView.Columns.Clear();
         Sync();
+        OrderChanged?.Invoke();
     }
 
     private void Sync()
