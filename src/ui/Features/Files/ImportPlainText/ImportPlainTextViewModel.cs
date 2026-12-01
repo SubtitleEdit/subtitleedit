@@ -39,11 +39,14 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
     [ObservableProperty] private bool _isAligning;
     [ObservableProperty] private string _alignProgress;
     [ObservableProperty] private double _alignPercent;
+    [ObservableProperty] private bool _canAppendToCurrentSubtitle;
+    [ObservableProperty] private bool _appendToCurrentSubtitle;
 
     public Window? Window { get; internal set; }
     public bool OkPressed { get; private set; }
 
     private string _videoFileName = string.Empty;
+    private TimeSpan _appendStartTime;
     private readonly IFileHelper _fileHelper;
     private readonly IWindowService _windowService;
     private static readonly string[] TextFileExtensions = { ".txt", ".rtf" };
@@ -90,6 +93,9 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
     partial void OnUseFixedDurationChanged(bool value) => MarkDirty();
 
     partial void OnFixedDurationMsChanged(int value) => MarkDirty();
+
+    // Appending times the calculated lines after the existing ones, so the preview shows where they land.
+    partial void OnAppendToCurrentSubtitleChanged(bool value) => MarkDirty();
 
     private void MarkDirty()
     {
@@ -146,6 +152,11 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
                         Se.Settings.General.SubtitleMinimumDisplayMilliseconds,
                         Se.Settings.General.SubtitleMaximumDisplayMilliseconds);
                 }
+
+                if (AppendToCurrentSubtitle)
+                {
+                    ShiftToStart(subtitles, _appendStartTime);
+                }
             }
 
             Dispatcher.UIThread.Post(() =>
@@ -167,6 +178,25 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
                 }
                 toSignal?.TrySetResult();
             });
+        }
+    }
+
+    /// <summary>
+    /// Moves calculated lines (timed from zero) so the first one starts at <paramref name="start"/>,
+    /// for appending a transcript after the lines already done (#17333).
+    /// </summary>
+    internal static void ShiftToStart(List<SubtitleLineViewModel> subtitles, TimeSpan start)
+    {
+        if (subtitles.Count == 0)
+        {
+            return;
+        }
+
+        var offset = start - subtitles[0].StartTime;
+        foreach (var subtitle in subtitles)
+        {
+            subtitle.EndTime += offset;
+            subtitle.StartTime += offset;
         }
     }
 
@@ -889,6 +919,17 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
     internal void Initialize(Subtitle subtitle, string? videoFileName)
     {
         _videoFileName = videoFileName ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Offers "Append to current subtitle" when the main window already has lines; appended
+    /// text starts at <paramref name="appendStart"/>.
+    /// </summary>
+    internal void InitializeAppend(bool hasLines, TimeSpan appendStart)
+    {
+        CanAppendToCurrentSubtitle = hasLines;
+        _appendStartTime = appendStart < TimeSpan.Zero ? TimeSpan.Zero : appendStart;
+        AppendToCurrentSubtitle = false;
     }
 
     /// <summary>
