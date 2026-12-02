@@ -1565,6 +1565,16 @@ public partial class SpeechToTextViewModel : ObservableObject
         // moment for these engines — there is no separate OK button.
         SaveSettings();
 
+        // The load-time migration misses a window left open past OpenAI's shutdown date, or
+        // an endpoint switched to api.openai.com while the window is open - so check what is
+        // about to be sent, and show the swapped model in the window too.
+        if (engine is OpenAiCompatibleSttEngine &&
+            OpenAiSttModelRetirement.Migrate(Se.Settings.Tools, DateTime.Today))
+        {
+            var migratedModel = Se.Settings.Tools.OpenAiCompatibleSttModel;
+            Dispatcher.UIThread.Post(() => OpenAiCompatibleSttModel = migratedModel);
+        }
+
         _onlineDetectedLanguage = null;
 
         var transcriber = engine.CreateTranscriber(out var configError);
