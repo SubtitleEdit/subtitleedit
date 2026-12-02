@@ -270,4 +270,15 @@ public class OpenAiCompatibleSpeechTests
 
         Assert.Equal(OpenAiRealtimeSpeech.EventKind.Other, OpenAiRealtimeSpeech.ParseServerEvent("{\"type\":\"session.created\"}").Kind);
     }
+
+    [Fact]
+    public void RealtimePcmThatLooksLikeAnMp3FrameIsStillWrappedAsWav()
+    {
+        // -1 then silence: FF FF 00 00 matches the mp3 frame-sync check in ToAudioFile.
+        var pcm = new byte[] { 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00 };
+        var wav = OpenAiCompatibleSpeech.PcmToWav(pcm, 24000, 1);
+        Assert.Equal("RIFF", System.Text.Encoding.ASCII.GetString(wav, 0, 4));
+        Assert.Equal(44 + pcm.Length, wav.Length);
+        Assert.Equal(24000, BitConverter.ToInt32(wav, 24));
+    }
 }

@@ -351,7 +351,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
         // A voice saved for the speech endpoint (fable, onyx, nova) isn't a realtime voice.
         if (!OpenAiRealtimeSpeech.Voices.Contains(voiceId, StringComparer.OrdinalIgnoreCase))
         {
-            voiceId = "marin";
+            voiceId = OpenAiRealtimeSpeech.DefaultVoice;
         }
 
         var input = Utilities.UnbreakLine(text);
@@ -368,9 +368,10 @@ public class OpenAiCompatibleSpeech : ITtsEngine
             return new TtsResult { Text = text, FileName = string.Empty, Error = true, ErrorMessage = error };
         }
 
-        var (fileBytes, extension) = ToAudioFile(pcm, FormatPcm, OpenAiRealtimeSpeech.PcmContentType);
-        var fileName = Path.Combine(TtsOutputFolder.Resolve(outputFolder, GetSetFolder), Guid.NewGuid() + extension);
-        await File.WriteAllBytesAsync(fileName, fileBytes, cancellationToken);
+        // Known raw pcm - wrapped straight away, no container sniffing: samples starting
+        // FF FF 00 00 would look like an mp3 frame header to ToAudioFile.
+        var fileName = Path.Combine(TtsOutputFolder.Resolve(outputFolder, GetSetFolder), Guid.NewGuid() + ".wav");
+        await File.WriteAllBytesAsync(fileName, PcmToWav(pcm, OpenAiRealtimeSpeech.SampleRate, 1), cancellationToken);
         return new TtsResult { Text = text, FileName = fileName };
     }
 
@@ -428,6 +429,14 @@ public class OpenAiCompatibleSpeech : ITtsEngine
 
         var sampleRate = GetContentTypeInt(contentType, "rate", "sample_rate", "samplerate") ?? DefaultPcmSampleRate;
         var channels = GetContentTypeInt(contentType, "channels") ?? 1;
+        return (PcmToWav(audio, sampleRate, channels), ".wav");
+    }
+
+    /// <summary>
+    /// Puts a wav header in front of raw 16-bit pcm.
+    /// </summary>
+    internal static byte[] PcmToWav(byte[] audio, int sampleRate, int channels)
+    {
         const int bytesPerSample = 2;
         var sampleCount = audio.Length / (bytesPerSample * channels);
         var dataLength = sampleCount * bytesPerSample * channels;
@@ -435,7 +444,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
         using var wav = new MemoryStream(44 + dataLength);
         WaveHeader2.WriteHeader(wav, sampleRate, channels, bytesPerSample * 8, sampleCount);
         wav.Write(audio, 0, dataLength);
-        return (wav.ToArray(), ".wav");
+        return wav.ToArray();
     }
 
     private static int? GetContentTypeInt(string? contentType, params string[] names)

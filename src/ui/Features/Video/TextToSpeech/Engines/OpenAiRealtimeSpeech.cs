@@ -1,6 +1,8 @@
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using System;
 using System.IO;
+using System.Net.Http;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -20,7 +22,7 @@ public static class OpenAiRealtimeSpeech
 {
     public const string RealtimeUrl = "wss://api.openai.com/v1/realtime";
     public const int SampleRate = 24000;
-    public const string PcmContentType = "audio/pcm; rate=24000; channels=1";
+    public const string DefaultVoice = "marin";
 
     // Realtime voices - fable, onyx and nova from the speech endpoint are not among them.
     public static readonly string[] Voices = ["alloy", "ash", "ballad", "coral", "echo", "sage", "shimmer", "verse", "marin", "cedar"];
@@ -184,7 +186,9 @@ public static class OpenAiRealtimeSpeech
         try
         {
             Se.WriteToolsLog($"OpenAI realtime TTS: connect (model={model}, voice={voiceId}, textLen={text.Length})");
-            await socket.ConnectAsync(uri, token);
+            // Same proxy (address, credentials, bypass list) as SE's other HTTP requests.
+            using var invoker = new HttpMessageInvoker(HttpClientFactoryWithProxy.CreateHandler());
+            await socket.ConnectAsync(uri, invoker, token);
             await Send(socket, BuildSessionUpdateJson(voiceId, styleInstructions), token);
             await Send(socket, BuildResponseCreateJson(text, styleInstructions), token);
 
