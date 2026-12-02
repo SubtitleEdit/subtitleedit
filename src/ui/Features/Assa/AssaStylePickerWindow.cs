@@ -76,6 +76,7 @@ public class AssaStylePickerWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonCancel));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonAccept));
+        EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
 
         return EditorChrome.WrapButtonBar(buttons);
     }

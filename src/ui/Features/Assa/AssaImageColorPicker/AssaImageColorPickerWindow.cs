@@ -274,6 +274,7 @@ public class AssaImageColorPickerWindow : Window
         }
 
         buttons.Children.Add(buttonDone);
+        EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
         return EditorChrome.WrapButtonBar(buttons);
     }
 }

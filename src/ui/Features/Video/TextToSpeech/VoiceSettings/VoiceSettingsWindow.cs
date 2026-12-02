@@ -209,7 +209,7 @@ public class VoiceSettingsWindow : Window
         var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
         buttonOk.Classes.Add("primary");
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { buttonCancel, buttonOk } };
+        var right = EditorChrome.WithPlatformButtonOrder(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { buttonCancel, buttonOk } });
 
         var grid = new Grid
         {

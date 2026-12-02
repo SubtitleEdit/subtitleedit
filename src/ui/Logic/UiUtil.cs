@@ -2024,7 +2024,7 @@ public static class UiUtil
             Height = double.NaN, // Allow it to grow vertically if needed
         };
 
-        stackPanel.Children.AddRange(buttons);
+        stackPanel.Children.AddRange(EditorChrome.InPlatformButtonOrder(buttons)); // given as Cancel, ..., primary
 
         return stackPanel;
     }
