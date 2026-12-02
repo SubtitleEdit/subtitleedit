@@ -820,6 +820,7 @@
     <Word from="Ješću" to="Jest ću" />
     <Word from="ješćeš" to="jest ćeš" />
     <Word from="ješćemo" to="jest ćemo" />
+    <Word from="jeus" to="jesu" />
     <Word from="jle" to="je l'" />
     <Word from="jop" to="još" />
     <Word from="jos" to="još" />
@@ -1396,6 +1397,7 @@
     <Word from="Nigde" to="Nigdje" />
     <Word from="igde" to="igdje" />
     <Word from="nigjde" to="nigdje" />
+    <Word from="nijd" to="nije" />
     <Word from="nikakave" to="nikakve" />
     <Word from="niko" to="nitko" />
     <Word from="Niko" to="Nitko" />
@@ -1562,7 +1564,8 @@
     <Word from="omžeš" to="možeš" />
     <Word from="onde" to="ondje" />
     <Word from="onik" to="onim" />
-    <Word from="onlajn" to="online" />
+    <Word from="onlajn" to="online" />    
+    <Word from="onsa" to="onda" />   
     <Word from="oproštaj" to="oprost" />
     <Word from="oprt" to="opet" />
     <Word from="opsedam" to="opsjedam" />
@@ -2127,6 +2130,7 @@
     <Word from="Proznao" to="Priznao" />
     <Word from="ptišao" to="otišao" />
     <Word from="pšto" to="pošto" />
+    <Word from="pteko" to="preko" />
     <Word from="pto" to="što" />
     <Word from="ptom" to="potom" />
     <Word from="pubo" to="puno" />
@@ -4505,6 +4509,7 @@
     <Word from="otidi" to="otiđi" />
     <Word from="otidji" to="otiđi" />
     <Word from="otisao" to="otišao" />
+    <Word from="ounu" to="punu" />
     <Word from="oziljak" to="ožiljak" />
     <Word from="palaci" to="palači" />
     <Word from="palacu" to="palaču" />
@@ -4759,6 +4764,8 @@
     <Word from="sumska" to="šumska" />
     <Word from="sumski" to="šumski" />
     <Word from="sumskoj" to="šumskoj" />
+    <Word from="suoer" to="super" />
+    <Word from="Suoer" to="Super" />
     <Word from="supak" to="šupak" />
     <Word from="suraduj" to="surađuj" />
     <Word from="suraduje" to="surađuje" />
@@ -6538,7 +6545,7 @@
     <RegEx find="nspirisa([nlt])" replaceWith="nspirira$1" />
     <RegEx find="novj?eta" replaceWith="novijeta" />
     <RegEx find="nović" replaceWith="novit ć" />
-    <RegEx find="np([bdgsz])" replaceWith="no$1" />
+    <RegEx find="np([bdgksz])" replaceWith="no$1" />
     <RegEx find="nr([dkm])" replaceWith="ne$1" />
     <RegEx find="(?&lt;!a)nsm" replaceWith="nam" />
     <RegEx find="nsj" replaceWith="naj" />
@@ -6651,6 +6658,7 @@
     <RegEx find="pulis" replaceWith="pulir" />
     <RegEx find="pva" replaceWith="ova" />
     <RegEx find="pzn" replaceWith="pozn" />
+    <RegEx find="pzt" replaceWith="put" />
     <RegEx find="refa" replaceWith="reda" />
     <RegEx find="rp([bd])" replaceWith="ro$1" />
     <RegEx find="rdk" replaceWith="rek" />
