@@ -591,6 +591,20 @@ public class OpenAiSttServiceTests
         Assert.DoesNotContain("timestamp_granularities[]", names);
     }
 
+    [Theory]
+    [InlineData("gpt-transcribe")]
+    [InlineData("gpt-4o-transcribe")]
+    [InlineData("gpt-4o-mini-transcribe")]
+    public async Task TranscribeAsync_GptTranscribeModel_AsksForJsonWithoutGranularities(string model)
+    {
+        // OpenAI documents only json for its GPT transcription models; gpt-transcribe replaces
+        // whisper-1 on 2027-02-26. Asking for verbose_json first would upload the audio twice.
+        var (names, values) = await CaptureMultipartFieldNamesAndValuesAsync(MakeSettings(model));
+
+        Assert.Equal("json", values["response_format"]);
+        Assert.DoesNotContain("timestamp_granularities[]", names);
+    }
+
     [Fact]
     public async Task TranscribeAsync_NonSuccessStatus_InvokesLogger_WithSanitizedUrl()
     {

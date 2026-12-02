@@ -388,6 +388,9 @@ public partial class SpeechToTextViewModel : ObservableObject
         DoDetectSpeakers = Se.Settings.Tools.AudioToText.CrispAsrDetectSpeakers;
         AddLanguageCodeToFileName = Se.Settings.Tools.AudioToText.WhisperAddLanguageCodeToFileName;
 
+        // Settings load already does this; repeated here for a session that stays open past
+        // OpenAI's shutdown date, so the window never offers a model that no longer exists.
+        OpenAiSttModelRetirement.Migrate(Se.Settings.Tools, DateTime.Today);
         OpenAiCompatibleSttUrl = Se.Settings.Tools.OpenAiCompatibleSttUrl;
         OpenAiCompatibleSttApiKey = Se.Settings.Tools.OpenAiCompatibleSttApiKey;
         OpenAiCompatibleSttModel = Se.Settings.Tools.OpenAiCompatibleSttModel;
