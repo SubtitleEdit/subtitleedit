@@ -1046,6 +1046,22 @@ public partial class AudioVisualizer : Control
             InvalidateVisual();
             e.Handled = true;
         }
+        else if ((e.Key == Key.Apps && e.KeyModifiers == KeyModifiers.None) ||
+                 (e.Key == Key.F10 && e.KeyModifiers == KeyModifiers.Shift))
+        {
+            // Keyboard context menu (Menu key / Shift+F10) opens at the play-head without moving
+            // it (#17357).
+            if (MenuFlyout != null && !IsReadOnly && !(WavePeaks == null && ShowClickToGenerateHint))
+            {
+                _isShiftDown = false;
+                _interactionMode = InteractionMode.None;
+                _audioVisualizerLastScroll = 0;
+                var nsp = NewSelectionParagraph is { Duration.TotalMilliseconds: > 1 } ? NewSelectionParagraph : null;
+                nsp?.UpdateDuration();
+                OpenContextMenu(CurrentVideoPositionSeconds, nsp, showAtPointer: false);
+                e.Handled = true;
+            }
+        }
         else if (e.Key == Key.LeftAlt || e.Key == Key.RightAlt)
         {
             _isAltDown = true;
@@ -1464,11 +1480,7 @@ public partial class AudioVisualizer : Control
             nsp?.UpdateDuration();
             _audioVisualizerLastScroll = 0;
             e.Handled = true;
-            var videoPosition = RelativeXPositionToSeconds(pos.X);
-            OnVideoPositionChanged?.Invoke(this, new PositionEventArgs { PositionInSeconds = videoPosition });
-            FlyoutMenuOpening?.Invoke(this, new ContextEventArgs { PositionInSeconds = videoPosition, NewParagraph = nsp });
-            InvalidateVisual();
-            MenuFlyout.ShowAt(this, true);
+            OpenContextMenu(GetContextMenuSeconds(pos.X), nsp, showAtPointer: true);
             return;
         }
 
@@ -1571,6 +1583,40 @@ public partial class AudioVisualizer : Control
         _selectionMoveSnapshot.Clear();
 
         InvalidateVisual();
+    }
+
+    /// <summary>
+    /// Where a right-click at <paramref name="x"/> puts the play-head before the context menu opens
+    /// (#17357). A right-click on (or within a few pixels of) the play-head keeps it exactly where
+    /// it is, so a position set by a left-click is not nudged to the right-click's pixel. Anywhere
+    /// else it is snapped to frames like a left-click, so both buttons land on the same time.
+    /// </summary>
+    private double GetContextMenuSeconds(double x)
+    {
+        var playheadX = SecondsToXPosition(CurrentVideoPositionSeconds - StartPositionSeconds);
+        if (Math.Abs(x - playheadX) <= ClickDragSlopPixels)
+        {
+            return CurrentVideoPositionSeconds;
+        }
+
+        return SnapToFrame(RelativeXPositionToSeconds(x));
+    }
+
+    /// <summary>
+    /// Opens the waveform context menu for <paramref name="seconds"/>. The "... at position" menu
+    /// items act on the video position, so the play-head is moved there first - unless it is
+    /// already there, which avoids a needless seek.
+    /// </summary>
+    private void OpenContextMenu(double seconds, SubtitleLineViewModel? newParagraph, bool showAtPointer)
+    {
+        if (Math.Abs(seconds - CurrentVideoPositionSeconds) > 0.0005)
+        {
+            OnVideoPositionChanged?.Invoke(this, new PositionEventArgs { PositionInSeconds = seconds });
+        }
+
+        FlyoutMenuOpening?.Invoke(this, new ContextEventArgs { PositionInSeconds = seconds, NewParagraph = newParagraph });
+        InvalidateVisual();
+        MenuFlyout.ShowAt(this, showAtPointer);
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
