@@ -1335,9 +1335,45 @@ public partial class CompareViewModel : ObservableObject
         }
 
         RowsView!.UpdateLayout();
-        if (GetRowTop(row, scrollViewer) is { } after && Math.Abs(after - before.Value) > 0.5)
+        PlaceRowAt(Rows.IndexOf(row), before.Value, scrollViewer);
+    }
+
+    /// <summary>
+    /// Scrolls so the row at <paramref name="index"/> sits <paramref name="top"/> pixels from the top
+    /// of the view. One offset change is not enough: the virtualizing list re-estimates where every
+    /// row sits after each scroll, so with mixed row heights a single correction overshot by dozens
+    /// of rows (#17366). Corrects until the row lands, a few rounds at most.
+    /// </summary>
+    private void PlaceRowAt(int index, double top, ScrollViewer scrollViewer)
+    {
+        if (RowsView == null || index < 0 || index >= Rows.Count)
         {
-            scrollViewer.Offset = new Vector(scrollViewer.Offset.X, scrollViewer.Offset.Y + after - before.Value);
+            return;
+        }
+
+        for (var round = 0; round < 8; round++)
+        {
+            if (RowsView.ContainerFromIndex(index) is not Control container)
+            {
+                RowsView.ScrollIntoView(index);
+                RowsView.UpdateLayout();
+                continue;
+            }
+
+            if (container.TranslatePoint(new Point(0, 0), scrollViewer) is not { } point ||
+                Math.Abs(point.Y - top) <= 0.5)
+            {
+                return;
+            }
+
+            var y = Math.Clamp(scrollViewer.Offset.Y + point.Y - top, 0, Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height));
+            if (Math.Abs(y - scrollViewer.Offset.Y) <= 0.5)
+            {
+                return; // at the very top or bottom, as close as it gets
+            }
+
+            scrollViewer.Offset = new Vector(scrollViewer.Offset.X, y);
+            RowsView.UpdateLayout();
         }
     }
 
@@ -1383,18 +1419,7 @@ public partial class CompareViewModel : ObservableObject
             return;
         }
 
-        if (RowsView!.ContainerFromIndex(a.Index) == null)
-        {
-            RowsView.ScrollIntoView(a.Index);
-            RowsView.UpdateLayout();
-        }
-
-        if (RowsView.ContainerFromIndex(a.Index) is Control container &&
-            container.TranslatePoint(new Point(0, 0), scrollViewer) is { } point &&
-            Math.Abs(point.Y - a.Top) > 0.5)
-        {
-            scrollViewer.Offset = new Vector(scrollViewer.Offset.X, scrollViewer.Offset.Y + point.Y - a.Top);
-        }
+        PlaceRowAt(a.Index, a.Top, scrollViewer);
     }
 
     private double? GetRowTop(CompareRow row, ScrollViewer? scrollViewer)
@@ -1513,6 +1538,17 @@ public partial class CompareViewModel : ObservableObject
         var scrollViewer = RowsView?.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         var offset = scrollViewer?.Offset;
 
+        // Where the changed line sits on screen. Rows are rebuilt, and with mixed row heights the
+        // old pixel offset points at other rows; the selected row then got scrolled to the edge
+        // of the view, or out of it (#17366). The line goes back to where it was instead.
+        double? lineTop = null;
+        if (lineId is { } changedId && Rows.FirstOrDefault(p => p.Left.Line?.Id == changedId) is { } changedRow &&
+            GetRowTop(changedRow, scrollViewer) is { } top &&
+            top >= 0 && top < scrollViewer!.Viewport.Height)
+        {
+            lineTop = top;
+        }
+
         Compare();
 
         var index = -1;
@@ -1535,6 +1571,14 @@ public partial class CompareViewModel : ObservableObject
 
         Dispatcher.UIThread.Post(() =>
         {
+            if (scrollViewer != null && lineTop is { } t && index < Rows.Count)
+            {
+                SelectedRow = Rows[index];
+                RowsView!.UpdateLayout();
+                PlaceRowAt(index, t, scrollViewer);
+                return;
+            }
+
             if (scrollViewer != null && offset is { } o)
             {
                 scrollViewer.Offset = o;
