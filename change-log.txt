@@ -21,6 +21,8 @@ v5.5.0-beta18 (2nd of December 2026)
 * Fix nOCR stripping the tilde from ñ - thx Codling
 * Fix empty original subtitle offering "Yes, save" and getting lost on grid rebuilds - thx hisui3393
 * Fix NLLB translation with the new GET endpoint - thx winstxnhdw
+* Fix Find next/previous sometimes not selecting the match - thx subcor
+* Fix waveform right-click moving the play-head - thx sojey
 * Update Avalonia to 12.2.1
 * Update audio.cpp to v0.9.7
 * Update German translation - thx FunkyKnilch
