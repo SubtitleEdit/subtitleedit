@@ -118,6 +118,38 @@ public class TextBoxStaleSelectionGuardTests
     }
 
     [AvaloniaFact]
+    public void FindMatchOnNextRow_SameRangeAsPreviousMatch_StaysSelected()
+    {
+        // #17351: find "m" selected the "M" of "Me too." (0,1); find next moves to the next row and
+        // selects its "M" - the same range. The guard took that for the stale old selection and
+        // collapsed it, leaving the caret at the end and nothing highlighted.
+        var textBox = MakeGuardedTextBox("Me too.", 0, 1);
+        var wrapper = new TextBoxWrapper(textBox);
+
+        textBox.Text = "My lawyer, my accountant...";
+        wrapper.Select(0, 1);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, textBox.SelectionStart);
+        Assert.Equal(1, textBox.SelectionEnd);
+        Assert.Equal("M", textBox.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void FindMatchOnNextRow_DifferentRange_StaysSelected()
+    {
+        var textBox = MakeGuardedTextBox("Me too.", 0, 1);
+        var wrapper = new TextBoxWrapper(textBox);
+
+        textBox.Text = "My lawyer, my accountant...";
+        wrapper.Select(11, 1);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(11, textBox.SelectionStart);
+        Assert.Equal(12, textBox.SelectionEnd);
+    }
+
+    [AvaloniaFact]
     public void SurroundSelectedWord_KeepsSurroundedWordSelected()
     {
         var textBox = MakeGuardedTextBox("Hello world", 6, 11);
