@@ -4138,6 +4138,7 @@
       "subtitleSingleClickAction": "Subtitle grid single-click action",
       "subtitleDoubleClickAction": "Subtitle grid double-click action",
       "subtitleGridCenterSelectedRow": "Subtitle grid, center when selecting prev/next row",
+      "subtitleGridCenterSelectedRowPosition": "Subtitle grid, centered row position (% from top, 50 = middle)",
       "copyTextBlankLineBetweenSubtitles": "Copy text, empty line between subtitles",
       "saveAsBehavior": "\"Save as\" behavior",
       "fileChangedOutsideAction": "Subtitle file changed by another program",
