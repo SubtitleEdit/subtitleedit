@@ -476,6 +476,7 @@ public class YttStylesWindow : Window
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonCancel));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonOk));
+        EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
 
         var bar = new DockPanel();
         DockPanel.SetDock(buttons, Dock.Right);

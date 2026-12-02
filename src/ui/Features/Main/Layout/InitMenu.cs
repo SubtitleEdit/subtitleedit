@@ -896,6 +896,19 @@ public static class InitMenu
                     Command = vm.VideoUndockWaveformOnlyCommand,
                     [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.AreVideoControlsUndocked)) {  Converter = InverseBooleanConverter.Instance },
                 },
+                // With one of the two undocked, the other can still be undocked on its own (#17329).
+                new MenuItem
+                {
+                    Header = l.UndockVideo,
+                    Command = vm.VideoUndockVideoOnlyCommand,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsUndockModeWaveformOnly)),
+                },
+                new MenuItem
+                {
+                    Header = l.UndockWaveform,
+                    Command = vm.VideoUndockWaveformOnlyCommand,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsUndockModeVideoOnly)),
+                },
                 new MenuItem
                 {
                     Header = l.ToggleSelectSubtitleWhilePlayingCurrentlyOn,
@@ -913,6 +926,18 @@ public static class InitMenu
                     Header = l.DockVideoControls,
                     Command = vm.VideoRedockControlsCommand,
                     [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.AreVideoControlsUndocked)),
+                },
+                new MenuItem
+                {
+                    Header = l.DockVideo,
+                    Command = vm.VideoDockVideoCommand,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsUndockModeBoth)),
+                },
+                new MenuItem
+                {
+                    Header = l.DockWaveform,
+                    Command = vm.VideoDockWaveformCommand,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsUndockModeBoth)),
                 },
 
                 menuItemVideoMore,

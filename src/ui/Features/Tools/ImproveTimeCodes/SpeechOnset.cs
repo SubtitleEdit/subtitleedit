@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Common;
 using System;
 using System.IO;
 using System.Linq;
@@ -155,7 +156,7 @@ public static class SpeechOnset
     /// <summary>Unvoiced this long ends the voice - longer than a "t" or "s" inside a word.</summary>
     internal const double MaxVoiceGapSeconds = 0.15;
 
-    private const double VoicingWindowSeconds = 0.04;
+    internal const double VoicingWindowSeconds = 0.04;
 
     /// <summary>
     /// Where the voice that is going on at <paramref name="fromSeconds"/> stops, looking no further
@@ -252,22 +253,34 @@ public static class SpeechOnset
 
         var earliest = Math.Max(0, Math.Max(start - (int)Math.Round(MaxEarlierSeconds / FrameSeconds), (int)Math.Ceiling(earliestSeconds / FrameSeconds)));
         // An aligner start in a short break inside the word (the closure before a "p" or "t")
-        // belongs to the sound just before it.
-        for (var k = 0; k < QuietFrames && start > 0 && !plain.IsSound(start); k++)
+        // belongs to the sound just before it - when that sound lasted, as a click in front of
+        // quiet does not.
+        if (!plain.IsSound(start))
         {
-            if (plain.IsSound(start - 1))
+            for (var offset = 1; offset <= QuietFrames && start - offset >= earliest; offset++)
             {
-                start--;
-            }
-            else
-            {
-                break;
+                if (plain.IsSound(start - offset))
+                {
+                    if (LastsBack(plain, bright, start - offset, MinSoundFrames))
+                    {
+                        start -= offset;
+                    }
+
+                    break;
+                }
             }
         }
 
         if (!plain.IsSound(start))
         {
-            return FindLater(plain, bright, start, earliest);
+            // A start too early, in the quiet: the soft first sound may again only show in the spectrum.
+            if (FindLater(plain, bright, start, earliest) is not { } later)
+            {
+                return null;
+            }
+
+            later -= FindSpectralLead(levels, later, earliest);
+            return Math.Max(earliestSeconds, Math.Max(0, (later - 1) * FrameSeconds));
         }
 
         // Back to where the sound rose out of quiet, never through a short dip.
@@ -293,32 +306,103 @@ public static class SpeechOnset
             onset--;
         }
 
-        // A soft "s", "f" or "h" in front of the voice. Highs that go on for longer than any
-        // consonant are noise, and add nothing.
-        if (bright != null)
+        // A quiet first sound may show up only in the softer level or the lifted highs.
+        // Require it to be attached to the louder speech and short enough to be a lead-in.
+        var lead = 0;
+        while (onset - lead - 1 >= earliest && lead <= MaxLeadFrames &&
+               !IsQuiet(plain, bright, onset - lead - 1))
         {
-            var lead = 0;
-            while (onset - lead - 1 >= earliest && bright.IsSound(onset - lead - 1) && lead <= MaxLeadFrames)
-            {
-                lead++;
-            }
-
-            if (lead <= MaxLeadFrames)
-            {
-                onset -= lead;
-            }
+            lead++;
         }
+
+        var levelLead = lead <= MaxLeadFrames ? lead : 0;
+        onset -= Math.Max(levelLead, FindSpectralLead(levels, onset, earliest));
 
         // The level crosses the line a little after the sound has begun.
         return Math.Max(earliestSeconds, Math.Max(0, (onset - 1) * FrameSeconds));
     }
 
+    // Compare each 10 ms spectrum to the nearby background in the same frequency band.
+    // The bands above 500 Hz can reveal a quiet consonant over bass or a steady rumble.
+    private static int FindSpectralLead(Levels levels, int onset, int earliest)
+    {
+        if (levels.Samples is not { } samples || levels.SampleRate < 10000 ||
+            onset - MaxLeadFrames < 15)
+        {
+            return 0;
+        }
+
+        int[] bandEdges = { 500, 1200, 2500, 4500 };
+        var frameLength = (int)Math.Round(levels.SampleRate * FrameSeconds);
+        var fftSize = 1;
+        while (fftSize < frameLength)
+        {
+            fftSize *= 2;
+        }
+
+        var fft = new RealFFT(fftSize);
+        var spectrum = new double[fftSize];
+        var window = Enumerable.Range(0, frameLength)
+            .Select(i => 0.5 * (1 - Math.Cos(2 * Math.PI * i / frameLength))).ToArray();
+        var referenceEnd = onset - MaxLeadFrames;
+        var referenceStart = Math.Max(0, referenceEnd - 25);
+        var powers = new double[bandEdges.Length - 1, onset - referenceStart];
+        for (var frame = referenceStart; frame < onset; frame++)
+        {
+            for (var i = 0; i < frameLength; i++)
+            {
+                spectrum[i] = samples[frame * frameLength + i] * window[i];
+            }
+
+            Array.Clear(spectrum, frameLength, fftSize - frameLength);
+            fft.ComputeForward(spectrum);
+            for (var band = 0; band < bandEdges.Length - 1; band++)
+            {
+                var low = (bandEdges[band] * fftSize + levels.SampleRate - 1) / levels.SampleRate;
+                var high = (bandEdges[band + 1] * fftSize + levels.SampleRate - 1) / levels.SampleRate;
+                for (var bin = low; bin < high; bin++)
+                {
+                    var real = spectrum[bin * 2];
+                    var imaginary = spectrum[bin * 2 + 1];
+                    powers[band, frame - referenceStart] += real * real + imaginary * imaginary;
+                }
+            }
+        }
+
+        var reference = new double[referenceEnd - referenceStart];
+        var longest = 0;
+        for (var band = 0; band < bandEdges.Length - 1; band++)
+        {
+            for (var i = 0; i < reference.Length; i++)
+            {
+                reference[i] = powers[band, i];
+            }
+
+            Array.Sort(reference);
+            var threshold = 8 * Math.Max(1e-8, reference[reference.Length * 3 / 4]);
+            var lead = 0;
+            while (onset - lead - 1 >= Math.Max(earliest, referenceEnd) &&
+                   powers[band, onset - lead - 1 - referenceStart] > threshold)
+            {
+                lead++;
+            }
+
+            // Ignore isolated spikes and changes that already occupy the entire look-back.
+            if (lead >= 3 && lead < MaxLeadFrames)
+            {
+                longest = Math.Max(longest, lead);
+            }
+        }
+
+        return longest;
+    }
+
     /// <summary>
     /// A start the aligner put in the quiet before the speech: moved later to where sustained
     /// sound begins, or null when there is no clear quiet lead-in or no sustained sound near.
-    /// A short sound on its own - a click, a lip smack - is stepped over.
+    /// A short sound on its own - a click, a lip smack - is stepped over. Returns the first frame of the sound.
     /// </summary>
-    private static double? FindLater(Track plain, Track? bright, int start, int earliest)
+    private static int? FindLater(Track plain, Track? bright, int start, int earliest)
     {
         if (start < earliest)
         {
@@ -354,13 +438,27 @@ public static class SpeechOnset
 
             if (soundFrames >= MinSoundFrames)
             {
-                return (onset - 1) * FrameSeconds;
+                return onset;
             }
 
             // Too short to be the speech: look on past it, behind a quiet of its own.
             onset = frame;
             minQuiet = QuietFrames;
         }
+    }
+
+    /// <summary>Whether the sound at <paramref name="frame"/> goes back at least <paramref name="frames"/> frames without a quiet one.</summary>
+    private static bool LastsBack(Track plain, Track? bright, int frame, int frames)
+    {
+        for (var k = 0; k < frames; k++)
+        {
+            if (IsQuiet(plain, bright, frame - k))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool IsQuiet(Track plain, Track? bright, int frame)

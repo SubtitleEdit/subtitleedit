@@ -388,6 +388,9 @@ public partial class SpeechToTextViewModel : ObservableObject
         DoDetectSpeakers = Se.Settings.Tools.AudioToText.CrispAsrDetectSpeakers;
         AddLanguageCodeToFileName = Se.Settings.Tools.AudioToText.WhisperAddLanguageCodeToFileName;
 
+        // Settings load already does this; repeated here for a session that stays open past
+        // OpenAI's shutdown date, so the window never offers a model that no longer exists.
+        OpenAiSttModelRetirement.Migrate(Se.Settings.Tools, DateTime.Today);
         OpenAiCompatibleSttUrl = Se.Settings.Tools.OpenAiCompatibleSttUrl;
         OpenAiCompatibleSttApiKey = Se.Settings.Tools.OpenAiCompatibleSttApiKey;
         OpenAiCompatibleSttModel = Se.Settings.Tools.OpenAiCompatibleSttModel;
@@ -444,9 +447,8 @@ public partial class SpeechToTextViewModel : ObservableObject
             }
         }
 
-        // "CPP" is also the value of a never-touched setting, so while no Whisper CPP backend has
-        // been downloaded the CPU backend is not a choice the user made: start on the backend
-        // that fits this computer's GPU instead (#16944). A saved cuBLAS/Vulkan choice is kept.
+        // Recommend a Whisper CPP backend for this computer before the first Whisper CPP download.
+        // Keep a saved cuBLAS/Vulkan choice (#16944).
         if (whisperCppEngine != null &&
             savedChoice is not (WhisperChoice.CppCuBlas or WhisperChoice.CppVulkan or WhisperChoice.CppCuBlasLib))
         {
@@ -1562,6 +1564,16 @@ public partial class SpeechToTextViewModel : ObservableObject
         // persisted before we read them. The transcribe action is the commit
         // moment for these engines — there is no separate OK button.
         SaveSettings();
+
+        // The load-time migration misses a window left open past OpenAI's shutdown date, or
+        // an endpoint switched to api.openai.com while the window is open - so check what is
+        // about to be sent, and show the swapped model in the window too.
+        if (engine is OpenAiCompatibleSttEngine &&
+            OpenAiSttModelRetirement.Migrate(Se.Settings.Tools, DateTime.Today))
+        {
+            var migratedModel = Se.Settings.Tools.OpenAiCompatibleSttModel;
+            Dispatcher.UIThread.Post(() => OpenAiCompatibleSttModel = migratedModel);
+        }
 
         _onlineDetectedLanguage = null;
 

@@ -477,8 +477,16 @@ public static class InitNativeMacMenu
             v => !v.AreVideoControlsUndocked, nameof(MainViewModel.AreVideoControlsUndocked)));
         videoItems.Items.Add(Conditional(Clean(l.UndockWaveformOnly), v => v.VideoUndockWaveformOnlyCommand,
             v => !v.AreVideoControlsUndocked, nameof(MainViewModel.AreVideoControlsUndocked)));
+        videoItems.Items.Add(Conditional(Clean(l.UndockVideo), v => v.VideoUndockVideoOnlyCommand,
+            v => v.IsUndockModeWaveformOnly, nameof(MainViewModel.IsUndockModeWaveformOnly)));
+        videoItems.Items.Add(Conditional(Clean(l.UndockWaveform), v => v.VideoUndockWaveformOnlyCommand,
+            v => v.IsUndockModeVideoOnly, nameof(MainViewModel.IsUndockModeVideoOnly)));
         videoItems.Items.Add(Conditional(Clean(l.DockVideoControls), v => v.VideoRedockControlsCommand,
             v => v.AreVideoControlsUndocked, nameof(MainViewModel.AreVideoControlsUndocked)));
+        videoItems.Items.Add(Conditional(Clean(l.DockVideo), v => v.VideoDockVideoCommand,
+            v => v.IsUndockModeBoth, nameof(MainViewModel.IsUndockModeBoth)));
+        videoItems.Items.Add(Conditional(Clean(l.DockWaveform), v => v.VideoDockWaveformCommand,
+            v => v.IsUndockModeBoth, nameof(MainViewModel.IsUndockModeBoth)));
         videoItems.Items.Add(Toggle(Clean(l.SelectSubtitleWhilePlaying), v => v.ToggleCurrentSubtitleWhilePlayingCommand,
             v => v.SelectCurrentSubtitleWhilePlaying, nameof(MainViewModel.SelectCurrentSubtitleWhilePlaying)));
 

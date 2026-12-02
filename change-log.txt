@@ -3,6 +3,35 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-beta18 (2nd of December 2026)
+
+* Rename Actors tool with video preview
+* Inline editing: edit the original text in the grid too - thx v2901061-bit
+* Undock video and waveform independently - thx v2901061-bit
+* Import plain text: "Append to current subtitle" - thx sojey
+* Improve time codes: speech isolation models, and more precise starts from audio levels and spectrogram - thx Dragoonstorm1/hisui3393
+* Speech to text: Crisp ASR with Parakeet Ultra (F16) is the default
+* Speech to text: delete downloaded models, engine settings for WhisperX and Qwen3 ASR CPP - thx KaDeeKe
+* Subtitle editor order matches the grid columns, Settings remembers the last section - thx v2901061-bit
+* Compare/Merge two: file picker opens in the other file's folder - thx KaDeeKe
+* Fix Multiple Replace freeze on a very long line - thx sojey
+* Fix video seek/speed shortcuts in layouts without waveform - thx antonioseoane
+* Fix skipped Fix common errors rules in Batch convert - thx shotfirer
+* Fix OCR dialog freeze when a saved font cannot load - thx pandalamp
+* Fix nOCR stripping the tilde from ñ - thx Codling
+* Fix empty original subtitle offering "Yes, save" and getting lost on grid rebuilds - thx hisui3393
+* Fix NLLB translation with the new GET endpoint - thx winstxnhdw
+* Fix Find next/previous sometimes not selecting the match - thx subcor
+* Fix waveform right-click moving the play-head - thx sojey
+* Update Avalonia to 12.2.1
+* Update audio.cpp to v0.9.7
+* Update German translation - thx FunkyKnilch
+* Update Japanese translation - thx yuk1-kondo/hisui3393
+* Update Korean translation - thx 12si27
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta17 (30th of November 2026)
 
 * seconv/Batch convert/OCR: forced cues all, only or both for image sources (e.g. full and forced-only SRT from one Blu-ray track) - thx skylinekiller

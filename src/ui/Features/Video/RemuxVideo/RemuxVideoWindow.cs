@@ -702,6 +702,7 @@ public class RemuxVideoWindow : Window
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonCancel));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonDone));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonRemux));
+        EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
 
         var bar = new DockPanel();
         DockPanel.SetDock(buttonOpenFolder, Dock.Left);

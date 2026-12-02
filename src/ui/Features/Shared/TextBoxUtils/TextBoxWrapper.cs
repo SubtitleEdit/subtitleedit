@@ -66,6 +66,7 @@ public class TextBoxWrapper : ITextBoxWrapper
     {
         _textBox.SelectionStart = start;
         _textBox.SelectionEnd = start + length;
+        TextBoxStaleSelectionGuard.MarkSelectionSet(_textBox);
     }
 
     public int CaretIndex

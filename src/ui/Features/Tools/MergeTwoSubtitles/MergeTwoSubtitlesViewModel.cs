@@ -136,8 +136,13 @@ public partial class MergeTwoSubtitlesViewModel : ObservableObject
         return FontNames.FirstOrDefault() ?? "Arial";
     }
 
-    public void Initialize(IList<SubtitleLineViewModel> currentLines, bool hasOriginal)
+    private string _file1Path = string.Empty;
+    private string _file2Path = string.Empty;
+    private string _currentFileName = string.Empty;
+
+    public void Initialize(IList<SubtitleLineViewModel> currentLines, bool hasOriginal, string? currentFileName = null)
     {
+        _currentFileName = currentFileName ?? string.Empty;
         var sub1 = new Subtitle();
         foreach (var line in currentLines)
         {
@@ -216,7 +221,7 @@ public partial class MergeTwoSubtitlesViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenSubtitleFile(Window, Se.Language.General.OpenSubtitleFileTitle, false);
+        var fileName = await _fileHelper.PickOpenSubtitleFile(Window, Se.Language.General.OpenSubtitleFileTitle, false, GetPickStartPath(_file1Path, _file2Path));
         if (string.IsNullOrEmpty(fileName))
         {
             return;
@@ -233,13 +238,31 @@ public partial class MergeTwoSubtitlesViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenSubtitleFile(Window, Se.Language.General.OpenSubtitleFileTitle, false);
+        var fileName = await _fileHelper.PickOpenSubtitleFile(Window, Se.Language.General.OpenSubtitleFileTitle, false, GetPickStartPath(_file2Path, _file1Path));
         if (string.IsNullOrEmpty(fileName))
         {
             return;
         }
 
         await LoadFileIntoSlot(2, fileName);
+    }
+
+    /// <summary>
+    /// The file picker starts in this slot's folder, else the other slot's folder, else the current subtitle's folder.
+    /// </summary>
+    private string? GetPickStartPath(string sameSlotPath, string otherSlotPath)
+    {
+        if (!string.IsNullOrEmpty(sameSlotPath))
+        {
+            return sameSlotPath;
+        }
+
+        if (!string.IsNullOrEmpty(otherSlotPath))
+        {
+            return otherSlotPath;
+        }
+
+        return string.IsNullOrEmpty(_currentFileName) ? null : _currentFileName;
     }
 
     private async Task LoadFileIntoSlot(int slot, string fileName)
@@ -259,10 +282,12 @@ public partial class MergeTwoSubtitlesViewModel : ObservableObject
         if (slot == 1)
         {
             SetSubtitle1(subtitle, Path.GetFileName(fileName));
+            _file1Path = fileName;
         }
         else
         {
             SetSubtitle2(subtitle, Path.GetFileName(fileName));
+            _file2Path = fileName;
         }
 
         UpdateMergeEnabled();

@@ -116,6 +116,10 @@ public class LanguageMainMenu
     public string UndockVideoControls { get; set; }
     public string UndockVideoOnly { get; set; }
     public string UndockWaveformOnly { get; set; }
+    public string UndockVideo { get; set; }
+    public string UndockWaveform { get; set; }
+    public string DockVideo { get; set; }
+    public string DockWaveform { get; set; }
     public string DockVideoControls { get; set; }
 
     public string Synchronization { get; set; }
@@ -261,6 +265,10 @@ public class LanguageMainMenu
         UndockVideoControls = "_Undock video controls";
         UndockVideoOnly = "Undock video only";
         UndockWaveformOnly = "Undock waveform only";
+        UndockVideo = "Undock video";
+        UndockWaveform = "Undock waveform";
+        DockVideo = "Dock video";
+        DockWaveform = "Dock waveform";
         ListShotChanges = "List s_hot changes...";
         GenerateImportShotChanges = "Generate/import s_hot changes...";
         DockVideoControls = "_Dock video controls";

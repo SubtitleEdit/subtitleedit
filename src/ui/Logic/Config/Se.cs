@@ -3,6 +3,7 @@ using Nikse.SubtitleEdit.Core.Common.TextLengthCalculator;
 using Nikse.SubtitleEdit.Core.Forms.FixCommonErrors;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Video.SpeechToText.OpenAiCompatible;
 using Nikse.SubtitleEdit.Logic.Config.Language;
 using Nikse.SubtitleEdit.UiLogic.Ocr;
 using System;
@@ -22,7 +23,7 @@ public class Se
     internal const int CurrentShortcutsMigrationVersion = 6;
     internal const int CurrentLayoutMigrationVersion = 2;
 
-    public static string Version { get; set; } = "v5.5.0-beta17";
+    public static string Version { get; set; } = "v5.5.0-beta18";
 
     public SeGeneral General { get; set; } = new();
     public List<SeShortCut> Shortcuts { get; set; } = new();
@@ -896,6 +897,7 @@ public class Se
         MigrateMacOsFontSettings(Settings.Appearance, OperatingSystem.IsMacOS(), settingsFileExists);
         MigrateLayoutNumber(Settings.General);
         MigrateGridAlternatingRowColor(Settings.Appearance);
+        OpenAiSttModelRetirement.Migrate(Settings.Tools, DateTime.Today);
 
         UpdateLibSeSettings();
 

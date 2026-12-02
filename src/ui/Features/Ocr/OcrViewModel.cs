@@ -244,9 +244,7 @@ public partial class OcrViewModel : ObservableObject
     private readonly IOcrImageSourceHolder _ocrImageSourceHolder;
     private PreProcessingSettings? _preProcessingSettings;
     private bool _textBoxFontIsCustom;
-    // Saved font name kept so a custom font that is temporarily unresolvable
-    // (e.g. user uninstalled the font; FontFamily ctor throws on load) still
-    // round-trips on save instead of being clobbered by the default font name.
+    // Keep the saved family name when an unavailable custom font falls back at load time.
     private string _textBoxFontNamePersisted = string.Empty;
     private CancellationTokenSource _cancellationTokenSource;
     private NOcrDb? _nOcrDb;
@@ -385,8 +383,10 @@ public partial class OcrViewModel : ObservableObject
                 _textBoxFontNamePersisted = ocr.TextBoxFontName;
                 TextBoxFontSize = ocr.TextBoxFontSize;
                 TextBoxFontWeight = ocr.TextBoxFontBold ? FontWeight.Bold : FontWeight.Regular;
-                try { TextBoxFontFamily = FontFamilyHelper.Make(ocr.TextBoxFontName); }
-                catch { /* ignored */ }
+                if (TryResolveTextBoxFont(ocr.TextBoxFontName, TextBoxFontWeight) is { } fontFamily)
+                {
+                    TextBoxFontFamily = fontFamily;
+                }
             }
 
             DoFixOcrErrors = ocr.DoFixOcrErrors;
@@ -775,11 +775,46 @@ public partial class OcrViewModel : ObservableObject
             return;
         }
 
+        var fontWeight = result.IsFontBold ? FontWeight.Bold : FontWeight.Regular;
+        var fontFamily = TryResolveTextBoxFont(result.SelectedFontName, fontWeight);
+        if (fontFamily == null)
+        {
+            return;
+        }
+
         _textBoxFontIsCustom = true;
         _textBoxFontNamePersisted = result.SelectedFontName;
-        TextBoxFontFamily = FontFamilyHelper.Make(result.SelectedFontName);
+        TextBoxFontFamily = fontFamily;
         TextBoxFontSize = result.FontSize;
-        TextBoxFontWeight = result.IsFontBold ? FontWeight.Bold : FontWeight.Regular;
+        TextBoxFontWeight = fontWeight;
+    }
+
+    private static FontFamily? TryResolveTextBoxFont(string fontName, FontWeight fontWeight)
+    {
+        try
+        {
+            var fontFamily = FontFamilyHelper.Make(fontName);
+            // Avalonia loads font tables lazily. The OCR lists use regular weight even when
+            // the text box uses bold, so resolve both faces before binding the family.
+            var fontManager = FontManager.Current;
+            if (!fontManager.TryGetGlyphTypeface(new Typeface(fontFamily), out _))
+            {
+                return null;
+            }
+
+            if (fontWeight != FontWeight.Regular &&
+                !fontManager.TryGetGlyphTypeface(new Typeface(fontFamily, FontStyle.Normal, fontWeight), out _))
+            {
+                return null;
+            }
+
+            return fontFamily;
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, $"Failed to load OCR text box font '{fontName}'");
+            return null;
+        }
     }
 
     [RelayCommand]

@@ -151,6 +151,13 @@ public sealed partial class SubtitleRetimer
         DisputedBySpeech,
 
         /// <summary>
+        /// Moved with its neighbours, but speech-to-text clearly heard the line start somewhere
+        /// else - neither where the neighbours took it nor where the aligner put it - so it was
+        /// moved to where it was heard.
+        /// </summary>
+        PlacedBySpeech,
+
+        /// <summary>
         /// The subtitle was out of sync by more than the max shift, so it was synced first
         /// (see <see cref="RoughSync"/>), and the aligner left this line where the sync put it.
         /// </summary>
@@ -384,7 +391,8 @@ public sealed partial class SubtitleRetimer
 
         const double edgeSeconds = 0.25;
         var windowLength = windowEnd - windowStart;
-        var levels = _options.RefineStartsWithAudioLevel && _options.AdjustStart
+        var refineStart = _options.RefineStartsWithAudioLevel && _options.AdjustStart;
+        var levels = refineStart || _options.AdjustEnd
             ? SpeechOnset.FromWaveFile(audioFileName)
             : null;
 
@@ -417,7 +425,7 @@ public sealed partial class SubtitleRetimer
 
                 // The aligner found the line; the audio level says more exactly where it starts.
                 // Keep the correction between the previous speech and the end of this cue.
-                if (levels != null)
+                if (refineStart && levels != null)
                 {
                     var earliest = k > firstFed ? cues[k - firstFed - 1].EndSeconds : 0;
                     if (SpeechOnset.Find(levels, cue.StartSeconds, earliest) is { } onset && onset < cue.EndSeconds &&
@@ -717,6 +725,7 @@ public sealed partial class SubtitleRetimer
             or LineStatus.LargeMoveUnconfirmed
             or LineStatus.ConfirmedBySpeech
             or LineStatus.DisputedBySpeech
+            or LineStatus.PlacedBySpeech
             or LineStatus.MovedWithSync
             or LineStatus.AdjustedByHand;
 

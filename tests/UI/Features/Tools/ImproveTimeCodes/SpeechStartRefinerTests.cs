@@ -188,6 +188,30 @@ public class SpeechStartRefinerTests : IDisposable
         Assert.InRange(start!.Value, 1.57, 1.66);
     }
 
+    [Theory]
+    [InlineData(0.2, 1.85, 1.66, 1.74)] // as loud as the voice, like the "rr" in "Sorry": the walk goes on to the vowel
+    [InlineData(0.005, 1.88, 1.80, 1.88)] // a near-silent gap is a pause: the voice after it is a word of its own
+    public void VoiceStart_StepsOverALoudWeaklyVoicedStretch(double stretchAmplitude, double voiceAgain, double min, double max)
+    {
+        // Noise, a 180 Hz voice from 1.74 s, unpitched sound from 1.80 s, and the voice again.
+        var random = new Random(1);
+        var samples = new float[3 * Rate];
+        for (var i = 0; i < samples.Length; i++)
+        {
+            var t = i / (double)Rate;
+            var voice = (t >= 1.74 && t < 1.80) || t >= voiceAgain ? 0.2 * Math.Sin(2 * Math.PI * 180 * t) : 0;
+            var stretch = t >= 1.80 && t < voiceAgain ? (random.NextDouble() - 0.5) * 2 * stretchAmplitude : 0;
+            samples[i] = (float)(((random.NextDouble() - 0.5) * 0.02) + voice + stretch);
+        }
+
+        var fileName = Path.Combine(_folder, "weak.wav");
+        SpeechStartRefiner.PcmWave.Write(fileName, samples, Rate);
+
+        var start = SpeechStartRefiner.VoiceStart(SpeechStartRefiner.PcmWave.Open(fileName)!, voiceAgain + 0.01);
+
+        Assert.InRange(start!.Value, min, max);
+    }
+
     [Fact]
     public void PcmWave_ReadsBackWhatWasWritten()
     {

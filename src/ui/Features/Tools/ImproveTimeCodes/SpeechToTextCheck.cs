@@ -306,6 +306,22 @@ public static class SpeechToTextCheck
                 }
             }
 
+            // Moved with its neighbours, yet clearly heard somewhere else - neither where the
+            // neighbours took it nor where the aligner put it: the line is moved to where it is
+            // heard. Only on strong evidence: most of the line heard, its first word anchored by
+            // the next, and the timing bias known.
+            if (status == SubtitleRetimer.LineStatus.MovedWithNeighbours &&
+                TryPlaceWhereHeard(lines[i], results[i], e, heardAt, bias, toNew, toOld, options, out var placed))
+            {
+                results[i] = placed;
+                if (startCandidates != null)
+                {
+                    startCandidates.Add(new StartCandidate(i, anchor, bias ?? 0));
+                }
+
+                continue;
+            }
+
             if (status == SubtitleRetimer.LineStatus.LargeMoveUnconfirmed)
             {
                 if (toNew <= AgreeSeconds && toNew + MarginSeconds <= toOld)
@@ -362,6 +378,57 @@ public static class SpeechToTextCheck
                newStart >= 0 &&
                newStart < result.EndSeconds - 0.1 &&
                Math.Abs(newStart - line.StartSeconds) <= options.MaxShiftSeconds;
+    }
+
+    /// <summary>
+    /// A line moved with its neighbours that speech-to-text heard start clearly away from both
+    /// that position and where it came in is placed where it was heard: the start on the heard
+    /// first word, the end on the heard last word when that was heard too (else the line keeps
+    /// its length). Within the max shift of where the line came in, like any other move.
+    /// </summary>
+    internal static bool TryPlaceWhereHeard(
+        SubtitleRetimer.Line line,
+        SubtitleRetimer.LineResult result,
+        LineEvidence evidence,
+        double heardAt,
+        double? bias,
+        double toNew,
+        double toOld,
+        SubtitleRetimer.Options options,
+        out SubtitleRetimer.LineResult placed)
+    {
+        placed = result;
+        if (bias == null ||
+            evidence.AnchorFraction != 0 ||
+            evidence.HeardRatio < MinStartHeardRatio ||
+            toNew < DisputeSeconds ||
+            toOld < DisputeSeconds ||
+            heardAt < 0 ||
+            Math.Abs(heardAt - line.StartSeconds) > options.MaxShiftSeconds)
+        {
+            return false;
+        }
+
+        var end = result.EndSeconds;
+        if (options.AdjustEnd)
+        {
+            end = evidence.LastWordEndSeconds is { } heardEnd && heardEnd - bias.Value > heardAt + 0.1
+                ? heardEnd - bias.Value + SubtitleRetimer.EndTailSeconds
+                : heardAt + (result.EndSeconds - result.StartSeconds);
+        }
+
+        if (heardAt >= end - 0.1)
+        {
+            return false;
+        }
+
+        placed = result with
+        {
+            StartSeconds = heardAt,
+            EndSeconds = end,
+            Status = SubtitleRetimer.LineStatus.PlacedBySpeech,
+        };
+        return true;
     }
 
     /// <summary>Where a line with these times would have its anchor word.</summary>

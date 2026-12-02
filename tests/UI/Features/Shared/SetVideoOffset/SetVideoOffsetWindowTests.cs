@@ -3,6 +3,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Nikse.SubtitleEdit.Features.Shared.SetVideoOffset;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Shared.SetVideoOffset;
@@ -73,5 +74,31 @@ public class SetVideoOffsetWindowTests : IDisposable
         Assert.Contains(Se.Language.General.Apply, buttonTexts);
         Assert.Contains(Se.Language.General.Reset, buttonTexts);
         Assert.Contains(Se.Language.General.Cancel.Replace("_", string.Empty), buttonTexts);
+    }
+
+    [AvaloniaFact]
+    public void ButtonsFollowThePlatformOrder_ApplyCancelOk()
+    {
+        using var _ = new SettingsScope("General.VideoOffsetHistoryInMs");
+        var window = Open(NewViewModel());
+
+        // Reset sits on the far left on its own; the rest is Apply, Cancel, OK like the other
+        // Apply dialogs - reversed (OK, Cancel, Apply) on Windows.
+        var texts = window.GetLogicalDescendants().OfType<Button>()
+            .Select(b => b.Content is AccessText accessText ? accessText.Text ?? string.Empty : b.Content as string ?? string.Empty)
+            .Select(t => t.Replace("_", string.Empty))
+            .ToList();
+        var expected = new List<string>
+        {
+            Se.Language.General.Apply,
+            Se.Language.General.Cancel.Replace("_", string.Empty),
+            Se.Language.General.Ok.Replace("_", string.Empty),
+        };
+        if (EditorChrome.IsPrimaryButtonFirst)
+        {
+            expected.Reverse();
+        }
+
+        Assert.Equal(expected, texts.Where(expected.Contains).ToList());
     }
 }

@@ -178,7 +178,10 @@ public class OpenAiSttService : ISttTranscriber
         // unless `response_format=verbose_json` (issue #11146). Send the
         // granularity hints only with verbose_json — segments come through
         // the SSE `transcript.text.done` event anyway during streaming.
-        var useJson = _settings.Stream || forceJson;
+        // OpenAI's GPT transcription models (gpt-4o-transcribe, and gpt-transcribe that replaces
+        // whisper-1 on 2027-02-26) only document json - ask for it straight away instead of
+        // uploading the audio twice through the verbose_json rejection retry.
+        var useJson = _settings.Stream || forceJson || OpenRouter.OpenRouterSttService.IsJsonOnlyModel(_settings.Model);
         var responseFormat = useJson ? "json" : "verbose_json";
         content.Add(new StringContent(responseFormat), "response_format");
 

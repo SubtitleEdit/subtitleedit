@@ -240,6 +240,89 @@ public class SpeechToTextCheckTests
         Assert.Equal(truth[3].StartSeconds, results[3].StartSeconds, 3);
     }
 
+    /// <summary>
+    /// Line 3 came in 1 s late with its neighbours, the neighbours took it 0.4 s earlier and the
+    /// aligner wanted it 0.3 s later still - but it is heard where it belongs, 1 s earlier.
+    /// </summary>
+    private static (List<Line> Truth, List<Line> Lines, LineResult[] Results, List<SpeechToTextCheck.HeardWord> Heard) HeardAtAThirdPlace()
+    {
+        var (truth, heard) = InSync();
+        var lines = truth.Select(l => l with { StartSeconds = l.StartSeconds + 1, EndSeconds = l.EndSeconds + 1 }).ToList();
+        var results = Aligned(truth);
+        results[3] = new LineResult(lines[3].StartSeconds - 0.4, lines[3].EndSeconds - 0.4, LineStatus.MovedWithNeighbours)
+        {
+            AlignerOwn = (lines[3].StartSeconds + 0.3, lines[3].EndSeconds + 0.3),
+        };
+        return (truth, lines, results, heard);
+    }
+
+    [Fact]
+    public void Apply_ALineMovedWithItsNeighbours_ButHeardElsewhere_IsMovedToWhereItIsHeard()
+    {
+        var (truth, lines, results, heard) = HeardAtAThirdPlace();
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), new SubtitleRetimer.Options { MaxShiftSeconds = 2 });
+
+        Assert.Equal(LineStatus.PlacedBySpeech, results[3].Status);
+        Assert.Equal(truth[3].StartSeconds, results[3].StartSeconds, 3);
+        Assert.False(IsUnconfirmed(results[3].Status));
+        Assert.True(IsMove(results[3].Status));
+
+        // Six words, 0.3 s apart, the last ending 0.25 s after it starts - plus the tail.
+        Assert.Equal(truth[3].StartSeconds + 1.75 + EndTailSeconds, results[3].EndSeconds, 3);
+    }
+
+    [Fact]
+    public void Apply_ALineMovedWithItsNeighbours_ButHeardElsewhere_IsSweptWhenTheSweepRuns()
+    {
+        var (truth, lines, results, heard) = HeardAtAThirdPlace();
+        var candidates = new List<SpeechToTextCheck.StartCandidate>();
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), new SubtitleRetimer.Options { MaxShiftSeconds = 2 }, candidates);
+
+        Assert.Equal(LineStatus.PlacedBySpeech, results[3].Status);
+        Assert.Contains(candidates, c => c.Index == 3);
+    }
+
+    [Fact]
+    public void Apply_ALineMovedWithItsNeighbours_HeardFurtherThanTheMaxShift_StaysWithItsNeighbours()
+    {
+        var (_, lines, results, heard) = HeardAtAThirdPlace();
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), new SubtitleRetimer.Options { MaxShiftSeconds = 0.8 });
+
+        Assert.Equal(LineStatus.MovedWithNeighbours, results[3].Status);
+        Assert.Equal(lines[3].StartSeconds - 0.4, results[3].StartSeconds, 3);
+    }
+
+    [Fact]
+    public void Apply_ALineMovedWithItsNeighbours_MostlyNotHeard_StaysWithItsNeighbours()
+    {
+        var (_, lines, results, heard) = HeardAtAThirdPlace();
+        lines[3] = lines[3] with { Text = "He was asleep beneath an old stone arch." }; // only "He was" is said
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), new SubtitleRetimer.Options { MaxShiftSeconds = 2 });
+
+        Assert.Equal(LineStatus.MovedWithNeighbours, results[3].Status);
+    }
+
+    [Fact]
+    public void Apply_ALineMovedWithItsNeighbours_AndHeardThere_StaysWithItsNeighbours()
+    {
+        var (truth, heard) = InSync();
+        var lines = truth.Select(l => l with { StartSeconds = l.StartSeconds + 0.4, EndSeconds = l.EndSeconds + 0.4 }).ToList();
+        var results = Aligned(truth);
+        results[3] = new LineResult(truth[3].StartSeconds, truth[3].EndSeconds, LineStatus.MovedWithNeighbours)
+        {
+            AlignerOwn = (lines[3].StartSeconds + 1, lines[3].EndSeconds + 1),
+        };
+
+        SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), new SubtitleRetimer.Options { MaxShiftSeconds = 2 });
+
+        Assert.Equal(LineStatus.MovedWithNeighbours, results[3].Status);
+        Assert.Equal(truth[3].StartSeconds, results[3].StartSeconds, 3);
+    }
+
     [Fact]
     public void Apply_ALineHardlyHeard_IsNotRefereed()
     {

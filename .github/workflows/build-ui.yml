@@ -546,7 +546,8 @@ jobs:
 
   # Bundled macOS DMGs (ARM64 + x64). One matrix job — both legs run on
   # macos-latest; the x64 leg cross-publishes osx-x64 from the ARM runner.
-  # ffmpeg: osxexperts.net per-arch static binaries (SHA-256 verified).
+  # ffmpeg: osxexperts.net per-arch static binaries (SHA-256 verified), mirrored in
+  # SubtitleEdit/support-files because osxexperts.net answers HTTP 429 to curl.
   # libmpv + dep tree: extracted from IINA's universal DMG (SHA-256 verified).
   build-macos:
     runs-on: macos-latest
@@ -557,7 +558,7 @@ jobs:
           - arch: arm64
             arch_label: ARM64
             runtime: osx-arm64
-            ffmpeg_url: https://www.osxexperts.net/ffmpeg91arm.zip
+            ffmpeg_url: https://github.com/SubtitleEdit/support-files/releases/download/ffmpeg-macos-osxexperts-2026-12/ffmpeg91arm.zip
             voikko_url: https://github.com/SubtitleEdit/support-files/releases/download/voikko-4.3-fi-2024-06/libvoikko-4.3.3-macos-arm64.zip
             voikko_sha256: 21a131d6a972890384c7900f2aace608a6c8baa14da8c63863ee7433def9bb2b
             ffmpeg_sha256: 2d645bb619ba294ae7a4f7a01aa251d549610bfdcd82c7ec03fc963afcb59d5a
@@ -566,7 +567,7 @@ jobs:
           - arch: x64
             arch_label: x64
             runtime: osx-x64
-            ffmpeg_url: https://www.osxexperts.net/ffmpeg80intel.zip
+            ffmpeg_url: https://github.com/SubtitleEdit/support-files/releases/download/ffmpeg-macos-osxexperts-2026-12/ffmpeg80intel.zip
             voikko_url: https://github.com/SubtitleEdit/support-files/releases/download/voikko-4.3-fi-2024-06/libvoikko-4.3.3-macos-x64.zip
             voikko_sha256: fbd458122536708192a4f56f98f34d28a399547e628ce17d14d4cc6534b7a62b
             ffmpeg_sha256: 2d24d22db78c87f394a5822867acd5c5dc5e762cd261a44bd26923f3a5af3e07

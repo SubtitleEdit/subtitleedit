@@ -400,6 +400,10 @@ public partial class MainViewModel :
     /// </summary>
     public bool AreTimeCodesEditable => !AreTimeCodesLocked;
     [ObservableProperty] private bool _areVideoControlsUndocked;
+    // Which undock/dock menu items apply (#17329) - see SetUndockMode.
+    [ObservableProperty] private bool _isUndockModeVideoOnly;
+    [ObservableProperty] private bool _isUndockModeWaveformOnly;
+    [ObservableProperty] private bool _isUndockModeBoth;
     [ObservableProperty] private bool _isFormatAssa;
     [ObservableProperty] private bool _isFormatSsa;
     [ObservableProperty] private bool _isFormatAssaOrSsa;
@@ -727,6 +731,15 @@ public partial class MainViewModel :
     VideoPlayerUndockedViewModel? _videoPlayerUndockedViewModel;
     UndockMode _undockMode = UndockMode.None;
     private bool IsVideoUndocked => UndockModeHelper.IsVideoUndocked(_undockMode);
+
+    private void SetUndockMode(UndockMode mode)
+    {
+        _undockMode = mode;
+        AreVideoControlsUndocked = mode != UndockMode.None;
+        IsUndockModeVideoOnly = mode == UndockMode.VideoOnly;
+        IsUndockModeWaveformOnly = mode == UndockMode.WaveformOnly;
+        IsUndockModeBoth = mode == UndockMode.Both;
+    }
     AudioVisualizerUndockedViewModel? _audioVisualizerUndockedViewModel;
     bool _foregroundBelongsToMainWindow;
     bool _undockedWindowPointerPressed;
@@ -2403,7 +2416,7 @@ public partial class MainViewModel :
         if (result.OkPressed)
         {
             RemoveVideoOffset(result.Subtitle); // edited as file time codes, stored video-relative
-            SetSubtitles(result.Subtitle);
+            SetSubtitlesKeepingOriginal(result.Subtitle);
 
             // The dialog parses into its own subtitle; SetSubtitles copies only the lines, so a
             // header edited or pasted in source view (LRC tags, ASSA [Script Info]) was lost (#15212).
@@ -3045,7 +3058,7 @@ public partial class MainViewModel :
         }
 
         _subtitle = result.ResultSubtitle;
-        SetSubtitles(_subtitle);
+        SetSubtitlesKeepingOriginal(_subtitle);
 
         Renumber();
         _updateAudioVisualizer = true;
@@ -3070,7 +3083,7 @@ public partial class MainViewModel :
             return;
         }
 
-        SetSubtitles(result.ResultSubtitle);
+        SetSubtitlesKeepingOriginal(result.ResultSubtitle);
         _subtitle.Header = result.ResultSubtitle.Header;
         ShowStatus(Se.Language.Main.AssaResolutionResamplerDone);
         RefreshSubtitlePreview();
@@ -3325,7 +3338,7 @@ public partial class MainViewModel :
 
         if (result.OkPressed)
         {
-            SetSubtitles(result.UpdatedSubtitle);
+            SetSubtitlesKeepingOriginal(result.UpdatedSubtitle);
         }
     }
 
@@ -4490,28 +4503,42 @@ public partial class MainViewModel :
                 var name = string.IsNullOrEmpty(_subtitleFileNameOriginal)
                     ? Se.Language.General.Untitled
                     : _subtitleFileNameOriginal;
-                var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
-                var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
-                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-                if (dr == MessageBoxResult.Yes)
+                if (IsOriginalTextAllBlank())
                 {
-                    // The save serializes from the rows (GetUpdateSubtitleOriginal), folding the
-                    // edits - display-only rows included - into the file.
-                    if (!await SaveCurrentSubtitleOriginal())
+                    // Nothing that can be saved (see ContinueNewOrExitOriginal) - discard or stay.
+                    if (!await PromptDiscardEmptyOriginal(name))
                     {
                         _shortcutManager.ClearKeys();
-                        return; // save failed or was cancelled - stay in the mode
+                        return;
                     }
-                }
-                else if (dr == MessageBoxResult.No)
-                {
+
                     DiscardOriginalEdits();
                 }
                 else
                 {
-                    _shortcutManager.ClearKeys();
-                    return; // cancel - stay in the mode
+                    var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
+                    var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
+                        MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+                    if (dr == MessageBoxResult.Yes)
+                    {
+                        // The save serializes from the rows (GetUpdateSubtitleOriginal), folding the
+                        // edits - display-only rows included - into the file.
+                        if (!await SaveCurrentSubtitleOriginal())
+                        {
+                            _shortcutManager.ClearKeys();
+                            return; // save failed or was cancelled - stay in the mode
+                        }
+                    }
+                    else if (dr == MessageBoxResult.No)
+                    {
+                        DiscardOriginalEdits();
+                    }
+                    else
+                    {
+                        _shortcutManager.ClearKeys();
+                        return; // cancel - stay in the mode
+                    }
                 }
             }
 
@@ -6491,24 +6518,68 @@ public partial class MainViewModel :
             return;
         }
 
-        if (!await HasChangesContinue())
+        // With lines in the grid the dialog offers to append, and only replacing needs the
+        // save-changes prompt - so for that case it comes after the dialog.
+        var hasLines = Subtitles.Count > 0;
+        if (!hasLines && !await HasChangesContinue())
         {
             return;
         }
 
-        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm => vm.Initialize(_subtitle, _videoFileName));
-        if (result.OkPressed && result.Subtitles.Count > 0)
+        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm =>
         {
-            _subtitleFileName = string.Empty;
-            ResetSubtitle();
-            foreach (var item in result.Subtitles)
-            {
-                Subtitles.Add(item);
-            }
-
-            Renumber();
-            _updateAudioVisualizer = true;
+            vm.Initialize(_subtitle, _videoFileName);
+            vm.InitializeAppend(hasLines, GetDefaultAppendStartTime());
+        });
+        if (!result.OkPressed || result.Subtitles.Count == 0)
+        {
+            return;
         }
+
+        if (hasLines && result.AppendToCurrentSubtitle)
+        {
+            AppendImportedPlainText(result.Subtitles);
+            return;
+        }
+
+        if (hasLines && !await HasChangesContinue())
+        {
+            return;
+        }
+
+        _subtitleFileName = string.Empty;
+        ResetSubtitle();
+        foreach (var item in result.Subtitles)
+        {
+            Subtitles.Add(item);
+        }
+
+        Renumber();
+        _updateAudioVisualizer = true;
+    }
+
+    /// <summary>
+    /// Where appended plain text starts: a second after the last line, so a transcript for the
+    /// rest of the video continues where the timed part ends (#17333).
+    /// </summary>
+    private TimeSpan GetDefaultAppendStartTime()
+    {
+        return Subtitles.Count == 0 ? TimeSpan.Zero : Subtitles.Max(s => s.EndTime) + TimeSpan.FromSeconds(1);
+    }
+
+    private void AppendImportedPlainText(IReadOnlyList<SubtitleLineViewModel> lines)
+    {
+        var inserted = new List<SubtitleLineViewModel>();
+        foreach (var line in lines)
+        {
+            var index = _insertService.InsertInCorrectPosition(Subtitles, line);
+            SetDefaultAssaStyleForNewParagraph(line, index);
+            inserted.Add(line);
+        }
+
+        Renumber();
+        SelectAndScrollToRows(inserted);
+        _updateAudioVisualizer = true;
     }
 
     /// <summary>
@@ -6523,9 +6594,20 @@ public partial class MainViewModel :
             return;
         }
 
-        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm => vm.Initialize(_subtitle, _videoFileName, fileName));
+        var hasLines = Subtitles.Count > 0;
+        var result = await ShowDialogAsync<ImportPlainTextWindow, ImportPlainTextViewModel>(vm =>
+        {
+            vm.Initialize(_subtitle, _videoFileName, fileName);
+            vm.InitializeAppend(hasLines, GetDefaultAppendStartTime());
+        });
         if (!result.OkPressed || result.Subtitles.Count == 0)
         {
+            return;
+        }
+
+        if (hasLines && result.AppendToCurrentSubtitle)
+        {
+            AppendImportedPlainText(result.Subtitles);
             return;
         }
 
@@ -7901,7 +7983,7 @@ public partial class MainViewModel :
 
         AudioVisualizer.GenerateTimeCodes(_subtitle, startFromSeconds, result.ScanBlockSize.Value, result.ScanBlockAverageMin.Value, result.ScanBlockAverageMax.Value,
             result.SplitLongSubtitlesAtMs.Value);
-        SetSubtitles(_subtitle);
+        SetSubtitlesKeepingOriginal(_subtitle);
     }
 
     [RelayCommand]
@@ -9116,7 +9198,7 @@ public partial class MainViewModel :
         var hasOriginal = ShowColumnOriginalText && lines.Any(p => !string.IsNullOrEmpty(p.OriginalText));
         var result = await ShowDialogAsync<MergeTwoSubtitlesWindow, MergeTwoSubtitlesViewModel>(vm =>
         {
-            vm.Initialize(lines, hasOriginal);
+            vm.Initialize(lines, hasOriginal, _subtitleFileName);
         });
 
         if (!result.OkPressed)
@@ -10888,16 +10970,58 @@ public partial class MainViewModel :
         UndockControls(UndockMode.Both);
     }
 
+    /// <summary>
+    /// Undocks the video and leaves the waveform as it is - with the waveform already undocked
+    /// both end up undocked (#17329).
+    /// </summary>
     [RelayCommand]
     private void VideoUndockVideoOnly()
     {
-        UndockControls(UndockMode.VideoOnly);
+        UndockControls(UndockModeHelper.WithVideo(_undockMode, true));
     }
 
+    /// <summary>
+    /// Undocks the waveform and leaves the video as it is (#17329).
+    /// </summary>
     [RelayCommand]
     private void VideoUndockWaveformOnly()
     {
-        UndockControls(UndockMode.WaveformOnly);
+        UndockControls(UndockModeHelper.WithWaveform(_undockMode, true));
+    }
+
+    /// <summary>
+    /// Docks the video back into the main window, keeping an undocked waveform undocked (#17329).
+    /// </summary>
+    [RelayCommand]
+    private void VideoDockVideo()
+    {
+        DockOrUndock(UndockModeHelper.WithVideo(_undockMode, false));
+    }
+
+    /// <summary>
+    /// Docks the waveform back into the main window, keeping an undocked video undocked (#17329).
+    /// </summary>
+    [RelayCommand]
+    private void VideoDockWaveform()
+    {
+        DockOrUndock(UndockModeHelper.WithWaveform(_undockMode, false));
+    }
+
+    private void DockOrUndock(UndockMode mode)
+    {
+        if (mode == _undockMode)
+        {
+            return;
+        }
+
+        if (mode == UndockMode.None)
+        {
+            VideoRedockControls();
+        }
+        else
+        {
+            UndockControls(mode);
+        }
     }
 
     private static UndockMode GetSavedUndockMode()
@@ -10936,8 +11060,7 @@ public partial class MainViewModel :
             // Leaving a mode with the video undocked (a shortcut still works while the menu items
             // are hidden): there is no docked player for the rebuild to carry over (#17218).
             var wasVideoUndocked = IsVideoUndocked;
-            _undockMode = mode;
-            AreVideoControlsUndocked = true;
+            SetUndockMode(mode);
             var undockVideo = UndockModeHelper.IsVideoUndocked(mode);
             var undockWaveform = UndockModeHelper.IsWaveformUndocked(mode);
 
@@ -11289,8 +11412,7 @@ public partial class MainViewModel :
     [RelayCommand]
     private void VideoRedockControls()
     {
-        AreVideoControlsUndocked = false;
-        _undockMode = UndockMode.None;
+        SetUndockMode(UndockMode.None);
         var videoFileName = _videoFileName ?? string.Empty;
 
         // Re-docking re-opens the video in the rebuilt layout's player, and VideoOpenFile clears
@@ -15906,6 +16028,8 @@ public partial class MainViewModel :
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
+
+    internal string? LastSettingsSectionId { get; set; }
 
     private bool _oldGenerateSpectrogram;
     private string _oldSpectrogramStyle = string.Empty;
@@ -23621,7 +23745,7 @@ public partial class MainViewModel :
     private void TogglePlaybackSpeed()
     {
         var vp = GetVideoPlayerControl();
-        if (AudioVisualizer == null || vp == null)
+        if (vp == null)
         {
             return;
         }
@@ -23644,7 +23768,7 @@ public partial class MainViewModel :
     private void PlaybackSlower()
     {
         var vp = GetVideoPlayerControl();
-        if (AudioVisualizer == null || vp == null)
+        if (vp == null)
         {
             return;
         }
@@ -23662,7 +23786,7 @@ public partial class MainViewModel :
     private void PlaybackFaster()
     {
         var vp = GetVideoPlayerControl();
-        if (AudioVisualizer == null || vp == null)
+        if (vp == null)
         {
             return;
         }
@@ -24558,7 +24682,7 @@ public partial class MainViewModel :
         }
 
         var vp = GetVideoPlayerControl();
-        if (vp == null || string.IsNullOrEmpty(_videoFileName) || AudioVisualizer == null)
+        if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return false;
         }
@@ -25811,8 +25935,9 @@ public partial class MainViewModel :
 
     private void MoveVideoPositionMs(int ms, bool pause = false)
     {
+        // No waveform check: layouts without one (e.g. layout 7) still seek the video (#17340).
         var vp = GetVideoPlayerControl();
-        if (vp == null || string.IsNullOrEmpty(_videoFileName) || AudioVisualizer == null)
+        if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return;
         }
@@ -25873,7 +25998,7 @@ public partial class MainViewModel :
         CancelFrameStepPlayBlip(); // ...and the frame-with-play anchor, for the same reason
 
         var vp = GetVideoPlayerControl();
-        if (vp == null || string.IsNullOrEmpty(_videoFileName) || AudioVisualizer == null)
+        if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return;
         }
@@ -25902,7 +26027,12 @@ public partial class MainViewModel :
             return;
         }
 
-        var av = AudioVisualizer;
+        // Layouts without a waveform (e.g. layout 7) have nothing to scroll (#17340).
+        if (AudioVisualizer is not { } av)
+        {
+            return;
+        }
+
         if (WaveformCenter)
         {
             var waveformHalfSeconds = (av.EndPositionSeconds - av.StartPositionSeconds) / 2.0;
@@ -26719,7 +26849,9 @@ public partial class MainViewModel :
 
     private void CenterSelectedRowInSubtitleGrid(SubtitleLineViewModel itemToCenter)
     {
-        TableViewExtras.CenterRow(SubtitleGrid, itemToCenter);
+        // The "center" position is configurable: a translator may want the current line nearer the
+        // top so more upcoming lines stay in view (#17363).
+        TableViewExtras.CenterRow(SubtitleGrid, itemToCenter, Se.Settings.General.SubtitleGridCenterSelectedRowPositionPercent / 100.0);
     }
 
     /// <summary>
@@ -30013,12 +30145,19 @@ public partial class MainViewModel :
         var currentSubtitleHash = GetFastHashOriginal();
         if (_changeSubtitleHashOriginal != currentSubtitleHash && !IsEmptyOriginal)
         {
-            string promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, Se.Language.General.Untitled);
-            if (!string.IsNullOrEmpty(_subtitleFileNameOriginal))
+            var name = string.IsNullOrEmpty(_subtitleFileNameOriginal)
+                ? Se.Language.General.Untitled
+                : _subtitleFileNameOriginal;
+
+            // SaveSubtitleOriginal refuses an original without any text (#14091), so offering
+            // "Yes, save" would only end the action with a status-bar note - ask about
+            // discarding instead (discussion #17348).
+            if (IsOriginalTextAllBlank())
             {
-                promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, _subtitleFileNameOriginal);
+                return await PromptDiscardEmptyOriginal(name);
             }
 
+            var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
             if (!await PromptSaveChanges(promptText, SaveCurrentSubtitleOriginal))
             {
                 return false;
@@ -30045,6 +30184,27 @@ public partial class MainViewModel :
         }
 
         return dr == MessageBoxResult.No;
+    }
+
+    /// <summary>
+    /// True when no row has any original text - an original <see cref="SaveSubtitleOriginal"/>
+    /// refuses to write (#14091).
+    /// </summary>
+    private bool IsOriginalTextAllBlank()
+    {
+        return Subtitles.All(line => string.IsNullOrWhiteSpace(line.OriginalText));
+    }
+
+    /// <summary>
+    /// The "Save changes?" prompt for an original that has lost all its text and so cannot be
+    /// saved: Yes discards the changes and proceeds, No (or closing the dialog) aborts.
+    /// </summary>
+    private async Task<bool> PromptDiscardEmptyOriginal(string name)
+    {
+        var promptText = string.Format(Se.Language.General.SaveChangesToXOriginalEmpty, name);
+        var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+        return dr == MessageBoxResult.Yes;
     }
 
     // Saves the current subtitle, prompting for a file name first when it is still untitled.
@@ -30308,7 +30468,7 @@ public partial class MainViewModel :
         // is rebuilt from them: that rebuild replaces the lines still held in _subtitleOriginal,
         // and with the non-matching lines on screen it skips blank rows, so the result has no
         // lines at all and an empty file went over the user's original (#16499).
-        if (Subtitles.All(line => string.IsNullOrWhiteSpace(line.OriginalText)))
+        if (IsOriginalTextAllBlank())
         {
             if (!isAutoSave)
             {

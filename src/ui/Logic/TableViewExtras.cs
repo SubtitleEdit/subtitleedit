@@ -222,6 +222,8 @@ public sealed class TableViewColumnManager
     /// <summary>All managed columns in display order, including hidden ones.</summary>
     public IReadOnlyList<TableViewColumn> Columns => _columns;
 
+    internal event Action? OrderChanged;
+
     public void Add(TableViewColumn column)
     {
         _columns.Add(column);
@@ -283,6 +285,7 @@ public sealed class TableViewColumnManager
         // live list first and let it rebuild in the new order.
         _tableView.Columns.Clear();
         Sync();
+        OrderChanged?.Invoke();
     }
 
     private void Sync()
@@ -1114,14 +1117,16 @@ public static class TableViewExtras
     }
 
     /// <summary>
-    /// Scrolls so <paramref name="item"/>'s row is vertically centered in the viewport.
-    /// Posted at Loaded priority so the built-in ScrollIntoView (which realizes the row)
-    /// has taken effect first.
+    /// Scrolls so <paramref name="item"/>'s row is vertically centered in the viewport - or, with
+    /// <paramref name="positionFraction"/>, placed that far down it (0 = top edge, 0.5 = middle,
+    /// 1 = bottom edge). Posted at Loaded priority so the built-in ScrollIntoView (which realizes
+    /// the row) has taken effect first.
     /// </summary>
-    public static void CenterRow(TableView tableView, object item)
+    public static void CenterRow(TableView tableView, object item, double positionFraction = 0.5)
     {
+        var fraction = Math.Clamp(positionFraction, 0, 1);
         AdjustScrollForRow(tableView, item, (rowTop, rowHeight, viewportHeight) =>
-            rowTop - (viewportHeight - rowHeight) / 2.0);
+            rowTop - (viewportHeight - rowHeight) * fraction);
     }
 
     /// <summary>

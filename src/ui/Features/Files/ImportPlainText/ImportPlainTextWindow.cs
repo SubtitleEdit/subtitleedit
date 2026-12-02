@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -257,6 +257,11 @@ public class ImportPlainTextWindow : Window
         var numericUpDownFixedDurationMs = EditorChrome.AsField(UiUtil.MakeNumericUpDownInt(0, 100000, (int)Se.Settings.Tools.AdjustDurations.AdjustDurationFixed, 130, vm, nameof(vm.FixedDurationMs)), Se.Language.File.Import.FixedDurationMs.TrimEnd(':'), 100, alignLeft: true, center: true);
         numericUpDownFixedDurationMs.Bind(NumericUpDown.IsEnabledProperty, new Binding(nameof(vm.UseFixedDuration)));
 
+        // Append keeps the lines already in the main window and adds the imported ones a second
+        // after the last one - a transcript for the rest of a half-done video (#17333).
+        var rowAppend = EditorChrome.MakeToggleRow(nameof(vm.AppendToCurrentSubtitle), Se.Language.File.Import.AppendToCurrentSubtitle, out _);
+        rowAppend.Bind(IsVisibleProperty, new Binding(nameof(vm.CanAppendToCurrentSubtitle)) { Source = vm });
+
         var panel = new StackPanel
         {
             Spacing = 12,
@@ -265,6 +270,7 @@ public class ImportPlainTextWindow : Window
                 EditorChrome.MakeFieldGrid((Se.Language.File.Import.SplitTextAt, comboBoxSplit), (Se.Language.File.Import.GapMs, numericUpDownGap)),
                 rowUseFixedDuration,
                 EditorChrome.MakeFieldGrid((Se.Language.File.Import.FixedDurationMs, numericUpDownFixedDurationMs)),
+                rowAppend,
             },
         };
 

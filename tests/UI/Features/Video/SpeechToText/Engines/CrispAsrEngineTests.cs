@@ -6,6 +6,17 @@ namespace UITests.Features.Video.SpeechToText.Engines;
 
 public class CrispAsrEngineTests
 {
+    [Fact]
+    public void FreshSpeechToTextSettingsSelectParakeetUltraF16()
+    {
+        var settings = new SeAudioToText();
+        var engine = new CrispAsrEngine();
+
+        Assert.True(engine.TrySelectBackendChoice(settings.WhisperChoice));
+        Assert.IsType<CrispAsrParakeet>(engine.SelectedBackend);
+        Assert.Equal("parakeet-ultra-f16.gguf", engine.Models[0].Name);
+    }
+
     [Theory]
     [InlineData(WhisperChoice.CrispAsrOmni, typeof(CrispAsrOmni), "omniasr")]
     [InlineData(WhisperChoice.CrispAsrQwen3, typeof(CrispAsrQwen3), "qwen3")]

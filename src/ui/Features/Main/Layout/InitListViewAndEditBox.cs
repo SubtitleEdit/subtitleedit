@@ -219,10 +219,6 @@ public static partial class InitListViewAndEditBox
         TableViewExtras.BindRowProperty(vm.SubtitleGrid, Visual.IsVisibleProperty,
             new Binding(nameof(SubtitleLineViewModel.IsHidden)) { Converter = inverseBooleanConverter });
 
-        // Dim reference-only rows so they are visibly not part of the working subtitle (#13449).
-        TableViewExtras.BindRowProperty(vm.SubtitleGrid, Visual.OpacityProperty,
-            new Binding(nameof(SubtitleLineViewModel.IsReferenceOnly)) { Converter = new ReferenceOnlyRowOpacityConverter() });
-
         // Expose "number: text, start - end, duration" as the row's accessible name so
         // screen readers announce the full row like SE4's list view did (issues #13015,
         // #12087). Text stays right after the number so browsing by content is fast; the
@@ -484,7 +480,7 @@ public static partial class InitListViewAndEditBox
             },
         });
 
-        columnManager.Add(new SeTableViewColumn
+        var textColumn = new SeTableViewColumn
         {
             Header = Se.Language.General.Text,
             Tag = SubtitleGridColumnKeys.Text,
@@ -527,7 +523,8 @@ public static partial class InitListViewAndEditBox
                 border.Child = textBlock;
                 return border;
             })
-        });
+        };
+        columnManager.Add(textColumn);
 
         var originalColumn = new SeTableViewColumn
         {
@@ -794,6 +791,8 @@ public static partial class InitListViewAndEditBox
             Mode = BindingMode.OneWay,
             Source = vm,
         });
+
+        DimReferenceOnlyCells(columnManager);
 
         columnManager.ApplyOrder(Se.Settings.General.SubtitleGridColumnOrder);
         RestoreSubtitleGridColumnWidths(columnManager);
@@ -2352,10 +2351,12 @@ public static partial class InitListViewAndEditBox
         editSection = editGrid;
         if (!detachedEditBox && editBoxPosition == SubtitleEditBoxPosition.Inline)
         {
-            // Inline editing (prototype): no docked edit section. The text box is lifted out of
-            // the (unparented) edit section and floated over the Text cell of the selected row.
+            // Inline editing (prototype): no docked edit section. The text boxes are lifted out
+            // of the (unparented) edit section and floated over the Text / Original text cells
+            // of the selected row.
             textEditGrid.Children.Remove(textEditor);
-            AttachInlineTextEditor(vm, mainGrid, subtitleGrid, textEditor);
+            textEditGrid.Children.Remove(textBoxOriginal);
+            AttachInlineTextEditor(vm, mainGrid, subtitleGrid, textEditor, textBoxOriginal);
         }
         else if (!detachedEditBox)
         {
@@ -2387,12 +2388,50 @@ public static partial class InitListViewAndEditBox
         }
 
 
-        textEditGrid.ColumnDefinitions[1].Bind(ColumnDefinition.WidthProperty, new Binding(nameof(vm.ShowColumnOriginalText))
+        var originalEditColumn = textEditGrid.ColumnDefinitions[1];
+        originalEditColumn.Bind(ColumnDefinition.WidthProperty, new Binding(nameof(vm.ShowColumnOriginalText))
         {
             Mode = BindingMode.OneWay,
             Source = vm,
             Converter = booleanToGridLengthConverter
         });
+
+        if (detachedEditBox || editBoxPosition != SubtitleEditBoxPosition.Inline)
+        {
+            void SyncEditorOrder()
+            {
+                var columns = columnManager.Columns;
+                var originalFirst = columns.TakeWhile(column => column != textColumn).Contains(originalColumn);
+                var isMirrored = MainHelpers.RightToLeftHelper.IsTextEditGridMirrored(textEditGrid);
+                var firstEditorColumn = isMirrored ? 1 : 0;
+                var originalOnLeft = originalFirst != isMirrored;
+                var originalIndex = originalOnLeft ? firstEditorColumn : firstEditorColumn + 1;
+                var previousOriginalIndex = Grid.GetColumn(textBoxOriginal);
+                if (previousOriginalIndex == originalIndex)
+                {
+                    return;
+                }
+
+                // Move the definition with its visibility binding. Spanning controls such as
+                // the QC chips still cover both editors and keep their original placement.
+                textEditGrid.ColumnDefinitions.RemoveAt(previousOriginalIndex);
+                textEditGrid.ColumnDefinitions.Insert(originalIndex, originalEditColumn);
+                foreach (var child in textEditGrid.Children)
+                {
+                    var column = Grid.GetColumn(child);
+                    if (Grid.GetColumnSpan(child) == 1 && (column == originalIndex || column == previousOriginalIndex))
+                    {
+                        Grid.SetColumn(child, column == originalIndex ? previousOriginalIndex : originalIndex);
+                    }
+                }
+
+                textLabelOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 3, 0) : new Thickness(3, 0, 0, 0);
+                textBoxOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 2, 0) : new Thickness(2, 0, 0, 0);
+            }
+
+            SyncEditorOrder();
+            columnManager.OrderChanged += SyncEditorOrder;
+        }
 
         return mainGrid;
     }
@@ -2479,6 +2518,35 @@ public static partial class InitListViewAndEditBox
 
     // One entry of the "search via" submenu. The header and the visibility are bound rather than
     // set, so renaming a slot in Options > Shortcuts shows up without rebuilding the menu.
+    /// <summary>
+    /// Dims reference-only rows so they are visibly not part of the working subtitle (#13449) -
+    /// every cell except the Original one. That cell holds the only text such a row has, the
+    /// line still to be translated, so fading it with the rest of the row made exactly the text
+    /// the translator has to read low-contrast and hard on the eyes (#17363).
+    /// </summary>
+    private static void DimReferenceOnlyCells(TableViewColumnManager columnManager)
+    {
+        var converter = new ReferenceOnlyRowOpacityConverter();
+        foreach (var column in columnManager.Columns)
+        {
+            if (column.CellTheme is not { } cellTheme ||
+                (column as SeTableViewColumn)?.Tag as string == SubtitleGridColumnKeys.OriginalText)
+            {
+                continue;
+            }
+
+            column.CellTheme = new ControlTheme(cellTheme.TargetType)
+            {
+                BasedOn = cellTheme,
+                Setters =
+                {
+                    new Setter(Visual.OpacityProperty,
+                        new Binding(nameof(SubtitleLineViewModel.IsReferenceOnly)) { Converter = converter }),
+                },
+            };
+        }
+    }
+
     private static SeTableViewColumn MakeShotChangeOffsetColumn(
         MainViewModel vm,
         string key,

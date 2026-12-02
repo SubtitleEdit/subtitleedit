@@ -343,6 +343,57 @@ public class CompareEditTests : IDisposable
         Assert.Equal(first, FirstVisibleRow(vm, scrollViewer));
     }
 
+    // Far down a list of mixed row heights, opening the editor made the row taller and the
+    // virtualizing list re-estimated every row's place: the one-off scroll correction overshot
+    // by about 90 rows and left the edited row out of view; saving a change rebuilt the rows and
+    // put the old pixel offset back, which pointed at other rows (#17366).
+    [AvaloniaTheory]
+    [InlineData(300)]
+    [InlineData(800)]
+    public void EditingFarDownAMixedHeightList_DoesNotMoveTheList(int scrollTo)
+    {
+        var left = new ObservableCollection<SubtitleLineViewModel>();
+        var right = new ObservableCollection<SubtitleLineViewModel>();
+        for (var i = 0; i < 1000; i++)
+        {
+            var text = i % 4 != 0 ? "Line " + i : "Line " + i + Environment.NewLine + "second" + Environment.NewLine + "third";
+            left.Add(MakeLine(text, i * 2000, i + 1));
+            right.Add(MakeLine(i % 3 == 0 ? text + " x" : text, i * 2000, i + 1));
+        }
+
+        var vm = Open(left, right);
+        var window = new CompareWindow(vm) { Width = 1300, Height = 800 };
+        _windows.Add(window);
+        window.Show();
+        window.Activate();
+        Settle(window);
+
+        var scrollViewer = vm.RowsView!.GetVisualDescendants().OfType<ScrollViewer>().First();
+        while (FirstVisibleRow(vm, scrollViewer) < scrollTo)
+        {
+            scrollViewer.Offset = new Vector(0, scrollViewer.Offset.Y + 300);
+            Settle(window);
+        }
+
+        var first = FirstVisibleRow(vm, scrollViewer);
+        var row = vm.Rows[first + 3];
+        vm.SelectedRow = row;
+        Settle(window);
+        ((Control)vm.RowsView!.ContainerFromItem(row)!).Focus();
+        Settle(window);
+
+        vm.BeginEditCommand.Execute(row);
+        Settle(window);
+        Assert.True(row.IsEditing);
+        Assert.Equal(first, FirstVisibleRow(vm, scrollViewer));
+
+        row.EditText += " edited";
+        vm.CommitEditCommand.Execute(row);
+        Settle(window);
+        Assert.Equal(first, FirstVisibleRow(vm, scrollViewer));
+        Assert.Equal(first + 3, vm.Rows.IndexOf(vm.SelectedRow!));
+    }
+
     private (CompareViewModel Vm, CompareWindow Window, ScrollViewer ScrollViewer) OpenScrolledAwayFromFocusedRow()
     {
         var left = new ObservableCollection<SubtitleLineViewModel>();
