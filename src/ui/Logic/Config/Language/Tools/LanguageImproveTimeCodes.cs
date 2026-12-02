@@ -30,6 +30,7 @@ public class LanguageImproveTimeCodes
     public string StatusConfirmedBySpeech { get; set; }
     public string StatusDisputedBySpeech { get; set; }
     public string StatusMovedWithSync { get; set; }
+    public string StatusPlacedBySpeech { get; set; }
     public string SyncedFirstXY { get; set; }
     public string ShowSpeechOnly { get; set; }
     public string ShowSpeechOnlyHint { get; set; }
@@ -92,6 +93,7 @@ public class LanguageImproveTimeCodes
         StatusConfirmedBySpeech = "Confirmed by speech";
         StatusDisputedBySpeech = "Heard where it was";
         StatusMovedWithSync = "Moved with the sync";
+        StatusPlacedBySpeech = "Moved to where it was heard";
         SyncedFirstXY = "Synced first: {0} s at the start, {1} s at the end";
         ShowSpeechOnly = "Show speech only";
         ShowSpeechOnlyHint = "Draw the aligned waveform from the audio with music and sound effects removed; the original waveform stays as it is, for comparison. Available once the speech has been isolated - here, or with \"Show speech only\" in the main window's waveform.";

@@ -151,6 +151,13 @@ public sealed partial class SubtitleRetimer
         DisputedBySpeech,
 
         /// <summary>
+        /// Moved with its neighbours, but speech-to-text clearly heard the line start somewhere
+        /// else - neither where the neighbours took it nor where the aligner put it - so it was
+        /// moved to where it was heard.
+        /// </summary>
+        PlacedBySpeech,
+
+        /// <summary>
         /// The subtitle was out of sync by more than the max shift, so it was synced first
         /// (see <see cref="RoughSync"/>), and the aligner left this line where the sync put it.
         /// </summary>
@@ -718,6 +725,7 @@ public sealed partial class SubtitleRetimer
             or LineStatus.LargeMoveUnconfirmed
             or LineStatus.ConfirmedBySpeech
             or LineStatus.DisputedBySpeech
+            or LineStatus.PlacedBySpeech
             or LineStatus.MovedWithSync
             or LineStatus.AdjustedByHand;
 
