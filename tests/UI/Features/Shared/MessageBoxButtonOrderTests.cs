@@ -10,7 +10,8 @@ namespace UITests.Features.Shared;
 /// <see cref="MessageBox"/> lays its buttons out in the platform's order, like the other dialogs'
 /// button bars: on macOS/Linux the dismissing buttons (Cancel, No) on the left and the positive
 /// answer (Yes/OK) on the far right; on Windows the positive answer first (Yes, No, Cancel). The
-/// default (primary, focused) button is the same on every platform.
+/// default (primary, focused) button is the same on every platform and sits on the primary edge
+/// (far left on Windows, far right on macOS/Linux).
 /// </summary>
 public class MessageBoxButtonOrderTests
 {
@@ -37,29 +38,47 @@ public class MessageBoxButtonOrderTests
     }
 
     [Theory]
-    [InlineData(false, "Cancel Custom1* Custom2 Custom3")]
+    [InlineData(false, "Cancel Custom2 Custom3 Custom1*")]
     [InlineData(true, "Custom1* Custom2 Custom3 Cancel")]
-    public void CustomChoicesWithCancel_KeepTheirOrder_FirstIsDefault(bool primaryFirst, string expected)
+    public void CustomChoicesWithCancel_FirstIsDefault_OnThePrimaryEdge(bool primaryFirst, string expected)
     {
         var layout = MessageBox.GetButtonLayout(MessageBoxButtons.Cancel, "CUDA", "Vulkan", "CPU", primaryFirst: primaryFirst);
         Assert.Equal(expected, Describe(layout));
     }
 
     [Theory]
-    [InlineData(false, "No Custom1* Yes")]
+    [InlineData(false, "No Yes Custom1*")]
     [InlineData(true, "Custom1* Yes No")]
-    public void CustomChoiceWithYesNo_IsDefault(bool primaryFirst, string expected)
+    public void CustomChoiceWithYesNo_IsDefault_OnThePrimaryEdge(bool primaryFirst, string expected)
     {
         var layout = MessageBox.GetButtonLayout(MessageBoxButtons.YesNo, "Yes, never ask again", primaryFirst: primaryFirst);
         Assert.Equal(expected, Describe(layout));
     }
 
     [Theory]
-    [InlineData(false, "Custom1* OK")]
+    [InlineData(false, "OK Custom1*")]
     [InlineData(true, "Custom1* OK")]
-    public void CustomChoiceWithOk_IsDefault(bool primaryFirst, string expected)
+    public void CustomChoiceWithOk_IsDefault_OnThePrimaryEdge(bool primaryFirst, string expected)
     {
         var layout = MessageBox.GetButtonLayout(MessageBoxButtons.OK, "Import plain text", primaryFirst: primaryFirst);
+        Assert.Equal(expected, Describe(layout));
+    }
+
+    [Theory]
+    [InlineData(false, "Cancel Custom1 Custom2 Custom3*")]
+    [InlineData(true, "Custom3* Custom1 Custom2 Cancel")]
+    public void PreferredDefault_MovesToThePrimaryEdge_OthersKeepTheirOrder(bool primaryFirst, string expected)
+    {
+        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.Cancel, "CPU", "Vulkan", "CUDA", preferredDefault: MessageBoxResult.Custom3, primaryFirst: primaryFirst);
+        Assert.Equal(expected, Describe(layout));
+    }
+
+    [Theory]
+    [InlineData(false, "Cancel* No Yes")]
+    [InlineData(true, "Yes No Cancel*")]
+    public void DismissingPreferredDefault_StaysInPlace(bool primaryFirst, string expected)
+    {
+        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.YesNoCancel, preferredDefault: MessageBoxResult.Cancel, primaryFirst: primaryFirst);
         Assert.Equal(expected, Describe(layout));
     }
 

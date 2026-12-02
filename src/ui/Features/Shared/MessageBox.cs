@@ -353,18 +353,22 @@ public class MessageBox : Window
     }
 
     /// <summary>
-    /// The buttons left to right, in the platform's order (<see cref="EditorChrome.IsPrimaryButtonFirst"/>):
+    /// The buttons left to right, in the platform's order (<see cref="EditorChrome.IsPrimaryButtonFirst"/>).
+    /// The default (primary, initially focused) button sits on the primary edge - far left on
+    /// Windows, far right on macOS/Linux - with Yes/No/Cancel mirrored around it and the other
+    /// custom choices kept in the order given:
     /// <list type="bullet">
-    /// <item>macOS/Linux - the dismissing buttons (Cancel, No) on the left, the custom choices in
-    /// the order given, the positive answer (Yes/OK) on the far right: Cancel, No, Yes.</item>
-    /// <item>Windows - the custom choices in the order given, then the positive answer, then the
-    /// dismissing buttons: Yes, No, Cancel.</item>
+    /// <item>Windows: default, other customs, Yes/OK, No, Cancel - e.g. Yes, No, Cancel /
+    /// CUDA, Vulkan, CPU, Cancel / Never ask, Yes, No</item>
+    /// <item>macOS/Linux: Cancel, No, Yes/OK, other customs, default - e.g. Cancel, No, Yes /
+    /// Cancel, Vulkan, CPU, CUDA / No, Yes, Never ask</item>
     /// </list>
-    /// The default (primary, initially focused) button is the first custom choice when there is
-    /// one, else Yes/OK, else Cancel, on every platform. A caller that knows which choice fits
-    /// (the build a GPU check recommends, #16944) passes it as <paramref name="preferredDefault"/>;
-    /// it is used when it is one of the buttons shown, and ignored otherwise.
-    /// <paramref name="primaryFirst"/> overrides the platform convention (for tests).
+    /// The default is the first custom choice when there is one, else Yes/OK, else Cancel. A
+    /// caller that knows which choice fits (the build a GPU check recommends, #16944) passes it as
+    /// <paramref name="preferredDefault"/>; it is used when it is one of the buttons shown, and
+    /// ignored otherwise. A default that dismisses (Cancel, No) stays where it is rather than
+    /// moving to the primary edge. <paramref name="primaryFirst"/> overrides the platform
+    /// convention (for tests).
     /// </summary>
     internal static IReadOnlyList<(MessageBoxResult Result, bool IsDefault)> GetButtonLayout(
         MessageBoxButtons buttons,
@@ -375,17 +379,6 @@ public class MessageBox : Window
         MessageBoxResult? preferredDefault = null,
         bool? primaryFirst = null)
     {
-        var dismissing = new List<MessageBoxResult>(); // macOS/Linux order: Cancel, No
-        if (buttons is MessageBoxButtons.OKCancel or MessageBoxButtons.YesNoCancel or MessageBoxButtons.Cancel)
-        {
-            dismissing.Add(MessageBoxResult.Cancel);
-        }
-
-        if (buttons is MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel)
-        {
-            dismissing.Add(MessageBoxResult.No);
-        }
-
         var customs = new[]
             {
                 (custom1, MessageBoxResult.Custom1),
@@ -404,30 +397,65 @@ public class MessageBox : Window
             _ => null,
         };
 
+        var dismissing = new List<MessageBoxResult>(); // Windows order: No, Cancel
+        if (buttons is MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel)
+        {
+            dismissing.Add(MessageBoxResult.No);
+        }
+
+        if (buttons is MessageBoxButtons.OKCancel or MessageBoxButtons.YesNoCancel or MessageBoxButtons.Cancel)
+        {
+            dismissing.Add(MessageBoxResult.Cancel);
+        }
+
+        var all = new List<MessageBoxResult>(customs);
+        if (positive != null)
+        {
+            all.Add(positive.Value);
+        }
+
+        all.AddRange(dismissing);
+        var defaultResult = preferredDefault != null && all.Contains(preferredDefault.Value)
+            ? preferredDefault.Value
+            : customs.Count > 0 ? customs[0] : positive ?? all.FirstOrDefault();
+        var defaultOnEdge = defaultResult is not (MessageBoxResult.Cancel or MessageBoxResult.No);
+
+        // The other custom choices keep the order given on both platforms, so a row like
+        // CPU, Vulkan, CUDA still reads in that order whichever one is the default.
+        var otherCustoms = customs.Where(c => !defaultOnEdge || c != defaultResult).ToList();
         var results = new List<MessageBoxResult>();
         if (primaryFirst ?? EditorChrome.IsPrimaryButtonFirst)
         {
-            results.AddRange(customs);
-            if (positive != null)
+            // Windows: default, other customs, Yes/OK, No, Cancel.
+            if (defaultOnEdge)
+            {
+                results.Add(defaultResult);
+            }
+
+            results.AddRange(otherCustoms);
+            if (positive != null && (!defaultOnEdge || positive != defaultResult))
             {
                 results.Add(positive.Value);
             }
 
-            results.AddRange(Enumerable.Reverse(dismissing)); // No, Cancel
+            results.AddRange(dismissing);
         }
         else
         {
-            results.AddRange(dismissing);
-            results.AddRange(customs);
-            if (positive != null)
+            // macOS/Linux: Cancel, No, Yes/OK, other customs, default.
+            results.AddRange(Enumerable.Reverse(dismissing));
+            if (positive != null && (!defaultOnEdge || positive != defaultResult))
             {
                 results.Add(positive.Value);
             }
+
+            results.AddRange(otherCustoms);
+            if (defaultOnEdge)
+            {
+                results.Add(defaultResult);
+            }
         }
 
-        var defaultResult = preferredDefault != null && results.Contains(preferredDefault.Value)
-            ? preferredDefault.Value
-            : customs.Count > 0 ? customs[0] : positive ?? results.FirstOrDefault();
         return results.Select(r => (r, r == defaultResult)).ToList();
     }
 

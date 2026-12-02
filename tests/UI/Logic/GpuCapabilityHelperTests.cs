@@ -246,7 +246,7 @@ public class GpuCapabilityHelperTests
         var preferred = MessageBox.GetButtonLayout(MessageBoxButtons.Cancel, "CPU", "Vulkan", "CUDA", preferredDefault: MessageBoxResult.Custom3, primaryFirst: false);
         Assert.Equal(MessageBoxResult.Custom3, preferred.Single(b => b.IsDefault).Result);
         Assert.Equal(
-            new[] { MessageBoxResult.Cancel, MessageBoxResult.Custom1, MessageBoxResult.Custom2, MessageBoxResult.Custom3 },
+            new[] { MessageBoxResult.Cancel, MessageBoxResult.Custom1, MessageBoxResult.Custom2, MessageBoxResult.Custom3 }, // recommended on the far right
             preferred.Select(b => b.Result));
 
         // Custom4 is not shown here, so the usual default (the first custom button) stays.
