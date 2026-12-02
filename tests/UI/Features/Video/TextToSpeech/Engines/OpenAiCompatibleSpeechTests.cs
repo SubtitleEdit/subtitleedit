@@ -197,4 +197,77 @@ public class OpenAiCompatibleSpeechTests
         Assert.Equal(OpenAiCompatibleSpeech.ProviderOpenAi, OpenAiCompatibleSpeech.ResolveProvider("westeurope"));
         Assert.Equal(OpenAiCompatibleSpeech.ProviderCustom, OpenAiCompatibleSpeech.ResolveProvider("custom"));
     }
+
+    [Fact]
+    public void SpeechEndpointModelsAreListedUntilTheirShutdown()
+    {
+        var before = OpenAiCompatibleSpeech.GetOpenAiModels(new DateTime(2027, 1, 5, 23, 0, 0, DateTimeKind.Utc));
+        Assert.Contains("gpt-4o-mini-tts", before);
+        Assert.Contains("gpt-realtime-2.1-mini", before);
+
+        var after = OpenAiCompatibleSpeech.GetOpenAiModels(new DateTime(2027, 1, 6, 0, 0, 0, DateTimeKind.Utc));
+        Assert.DoesNotContain("gpt-4o-mini-tts", after);
+        Assert.DoesNotContain("tts-1", after);
+        Assert.DoesNotContain("tts-1-hd", after);
+        Assert.Equal("gpt-realtime-2.1-mini", after[0]);
+    }
+
+    [Theory]
+    [InlineData("gpt-4o-mini-tts", "gpt-realtime-2.1-mini")]
+    [InlineData("gpt-4o-mini-tts-2025-12-15", "gpt-realtime-2.1-mini")]
+    [InlineData("tts-1-hd", "gpt-realtime-2.1-mini")]
+    [InlineData("gpt-realtime-2.1", "gpt-realtime-2.1")]
+    public void RetiredSavedModelMovesToRealtimeAfterShutdown(string saved, string expected)
+    {
+        Assert.Equal(saved, OpenAiCompatibleSpeech.MigrateRetiredOpenAiModel(saved, new DateTime(2026, 12, 2, 0, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal(expected, OpenAiCompatibleSpeech.MigrateRetiredOpenAiModel(saved, new DateTime(2027, 1, 6, 0, 0, 0, DateTimeKind.Utc)));
+    }
+
+    [Fact]
+    public void RealtimeSessionUpdateAsksForPcmAudioInTheVoice()
+    {
+        using var doc = JsonDocument.Parse(OpenAiRealtimeSpeech.BuildSessionUpdateJson("cedar", "Calm"));
+        var root = doc.RootElement;
+        Assert.Equal("session.update", root.GetProperty("type").GetString());
+        var session = root.GetProperty("session");
+        Assert.Equal("realtime", session.GetProperty("type").GetString());
+        Assert.Equal("audio", session.GetProperty("output_modalities")[0].GetString());
+        var output = session.GetProperty("audio").GetProperty("output");
+        Assert.Equal("audio/pcm", output.GetProperty("format").GetProperty("type").GetString());
+        Assert.Equal(24000, output.GetProperty("format").GetProperty("rate").GetInt32());
+        Assert.Equal("cedar", output.GetProperty("voice").GetString());
+        Assert.EndsWith("Calm", session.GetProperty("instructions").GetString());
+    }
+
+    [Fact]
+    public void RealtimeResponseIsOutOfBandWithTheText()
+    {
+        using var doc = JsonDocument.Parse(OpenAiRealtimeSpeech.BuildResponseCreateJson("Say \"hi\"", null));
+        var response = doc.RootElement.GetProperty("response");
+        Assert.Equal("response.create", doc.RootElement.GetProperty("type").GetString());
+        Assert.Equal("none", response.GetProperty("conversation").GetString());
+        var content = response.GetProperty("input")[0].GetProperty("content")[0];
+        Assert.Equal("input_text", content.GetProperty("type").GetString());
+        Assert.Equal("Say \"hi\"", content.GetProperty("text").GetString());
+    }
+
+    [Fact]
+    public void RealtimeServerEventsAreParsed()
+    {
+        var delta = OpenAiRealtimeSpeech.ParseServerEvent("{\"type\":\"response.output_audio.delta\",\"delta\":\"AQID\"}");
+        Assert.Equal(OpenAiRealtimeSpeech.EventKind.AudioDelta, delta.Kind);
+        Assert.Equal(new byte[] { 1, 2, 3 }, delta.Audio);
+
+        var done = OpenAiRealtimeSpeech.ParseServerEvent("{\"type\":\"response.done\",\"response\":{\"status\":\"completed\"}}");
+        Assert.Equal(OpenAiRealtimeSpeech.EventKind.Done, done.Kind);
+
+        var failed = OpenAiRealtimeSpeech.ParseServerEvent("{\"type\":\"response.done\",\"response\":{\"status\":\"failed\",\"status_details\":{\"type\":\"failed\"}}}");
+        Assert.Equal(OpenAiRealtimeSpeech.EventKind.Error, failed.Kind);
+
+        var error = OpenAiRealtimeSpeech.ParseServerEvent("{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Bad voice\"}}");
+        Assert.Equal(OpenAiRealtimeSpeech.EventKind.Error, error.Kind);
+        Assert.Equal("Bad voice", error.Error);
+
+        Assert.Equal(OpenAiRealtimeSpeech.EventKind.Other, OpenAiRealtimeSpeech.ParseServerEvent("{\"type\":\"session.created\"}").Kind);
+    }
 }

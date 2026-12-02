@@ -42,7 +42,14 @@ public class OpenAiCompatibleSpeech : ITtsEngine
     // tts-1 / tts-1-hd only know the first nine; gpt-4o-mini-tts knows them all.
     private static readonly string[] OpenAiClassicVoices = ["alloy", "ash", "coral", "echo", "fable", "onyx", "nova", "sage", "shimmer"];
     private static readonly string[] OpenAiNewVoices = ["ballad", "verse", "marin", "cedar"];
-    private static readonly string[] OpenAiModels = ["gpt-4o-mini-tts", "tts-1", "tts-1-hd"];
+
+    // gpt-realtime-* go through the Realtime API (OpenAiRealtimeSpeech), the rest through
+    // /v1/audio/speech. OpenAI shuts the speech-endpoint models down on 2027-01-06 (#17379):
+    // they are listed until then, and a saved one is moved to the realtime default after.
+    public const string OpenAiRealtimeDefaultModel = "gpt-realtime-2.1-mini";
+    private static readonly string[] OpenAiRealtimeModels = [OpenAiRealtimeDefaultModel, "gpt-realtime-2.1"];
+    private static readonly string[] OpenAiSpeechEndpointModels = ["gpt-4o-mini-tts", "tts-1", "tts-1-hd"];
+    internal static readonly DateTime OpenAiSpeechEndpointShutdownUtc = new(2027, 1, 6, 0, 0, 0, DateTimeKind.Utc);
 
     // "provider|model" keys that rejected mp3 while the format was "auto" - asked for pcm
     // straight away from then on, so each line doesn't pay for a failed request first.
@@ -193,6 +200,11 @@ public class OpenAiCompatibleSpeech : ITtsEngine
 
     private static List<string> GetOpenAiVoices(string model)
     {
+        if (OpenAiRealtimeSpeech.IsRealtimeModel(model))
+        {
+            return [.. OpenAiRealtimeSpeech.Voices];
+        }
+
         var voices = new List<string>(OpenAiClassicVoices);
         if (!model.StartsWith("tts-1", StringComparison.OrdinalIgnoreCase))
         {
@@ -280,6 +292,15 @@ public class OpenAiCompatibleSpeech : ITtsEngine
             model = (await GetModelsForProvider(provider)).FirstOrDefault() ?? string.Empty;
         }
 
+        if (provider == ProviderOpenAi)
+        {
+            model = MigrateRetiredOpenAiModel(model, DateTime.UtcNow);
+            if (OpenAiRealtimeSpeech.IsRealtimeModel(model))
+            {
+                return await SpeakRealtime(text, outputFolder, model, openAiVoice.VoiceId, cancellationToken);
+            }
+        }
+
         var url = GetUrl(provider);
         if (string.IsNullOrEmpty(url))
         {
@@ -323,6 +344,58 @@ public class OpenAiCompatibleSpeech : ITtsEngine
             var (requestOk, requestError, requestContentType) = await _ttsDownloadService.DownloadOpenAiCompatibleSpeak(url, GetApiKey(provider), body, ms, cancellationToken);
             return (requestOk, requestError, requestContentType, ms.ToArray());
         }
+    }
+
+    private async Task<TtsResult> SpeakRealtime(string text, string outputFolder, string model, string voiceId, CancellationToken cancellationToken)
+    {
+        // A voice saved for the speech endpoint (fable, onyx, nova) isn't a realtime voice.
+        if (!OpenAiRealtimeSpeech.Voices.Contains(voiceId, StringComparer.OrdinalIgnoreCase))
+        {
+            voiceId = "marin";
+        }
+
+        var input = Utilities.UnbreakLine(text);
+        var (ok, error, pcm) = await OpenAiRealtimeSpeech.Speak(
+            GetApiKey(ProviderOpenAi),
+            model,
+            voiceId,
+            input,
+            Se.Settings.Video.TextToSpeech.OpenAiCompatibleInstructions,
+            cancellationToken);
+        if (!ok)
+        {
+            Se.WriteToolsLog($"OpenAI realtime TTS: request failed (model={model}, voice={voiceId}): {error}", true);
+            return new TtsResult { Text = text, FileName = string.Empty, Error = true, ErrorMessage = error };
+        }
+
+        var (fileBytes, extension) = ToAudioFile(pcm, FormatPcm, OpenAiRealtimeSpeech.PcmContentType);
+        var fileName = Path.Combine(TtsOutputFolder.Resolve(outputFolder, GetSetFolder), Guid.NewGuid() + extension);
+        await File.WriteAllBytesAsync(fileName, fileBytes, cancellationToken);
+        return new TtsResult { Text = text, FileName = fileName };
+    }
+
+    /// <summary>
+    /// After OpenAI's 2027-01-06 shutdown, a saved speech-endpoint model (gpt-4o-mini-tts, tts-1,
+    /// tts-1-hd and their dated snapshots) is replaced by <see cref="OpenAiRealtimeDefaultModel"/>.
+    /// </summary>
+    internal static string MigrateRetiredOpenAiModel(string model, DateTime utcNow)
+    {
+        if (utcNow < OpenAiSpeechEndpointShutdownUtc)
+        {
+            return model;
+        }
+
+        return model.StartsWith("tts-1", StringComparison.OrdinalIgnoreCase) ||
+               model.StartsWith("gpt-4o-mini-tts", StringComparison.OrdinalIgnoreCase)
+            ? OpenAiRealtimeDefaultModel
+            : model;
+    }
+
+    internal static string[] GetOpenAiModels(DateTime utcNow)
+    {
+        return utcNow < OpenAiSpeechEndpointShutdownUtc
+            ? [.. OpenAiSpeechEndpointModels, .. OpenAiRealtimeModels]
+            : OpenAiRealtimeModels;
     }
 
     internal static bool IsMp3NotSupportedError(string? error)
@@ -435,7 +508,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
         {
             ProviderOpenRouter => LoadOpenRouterModels().Select(m => m.Id).ToList(),
             ProviderCustom => SplitList(Se.Settings.Video.TextToSpeech.OpenAiCompatibleCustomModels),
-            _ => OpenAiModels.ToList(),
+            _ => GetOpenAiModels(DateTime.UtcNow).ToList(),
         };
 
         return Task.FromResult(models.ToArray());
