@@ -26849,7 +26849,9 @@ public partial class MainViewModel :
 
     private void CenterSelectedRowInSubtitleGrid(SubtitleLineViewModel itemToCenter)
     {
-        TableViewExtras.CenterRow(SubtitleGrid, itemToCenter);
+        // The "center" position is configurable: a translator may want the current line nearer the
+        // top so more upcoming lines stay in view (#17363).
+        TableViewExtras.CenterRow(SubtitleGrid, itemToCenter, Se.Settings.General.SubtitleGridCenterSelectedRowPositionPercent / 100.0);
     }
 
     /// <summary>

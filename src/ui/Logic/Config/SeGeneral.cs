@@ -93,6 +93,12 @@ public class SeGeneral
     public bool SubtitleGridCenterSelectedRow { get; set; }
 
     /// <summary>
+    /// Where <see cref="SubtitleGridCenterSelectedRow"/> places the selected row, in percent of the
+    /// grid height from the top: 50 is the middle, lower values keep more upcoming lines in view (#17363).
+    /// </summary>
+    public int SubtitleGridCenterSelectedRowPositionPercent { get; set; }
+
+    /// <summary>
     /// "Copy text" (grid and waveform) puts an empty line between copied subtitles, like SE4.
     /// Off gives one subtitle per line.
     /// </summary>
@@ -359,6 +365,7 @@ public class SeGeneral
         SubtitleSingleClickAction = nameof(SubtitleSingleClickActionType.None);
         SubtitleDoubleClickAction = nameof(SubtitleDoubleClickActionType.GoToSubtitleAndPause);
         SubtitleGridCenterSelectedRow = false;
+        SubtitleGridCenterSelectedRowPositionPercent = 50;
         CopyTextBlankLineBetweenSubtitles = true;
         SaveAsBehavior = nameof(SaveAsBehaviourType.UseVideoFileNameThenSubtitleFileName);
         FileChangedOutsideAction = nameof(FileChangedOutsideActionType.ReloadWhenUnmodified);
