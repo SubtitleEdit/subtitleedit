@@ -22,7 +22,7 @@ namespace Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 public static class FfmpegLibraries
 {
     /// <summary>FFmpeg release line the bundled bindings are generated for.</summary>
-    public const string MajorVersion = "9.0";
+    public const string MajorVersion = "9.1";
 
     /// <summary>libavcodec major the bindings were generated for (63 for FFmpeg 9), as used in the library file names.</summary>
     public static int AvCodecMajor => ffmpeg.LIBAVCODEC_VERSION_MAJOR;
