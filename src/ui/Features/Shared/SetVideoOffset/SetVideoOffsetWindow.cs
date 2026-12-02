@@ -111,7 +111,7 @@ public class SetVideoOffsetWindow : Window
         };
 
         var buttonReset = UiUtil.MakeButton(Se.Language.General.Reset, vm.ResetCommand);
-        var buttonBar = EditorChrome.MakeButtonBar(buttonReset, UiUtil.MakeButtonCancel(vm.CancelCommand), UiUtil.MakeButton(Se.Language.General.Apply, vm.ApplyCommand), EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand)));
+        var buttonBar = EditorChrome.MakeButtonBar(buttonReset, UiUtil.MakeButton(Se.Language.General.Apply, vm.ApplyCommand), UiUtil.MakeButtonCancel(vm.CancelCommand), EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand)));
 
         Content = EditorChrome.MakeRoot(sections, buttonBar);
 

@@ -33,7 +33,7 @@ public class DownloadLlamaCppWindow : Window
 
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
         var buttonRetry = EditorChrome.AsPrimary(DownloadWindowUi.MakeButtonRetry(vm.RetryCommand));
-        var buttonBar = EditorChrome.MakeButtonBar(null, buttonCancel, buttonRetry);
+        var buttonBar = DownloadWindowUi.MakeButtonBar(buttonCancel, buttonRetry);
 
         Content = EditorChrome.MakeRoot(EditorChrome.MakeDownloadBody(titleText, progressBar, statusText, errorText), buttonBar, stretch: false);
 

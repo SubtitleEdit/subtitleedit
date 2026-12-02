@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 
@@ -90,6 +91,17 @@ public class MessageBoxButtonOrderTests
         var reversed = new StackPanel();
         reversed.Children.AddRange(Row());
         Assert.Equal("OK Apply Cancel", Names(EditorChrome.WithPlatformButtonOrder(reversed, primaryFirst: true)));
+    }
+
+    [AvaloniaFact]
+    public void DownloadDialogs_RetryOnThePrimarySide()
+    {
+        var cancel = new Button { Name = "Cancel" };
+        var retry = new Button { Name = "Retry" };
+        var bar = DownloadWindowUi.MakeButtonBar(cancel, retry);
+
+        var names = bar.GetLogicalDescendants().OfType<Button>().Select(b => b.Name).ToList();
+        Assert.Equal(EditorChrome.IsPrimaryButtonFirst ? new[] { "Retry", "Cancel" } : new[] { "Cancel", "Retry" }, names);
     }
 
     private static string Describe(IReadOnlyList<(MessageBoxResult Result, bool IsDefault)> layout) =>

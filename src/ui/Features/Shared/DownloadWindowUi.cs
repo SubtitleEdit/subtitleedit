@@ -26,4 +26,11 @@ public static class DownloadWindowUi
         });
         return button;
     }
+
+    /// <summary>
+    /// The bottom bar with Cancel and Retry, Retry on the primary side for the platform (right
+    /// on macOS/Linux, left on Windows).
+    /// </summary>
+    public static Border MakeButtonBar(Button buttonCancel, Button buttonRetry) =>
+        EditorChrome.MakeButtonBar(null, buttonCancel, buttonRetry);
 }
