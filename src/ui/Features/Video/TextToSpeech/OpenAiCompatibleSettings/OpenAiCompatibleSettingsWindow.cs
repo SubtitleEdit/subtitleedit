@@ -153,13 +153,13 @@ public class OpenAiCompatibleSettingsWindow : Window
         buttonOk.Classes.Add("primary");
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
 
-        return EditorChrome.WrapButtonBar(new StackPanel
+        return EditorChrome.WrapButtonBar(EditorChrome.WithPlatformButtonOrder(new StackPanel
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 10,
             Children = { buttonCancel, buttonOk },
-        });
+        }));
     }
 
     protected override void OnKeyDown(KeyEventArgs e)

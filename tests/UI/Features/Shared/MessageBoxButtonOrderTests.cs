@@ -1,11 +1,16 @@
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Nikse.SubtitleEdit.Features.Shared;
+using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Features.Shared;
 
 /// <summary>
-/// <see cref="MessageBox"/> lays its buttons out like the other dialogs' button bars: dismissing
-/// buttons (Cancel, No) on the left, the positive answer (Yes/OK) on the far right. The default
-/// (primary, focused) button stays what it was when it was the leftmost one.
+/// <see cref="MessageBox"/> lays its buttons out in the platform's order, like the other dialogs'
+/// button bars: on macOS/Linux the dismissing buttons (Cancel, No) on the left and the positive
+/// answer (Yes/OK) on the far right; on Windows the positive answer first (Yes, No, Cancel). The
+/// default (primary, focused) button is the same on every platform.
 /// </summary>
 public class MessageBoxButtonOrderTests
 {
@@ -15,30 +20,88 @@ public class MessageBoxButtonOrderTests
     [InlineData(MessageBoxButtons.YesNo, "No Yes*")]
     [InlineData(MessageBoxButtons.YesNoCancel, "Cancel No Yes*")]
     [InlineData(MessageBoxButtons.Cancel, "Cancel*")]
-    public void StandardButtons_DismissLeft_PositiveRightAndDefault(MessageBoxButtons buttons, string expected)
+    public void PrimaryLast_DismissLeft_PositiveRightAndDefault(MessageBoxButtons buttons, string expected)
     {
-        Assert.Equal(expected, Describe(MessageBox.GetButtonLayout(buttons)));
+        Assert.Equal(expected, Describe(MessageBox.GetButtonLayout(buttons, primaryFirst: false)));
+    }
+
+    [Theory]
+    [InlineData(MessageBoxButtons.OK, "OK*")]
+    [InlineData(MessageBoxButtons.OKCancel, "OK* Cancel")]
+    [InlineData(MessageBoxButtons.YesNo, "Yes* No")]
+    [InlineData(MessageBoxButtons.YesNoCancel, "Yes* No Cancel")]
+    [InlineData(MessageBoxButtons.Cancel, "Cancel*")]
+    public void PrimaryFirst_PositiveLeftAndDefault_DismissRight(MessageBoxButtons buttons, string expected)
+    {
+        Assert.Equal(expected, Describe(MessageBox.GetButtonLayout(buttons, primaryFirst: true)));
+    }
+
+    [Theory]
+    [InlineData(false, "Cancel Custom1* Custom2 Custom3")]
+    [InlineData(true, "Custom1* Custom2 Custom3 Cancel")]
+    public void CustomChoicesWithCancel_KeepTheirOrder_FirstIsDefault(bool primaryFirst, string expected)
+    {
+        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.Cancel, "CUDA", "Vulkan", "CPU", primaryFirst: primaryFirst);
+        Assert.Equal(expected, Describe(layout));
+    }
+
+    [Theory]
+    [InlineData(false, "No Custom1* Yes")]
+    [InlineData(true, "Custom1* Yes No")]
+    public void CustomChoiceWithYesNo_IsDefault(bool primaryFirst, string expected)
+    {
+        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.YesNo, "Yes, never ask again", primaryFirst: primaryFirst);
+        Assert.Equal(expected, Describe(layout));
+    }
+
+    [Theory]
+    [InlineData(false, "Custom1* OK")]
+    [InlineData(true, "Custom1* OK")]
+    public void CustomChoiceWithOk_IsDefault(bool primaryFirst, string expected)
+    {
+        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.OK, "Import plain text", primaryFirst: primaryFirst);
+        Assert.Equal(expected, Describe(layout));
     }
 
     [Fact]
-    public void CustomChoicesWithCancel_KeepTheirOrder_FirstIsDefault()
+    public void PlatformConvention_PrimaryFirstOnlyOnWindows()
     {
-        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.Cancel, "CUDA", "Vulkan", "CPU");
-        Assert.Equal("Cancel Custom1* Custom2 Custom3", Describe(layout));
+        Assert.Equal(OperatingSystem.IsWindows(), EditorChrome.IsPrimaryButtonFirst);
     }
 
     [Fact]
-    public void CustomChoiceWithYesNo_SitsBetweenNoAndYes_AndIsDefault()
+    public void ButtonBarOrder_ReversedOnlyWhenPrimaryFirst()
     {
-        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.YesNo, "Yes, never ask again");
-        Assert.Equal("No Custom1* Yes", Describe(layout));
+        var given = new[] { "Cancel", "Retry", "OK" };
+        Assert.Equal(given, EditorChrome.InPlatformButtonOrder(given, primaryFirst: false));
+        Assert.Equal(new[] { "OK", "Retry", "Cancel" }, EditorChrome.InPlatformButtonOrder(given, primaryFirst: true));
+        Assert.Equal(new[] { "Cancel", "Retry", "OK" }, given); // the input is not changed
     }
 
-    [Fact]
-    public void CustomChoiceWithOk_IsDefault()
+    [AvaloniaFact]
+    public void HandBuiltButtonRow_ReorderedOnlyWhenPrimaryFirst()
     {
-        var layout = MessageBox.GetButtonLayout(MessageBoxButtons.OK, "Import plain text");
-        Assert.Equal("Custom1* OK", Describe(layout));
+        Control[] Row() => new Control[] { new Button { Name = "Cancel" }, new Button { Name = "Apply" }, new Button { Name = "OK" } };
+        string Names(Panel p) => string.Join(" ", p.Children.Select(c => c.Name));
+
+        var asGiven = new StackPanel();
+        asGiven.Children.AddRange(Row());
+        Assert.Equal("Cancel Apply OK", Names(EditorChrome.WithPlatformButtonOrder(asGiven, primaryFirst: false)));
+
+        var reversed = new StackPanel();
+        reversed.Children.AddRange(Row());
+        Assert.Equal("OK Apply Cancel", Names(EditorChrome.WithPlatformButtonOrder(reversed, primaryFirst: true)));
+    }
+
+    [AvaloniaFact]
+    public void DownloadDialogs_RetryOnThePrimarySide()
+    {
+        var cancel = new Button { Name = "Cancel" };
+        var retry = new Button { Name = "Retry" };
+        var bar = DownloadWindowUi.MakeButtonBar(cancel, retry);
+
+        var names = bar.GetLogicalDescendants().OfType<Button>().Select(b => b.Name).ToList();
+        Assert.Equal(EditorChrome.IsPrimaryButtonFirst ? new[] { "Retry", "Cancel" } : new[] { "Cancel", "Retry" }, names);
     }
 
     private static string Describe(IReadOnlyList<(MessageBoxResult Result, bool IsDefault)> layout) =>

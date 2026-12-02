@@ -353,13 +353,18 @@ public class MessageBox : Window
     }
 
     /// <summary>
-    /// The buttons left to right, in the order the other dialogs' button bars use: the dismissing
-    /// buttons (Cancel, No) on the left, the custom choices in the order given, and the positive
-    /// answer (Yes/OK) on the far right. The default (primary, initially focused) button is the
-    /// first custom choice when there is one, else Yes/OK, else Cancel - unchanged from when the
-    /// default was simply the leftmost button. A caller that knows which choice fits (the build a
-    /// GPU check recommends, #16944) passes it as <paramref name="preferredDefault"/>; it is used
-    /// when it is one of the buttons shown, and ignored otherwise.
+    /// The buttons left to right, in the platform's order (<see cref="EditorChrome.IsPrimaryButtonFirst"/>):
+    /// <list type="bullet">
+    /// <item>macOS/Linux - the dismissing buttons (Cancel, No) on the left, the custom choices in
+    /// the order given, the positive answer (Yes/OK) on the far right: Cancel, No, Yes.</item>
+    /// <item>Windows - the custom choices in the order given, then the positive answer, then the
+    /// dismissing buttons: Yes, No, Cancel.</item>
+    /// </list>
+    /// The default (primary, initially focused) button is the first custom choice when there is
+    /// one, else Yes/OK, else Cancel, on every platform. A caller that knows which choice fits
+    /// (the build a GPU check recommends, #16944) passes it as <paramref name="preferredDefault"/>;
+    /// it is used when it is one of the buttons shown, and ignored otherwise.
+    /// <paramref name="primaryFirst"/> overrides the platform convention (for tests).
     /// </summary>
     internal static IReadOnlyList<(MessageBoxResult Result, bool IsDefault)> GetButtonLayout(
         MessageBoxButtons buttons,
@@ -367,17 +372,18 @@ public class MessageBox : Window
         string? custom2 = null,
         string? custom3 = null,
         string? custom4 = null,
-        MessageBoxResult? preferredDefault = null)
+        MessageBoxResult? preferredDefault = null,
+        bool? primaryFirst = null)
     {
-        var results = new List<MessageBoxResult>();
+        var dismissing = new List<MessageBoxResult>(); // macOS/Linux order: Cancel, No
         if (buttons is MessageBoxButtons.OKCancel or MessageBoxButtons.YesNoCancel or MessageBoxButtons.Cancel)
         {
-            results.Add(MessageBoxResult.Cancel);
+            dismissing.Add(MessageBoxResult.Cancel);
         }
 
         if (buttons is MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel)
         {
-            results.Add(MessageBoxResult.No);
+            dismissing.Add(MessageBoxResult.No);
         }
 
         var customs = new[]
@@ -390,7 +396,6 @@ public class MessageBox : Window
             .Where(c => !string.IsNullOrEmpty(c.Item1))
             .Select(c => c.Item2)
             .ToList();
-        results.AddRange(customs);
 
         MessageBoxResult? positive = buttons switch
         {
@@ -398,9 +403,26 @@ public class MessageBox : Window
             MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel => MessageBoxResult.Yes,
             _ => null,
         };
-        if (positive != null)
+
+        var results = new List<MessageBoxResult>();
+        if (primaryFirst ?? EditorChrome.IsPrimaryButtonFirst)
         {
-            results.Add(positive.Value);
+            results.AddRange(customs);
+            if (positive != null)
+            {
+                results.Add(positive.Value);
+            }
+
+            results.AddRange(Enumerable.Reverse(dismissing)); // No, Cancel
+        }
+        else
+        {
+            results.AddRange(dismissing);
+            results.AddRange(customs);
+            if (positive != null)
+            {
+                results.Add(positive.Value);
+            }
         }
 
         var defaultResult = preferredDefault != null && results.Contains(preferredDefault.Value)
