@@ -57,6 +57,49 @@ public class PluginApplyKeepsOriginalTests
     }
 
     /// <summary>
+    /// The ASSA resolution resampler rebuilt the grid the same plain way and blanked the original
+    /// column, after which closing or reopening asked to save an original that had no text and so
+    /// could never be saved (discussion #17348).
+    /// </summary>
+    [AvaloniaFact]
+    public void AssaResolutionResampler_KeepsTheOriginal()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Vertaalde regel een", "Translated line one", 0, 2000);
+            AddLine(vm, "Vertaalde regel twee", "Translated line two", 2000, 4000);
+            vm.ShowColumnOriginalText = true;
+            vm.IsOriginalReadOnly = false;
+            Invoke(vm, "CaptureOriginalFromTranslatedRows");
+            SetPrivateField(vm, "_changeSubtitleHashOriginal", vm.GetFastHashOriginal());
+
+            var resampled = new Subtitle();
+            resampled.Paragraphs.Add(new Paragraph("Vertaalde regel een", 0, 2000));
+            resampled.Paragraphs.Add(new Paragraph("Vertaalde regel twee", 2000, 4000));
+            var result = new Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel();
+            typeof(Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel)
+                .GetProperty("OkPressed")!.SetValue(result, true);
+            typeof(Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel)
+                .GetField("_subtitle", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(result, resampled);
+
+            typeof(MainViewModel)
+                .GetMethod("ApplyAssaResolutionResamplerResult", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(vm, new object[] { result });
+
+            Assert.Equal(
+                new[] { "Translated line one", "Translated line two" },
+                vm.Subtitles.Select(p => p.OriginalText));
+            var originalHash = (int)GetField("_changeSubtitleHashOriginal").GetValue(vm)!;
+            Assert.Equal(originalHash, vm.GetFastHashOriginal());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    /// <summary>
     /// A read-only reference showing its non-matching lines: the display-only row comes back after
     /// the rebuild, and the matched rows keep the reference text they display.
     /// </summary>

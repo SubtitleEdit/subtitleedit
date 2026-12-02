@@ -544,6 +544,7 @@ public class LanguageGeneral
     public string SaveChangesTitle { get; set; }
     public string SaveChangesToX { get; set; }
     public string SaveChangesToXOriginal { get; set; }
+    public string SaveChangesToXOriginalEmpty { get; set; }
     public string SaveDotDotDot { get; set; }
     public string SaveFileAsTitle { get; set; }
     public string SaveImageAs { get; set; }
@@ -1605,6 +1606,7 @@ public class LanguageGeneral
         SaveChangesTitle = "Save changes?";
         SaveChangesToX = "Do you want to save changes to \"{0}\"?";
         SaveChangesToXOriginal = "Do you want to save changes to the original subtitle file \"{0}\"?";
+        SaveChangesToXOriginalEmpty = "The original subtitle \"{0}\" has no text left, so it cannot be saved.\n\nDiscard the changes to the original and continue?";
         SaveDotDotDot = "Save...";
         SaveFileAsTitle = "Save file as";
         SaveImageAs = "Save image as";

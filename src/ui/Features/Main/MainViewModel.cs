@@ -2416,7 +2416,7 @@ public partial class MainViewModel :
         if (result.OkPressed)
         {
             RemoveVideoOffset(result.Subtitle); // edited as file time codes, stored video-relative
-            SetSubtitles(result.Subtitle);
+            SetSubtitlesKeepingOriginal(result.Subtitle);
 
             // The dialog parses into its own subtitle; SetSubtitles copies only the lines, so a
             // header edited or pasted in source view (LRC tags, ASSA [Script Info]) was lost (#15212).
@@ -3058,7 +3058,7 @@ public partial class MainViewModel :
         }
 
         _subtitle = result.ResultSubtitle;
-        SetSubtitles(_subtitle);
+        SetSubtitlesKeepingOriginal(_subtitle);
 
         Renumber();
         _updateAudioVisualizer = true;
@@ -3083,7 +3083,7 @@ public partial class MainViewModel :
             return;
         }
 
-        SetSubtitles(result.ResultSubtitle);
+        SetSubtitlesKeepingOriginal(result.ResultSubtitle);
         _subtitle.Header = result.ResultSubtitle.Header;
         ShowStatus(Se.Language.Main.AssaResolutionResamplerDone);
         RefreshSubtitlePreview();
@@ -3338,7 +3338,7 @@ public partial class MainViewModel :
 
         if (result.OkPressed)
         {
-            SetSubtitles(result.UpdatedSubtitle);
+            SetSubtitlesKeepingOriginal(result.UpdatedSubtitle);
         }
     }
 
@@ -4503,28 +4503,42 @@ public partial class MainViewModel :
                 var name = string.IsNullOrEmpty(_subtitleFileNameOriginal)
                     ? Se.Language.General.Untitled
                     : _subtitleFileNameOriginal;
-                var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
-                var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
-                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-                if (dr == MessageBoxResult.Yes)
+                if (IsOriginalTextAllBlank())
                 {
-                    // The save serializes from the rows (GetUpdateSubtitleOriginal), folding the
-                    // edits - display-only rows included - into the file.
-                    if (!await SaveCurrentSubtitleOriginal())
+                    // Nothing that can be saved (see ContinueNewOrExitOriginal) - discard or stay.
+                    if (!await PromptDiscardEmptyOriginal(name))
                     {
                         _shortcutManager.ClearKeys();
-                        return; // save failed or was cancelled - stay in the mode
+                        return;
                     }
-                }
-                else if (dr == MessageBoxResult.No)
-                {
+
                     DiscardOriginalEdits();
                 }
                 else
                 {
-                    _shortcutManager.ClearKeys();
-                    return; // cancel - stay in the mode
+                    var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
+                    var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
+                        MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+                    if (dr == MessageBoxResult.Yes)
+                    {
+                        // The save serializes from the rows (GetUpdateSubtitleOriginal), folding the
+                        // edits - display-only rows included - into the file.
+                        if (!await SaveCurrentSubtitleOriginal())
+                        {
+                            _shortcutManager.ClearKeys();
+                            return; // save failed or was cancelled - stay in the mode
+                        }
+                    }
+                    else if (dr == MessageBoxResult.No)
+                    {
+                        DiscardOriginalEdits();
+                    }
+                    else
+                    {
+                        _shortcutManager.ClearKeys();
+                        return; // cancel - stay in the mode
+                    }
                 }
             }
 
@@ -7969,7 +7983,7 @@ public partial class MainViewModel :
 
         AudioVisualizer.GenerateTimeCodes(_subtitle, startFromSeconds, result.ScanBlockSize.Value, result.ScanBlockAverageMin.Value, result.ScanBlockAverageMax.Value,
             result.SplitLongSubtitlesAtMs.Value);
-        SetSubtitles(_subtitle);
+        SetSubtitlesKeepingOriginal(_subtitle);
     }
 
     [RelayCommand]
@@ -30129,12 +30143,19 @@ public partial class MainViewModel :
         var currentSubtitleHash = GetFastHashOriginal();
         if (_changeSubtitleHashOriginal != currentSubtitleHash && !IsEmptyOriginal)
         {
-            string promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, Se.Language.General.Untitled);
-            if (!string.IsNullOrEmpty(_subtitleFileNameOriginal))
+            var name = string.IsNullOrEmpty(_subtitleFileNameOriginal)
+                ? Se.Language.General.Untitled
+                : _subtitleFileNameOriginal;
+
+            // SaveSubtitleOriginal refuses an original without any text (#14091), so offering
+            // "Yes, save" would only end the action with a status-bar note - ask about
+            // discarding instead (discussion #17348).
+            if (IsOriginalTextAllBlank())
             {
-                promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, _subtitleFileNameOriginal);
+                return await PromptDiscardEmptyOriginal(name);
             }
 
+            var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
             if (!await PromptSaveChanges(promptText, SaveCurrentSubtitleOriginal))
             {
                 return false;
@@ -30161,6 +30182,27 @@ public partial class MainViewModel :
         }
 
         return dr == MessageBoxResult.No;
+    }
+
+    /// <summary>
+    /// True when no row has any original text - an original <see cref="SaveSubtitleOriginal"/>
+    /// refuses to write (#14091).
+    /// </summary>
+    private bool IsOriginalTextAllBlank()
+    {
+        return Subtitles.All(line => string.IsNullOrWhiteSpace(line.OriginalText));
+    }
+
+    /// <summary>
+    /// The "Save changes?" prompt for an original that has lost all its text and so cannot be
+    /// saved: Yes discards the changes and proceeds, No (or closing the dialog) aborts.
+    /// </summary>
+    private async Task<bool> PromptDiscardEmptyOriginal(string name)
+    {
+        var promptText = string.Format(Se.Language.General.SaveChangesToXOriginalEmpty, name);
+        var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+        return dr == MessageBoxResult.Yes;
     }
 
     // Saves the current subtitle, prompting for a file name first when it is still untitled.
@@ -30424,7 +30466,7 @@ public partial class MainViewModel :
         // is rebuilt from them: that rebuild replaces the lines still held in _subtitleOriginal,
         // and with the non-matching lines on screen it skips blank rows, so the result has no
         // lines at all and an empty file went over the user's original (#16499).
-        if (Subtitles.All(line => string.IsNullOrWhiteSpace(line.OriginalText)))
+        if (IsOriginalTextAllBlank())
         {
             if (!isAutoSave)
             {

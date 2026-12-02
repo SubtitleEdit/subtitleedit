@@ -544,6 +544,7 @@
     "saveChangesTitle": "Save changes?",
     "saveChangesToX": "Do you want to save changes to \"{0}\"?",
     "saveChangesToXOriginal": "Do you want to save changes to the original subtitle file \"{0}\"?",
+    "saveChangesToXOriginalEmpty": "The original subtitle \"{0}\" has no text left, so it cannot be saved.\n\nDiscard the changes to the original and continue?",
     "saveDotDotDot": "Save...",
     "saveFileAsTitle": "Save file as",
     "saveImageAs": "Save image as",
