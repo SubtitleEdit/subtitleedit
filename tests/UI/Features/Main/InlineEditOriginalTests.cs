@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +74,57 @@ public class InlineEditOriginalTests
             Close(window, vm, oldPosition);
         }
     }
+
+    [AvaloniaFact]
+    public void InlineMode_TextError_ShowsAsBorderAroundTextEditor()
+    {
+        var oldColorTooLong = Se.Settings.General.ColorTextTooLong;
+        var oldMaxLength = Se.Settings.General.SubtitleLineMaximumLength;
+        Se.Settings.General.ColorTextTooLong = true;
+        Se.Settings.General.SubtitleLineMaximumLength = 20;
+        var (window, vm, oldPosition) = CreateInlineMainViewModel();
+        try
+        {
+            AddLines(vm);
+            vm.ShowColumnOriginalText = true;
+            vm.IsOriginalReadOnly = false;
+            vm.SubtitleGrid.SelectedItem = vm.Subtitles[1];
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            // The border is always there, so the text does not move when an error appears (#17394).
+            var textHost = GetHost(vm.EditTextBox.TextControl);
+            var originalHost = GetHost(vm.EditTextBoxOriginal.TextControl);
+            Assert.Equal(new Thickness(2, 1), textHost.BorderThickness);
+            Assert.Equal(new Thickness(2, 1), originalHost.BorderThickness);
+            Assert.Equal(0, BorderAlpha(textHost));
+
+            // Too long: the cell's error color, now clearly visible around the editor.
+            vm.Subtitles[1].Text = "This line is far too long for the limit";
+            Dispatcher.UIThread.RunJobs();
+            var errorColor = ((ISolidColorBrush)vm.Subtitles[1].TextBackgroundBrush).Color;
+            var borderColor = ((ISolidColorBrush)textHost.BorderBrush!).Color;
+            Assert.True(borderColor.A >= 220);
+            Assert.Equal((errorColor.R, errorColor.G, errorColor.B), (borderColor.R, borderColor.G, borderColor.B));
+
+            // The original cell has no error background, so its editor never gets the border.
+            Assert.Equal(0, BorderAlpha(originalHost));
+
+            // Fixed while typing: the border goes away again.
+            vm.Subtitles[1].Text = "Short";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, BorderAlpha(textHost));
+        }
+        finally
+        {
+            Close(window, vm, oldPosition);
+            Se.Settings.General.ColorTextTooLong = oldColorTooLong;
+            Se.Settings.General.SubtitleLineMaximumLength = oldMaxLength;
+        }
+    }
+
+    private static byte BorderAlpha(Border host) => host.BorderBrush is ISolidColorBrush brush ? brush.Color.A : (byte)0;
 
     private static Border GetHost(Control editor)
     {
