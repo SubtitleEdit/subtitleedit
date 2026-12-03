@@ -3,6 +3,26 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-beta19 (3rd of December 2026)
+
+* Dialog buttons follow the platform order (OK/Yes first on Windows, last on macOS/Linux) - thx David
+* OpenAI TTS: gpt-realtime-2.1 models via the Realtime API (old TTS models retire 2027-01-06) - thx nabuhadba
+* OpenAI speech to text: move retired whisper-1/gpt-4o-transcribe settings to gpt-transcribe
+* Settings: configurable position for the centered subtitle grid row - thx v2901061-bit
+* Improve time codes: move a line heard elsewhere to where it is heard - thx Dragoonstorm1
+* Batch convert: run Fix common errors up to three passes, like SE4 - thx shotfirer
+* Fix Macedonian spell check - thx Ziveziv
+* Fix Compare window jumping when editing far down a mixed-height list - thx TB54
+* Fix low contrast Original text in reference-only rows - thx v2901061-bit
+* Fix FFmpeg shared libs download (404)
+* Update Tesseract (Windows) to 5.5.5
+* Update Croatian OCR fix replace list - thx diomed
+* Update Japanese translation - thx hisui3393
+* Update Korean translation - thx 12si27
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta18 (2nd of December 2026)
 
 * Rename Actors tool with video preview

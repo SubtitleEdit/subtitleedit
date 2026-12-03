@@ -1,6 +1,6 @@
 ﻿{
   "title": "Subtitle Edit",
-  "version": "v5.5.0-beta18",
+  "version": "v5.5.0-beta19",
   "translatedBy": "",
   "cultureName": "en-US",
   "general": {
@@ -2302,6 +2302,7 @@
       "statusConfirmedBySpeech": "Confirmed by speech",
       "statusDisputedBySpeech": "Heard where it was",
       "statusMovedWithSync": "Moved with the sync",
+      "statusPlacedBySpeech": "Moved to where it was heard",
       "syncedFirstXY": "Synced first: {0} s at the start, {1} s at the end",
       "showSpeechOnly": "Show speech only",
       "showSpeechOnlyHint": "Draw the aligned waveform from the audio with music and sound effects removed; the original waveform stays as it is, for comparison. Available once the speech has been isolated - here, or with \"Show speech only\" in the main window's waveform.",
