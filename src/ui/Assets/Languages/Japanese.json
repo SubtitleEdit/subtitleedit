@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-beta18",
+  "version": "5.5.0-beta19",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -544,6 +544,7 @@
     "saveChangesTitle": "変更を保存しますか?",
     "saveChangesToX": "\"{0}\"への変更を保存しますか?",
     "saveChangesToXOriginal": "別の字幕ファイル \"{0}\"への変更を保存しますか?",
+    "saveChangesToXOriginalEmpty": "元の字幕「{0}」にはテキストが残っていないため、保存できません。\n\n元の字幕への変更を破棄して続行しますか？",
     "saveDotDotDot": "保存...",
     "saveFileAsTitle": "ファイルに 名前を付けて保存",
     "saveImageAs": "画像を名前を付けて保存",
