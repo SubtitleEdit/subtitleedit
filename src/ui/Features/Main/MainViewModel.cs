@@ -36810,6 +36810,14 @@ public partial class MainViewModel :
             // The waveform buffer filters on Layer when layers are hidden from the waveform.
             _waveformSubtitleBufferDirty = true;
         }
+        else if (e.PropertyName is nameof(SubtitleLineViewModel.IsReferenceOnly))
+        {
+            // The waveform buffer leaves reference-only rows out, so typing into one (which
+            // promotes it to a working line) must put it on the waveform - otherwise the new
+            // translation stayed invisible and undraggable until some unrelated rebuild (#17391).
+            _mpvPreviewDirty = true;
+            _waveformSubtitleBufferDirty = true;
+        }
     }
 
     // Advances the interpolated playhead toward the player's real position and returns it.
