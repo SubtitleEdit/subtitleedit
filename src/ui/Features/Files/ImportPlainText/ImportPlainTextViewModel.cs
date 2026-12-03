@@ -56,6 +56,9 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
     private static readonly string[] SplitAtOptionKeys = { "auto", "blankLines", "oneLineIsOneSubtitle", "twoLinesAreOneSubtitle" };
     private static readonly List<string> TextFilePatterns = TextFileExtensions.Select(e => "*" + e).ToList();
     private bool _dirty;
+    // Bumped on every change; a preview run only clears _dirty (and releases waiters) when no
+    // change came in while it was computing, so that change is not lost.
+    private int _dirtyVersion;
     private TaskCompletionSource? _previewFlushed;
     private readonly System.Threading.Lock _previewFlushLock = new();
     private readonly System.Timers.Timer _timerUpdatePreview;
@@ -102,9 +105,9 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
         lock (_previewFlushLock)
         {
             _dirty = true;
-            // Invalidate any prior flush wait so a fresh AlignScript call waits for the
-            // upcoming update, not a stale one.
-            _previewFlushed = null;
+            // Waiters keep waiting: a run that started before this change will not release
+            // them (see TimerUpdatePreviewElapsed), only the run that includes it.
+            _dirtyVersion++;
         }
     }
 
@@ -126,6 +129,12 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
     {
         if (_dirty)
         {
+            int version;
+            lock (_previewFlushLock)
+            {
+                version = _dirtyVersion;
+            }
+
             var subtitles = new List<SubtitleLineViewModel>();
             if (IsImportFilesVisible)
             {
@@ -161,6 +170,22 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
 
             Dispatcher.UIThread.Post(() =>
             {
+                TaskCompletionSource? toSignal;
+                lock (_previewFlushLock)
+                {
+                    // A change made while this run was computing keeps the preview dirty: the
+                    // next tick rebuilds it, and OK / alignment wait for that one. The stale
+                    // lines are dropped so they cannot overwrite a newer preview.
+                    if (_dirtyVersion != version)
+                    {
+                        return;
+                    }
+
+                    _dirty = false;
+                    toSignal = _previewFlushed;
+                    _previewFlushed = null;
+                }
+
                 Subtitles.Clear();
                 for (int i = 0; i < subtitles.Count; i++)
                 {
@@ -169,13 +194,6 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
                     Subtitles.Add(subtitle);
                 }
 
-                TaskCompletionSource? toSignal;
-                lock (_previewFlushLock)
-                {
-                    _dirty = false;
-                    toSignal = _previewFlushed;
-                    _previewFlushed = null;
-                }
                 toSignal?.TrySetResult();
             });
         }
@@ -300,12 +318,17 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
     }
 
     [RelayCommand]
-    private void Ok()
+    private async Task Ok()
     {
         if (IsAligning)
         {
             return;
         }
+
+        // OK imports the preview lines. A setting changed just before (e.g. "Append to current
+        // subtitle", which moves the lines after the existing ones) is only in them once the
+        // preview timer has run - without this wait the lines came in timed from 0:00.
+        await EnsurePreviewFlushedAsync();
 
         // Remember what was picked - reopening the dialog used to come back at "Auto" and the
         // global default duration every time, while Settings.json carried a dozen SE4-shaped

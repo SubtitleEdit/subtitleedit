@@ -157,7 +157,17 @@ public class SpeechToTextQualityReportWindow : Window
         rowDoNotShowAgain.VerticalAlignment = VerticalAlignment.Center;
         var buttonOk = EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand));
         var buttonExport = MakeExportButton(vm);
-        var buttonBar = EditorChrome.MakeButtonBar(rowDoNotShowAgain, MakeExportStatusLabel(vm), buttonExport, buttonOk);
+        // The export status belongs next to Export, so the two go in as one item - the bar
+        // reverses its items on Windows (OK first), which would otherwise push the status to
+        // the far right, past both buttons.
+        var exportGroup = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { MakeExportStatusLabel(vm), EditorChrome.WithoutMargin(buttonExport) },
+        };
+        var buttonBar = EditorChrome.MakeButtonBar(rowDoNotShowAgain, exportGroup, buttonOk);
 
         var grid = new Grid
         {
