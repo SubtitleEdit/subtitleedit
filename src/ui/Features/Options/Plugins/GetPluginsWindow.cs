@@ -216,7 +216,16 @@ public class GetPluginsWindow : Window
         var buttonClose = UiUtil.MakeButton(Se.Language.General.Close, vm.CloseCommand);
         buttonClose.Classes.Add("primary");
 
-        Content = EditorChrome.MakeRoot(listSection, EditorChrome.MakeDockedButtonBar(statusMessage, buttonRefresh, buttonClose));
+        // Refresh is not a Cancel/OK pair, so it stays left of Close on every platform: passed
+        // as one item, the bar's Windows reversal (primary first) leaves the order alone.
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { EditorChrome.WithoutMargin(buttonRefresh), EditorChrome.WithoutMargin(buttonClose) },
+        };
+        Content = EditorChrome.MakeRoot(listSection, EditorChrome.MakeDockedButtonBar(statusMessage, buttons));
 
         UiUtil.FocusOnFirstActivation(this, buttonClose);
         KeyDown += (_, e) => vm.OnKeyDown(e);
