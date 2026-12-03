@@ -30,7 +30,10 @@ public class BatchConverterFixCommonErrorsTests
     [Theory]
     [InlineData(nameof(FixUnneededSpaces), "I think  this is a good idea.", "I think this is a good idea.")]
     [InlineData(nameof(FixAloneLowercaseIToUppercaseI), "I think i know what you mean.", "I think I know what you mean.")]
-    public async Task SavedSrtUsesSelectedRule(string rule, string input, string expected)
+    // "Missing spaces" adds a space after the comma, fixing the double apostrophes then leaves it
+    // inside the quote, and only a second pass of "Unneeded spaces" removes it (#17372).
+    [InlineData(nameof(FixUnneededSpaces) + "," + nameof(FixMissingSpaces) + "," + nameof(FixDoubleApostrophes), "to the word ''cool,'' honey.", "to the word \"cool,\" honey.")]
+    public async Task SavedSrtUsesSelectedRules(string rules, string input, string expected)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var directory = Directory.CreateTempSubdirectory("se-batch-fix-errors");
@@ -40,7 +43,7 @@ public class BatchConverterFixCommonErrorsTests
         try
         {
             settings.LastProfileName = "Test";
-            settings.Profiles = [new SeFixCommonErrorsProfile { ProfileName = "Test", SelectedRules = [rule] }];
+            settings.Profiles = [new SeFixCommonErrorsProfile { ProfileName = "Test", SelectedRules = rules.Split(',').ToList() }];
             var file = Path.Combine(directory.FullName, "input.srt");
             await File.WriteAllTextAsync(file, $"1\n00:00:01,000 --> 00:00:04,000\n{input}\n", cancellationToken);
             var subtitle = Subtitle.Parse(file);
