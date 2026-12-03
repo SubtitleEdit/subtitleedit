@@ -15,6 +15,9 @@ public class SeFormats
     public decimal TmpegEncXmlOffsetY { get; set; }
     public bool TmpegEncXmlFontBold { get; set; }
 
+    // The "$Name = value" header written at the top of every DVD Studio Pro .STL file (#17396).
+    public string DvdStudioProHeader { get; set; }
+
     // WebVTT "X-TIMESTAMP-MAP" header offsets every cue on load (e.g. MPEGTS:900000 = +10s).
     // On by default to match the spec; can be turned off for files where the offset is unwanted.
     public bool WebVttUseXTimestampMap { get; set; }
@@ -61,6 +64,8 @@ public class SeFormats
     public string TimedTextImsc11TimeCodeFormat { get; set; }
     public string TimedTextImsc11FileExtension { get; set; }
 
+    public static string DefaultDvdStudioProHeader => new Nikse.SubtitleEdit.Core.Settings.SubtitleSettings().DvdStudioProHeader;
+
     public SeFormats()
     {
         RosettaLanguage = "en";
@@ -73,6 +78,8 @@ public class SeFormats
         TmpegEncXmlFontBold = false;
         TmpegEncXmlOffsetX = 0.001m;
         TmpegEncXmlOffsetY = 0.001m;
+
+        DvdStudioProHeader = DefaultDvdStudioProHeader;
 
         WebVttUseXTimestampMap = true;
         WebVttUseMultipleXTimestampMap = true;

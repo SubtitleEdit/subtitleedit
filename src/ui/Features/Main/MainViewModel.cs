@@ -66,6 +66,7 @@ using Nikse.SubtitleEdit.Features.Files.FormatProperties.RosettaProperties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.TimedText10Properties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.TimedTextImsc11Properties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.TmpegEncXmlProperties;
+using Nikse.SubtitleEdit.Features.Files.FormatProperties.DvdStudioProProperties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.WebVttProperties;
 using Nikse.SubtitleEdit.Features.Files.ImportDvd;
 using Nikse.SubtitleEdit.Features.Files.ImportImages;
@@ -1480,6 +1481,10 @@ public partial class MainViewModel :
         TmpegEncXml.OffsetX = Se.Settings.Formats.TmpegEncXmlOffsetX.ToString(CultureInfo.InvariantCulture);
         TmpegEncXml.OffsetY = Se.Settings.Formats.TmpegEncXmlOffsetY.ToString(CultureInfo.InvariantCulture);
         TmpegEncXml.FontBold = Se.Settings.Formats.TmpegEncXmlFontBold ? "1" : "0";
+
+        Configuration.Settings.SubtitleSettings.DvdStudioProHeader = string.IsNullOrWhiteSpace(Se.Settings.Formats.DvdStudioProHeader)
+            ? SeFormats.DefaultDvdStudioProHeader
+            : Se.Settings.Formats.DvdStudioProHeader;
 
         Configuration.Settings.SubtitleSettings.DCinemaFontFile = Se.Settings.File.DCinemaSmpte.DCinemaFontFile;
         Configuration.Settings.SubtitleSettings.DCinemaLoadFontResource = Se.Settings.File.DCinemaSmpte.DCinemaLoadFontResource;
@@ -5284,6 +5289,12 @@ public partial class MainViewModel :
         if (format is TmpegEncXml)
         {
             var result = await ShowDialogAsync<TmpegEncXmlPropertiesWindow, TmpegEncXmlPropertiesViewModel>(vm => { });
+            SetLibSeSettings();
+        }
+
+        if (format is DvdStudioPro or DvdStudioProSpace or DvdStudioProSpaceOne or DvdStudioProSpaceOneSemicolon or DvdStudioProSpaceGraphic)
+        {
+            var result = await ShowDialogAsync<DvdStudioProPropertiesWindow, DvdStudioProPropertiesViewModel>(vm => { vm.Initialize(format.Name); });
             SetLibSeSettings();
         }
 
@@ -39766,7 +39777,7 @@ public partial class MainViewModel :
         // Falls back to the selected format: the startup call passes no added items, which used to
         // hide the properties button and menu item until the format was changed (issue #15105).
         var propertiesFormat = e.AddedItems.Count == 1 ? e.AddedItems[0] as SubtitleFormat : SelectedSubtitleFormat;
-        if (propertiesFormat is TimedTextImsc11 or ItunesTimedText or TimedText10 or TimedTextImscRosetta or TmpegEncXml or DCinemaSmpte2007 or DCinemaSmpte2010 or DCinemaSmpte2014 or DCinemaInterop or WebVTT or WebVTTFileWithLineNumber or Ebu or DvbTeletext)
+        if (propertiesFormat is TimedTextImsc11 or ItunesTimedText or TimedText10 or TimedTextImscRosetta or TmpegEncXml or DCinemaSmpte2007 or DCinemaSmpte2010 or DCinemaSmpte2014 or DCinemaInterop or WebVTT or WebVTTFileWithLineNumber or Ebu or DvbTeletext or DvdStudioPro or DvdStudioProSpace or DvdStudioProSpaceOne or DvdStudioProSpaceOneSemicolon or DvdStudioProSpaceGraphic)
         {
             IsFilePropertiesVisible = true;
             FilePropertiesText = string.Format(Se.Language.Main.XPropertiesDotDotDot, propertiesFormat.Name);
