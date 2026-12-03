@@ -1,4 +1,4 @@
-using Nikse.SubtitleEdit.UiLogic.Export;
+﻿using Nikse.SubtitleEdit.UiLogic.Export;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -24,6 +24,7 @@ using Nikse.SubtitleEdit.Features.Files.Export.ExportEbuStl;
 using Nikse.SubtitleEdit.Features.Files.ExportImageBased;
 using Nikse.SubtitleEdit.Features.Files.ExportPac;
 using Nikse.SubtitleEdit.Features.Files.ExportPlainText;
+using Nikse.SubtitleEdit.Features.Files.FormatProperties.DvdStudioProProperties;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Ocr;
 using Nikse.SubtitleEdit.Features.Ocr.Download;
@@ -613,6 +614,10 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             BatchConverter.FormatPlainText,
             BatchConverter.FormatVobSub,
             new AdvancedSubStationAlpha().Name,
+            new DvdStudioPro().Name,
+            new DvdStudioProSpace().Name,
+            new DvdStudioProSpaceOne().Name,
+            new DvdStudioProSpaceOneSemicolon().Name,
         };
 
         LoadSettings();
@@ -2463,6 +2468,14 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
                 Se.Settings.Tools.BatchConvert.EbuHeader = result.Subtitle.Header ?? string.Empty;
                 Se.Settings.Tools.BatchConvert.EbuJustificationCode = result.JustificationCode;
             }
+            return;
+        }
+
+        if (DvdStudioProPropertiesViewModel.IsDvdStudioProFormat(targetFormat))
+        {
+            // Saves to Se.Settings.Formats and the libse header every DVD Studio Pro writer uses (#17396).
+            await _windowService.ShowDialogAsync<DvdStudioProPropertiesWindow, DvdStudioProPropertiesViewModel>(Window,
+                vm => { vm.Initialize(targetFormat); });
             return;
         }
 
