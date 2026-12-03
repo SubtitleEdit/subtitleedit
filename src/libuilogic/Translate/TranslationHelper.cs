@@ -75,9 +75,49 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
             (new Regex(@"\B'(C|c)ause ", RegexOptions.Compiled), "$1ecause "),
         };
 
+        // "give someone lip" = to be cheeky / talk back. Engines translate it literally
+        // (Danish: "du giver mig også læber"), so rephrase it before translating.
+        private static readonly Regex GiveLipRegex = new Regex(
+            @"\b(give|gives|giving|gave|given)\s+(me|us|him|her|them)\s+(?:(?:some|any|more)\s+)?lip\b(?!['\-]|\s+(?:balm|gloss|liner|service|sync|reading)\b)",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        private static string FixEnglishIdioms(string s)
+        {
+            if (s.IndexOf("lip", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                return s;
+            }
+
+            return GiveLipRegex.Replace(s, m =>
+            {
+                var verb = m.Groups[1].Value;
+                string talk;
+                switch (verb.ToLowerInvariant())
+                {
+                    case "gives": talk = "talks"; break;
+                    case "giving": talk = "talking"; break;
+                    case "gave":
+                    case "given": talk = "talked"; break;
+                    default: talk = "talk"; break;
+                }
+
+                if (char.IsUpper(verb[0]))
+                {
+                    talk = char.ToUpperInvariant(talk[0]) + talk.Substring(1);
+                }
+
+                return talk + " back to " + m.Groups[2].Value;
+            });
+        }
+
         public static string PreTranslate(string input, string source)
         {
             string s = FixInvalidCarriageReturnLineFeedCharacters(input);
+
+            if (source == "en")
+            {
+                s = FixEnglishIdioms(s);
+            }
 
             if (source == "en" && s.Contains('\''))
             {
