@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -10,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.ValueConverters;
 
 namespace Nikse.SubtitleEdit.Features.Main.Layout;
 
@@ -39,9 +41,19 @@ public static partial class InitListViewAndEditBox
         // original opened as a read-only reference keeps showing the plain cell text.
         var editors = new[]
         {
-            AttachInlineEditorHost(subtitleGrid, overlay, textEditor, SubtitleGridColumnKeys.Text, () => true),
+            // Only the Text cell has an error background (too long/wide, too many lines, custom
+            // rules), so only that editor shows it as a border (#17394).
+            AttachInlineEditorHost(subtitleGrid, overlay, textEditor, SubtitleGridColumnKeys.Text, () => true,
+                new Binding($"{nameof(MainViewModel.SelectedSubtitle)}.{nameof(SubtitleLineViewModel.TextBackgroundBrush)}")
+                {
+                    Source = vm,
+                    Mode = BindingMode.OneWay,
+                    Converter = InlineEditorErrorBorderBrushConverter.Instance,
+                    FallbackValue = Brushes.Transparent,
+                    TargetNullValue = Brushes.Transparent,
+                }),
             AttachInlineEditorHost(subtitleGrid, overlay, originalTextEditor, SubtitleGridColumnKeys.OriginalText,
-                () => vm.ShowColumnOriginalText && !vm.IsOriginalReadOnly),
+                () => vm.ShowColumnOriginalText && !vm.IsOriginalReadOnly, errorBorderBrush: null),
         };
 
         void UpdateAll()
@@ -121,16 +133,22 @@ public static partial class InitListViewAndEditBox
 
     /// <summary>
     /// Floats <paramref name="editor"/> over the <paramref name="columnKey"/> cell of the selected
-    /// row while <paramref name="isEnabled"/> says so.
+    /// row while <paramref name="isEnabled"/> says so. <paramref name="errorBorderBrush"/> (if any)
+    /// colors the border around the editor, so a cell error stays visible while it is covered.
     /// </summary>
-    private static InlineEditorHost AttachInlineEditorHost(TableView subtitleGrid, Canvas overlay, Control editor, string columnKey, Func<bool> isEnabled)
+    private static InlineEditorHost AttachInlineEditorHost(TableView subtitleGrid, Canvas overlay, Control editor, string columnKey, Func<bool> isEnabled, BindingBase? errorBorderBrush)
     {
+        // The host border is always there (transparent without an error), so the text never
+        // jumps or re-wraps when an error appears or disappears while typing. It replaces part
+        // of the text box padding, keeping the text inset (4 px horizontal, 1 px vertical) and
+        // the editor height the same as without the border.
+        var errorBorderThickness = new Thickness(2, 1);
         if (editor is TextBox textBox)
         {
             // Same font size as the grid so the text does not jump when the editor appears.
             textBox.FontSize = Se.Settings.Appearance.SubtitleGridFontSize;
             textBox.MinHeight = 0;
-            textBox.Padding = new Thickness(4, 1, 4, 1);
+            textBox.Padding = new Thickness(2, 0);
         }
 
         editor.Margin = new Thickness(0);
@@ -140,7 +158,15 @@ public static partial class InitListViewAndEditBox
             Child = editor,
             IsVisible = false,
             BoxShadow = new BoxShadows(new BoxShadow { Blur = 6, OffsetY = 2, Color = Color.FromArgb(80, 0, 0, 0) }),
+            BorderThickness = errorBorderThickness,
+            BorderBrush = Brushes.Transparent,
+            CornerRadius = new CornerRadius(4),
         };
+        if (errorBorderBrush != null)
+        {
+            host.Bind(Border.BorderBrushProperty, errorBorderBrush);
+        }
+
         overlay.Children.Add(host);
 
         // The editor only takes the mouse while it has keyboard focus. Until then clicks fall
