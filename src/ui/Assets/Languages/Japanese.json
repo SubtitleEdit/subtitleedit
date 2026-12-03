@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-beta19",
+  "version": "5.5.0-beta20",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -2302,6 +2302,7 @@
       "statusConfirmedBySpeech": "音声で確認済み",
       "statusDisputedBySpeech": "発話位置を要確認",
       "statusMovedWithSync": "同期に合わせて移動",
+      "statusPlacedBySpeech": "実際に聞こえた位置へ移動しました",
       "syncedFirstXY": "先に同期：開始時 {0}秒、終了時 {1}秒",
       "showSpeechOnly": "音声のみを表示",
       "showSpeechOnlyHint": "音楽や効果音を除去した音声から、アラインメント後の波形を表示します。比較できるよう、元の波形はそのまま残ります。音声を分離すると使用できるようになります。ここで分離した場合のほか、メイン画面の波形で「音声のみを表示」を選択した場合も使用できます。",
@@ -4138,6 +4139,7 @@
       "subtitleSingleClickAction": "字幕一覧で シングルクリックした時の動作",
       "subtitleDoubleClickAction": "字幕一覧で ダブルクリックした時の動作",
       "subtitleGridCenterSelectedRow": "字幕一覧で前/次行選択時に中央表示",
+    "subtitleGridCenterSelectedRowPosition": "字幕グリッドの選択行を中央に表示する位置（上端からの割合、50＝中央）",
       "copyTextBlankLineBetweenSubtitles": "テキストのコピー時に字幕間に空行を挿入",
       "saveAsBehavior": "\"名前を付けて保存\"の動作",
       "fileChangedOutsideAction": "別のプログラムによる字幕ファイルの変更",
