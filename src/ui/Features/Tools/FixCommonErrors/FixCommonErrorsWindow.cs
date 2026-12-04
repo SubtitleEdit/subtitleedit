@@ -99,6 +99,7 @@ public class FixCommonErrorsWindow : Window
         var comboLanguage = UiUtil.MakeComboBox(vm.Languages, vm, nameof(vm.SelectedLanguage))
             .WithAccessibleName(Se.Language.General.Language);
         comboLanguage.VerticalAlignment = VerticalAlignment.Center;
+        comboLanguage.Bind(IsEnabledProperty, new Binding("!" + nameof(vm.AnalysingIsVisible)));
         var panelTopRight = new StackPanel
         {
             Orientation = Orientation.Horizontal,
