@@ -29,8 +29,10 @@ internal static class AtomicFileWriter
             directory = Directory.GetCurrentDirectory();
         }
 
-        // Same folder, so the rename stays on one volume and is atomic.
-        var tempPath = Path.Combine(directory, "." + Path.GetFileName(target) + "." + Path.GetRandomFileName() + ".tmp");
+        // Same folder, so the rename stays on one volume and is atomic. No leading dot: on some
+        // macOS volumes (SMB shares, cloud folders) a new dot-file gets a real hidden flag, which
+        // the rename then carries over to the output (issue #17404).
+        var tempPath = Path.Combine(directory, Path.GetFileName(target) + "." + Path.GetRandomFileName().Replace('.', '_') + ".tmp");
         FileStream tempStream;
         try
         {
@@ -53,7 +55,9 @@ internal static class AtomicFileWriter
             }
 
             CopyUnixFileMode(target, tempPath);
+            var wasHidden = IsHiddenByFlag(target);
             ReplaceFile(tempPath, target);
+            RestoreHiddenFlag(target, wasHidden);
         }
         finally
         {
@@ -79,8 +83,9 @@ internal static class AtomicFileWriter
         }
 
         // Ends in the target's own extension: VobSubWriter derives the .idx name from it.
+        // No leading dot, see Write (issue #17404).
         var tempPath = Path.Combine(directory,
-            "." + Path.GetFileNameWithoutExtension(target) + "." + Path.GetRandomFileName().Replace('.', '_') + Path.GetExtension(target));
+            Path.GetFileNameWithoutExtension(target) + ".tmp_" + Path.GetRandomFileName().Replace('.', '_') + Path.GetExtension(target));
         try
         {
             // Reserve the name; also tells whether the folder is writable at all.
@@ -100,13 +105,17 @@ internal static class AtomicFileWriter
         {
             write(tempPath);
             CopyUnixFileMode(target, tempPath);
+            var wasHidden = IsHiddenByFlag(target);
             ReplaceFile(tempPath, target);
+            RestoreHiddenFlag(target, wasHidden);
             foreach (var (temp, final) in companions)
             {
                 if (File.Exists(temp))
                 {
                     CopyUnixFileMode(final, temp);
+                    var companionWasHidden = IsHiddenByFlag(final);
                     ReplaceFile(temp, final);
+                    RestoreHiddenFlag(final, companionWasHidden);
                 }
             }
         }
@@ -156,6 +165,53 @@ internal static class AtomicFileWriter
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // The new file keeps the default (umask) mode.
+        }
+    }
+
+    /// <summary>
+    /// Whether an existing file carries a hidden flag of its own (macOS/BSD UF_HIDDEN, which .NET
+    /// reports as <see cref="FileAttributes.Hidden"/>). Dot-files count as hidden by name anyway.
+    /// </summary>
+    private static bool IsHiddenByFlag(string path)
+    {
+        if (OperatingSystem.IsWindows() || Path.GetFileName(path).StartsWith('.'))
+        {
+            return false;
+        }
+
+        try
+        {
+            return File.Exists(path) && (File.GetAttributes(path) & FileAttributes.Hidden) != 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The rename keeps the temp file's flags, not the target's: give the output the hidden state
+    /// the old file had (not hidden for a new file). Windows keeps attributes via File.Replace.
+    /// </summary>
+    private static void RestoreHiddenFlag(string path, bool hidden)
+    {
+        if (OperatingSystem.IsWindows() || Path.GetFileName(path).StartsWith('.'))
+        {
+            return;
+        }
+
+        try
+        {
+            var attributes = File.GetAttributes(path);
+            var isHidden = (attributes & FileAttributes.Hidden) != 0;
+            if (isHidden != hidden)
+            {
+                File.SetAttributes(path, hidden ? attributes | FileAttributes.Hidden : attributes & ~FileAttributes.Hidden);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The output is written; only its hidden flag may be off.
         }
     }
 
