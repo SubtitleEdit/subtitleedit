@@ -217,6 +217,14 @@ public class SpellChecker : ISpellChecker, IDoSpell
         {
             return new List<string>();
         }
+        else if (word.Contains(TypographicApostrophe))
+        {
+            // Suggest from the straight-apostrophe form the dictionary knows, then give the
+            // suggestions back in the typographic style the user writes in. (#17405)
+            suggestions = _hunspellWeCantSpell.Suggest(ToStraightApostrophe(word))
+                .Select(s => s.Replace('\'', TypographicApostrophe))
+                .Distinct();
+        }
         else
         {
             suggestions = _hunspellWeCantSpell.Suggest(word);
@@ -559,7 +567,12 @@ public class SpellChecker : ISpellChecker, IDoSpell
             return correct;
         }
 
-        correct = _voikko != null ? _voikko.Spell(word) : _hunspellWeCantSpell!.Check(word);
+        correct = CheckWithDictionaryEngine(word);
+        if (!correct && word.Contains(TypographicApostrophe))
+        {
+            correct = CheckWithDictionaryEngine(ToStraightApostrophe(word));
+        }
+
         if (_dictionaryAnswers.Count >= MaxDictionaryAnswers)
         {
             _dictionaryAnswers.Clear();
@@ -567,6 +580,23 @@ public class SpellChecker : ISpellChecker, IDoSpell
 
         _dictionaryAnswers[word] = correct;
         return correct;
+    }
+
+    private bool CheckWithDictionaryEngine(string word)
+    {
+        return _voikko != null ? _voikko.Spell(word) : _hunspellWeCantSpell!.Check(word);
+    }
+
+    /// <summary>
+    /// The typographic apostrophe (U+2019) used instead of the straight one, e.g. Italian "dell’artista".
+    /// Dictionaries without an "ICONV ’ '" line (such as it_IT, unlike en_US) only know the straight
+    /// apostrophe, and WeCantSpell - unlike native Hunspell - does not map it on its own. (#17405)
+    /// </summary>
+    private const char TypographicApostrophe = '\u2019';
+
+    private static string ToStraightApostrophe(string word)
+    {
+        return word.Replace(TypographicApostrophe, '\'');
     }
 
     /// <summary>
