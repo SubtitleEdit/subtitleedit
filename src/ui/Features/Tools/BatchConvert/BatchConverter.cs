@@ -2654,6 +2654,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         s = MergeContinuationLines(s, Language);
         s = MultipleReplace(s);
         s = RemoveLineBreaks(s);
+        if (_config.RemoveLineBreaks.IsActive && !_config.RemoveLineBreaks.OnlyShortLines)
+        {
+            // Joining lines can create new long lines, so let the selected rules (e.g. "Break long
+            // lines") see the joined text too (#17372). "Only short lines" never makes a long line.
+            s = await FixCommonErrorsAsync(s);
+        }
+
         s = AutoBalanceLines(s, Language);
         s = ApplyDurationLimits(s);
         s = RemoveTextForHearingImpaired(s, Language);
