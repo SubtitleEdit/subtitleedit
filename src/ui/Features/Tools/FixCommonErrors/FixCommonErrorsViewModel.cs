@@ -684,6 +684,33 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
             vm.Paragraph.Text = vm.Text;
             UpdateSubtitleTextInfo(vm);
         }
+        else if (e.PropertyName == nameof(SubtitleLineViewModel.StartTime))
+        {
+            vm.Paragraph.StartTime.TotalMilliseconds = vm.StartTime.TotalMilliseconds;
+        }
+        else if (e.PropertyName == nameof(SubtitleLineViewModel.EndTime))
+        {
+            vm.Paragraph.EndTime.TotalMilliseconds = vm.EndTime.TotalMilliseconds;
+        }
+    }
+
+    // The edit box's break buttons, like the main window's - they act on the selected line only.
+    [RelayCommand]
+    private void AutoBreak()
+    {
+        if (SelectedParagraph is { } line)
+        {
+            line.Text = Utilities.AutoBreakLine(line.Text ?? string.Empty, Language);
+        }
+    }
+
+    [RelayCommand]
+    private void Unbreak()
+    {
+        if (SelectedParagraph is { } line)
+        {
+            line.Text = Utilities.UnbreakLine(line.Text ?? string.Empty);
+        }
     }
 
     private void UpdateGaps()

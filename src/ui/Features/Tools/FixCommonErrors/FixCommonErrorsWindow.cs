@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Avalonia.Controls.Presenters;
 using Avalonia.Styling;
 using System;
+using Nikse.SubtitleEdit.Controls;
 using Nikse.SubtitleEdit.Features.Files.Compare;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic;
@@ -894,15 +895,70 @@ public class FixCommonErrorsWindow : Window
         return grid;
     }
 
+    /// <summary>
+    /// The selected line's edit box, laid out like the main window's: start time and duration on
+    /// the left, the text with its line lengths in the middle, break buttons on the right.
+    /// </summary>
     private Grid MakeStep2EditPanel()
     {
+        var editGrid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            Margin = new Thickness(0, 10, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        };
+        editGrid.WithAccessibleGroup(Se.Language.General.EditSubtitle);
+
+        var timeControlsPanel = new StackPanel
+        {
+            Spacing = 6,
+            Margin = new Thickness(0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+
+        // Moving the start keeps the duration - the same as the main window without an end-time box.
+        var startTimeUpDown = new TimeCodeUpDown
+        {
+            DataContext = _vm,
+            [AutomationProperties.NameProperty] = Se.Language.General.StartTime,
+            [!TimeCodeUpDown.ValueProperty] = new Binding($"{nameof(_vm.SelectedParagraph)}.{nameof(SubtitleLineViewModel.StartTimeKeepDuration)}")
+            {
+                Mode = BindingMode.TwoWay,
+            },
+            [!IsEnabledProperty] = new Binding(nameof(_vm.SelectedParagraph)) { Converter = ObjectConverters.IsNotNull },
+        };
+        timeControlsPanel.Children.Add(MakeTimeControl(Se.Language.General.Show, startTimeUpDown));
+
+        var durationUpDown = new SecondsUpDown
+        {
+            DataContext = _vm,
+            [AutomationProperties.NameProperty] = Se.Language.General.Duration,
+            [!SecondsUpDown.ValueProperty] = new Binding($"{nameof(_vm.SelectedParagraph)}.{nameof(SubtitleLineViewModel.Duration)}")
+            {
+                Mode = BindingMode.TwoWay,
+            },
+            [!SecondsUpDown.BackgroundProperty] = new Binding($"{nameof(_vm.SelectedParagraph)}.{nameof(SubtitleLineViewModel.DurationBackgroundBrush)}"),
+            [!IsEnabledProperty] = new Binding(nameof(_vm.SelectedParagraph)) { Converter = ObjectConverters.IsNotNull },
+        };
+        timeControlsPanel.Children.Add(MakeTimeControl(Se.Language.General.Duration, durationUpDown));
+
+        editGrid.Add(timeControlsPanel, 0, 0);
+
         var textEditGrid = new Grid
         {
-            RowDefinitions = new RowDefinitions("*,Auto"),
-            Margin = new Thickness(0, 10, 0, 0),
+            RowDefinitions = new RowDefinitions("Auto,*,Auto"),
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
             Width = double.NaN,
             HorizontalAlignment = HorizontalAlignment.Stretch,
         };
+
+        // Same caption style as the time boxes, so the text box top-aligns with them.
+        var textLabel = new TextBlock
+        {
+            Text = Se.Language.General.Text,
+            FontWeight = FontWeight.Bold,
+        };
+        textEditGrid.Add(textLabel, 0, 0);
 
         var textBox = new TextBox
         {
@@ -928,7 +984,7 @@ public class FixCommonErrorsWindow : Window
         AutomationProperties.SetName(textBox, Se.Language.General.Text);
         textBox.Classes.Add("text");
 
-        textEditGrid.Add(textBox, 0, 0);
+        textEditGrid.Add(textBox, 1, 0);
 
         var panelSingleLineLengths = new StackPanel
         {
@@ -937,7 +993,7 @@ public class FixCommonErrorsWindow : Window
             Orientation = Orientation.Horizontal,
         };
         _vm.PanelSingleLineLengths = panelSingleLineLengths;
-        textEditGrid.Add(panelSingleLineLengths, 1, 0);
+        textEditGrid.Add(panelSingleLineLengths, 2, 0);
 
         var totalLengthLabel = new TextBlock
         {
@@ -948,9 +1004,40 @@ public class FixCommonErrorsWindow : Window
         };
         totalLengthLabel.Bind(TextBlock.TextProperty, new Binding(nameof(_vm.EditTextTotalLength)) { Source = _vm });
         totalLengthLabel.Bind(TextBlock.BackgroundProperty, new Binding(nameof(_vm.EditTextTotalLengthBackground)) { Source = _vm });
-        textEditGrid.Add(totalLengthLabel, 1, 0);
+        textEditGrid.Add(totalLengthLabel, 2, 0);
 
-        return textEditGrid;
+        var buttonPanel = new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            Spacing = 3,
+            Margin = new Thickness(6, 3, 0, 3),
+        };
+        buttonPanel.Children.Add(UiUtil.MakeButton(_vm.AutoBreakCommand, IconNames.ScaleBalance, Se.Language.Main.AutoBreakHint));
+        buttonPanel.Children.Add(UiUtil.MakeButton(_vm.UnbreakCommand, IconNames.SetMerge, Se.Language.Main.UnbreakHint));
+        buttonPanel.Bind(IsEnabledProperty, new Binding(nameof(_vm.SelectedParagraph)) { Source = _vm, Converter = ObjectConverters.IsNotNull });
+        textEditGrid.Add(buttonPanel, 1, 1);
+
+        editGrid.Add(textEditGrid, 0, 1);
+
+        return editGrid;
+    }
+
+    private static StackPanel MakeTimeControl(string label, Control upDown)
+    {
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(upDown, label);
+        }
+
+        return new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            Children =
+            {
+                new TextBlock { Text = label, FontWeight = FontWeight.Bold },
+                upDown,
+            },
+        };
     }
 
     /// <summary>
