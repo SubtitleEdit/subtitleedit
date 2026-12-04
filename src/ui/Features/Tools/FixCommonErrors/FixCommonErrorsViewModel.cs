@@ -664,6 +664,11 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
             Language = value.Code.TwoLetterISOLanguageName;
             ApplyRuleFilter();
             UpdateRulesEnabledText();
+
+            if (!IsStepOne)
+            {
+                _ = DoRefreshFixes();
+            }
         }
     }
 
