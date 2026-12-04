@@ -2646,12 +2646,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         s = ChangeSpeed(s);
         s = BridgeGaps(s);
         s = ApplyMinGap(s);
-        var unbreakLines = _config.RemoveLineBreaks.IsActive;
-        if (!unbreakLines)
-        {
-            s = await FixCommonErrorsAsync(s);
-        }
-
+        s = await FixCommonErrorsAsync(s);
         s = MergeLinesWithSameText(s);
         s = MergeLinesWithSameTimeCodes(s, Language);
         s = ConvertColorsToDialog(s, Language);
@@ -2659,9 +2654,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         s = MergeContinuationLines(s, Language);
         s = MultipleReplace(s);
         s = RemoveLineBreaks(s);
-        if (unbreakLines)
+        if (_config.RemoveLineBreaks.IsActive && !_config.RemoveLineBreaks.OnlyShortLines)
         {
-            // Joining subtitle lines can create new lines that exceed the length limit.
+            // Joining lines can create new long lines, so let the selected rules (e.g. "Break long
+            // lines") see the joined text too (#17372). "Only short lines" never makes a long line.
             s = await FixCommonErrorsAsync(s);
         }
 

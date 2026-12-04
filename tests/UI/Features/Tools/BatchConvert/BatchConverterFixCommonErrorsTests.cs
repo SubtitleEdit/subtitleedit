@@ -74,4 +74,51 @@ public class BatchConverterFixCommonErrorsTests
             directory.Delete(recursive: true);
         }
     }
+
+    [Fact]
+    public async Task UnbreakLinesJoinsShortCuesAndFixCommonErrorsBreaksJoinedLongLinesAgain()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var directory = Directory.CreateTempSubdirectory("se-batch-fix-errors");
+        var settings = Se.Settings.Tools.FixCommonErrors;
+        var profiles = settings.Profiles;
+        var lastProfileName = settings.LastProfileName;
+        try
+        {
+            settings.LastProfileName = "Test";
+            settings.Profiles = [new SeFixCommonErrorsProfile { ProfileName = "Test", SelectedRules = [nameof(FixLongLines)] }];
+            var file = Path.Combine(directory.FullName, "input.srt");
+            await File.WriteAllTextAsync(file,
+                "1\n00:00:01,000 --> 00:00:04,000\nI will see you at the station.\nThe last train leaves before ten.\n\n" +
+                "2\n00:00:05,000 --> 00:00:07,000\nSee you.\nBye.\n", cancellationToken);
+            var subtitle = Subtitle.Parse(file);
+            var item = new BatchConvertItem(file, new FileInfo(file).Length, SubRip.NameOfFormat, subtitle);
+            var converter = new BatchConverter(null!, null!, new SeNamesList());
+            converter.Initialize(new BatchConvertConfig
+            {
+                SaveInSourceFolder = true,
+                Overwrite = true,
+                TargetFormatName = SubRip.NameOfFormat,
+                FixCommonErrors = new BatchConvertConfig.FixCommonErrorsSettings2
+                {
+                    IsActive = true,
+                    Profile = Assert.Single(new BatchConvertFixCommonErrorsSettingsViewModel().Profiles),
+                },
+                RemoveLineBreaks = new BatchConvertConfig.RemoveLineBreaksSettings { IsActive = true },
+            });
+
+            await converter.Convert(item, cancellationToken);
+
+            var paragraphs = Subtitle.Parse(file).Paragraphs;
+            Assert.Equal(2, paragraphs.Count);
+            Assert.Equal("I will see you at the station.\nThe last train leaves before ten.", paragraphs[0].Text.ReplaceLineEndings("\n"));
+            Assert.Equal("See you. Bye.", paragraphs[1].Text);
+        }
+        finally
+        {
+            settings.Profiles = profiles;
+            settings.LastProfileName = lastProfileName;
+            directory.Delete(recursive: true);
+        }
+    }
 }
