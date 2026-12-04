@@ -150,6 +150,58 @@ public class OcrFixAccentMisreadTests : IDisposable
         Assert.Equal(input, engine.FixOcrErrors(0, input, doTryToGuessUnknownWords: false).GetText());
     }
 
+    [Theory]
+    [InlineData("RÍO CURUÇÁ, AMAZONAS")]
+    [InlineData("AFFLUENT DU RÍO CURUÇÁ")]
+    [InlineData("C'EST MÌO.")]
+    public void FixOcrErrors_CapitalIWithAccent_IsNotStripped(string input)
+    {
+        // A capital "I" has no dot to misread as an accent; French Hunspell knows "Rio" (#17408).
+        var engine = CreateEngine("fra", "rio", "curuçá", "amazonas", "affluent", "du", "c'est", "mio");
+
+        Assert.Equal(input, engine.FixOcrErrors(0, input, doTryToGuessUnknownWords: false).GetText());
+    }
+
+    [Theory]
+    [InlineData("On coupera le gâteau après le dîner.")]
+    [InlineData("Qui a fait croître l'entreprise.")]
+    [InlineData("Un enchaînement.")]
+    [InlineData("Une flûte.")]
+    [InlineData("LE DÎNER.")]
+    public void FixOcrErrors_French_CircumflexOnIOrU_IsNotStripped(string input)
+    {
+        // fr-reforme1990 spells these without the circumflex and lacks the traditional forms.
+        var engine = CreateEngine("fra", "on", "coupera", "le", "gâteau", "après", "diner", "qui", "a", "fait",
+            "croitre", "l'entreprise", "un", "enchainement", "une", "flute");
+
+        Assert.Equal(input, engine.FixOcrErrors(0, input, doTryToGuessUnknownWords: false).GetText());
+    }
+
+    [Fact]
+    public void FixOcrErrors_French_CircumflexReadForGrave_StillFixed()
+    {
+        // nOCR reads the grave of "où" as a circumflex.
+        var engine = CreateEngine("fra", "où", "ou", "es-tu", "cole");
+
+        Assert.Equal("Cole, où es-tu ?", engine.FixOcrErrors(0, "Cole, oû es-tu ?", doTryToGuessUnknownWords: false).GetText());
+    }
+
+    [Fact]
+    public void FixOcrErrors_French_OtherAccentOnIStillFixed()
+    {
+        var engine = CreateEngine("fra", "il", "est", "ici");
+
+        Assert.Equal("Il est ici.", engine.FixOcrErrors(0, "Il est ìcí.", doTryToGuessUnknownWords: false).GetText());
+    }
+
+    [Fact]
+    public void FixOcrErrors_CapitalIWithWrongAccent_OtherAccentStillFixed()
+    {
+        var engine = CreateEngine("fra", "maître", "le");
+
+        Assert.Equal("LE MAÎTRE", engine.FixOcrErrors(0, "LE MAÏTRE", doTryToGuessUnknownWords: false).GetText());
+    }
+
     [Fact]
     public void FixOcrErrors_Tilde_OtherAccentedLookalikeStillFixed()
     {

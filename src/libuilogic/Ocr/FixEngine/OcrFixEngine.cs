@@ -1282,11 +1282,22 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     // is not stripped: French Hunspell accepts "pina" (from "piner") and turned "piña" into it (#17311).
     private const string KeepMarkAccents = "ñÑ";
 
+    // A capital "I" has no dot for nOCR to read as an accent, so the mark on these is real: French
+    // Hunspell knows "Rio" and turned a correct "RÍO" into "RIO" (#17408).
+    private const string DotlessCapitalAccents = "ÌÍÎÏĪ";
+
+    // The 1990 French spelling reform dropped the circumflex on "i" and "u" ("diner", "croitre",
+    // "connaitre", "surement"), so fr-reforme1990.dic knows only the plain forms and the accent fix
+    // turned correct traditional spellings ("dîner", "sûrement") into them. Another accent is still
+    // tried: nOCR reads the grave of "où" as a circumflex ("oû").
+    private const string FrenchReformCircumflexes = "îûÎÛ";
+
     private string GetAccentLookalikesForLanguage(char c)
     {
         var lookalikes = GetAccentLookalikes(c);
         if (PlainLatinLanguages.Contains(_twoLetterIsoLanguageName) && !DotPositionAccents.Contains(c) ||
-            KeepMarkAccents.Contains(c))
+            KeepMarkAccents.Contains(c) || DotlessCapitalAccents.Contains(c) ||
+            _twoLetterIsoLanguageName == "fr" && FrenchReformCircumflexes.Contains(c))
         {
             return new string(lookalikes.Where(ch => ch > 127).ToArray());
         }
