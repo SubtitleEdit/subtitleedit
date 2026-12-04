@@ -28,12 +28,13 @@ public class BatchConverterFixCommonErrorsTests
     }
 
     [Theory]
-    [InlineData(nameof(FixUnneededSpaces), "I think  this is a good idea.", "I think this is a good idea.")]
-    [InlineData(nameof(FixAloneLowercaseIToUppercaseI), "I think i know what you mean.", "I think I know what you mean.")]
+    [InlineData(nameof(FixUnneededSpaces), "I think  this is a good idea.", "I think this is a good idea.", false)]
+    [InlineData(nameof(FixAloneLowercaseIToUppercaseI), "I think i know what you mean.", "I think I know what you mean.", false)]
     // "Missing spaces" adds a space after the comma, fixing the double apostrophes then leaves it
     // inside the quote, and only a second pass of "Unneeded spaces" removes it (#17372).
-    [InlineData(nameof(FixUnneededSpaces) + "," + nameof(FixMissingSpaces) + "," + nameof(FixDoubleApostrophes), "to the word ''cool,'' honey.", "to the word \"cool,\" honey.")]
-    public async Task SavedSrtUsesSelectedRules(string rules, string input, string expected)
+    [InlineData(nameof(FixUnneededSpaces) + "," + nameof(FixMissingSpaces) + "," + nameof(FixDoubleApostrophes), "to the word ''cool,'' honey.", "to the word \"cool,\" honey.", false)]
+    [InlineData(nameof(FixLongLines), "I will see you at the station.\nThe last train leaves before ten.", "I will see you at the station.\nThe last train leaves before ten.", true)]
+    public async Task SavedSrtUsesSelectedRules(string rules, string input, string expected, bool unbreakLines)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var directory = Directory.CreateTempSubdirectory("se-batch-fix-errors");
@@ -59,11 +60,12 @@ public class BatchConverterFixCommonErrorsTests
                     IsActive = true,
                     Profile = Assert.Single(new BatchConvertFixCommonErrorsSettingsViewModel().Profiles),
                 },
+                RemoveLineBreaks = new BatchConvertConfig.RemoveLineBreaksSettings { IsActive = unbreakLines },
             });
 
             await converter.Convert(item, cancellationToken);
 
-            Assert.Equal(expected, Assert.Single(Subtitle.Parse(file).Paragraphs).Text);
+            Assert.Equal(expected, Assert.Single(Subtitle.Parse(file).Paragraphs).Text.ReplaceLineEndings("\n"));
         }
         finally
         {

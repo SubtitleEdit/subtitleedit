@@ -2646,7 +2646,12 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         s = ChangeSpeed(s);
         s = BridgeGaps(s);
         s = ApplyMinGap(s);
-        s = await FixCommonErrorsAsync(s);
+        var unbreakLines = _config.RemoveLineBreaks.IsActive;
+        if (!unbreakLines)
+        {
+            s = await FixCommonErrorsAsync(s);
+        }
+
         s = MergeLinesWithSameText(s);
         s = MergeLinesWithSameTimeCodes(s, Language);
         s = ConvertColorsToDialog(s, Language);
@@ -2654,6 +2659,12 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         s = MergeContinuationLines(s, Language);
         s = MultipleReplace(s);
         s = RemoveLineBreaks(s);
+        if (unbreakLines)
+        {
+            // Joining subtitle lines can create new lines that exceed the length limit.
+            s = await FixCommonErrorsAsync(s);
+        }
+
         s = AutoBalanceLines(s, Language);
         s = ApplyDurationLimits(s);
         s = RemoveTextForHearingImpaired(s, Language);
