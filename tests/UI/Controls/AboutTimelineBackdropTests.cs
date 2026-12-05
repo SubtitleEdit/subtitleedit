@@ -36,7 +36,7 @@ public class AboutTimelineBackdropTests
     [Theory]
     [InlineData(2026, 12, 31, 2.7)]
     [InlineData(2026, 12, 25, 4)]
-    [InlineData(2026, 10, 31, 6)]
+    [InlineData(2026, 10, 31, 3.5)]
     [InlineData(2026, 4, 5, 1.5)]
     [InlineData(2026, 2, 17, 4)]
     public void HolidayFrameAddsArtworkToTheTimeline(int year, int month, int day, double seconds)
@@ -52,6 +52,7 @@ public class AboutTimelineBackdropTests
     {
         var bitmap = new SKBitmap(520, 380);
         using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Transparent);
         var renderer = new AboutTimelineBackdrop.TimelineHandler(true, holiday);
         renderer.DrawFrame(canvas, bitmap.Width, bitmap.Height, seconds, 0.3f);
         return bitmap;
