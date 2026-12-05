@@ -22,19 +22,60 @@ Subtitle Edit can automatically transcribe audio to text using Whisper-based and
 | Alibaba Qwen3-ASR | All | Online Qwen3-ASR via Alibaba Model Studio (DashScope) |
 | Google Cloud Speech-to-Text | All | Online Google Cloud Speech-to-Text v2 (Chirp models) with word-level timings. Needs a service account key file (JSON) - the v2 API does not accept API keys |
 | Qwen3 ASR CPP | Windows, Linux, macOS | Local Qwen3 ASR engine with downloadable GGUF models |
-| Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, ARK, Voxtral |
+| Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, ARK, Voxtral |
 
 Engines and models are downloaded automatically on first use.
+
+## Choosing a model
+
+There is no single best model - it depends on the language. For the languages below these are good starting points, based on the test further down:
+
+| Language | Best accuracy | Fast alternative |
+|----------|---------------|------------------|
+| English | Crisp ASR Cohere, Crisp ASR Qwen3 `rumble-2-flash-q8_0` or Crisp ASR Parakeet `parakeet-ultra` (all about the same) | Crisp ASR Parakeet `parakeet-ultra-q4_k` |
+| German, French | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` or Crisp ASR Parakeet `parakeet-ultra-q4_k` | either - both are fast |
+| Dutch, Polish, Russian | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | the same model - it is also one of the fastest |
+| Swedish, Danish | Whisper `large-v3-turbo` (Swedish), Crisp ASR Qwen3 `rumble-2-flash-q8_0` (Danish) | Crisp ASR Canary |
+| Arabic | Crisp ASR Jais `jais-asr-q4_k` | Crisp ASR Qwen3 `rumble-2-flash-q8_0` |
+| Other languages | Crisp ASR Qwen3 `rumble-2-flash-q8_0` (45 languages) or Whisper `large-v3` / `large-v3-turbo` | Crisp ASR Omni for languages nothing else lists |
+
+### Measured word error rate
+
+Word error rate (WER) is the share of words the model got wrong (substituted, missed or added). **Lower is better** - 5% means about one wrong word in twenty.
+
+| Model | en | de | fr | nl | pl | ru | da | sv | ar | Speed |
+|-------|----|----|----|----|----|----|----|----|----|-------|
+| Crisp ASR Parakeet `parakeet-ultra-q4_k` (default) | 3.6 | 4.7 | 4.7 | 10.3 | 8.0 | 7.3 | 19.8 | 19.7 | - | Very fast |
+| Crisp ASR Parakeet `parakeet-ultra-q8_0` | 3.6 | 5.2 | 6.0 | 9.0 | 8.0 | 5.7 | 18.9 | 18.7 | - | Very fast |
+| Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | 6.0 | 4.7 | **4.5** | **4.9** | **4.4** | **3.9** | - | - | - | Very fast |
+| Crisp ASR GigaAM `gigaam-v4-e2e-rnnt-q8_0` | 4.4 | - | - | - | - | 4.8 | - | - | - | Very fast |
+| Crisp ASR Canary `canary-1b-v2-q8_0` | 6.7 | 8.3 | 5.7 | 6.8 | 8.2 | 10.6 | 16.9 | 15.5 | - | Fast |
+| Crisp ASR Cohere `cohere-transcribe-q4_k` | **3.2** | 5.7 | 7.1 | 6.1 | 8.5 | - | - | - | 19.3 | Fast |
+| Crisp ASR Qwen3 `rumble-2-flash-q8_0` | 3.4 | 5.5 | 5.4 | 9.5 | 8.0 | 5.7 | **15.1** | 15.6 | 16.6 | Medium |
+| Whisper `large-v3-turbo` (whisper.cpp) | 4.4 | 11.8 | 5.8 | 7.9 | 6.6 | 5.5 | 16.4 | **12.2** | 24.2 | Medium |
+| Crisp ASR Granite `granite-speech-5.0-2b-q4_k` | 7.9 | 14.7 | 9.0 | - | - | - | - | - | - | Slow |
+| Crisp ASR Jais `jais-asr-q4_k` | - | - | - | - | - | - | - | - | **9.0** | Slow |
+
+"-" means the model does not support the language (or was not tested on it). Speed on an Apple M4 for 6 minutes of audio: very fast is under 10 seconds, fast 10-15 seconds, medium 20-30 seconds, slow over a minute. On a computer without a GPU everything is slower, but the order stays about the same.
+
+How this was measured: 30 sentences per language (about 600 words, 5-6.5 minutes of read speech) from the FLEURS validation set, with Crisp ASR v0.8.56 and each backend's Subtitle Edit defaults (including VAD where Subtitle Edit turns it on). Punctuation and case were ignored. Differences under about one percentage point are within the noise of a test this size.
+
+Keep in mind:
+
+- This is clean read speech. Films and series with music, noise, accents and people talking over each other give higher error rates for every model, and the ranking can change - try two models on a few minutes of your own material before committing to a long job.
+- Whisper models sometimes invent text in silence or music (in this test `large-v3-turbo` added a phrase that was never said in the German set). The Crisp ASR backends that need VAD have it turned on automatically, which avoids most of this.
+- `q8_0` is usually a little more accurate than `q4_k`, but not always - the differences above are small. Pick `q4_k` when disk space or memory is short.
+- Danish and Swedish are hard for every model tested; expect to proofread more.
 
 ## SE5 Engine Notes
 
 - **Whisper CPP** is shown as a single entry; the CPU / cuBLAS / Vulkan backends are selected from a secondary dropdown when Whisper CPP is selected.
 - **Qwen3 ASR CPP** includes 0.6B and 1.7B model options, plus a forced-aligner model used for timing workflows.
-- **Crisp ASR** is exposed as one engine that wraps multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, ARK, Voxtral). Pick the backend from the Crisp ASR backend dropdown - see [Crisp ASR backends](#crisp-asr-backends) for what each one is good at.
+- **Crisp ASR** is exposed as one engine that wraps multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, ARK, Voxtral). Pick the backend from the Crisp ASR backend dropdown - see [Crisp ASR backends](#crisp-asr-backends) for what each one is good at, and [Choosing a model](#choosing-a-model) for measured accuracy.
 - A **Forced aligner** option is shown for Crisp ASR backends and exposes the built-in aligner, Canary CTC, Qwen3, and the wav2vec2 zoo (12 language-specific CTC aligners that run on top of any Crisp ASR backend).
 - **Detect speakers** (Crisp ASR backends, except MOSS Diarize which labels speakers itself) starts each line with the speaker, like `(speaker 0)`, using NVIDIA's Sortformer diarization (up to 8 speakers). The Nemotron-3-Diarization (Sortformer) model (107 MB) is downloaded on first use, and Crisp ASR v0.8.37 or newer is needed. Works best with backends that split lines where the speaker changes, like Parakeet and Cohere.
 - **Purfview Faster Whisper XXL** has a **Multilingual (detect per segment)** language entry below **Auto detect**: the language is detected for every segment instead of once for the whole file, which helps with audio that switches between spoken languages.
-- Automatic language detection: the Whisper engines (Whisper CPP, Purfview Faster Whisper XXL, CTranslate2, WhisperX, Const-me and OpenAI) and every Crisp ASR backend have an **Auto detect** entry at the top of the language list - except the Russian-only GigaAM and MOSS Diarize, which keep their fixed languages.
+- Automatic language detection: the Whisper engines (Whisper CPP, Purfview Faster Whisper XXL, CTranslate2, WhisperX, Const-me and OpenAI) and every Crisp ASR backend have an **Auto detect** entry at the top of the language list - except MOSS Diarize, which keeps its fixed languages.
 - **Google Cloud Speech-to-Text** is Google's v2 API, which does not take API keys. In the Google Cloud console, create a project with billing, enable the Speech-to-Text API, create a service account with the *Cloud Speech Client* and *Storage Admin* roles, add a JSON key to it and pick that file as the **Key file**. If your organisation does not allow service account keys, leave the key file empty, run `gcloud auth application-default login` and fill in the **Project ID**. The other fields are **Region** (`us` or `eu` for chirp_3, or a specific region for other models), **Model** (`chirp_3`, `chirp_2`, `long`, `latest_long`...), a **Language** hint (leave it empty for automatic detection with the Chirp models), the Cloud Storage **bucket name** long audio is uploaded to (one named `<project>-subtitle-edit-stt` is created on first use, and uploads are deleted after each run), **Dynamic batching** (on by default - about a fifth of the price, but Google gives no latency guarantee) and a timeout.
 - Each engine can have separate advanced command-line parameters.
 
@@ -51,7 +92,8 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 | **Parakeet** | 13 (European + zh, ja, ko) | Native timings | 75 MB - 2.14 GB | The fast default. NVIDIA Parakeet TDT and RNN-T in 0.6B (v2 and v3) and 1.1B, plus the hybrid TDT+CTC models: `parakeet-tdt_ctc-110m` (the smallest Crisp ASR model of all) and `parakeet-tdt_ctc-1.1b` in q4_k, q8_0 and unquantized - same decoding and native timestamps as `parakeet-tdt-1.1b`, with a CTC head available to the runtime. Has a Japanese fine-tune |
 | **Canary** | 25 (European) | Native timings | 705 MB - 1.97 GB | NVIDIA Canary 1B v2. Broad European coverage with its own timings; also usable as a CTC forced aligner for other backends |
 | **Cohere** | 14 | Native timings | 1.51 - 4.14 GB | Cohere Transcribe. Separate Arabic and Japanese fine-tunes. VAD is on by default (see the VAD section below) |
-| **GigaAM** | 1 (Russian) | Native timings; punctuation + casing on `e2e` only | 151 - 452 MB | Russian only, and very small. Use an `e2e` revision - those emit punctuation and capitalisation, the plain `ctc` / `rnnt` heads return bare lowercase text |
+| **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 had the lowest error rate of all tested models for Russian, Polish, French, German and Dutch, at Parakeet speed - see [Choosing a model](#choosing-a-model). GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
+| **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. By far the best choice for Arabic, but large and about 10x slower than Parakeet. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **MOSS Diarize** | 2 (en, zh) | Native timings + speaker labels | 1.41 - 1.82 GB | Labels who is speaking. This is the backend preselected by the text-to-speech speaker-separation workflow |
 | **Qwen3** | 30 | Needs aligner | 631 MB - 4.7 GB | Strong all-rounder in 0.6B and 1.7B, with an anime / visual-novel Japanese fine-tune. Also supplies the Qwen3 forced-aligner model |
 | **Omni** | 149 | Needs aligner | 1.08 - 3.26 GB | By far the widest language coverage - the place to start for a language no other backend lists. Languages use NLLB-style codes (`eng_Latn`, `cmn_Hans`) |
@@ -134,9 +176,9 @@ Click the **Advanced** button to configure custom command-line arguments for the
 
 Advanced settings are stored per engine, so you can keep separate parameters for Whisper CPP, Qwen3 ASR, Crisp ASR, and other engines.
 
-### Voice activity detection with Crisp ASR Cohere and Mega
+### Voice activity detection with Crisp ASR
 
-For the **Cohere** and **Mega** backends, Subtitle Edit adds `--vad` and the bundled Silero VAD model to the command line by default. Crisp ASR turns VAD on for these models by itself on longer audio, so passing the bundled model mainly keeps Crisp ASR from downloading its own copy in the middle of a transcription.
+For the **Cohere**, **Mega**, **Granite**, **Qwen3**, **Index-Echo**, **GigaAM** and **Jais** backends, Subtitle Edit always adds `--vad` and a VAD model to the command line (the bundled Silero model; FireRedVAD for Qwen3). Without VAD these backends cut long audio into fixed chunks and lose words at every cut - GigaAM-Multilingual-v2 went from 17-32% to 4-6% word error rate with VAD, Jais from 26% to 9%. For the other backends, VAD is used when you pick a model in the **VAD** dropdown.
 
 VAD usually gives tighter timings, but on some material it drops quiet speech and clips the first word of a line. Crisp ASR has no `--no-vad` switch, so VAD is turned off by asking for fixed chunking instead: add `--chunk-seconds 30` (or `-ck 30`) to the advanced parameters, and Subtitle Edit leaves `--vad` out of the command line entirely. Expect the trade-off that comes with it - with VAD off, long stretches of silence or music can produce invented lines.
 
