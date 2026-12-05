@@ -103,6 +103,23 @@ public class LlamaCppServerArgumentsTests
         Assert.DoesNotContain("--reasoning", Build(NoThinkingModel, "-ngl 30", argsOnly: true));
     }
 
+    [Fact]
+    public void CuratedMiniCpm5ReviewModel_DisablesThinkingAndMinP()
+    {
+        const string fileName = "MiniCPM5-15B-A2.5B-Q4_K_M.gguf";
+        var model = Assert.Single(LlamaCppServerManager.ReviewModels, m => m.FileName == fileName);
+        Assert.DoesNotContain(LlamaCppServerManager.TranslateModels, m => m.FileName == fileName);
+
+        var args = Build(model, string.Empty, argsOnly: false);
+
+        Assert.Contains("--reasoning", args);
+        Assert.Equal("off", args[args.IndexOf("--reasoning") + 1]);
+        Assert.Contains("--min-p", args);
+        Assert.Equal("0", args[args.IndexOf("--min-p") + 1]);
+        Assert.DoesNotContain("--min-p", Build(PlainModel, string.Empty, argsOnly: false));
+        Assert.DoesNotContain("--min-p", Build(model, "-ngl 30", argsOnly: true));
+    }
+
     /// <summary>Every curated Gemma 4 entry must carry it - that is the whole bug.</summary>
     [Fact]
     public void CuratedGemma4Models_AllDisableThinking()

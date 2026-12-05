@@ -47,7 +47,9 @@ public sealed record LlamaCppModel(
     // --no-jinja bypasses the embedded template's thinking logic).
     bool NoThinking = false,
     // OCR models only: how the subtitle image is framed before it is sent (see AiOcrPadding).
-    AiOcrPadding OcrPadding = AiOcrPadding.Square);
+    AiOcrPadding OcrPadding = AiOcrPadding.Square,
+    // Optional server-wide minimum probability. Null keeps llama-server's default.
+    double? ServerMinP = null);
 
 /// <summary>
 /// Manages the local <c>llama-server</c> process used by the llama.cpp auto-translate and OCR
@@ -320,6 +322,10 @@ public static class LlamaCppServerManager
         new LlamaCppModel("Qwen 3.5 9B (Q8_0)", "Qwen_Qwen3.5-9B-Q8_0.gguf", "9.8 GB",
             "https://huggingface.co/bartowski/Qwen_Qwen3.5-9B-GGUF/resolve/main/Qwen_Qwen3.5-9B-Q8_0.gguf",
             NoThinking: true),
+        // OpenBMB recommends min-p 0 to help MiniCPM5 break out of repetition loops.
+        new LlamaCppModel("MiniCPM5-15B-A2.5B (Q4_K_M)", "MiniCPM5-15B-A2.5B-Q4_K_M.gguf", "8.5 GB",
+            "https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-GGUF/resolve/main/MiniCPM5-15B-A2.5B-Q4_K_M.gguf",
+            NoThinking: true, ServerMinP: 0),
         // MoE, ~3B active - fast on CPU; see the note in TranslateModels for the 2-bit caveat.
         new LlamaCppModel("Qwen 3.6 35B-A3B (IQ2_M) - fast on CPU, 2-bit quality", "Qwen3.6-35B-A3B-UD-IQ2_M.gguf", "11.5 GB",
             "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ2_M.gguf",
@@ -1194,6 +1200,12 @@ public static class LlamaCppServerManager
             {
                 args.Add("--reasoning");
                 args.Add("off");
+            }
+
+            if (model.ServerMinP is double minP)
+            {
+                args.Add("--min-p");
+                args.Add(minP.ToString(CultureInfo.InvariantCulture));
             }
 
             if (model.NoJinja)
