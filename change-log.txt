@@ -3,6 +3,31 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-beta20 (5th of December 2026)
+
+* Speech to text: Crisp ASR Jais (Arabic)
+* Speech to text: Crisp ASR GigaAM-Multilingual-v2 (21 languages) and GigaAM-v4, always with VAD
+* AI Review: MiniCPM5 model
+* Fix common errors: start time, duration and break buttons in the edit box
+* DVD Studio Pro: custom STL header in File > Properties and Batch convert - thx dellmelo
+* Spell check: treat typographic apostrophe (’) as straight apostrophe - thx GitGianluc
+* Fix long lines after unbreaking lines in Batch convert - thx shotfirer/AndrewCis
+* Fix common errors: refresh rules when the language changes - thx pdjdev
+* Fix OCR removing accents on capital I and French î/û - thx Codling
+* Fix seconv leaving output files hidden on macOS after --overwrite - thx ocococococ
+* Fix Thai (Windows-874) and Greek ANSI encoding detection - thx farisbasha
+* Fix translation mode: promoted reference rows not shown on the waveform - thx v2901061-bit
+* Fix inline editing: show text errors as a border around the editor - thx v2901061-bit
+* Fix order of extra dialog buttons (Back, Skip, Export, ...) on Windows
+* Update CrispASR to v0.8.56
+* Update llama.cpp to b12977
+* Update German translation - thx FunkyKnilch
+* Update Italian translation - thx bovirus
+* Update Japanese translation - thx hisui3393/yuk1-kondo
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta19 (3rd of December 2026)
 
 * Dialog buttons follow the platform order (OK/Yes first on Windows, last on macOS/Linux) - thx David
