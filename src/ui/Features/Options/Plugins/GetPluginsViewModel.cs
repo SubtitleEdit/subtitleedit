@@ -109,8 +109,10 @@ public partial class GetPluginsViewModel : ObservableObject
         {
             if (search.Length == 0 ||
                 item.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                item.Entry.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
                 item.Author.Contains(search, StringComparison.OrdinalIgnoreCase) ||
-                item.Description.Contains(search, StringComparison.OrdinalIgnoreCase))
+                item.Description.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                item.Entry.Description.Contains(search, StringComparison.OrdinalIgnoreCase))
             {
                 Plugins.Add(item);
             }

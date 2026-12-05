@@ -7,6 +7,8 @@ public static class PluginConstants
     /// </summary>
     public const int ApiVersion = 1;
 
+    internal const string CachedIndexFileName = "se5-plugins.json";
+
     public const string ManifestFileName = "plugin.json";
 
     public const string RequestFileName = "request.json";

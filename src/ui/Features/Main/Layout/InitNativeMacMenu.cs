@@ -968,7 +968,7 @@ public static class InitNativeMacMenu
             var shortcuts = ShortcutsMain.GetUsedShortcuts(vm);
             foreach (var entry in enabled)
             {
-                var pluginItem = new NativeMenuItem(Literal(entry.Plugin.Manifest.Name))
+                var pluginItem = new NativeMenuItem(Literal(entry.Plugin.DisplayName))
                 {
                     IsEnabled = entry.Plugin.CanRun,
                     Gesture = FindGesture(entry.Command, shortcuts),

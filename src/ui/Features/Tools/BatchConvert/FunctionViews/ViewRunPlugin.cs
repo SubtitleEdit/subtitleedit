@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -15,6 +16,10 @@ public static class ViewRunPlugin
         }
 
         var comboPlugin = FunctionViewChrome.Compact(UiUtil.MakeComboBox(vm.RunPluginNames, vm, nameof(vm.SelectedRunPluginName), null), Se.Language.Plugins.Plugin, 220);
+        comboPlugin.ItemTemplate = new FuncDataTemplate<string>((name, _) => new TextBlock
+        {
+            Text = vm.GetRunPluginDisplayName(name),
+        });
         var buttonConfigure = FunctionViewChrome.MakeButton("fa-solid fa-sliders", Se.Language.Plugins.ConfigurePlugin, vm.ConfigureRunPluginCommand);
 
         var panelPlugin = new StackPanel

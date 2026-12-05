@@ -70,6 +70,12 @@ download. The index lives at the URL in `PluginConstants.OnlineIndexUrl`
     {
       "name": "Uppercase Selected Lines",
       "description": "Converts the text of the selected lines to UPPERCASE.",
+      "translations": {
+        "Japanese": {
+          "name": "選択した行を大文字に変換",
+          "description": "選択した行のテキストを大文字に変換します。"
+        }
+      },
       "version": "1.0.0",
       "author": "Jane Doe",
       "url": "https://github.com/example/se-uppercase-plugin",
@@ -88,6 +94,13 @@ download. The index lives at the URL in `PluginConstants.OnlineIndexUrl`
 }
 ```
 
+- `translations` is optional. Its keys are Subtitle Edit language names as sent
+  in `uiLanguage`, such as `Japanese`. A missing or blank translation field falls
+  back to the original name or description. Keep the top-level `name` stable
+  because it identifies the installed plugin and its settings.
+- Subtitle Edit caches the index when it fetches it for the plugin manager or
+  download list, so installed plugins can display translated metadata offline
+  after the first fetch. Each plugin controls the strings inside its own window.
 - `downloads` is a map of platform key → zip URL. Each key has the form
   `{os}-{arch}` where `os` is `win`, `linux`, or `osx` and `arch` is `x64`,
   `arm64`, `x86`, or `arm`. Keys are matched case-insensitively.

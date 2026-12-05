@@ -1944,12 +1944,13 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             return false;
         }
 
+        var pluginName = config.RunPlugin.Plugin?.DisplayName ?? config.RunPlugin.PluginName;
         await MessageBox.Show(
             Window,
             Se.Language.General.Error,
             config.RunPlugin.Plugin == null
-                ? string.Format(Se.Language.Plugins.PluginXNotAvailable, config.RunPlugin.PluginName)
-                : string.Format(Se.Language.Plugins.PluginXHasNoExecutable, config.RunPlugin.PluginName),
+                ? string.Format(Se.Language.Plugins.PluginXNotAvailable, pluginName)
+                : string.Format(Se.Language.Plugins.PluginXHasNoExecutable, pluginName),
             MessageBoxButtons.OK,
             MessageBoxIcon.Error);
         return false;
@@ -2041,6 +2042,11 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         HasRunPlugins = RunPluginNames.Count > 0;
     }
 
+    internal string GetRunPluginDisplayName(string name)
+    {
+        return _batchPlugins.FirstOrDefault(p => p.Manifest.Name == name)?.DisplayName ?? name;
+    }
+
     private InstalledPlugin? GetSelectedRunPlugin()
     {
         return _batchPlugins.FirstOrDefault(p => p.Manifest.Name == SelectedRunPluginName);
@@ -2062,7 +2068,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         if (!plugin.CanRun)
         {
             await MessageBox.Show(Window, Se.Language.General.Error,
-                string.Format(Se.Language.Plugins.PluginXHasNoExecutable, plugin.Manifest.Name),
+                string.Format(Se.Language.Plugins.PluginXHasNoExecutable, plugin.DisplayName),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -2078,7 +2084,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         if (!runResult.Succeeded || runResult.Response == null)
         {
             await MessageBox.Show(Window, Se.Language.General.Error,
-                runResult.ErrorMessage ?? string.Format(Se.Language.Plugins.PluginXFailed, plugin.Manifest.Name),
+                runResult.ErrorMessage ?? string.Format(Se.Language.Plugins.PluginXFailed, plugin.DisplayName),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -2088,7 +2094,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         {
             await MessageBox.Show(Window, Se.Language.General.Error,
                 string.IsNullOrWhiteSpace(response.Message)
-                    ? string.Format(Se.Language.Plugins.PluginXReportedError, plugin.Manifest.Name)
+                    ? string.Format(Se.Language.Plugins.PluginXReportedError, plugin.DisplayName)
                     : response.Message!,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;

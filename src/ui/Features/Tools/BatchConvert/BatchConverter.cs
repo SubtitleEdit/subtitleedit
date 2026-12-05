@@ -2760,14 +2760,14 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         if (!runResult.Succeeded || runResult.Response == null)
         {
-            throw new InvalidOperationException(runResult.ErrorMessage ?? string.Format(Se.Language.Plugins.PluginXFailed, plugin.Manifest.Name));
+            throw new InvalidOperationException(runResult.ErrorMessage ?? string.Format(Se.Language.Plugins.PluginXFailed, plugin.DisplayName));
         }
 
         var response = runResult.Response;
         if (response.Status == PluginConstants.StatusError)
         {
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(response.Message)
-                ? string.Format(Se.Language.Plugins.PluginXReportedError, plugin.Manifest.Name)
+                ? string.Format(Se.Language.Plugins.PluginXReportedError, plugin.DisplayName)
                 : response.Message);
         }
 
@@ -2779,7 +2779,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var result = PluginRequestHelper.ReadSubtitle(response.Subtitle!);
         if (result.Paragraphs.Count == 0)
         {
-            throw new InvalidOperationException(string.Format(Se.Language.Plugins.PluginXReturnedUnparsableSubtitle, plugin.Manifest.Name));
+            throw new InvalidOperationException(string.Format(Se.Language.Plugins.PluginXReturnedUnparsableSubtitle, plugin.DisplayName));
         }
 
         subtitle.Paragraphs.Clear();

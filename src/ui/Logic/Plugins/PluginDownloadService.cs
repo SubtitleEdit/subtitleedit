@@ -28,7 +28,45 @@ public class PluginDownloadService : IPluginDownloadService
     {
         await using var stream = await _httpClient.GetStreamAsync(PluginConstants.OnlineIndexUrl, cancellationToken);
         var index = await JsonSerializer.DeserializeAsync(stream, PluginJsonContext.Default.PluginIndex, cancellationToken);
-        return index ?? new PluginIndex();
+        if (index == null)
+        {
+            return new PluginIndex();
+        }
+
+        await CacheIndexAsync(index, cancellationToken);
+        return index;
+    }
+
+    private static async Task CacheIndexAsync(PluginIndex index, CancellationToken cancellationToken)
+    {
+        var path = Path.Combine(Se.PluginsFolder, PluginConstants.CachedIndexFileName);
+        var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(Se.PluginsFolder);
+            await using (var stream = File.Create(temporaryPath))
+            {
+                await JsonSerializer.SerializeAsync(stream, index, PluginJsonContext.Default.PluginIndex, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Se.LogError(exception, "Failed to cache plugin index: " + path);
+        }
+        finally
+        {
+            try
+            {
+                File.Delete(temporaryPath);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Se.LogError(exception, "Failed to remove temporary plugin index: " + temporaryPath);
+            }
+        }
     }
 
     public async Task InstallAsync(PluginIndexEntry entry, IProgress<float>? progress, CancellationToken cancellationToken)

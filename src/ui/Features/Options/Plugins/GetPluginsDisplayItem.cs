@@ -17,10 +17,10 @@ public partial class GetPluginsDisplayItem : ObservableObject
 
     public PluginIndexEntry Entry { get; }
 
-    public string Name => Entry.Name;
+    public string Name => Entry.GetDisplayName(Se.LoadedLanguageName);
     public string Version => Entry.Version;
     public string Author => Entry.Author;
-    public string Description => Entry.Description;
+    public string Description => Entry.GetDisplayDescription(Se.LoadedLanguageName, Entry.Description);
     public string Date => Entry.Date;
 
     public bool IsInstalled { get; private set; }

@@ -131,7 +131,9 @@ public partial class PluginManagerViewModel : ObservableObject
         var count = 0;
         foreach (var item in Plugins)
         {
-            if (entriesByName.TryGetValue(item.Name, out var entry) &&
+            entriesByName.TryGetValue(item.Plugin.Manifest.Name, out var entry);
+            item.UpdateCatalogEntry(entry);
+            if (entry != null &&
                 PluginPlatform.IsSupportedByEntry(entry) &&
                 IsNewer(entry.Version, item.Version))
             {
@@ -235,11 +237,11 @@ public partial class PluginManagerViewModel : ObservableObject
         var disabled = Se.Settings.Plugins.DisabledPluginNames;
         if (item.IsEnabled)
         {
-            disabled.Remove(item.Name);
+            disabled.Remove(item.Plugin.Manifest.Name);
         }
-        else if (!disabled.Contains(item.Name))
+        else if (!disabled.Contains(item.Plugin.Manifest.Name))
         {
-            disabled.Add(item.Name);
+            disabled.Add(item.Plugin.Manifest.Name);
         }
 
         Se.SaveSettings();
@@ -294,9 +296,9 @@ public partial class PluginManagerViewModel : ObservableObject
             return;
         }
 
-        Se.Settings.Plugins.DisabledPluginNames.Remove(item.Name);
-        Se.Settings.Plugins.Settings.Remove(item.Name);
-        Se.Settings.Plugins.SettingsVersions.Remove(item.Name);
+        Se.Settings.Plugins.DisabledPluginNames.Remove(item.Plugin.Manifest.Name);
+        Se.Settings.Plugins.Settings.Remove(item.Plugin.Manifest.Name);
+        Se.Settings.Plugins.SettingsVersions.Remove(item.Plugin.Manifest.Name);
         Se.SaveSettings();
 
         Plugins.Remove(item);
