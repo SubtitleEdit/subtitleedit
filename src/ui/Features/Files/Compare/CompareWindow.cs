@@ -523,7 +523,9 @@ public class CompareWindow : Window
 
         listBox.DoubleTapped += (_, e) =>
         {
-            if (e.Source is Visual source && source.FindAncestorOfType<TextBox>(includeSelf: true) != null)
+            if (e.Source is Visual source &&
+                (source.FindAncestorOfType<TextBox>(includeSelf: true) != null ||
+                 source.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) != null))
             {
                 return;
             }
@@ -537,18 +539,21 @@ public class CompareWindow : Window
         listBox.ContextFlyout = MakeRowContextFlyout(vm);
         UiUtil.AttachMacContextFlyoutHandler(listBox); // Ctrl+Click on macOS
 
-        // The menu acts on the selected row, so the row under the pointer becomes the selected
-        // one first - and a macOS Ctrl+Click must not reach the list, where it would deselect it.
+        // Select the row before its menu opens or the reference text consumes the press.
+        // A macOS Ctrl+Click must not reach the list, where it would deselect the row.
         listBox.AddHandler(PointerPressedEvent, (_, e) =>
         {
             var properties = e.GetCurrentPoint(listBox).Properties;
+            var source = e.Source as Visual;
             var isMacCtrlClick = OperatingSystem.IsMacOS() && properties.IsLeftButtonPressed && e.KeyModifiers.HasFlag(KeyModifiers.Control);
-            if (!properties.IsRightButtonPressed && !isMacCtrlClick)
+            var isReferenceTextPress = properties.IsLeftButtonPressed &&
+                source?.FindAncestorOfType<SelectableTextBlock>(includeSelf: true) != null;
+            if (!properties.IsRightButtonPressed && !isMacCtrlClick && !isReferenceTextPress)
             {
                 return;
             }
 
-            if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is CompareRow row)
+            if (source?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is CompareRow row)
             {
                 vm.SelectedRow = row;
             }
