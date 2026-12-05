@@ -259,7 +259,7 @@ public class AboutWindow : Window
         {
             var t = Math.Clamp((DateTime.UtcNow - fadeStart).TotalSeconds / 2.0, 0, 1);
             var eased = t * t * (3 - 2 * t);
-            backdrop.SetArtworkOpacity(0.3 * eased);
+            backdrop.SetArtworkOpacity(AboutTimelineBackdrop.ArtworkOpacity * eased);
             foreach (var brush in glassParts)
             {
                 brush.Opacity = 1 - 0.42 * eased;

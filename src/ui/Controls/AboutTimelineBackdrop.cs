@@ -14,6 +14,8 @@ namespace Nikse.SubtitleEdit.Controls;
 /// </summary>
 internal sealed partial class AboutTimelineBackdrop(bool dark, AboutBackdropHoliday holiday) : Control
 {
+    internal const float ArtworkOpacity = 0.4f;
+
     private CompositionCustomVisual? _visual;
 
     private float _artworkOpacity;
