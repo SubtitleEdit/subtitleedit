@@ -149,6 +149,18 @@ public class LlamaCppAdvancedSettingsWindow : Window
         promptRow.Add(promptBox, 0, 1);
 
         var historyPairs = Field(UiUtil.MakeNumericUpDownInt(0, 50, 12, 110, vm, nameof(vm.HistoryPairs)), Se.Language.Translate.PreviousLinesAsContext);
+        var followingLines = Field(UiUtil.MakeNumericUpDownInt(0, 50, 3, 110, vm, nameof(vm.FollowingLines)), Se.Language.Translate.FollowingLinesAsContext);
+        var maxContextCharacters = Field(UiUtil.MakeNumericUpDownInt(0, 100000, 0, 110, vm, nameof(vm.MaxContextCharacters)), Se.Language.Translate.MaxContextCharacters);
+        var maxContextPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children =
+            {
+                maxContextCharacters,
+                EditorChrome.MakeDimLabel(Se.Language.Translate.ZeroMeansNoLimit, new Thickness(0)),
+            },
+        };
         var batchSize = Field(UiUtil.MakeNumericUpDownInt(1, 50, 10, 110, vm, nameof(vm.BatchSize)), Se.Language.Translate.LinesPerBatch);
 
         var comboFormality = UiUtil.MakeComboBox(vm.Formalities, vm, nameof(vm.SelectedFormality)).WithWidth(130)
@@ -176,6 +188,8 @@ public class LlamaCppAdvancedSettingsWindow : Window
                 rowGlossaryFile,
                 promptRow,
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.PreviousLinesAsContext, historyPairs, LabelWidth, spacing: 10),
+                EditorChrome.MakeLabeledRow(Se.Language.Translate.FollowingLinesAsContext, followingLines, LabelWidth, spacing: 10),
+                EditorChrome.MakeLabeledRow(Se.Language.Translate.MaxContextCharacters, maxContextPanel, LabelWidth, spacing: 10),
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.LinesPerBatch, batchSize, LabelWidth, spacing: 10),
                 EditorChrome.MakeLabeledRow(Se.Language.General.Formality, stylePanel, LabelWidth, spacing: 10),
             },

@@ -28,6 +28,8 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
     [ObservableProperty] private string _synopsis = string.Empty;
     [ObservableProperty] private string _glossary = string.Empty;
     [ObservableProperty] private int _historyPairs;
+    [ObservableProperty] private int _followingLines;
+    [ObservableProperty] private int _maxContextCharacters;
     [ObservableProperty] private int _batchSize;
     [ObservableProperty] private bool _keepLineBreaks;
     [ObservableProperty] private ObservableCollection<string> _formalities = new();
@@ -87,6 +89,8 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
         Synopsis = settings.Synopsis;
         Glossary = settings.Glossary;
         HistoryPairs = settings.HistoryPairs;
+        FollowingLines = settings.FollowingLines;
+        MaxContextCharacters = settings.MaxContextCharacters;
         BatchSize = settings.BatchSize;
         KeepLineBreaks = settings.KeepLineBreaks;
         Prompt = settings.Prompt;
@@ -191,6 +195,8 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
         settings.Synopsis = Synopsis?.Trim() ?? string.Empty;
         settings.Glossary = Glossary?.Trim() ?? string.Empty;
         settings.HistoryPairs = Math.Clamp(HistoryPairs, 0, 50);
+        settings.FollowingLines = Math.Clamp(FollowingLines, 0, 50);
+        settings.MaxContextCharacters = Math.Clamp(MaxContextCharacters, 0, 100000);
         settings.BatchSize = Math.Clamp(BatchSize, 1, 50);
         settings.KeepLineBreaks = KeepLineBreaks;
         settings.Formality = SelectedFormality ?? SeLlamaCppAdvanced.FormalityDefault;
