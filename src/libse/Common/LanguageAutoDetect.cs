@@ -3304,7 +3304,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                     continue;
                 }
 
-                if (char.IsSymbol(ch))
+                if (char.IsSymbol(ch) || char.IsNumber(ch) || ch == '\u00AD') // soft hyphen
                 {
                     needsCharsetConfirmation = true;
                     continue;
@@ -3319,7 +3319,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 needsCharsetConfirmation |= char.IsLower(ch);
             }
 
-            // Some Thai bytes also decode as lowercase Greek or symbols, so corroborate those cases with the fallback detector.
+            // Confirm Greek with the fallback detector when the text contains lowercase letters or additional non-ASCII characters.
             return hasGreekLetter && (!needsCharsetConfirmation || EncodingTools.DetectInputCodepage(buffer).CodePage is 1253 or 28597);
         }
 
