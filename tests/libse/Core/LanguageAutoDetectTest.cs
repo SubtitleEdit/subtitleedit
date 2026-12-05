@@ -128,6 +128,9 @@ public class LanguageAutoDetectTest
     [InlineData(1253, 2, new[] { "Έλα, ΜΙΧΑΛΗ. Η ΓΥΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ.", "20 m³" })]
     [InlineData(1253, 2, new[] { "Έλα, ΜΙΧΑΛΗ. Η ΓΥΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ.", "½ kg" })]
     [InlineData(1253, 1, new[] { "Έλα, ΜΙΧΑΛΗ. Η ΓΥ\u00ADΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ." })]
+    [InlineData(1253, 2, new[] { "Έλα, ΜΙΧΑΛΗ. Η ΓΥΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ.", "20 µg" })]
+    [InlineData(1253, 2, new[] { "Έλα, ΜΙΧΑΛΗ. Η ΓΥΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ.", "“20 µg”" })]
+    [InlineData(1253, 2, new[] { "Έλα, ΜΙΧΑΛΗ. Η ΓΥΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ.", "20 µg — 5 €" })]
     [InlineData(949, 3, new[] { "여기서 뭐 하는지 모르겠어요.", "내일 다시 만나요.", "정말 미안해요." })] // was GBK
     [InlineData(950, 12, new[] { "你是誰？我只是路過的。", "老師，請幫幫我。", "沒關係，別擔心。" })] // Big5 must not become Korean
     [InlineData(1257, 12, new[] { "Kes sa oled? Ma lihtsalt möödusin siit.", "Õpetaja, palun aita mind.", "Ära muretse, kõik on korras." })] // Estonian, was 1250

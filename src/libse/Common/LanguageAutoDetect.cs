@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Common
 {
@@ -3179,6 +3180,13 @@ namespace Nikse.SubtitleEdit.Core.Common
                     }
                 }
 
+                // In a measurement such as 20 µg, 0xB5 is the Windows-1253 micro sign.
+                // ISO-8859-7 uses the same byte for a Greek accent.
+                if (encoding.CodePage == 28597 && Regex.IsMatch(greekText, @"[0-9][ \t\u00A0]*µ[A-Za-z]"))
+                {
+                    return greekEncoding;
+                }
+
                 // Only called for bytes that are not UTF-8, and Encoding.Default is UTF-8 on .NET (Core),
                 // so a UTF-8, ASCII or DOS code page guess would garble every non-ASCII letter.
                 if (encoding.CodePage < 874 || encoding.CodePage == Encoding.UTF8.CodePage || encoding.CodePage == Encoding.ASCII.CodePage)
@@ -3304,7 +3312,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                     continue;
                 }
 
-                if (char.IsSymbol(ch) || char.IsNumber(ch) || ch == '\u00AD') // soft hyphen
+                if (char.IsSymbol(ch) || char.IsNumber(ch) || ch is '\u00AD' or 'µ') // soft hyphen or micro sign
                 {
                     needsCharsetConfirmation = true;
                     continue;
