@@ -117,6 +117,7 @@ public class LanguageAutoDetectTest
     [InlineData(1252, 5, new[] { "¡Únete a nosotros!", "¡Última oportunidad! No hay otra opción.", "¡Úsalo para abrir la puerta!", "¡Únete al equipo!", "¡Úsalo con cuidado!" })]
     [InlineData(1252, 5, new[] { "«¡Únete a nosotros!»", "¡Última oportunidad! No hay otra opción.", "¡Úsalo para abrir la puerta!", "¡Únete al equipo!", "¡Úsalo con cuidado!" })]
     [InlineData(1252, 5, new[] { "On entend un «Ô» dans la salle.", "Je ne sais pas qui a dit «Ô».", "Il a dit «Ô» pour rire.", "Tu as entendu le «Ô»?", "Elle a dit «Ô» tout bas." })]
+    [InlineData(1253, 1, new[] { "ΑΥΤΗ Η ΓΥΝΑΙΚΑ ΕΙΝΑΙ Η ΜΗΤΕΡΑ ΜΑΣ." })]
     [InlineData(949, 3, new[] { "여기서 뭐 하는지 모르겠어요.", "내일 다시 만나요.", "정말 미안해요." })] // was GBK
     [InlineData(950, 12, new[] { "你是誰？我只是路過的。", "老師，請幫幫我。", "沒關係，別擔心。" })] // Big5 must not become Korean
     [InlineData(1257, 12, new[] { "Kes sa oled? Ma lihtsalt möödusin siit.", "Õpetaja, palun aita mind.", "Ära muretse, kõik on korras." })] // Estonian, was 1250

@@ -2910,7 +2910,8 @@ namespace Nikse.SubtitleEdit.Core.Common
                 // Cyrillic bytes read as 1253 are Greek letters too, and two-letter Greek words
                 // (να, το, με, ...) match such junk by chance - so Greek has to beat the Cyrillic count.
                 var greekEncoding = Encoding.GetEncoding(1253); // Greek
-                var greekCount = GetCount(greekEncoding.GetString(buffer), AutoDetectWordsGreekLong);
+                var greekText = greekEncoding.GetString(buffer);
+                var greekCount = GetCount(greekText, AutoDetectWordsGreekLong);
                 if (greekCount > 5 && greekCount > cyrillicCount)
                 {
                     if (koreanCount > greekCount)
@@ -2982,7 +2983,8 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 // Thai, for the same reason: ด and ี (bytes 0xB4 0xD5) read as 1250 are ´ and Ő, so ดี (good,
                 // as in สวัสดี) before a space, ค or punctuation is the Hungarian word "ő", and Thai became 1250.
-                if (LooksLikeThaiInWindows874(buffer))
+                // Greek capitals can also form Thai consonant/mark sequences, even in a cue with too few Greek word hits.
+                if (LooksLikeThaiInWindows874(buffer) && !LooksLikeUppercaseGreek(greekText))
                 {
                     return Encoding.GetEncoding(874);
                 }
@@ -3289,6 +3291,27 @@ namespace Nikse.SubtitleEdit.Core.Common
                    other * 20 <= letters &&
                    inRun * 10 >= highBytes * 8 &&
                    (persianOrUrdu > 0 || highRowLetters > 0 && alef * 20 >= letters);
+        }
+
+        private static bool LooksLikeUppercaseGreek(string text)
+        {
+            var hasGreekLetter = false;
+            foreach (var ch in text)
+            {
+                if (ch <= '\u007F' || char.IsPunctuation(ch) || char.IsWhiteSpace(ch))
+                {
+                    continue;
+                }
+
+                if (ch < '\u0386' || ch > '\u03AB' || !char.IsUpper(ch))
+                {
+                    return false;
+                }
+
+                hasGreekLetter = true;
+            }
+
+            return hasGreekLetter;
         }
 
         /// <summary>
