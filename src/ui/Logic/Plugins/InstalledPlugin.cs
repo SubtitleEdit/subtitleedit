@@ -1,3 +1,5 @@
+using Nikse.SubtitleEdit.Logic.Config;
+
 namespace Nikse.SubtitleEdit.Logic.Plugins;
 
 /// <summary>
@@ -22,6 +24,20 @@ public class InstalledPlugin
 
     /// <summary>True when <see cref="LaunchPath"/> must be started via the "dotnet" host.</summary>
     public bool UsesDotnetRuntime { get; init; }
+
+    internal PluginIndexEntry? IndexEntry { get; set; }
+
+    public string DisplayName
+    {
+        get
+        {
+            var name = IndexEntry?.FindTranslation(Se.LoadedLanguageName)?.Name;
+            return string.IsNullOrWhiteSpace(name) ? Manifest.Name : name;
+        }
+    }
+
+    public string DisplayDescription => IndexEntry?.GetDisplayDescription(Se.LoadedLanguageName, Manifest.Description)
+        ?? Manifest.Description;
 
     public bool CanRun => !string.IsNullOrEmpty(LaunchPath);
 }

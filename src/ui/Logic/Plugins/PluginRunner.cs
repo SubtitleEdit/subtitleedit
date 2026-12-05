@@ -14,7 +14,7 @@ public class PluginRunner : IPluginRunner
     {
         if (!plugin.CanRun || plugin.LaunchPath == null)
         {
-            return PluginRunResult.Error($"Plugin '{plugin.Manifest.Name}' has no executable for this operating system.");
+            return PluginRunResult.Error($"Plugin '{plugin.DisplayName}' has no executable for this operating system.");
         }
 
         var tempDirectory = Path.Combine(Path.GetTempPath(), "SubtitleEditPlugins", Guid.NewGuid().ToString("N"));
@@ -59,13 +59,13 @@ public class PluginRunner : IPluginRunner
             {
                 if (!process.Start())
                 {
-                    return PluginRunResult.Error($"Could not start plugin '{plugin.Manifest.Name}'.");
+                    return PluginRunResult.Error($"Could not start plugin '{plugin.DisplayName}'.");
                 }
             }
             catch (Exception exception)
             {
                 Se.LogError(exception, "Failed to start plugin: " + plugin.Manifest.Name);
-                return PluginRunResult.Error($"Could not start plugin '{plugin.Manifest.Name}': {exception.Message}");
+                return PluginRunResult.Error($"Could not start plugin '{plugin.DisplayName}': {exception.Message}");
             }
 
             try
@@ -80,12 +80,12 @@ public class PluginRunner : IPluginRunner
 
             if (process.ExitCode != 0)
             {
-                return PluginRunResult.Error($"Plugin '{plugin.Manifest.Name}' exited with code {process.ExitCode}.");
+                return PluginRunResult.Error($"Plugin '{plugin.DisplayName}' exited with code {process.ExitCode}.");
             }
 
             if (!File.Exists(responsePath))
             {
-                return PluginRunResult.Error($"Plugin '{plugin.Manifest.Name}' did not produce a response.");
+                return PluginRunResult.Error($"Plugin '{plugin.DisplayName}' did not produce a response.");
             }
 
             try
@@ -94,7 +94,7 @@ public class PluginRunner : IPluginRunner
                 var response = JsonSerializer.Deserialize(responseStream, PluginJsonContext.Default.PluginResponse);
                 if (response == null)
                 {
-                    return PluginRunResult.Error($"Plugin '{plugin.Manifest.Name}' returned an empty response.");
+                    return PluginRunResult.Error($"Plugin '{plugin.DisplayName}' returned an empty response.");
                 }
 
                 return PluginRunResult.Ok(response);
@@ -102,13 +102,13 @@ public class PluginRunner : IPluginRunner
             catch (JsonException exception)
             {
                 Se.LogError(exception, "Invalid plugin response: " + plugin.Manifest.Name);
-                return PluginRunResult.Error($"Plugin '{plugin.Manifest.Name}' returned an invalid response.");
+                return PluginRunResult.Error($"Plugin '{plugin.DisplayName}' returned an invalid response.");
             }
         }
         catch (Exception exception)
         {
             Se.LogError(exception, "Plugin run failed: " + plugin.Manifest.Name);
-            return PluginRunResult.Error($"Plugin '{plugin.Manifest.Name}' failed: {exception.Message}");
+            return PluginRunResult.Error($"Plugin '{plugin.DisplayName}' failed: {exception.Message}");
         }
         finally
         {

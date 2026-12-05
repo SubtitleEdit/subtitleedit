@@ -1381,7 +1381,7 @@ public static class ShortcutsMain
         // surround-with / search-via slots publish their dynamic titles.
         foreach (var entry in vm.PluginShortcutEntries)
         {
-            CommandTranslationLookup[entry.ActionName] = entry.Plugin.Manifest.Name;
+            CommandTranslationLookup[entry.ActionName] = entry.Plugin.DisplayName;
             AddShortcut(shortcuts, entry.Command, entry.ActionName, ShortcutCategory.General, ShortcutGroup.Plugins);
         }
 

@@ -10079,7 +10079,7 @@ public partial class MainViewModel :
         if (!plugin.CanRun)
         {
             await MessageBox.Show(Window, Se.Language.General.Error,
-                string.Format(Se.Language.Plugins.PluginXHasNoExecutable, plugin.Manifest.Name),
+                string.Format(Se.Language.Plugins.PluginXHasNoExecutable, plugin.DisplayName),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -10100,8 +10100,8 @@ public partial class MainViewModel :
                 // "Do not ask again" remembers the answer (#14844); Manage plugins can change it back.
                 var (choice, doNotAskAgain) = await MessageBox.ShowWithDoNotAskAgain(
                     Window,
-                    plugin.Manifest.Name,
-                    string.Format(Se.Language.Plugins.ApplyPluginToWhichLinesX, plugin.Manifest.Name),
+                    plugin.DisplayName,
+                    string.Format(Se.Language.Plugins.ApplyPluginToWhichLinesX, plugin.DisplayName),
                     Se.Language.Plugins.DoNotAskAgain,
                     MessageBoxButtons.Cancel,
                     MessageBoxIcon.Question,
@@ -10138,7 +10138,7 @@ public partial class MainViewModel :
         if (!runResult.Succeeded || runResult.Response == null)
         {
             await MessageBox.Show(Window, Se.Language.General.Error,
-                runResult.ErrorMessage ?? string.Format(Se.Language.Plugins.PluginXFailed, plugin.Manifest.Name),
+                runResult.ErrorMessage ?? string.Format(Se.Language.Plugins.PluginXFailed, plugin.DisplayName),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
@@ -10153,7 +10153,7 @@ public partial class MainViewModel :
         {
             await MessageBox.Show(Window, Se.Language.General.Error,
                 string.IsNullOrWhiteSpace(response.Message)
-                    ? string.Format(Se.Language.Plugins.PluginXReportedError, plugin.Manifest.Name)
+                    ? string.Format(Se.Language.Plugins.PluginXReportedError, plugin.DisplayName)
                     : response.Message!,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
@@ -10177,7 +10177,7 @@ public partial class MainViewModel :
         }
 
         ShowStatus(string.IsNullOrWhiteSpace(response.Message)
-            ? string.Format(Se.Language.Plugins.PluginXDone, plugin.Manifest.Name)
+            ? string.Format(Se.Language.Plugins.PluginXDone, plugin.DisplayName)
             : response.Message!);
     }
 
@@ -10242,7 +10242,7 @@ public partial class MainViewModel :
         if (subtitle.Paragraphs.Count == 0)
         {
             await MessageBox.Show(Window!, Se.Language.General.Error,
-                string.Format(Se.Language.Plugins.PluginXReturnedUnparsableSubtitle, plugin.Manifest.Name),
+                string.Format(Se.Language.Plugins.PluginXReturnedUnparsableSubtitle, plugin.DisplayName),
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
@@ -10262,7 +10262,7 @@ public partial class MainViewModel :
             // Structured results are completed tool changes, not pending manual edits.
             // Record their exact times before ordinary change detection can snap them again.
             var toolApply = BeginToolApply(string.IsNullOrWhiteSpace(response.UndoDescription)
-                ? plugin.Manifest.Name : response.UndoDescription);
+                ? plugin.DisplayName : response.UndoDescription);
             EndToolApply(toolApply, () =>
             {
                 if (pluginSubtitle.Header != null)

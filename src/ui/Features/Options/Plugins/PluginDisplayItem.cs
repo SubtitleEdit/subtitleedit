@@ -11,10 +11,10 @@ public partial class PluginDisplayItem : ObservableObject
 
     public InstalledPlugin Plugin { get; }
 
-    public string Name => Plugin.Manifest.Name;
+    public string Name => Plugin.DisplayName;
     public string Version => Plugin.Manifest.Version;
     public string Author => Plugin.Manifest.Author;
-    public string Description => Plugin.Manifest.Description;
+    public string Description => Plugin.DisplayDescription;
     public string FolderPath => Plugin.FolderPath;
     public bool CanRun => Plugin.CanRun;
 
@@ -28,6 +28,13 @@ public partial class PluginDisplayItem : ObservableObject
         : UpdateAvailable
             ? string.Format(Se.Language.Plugins.UpdateAvailableXToY, Version, AvailableUpdate!.Version)
             : IsEnabled ? Se.Language.General.Enabled : Se.Language.Plugins.Disabled;
+
+    internal void UpdateCatalogEntry(PluginIndexEntry? entry)
+    {
+        Plugin.IndexEntry = entry;
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(Description));
+    }
 
     public void SetAvailableUpdate(PluginIndexEntry? entry)
     {
