@@ -1039,6 +1039,9 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// a cue at the seam. Granite otherwise runs in crispasr's fixed 30 s auto-chunks, which drop
     /// words at the cuts: on FLEURS (30 en / 25 de clips, crispasr 0.8.48) Silero took Granite 4.1
     /// from 11.8% to 9.2% WER in English and from 12.7% to 10.7% in German.
+    /// GigaAM has the same problem, only worse: its own long-form VAD is not part of the CrispASR
+    /// port, and on FLEURS (30 ru clips, crispasr 0.8.56) Silero took GigaAM v3 from 10.5% to 5.9%
+    /// WER in Russian; the 21-language GigaAM-Multilingual-v2 went from 17-32% to 4-6%.
     /// Jais is worse still: on FLEURS ar_eg (crispasr 0.8.56) it went from 26.4% WER without VAD
     /// to 9.0% with Silero, and its cue times come only from the VAD slices.
     /// Qwen3 makes no timestamps of its own, so every time comes from the forced aligner, and
@@ -1064,7 +1067,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             return false;
         }
 
-        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrJais;
+        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm or CrispAsrJais;
         if (!needsVad && CrispAsrVadModel.Get(vadChoice).Choice == CrispAsrVadModel.Automatic)
         {
             return false;
@@ -4805,6 +4808,11 @@ public partial class SpeechToTextViewModel : ObservableObject
             var crispArgs = crispAsrEngine.CommandLineParameter;
             var crispModel = crispAsrEngine.GetModelForCmdLine(model);
             var langCode = SelectedLanguage?.Code ?? crispAsrEngine.DefaultLanguage;
+            if (crispAsrEngine is CrispAsrGigaAm)
+            {
+                langCode = CrispAsrGigaAm.GetLanguageCode(model, langCode);
+            }
+
             var langPart = crispAsrEngine.IncludeLanguage || langCode == "auto"
                 ? $"-l {langCode} "
                 : string.Empty;

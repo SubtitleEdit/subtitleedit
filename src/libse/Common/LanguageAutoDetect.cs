@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Common
 {
@@ -2910,7 +2911,8 @@ namespace Nikse.SubtitleEdit.Core.Common
                 // Cyrillic bytes read as 1253 are Greek letters too, and two-letter Greek words
                 // (να, το, με, ...) match such junk by chance - so Greek has to beat the Cyrillic count.
                 var greekEncoding = Encoding.GetEncoding(1253); // Greek
-                var greekCount = GetCount(greekEncoding.GetString(buffer), AutoDetectWordsGreekLong);
+                var greekText = greekEncoding.GetString(buffer);
+                var greekCount = GetCount(greekText, AutoDetectWordsGreekLong);
                 if (greekCount > 5 && greekCount > cyrillicCount)
                 {
                     if (koreanCount > greekCount)
@@ -2978,6 +2980,14 @@ namespace Nikse.SubtitleEdit.Core.Common
                 if (DetectCjkEncoding(buffer) is { } cjkEncoding)
                 {
                     return cjkEncoding;
+                }
+
+                // Thai, for the same reason: ด and ี (bytes 0xB4 0xD5) read as 1250 are ´ and Ő, so ดี (good,
+                // as in สวัสดี) before a space, ค or punctuation is the Hungarian word "ő", and Thai became 1250.
+                // Greek letters can also form Thai consonant/mark sequences, even in a cue with too few Greek word hits.
+                if (LooksLikeThaiInWindows874(buffer) && !HasCompetingGreekEncoding(greekText, buffer))
+                {
+                    return Encoding.GetEncoding(874);
                 }
 
                 var encoding1250 = Encoding.GetEncoding(1250); // Central European/Eastern European: Polish, Czech, Slovak, Hungarian, Slovene, Bosnian, Croatian, Serbian (Latin script), Romanian (before 1993 spelling reform) and Albanian
@@ -3170,6 +3180,13 @@ namespace Nikse.SubtitleEdit.Core.Common
                     }
                 }
 
+                // In a measurement such as 20 µg, 0xB5 is the Windows-1253 micro sign.
+                // ISO-8859-7 uses the same byte for a Greek accent.
+                if (encoding.CodePage == 28597 && Regex.IsMatch(greekText, @"[0-9][ \t\u00A0]*µ[A-Za-z]"))
+                {
+                    return greekEncoding;
+                }
+
                 // Only called for bytes that are not UTF-8, and Encoding.Default is UTF-8 on .NET (Core),
                 // so a UTF-8, ASCII or DOS code page guess would garble every non-ASCII letter.
                 if (encoding.CodePage < 874 || encoding.CodePage == Encoding.UTF8.CodePage || encoding.CodePage == Encoding.ASCII.CodePage)
@@ -3282,6 +3299,111 @@ namespace Nikse.SubtitleEdit.Core.Common
                    other * 20 <= letters &&
                    inRun * 10 >= highBytes * 8 &&
                    (persianOrUrdu > 0 || highRowLetters > 0 && alef * 20 >= letters);
+        }
+
+        private static bool HasCompetingGreekEncoding(string text, byte[] buffer)
+        {
+            var hasGreekLetter = false;
+            var needsCharsetConfirmation = false;
+            foreach (var ch in text)
+            {
+                if (ch <= '\u007F' || char.IsPunctuation(ch) || char.IsWhiteSpace(ch))
+                {
+                    continue;
+                }
+
+                if (char.IsSymbol(ch) || char.IsNumber(ch) || ch == '\u00AD' || ch == 'µ') // soft hyphen or micro sign
+                {
+                    needsCharsetConfirmation = true;
+                    continue;
+                }
+
+                if (ch < '\u0386' || ch > '\u03CE' || !char.IsLetter(ch))
+                {
+                    return false;
+                }
+
+                hasGreekLetter = true;
+                needsCharsetConfirmation |= char.IsLower(ch);
+            }
+
+            // Confirm Greek with the fallback detector when the text contains lowercase letters or additional non-ASCII characters.
+            if (!hasGreekLetter || !needsCharsetConfirmation)
+            {
+                return hasGreekLetter;
+            }
+
+            var codePage = EncodingTools.DetectInputCodepage(buffer).CodePage;
+            return codePage == 1253 || codePage == 28597;
+        }
+
+        /// <summary>
+        /// Whether the bytes outside ASCII are Thai in Windows-874 (TIS-620): all of them Thai letters,
+        /// digits or Windows punctuation, and every vowel or tone mark written above or below a letter
+        /// (bytes 0xD1, 0xD4-0xDA, 0xE7-0xEE) comes right after a consonant or another such mark.
+        /// Two consecutive above-vowel marks are rejected.
+        /// At least one run of four or more Thai letters and marks must include a combining mark.
+        /// </summary>
+        private static bool LooksLikeThaiInWindows874(byte[] buffer)
+        {
+            var marks = 0;
+            var runLength = 0;
+            var runHasMark = false;
+            var hasThaiRun = false;
+            for (var i = 0; i < buffer.Length; i++)
+            {
+                var b = buffer[i];
+                if (b >= 0x80 && b < 0xA0 && b != 0x80 && b != 0x85 && (b < 0x91 || b > 0x97) || b >= 0xDB && b <= 0xDE || b >= 0xFC)
+                {
+                    return false; // not Thai, nor punctuation, in 874
+                }
+
+                if (!IsThaiLetterOrMarkIn874(b))
+                {
+                    runLength = 0;
+                    runHasMark = false;
+                    continue;
+                }
+
+                runLength++;
+                if (IsThaiMarkIn874(b))
+                {
+                    var previous = i > 0 ? buffer[i - 1] : (byte)0;
+                    if (!(previous >= 0xA1 && previous <= 0xCE || IsThaiMarkIn874(previous)))
+                    {
+                        return false;
+                    }
+
+                    // Windows-1253 ΥΤ decodes as two above-vowel marks (0xD5, 0xD4).
+                    if (IsThaiAboveVowelIn874(previous) && IsThaiAboveVowelIn874(b))
+                    {
+                        return false;
+                    }
+
+                    marks++;
+                    runHasMark = true;
+                }
+
+                // Windows-1252 «¡Ú and «Ô» each decode as three Thai characters.
+                hasThaiRun = hasThaiRun || (runLength >= 4 && runHasMark);
+            }
+
+            return marks >= 5 && hasThaiRun;
+        }
+
+        private static bool IsThaiLetterOrMarkIn874(byte b)
+        {
+            return b >= 0xA1 && b <= 0xCE || b >= 0xD0 && b <= 0xDA || b >= 0xE0 && b <= 0xEE;
+        }
+
+        private static bool IsThaiMarkIn874(byte b)
+        {
+            return IsThaiAboveVowelIn874(b) || b >= 0xD8 && b <= 0xDA || b >= 0xE7 && b <= 0xEE;
+        }
+
+        private static bool IsThaiAboveVowelIn874(byte b)
+        {
+            return b == 0xD1 || b >= 0xD4 && b <= 0xD7;
         }
 
         /// <summary>
