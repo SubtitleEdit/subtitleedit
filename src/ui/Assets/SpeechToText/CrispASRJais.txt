@@ -1,0 +1,9 @@
+
+🌙 Jais-ASR (Inception / MBZUAI)
+
+Type: Qwen3-Omni audio encoder + 3.7B LLM decoder, needs CrispASR v0.8.56+
+Focus: 🗣️ Arabic - Modern Standard Arabic and the Egyptian, Gulf, Levantine
+      and Maghrebi dialects; also English, French, Spanish and Italian
+Strengths: by far the lowest error rate for Arabic of the Crisp ASR models
+Note: large (3.2 GB) and about 10x slower than Parakeet; SE always runs it with VAD
+

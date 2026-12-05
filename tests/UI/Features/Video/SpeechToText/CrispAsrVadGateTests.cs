@@ -46,6 +46,14 @@ public class CrispAsrVadGateTests
         Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrGranite(), defaultArgs, vadSuppressed: false));
     }
 
+    /// <summary>Jais without VAD: 26.4% WER on FLEURS ar_eg against 9.0% with Silero.</summary>
+    [Fact]
+    public void JaisGetsVadByDefault()
+    {
+        var defaultArgs = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrJais;
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrJais(), defaultArgs, vadSuppressed: false));
+    }
+
     /// <summary>
     /// Qwen3's timing comes from the forced aligner; without VAD the pieces are so long that
     /// cues started seconds early and merged several sentences (#16800).

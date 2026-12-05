@@ -41,6 +41,7 @@ public class CrispAsrEngine : CrispAsrEngineBase
             new CrispAsrGlm(),        // zh/yue/en
 
             new CrispAsrGigaAm(),     // Russian only
+            new CrispAsrJais(),       // Arabic dialects + MSA, best Arabic WER, slow (3.7B LLM)
             new CrispAsrMega(),       // Qwen3-ASR fine-tune for noisy audio, slightly worse on clean speech
             new CrispAsrOmni(),       // broadest coverage (150 listed), accuracy second
             new CrispAsrMossDiarize(),// transcription with speaker labels
