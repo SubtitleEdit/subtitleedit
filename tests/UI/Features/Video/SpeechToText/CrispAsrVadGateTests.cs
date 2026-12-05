@@ -46,6 +46,14 @@ public class CrispAsrVadGateTests
         Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrGranite(), defaultArgs, vadSuppressed: false));
     }
 
+    /// <summary>Jais without VAD: 26.4% WER on FLEURS ar_eg against 9.0% with Silero.</summary>
+    [Fact]
+    public void JaisGetsVadByDefault()
+    {
+        var defaultArgs = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrJais;
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrJais(), defaultArgs, vadSuppressed: false));
+    }
+
     /// <summary>
     /// GigaAM's fixed auto-chunks drop words at the cuts: Russian 10.5% WER without VAD, 5.9% with
     /// Silero (FLEURS, crispasr 0.8.56).

@@ -1042,6 +1042,8 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// GigaAM has the same problem, only worse: its own long-form VAD is not part of the CrispASR
     /// port, and on FLEURS (30 ru clips, crispasr 0.8.56) Silero took GigaAM v3 from 10.5% to 5.9%
     /// WER in Russian; the 21-language GigaAM-Multilingual-v2 went from 17-32% to 4-6%.
+    /// Jais is worse still: on FLEURS ar_eg (crispasr 0.8.56) it went from 26.4% WER without VAD
+    /// to 9.0% with Silero, and its cue times come only from the VAD slices.
     /// Qwen3 makes no timestamps of its own, so every time comes from the forced aligner, and
     /// without VAD crispasr hands it pieces so long that it drifts: on a 13 min Japanese anime
     /// episode (#16800) cues started up to 6.5 s early and several sentences were merged into
@@ -1065,7 +1067,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             return false;
         }
 
-        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm;
+        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm or CrispAsrJais;
         if (!needsVad && CrispAsrVadModel.Get(vadChoice).Choice == CrispAsrVadModel.Automatic)
         {
             return false;

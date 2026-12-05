@@ -50,6 +50,7 @@ public class SeAudioToText
     // at its own sentence boundaries, and re-splitting them by length turns the two lines into
     // separate cues with interpolated times, so SE can no longer pick out the translation.
     public string CommandLineParameterCrispAsrIndexEcho { get; set; } = string.Empty;
+    public string CommandLineParameterCrispAsrJais { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrParakeet { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrQwen3 { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrOmni { get; set; } = "--max-len 50 --split-on-punct";
