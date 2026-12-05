@@ -292,6 +292,10 @@ public class CutVideoWindow : Window
         vm.VideoPlayer = InitVideoPlayer.MakeVideoPlayer();
         vm.VideoPlayer.IsSmpteTimingEnabled = isSmpteTimingEnabled;
         vm.VideoPlayer.FullScreenIsVisible = false;
+        vm.VideoPlayer.PlaybackSpeedCommand = vm.SetPlaybackSpeedCommand;
+        vm.VideoPlayer.PlaybackSpeeds = ["0.5x", "0.75x", "1.0x", "1.25x", "1.5x", "1.75x", "2.0x", "2.5x", "3.0x"];
+        vm.VideoPlayer.PlaybackSpeedText = "1.0x";
+        vm.VideoPlayer.PlaybackSpeedIsVisible = true;
         vm.VideoPlayer.HorizontalAlignment = HorizontalAlignment.Stretch;
         vm.VideoPlayer.VerticalAlignment = VerticalAlignment.Stretch;
         AutomationProperties.SetName(vm.VideoPlayer, Se.Language.General.Preview);
