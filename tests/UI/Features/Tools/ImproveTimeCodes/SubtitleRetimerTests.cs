@@ -43,6 +43,7 @@ public class SubtitleRetimerTests : IDisposable
         public List<string[]> Fed { get; } = new();
         public Func<int, bool>? FailBatch { get; init; }
         public int? FailExitCode { get; init; }
+        public Func<int, double>? StartOffset { get; init; }
 
         public OracleRunner(FakeAudio audio) => _audio = audio;
 
@@ -60,6 +61,7 @@ public class SubtitleRetimerTests : IDisposable
             for (var i = 0; i < texts.Length; i++)
             {
                 var (start, end) = Truth[texts[i]];
+                start += StartOffset?.Invoke(Fed.Count - 1) ?? 0;
                 sb.AppendLine((i + 1).ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine($"{Format(start - windowStart)} --> {Format(end - windowStart)}");
                 sb.AppendLine(texts[i]);
@@ -734,6 +736,73 @@ public class SubtitleRetimerTests : IDisposable
         SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options());
 
         Assert.Equal(before, results);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, true, true)]
+    [InlineData(0.02, 0, 0, false, true)] // The preceding cue would overlap the earlier start.
+    [InlineData(0, 0.02, 0, false, true)] // The following cue would be less than 40 ms away.
+    [InlineData(0, 0, -0.07, false, true)] // The retry would exceed Max shift.
+    [InlineData(0, 0, 0.15, false, true)] // The retry disagrees with the original proposal.
+    [InlineData(0, 0, 0, false, false)] // The original proposal still needs review without VAD.
+    public async Task Retime_ConfirmsOnlySafeLateStartsAfterSilence(
+        double previousOverlap, double nextGap, double retryOffset, bool confirmed, bool withSpeechRestart)
+    {
+        const double speechStart = 20;
+        var lines = new[]
+        {
+            new SubtitleRetimer.Line("First exchange", 10, 12),
+            new SubtitleRetimer.Line("Second exchange", 13, 15),
+            new SubtitleRetimer.Line("Third exchange", 16, 18),
+            new SubtitleRetimer.Line("", 18.5, previousOverlap > 0 ? speechStart + previousOverlap : 19),
+            new SubtitleRetimer.Line("Columbia Houston over", 20.95, 22.95),
+            new SubtitleRetimer.Line("", nextGap > 0 ? speechStart + 2 + nextGap : 24, 26),
+        };
+        var audio = new FakeAudio(_folder);
+        var runner = new OracleRunner(audio) { StartOffset = batch => batch > 0 ? retryOffset : 0 };
+        foreach (var line in lines.Take(3))
+        {
+            runner.Truth[line.Text] = (line.StartSeconds, line.EndSeconds - 0.3);
+        }
+
+        runner.Truth[lines[4].Text] = (speechStart, 21.6);
+        var heard = new[]
+        {
+            new SpeechToTextCheck.HeardWord("Columbia", 20.38, 20.8),
+            new SpeechToTextCheck.HeardWord("Houston", 20.9, 21.3),
+            new SpeechToTextCheck.HeardWord("over", 21.4, 21.7),
+        };
+        var options = new SubtitleRetimer.Options { MaxShiftSeconds = 1, MinGapSeconds = 0.04 };
+
+        var results = await new SubtitleRetimer(runner, audio, options).RetimeAsync(lines,
+            cancellationToken: TestContext.Current.CancellationToken, heardWords: heard,
+            speechRestarts: withSpeechRestart ? new[] { 20.16 } : null);
+
+        Assert.Equal(withSpeechRestart ? 2 : 1, runner.Fed.Count);
+        Assert.Equal(confirmed ? SubtitleRetimer.LineStatus.ConfirmedBySpeech : SubtitleRetimer.LineStatus.LargeMoveUnconfirmed,
+            results[4].Status);
+        if (confirmed)
+        {
+            Assert.Equal(speechStart, results[4].StartSeconds, precision: 3);
+            Assert.Equal(22, results[4].EndSeconds, precision: 3);
+            Assert.Equal(new[] { lines[4].Text }, runner.Fed[1]);
+        }
+    }
+
+    [Fact]
+    public void ParseSpeechRestarts_UsesSamplePositionsAndRequiresOneSecondOfSilence()
+    {
+        var restarts = CrispAsrWordTranscriber.ParseSpeechRestarts("""
+            {"crispasr_vad":{"sample_rate":16000,"slices":[
+              {"start":16000,"end":32000},
+              {"start":36000,"end":48000},
+              {"start":64000,"end":88000},
+              {"start":80000,"end":100000},
+              {"start":115999,"end":130000}
+            ]}}
+            """);
+
+        Assert.Equal(new[] { 1.0, 4.0 }, restarts);
     }
 
     [Fact]

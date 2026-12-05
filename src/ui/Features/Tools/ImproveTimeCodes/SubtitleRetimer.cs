@@ -228,12 +228,14 @@ public sealed partial class SubtitleRetimer
     /// With heard words: how to transcribe clips, so starts the aligner and speech-to-text
     /// disagree on are measured by moving a cut in the audio (see <see cref="SpeechStartRefiner"/>).
     /// </param>
+    /// <param name="speechRestarts">VAD onsets after at least one second of silence, on the same audio timeline.</param>
     public async Task<IReadOnlyList<LineResult>> RetimeAsync(
         IReadOnlyList<Line> lines,
         IProgress<Progress>? progress = null,
         CancellationToken cancellationToken = default,
         IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords = null,
-        SpeechStartRefiner.Context? startRefiner = null)
+        SpeechStartRefiner.Context? startRefiner = null,
+        IReadOnlyList<double>? speechRestarts = null)
     {
         ArgumentNullException.ThrowIfNull(lines);
 
@@ -306,11 +308,12 @@ public sealed partial class SubtitleRetimer
         }
 
         FollowNeighbours(lines, results, _options);
+        SpeechToTextCheck.LineEvidence?[]? evidence = null;
         if (heardWords != null)
         {
             // Words are looked for as far away as a line may move, plus room for a word's place
             // in a long line being guessed from its length.
-            var evidence = SpeechToTextCheck.Match(lines, heardWords, _options.MaxShiftSeconds + 3.0);
+            evidence = SpeechToTextCheck.Match(lines, heardWords, _options.MaxShiftSeconds + 3.0);
             var startCandidates = startRefiner != null ? new List<SpeechToTextCheck.StartCandidate>() : null;
             SpeechToTextCheck.Apply(lines, results, evidence, _options, startCandidates);
             if (startCandidates != null)
@@ -322,7 +325,94 @@ public sealed partial class SubtitleRetimer
         }
 
         Tidy(lines, results, _options, _audio.TotalSeconds);
+        if (_options.AdjustStart && evidence != null && speechRestarts is { Count: > 0 })
+        {
+            await ConfirmLateStartsAsync(lines, spoken, results, evidence, speechRestarts, cancellationToken).ConfigureAwait(false);
+        }
+
         return results;
+    }
+
+    private async Task ConfirmLateStartsAsync(
+        IReadOnlyList<Line> lines,
+        IReadOnlyList<string> spoken,
+        LineResult[] results,
+        IReadOnlyList<SpeechToTextCheck.LineEvidence?> evidence,
+        IReadOnlyList<double> speechRestarts,
+        CancellationToken cancellationToken)
+    {
+        const double onsetTolerance = 0.30;
+        const double proposalTolerance = 0.10;
+        const double minLag = 0.25;
+        const double minHeardRatio = 0.75;
+        var retry = new SubtitleRetimer(_runner, _audio, new Options
+        {
+            MaxShiftSeconds = onsetTolerance,
+            AdjustEnd = false,
+            RefineStartsWithAudioLevel = _options.RefineStartsWithAudioLevel,
+        });
+
+        for (var i = 0; i < results.Length; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var proposal = results[i];
+            var line = lines[i];
+            if (proposal.Status != LineStatus.LargeMoveUnconfirmed ||
+                line.StartSeconds - proposal.StartSeconds < minLag ||
+                evidence[i] is not { AnchorSeconds: { } first, LastWordEndSeconds: { } last, AnchorFraction: 0, HeardRatio: >= minHeardRatio })
+            {
+                continue;
+            }
+
+            // Match the speech restart to both the recognized opening word and the original
+            // proposal. A VAD boundary can lag the actual first word by a few hundred ms.
+            var onset = speechRestarts
+                .Where(t => t >= 0 && t < last && line.StartSeconds - t >= minLag &&
+                            Math.Abs(t - first) <= 0.5 &&
+                            Math.Abs(t - proposal.StartSeconds) <= onsetTolerance + proposalTolerance)
+                .DefaultIfEmpty(double.NaN)
+                .MinBy(t => Math.Abs(t - first));
+            if (double.IsNaN(onset))
+            {
+                continue;
+            }
+
+            var retryLine = new Line(spoken[i], onset, last);
+            var measured = new[] { new LineResult(onset, last, LineStatus.Unchanged) };
+            try
+            {
+                await retry.RetimeBatchAsync(new Batch(0, 0, false, false), new[] { retryLine },
+                    new[] { spoken[i] }, new[] { 0 }, measured, cancellationToken, requireMeasuredStart: true).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // A failed optional retry leaves the original proposal available for review.
+                continue;
+            }
+
+            var start = measured[0].StartSeconds;
+            var shift = start - line.StartSeconds;
+            var end = _options.AdjustEnd
+                ? Math.Max(line.EndSeconds + shift, start + GetHoldSeconds(line, _options))
+                : line.EndSeconds;
+            if (measured[0].Status != LineStatus.Retimed ||
+                Math.Abs(start - proposal.StartSeconds) > proposalTolerance ||
+                shift >= 0 || -shift > _options.MaxShiftSeconds ||
+                end <= start || end > _audio.TotalSeconds ||
+                (i > 0 && start < SettledEnd(lines, results, i - 1) + _options.MinGapSeconds) ||
+                (i + 1 < results.Length && end + _options.MinGapSeconds > SettledStart(lines, results, i + 1)))
+            {
+                continue;
+            }
+
+            results[i] = proposal with
+            {
+                StartSeconds = start,
+                EndSeconds = end,
+                Status = LineStatus.ConfirmedBySpeech,
+                StartFromAudioLevel = measured[0].StartFromAudioLevel,
+            };
+        }
     }
 
     private async Task RetimeBatchAsync(
@@ -331,7 +421,8 @@ public sealed partial class SubtitleRetimer
         IReadOnlyList<string> spoken,
         IReadOnlyList<int> alignable,
         LineResult[] results,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool requireMeasuredStart = false)
     {
         var firstFed = batch.LeadingSentinel ? batch.First - 1 : batch.First;
         var lastFed = batch.TrailingSentinel ? batch.Last + 1 : batch.Last;
@@ -399,6 +490,10 @@ public sealed partial class SubtitleRetimer
             // come to rest inside the window; pinned to its edge they were never measured.
             var startMeasured = k > firstFed || cue.StartSeconds > edgeSeconds;
             var endMeasured = k < lastFed || cue.EndSeconds < windowLength - edgeSeconds;
+            if (requireMeasuredStart && !startMeasured)
+            {
+                continue;
+            }
 
             var newStart = windowStart + cue.StartSeconds;
             var newEnd = windowStart + cue.EndSeconds;

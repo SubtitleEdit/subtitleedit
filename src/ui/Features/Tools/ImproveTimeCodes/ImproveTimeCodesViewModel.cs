@@ -514,7 +514,8 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     /// Every word speech-to-text hears in the audio, or null when it failed - the alignment then
     /// goes ahead unchecked rather than not at all.
     /// </summary>
-    private async Task<List<SpeechToTextCheck.HeardWord>?> TranscribeAsync(string audioFileName, string modelPath, CancellationToken cancellationToken)
+    private async Task<(List<SpeechToTextCheck.HeardWord>? Words, IReadOnlyList<double>? Restarts)> TranscribeAsync(
+        string audioFileName, string modelPath, CancellationToken cancellationToken)
     {
         var l = Se.Language.Tools.ImproveTimeCodes;
         StatusText = l.TranscribingToCheck;
@@ -530,7 +531,11 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             _engine.GetExecutable(), _engine.BackendName, modelPath, CrispAsrWordTranscriber.FindVadModel(_engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
         try
         {
-            return await Task.Run(() => transcriber.TranscribeAsync(audioFileName, language, progress, cancellationToken), cancellationToken);
+            var words = await Task.Run(() => transcriber.TranscribeAsync(audioFileName, language, progress, cancellationToken), cancellationToken);
+            var restarts = AdjustStart && words.Count > 0
+                ? await Task.Run(() => transcriber.FindSpeechRestartsAsync(audioFileName, language, cancellationToken), cancellationToken)
+                : null;
+            return (words, restarts);
         }
         catch (OperationCanceledException)
         {
@@ -539,7 +544,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         catch (Exception exception)
         {
             Se.WriteToolsLog(exception is ForcedAlignerException e ? $"{e.Message}{Environment.NewLine}{e.Detail}" : exception.ToString(), true);
-            return null;
+            return (null, null);
         }
     }
 
@@ -659,9 +664,10 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             // Transcribed from what the aligner hears too: with music and effects gone, fewer
             // words are misheard.
             List<SpeechToTextCheck.HeardWord>? heardWords = null;
+            IReadOnlyList<double>? speechRestarts = null;
             if (speechToTextModelPath != null)
             {
-                heardWords = await TranscribeAsync(audioFileName, speechToTextModelPath, cancellationToken);
+                (heardWords, speechRestarts) = await TranscribeAsync(audioFileName, speechToTextModelPath, cancellationToken);
                 speechToTextFailed = heardWords == null;
             }
 
@@ -724,7 +730,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                     }))
                 : null;
             var results = (await Task.Run(
-                () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords, startRefiner),
+                () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords, startRefiner, speechRestarts),
                 cancellationToken)).ToArray();
             if (sync != null)
             {
