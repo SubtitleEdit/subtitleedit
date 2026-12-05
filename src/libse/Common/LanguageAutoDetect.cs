@@ -3295,25 +3295,30 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// Whether the bytes outside ASCII are Thai in Windows-874 (TIS-620): all of them Thai letters,
         /// digits or Windows punctuation, and every vowel or tone mark written above or below a letter
         /// (bytes 0xD1, 0xD4-0xDA, 0xE7-0xEE) comes right after a consonant or another such mark.
-        /// At least one of those pairs must touch another Thai letter or mark.
+        /// At least one run of four or more Thai letters and marks must include a combining mark.
         /// </summary>
         private static bool LooksLikeThaiInWindows874(byte[] buffer)
         {
             var marks = 0;
+            var runLength = 0;
+            var runHasMark = false;
             var hasThaiRun = false;
             for (var i = 0; i < buffer.Length; i++)
             {
                 var b = buffer[i];
-                if (b < 0x80)
-                {
-                    continue;
-                }
-
-                if (b < 0xA0 && b != 0x80 && b != 0x85 && (b < 0x91 || b > 0x97) || b >= 0xDB && b <= 0xDE || b >= 0xFC)
+                if (b >= 0x80 && b < 0xA0 && b != 0x80 && b != 0x85 && (b < 0x91 || b > 0x97) || b >= 0xDB && b <= 0xDE || b >= 0xFC)
                 {
                     return false; // not Thai, nor punctuation, in 874
                 }
 
+                if (!IsThaiLetterOrMarkIn874(b))
+                {
+                    runLength = 0;
+                    runHasMark = false;
+                    continue;
+                }
+
+                runLength++;
                 if (IsThaiMarkIn874(b))
                 {
                     var previous = i > 0 ? buffer[i - 1] : (byte)0;
@@ -3323,12 +3328,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                     }
 
                     marks++;
-
-                    // Windows-1252 ¡Ú also decodes as a Thai consonant followed by a mark.
-                    hasThaiRun = hasThaiRun ||
-                                 (i >= 2 && IsThaiLetterOrMarkIn874(buffer[i - 2])) ||
-                                 (i + 1 < buffer.Length && IsThaiLetterOrMarkIn874(buffer[i + 1]));
+                    runHasMark = true;
                 }
+
+                // Windows-1252 «¡Ú and «Ô» each decode as three Thai characters.
+                hasThaiRun = hasThaiRun || (runLength >= 4 && runHasMark);
             }
 
             return marks >= 5 && hasThaiRun;

@@ -115,6 +115,8 @@ public class LanguageAutoDetectTest
     [InlineData(874, 8, new[] { "ฉันไม่รู้ว่าคุณทำอะไรที่นี่ เราคุยเรื่องนี้พรุ่งนี้ได้ไหม นี่ไม่ดีเลย เธอกลับบ้านไปนานแล้ว เราต้องไปเดี๋ยวนี้ เขาพูดอะไรกับคุณ ฉันไม่เข้าใจว่าทำไม ขอบคุณมาก" })] // was Greek
     [InlineData(874, 30, new[] { "สวัสดีครับ วันนี้เป็นอย่างไรบ้าง", "ผมไม่รู้ว่าคุณต้องการอะไร", "นี่เป็นคำถามที่ดีมาก", "เราต้องไปตอนนี้" })] // was 1250: ดี read as 1250 is the Hungarian word "Ő"
     [InlineData(1252, 5, new[] { "¡Únete a nosotros!", "¡Última oportunidad! No hay otra opción.", "¡Úsalo para abrir la puerta!", "¡Únete al equipo!", "¡Úsalo con cuidado!" })]
+    [InlineData(1252, 5, new[] { "«¡Únete a nosotros!»", "¡Última oportunidad! No hay otra opción.", "¡Úsalo para abrir la puerta!", "¡Únete al equipo!", "¡Úsalo con cuidado!" })]
+    [InlineData(1252, 5, new[] { "On entend un «Ô» dans la salle.", "Je ne sais pas qui a dit «Ô».", "Il a dit «Ô» pour rire.", "Tu as entendu le «Ô»?", "Elle a dit «Ô» tout bas." })]
     [InlineData(949, 3, new[] { "여기서 뭐 하는지 모르겠어요.", "내일 다시 만나요.", "정말 미안해요." })] // was GBK
     [InlineData(950, 12, new[] { "你是誰？我只是路過的。", "老師，請幫幫我。", "沒關係，別擔心。" })] // Big5 must not become Korean
     [InlineData(1257, 12, new[] { "Kes sa oled? Ma lihtsalt möödusin siit.", "Õpetaja, palun aita mind.", "Ära muretse, kõik on korras." })] // Estonian, was 1250
