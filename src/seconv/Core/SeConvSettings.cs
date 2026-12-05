@@ -101,6 +101,9 @@ internal sealed class SeConvSettings
                 {
                     BatchSize = advanced.BatchSize,
                     HistoryPairs = advanced.HistoryPairs,
+                    FollowingLines = advanced.FollowingLines,
+                    MaxContextCharacters = advanced.MaxContextCharacters,
+                    WholeSubtitleAsContext = advanced.WholeSubtitleAsContext,
                     Synopsis = advanced.Synopsis,
                     Glossary = advanced.Glossary,
                     Formality = advanced.Formality,
@@ -452,6 +455,16 @@ internal sealed class SeConvSettings
     {
         public int? BatchSize { get; set; }
         public int? HistoryPairs { get; set; }
+
+        /// <summary>Lines after each batch sent as read-only context, 0-50; 0 = none.</summary>
+        public int? FollowingLines { get; set; }
+
+        /// <summary>Cap on previous + following context characters per request; 0 = no limit.</summary>
+        public int? MaxContextCharacters { get; set; }
+
+        /// <summary>Send the whole subtitle as context (as much as fits in maxContextCharacters, or half of contextSize when that is 0).</summary>
+        public bool? WholeSubtitleAsContext { get; set; }
+
         public string? Synopsis { get; set; }
         public string? Glossary { get; set; }
 
@@ -488,6 +501,9 @@ internal sealed class SeConvSettings
         {
             if (BatchSize.HasValue) target.BatchSize = BatchSize.Value;
             if (HistoryPairs.HasValue) target.HistoryPairs = HistoryPairs.Value;
+            if (FollowingLines.HasValue) target.FollowingLines = FollowingLines.Value;
+            if (MaxContextCharacters.HasValue) target.MaxContextCharacters = MaxContextCharacters.Value;
+            if (WholeSubtitleAsContext.HasValue) target.WholeSubtitleAsContext = WholeSubtitleAsContext.Value;
             if (Synopsis != null) target.Synopsis = Synopsis;
             if (Glossary != null) target.Glossary = Glossary;
             if (Formality != null) target.Formality = AutoTranslateRunner.ParseFormality(Formality, "tools.llamaCppAdvanced.formality");

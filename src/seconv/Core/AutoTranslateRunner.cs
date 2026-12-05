@@ -461,6 +461,16 @@ internal sealed class AutoTranslateRunner
             throw new InvalidOperationException($"--translate-history (or tools.llamaCppAdvanced.historyPairs in --settings) must be between 0 and 50 (got {settings.HistoryPairs}).");
         }
 
+        if (settings.FollowingLines is < 0 or > 50)
+        {
+            throw new InvalidOperationException($"tools.llamaCppAdvanced.followingLines in --settings must be between 0 and 50 (got {settings.FollowingLines}).");
+        }
+
+        if (settings.MaxContextCharacters is < 0 or > 100000)
+        {
+            throw new InvalidOperationException($"tools.llamaCppAdvanced.maxContextCharacters in --settings must be between 0 and 100000 (got {settings.MaxContextCharacters}).");
+        }
+
         return settings;
     }
 

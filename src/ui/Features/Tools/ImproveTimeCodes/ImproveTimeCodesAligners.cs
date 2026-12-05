@@ -84,8 +84,8 @@ public static class ImproveTimeCodesAligners
                 return CanaryLanguages.Contains(language) || language.Length == 0 ? 1 : 3;
             }
 
-            // Ultra is a fine-tune of the same model with the same languages. Not yet measured on
-            // re-timing windows, so it ties with Qwen3 and stays behind it (stable sort).
+            // Ultra covers the same languages. Keep both as fallbacks: the English dialogue
+            // comparison did not show a consistent timing advantage for Ultra over Qwen3.
             if (option.Choice is ForcedAlignerOption.Qwen3Choice or ForcedAlignerOption.Qwen3UltraChoice)
             {
                 return Qwen3Languages.Contains(language) ? 2 : 4;

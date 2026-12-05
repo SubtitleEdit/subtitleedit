@@ -9,6 +9,19 @@ public class SeLlamaCppAdvanced
 {
     public int BatchSize { get; set; } = 10;
     public int HistoryPairs { get; set; } = 12;
+
+    // Lines after the batch sent as read-only context (source, plus the translation when the row
+    // already has one), so the model can see where a sentence is going. 0 sends none.
+    public int FollowingLines { get; set; } = 3;
+
+    // Cap on the context (previous + following lines, source and translation characters) per
+    // request. The farthest lines are dropped first. 0 means no limit.
+    public int MaxContextCharacters { get; set; }
+
+    // Send the whole subtitle as context (every translated line before the batch and every line
+    // after it), ignoring HistoryPairs/FollowingLines; it is trimmed to MaxContextCharacters, or
+    // to half of ContextSize when that is 0, keeping the lines nearest the batch.
+    public bool WholeSubtitleAsContext { get; set; }
     public string Synopsis { get; set; } = string.Empty;
     public string Glossary { get; set; } = string.Empty;
     public string Formality { get; set; } = FormalityDefault;

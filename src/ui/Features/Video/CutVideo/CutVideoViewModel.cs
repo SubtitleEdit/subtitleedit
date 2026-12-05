@@ -1173,6 +1173,19 @@ public partial class CutVideoViewModel : ObservableObject
         TransitionInfo = string.Format(Se.Language.Video.CutVideoTransitionInfoX, (value ?? 0).ToString("0.0##", CultureInfo.CurrentCulture));
     }
 
+    [RelayCommand]
+    private void SetPlaybackSpeed(string? speed)
+    {
+        if (speed == null || VideoPlayer.PlaybackSpeeds?.Contains(speed) != true ||
+            !double.TryParse(speed.TrimEnd('x'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate))
+        {
+            return;
+        }
+
+        VideoPlayer.SetSpeed(rate);
+        VideoPlayer.PlaybackSpeedText = speed;
+    }
+
     /// <summary>
     /// Renders the join nearest the selected segment (or the play head) with the chosen transition
     /// into a short temporary clip and plays it.
