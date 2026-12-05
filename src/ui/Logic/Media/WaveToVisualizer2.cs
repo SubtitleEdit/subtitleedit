@@ -642,17 +642,21 @@ public class SpectrogramData2 : IDisposable
 
         var style = SpectrogramStyles.Parse(Se.Settings.Waveform.SpectrogramStyle);
         var sharedPalette = WavePeakGenerator2.SpectrogramDrawer.GeneratePalette(style);
+        var historySamples = style == SeSpectrogramStyle.Ember
+            ? (int)Math.Clamp(Math.Ceiling(WavePeakGenerator2.SpectrogramDrawer.EmberTrailSeconds / SampleDuration), 1, ImageWidth) * FftSize
+            : 0;
         Parallel.For(0, chunkCount, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, () =>
         {
-            return new WavePeakGenerator2.SpectrogramDrawer(FftSize, sharedPalette, style == SeSpectrogramStyle.Glassline);
+            return new WavePeakGenerator2.SpectrogramDrawer(FftSize, sharedPalette, style, SampleDuration);
         },
         (iChunk, loopState, drawer) =>
         {
             var offset = iChunk * chunkSampleCount;
-            var chunkSamples = new double[chunkSampleCount];
-            WidenToDouble(_rawSamples.AsSpan(offset, chunkSampleCount), chunkSamples);
+            var leadingSamples = Math.Min(offset, historySamples);
+            var chunkSamples = new double[chunkSampleCount + leadingSamples];
+            WidenToDouble(_rawSamples.AsSpan(offset - leadingSamples, chunkSamples.Length), chunkSamples);
 
-            images[iChunk] = drawer.Draw(chunkSamples);
+            images[iChunk] = drawer.Draw(chunkSamples, leadingSamples / FftSize);
             return drawer;
         },
         _ => { /* No cleanup needed */ });
@@ -1388,7 +1392,11 @@ public class WavePeakGenerator2 : IDisposable
         private readonly MagnitudeToIndexMapper _mapper;
         private readonly RealFFT _fft;
         private readonly uint[] _paletteRgba;
-        private readonly bool _drawContour;
+        internal const double EmberTrailSeconds = 0.14;
+
+        private readonly SeSpectrogramStyle _style;
+        private readonly int _emberDecay;
+        private readonly (int First, double[] Weights)[] _melFilters;
         private byte[] _levels = [];
         private readonly double[] _segment;
         private readonly double[] _window;
@@ -1438,10 +1446,17 @@ public class WavePeakGenerator2 : IDisposable
             return Path.Combine(dir, $"{hash}-{trackNumber}.spectrogram");
         }
 
-        public SpectrogramDrawer(int nfft, SKColor[] palette, bool drawContour = false)
+        public SpectrogramDrawer(int nfft, SKColor[] palette)
+            : this(nfft, palette, SeSpectrogramStyle.Classic, 0)
+        {
+        }
+
+        internal SpectrogramDrawer(int nfft, SKColor[] palette, SeSpectrogramStyle style, double secondsPerColumn)
         {
             _nfft = nfft;
-            _drawContour = drawContour;
+            _style = style;
+            _emberDecay = (int)Math.Clamp(Math.Ceiling(secondsPerColumn * 255 / EmberTrailSeconds), 1, 255);
+            _melFilters = style == SeSpectrogramStyle.Ember ? CreateMelFilters(nfft / 2, secondsPerColumn) : [];
             _mapper = new MagnitudeToIndexMapper(100.0, MagnitudeIndexRange - 1);
             _fft = new RealFFT(nfft);
 
@@ -1470,75 +1485,225 @@ public class WavePeakGenerator2 : IDisposable
             }
         }
 
-        public unsafe SKBitmap Draw(double[] samples)
-        {
-            int width = samples.Length / _nfft;
-            int height = _nfft / 2;
-            var nnftQuarter = _nfft / 4;
-            var bmp = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+        public SKBitmap Draw(double[] samples) => Draw(samples, 0);
 
-            IntPtr pixelsPtr = bmp.GetPixels();
-            byte* pixels = (byte*)pixelsPtr.ToPointer();
+        internal unsafe SKBitmap Draw(double[] samples, int leadingColumns)
+        {
+            var inputWidth = samples.Length / _nfft;
+            var width = inputWidth - leadingColumns;
+            var height = _nfft / 2;
+            var quarterWindow = _nfft / 4;
+            var bmp = new SKBitmap(width, height, SKColorType.Rgba8888, SKAlphaType.Premul);
+            var pixels = (byte*)bmp.GetPixels().ToPointer();
             var stride = bmp.RowBytes;
-            if (_drawContour && _levels.Length < width * height)
+            var hasEffect = _style is SeSpectrogramStyle.Glassline or SeSpectrogramStyle.Ember;
+            var levelCount = _melFilters.Length > 0 ? _melFilters.Length : height;
+            if (hasEffect && _levels.Length < inputWidth * levelCount)
             {
-                _levels = new byte[width * height];
+                _levels = new byte[inputWidth * levelCount];
             }
 
-            for (var x = 0; x < width; x++)
+            for (var x = 0; x < inputWidth; x++)
             {
                 var offset = x * _nfft;
-                ProcessSegment(samples, offset - (x > 0 ? nnftQuarter : 0), _magnitude1);
-                ProcessSegment(samples, offset + (x < width - 1 ? nnftQuarter : 0), _magnitude2);
+                ProcessSegment(samples, offset - (x > 0 ? quarterWindow : 0), _magnitude1);
+                ProcessSegment(samples, offset + (x < inputWidth - 1 ? quarterWindow : 0), _magnitude2);
 
-                // Bottom row upwards: one 32-bit store per pixel instead of four byte stores,
-                // and the destination steps back a row at a time instead of being recomputed
-                // with a multiply per pixel. The palette stays a bounds-checked array access so
-                // an out-of-range magnitude still throws instead of writing past the palette.
-                var pixel = pixels + ((height - 1) * stride) + (x * 4);
-                for (var y = 0; y < height; y++)
+                if (_style == SeSpectrogramStyle.Ember)
                 {
-                    var level = _mapper.Map((_magnitude1[y] + _magnitude2[y]) / 2.0);
-                    *(uint*)pixel = _paletteRgba[level];
-                    if (_drawContour)
+                    for (var band = 0; band < _melFilters.Length; band++)
                     {
-                        _levels[(height - 1 - y) * width + x] = (byte)level;
-                    }
+                        var (first, weights) = _melFilters[band];
+                        var power = 0.0;
+                        for (var i = 0; i < weights.Length; i++)
+                        {
+                            var bin = first + i;
+                            power += (_magnitude1[bin] * _magnitude1[bin] + _magnitude2[bin] * _magnitude2[bin]) * weights[i];
+                        }
 
-                    pixel -= stride;
+                        var level = _mapper.Map(Math.Sqrt(power / 2));
+                        _levels[band * inputWidth + x] = (byte)Math.Clamp(level, 0, MagnitudeIndexRange - 1);
+                    }
+                }
+                else if (hasEffect)
+                {
+                    for (var bin = 0; bin < height; bin++)
+                    {
+                        var level = _mapper.Map((_magnitude1[bin] + _magnitude2[bin]) / 2.0);
+                        _levels[bin * inputWidth + x] = (byte)Math.Clamp(level, 0, MagnitudeIndexRange - 1);
+                    }
+                }
+                else
+                {
+                    var pixel = pixels + (height - 1) * stride + x * 4;
+                    for (var bin = 0; bin < height; bin++)
+                    {
+                        *(uint*)pixel = _paletteRgba[_mapper.Map((_magnitude1[bin] + _magnitude2[bin]) / 2.0)];
+                        pixel -= stride;
+                    }
                 }
             }
 
-            if (_drawContour)
+            if (_style == SeSpectrogramStyle.Glassline)
             {
-                DrawContour(pixels, stride, width, height);
+                DrawGlassline(bmp, pixels, stride, width, height);
+            }
+            else if (_style == SeSpectrogramStyle.Ember)
+            {
+                DrawEmber(pixels, stride, inputWidth, height, leadingColumns);
             }
 
             bmp.NotifyPixelsChanged();
             return bmp;
         }
 
-        private unsafe void DrawContour(byte* pixels, int stride, int width, int height)
+        private unsafe void DrawGlassline(SKBitmap bitmap, byte* pixels, int stride, int width, int height)
         {
-            // Trace the inside of a -36 dB boundary. Ignore missing neighbors at tile edges so
-            // tile boundaries do not become visible vertical contours.
-            const int threshold = 163;
-            ReadOnlySpan<byte> mint = [197, 255, 229, 255];
-            var outline = MemoryMarshal.Read<uint>(mint);
-            for (var y = 0; y < height; y++)
+            var logRange = Math.Log(height);
+            var lastRow = height - 1;
+            var previousPeaks = new float[height];
+            var currentPeaks = new float[height];
+            Array.Fill(previousPeaks, -1);
+
+            // Give the lower frequencies room, keeping the full range visible.
+            for (var row = 0; row < height; row++)
             {
-                var row = y * width;
-                var pixel = (uint*)(pixels + y * stride);
+                var bin = Math.Exp(logRange * (lastRow - row) / Math.Max(1, lastRow)) - 1;
+                var lower = Math.Min(lastRow, (int)bin);
+                var upper = Math.Min(lastRow, lower + 1);
+                var fraction = bin - lower;
+                var pixel = (uint*)(pixels + row * stride);
                 for (var x = 0; x < width; x++)
                 {
-                    var i = row + x;
-                    if (_levels[i] >= threshold &&
-                        (x > 0 && _levels[i - 1] < threshold ||
-                         x + 1 < width && _levels[i + 1] < threshold ||
-                         y > 0 && _levels[i - width] < threshold ||
-                         y + 1 < height && _levels[i + width] < threshold))
+                    var first = _levels[lower * width + x];
+                    var second = _levels[upper * width + x];
+                    var level = first + (second - first) * fraction;
+                    pixel[x] = _paletteRgba[(int)(level * 0.78)];
+                }
+            }
+
+            using var canvas = new SKCanvas(bitmap);
+            using var pen = new SKPaint
+            {
+                IsAntialias = true,
+                Color = new SKColor(197, 255, 229),
+                StrokeWidth = 1,
+                StrokeCap = SKStrokeCap.Round,
+            };
+
+            for (var x = 0; x < width; x++)
+            {
+                Array.Fill(currentPeaks, -1);
+                for (var bin = 1; bin < lastRow; bin++)
+                {
+                    var level = _levels[bin * width + x];
+                    var low = _levels[(bin - 1) * width + x];
+                    var high = _levels[(bin + 1) * width + x];
+                    if (level < 145 || level <= low || level < high || level - Math.Min(low, high) < 4)
                     {
-                        pixel[x] = outline;
+                        continue;
+                    }
+
+                    // Sub-bin peak interpolation keeps the traces from jumping between rows.
+                    var difference = 0.5 * (high - low) / (2 * level - low - high);
+                    var y = (float)(lastRow * (1 - Math.Log(1 + bin + difference) / logRange));
+                    currentPeaks[bin] = y;
+                    var previous = previousPeaks[bin];
+                    if (previous < 0)
+                    {
+                        var below = previousPeaks[bin - 1];
+                        var above = previousPeaks[bin + 1];
+                        previous = below >= 0 && (above < 0 || Math.Abs(y - below) < Math.Abs(y - above)) ? below : above;
+                    }
+
+                    if (previous >= 0 && Math.Abs(y - previous) <= 5)
+                    {
+                        canvas.DrawLine(x - 0.5f, previous, x + 0.5f, y, pen);
+                    }
+                    else
+                    {
+                        canvas.DrawPoint(x + 0.5f, y, pen);
+                    }
+                }
+
+                (previousPeaks, currentPeaks) = (currentPeaks, previousPeaks);
+            }
+        }
+
+        private static (int First, double[] Weights)[] CreateMelFilters(int fftBins, double secondsPerColumn)
+        {
+            // Keep the focus on speech. A band pools FFT power with a triangular weight before
+            // conversion to decibels, rather than stretching an already-colored image.
+            const int bandCount = 40;
+            var filters = new (int First, double[] Weights)[Math.Min(bandCount, fftBins)];
+            var maxHz = Math.Min(8000, (fftBins - 0.5) / secondsPerColumn);
+            var maxMel = Math.Log(1 + maxHz / 700);
+            double AtBandEdge(int edge) =>
+                700 * (Math.Exp(maxMel * edge / (filters.Length + 1)) - 1) * secondsPerColumn;
+
+            for (var band = 0; band < filters.Length; band++)
+            {
+                var left = AtBandEdge(band);
+                var center = AtBandEdge(band + 1);
+                var right = AtBandEdge(band + 2);
+                var first = Math.Max(0, (int)Math.Floor(left));
+                var last = Math.Min(fftBins - 1, (int)Math.Ceiling(right));
+                var weights = new double[last - first + 1];
+                var total = 0.0;
+                for (var i = 0; i < weights.Length; i++)
+                {
+                    var bin = first + i;
+                    // Sample the overlap across the width of each FFT bin. Even a narrow
+                    // triangle between two low bins then gets power from its neighbors.
+                    var start = Math.Max(left, bin - 0.5);
+                    var end = Math.Min(right, bin + 0.5);
+                    if (end > start)
+                    {
+                        var mid = (start + end) / 2;
+                        weights[i] = (end - start) * (mid <= center
+                            ? (mid - left) / (center - left)
+                            : (right - mid) / (right - center));
+                        total += weights[i];
+                    }
+                }
+
+                for (var i = 0; i < weights.Length; i++)
+                {
+                    weights[i] /= total;
+                }
+
+                filters[band] = (first, weights);
+            }
+
+            return filters;
+        }
+
+        private unsafe void DrawEmber(byte* pixels, int stride, int inputWidth, int height, int leadingColumns)
+        {
+            for (var band = 0; band < _melFilters.Length; band++)
+            {
+                var row = band * inputWidth;
+                var bottom = height - band * height / _melFilters.Length;
+                var top = height - (band + 1) * height / _melFilters.Length;
+                var previous = (int)_levels[row];
+                var heat = 0;
+                for (var x = 0; x < inputWidth; x++)
+                {
+                    var level = _levels[row + x];
+                    var attack = Math.Min(255, Math.Max(0, level - previous - 9) * 3);
+                    heat = Math.Max(attack, heat - _emberDecay);
+                    previous = level;
+                    if (x >= leadingColumns)
+                    {
+                        // The bed retains sustained sound. Gold comes from energy arriving,
+                        // then falls away to a copper trail, even when the signal stops.
+                        var bed = 45 + Math.Max(0, level - 45) * 3 / 5;
+                        var intensity = Math.Min(MagnitudeIndexRange - 1, bed + heat * 4 / 5);
+                        var color = _paletteRgba[intensity];
+                        for (var y = top; y < bottom; y++)
+                        {
+                            ((uint*)(pixels + y * stride))[x - leadingColumns] = color;
+                        }
                     }
                 }
             }
