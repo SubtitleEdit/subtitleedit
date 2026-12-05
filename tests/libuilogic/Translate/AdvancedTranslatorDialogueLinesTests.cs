@@ -86,6 +86,16 @@ public class AdvancedTranslatorDialogueLinesTests
     }
 
     [Fact]
+    public async Task DroppedSpeaker_TheLoneAnswerThatOnlyWrapsTheFirstSpeakerIsRejected()
+    {
+        var rows = TwoRows();
+        var (_, requests) = await TranslateAsync(rows, batchValue: Dropped, loneValue: Dropped + "\nCan anyone confirm that?");
+
+        Assert.Equal(2, requests);
+        Assert.Equal(Dropped, rows[0].TranslatedText);
+    }
+
+    [Fact]
     public async Task LoneDialogueLine_IsNotAskedAgain()
     {
         var rows = new ObservableCollection<TranslateRow> { new() { Text = Dialogue } };

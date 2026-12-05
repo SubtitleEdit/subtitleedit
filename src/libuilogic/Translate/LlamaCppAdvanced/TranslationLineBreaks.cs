@@ -36,14 +36,15 @@ internal static class TranslationLineBreaks
 
     internal static string Repair(string source, string translation, int maximumLength, string language = "")
     {
-        // A model can write a line break as a literal backslash-n. With fewer lines than the source,
-        // that is what it is.
-        if (translation.Contains("\\n") && translation.CountLines() < source.CountLines())
+        var sourceLineCount = source.CountLines();
+        // Treat escaped breaks as cue structure only when they restore the source line count.
+        if (translation.Contains("\\n") && translation.CountLines() < sourceLineCount)
         {
-            translation = translation.Replace("\\n", Environment.NewLine);
+            var normalized = translation.Replace("\\n", Environment.NewLine);
+            return normalized.CountLines() == sourceLineCount ? normalized : translation;
         }
 
-        if (source.CountLines() == translation.CountLines() ||
+        if (sourceLineCount == translation.CountLines() ||
             source.IndexOfAny(ProtectedCharacters) >= 0 ||
             translation.IndexOfAny(ProtectedCharacters) >= 0)
         {

@@ -273,7 +273,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
 
             var translation = await TranslateAloneAsync(line, sourceLanguageCode, targetLanguageCode, cancellationToken);
             if (translation != null &&
-                (!IsMergedDialogue(line.Text, translation) || RepairKeepsSpeakers(source, translation, lineBreakLanguage)) &&
+                RepairKeepsSpeakers(source, translation, lineBreakLanguage) &&
                 !TranslationEchoGuard.IsUntranslatedEcho(line.Text, translation, sourceLanguageCode, targetLanguageCode))
             {
                 map[number] = translation;
@@ -553,7 +553,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     }
 
     /// <summary>
-    /// True when the line-break repair writes a merged dialogue translation as one speaker per
+    /// True when the restored dialogue translation has one speaker per
     /// line: every name kept and short enough for the break before the second one (#17259),
     /// dashes that add up, or a break the model wrote as a literal backslash-n. It runs
     /// <see cref="TranslationLineBreaks.Restore"/>, the same call that writes the row, so the two
@@ -565,7 +565,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     internal static bool RepairKeepsSpeakers(StrippedLine source, string translation, string language)
     {
         var restored = TranslationLineBreaks.Restore(source, translation, Configuration.Settings.General.SubtitleLineMaximumLength, language);
-        var lines = restored.SplitToLines().Select(l => HtmlUtil.RemoveHtmlTags(l, true).Trim().TrimStart('♪', '♫').TrimStart()).ToList();
+        var lines = StrippedLine.StripForTranslation(restored).Text.SplitToLines().Select(l => HtmlUtil.RemoveHtmlTags(l, true).Trim().TrimStart('♪', '♫').TrimStart()).ToList();
         return lines.Count == source.Text.CountLines() &&
                (!DialogueMarkers.CanCountSpeakerNames(lines[0]) || lines.All(DialogueMarkers.StartsWithMarker));
     }

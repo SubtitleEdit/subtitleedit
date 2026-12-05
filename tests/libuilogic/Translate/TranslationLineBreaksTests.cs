@@ -98,6 +98,14 @@ public class TranslationLineBreaksTests
         Assert.Equal(expected.ReplaceLineEndings(), TranslationLineBreaks.Repair(source, translation, 43));
     }
 
+    [Fact]
+    public void LeavesEscapedBreaksWhenTheyWouldAddAnExtraLine()
+    {
+        const string translation = "Inspector: Where were you last night?\\nErik: At the office.\\nInspector: Are you sure?";
+
+        Assert.Equal(translation, TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：在办公室。", translation, 43));
+    }
+
     [Theory]
     [InlineData("<i>Is Nora driving?\nI hope so.</i>", "Kører Nora? Det håber jeg.", "<i>Kører Nora?\nDet håber jeg.</i>")]
     [InlineData("<b><i>Is Nora driving?\nI hope so.</i></b>", "<i>Kører Nora? Det håber jeg.</i>", "<b><i>Kører Nora?\nDet håber jeg.</i></b>")]
