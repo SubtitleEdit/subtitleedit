@@ -9,7 +9,7 @@ using Nikse.SubtitleEdit.Logic.Media;
 namespace Nikse.SubtitleEdit.Benchmarks;
 
 /// <summary>
-/// Isolates the waveform geometry rebuild (the per-pixel BuildWaveFormFancy/Classic loops):
+/// Isolates the waveform geometry rebuild for each draw style:
 /// every frame jumps the view ~100 s, so the anchored waveform cache misses and Render()
 /// re-runs the full build - a trimmed-down ForcedRebuildFrame from
 /// AudioVisualizerRenderBenchmarks, at one width, kept lean so before/after runs of a
@@ -32,7 +32,7 @@ public class WaveformGeometryRebuildBenchmarks
     private double _viewSeconds;
     private int _frameIndex;
 
-    [Params(WaveformDrawStyle.Classic, WaveformDrawStyle.Fancy)]
+    [Params(WaveformDrawStyle.Classic, WaveformDrawStyle.Fancy, WaveformDrawStyle.Pens, WaveformDrawStyle.Ribbon)]
     public WaveformDrawStyle Style { get; set; }
 
     [GlobalSetup]

@@ -72,8 +72,8 @@ public class AudioVisualizerColorTests
         var colors = new List<Color>();
         foreach (var draw in list)
         {
-            var (pen, _) = (ValueTuple<IPen, Geometry>)draw!;
-            switch (pen.Brush)
+            var (brush, pen, _) = (ValueTuple<IBrush?, IPen?, Geometry>)draw!;
+            switch (brush ?? pen?.Brush)
             {
                 case IGradientBrush gradient:
                     foreach (var stop in gradient.GradientStops)

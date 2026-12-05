@@ -26,6 +26,12 @@ public class SkiaWaveformCacheTests
     [InlineData(WaveformDrawStyle.Classic, 2f)]
     [InlineData(WaveformDrawStyle.Fancy, 1f)]
     [InlineData(WaveformDrawStyle.Fancy, 2f)]
+    [InlineData(WaveformDrawStyle.Pens, 1f)]
+    [InlineData(WaveformDrawStyle.Pens, 1.25f)]
+    [InlineData(WaveformDrawStyle.Pens, 2f)]
+    [InlineData(WaveformDrawStyle.Ribbon, 1f)]
+    [InlineData(WaveformDrawStyle.Ribbon, 1.25f)]
+    [InlineData(WaveformDrawStyle.Ribbon, 2f)]
     public void CachedSceneryMatchesUncachedDrawing(WaveformDrawStyle style, float scale)
     {
         // Sub-pixel steps inside one anchor block, then across block boundaries, then a far jump:
@@ -57,21 +63,26 @@ public class SkiaWaveformCacheTests
     }
 
     /// <summary>
-    /// Classic style has to be pixel exact. Fancy style draws a semi-transparent gradient, and going
-    /// through the offscreen layer rounds its alpha one extra time, so a handful of channels land
-    /// one or two levels off - invisible, but not bit identical.
+    /// Classic is pixel exact. Compositing through the offscreen layer can round translucent
+    /// gradients in Fancy and Pens by a couple of channel levels.
     /// </summary>
     private static void AssertSamePicture(byte[] expected, byte[] actual, WaveformDrawStyle style, string what)
     {
         Assert.Equal(expected.Length, actual.Length);
         var differing = 0;
         var maxDelta = 0;
+        var edgeDifferences = 0;
         for (var i = 0; i < expected.Length; i++)
         {
             if (expected[i] != actual[i])
             {
                 differing++;
-                maxDelta = Math.Max(maxDelta, Math.Abs(expected[i] - actual[i]));
+                var delta = Math.Abs(expected[i] - actual[i]);
+                maxDelta = Math.Max(maxDelta, delta);
+                if (delta > 2)
+                {
+                    edgeDifferences++;
+                }
             }
         }
 
@@ -81,7 +92,16 @@ public class SkiaWaveformCacheTests
             return;
         }
 
-        Assert.True(maxDelta <= 2, $"{what}: max channel delta {maxDelta}");
+        if (style == WaveformDrawStyle.Ribbon)
+        {
+            // At fractional scales, the translucent outline adds a second rounding step on edge pixels.
+            Assert.True(maxDelta <= 8 && edgeDifferences < expected.Length / 1000,
+                $"{what}: max channel delta {maxDelta}, {edgeDifferences} channels differ by more than two");
+        }
+        else
+        {
+            Assert.True(maxDelta <= 2, $"{what}: max channel delta {maxDelta}");
+        }
         Assert.True(differing < expected.Length / 20, $"{what}: {differing} of {expected.Length} bytes differ");
     }
 

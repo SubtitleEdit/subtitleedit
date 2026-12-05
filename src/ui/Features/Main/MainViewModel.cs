@@ -7884,68 +7884,38 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private async Task SpectrogramToggleStyle()
+    private void SpectrogramToggleStyle()
     {
-        if (Window == null || AudioVisualizer == null || AudioVisualizer?.WavePeaks == null || string.IsNullOrEmpty(_videoFileName))
+        if (Window == null || AudioVisualizer?.WavePeaks == null || string.IsNullOrEmpty(_videoFileName))
         {
             return;
         }
 
-        var currentStyle = Se.Settings.Waveform.SpectrogramStyle;
-
-        // Cycle through available spectrogram styles
-        if (currentStyle == nameof(SeSpectrogramStyle.Classic))
-        {
-            Se.Settings.Waveform.SpectrogramStyle = nameof(SeSpectrogramStyle.ClassicViridis);
-        }
-        else if (currentStyle == nameof(SeSpectrogramStyle.ClassicViridis))
-        {
-            Se.Settings.Waveform.SpectrogramStyle = nameof(SeSpectrogramStyle.ClassicPlasma);
-        }
-        else if (currentStyle == nameof(SeSpectrogramStyle.ClassicPlasma))
-        {
-            Se.Settings.Waveform.SpectrogramStyle = nameof(SeSpectrogramStyle.ClassicInferno);
-        }
-        else if (currentStyle == nameof(SeSpectrogramStyle.ClassicInferno))
-        {
-            Se.Settings.Waveform.SpectrogramStyle = nameof(SeSpectrogramStyle.ClassicTurbo);
-        }
-        else if (currentStyle == nameof(SeSpectrogramStyle.ClassicTurbo))
-        {
-            Se.Settings.Waveform.SpectrogramStyle = nameof(SeSpectrogramStyle.Neon);
-        }
-        else // Neon or any other value, cycle back to Classic
-        {
-            Se.Settings.Waveform.SpectrogramStyle = nameof(SeSpectrogramStyle.Classic);
-        }
-
-        var spectrogramFileName = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
-        if (File.Exists(spectrogramFileName))
-        {
-            AudioVisualizer.SetSpectrogram(TryLoadCachedSpectrogram(spectrogramFileName));
-
-            AudioVisualizer.ResetCache();
-            _updateAudioVisualizer = true;
-        }
-
-        ShowStatus(AddSpaceBeforeUppercaseLetter(Se.Settings.Waveform.SpectrogramStyle));
+        var current = SpectrogramStyles.Parse(Se.Settings.Waveform.SpectrogramStyle);
+        var styles = Enum.GetValues<SeSpectrogramStyle>();
+        var next = styles[(Array.IndexOf(styles, current) + 1) % styles.Length];
+        Se.Settings.Waveform.SpectrogramStyle = next.ToString();
+        ReloadSpectrogramStyle();
+        ShowStatus(SpectrogramStyles.GetName(next));
     }
 
-    private string AddSpaceBeforeUppercaseLetter(string spectrogramStyle)
+    private void ReloadSpectrogramStyle()
     {
-        var sb = new StringBuilder();
-        for (var i = 0; i < spectrogramStyle.Length; i++)
+        if (AudioVisualizer == null || string.IsNullOrEmpty(_videoFileName))
         {
-            var c = spectrogramStyle[i];
-            if (i > 0 && char.IsUpper(c) && !char.IsUpper(spectrogramStyle[i - 1]))
-            {
-                sb.Append(' ');
-            }
-
-            sb.Append(c);
+            return;
         }
 
-        return sb.ToString().Trim();
+        var fileName = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
+        var spectrogram = TryLoadCachedSpectrogram(fileName);
+        if (spectrogram != null && IsSmpteTimingEnabled)
+        {
+            spectrogram.SampleDuration /= 1.001;
+        }
+
+        AudioVisualizer.SetSpectrogram(spectrogram);
+        AudioVisualizer.ResetCache();
+        _updateAudioVisualizer = true;
     }
 
     [RelayCommand]
@@ -16366,8 +16336,7 @@ public partial class MainViewModel :
 
             if (!string.IsNullOrEmpty(_videoFileName))
             {
-                if (_oldGenerateSpectrogram == false && Se.Settings.Waveform.GenerateSpectrogram ||
-                    _oldSpectrogramStyle != Se.Settings.Waveform.SpectrogramStyle)
+                if (!_oldGenerateSpectrogram && Se.Settings.Waveform.GenerateSpectrogram)
                 {
                     SettingsViewModel.DeleteWaveformAndSpectrogramFiles();
 
@@ -16406,6 +16375,10 @@ public partial class MainViewModel :
                     // Like an audio track switch: extract again if auto-generate is on,
                     // otherwise show the click-to-generate hint.
                     ReloadWaveformForCurrentAudioTrack();
+                }
+                else if (_oldSpectrogramStyle != Se.Settings.Waveform.SpectrogramStyle)
+                {
+                    ReloadSpectrogramStyle();
                 }
 
                 _oldGenerateSpectrogram = Se.Settings.Waveform.GenerateSpectrogram;
@@ -23702,6 +23675,23 @@ public partial class MainViewModel :
         SelectedSpeed = Speeds.FirstOrDefault(p => p == "1.0x") ?? Speeds[2];
         AudioVisualizer.ZoomFactor = 1.0;
         AudioVisualizer.VerticalZoomFactor = 1.0;
+    }
+
+    [RelayCommand]
+    private void CycleWaveformDrawStyle()
+    {
+        var current = InitWaveform.GetWaveformDrawStyle(Se.Settings.Waveform.WaveformDrawStyle);
+        var styles = Enum.GetValues<WaveformDrawStyle>();
+        var next = styles[(Array.IndexOf(styles, current) + 1) % styles.Length];
+        Se.Settings.Waveform.WaveformDrawStyle = next.ToString();
+
+        if (AudioVisualizer != null)
+        {
+            AudioVisualizer.WaveformDrawStyle = next;
+            AudioVisualizer.InvalidateVisual();
+        }
+
+        ShowStatus(InitWaveform.GetWaveformDrawStyleName(next));
     }
 
     [RelayCommand]
