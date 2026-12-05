@@ -96,8 +96,11 @@ download. The index lives at the URL in `PluginConstants.OnlineIndexUrl`
 
 - `translations` is optional. Its keys are Subtitle Edit language names as sent
   in `uiLanguage`, such as `Japanese`. A missing or blank translation field falls
-  back to the original name or description. Keep the top-level `name` stable
-  because it identifies the installed plugin and its settings.
+  back to the corresponding field in the index for the download list and in
+  the manifest for installed plugins. The top-level index `name` must match the
+  `name` in the installed `plugin.json`, ignoring case, for Subtitle Edit to
+  associate translations with that plugin. Keep the manifest name stable
+  because it identifies the plugin and its settings.
 - Subtitle Edit caches the index when it fetches it for the plugin manager or
   download list, so installed plugins can display translated metadata offline
   after the first fetch. Each plugin controls the strings inside its own window.

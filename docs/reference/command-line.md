@@ -488,6 +488,14 @@ completion-only MiLMMT models are refused (use them with `llamacpp`).
 | `--translate-keep-line-breaks[:false]` | Ask the model to keep the number of physical lines per cue, repair straightforward layout mismatches, and ask again, on its own, for a cue with one speaker per line that came back with fewer lines (the GUI's "Keep line breaks" switch). On by default, also when the `--settings` file leaves `keepLineBreaks` out; `:false` turns all three off. |
 | `--translate-request-json:<json\|file>` | Extra request body fields as one JSON object (inline, or a `.json` file), merged into every request last so they win: provider switches the options above do not know, e.g. a reasoning on/off field. A `null` value removes seconv's field. `messages` and `response_format` cannot be set. |
 
+To enable whole-subtitle context, set `wholeSubtitleAsContext` to `true` under
+`tools.llamaCppAdvanced` in your `--settings` JSON file. This overrides
+`historyPairs` (including `--translate-history`) and `followingLines`. Each
+request uses the nearest already-translated lines before the batch and source
+lines after it that fit within `maxContextCharacters`. With
+`maxContextCharacters` set to `0`, the budget is half of `contextSize`, expressed
+in characters.
+
 `--translate-request-json` carries the fields a provider needs that no option covers. The object is written into
 every request last, so its fields win over seconv's own (`temperature`, `max_tokens`, `cache_prompt`, ...), and a
 `null` removes a field a server rejects. Two fields are refused: `messages`, which the prompt options build, and

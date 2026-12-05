@@ -29,18 +29,21 @@ With an advanced engine selected, click **Advanced...** in the engine settings r
   When the box already has terms, import asks whether to replace them or add to them; an imported term replaces the same term already there
 - **Prompt text** — Custom system instructions replacing the built-in prompt (`{0}` = source language, `{1}` = target language); leave empty to use the built-in prompt
 - **Previous lines as context** — How many already-translated lines before the batch are sent as history for consistency (default 12)
+- **Following lines as context** — How many source lines after the batch are sent as context (default 3)
+- **Send whole subtitle as context (as much as fits)** — Overrides both line counts. Sends already-translated lines before the batch and source lines after it, keeping the lines nearest the batch that fit the character budget. Off by default
+- **Max context characters** — Caps the combined previous and following context. With the whole-subtitle switch on, `0` uses half the configured server context size as a character budget. With the switch off, `0` leaves the line counts as the only limits on surrounding context
 - **Lines per batch** — Subtitle lines per request (default 10). If the model returns an invalid reply, the batch is retried and then halved automatically
 - **Formality** — Default, Formal, or Informal; adds an instruction to use e.g. "Sie"/"vous"/"usted" or "du"/"tu"/"tú"
 - **Keep line breaks** — Ask the model to keep the same number of physical lines per cue. Subtitle Edit also repairs straightforward layout mismatches when it can keep the translated wording and speaker markers. A cue with one speaker per line (each line starts with a dash, or a name and a colon) that comes back with fewer lines is asked for again on its own, and is left out of the context for later lines if it still has fewer
 
 ### Sampling Parameters
 
-`-1` means the model/server default is used.
+Set a sampling value to `-1` to leave it unset and use its default behavior.
 
 - **Temperature** — Randomness. When unset, Subtitle Edit uses the curated value for a local llama.cpp model, or 0.2 — low temperatures keep terminology consistent across batches
 - **Top-p**, **Top-k**, **Repeat penalty** — Standard sampling options, passed through when set
-- **Max tokens per reply** — Response length cap; unset means no cap is sent
-- **Server context size (tokens)** — The context window for the locally started llama.cpp server (default 16384). Bigger batches, more history, and a long synopsis/glossary need more context. Only affects the local llama.cpp server; Ollama and LM Studio manage their own context
+- **Max tokens per reply** — Response length cap. When unset, translation requests use a cap calculated from the number of lines and the length of the source text in the batch
+- **Server context size (tokens)** — The context window for the locally started llama.cpp server (default 16384). Bigger batches, more history, and a long synopsis/glossary need more context. Other servers manage their own context windows. All advanced engines use this setting to calculate the whole-subtitle character budget when **Max context characters** is `0`
 - **Extra server parameters** — Additional `llama-server` command-line arguments, e.g. `-ngl 30 --no-mmap`, applied when the local server starts. They are appended after Subtitle Edit's own flags, so a repeated flag overrides Subtitle Edit's value
 - **Use only these parameters** — Start `llama-server` with the parameters above instead of Subtitle Edit's own tuning; only the model, host and port are still set. Ignored while the field is empty
 - **Extra request JSON** — A JSON object merged into every request after Subtitle Edit's own fields, so its fields win: provider switches such as a reasoning on/off field, or sampling fields the dialog does not have (`{"top_k": 40}`). A `null` value removes a field. `messages` and `response_format` cannot be set. Like the other settings here, it is shared by all advanced engines. **Generate with AI** sends it too, as it stands in the box

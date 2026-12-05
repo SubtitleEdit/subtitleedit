@@ -177,6 +177,7 @@ wins over the menu activation.
 | Ctrl+B | Batch convert |
 | Ctrl+Shift+H | Remove text for hearing impaired |
 | Ctrl+Shift+G | Auto-translate |
+| Ctrl+Alt+Shift+T | Auto-translate selected lines |
 | Ctrl+Shift+A | Synchronization → Adjust all times |
 | Ctrl+Shift+P | Synchronization → Point sync |
 | Ctrl+Shift+D | Find double words |

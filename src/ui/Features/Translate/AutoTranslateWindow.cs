@@ -33,6 +33,9 @@ public class AutoTranslateWindow : Window
     private static readonly FuncValueConverter<string?, IBrush> SourceTextBrushConverter =
         new(translated => string.IsNullOrEmpty(translated) ? EditorChrome.StrongTextBrush : EditorChrome.DimTextBrush);
 
+    private static readonly KeyGesture TranslateRowsGesture = new(Key.T,
+        (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control) | KeyModifiers.Alt | KeyModifiers.Shift);
+
     private readonly AutoTranslateViewModel _vm;
     private SeTableViewColumn? _columnSource;
     private SeTableViewColumn? _columnTranslation;
@@ -89,7 +92,21 @@ public class AutoTranslateWindow : Window
         ApplyButtonAccentStates(vm);
         vm.PropertyChanged += OnViewModelPropertyChanged;
 
-        AddHandler(KeyDownEvent, (_, e) => _vm.PreviewKeyDown(e), RoutingStrategies.Tunnel, handledEventsToo: false);
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (TranslateRowsGesture.Matches(e))
+            {
+                e.Handled = true;
+                if (_vm.TranslateRowsCommand.CanExecute(null))
+                {
+                    _vm.TranslateRowsCommand.Execute(null);
+                }
+
+                return;
+            }
+
+            _vm.PreviewKeyDown(e);
+        }, RoutingStrategies.Tunnel, handledEventsToo: false);
 
         Loaded += (s, e) => UiUtil.RestoreWindowPosition(this);
 
@@ -678,11 +695,13 @@ public class AutoTranslateWindow : Window
         {
             Header = Se.Language.General.TranslateRow,
             Command = vm.TranslateRowCommand,
+            InputGesture = TranslateRowsGesture,
         };
         var menuItemTranslateRows = new MenuItem
         {
             Header = Se.Language.General.TranslateRows,
             Command = vm.TranslateRowsCommand,
+            InputGesture = TranslateRowsGesture,
         };
         var contextMenu = new MenuFlyout
         {
