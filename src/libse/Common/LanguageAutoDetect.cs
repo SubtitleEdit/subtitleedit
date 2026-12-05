@@ -2980,6 +2980,13 @@ namespace Nikse.SubtitleEdit.Core.Common
                     return cjkEncoding;
                 }
 
+                // Thai, for the same reason: ด and ี (bytes 0xB4 0xD5) read as 1250 are ´ and Ő, so ดี (good,
+                // as in สวัสดี) before a space, ค or punctuation is the Hungarian word "ő", and Thai became 1250.
+                if (LooksLikeThaiInWindows874(buffer))
+                {
+                    return Encoding.GetEncoding(874);
+                }
+
                 var encoding1250 = Encoding.GetEncoding(1250); // Central European/Eastern European: Polish, Czech, Slovak, Hungarian, Slovene, Bosnian, Croatian, Serbian (Latin script), Romanian (before 1993 spelling reform) and Albanian
                 var textEnc1250 = encoding1250.GetString(buffer);
                 var counts1250 = CountWords(textEnc1250);
@@ -3282,6 +3289,49 @@ namespace Nikse.SubtitleEdit.Core.Common
                    other * 20 <= letters &&
                    inRun * 10 >= highBytes * 8 &&
                    (persianOrUrdu > 0 || highRowLetters > 0 && alef * 20 >= letters);
+        }
+
+        /// <summary>
+        /// Whether the bytes outside ASCII are Thai in Windows-874 (TIS-620): all of them Thai letters,
+        /// digits or Windows punctuation, and every vowel or tone mark written above or below a letter
+        /// (bytes 0xD1, 0xD4-0xDA, 0xE7-0xEE) comes right after a consonant or another such mark. Read as
+        /// 874, the letters of other code pages break that rule all the time: Cyrillic, Greek and Hebrew
+        /// lowercase letters are these marks, and accented Latin letters stand alone between ASCII letters.
+        /// </summary>
+        private static bool LooksLikeThaiInWindows874(byte[] buffer)
+        {
+            var marks = 0;
+            for (var i = 0; i < buffer.Length; i++)
+            {
+                var b = buffer[i];
+                if (b < 0x80)
+                {
+                    continue;
+                }
+
+                if (b < 0xA0 && b != 0x80 && b != 0x85 && (b < 0x91 || b > 0x97) || b >= 0xDB && b <= 0xDE || b >= 0xFC)
+                {
+                    return false; // not Thai, nor punctuation, in 874
+                }
+
+                if (IsThaiMarkIn874(b))
+                {
+                    var previous = i > 0 ? buffer[i - 1] : (byte)0;
+                    if (!(previous >= 0xA1 && previous <= 0xCE || IsThaiMarkIn874(previous)))
+                    {
+                        return false;
+                    }
+
+                    marks++;
+                }
+            }
+
+            return marks >= 5;
+        }
+
+        private static bool IsThaiMarkIn874(byte b)
+        {
+            return b == 0xD1 || b >= 0xD4 && b <= 0xDA || b >= 0xE7 && b <= 0xEE;
         }
 
         /// <summary>
