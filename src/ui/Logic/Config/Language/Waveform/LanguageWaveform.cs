@@ -94,8 +94,8 @@ public class LanguageWaveform
         SpectrogramClassicInferno = "Inferno";
         SpectrogramClassicTurbo = "Turbo";
         SpectrogramNeon = "Neon";
-        SpectrogramGlassline = "Glassline";
-        SpectrogramEmber = "Ember";
+        SpectrogramGlassline = "Harmonic Traces";
+        SpectrogramEmber = "Mel Bands";
         WaveformDrawStyleFancy = "Fancy";
         WaveformDrawStyleRibbon = "Ribbon";
         WaveformDrawStylePens = "Pens";
