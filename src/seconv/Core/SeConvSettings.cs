@@ -103,6 +103,7 @@ internal sealed class SeConvSettings
                     HistoryPairs = advanced.HistoryPairs,
                     FollowingLines = advanced.FollowingLines,
                     MaxContextCharacters = advanced.MaxContextCharacters,
+                    WholeSubtitleAsContext = advanced.WholeSubtitleAsContext,
                     Synopsis = advanced.Synopsis,
                     Glossary = advanced.Glossary,
                     Formality = advanced.Formality,
@@ -461,6 +462,9 @@ internal sealed class SeConvSettings
         /// <summary>Cap on previous + following context characters per request; 0 = no limit.</summary>
         public int? MaxContextCharacters { get; set; }
 
+        /// <summary>Send the whole subtitle as context (as much as fits in maxContextCharacters, or half of contextSize when that is 0).</summary>
+        public bool? WholeSubtitleAsContext { get; set; }
+
         public string? Synopsis { get; set; }
         public string? Glossary { get; set; }
 
@@ -499,6 +503,7 @@ internal sealed class SeConvSettings
             if (HistoryPairs.HasValue) target.HistoryPairs = HistoryPairs.Value;
             if (FollowingLines.HasValue) target.FollowingLines = FollowingLines.Value;
             if (MaxContextCharacters.HasValue) target.MaxContextCharacters = MaxContextCharacters.Value;
+            if (WholeSubtitleAsContext.HasValue) target.WholeSubtitleAsContext = WholeSubtitleAsContext.Value;
             if (Synopsis != null) target.Synopsis = Synopsis;
             if (Glossary != null) target.Glossary = Glossary;
             if (Formality != null) target.Formality = AutoTranslateRunner.ParseFormality(Formality, "tools.llamaCppAdvanced.formality");

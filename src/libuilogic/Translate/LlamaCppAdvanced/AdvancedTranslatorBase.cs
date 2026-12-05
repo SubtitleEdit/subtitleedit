@@ -141,9 +141,10 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
 
         // Translation-tuned models (TranslateGemma) can echo history into a lone line's
         // translation, so the single-line case - including bisection retries - goes context-free.
-        var history = count > 1 ? CollectHistory(rows, index, Settings.HistoryPairs) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
-        var following = count > 1 ? CollectFollowing(rows, index + count, Settings.FollowingLines) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
-        (history, following) = LimitContext(history, following, Settings.MaxContextCharacters);
+        var whole = Settings.WholeSubtitleAsContext;
+        var history = count > 1 ? CollectHistory(rows, index, Settings.HistoryPairs, whole) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
+        var following = count > 1 ? CollectFollowing(rows, index + count, Settings.FollowingLines, whole) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
+        (history, following) = LimitContext(history, following, ContextBudget(Settings));
         var map = await TranslateLinesAsync(lines, history, sourceLanguageCode, targetLanguageCode, cancellationToken, following: following);
 
         // Two rows joined into one, the rest moved up and padded (Index-Translate 9B joined a
@@ -398,12 +399,13 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// is kept, and the search goes further back for real lines, up to <see cref="HistoryScanFactor"/>
     /// rows per pair.
     /// </summary>
-    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectHistory(IReadOnlyList<TranslateRow> rows, int index, int historyPairs)
+    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectHistory(IReadOnlyList<TranslateRow> rows, int index, int historyPairs, bool wholeSubtitle = false)
     {
-        var maxPairs = Math.Clamp(historyPairs, 0, 50);
-        var history = new List<LlamaCppAdvancedProtocol.HistoryPair>(maxPairs);
+        // Whole subtitle: every translated row before the batch; LimitContext trims it to the budget.
+        var maxPairs = wholeSubtitle ? int.MaxValue : Math.Clamp(historyPairs, 0, 50);
+        var history = new List<LlamaCppAdvancedProtocol.HistoryPair>(wholeSubtitle ? Math.Min(index, 1024) : maxPairs);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var oldest = Math.Max(0, index - maxPairs * HistoryScanFactor);
+        var oldest = wholeSubtitle ? 0 : Math.Max(0, index - maxPairs * HistoryScanFactor);
         for (var i = index - 1; i >= oldest && history.Count < maxPairs; i--)
         {
             if (string.IsNullOrEmpty(rows[i].TranslatedText))
@@ -441,12 +443,12 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// the row already has one (a re-run over a translated subtitle). Rows that strip to nothing
     /// and repeats of a source already taken are skipped, as in <see cref="CollectHistory"/>.
     /// </summary>
-    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectFollowing(IReadOnlyList<TranslateRow> rows, int start, int followingLines)
+    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectFollowing(IReadOnlyList<TranslateRow> rows, int start, int followingLines, bool wholeSubtitle = false)
     {
-        var maxLines = Math.Clamp(followingLines, 0, 50);
-        var following = new List<LlamaCppAdvancedProtocol.HistoryPair>(maxLines);
+        var maxLines = wholeSubtitle ? int.MaxValue : Math.Clamp(followingLines, 0, 50);
+        var following = new List<LlamaCppAdvancedProtocol.HistoryPair>(wholeSubtitle ? 64 : maxLines);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var last = Math.Min(rows.Count, start + maxLines * HistoryScanFactor);
+        var last = wholeSubtitle ? rows.Count : Math.Min(rows.Count, start + maxLines * HistoryScanFactor);
         for (var i = Math.Max(0, start); i < last && following.Count < maxLines; i++)
         {
             var source = StrippedLine.StripForTranslation(rows[i].Text).Text;
@@ -472,6 +474,24 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// <paramref name="history"/> is oldest first and <paramref name="following"/> nearest first,
     /// and the results keep those orders.
     /// </summary>
+    /// <summary>
+    /// The context character budget for a request: <see cref="SeLlamaCppAdvanced.MaxContextCharacters"/>
+    /// when set. With "whole subtitle as context" on and no max set, half the server context size
+    /// (counted as one character per token, which is safe for CJK text too) so the instructions,
+    /// the batch and the reply still fit. Otherwise 0 (no limit - the line counts are the limit).
+    /// </summary>
+    internal static int ContextBudget(SeLlamaCppAdvanced settings)
+    {
+        if (settings.MaxContextCharacters > 0)
+        {
+            return settings.MaxContextCharacters;
+        }
+
+        return settings.WholeSubtitleAsContext
+            ? Math.Max(1000, Math.Clamp(settings.ContextSize, 2048, 262144) / 2)
+            : 0;
+    }
+
     internal static (List<LlamaCppAdvancedProtocol.HistoryPair> History, List<LlamaCppAdvancedProtocol.HistoryPair> Following) LimitContext(
         List<LlamaCppAdvancedProtocol.HistoryPair> history, List<LlamaCppAdvancedProtocol.HistoryPair> following, int maxCharacters)
     {

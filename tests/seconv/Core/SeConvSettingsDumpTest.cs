@@ -41,7 +41,7 @@ public class SeConvSettingsDumpTest
         Assert.Equal(defaults.Formality, advanced.GetProperty("formality").GetString());
         Assert.Equal(defaults.ContextSize, advanced.GetProperty("contextSize").GetInt32());
         Assert.Equal(string.Empty, advanced.GetProperty("requestJson").GetString());
-        Assert.Equal(18, advanced.EnumerateObject().Count()); // every dialog setting, no more
+        Assert.Equal(19, advanced.EnumerateObject().Count()); // every dialog setting, no more
     }
 
     [Fact]

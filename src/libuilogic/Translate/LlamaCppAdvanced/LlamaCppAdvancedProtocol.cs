@@ -89,7 +89,7 @@ public static class LlamaCppAdvancedProtocol
         }
 
         sb.Append(ProtocolText);
-        if (settings.FollowingLines > 0)
+        if (settings.FollowingLines > 0 || settings.WholeSubtitleAsContext)
         {
             sb.Append(FollowingProtocolText);
         }

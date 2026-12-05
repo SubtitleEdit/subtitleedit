@@ -30,6 +30,13 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
     [ObservableProperty] private int _historyPairs;
     [ObservableProperty] private int _followingLines;
     [ObservableProperty] private int _maxContextCharacters;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LineCountsEnabled))]
+    private bool _wholeSubtitleAsContext;
+
+    /// <summary>The previous/following line counts do nothing while the whole subtitle is sent.</summary>
+    public bool LineCountsEnabled => !WholeSubtitleAsContext;
+
     [ObservableProperty] private int _batchSize;
     [ObservableProperty] private bool _keepLineBreaks;
     [ObservableProperty] private ObservableCollection<string> _formalities = new();
@@ -91,6 +98,7 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
         HistoryPairs = settings.HistoryPairs;
         FollowingLines = settings.FollowingLines;
         MaxContextCharacters = settings.MaxContextCharacters;
+        WholeSubtitleAsContext = settings.WholeSubtitleAsContext;
         BatchSize = settings.BatchSize;
         KeepLineBreaks = settings.KeepLineBreaks;
         Prompt = settings.Prompt;
@@ -197,6 +205,7 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
         settings.HistoryPairs = Math.Clamp(HistoryPairs, 0, 50);
         settings.FollowingLines = Math.Clamp(FollowingLines, 0, 50);
         settings.MaxContextCharacters = Math.Clamp(MaxContextCharacters, 0, 100000);
+        settings.WholeSubtitleAsContext = WholeSubtitleAsContext;
         settings.BatchSize = Math.Clamp(BatchSize, 1, 50);
         settings.KeepLineBreaks = KeepLineBreaks;
         settings.Formality = SelectedFormality ?? SeLlamaCppAdvanced.FormalityDefault;

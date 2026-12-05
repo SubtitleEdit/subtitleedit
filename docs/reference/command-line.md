@@ -695,6 +695,7 @@ The keys and defaults below are exactly what `dump-settings` emits:
       "historyPairs": 12,
       "followingLines": 3,
       "maxContextCharacters": 0,
+      "wholeSubtitleAsContext": false,
       "synopsis": "",
       "glossary": "",
       "formality": "Default",

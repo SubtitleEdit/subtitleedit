@@ -58,6 +58,42 @@ public class AdvancedTranslatorContextTests
     }
 
     [Fact]
+    public void WholeSubtitle_TakesEveryLineOnBothSides_IgnoringTheCounts()
+    {
+        var rows = new List<TranslateRow>();
+        for (var i = 0; i < 200; i++)
+        {
+            rows.Add(i < 100 ? Row("Line " + i + ".", "Linje " + i + ".") : Row("Line " + i + "."));
+        }
+
+        var history = AdvancedTranslatorBase.CollectHistory(rows, 100, historyPairs: 2, wholeSubtitle: true);
+        var following = AdvancedTranslatorBase.CollectFollowing(rows, 110, followingLines: 2, wholeSubtitle: true);
+
+        Assert.Equal(100, history.Count);
+        Assert.Equal("Line 0.", history[0].Source); // oldest first
+        Assert.Equal(90, following.Count);
+        Assert.Equal("Line 110.", following[0].Source); // nearest first
+    }
+
+    [Theory]
+    [InlineData(false, 0, 16384, 0)] // line counts are the limit
+    [InlineData(false, 1500, 16384, 1500)]
+    [InlineData(true, 0, 16384, 8192)] // half the server context
+    [InlineData(true, 3000, 16384, 3000)] // an explicit max wins
+    public void ContextBudget(bool whole, int maxCharacters, int contextSize, int expected)
+    {
+        var settings = new SeLlamaCppAdvanced { WholeSubtitleAsContext = whole, MaxContextCharacters = maxCharacters, ContextSize = contextSize };
+        Assert.Equal(expected, AdvancedTranslatorBase.ContextBudget(settings));
+    }
+
+    [Fact]
+    public void SystemPrompt_ExplainsFollowing_WhenWholeSubtitleIsOn()
+    {
+        var prompt = LlamaCppAdvancedProtocol.BuildSystemPrompt("English", "Danish", new SeLlamaCppAdvanced { FollowingLines = 0, WholeSubtitleAsContext = true });
+        Assert.Contains("\"following\"", prompt);
+    }
+
+    [Fact]
     public void LimitContext_ZeroMeansNoLimit()
     {
         var history = new List<LlamaCppAdvancedProtocol.HistoryPair> { Pair("aaaa", "bbbb") };
