@@ -29,6 +29,13 @@ public static class LlamaCppAdvancedProtocol
         "Answer with ONLY a JSON object mapping every line number to its translation, e.g. " +
         "{\"1\":\"<translation of line 1>\",\"2\":\"<translation of line 2>\"}. Include each line number exactly once and nothing else.";
 
+    // Only added when the following-lines context is on, so the prompt stays as before otherwise.
+    // The prompt is stable for the whole run either way, which keeps the prefix cache useful.
+    private const string FollowingProtocolText =
+        "\n\"following\", when present, holds the lines that come right after \"lines\" (source, and a translation when one exists) - " +
+        "read-only context to see where a sentence is going. Never translate them, never return their numbers, " +
+        "and never move their words into the translations of \"lines\".";
+
     /// <summary>
     /// Writer options for everything the model reads. The default encoder turns every non-ASCII
     /// character, and also quotes, apostrophes, angle brackets, ampersands and plus signs, into
@@ -82,6 +89,11 @@ public static class LlamaCppAdvancedProtocol
         }
 
         sb.Append(ProtocolText);
+        if (settings.FollowingLines > 0 || settings.WholeSubtitleAsContext)
+        {
+            sb.Append(FollowingProtocolText);
+        }
+
         return sb.ToString();
     }
 
@@ -116,7 +128,12 @@ public static class LlamaCppAdvancedProtocol
         return result;
     }
 
-    public static string BuildUserContent(List<HistoryPair> history, List<BatchLine> lines)
+    /// <summary>
+    /// The user message. <paramref name="following"/> holds the lines after the batch (a pair's
+    /// Target is empty when that row is not translated yet); the "following" array is written only
+    /// when there is at least one, so requests without it are unchanged.
+    /// </summary>
+    public static string BuildUserContent(List<HistoryPair> history, List<BatchLine> lines, List<HistoryPair>? following = null)
     {
         using var stream = new System.IO.MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, WireOptions))
@@ -142,6 +159,23 @@ public static class LlamaCppAdvancedProtocol
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();
+
+            if (following is { Count: > 0 })
+            {
+                writer.WriteStartArray("following");
+                foreach (var pair in following)
+                {
+                    writer.WriteStartObject();
+                    writer.WriteString("source", ToWireText(pair.Source));
+                    if (pair.Target.Length > 0)
+                    {
+                        writer.WriteString("translation", ToWireText(pair.Target));
+                    }
+
+                    writer.WriteEndObject();
+                }
+                writer.WriteEndArray();
+            }
 
             writer.WriteEndObject();
         }

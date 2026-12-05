@@ -10,6 +10,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -53,8 +54,68 @@ public sealed class CrispAsrWordTranscriber
         var arguments =
             $"--backend {_backend} -l {languageCode} -m \"{_model}\"{vadPart} -f \"{audioFileName}\" " +
             $"--output-srt -of \"{outputBase}\" -ml 1 -sow --print-progress";
-        Se.WriteToolsLog($"{_executable} {arguments}");
+        await RunAsync(arguments, outputFileName, progress, cancellationToken).ConfigureAwait(false);
+        var lines = await File.ReadAllLinesAsync(outputFileName, cancellationToken).ConfigureAwait(false);
+        return ParseWords(lines.ToList());
+    }
 
+    internal async Task<IReadOnlyList<double>> FindSpeechRestartsAsync(
+        string audioFileName, string languageCode, CancellationToken cancellationToken)
+    {
+        if (_vadModel == null || (_vadModel != CrispAsrVadModel.WebRtc && !File.Exists(_vadModel)))
+        {
+            return Array.Empty<double>();
+        }
+
+        // CrispASR's VAD export exits after detection, so run it separately from transcription.
+        var output = Path.ChangeExtension(audioFileName, ".vad.json");
+        var vad = CrispAsrVadModel.BuildArguments(_vadModel);
+        var arguments = $"--backend {_backend} -l {languageCode} -m \"{_model}\" {vad} -f \"{audioFileName}\" --vad-export-raw \"{output}\"";
+        try
+        {
+            await RunAsync(arguments, output, null, cancellationToken).ConfigureAwait(false);
+            return ParseSpeechRestarts(await File.ReadAllTextAsync(output, cancellationToken).ConfigureAwait(false));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Se.WriteToolsLog(exception.ToString(), true);
+            return Array.Empty<double>();
+        }
+    }
+
+    internal static IReadOnlyList<double> ParseSpeechRestarts(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        var vad = document.RootElement.GetProperty("crispasr_vad");
+        var sampleRate = vad.GetProperty("sample_rate").GetInt32();
+        var restarts = new List<double>();
+        if (sampleRate <= 0)
+        {
+            return restarts;
+        }
+
+        long previousEnd = 0;
+        foreach (var slice in vad.GetProperty("slices").EnumerateArray())
+        {
+            var start = slice.GetProperty("start").GetInt64();
+            var end = slice.GetProperty("end").GetInt64();
+            if (start >= 0 && end > start)
+            {
+                if (start - previousEnd >= sampleRate)
+                {
+                    restarts.Add((double)start / sampleRate);
+                }
+
+                previousEnd = Math.Max(previousEnd, end);
+            }
+        }
+
+        return restarts;
+    }
+
+    private async Task RunAsync(string arguments, string outputFileName, IProgress<double>? progress, CancellationToken cancellationToken)
+    {
+        Se.WriteToolsLog($"{_executable} {arguments}");
         using var process = new Process
         {
             StartInfo = new ProcessStartInfo(_executable, arguments)
@@ -127,9 +188,6 @@ public sealed class CrispAsrWordTranscriber
 
             throw ForcedAlignerException.FromProcessExit("Speech-to-text failed", process.ExitCode, detail);
         }
-
-        var lines = await File.ReadAllLinesAsync(outputFileName, cancellationToken).ConfigureAwait(false);
-        return ParseWords(lines.ToList());
     }
 
     /// <summary>

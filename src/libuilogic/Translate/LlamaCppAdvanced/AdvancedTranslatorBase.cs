@@ -141,8 +141,11 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
 
         // Translation-tuned models (TranslateGemma) can echo history into a lone line's
         // translation, so the single-line case - including bisection retries - goes context-free.
-        var history = count > 1 ? CollectHistory(rows, index, Settings.HistoryPairs, skipMergedDialogue: Settings.KeepLineBreaks) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
-        var map = await TranslateLinesAsync(lines, history, sourceLanguageCode, targetLanguageCode, cancellationToken);
+        var whole = Settings.WholeSubtitleAsContext;
+        var history = count > 1 ? CollectHistory(rows, index, Settings.HistoryPairs, skipMergedDialogue: Settings.KeepLineBreaks, wholeSubtitle: whole) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
+        var following = count > 1 ? CollectFollowing(rows, index + count, Settings.FollowingLines, whole) : new List<LlamaCppAdvancedProtocol.HistoryPair>();
+        (history, following) = LimitContext(history, following, ContextBudget(Settings));
+        var map = await TranslateLinesAsync(lines, history, sourceLanguageCode, targetLanguageCode, cancellationToken, following: following);
 
         // Two rows joined into one, the rest moved up and padded (Index-Translate 9B joined a
         // sentence split over two rows): split the joined translation back over its two rows and
@@ -304,7 +307,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
             : null;
     }
 
-    private async Task<Dictionary<int, string>> TranslateLinesAsync(List<LlamaCppAdvancedProtocol.BatchLine> lines, List<LlamaCppAdvancedProtocol.HistoryPair> history, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken, int maxAttempts = 2)
+    private async Task<Dictionary<int, string>> TranslateLinesAsync(List<LlamaCppAdvancedProtocol.BatchLine> lines, List<LlamaCppAdvancedProtocol.HistoryPair> history, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken, int maxAttempts = 2, List<LlamaCppAdvancedProtocol.HistoryPair>? following = null)
     {
         var client = _client ?? throw new InvalidOperationException("Initialize() not called");
         var url = GetApiUrl();
@@ -314,7 +317,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         // The "codes" this engine receives are English language names (ListLanguages puts the
         // name in TranslationPair.Code), which is what the prompt expects.
         var systemPrompt = LlamaCppAdvancedProtocol.BuildSystemPrompt(sourceLanguageCode, targetLanguageCode, Settings);
-        var userContent = LlamaCppAdvancedProtocol.BuildUserContent(history, lines);
+        var userContent = LlamaCppAdvancedProtocol.BuildUserContent(history, lines, following);
         var responseFormat = LlamaCppAdvancedProtocol.BuildResponseFormatJson(lines);
 
         // Generous output budget for the batch (a translation is roughly source-sized; the JSON
@@ -443,12 +446,13 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     /// fewer lines than its source (<see cref="IsMergedDialogue"/>) is left out: shown as an example,
     /// it teaches the model to merge the next one too.
     /// </summary>
-    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectHistory(IReadOnlyList<TranslateRow> rows, int index, int historyPairs, bool skipMergedDialogue = false)
+    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectHistory(IReadOnlyList<TranslateRow> rows, int index, int historyPairs, bool skipMergedDialogue = false, bool wholeSubtitle = false)
     {
-        var maxPairs = Math.Clamp(historyPairs, 0, 50);
-        var history = new List<LlamaCppAdvancedProtocol.HistoryPair>(maxPairs);
+        // Whole subtitle: every translated row before the batch; LimitContext trims it to the budget.
+        var maxPairs = wholeSubtitle ? int.MaxValue : Math.Clamp(historyPairs, 0, 50);
+        var history = new List<LlamaCppAdvancedProtocol.HistoryPair>(wholeSubtitle ? Math.Min(index, 1024) : maxPairs);
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        var oldest = Math.Max(0, index - maxPairs * HistoryScanFactor);
+        var oldest = wholeSubtitle ? 0 : Math.Max(0, index - maxPairs * HistoryScanFactor);
         for (var i = index - 1; i >= oldest && history.Count < maxPairs; i--)
         {
             if (string.IsNullOrEmpty(rows[i].TranslatedText))
@@ -484,6 +488,112 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
 
     /// <summary>How many rows back the history search may go per pair, past repeated lines.</summary>
     internal const int HistoryScanFactor = 10;
+
+    /// <summary>
+    /// The read-only look-ahead: up to N rows starting at <paramref name="start"/> (the first row
+    /// after the batch), nearest first. The source text always goes in; the translation only when
+    /// the row already has one (a re-run over a translated subtitle). Rows that strip to nothing
+    /// and repeats of a source already taken are skipped, as in <see cref="CollectHistory"/>.
+    /// </summary>
+    internal static List<LlamaCppAdvancedProtocol.HistoryPair> CollectFollowing(IReadOnlyList<TranslateRow> rows, int start, int followingLines, bool wholeSubtitle = false)
+    {
+        var maxLines = wholeSubtitle ? int.MaxValue : Math.Clamp(followingLines, 0, 50);
+        var following = new List<LlamaCppAdvancedProtocol.HistoryPair>(wholeSubtitle ? 64 : maxLines);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var last = wholeSubtitle ? rows.Count : Math.Min(rows.Count, start + maxLines * HistoryScanFactor);
+        for (var i = Math.Max(0, start); i < last && following.Count < maxLines; i++)
+        {
+            var source = StrippedLine.StripForTranslation(rows[i].Text).Text;
+            if (source.Length == 0 || !seen.Add(source))
+            {
+                continue;
+            }
+
+            var target = string.IsNullOrEmpty(rows[i].TranslatedText)
+                ? string.Empty
+                : StrippedLine.StripForTranslation(rows[i].TranslatedText).Text;
+            following.Add(new LlamaCppAdvancedProtocol.HistoryPair(source, target));
+        }
+
+        return following;
+    }
+
+    /// <summary>
+    /// Keeps the context within <paramref name="maxCharacters"/> (source plus translation
+    /// characters; 0 or less means no limit). Lines are taken nearest first, alternating between
+    /// before and after the batch, so a tight limit keeps the lines closest to it on both sides.
+    /// Each side stops at its first line that does not fit, so neither side gets a gap.
+    /// <paramref name="history"/> is oldest first and <paramref name="following"/> nearest first,
+    /// and the results keep those orders.
+    /// </summary>
+    /// <summary>
+    /// The context character budget for a request: <see cref="SeLlamaCppAdvanced.MaxContextCharacters"/>
+    /// when set. With "whole subtitle as context" on and no max set, half the server context size
+    /// (counted as one character per token, which is safe for CJK text too) so the instructions,
+    /// the batch and the reply still fit. Otherwise 0 (no limit - the line counts are the limit).
+    /// </summary>
+    internal static int ContextBudget(SeLlamaCppAdvanced settings)
+    {
+        if (settings.MaxContextCharacters > 0)
+        {
+            return settings.MaxContextCharacters;
+        }
+
+        return settings.WholeSubtitleAsContext
+            ? Math.Max(1000, Math.Clamp(settings.ContextSize, 2048, 262144) / 2)
+            : 0;
+    }
+
+    internal static (List<LlamaCppAdvancedProtocol.HistoryPair> History, List<LlamaCppAdvancedProtocol.HistoryPair> Following) LimitContext(
+        List<LlamaCppAdvancedProtocol.HistoryPair> history, List<LlamaCppAdvancedProtocol.HistoryPair> following, int maxCharacters)
+    {
+        if (maxCharacters <= 0)
+        {
+            return (history, following);
+        }
+
+        var budget = maxCharacters;
+        var keepBefore = 0;
+        var keepAfter = 0;
+        var beforeOpen = history.Count > 0;
+        var afterOpen = following.Count > 0;
+        while (beforeOpen || afterOpen)
+        {
+            if (beforeOpen)
+            {
+                var pair = history[history.Count - 1 - keepBefore];
+                var size = pair.Source.Length + pair.Target.Length;
+                if (size <= budget)
+                {
+                    budget -= size;
+                    keepBefore++;
+                    beforeOpen = keepBefore < history.Count;
+                }
+                else
+                {
+                    beforeOpen = false;
+                }
+            }
+
+            if (afterOpen)
+            {
+                var pair = following[keepAfter];
+                var size = pair.Source.Length + pair.Target.Length;
+                if (size <= budget)
+                {
+                    budget -= size;
+                    keepAfter++;
+                    afterOpen = keepAfter < following.Count;
+                }
+                else
+                {
+                    afterOpen = false;
+                }
+            }
+        }
+
+        return (history.GetRange(history.Count - keepBefore, keepBefore), following.GetRange(0, keepAfter));
+    }
 
     private const double RetryTemperatureBump = 0.3;
 

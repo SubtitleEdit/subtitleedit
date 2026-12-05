@@ -693,6 +693,9 @@ The keys and defaults below are exactly what `dump-settings` emits:
     "llamaCppAdvanced": {
       "batchSize": 10,
       "historyPairs": 12,
+      "followingLines": 3,
+      "maxContextCharacters": 0,
+      "wholeSubtitleAsContext": false,
       "synopsis": "",
       "glossary": "",
       "formality": "Default",

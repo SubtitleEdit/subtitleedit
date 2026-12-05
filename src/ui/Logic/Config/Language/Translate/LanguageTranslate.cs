@@ -53,6 +53,10 @@ public class LanguageTranslate
     public string GlossaryXTermsImported { get; set; }
     public string GlossaryXTermsExported { get; set; }
     public string PreviousLinesAsContext { get; set; }
+    public string FollowingLinesAsContext { get; set; }
+    public string MaxContextCharacters { get; set; }
+    public string ZeroMeansNoLimit { get; set; }
+    public string WholeSubtitleAsContext { get; set; }
     public string LinesPerBatch { get; set; }
     public string KeepLineBreaks { get; set; }
     public string SamplingParameters { get; set; }
@@ -144,6 +148,10 @@ public class LanguageTranslate
         GlossaryXTermsImported = "{0} terms imported";
         GlossaryXTermsExported = "{0} terms exported";
         PreviousLinesAsContext = "Previous lines as context";
+        FollowingLinesAsContext = "Following lines as context";
+        MaxContextCharacters = "Max context characters";
+        ZeroMeansNoLimit = "0 = no limit (whole subtitle: half the server context)";
+        WholeSubtitleAsContext = "Send whole subtitle as context (as much as fits)";
         LinesPerBatch = "Lines per batch";
         KeepLineBreaks = "Keep line breaks";
         SamplingParameters = "Sampling parameters";
