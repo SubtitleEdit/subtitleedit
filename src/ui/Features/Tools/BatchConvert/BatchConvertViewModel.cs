@@ -804,7 +804,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         var profiles = Se.Settings.Tools.FixCommonErrors.Profiles;
         var displayProfiles = new List<FixCommonErrors.ProfileDisplayItem>();
         var defaultName = Se.Settings.Tools.FixCommonErrors.LastProfileName;
-        var allFixRules = FixCommonErrorsViewModel.MakeDefaultRules();
+        var allFixRules = FixCommonErrorsViewModel.MakeRules();
 
         foreach (var setting in profiles)
         {

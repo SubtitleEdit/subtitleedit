@@ -23,6 +23,7 @@ using Nikse.SubtitleEdit.UiLogic.AdjustDuration;
 using Nikse.SubtitleEdit.UiLogic.BatchConvert;
 using Nikse.SubtitleEdit.Features.Tools.ChangeCasing;
 using Nikse.SubtitleEdit.Features.Tools.ConvertActors;
+using Nikse.SubtitleEdit.Features.Tools.FixCommonErrors;
 using Nikse.SubtitleEdit.Features.Tools.MergeContinuationLines;
 using Nikse.SubtitleEdit.Features.Tools.MergeSubtitlesWithSameTimeCodes;
 using Nikse.SubtitleEdit.Features.Tools.MergeTwoSubtitles;
@@ -3692,9 +3693,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             _namesListLanguage = Language;
         }
 
+        Se.ApplyContinuationStyleToLibSe();
         foreach (var fix in _config.FixCommonErrors.Profile.FixRules)
         {
-            if (fix.IsSelected)
+            if (fix.IsSelected && FixCommonErrorsViewModel.IsRuleApplicable(fix, Language))
             {
                 var fixCommonError = fix.GetFixCommonErrorFunction();
                 fixCommonError.Fix(subtitle, this);

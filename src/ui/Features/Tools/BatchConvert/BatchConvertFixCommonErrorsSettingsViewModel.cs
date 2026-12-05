@@ -23,7 +23,7 @@ public partial class BatchConvertFixCommonErrorsSettingsViewModel : ObservableOb
     {
         Profiles = new  ObservableCollection<ProfileDisplayItem>(); 
         var profiles = Se.Settings.Tools.FixCommonErrors.Profiles;
-        var allFixRules = FixCommonErrorsViewModel.MakeDefaultRules();
+        var allFixRules = FixCommonErrorsViewModel.MakeRules();
         foreach (var setting in profiles)
         {
             var profile = new ProfileDisplayItem()
@@ -41,7 +41,24 @@ public partial class BatchConvertFixCommonErrorsSettingsViewModel : ObservableOb
 
     public void Initialize(Tools.FixCommonErrors.ProfileDisplayItem profile)
     {
-        SelectedProfile = Profiles.FirstOrDefault<ProfileDisplayItem>(p=>p.Name == profile.Name);
+        var savedProfile = Profiles.FirstOrDefault(p => p.Name == profile.Name);
+        var copy = new ProfileDisplayItem
+        {
+            Name = profile.Name,
+            FixRules = new ObservableCollection<FixRuleDisplayItem>(
+                profile.FixRules.Select(rule => new FixRuleDisplayItem(rule))),
+        };
+
+        if (savedProfile == null)
+        {
+            Profiles.Add(copy);
+        }
+        else
+        {
+            Profiles[Profiles.IndexOf(savedProfile)] = copy;
+        }
+
+        SelectedProfile = copy;
     }
 
     [RelayCommand]

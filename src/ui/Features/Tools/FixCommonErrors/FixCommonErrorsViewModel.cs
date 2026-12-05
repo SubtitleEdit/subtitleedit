@@ -861,40 +861,40 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
 
         Se.ApplyContinuationStyleToLibSe();
 
-        _allFixRules = MakeDefaultRules();
-
-        if (Configuration.Settings.General.ContinuationStyle == ContinuationStyle.None)
-        {
-            _allFixRules.Add(
-                new FixRuleDisplayItem(_language.FixEllipsesStart, _language.FixEllipsesStartExample, 1,
-                    true, nameof(FixEllipsesStart)));
-        }
-
-        if (languageCode == "en")
-        {
-            _allFixRules.Add(new FixRuleDisplayItem(_language.FixLowercaseIToUppercaseI,
-                _language.FixLowercaseIToUppercaseIExample, 1, true, nameof(FixAloneLowercaseIToUppercaseI)));
-        }
-
-        if (languageCode == "tr")
-        {
-            _allFixRules.Add(new FixRuleDisplayItem(_language.FixTurkishAnsi,
-                "Ý > İ, Ð > Ğ, Þ > Ş, ý > ı, ð > ğ, þ > ş", 1, true, nameof(FixTurkishAnsiToUnicode)));
-        }
-
-        if (languageCode == "da")
-        {
-            _allFixRules.Add(new FixRuleDisplayItem(_language.FixDanishLetterI,
-                "Jeg synes i er søde. -> Jeg synes I er søde.", 1, true, nameof(FixDanishLetterI)));
-        }
-
-        if (languageCode == "es")
-        {
-            _allFixRules.Add(new FixRuleDisplayItem(_language.FixSpanishInvertedQuestionAndExclamationMarks,
-                "Hablas bien castellano? -> ¿Hablas bien castellano?", 1, true,
-                nameof(FixSpanishInvertedQuestionAndExclamationMarks)));
-        }
+        _allFixRules = MakeRules(languageCode);
     }
+
+    internal static List<FixRuleDisplayItem> MakeRules(string? languageCode = null)
+    {
+        var language = Se.Language.Tools.FixCommonErrors;
+        var rules = MakeDefaultRules();
+        rules.AddRange(new FixRuleDisplayItem[]
+        {
+            new(language.FixEllipsesStart, language.FixEllipsesStartExample, 1, true, nameof(FixEllipsesStart)),
+            new(language.FixLowercaseIToUppercaseI, language.FixLowercaseIToUppercaseIExample, 1, true,
+                nameof(FixAloneLowercaseIToUppercaseI)),
+            new(language.FixTurkishAnsi, "Ý > İ, Ð > Ğ, Þ > Ş, ý > ı, ð > ğ, þ > ş", 1, true,
+                nameof(FixTurkishAnsiToUnicode)),
+            new(language.FixDanishLetterI, "Jeg synes i er søde. -> Jeg synes I er søde.", 1, true,
+                nameof(FixDanishLetterI)),
+            new(language.FixSpanishInvertedQuestionAndExclamationMarks,
+                "Hablas bien castellano? -> ¿Hablas bien castellano?", 1, true,
+                nameof(FixSpanishInvertedQuestionAndExclamationMarks)),
+        }.Where(rule => languageCode == null || IsRuleApplicable(rule, languageCode)));
+
+        return rules;
+    }
+
+    internal static bool IsRuleApplicable(FixRuleDisplayItem rule, string languageCode) =>
+        rule.FixCommonErrorFunctionName switch
+        {
+            nameof(FixEllipsesStart) => Configuration.Settings.General.ContinuationStyle == ContinuationStyle.None,
+            nameof(FixAloneLowercaseIToUppercaseI) => languageCode == "en",
+            nameof(FixTurkishAnsiToUnicode) => languageCode == "tr",
+            nameof(FixDanishLetterI) => languageCode == "da",
+            nameof(FixSpanishInvertedQuestionAndExclamationMarks) => languageCode == "es",
+            _ => true,
+        };
 
     public static List<FixRuleDisplayItem> MakeDefaultRules()
     {
