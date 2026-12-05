@@ -3318,6 +3318,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// Whether the bytes outside ASCII are Thai in Windows-874 (TIS-620): all of them Thai letters,
         /// digits or Windows punctuation, and every vowel or tone mark written above or below a letter
         /// (bytes 0xD1, 0xD4-0xDA, 0xE7-0xEE) comes right after a consonant or another such mark.
+        /// Two consecutive above-vowel marks are rejected.
         /// At least one run of four or more Thai letters and marks must include a combining mark.
         /// </summary>
         private static bool LooksLikeThaiInWindows874(byte[] buffer)
@@ -3350,6 +3351,12 @@ namespace Nikse.SubtitleEdit.Core.Common
                         return false;
                     }
 
+                    // Windows-1253 ΥΤ decodes as two above-vowel marks (0xD5, 0xD4).
+                    if (IsThaiAboveVowelIn874(previous) && IsThaiAboveVowelIn874(b))
+                    {
+                        return false;
+                    }
+
                     marks++;
                     runHasMark = true;
                 }
@@ -3368,7 +3375,12 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         private static bool IsThaiMarkIn874(byte b)
         {
-            return b == 0xD1 || b >= 0xD4 && b <= 0xDA || b >= 0xE7 && b <= 0xEE;
+            return IsThaiAboveVowelIn874(b) || b >= 0xD8 && b <= 0xDA || b >= 0xE7 && b <= 0xEE;
+        }
+
+        private static bool IsThaiAboveVowelIn874(byte b)
+        {
+            return b == 0xD1 || b >= 0xD4 && b <= 0xD7;
         }
 
         /// <summary>
