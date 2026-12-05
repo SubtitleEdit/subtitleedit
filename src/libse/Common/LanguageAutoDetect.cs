@@ -3296,11 +3296,17 @@ namespace Nikse.SubtitleEdit.Core.Common
         private static bool HasCompetingGreekEncoding(string text, byte[] buffer)
         {
             var hasGreekLetter = false;
-            var hasLowercaseGreekLetter = false;
+            var needsCharsetConfirmation = false;
             foreach (var ch in text)
             {
                 if (ch <= '\u007F' || char.IsPunctuation(ch) || char.IsWhiteSpace(ch))
                 {
+                    continue;
+                }
+
+                if (char.IsSymbol(ch))
+                {
+                    needsCharsetConfirmation = true;
                     continue;
                 }
 
@@ -3310,11 +3316,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 }
 
                 hasGreekLetter = true;
-                hasLowercaseGreekLetter |= char.IsLower(ch);
+                needsCharsetConfirmation |= char.IsLower(ch);
             }
 
-            // Some Thai bytes also decode as lowercase Greek, so corroborate mixed-case Greek with the fallback detector.
-            return hasGreekLetter && (!hasLowercaseGreekLetter || EncodingTools.DetectInputCodepage(buffer).CodePage is 1253 or 28597);
+            // Some Thai bytes also decode as lowercase Greek or symbols, so corroborate those cases with the fallback detector.
+            return hasGreekLetter && (!needsCharsetConfirmation || EncodingTools.DetectInputCodepage(buffer).CodePage is 1253 or 28597);
         }
 
         /// <summary>
