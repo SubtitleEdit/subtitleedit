@@ -574,7 +574,10 @@ public class AiReviewWindow : Window
         };
         UpdateAccent();
 
-        var bottomBar = EditorChrome.MakeButtonBar(leftPanel, buttonReview, buttonStop, buttonApply, buttonCancel, buttonOk);
+        // Review / Stop / Apply are actions, not part of the Cancel/OK pair: they stay in this
+        // order and left of Cancel/OK on every platform.
+        var bottomBar = EditorChrome.MakeButtonBar(leftPanel,
+            EditorChrome.MakeButtonGroup([buttonReview, buttonStop, buttonApply], buttonCancel, buttonOk));
 
         // ---------- layout ----------
         var grid = new Grid

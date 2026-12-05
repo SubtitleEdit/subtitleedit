@@ -128,7 +128,8 @@ public class ReviewSpeechWindow : Window
         var buttonExport = UiUtil.MakeButton(Se.Language.General.ExportDotDotDot, vm.ExportCommand).WithBindEnabled(nameof(vm.IsRegenerateEnabled));
         var buttonOk = EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand).WithBindEnabled(nameof(vm.IsRegenerateEnabled)));
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand).WithBindEnabled(nameof(vm.IsRegenerateEnabled));
-        return EditorChrome.MakeButtonBar(left, buttonExport, buttonCancel, buttonOk);
+        // Export stays left of Cancel/OK on every platform (it is not part of that pair).
+        return EditorChrome.MakeButtonBar(left, EditorChrome.MakeButtonGroup([buttonExport], buttonCancel, buttonOk));
     }
 
     private static Grid MakeLineGrid(ReviewSpeechViewModel vm)

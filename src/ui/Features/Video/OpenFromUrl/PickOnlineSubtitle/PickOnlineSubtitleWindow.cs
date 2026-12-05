@@ -58,7 +58,8 @@ public class PickOnlineSubtitleWindow : Window
             },
         };
         outer.Add(splitGrid, 0);
-        outer.Add(EditorChrome.MakeButtonBar(MakeStatusText(vm), buttonSave, buttonCancel, buttonOk), 1);
+        // Save stays left of Cancel/OK on every platform (it is not part of that pair).
+        outer.Add(EditorChrome.MakeButtonBar(MakeStatusText(vm), EditorChrome.MakeButtonGroup([buttonSave], buttonCancel, buttonOk)), 1);
 
         Content = outer;
 
