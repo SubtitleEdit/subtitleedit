@@ -3294,13 +3294,13 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// <summary>
         /// Whether the bytes outside ASCII are Thai in Windows-874 (TIS-620): all of them Thai letters,
         /// digits or Windows punctuation, and every vowel or tone mark written above or below a letter
-        /// (bytes 0xD1, 0xD4-0xDA, 0xE7-0xEE) comes right after a consonant or another such mark. Read as
-        /// 874, the letters of other code pages break that rule all the time: Cyrillic, Greek and Hebrew
-        /// lowercase letters are these marks, and accented Latin letters stand alone between ASCII letters.
+        /// (bytes 0xD1, 0xD4-0xDA, 0xE7-0xEE) comes right after a consonant or another such mark.
+        /// At least one of those pairs must touch another Thai letter or mark.
         /// </summary>
         private static bool LooksLikeThaiInWindows874(byte[] buffer)
         {
             var marks = 0;
+            var hasThaiRun = false;
             for (var i = 0; i < buffer.Length; i++)
             {
                 var b = buffer[i];
@@ -3323,10 +3323,20 @@ namespace Nikse.SubtitleEdit.Core.Common
                     }
 
                     marks++;
+
+                    // Windows-1252 ¡Ú also decodes as a Thai consonant followed by a mark.
+                    hasThaiRun = hasThaiRun ||
+                                 (i >= 2 && IsThaiLetterOrMarkIn874(buffer[i - 2])) ||
+                                 (i + 1 < buffer.Length && IsThaiLetterOrMarkIn874(buffer[i + 1]));
                 }
             }
 
-            return marks >= 5;
+            return marks >= 5 && hasThaiRun;
+        }
+
+        private static bool IsThaiLetterOrMarkIn874(byte b)
+        {
+            return b >= 0xA1 && b <= 0xCE || b >= 0xD0 && b <= 0xDA || b >= 0xE0 && b <= 0xEE;
         }
 
         private static bool IsThaiMarkIn874(byte b)
