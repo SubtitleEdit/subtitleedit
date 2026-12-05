@@ -21,7 +21,12 @@ Automatically translate subtitles using various translation engines and AI servi
 
 Right-click selected lines in the grid and choose **Auto-translate** to translate only those lines. With no original column open, the dialog offers **Translate in place (do not create original)**: the translated text replaces the selected lines' text instead of turning the subtitle into the original. Otherwise the whole subtitle becomes the original, as with a whole-file translation.
 
-The shortcut **Auto-translate selected lines (no prompt, use last engine/languages)** (no default key; set it in [Shortcuts](shortcuts.md)) starts right away with the last used engine and languages; the dialog only shows progress and closes when done. Until a translation has been run once, it prompts as usual.
+In **Options → Shortcuts…**, search for **Auto-translate selected lines** to customize either command. The no-prompt command is unassigned by default.
+
+- **Auto-translate selected lines…** opens the Auto-translate dialog for the selected rows. Press **Ctrl+Alt+Shift+T** on Windows or Linux, or **Cmd+Option+Shift+T** on macOS.
+- **Auto-translate selected lines (no prompt, use last engine/languages)** starts immediately with the last used engine and languages. The dialog shows progress and closes when done. Until you have run a translation once, it opens the dialog for setup.
+
+See [Shortcuts](shortcuts.md#assigning-a-shortcut) for how to assign a key.
 
 ### Find and replace in the translation
 
@@ -210,5 +215,6 @@ Switching engine to compare results keeps the source and target languages you pi
 
 | Key | Action |
 |-----|--------|
+| Ctrl+Alt+Shift+T (Cmd+Option+Shift+T on macOS) | Translate the selected rows in this window |
 | Escape | Close / Cancel |
 | F1 | Show help (default key, [changeable](shortcuts.md#worth-knowing)) |

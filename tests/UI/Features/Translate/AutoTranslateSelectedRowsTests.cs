@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Core.Common;
@@ -250,15 +251,34 @@ public class AutoTranslateSelectedRowsTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    [AvaloniaFact]
-    public async Task AdjacentRows_AreSentTogether_AndUnselectedRowsStayEmpty()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AdjacentRows_AreSentTogether_AndUnselectedRowsStayEmpty(bool useShortcut)
     {
         var (vm, window, grid, translator) = OpenWindow("Before.", "This sentence is", "spread over rows.", "After.");
         try
         {
             Select(vm, grid, 1, 2);
 
-            await vm.TranslateRowsCommand.ExecuteAsync(null);
+            if (useShortcut)
+            {
+                var commandModifier = OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control;
+                var key = new KeyEventArgs
+                {
+                    RoutedEvent = InputElement.KeyDownEvent,
+                    Key = Key.T,
+                    KeyModifiers = commandModifier | KeyModifiers.Alt | KeyModifiers.Shift,
+                };
+                grid.RaiseEvent(key);
+                Assert.True(key.Handled);
+                await vm.TranslateRowsCommand.ExecutionTask!;
+            }
+            else
+            {
+                await vm.TranslateRowsCommand.ExecuteAsync(null);
+            }
+
             await WaitUntilDone(vm);
 
             Assert.Equal("This sentence is spread over rows.", Assert.Single(translator.Texts));
