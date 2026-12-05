@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 
@@ -56,6 +57,53 @@ public class TranslationLineBreaksTests
     public void RetainsOriginalWhenRepairIsUnnecessaryOrAmbiguous(string source, string translation, int maximumLength)
     {
         Assert.Equal(translation, TranslationLineBreaks.Repair(source, translation, maximumLength));
+    }
+
+    // A cue of named speakers whose reply names fewer of them may have lost one. A break by length
+    // would make the reply look complete, so it stays as the model sent it, short or long.
+    [Theory]
+    [InlineData("探长：你昨晚在哪里？有人能证明你在办公室吗？\n埃里克：保安看见我离开的。", "Inspector: Where were you last night? Can anyone prove you were at the office?")]
+    [InlineData("探长：你昨晚在哪里？\n埃里克：我在办公室待到很晚。", "Inspector: Where were you last night?")]
+    [InlineData("【安娜】我整晚都在家，我发誓我没有出门。\n【探长】可是邻居听见你半夜出门了。", "【Anna】I was at home the whole night, I swear I never went out.")]
+    public void LeavesADialogueReplyThatNamesFewerSpeakersAsSent(string source, string translation)
+    {
+        Assert.Equal(translation, TranslationLineBreaks.Repair(source, translation, 43, "en"));
+    }
+
+    [Fact]
+    public void StillBreaksADialogueReplyThatNamesEverySpeaker()
+    {
+        Assert.Equal("Inspector: Where were you last night?\nErik: At the office.".ReplaceLineEndings(),
+            TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：在办公室。", "Inspector: Where were you last night? Erik: At the office.", 43, "en"));
+    }
+
+    // Names without capitals cannot be counted, so a reply in such a script is broken by length as
+    // before, not left on one line as if a speaker were missing.
+    [Theory]
+    [InlineData("المحقق: أين كنت الليلة الماضية؟ إريك: بقيت في المكتب حتى وقت متأخر.", "ar")]
+    [InlineData("המפקח: איפה היית אתמול בלילה? אריק: נשארתי במשרד עד מאוחר.", "he")]
+    public void BreaksADialogueReplyInAScriptWithoutCapitalsAsBefore(string translation, string language)
+    {
+        var repaired = TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：我在办公室待到很晚。", translation, 43, language);
+
+        Assert.Equal(2, repaired.CountLines());
+    }
+
+    // A model can write a line break as a literal backslash-n.
+    [Theory]
+    [InlineData("探长：你昨晚在哪里？\n埃里克：在办公室。", "Inspector: Where were you last night?\\nErik: At the office.", "Inspector: Where were you last night?\nErik: At the office.")]
+    [InlineData("I have to go\nbecause it is dark.", "Jeg må gå\\nfordi det er mørkt.", "Jeg må gå\nfordi det er mørkt.")]
+    public void TurnsALiteralBackslashNIntoALineBreak(string source, string translation, string expected)
+    {
+        Assert.Equal(expected.ReplaceLineEndings(), TranslationLineBreaks.Repair(source, translation, 43));
+    }
+
+    [Fact]
+    public void LeavesEscapedBreaksWhenTheyWouldAddAnExtraLine()
+    {
+        const string translation = "Inspector: Where were you last night?\\nErik: At the office.\\nInspector: Are you sure?";
+
+        Assert.Equal(translation, TranslationLineBreaks.Repair("探长：你昨晚在哪里？\n埃里克：在办公室。", translation, 43));
     }
 
     [Theory]

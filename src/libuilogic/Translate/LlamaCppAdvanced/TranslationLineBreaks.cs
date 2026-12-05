@@ -36,7 +36,15 @@ internal static class TranslationLineBreaks
 
     internal static string Repair(string source, string translation, int maximumLength, string language = "")
     {
-        if (source.CountLines() == translation.CountLines() ||
+        var sourceLineCount = source.CountLines();
+        // Treat escaped breaks as cue structure only when they restore the source line count.
+        if (translation.Contains("\\n") && translation.CountLines() < sourceLineCount)
+        {
+            var normalized = translation.Replace("\\n", Environment.NewLine);
+            return normalized.CountLines() == sourceLineCount ? normalized : translation;
+        }
+
+        if (sourceLineCount == translation.CountLines() ||
             source.IndexOfAny(ProtectedCharacters) >= 0 ||
             translation.IndexOfAny(ProtectedCharacters) >= 0)
         {
@@ -64,7 +72,7 @@ internal static class TranslationLineBreaks
             {
                 repaired = flattened;
             }
-            else if (sourceLines.Count == 2 && translatedLines.Count == 1)
+            else if (sourceLines.Count == 2 && translatedLines.Count == 1 && !MayMissASpeaker(source, translation))
             {
                 repaired = Utilities.AutoBreakLinePrivate(flattened, maximumLength, 0, language, true);
             }
@@ -83,6 +91,21 @@ internal static class TranslationLineBreaks
             UnspacedScript.JoinLines(repairedLines) == flattened
             ? repaired
             : translation;
+    }
+
+    /// <summary>
+    /// A cue of named speakers, one per line (<see cref="DialogueMarkers.IsDialogue"/>), whose
+    /// one-line reply holds fewer names than the cue has lines: a speaker may be missing, and a
+    /// break by length would make the reply look complete. It is left as the model sent it, as a
+    /// dash dialog is when the dashes do not add up. Only where the names can be counted
+    /// (<see cref="DialogueMarkers.CanCountSpeakerNames"/>): a reply in Arabic or Thai is broken
+    /// by length as before.
+    /// </summary>
+    private static bool MayMissASpeaker(string source, string translation)
+    {
+        return DialogueMarkers.IsDialogue(source) &&
+               DialogueMarkers.CanCountSpeakerNames(translation) &&
+               DialogueMarkers.CountSpeakerNames(translation) < source.CountLines();
     }
 
     private static bool StartsWithSpeakerMarker(string line)
