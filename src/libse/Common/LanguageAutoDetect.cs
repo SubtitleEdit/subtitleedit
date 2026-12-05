@@ -2983,8 +2983,8 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 // Thai, for the same reason: ด and ี (bytes 0xB4 0xD5) read as 1250 are ´ and Ő, so ดี (good,
                 // as in สวัสดี) before a space, ค or punctuation is the Hungarian word "ő", and Thai became 1250.
-                // Greek capitals can also form Thai consonant/mark sequences, even in a cue with too few Greek word hits.
-                if (LooksLikeThaiInWindows874(buffer) && !LooksLikeUppercaseGreek(greekText))
+                // Greek letters can also form Thai consonant/mark sequences, even in a cue with too few Greek word hits.
+                if (LooksLikeThaiInWindows874(buffer) && !HasCompetingGreekEncoding(greekText, buffer))
                 {
                     return Encoding.GetEncoding(874);
                 }
@@ -3293,9 +3293,10 @@ namespace Nikse.SubtitleEdit.Core.Common
                    (persianOrUrdu > 0 || highRowLetters > 0 && alef * 20 >= letters);
         }
 
-        private static bool LooksLikeUppercaseGreek(string text)
+        private static bool HasCompetingGreekEncoding(string text, byte[] buffer)
         {
             var hasGreekLetter = false;
+            var hasLowercaseGreekLetter = false;
             foreach (var ch in text)
             {
                 if (ch <= '\u007F' || char.IsPunctuation(ch) || char.IsWhiteSpace(ch))
@@ -3303,15 +3304,17 @@ namespace Nikse.SubtitleEdit.Core.Common
                     continue;
                 }
 
-                if (ch < '\u0386' || ch > '\u03AB' || !char.IsUpper(ch))
+                if (ch < '\u0386' || ch > '\u03CE' || !char.IsLetter(ch))
                 {
                     return false;
                 }
 
                 hasGreekLetter = true;
+                hasLowercaseGreekLetter |= char.IsLower(ch);
             }
 
-            return hasGreekLetter;
+            // Some Thai bytes also decode as lowercase Greek, so corroborate mixed-case Greek with the fallback detector.
+            return hasGreekLetter && (!hasLowercaseGreekLetter || EncodingTools.DetectInputCodepage(buffer).CodePage is 1253 or 28597);
         }
 
         /// <summary>
