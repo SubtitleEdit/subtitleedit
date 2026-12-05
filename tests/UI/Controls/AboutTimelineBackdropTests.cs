@@ -54,7 +54,7 @@ public class AboutTimelineBackdropTests
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.Transparent);
         var renderer = new AboutTimelineBackdrop.TimelineHandler(true, holiday);
-        renderer.DrawFrame(canvas, bitmap.Width, bitmap.Height, seconds, 0.3f);
+        renderer.DrawFrame(canvas, bitmap.Width, bitmap.Height, seconds, AboutTimelineBackdrop.ArtworkOpacity);
         return bitmap;
     }
 }
