@@ -280,7 +280,7 @@
     "foundXMatches": "{0}個の一致",
     "frameRate": "フレームレート",
     "frames": "フレーム",
-    "from": "From",
+    "from": "翻訳元",
     "fromCurrentVideoPosition": "現在のビデオ位置から",
     "fullScreen": "フルスクリーン",
     "gap": "ギャップ",
@@ -393,7 +393,7 @@
     "next": "次",
     "newSubtitleStartKeyDownSetEndKeyUp": "字幕挿入: キーダウンで開始, キーアップで終了",
     "setSubtitleStartAtVideoPositionSetEndAtKeyUpAndGoToNext": "開始位置をビデオ位置に、終了位置をキーアップに設定し、次に進みます",
-    "no": "No",
+    "no": "いいえ",
     "noColor": "色なし",
     "noFilesToConvert": "変換するファイルがありません",
     "noLanguageCode": "言語コードがありません",
@@ -830,7 +830,7 @@
     "noBookmarksFound": "これ以上のブックマークはありません",
     "xRequiresAnApiKey": "{0}にはサービス利用の「本人証明キー」が必要です",
     "xRequiresAValidUrl": "{0}には有効なURLを指定してください（例: \"http://...\" または \"https://...\"）",
-    "yes": "Yes",
+    "yes": "はい",
     "zeroBytes": "0バイト",
     "copyToClipboard": "スタイルを含んだコピー",
     "copiedToClipboard": "クリップボードにコピーしました",
@@ -1121,7 +1121,7 @@
       "translateViaCopyPaste": "コピペ方式の自動翻訳",
       "helpTitle": "_ヘルプ",
       "help": "_ヘルプ...",
-      "about": "_About...",
+      "about": "Subtitle Edit について(_A)...",
       "checkForUpdates": "_アップデート",
       "macServices": "サービス",
       "macHideX": "{0}を隠す",
@@ -1613,7 +1613,7 @@
       "textEffectPolkaDots": "水玉"
     },
     "statistics": {
-      "title": "Statistics",
+      "title": "統計",
       "titleWithFileName": "資料 - {0}",
       "mostUsedLines": "よく使われる行",
       "mostUsedWords": "よく使われる単語",
@@ -1922,7 +1922,7 @@
       "exactlyTwoLines": "2行のみ",
       "moreThanTwoLines": "3行以上",
       "bookmarked": "ブックマークあり",
-      "forced": "Forced",
+      "forced": "強制字幕",
       "hasErrors": "エラーあり (リストで強調表示)",
       "bookmarkContains": "ブックマークに含む",
       "hearingImpaired": "聴覚障害者向け (SDH)",
@@ -5493,7 +5493,7 @@
     "deleteAttachmentQuestion": "添付ファイルを削除しますか？"
   },
   "about": {
-    "title": "About Subtitle Edit",
+    "title": "Subtitle Edit について",
     "translatedBy": "翻訳者: {0}",
     "licenseText": "Subtitle Edit は MIT ライセンスに基づくフリーソフトウェアです",
     "descriptionText": "Subtitle Edit は、字幕ファイル用の無料・オープンソースのエディタで、Windows、macOS、Linuxで利用できます。\n300種類以上の字幕形式に対応し、OCR、音声認識、AI翻訳など多くの機能を備えています。\n\nSubtitle Edit コミュニティに参加していただきありがとうございます！ :)",
@@ -5505,7 +5505,7 @@
     "or": " or "
   },
   "errorList": {
-    "title": "List errors",
+    "title": "エラー一覧",
     "summaryX": "{2} 行中 {1} 行に {0} 件のエラー",
     "noErrors": "エラーは見つかりませんでした。",
     "summaryFilesX": "{2} ファイル、{1} 行中に {0} 件のエラー",
