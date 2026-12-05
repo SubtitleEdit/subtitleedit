@@ -222,7 +222,7 @@ public partial class CompareViewModel : ObservableObject
         RightSubtitles.Clear();
         foreach (var r in _rightLines)
         {
-            RightSubtitles.Add(new CompareItem(r));
+            RightSubtitles.Add(new CompareItem(r, selectable: true));
         }
 
         StatusText = string.Empty;

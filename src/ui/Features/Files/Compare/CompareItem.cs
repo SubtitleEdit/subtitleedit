@@ -1,4 +1,5 @@
 ﻿using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nikse.SubtitleEdit.Features.Main;
@@ -51,7 +52,7 @@ public partial class CompareItem : ObservableObject
         TextPanel = new StackPanel();
     }
 
-    public CompareItem(SubtitleLineViewModel line)
+    public CompareItem(SubtitleLineViewModel line, bool selectable = false)
     {
         Text = line.Text;
         OriginalText = line.OriginalText;
@@ -68,7 +69,14 @@ public partial class CompareItem : ObservableObject
 
         // Right to left text needs the paragraph direction of its content, or the line reads
         // backwards - the same rule the subtitle grid applies through TextToFlowDirectionConverter (#13435).
-        var label = UiUtil.MakeLabel(line.Text);
+        Control label = selectable
+            ? new SelectableTextBlock
+            {
+                Text = line.Text,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center,
+            }
+            : UiUtil.MakeLabel(line.Text);
         label.FlowDirection = TextToFlowDirectionConverter.GetFlowDirection(line.Text);
         TextPanel = new StackPanel
         {
