@@ -76,7 +76,10 @@ public class NOcrCharacterAddWindow : Window
         var buttonSkip = UiUtil.MakeButton(Se.Language.General.Skip, vm.SkipCommand).WithBindIsVisible(nameof(vm.ShowSkip));
         var buttonAbort = UiUtil.MakeButton(Se.Language.General.Abort, vm.AbortCommand).WithBindIsVisible(nameof(vm.ShowAbort));
         var buttonCancel = UiUtil.MakeButtonCancel(vm.AbortCommand).WithBindIsVisible(nameof(vm.ShowCancel));
-        var buttonBar = EditorChrome.MakeDockedButtonBar(buttonInspectAdditions, buttonUseOnce, buttonSkip, buttonAbort, buttonCancel, buttonOk);
+        // Use once / Skip / Abort are actions, not part of the Cancel/OK pair: they stay in this
+        // order and left of Cancel/OK on every platform.
+        var buttonBar = EditorChrome.MakeDockedButtonBar(buttonInspectAdditions,
+            EditorChrome.MakeButtonGroup([buttonUseOnce, buttonSkip, buttonAbort], buttonCancel, buttonOk));
         buttonInspectAdditions.HorizontalAlignment = HorizontalAlignment.Left;
 
         Content = EditorChrome.MakeRoot(sections, buttonBar);

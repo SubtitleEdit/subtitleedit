@@ -333,7 +333,9 @@ public class FixCommonErrorsWindow : Window
         };
         panelStep2Status.Bind(IsVisibleProperty, new Binding("!" + nameof(vm.IsStepOne)));
 
-        var buttonBar = EditorChrome.MakeButtonBar(panelStep2Status, buttonBackToFixList, UiUtil.MakeButtonCancel(vm.CancelCommand), buttonToApplyFixes, buttonDone);
+        // Back stays first (left of the primary) on every platform, like a wizard's Back.
+        var buttonBar = EditorChrome.MakeButtonBar(panelStep2Status,
+            EditorChrome.MakeButtonGroup([buttonBackToFixList], UiUtil.MakeButtonCancel(vm.CancelCommand), buttonToApplyFixes, buttonDone));
 
         var body = new Panel { Children = { step1View, step2Grid } };
 

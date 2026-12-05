@@ -744,6 +744,28 @@ internal static partial class EditorChrome
     }
 
     /// <summary>
+    /// One button-bar item: <paramref name="actions"/> (buttons that are not part of a Cancel/OK
+    /// pair, e.g. Back, Skip, Export) in the given order on every platform, followed by
+    /// <paramref name="cancelToPrimary"/> in the platform's order. Passed to a bar as a single
+    /// item, so the bar's Windows reversal cannot move the actions past Cancel.
+    /// </summary>
+    internal static StackPanel MakeButtonGroup(Control[] actions, params Control[] cancelToPrimary)
+    {
+        return MakeButtonGroup(actions, cancelToPrimary, primaryFirst: null);
+    }
+
+    internal static StackPanel MakeButtonGroup(Control[] actions, Control[] cancelToPrimary, bool? primaryFirst)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var button in actions.Concat(InPlatformButtonOrder(cancelToPrimary, primaryFirst)))
+        {
+            panel.Children.Add(WithoutMargin(button));
+        }
+
+        return panel;
+    }
+
+    /// <summary>
     /// The bottom bar: optional status/summary on the left, the buttons on the right (pass them as
     /// Cancel, ..., primary; they are shown in the platform's order, see
     /// <see cref="InPlatformButtonOrder{T}"/>).

@@ -113,6 +113,27 @@ public class MessageBoxButtonOrderTests
     }
 
     [AvaloniaFact]
+    public void ButtonGroup_ActionsStayFirst_CancelOkInPlatformOrder()
+    {
+        Control[] Actions() => new Control[] { new Button { Name = "Back" }, new Button { Name = "Skip" } };
+        Control[] Pair() => new Control[] { new Button { Name = "Cancel" }, new Button { Name = "OK" } };
+        string Names(Panel p) => string.Join(" ", p.Children.Select(c => c.Name));
+
+        Assert.Equal("Back Skip Cancel OK", Names(EditorChrome.MakeButtonGroup(Actions(), Pair(), primaryFirst: false)));
+        Assert.Equal("Back Skip OK Cancel", Names(EditorChrome.MakeButtonGroup(Actions(), Pair(), primaryFirst: true)));
+    }
+
+    [AvaloniaFact]
+    public void ButtonGroup_IsOneBarItem_SoTheBarCannotMoveActionsPastCancel()
+    {
+        var group = EditorChrome.MakeButtonGroup([new Button { Name = "Back" }], new Button { Name = "Cancel" }, new Button { Name = "Done" });
+        var bar = EditorChrome.MakeButtonBar(null, group);
+
+        var names = bar.GetLogicalDescendants().OfType<Button>().Select(b => b.Name).ToList();
+        Assert.Equal(EditorChrome.IsPrimaryButtonFirst ? new[] { "Back", "Done", "Cancel" } : new[] { "Back", "Cancel", "Done" }, names);
+    }
+
+    [AvaloniaFact]
     public void DownloadDialogs_RetryOnThePrimarySide()
     {
         var cancel = new Button { Name = "Cancel" };
