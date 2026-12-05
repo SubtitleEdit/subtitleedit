@@ -7,20 +7,23 @@ using System.IO;
 namespace Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 
 /// <summary>
-/// GigaAM-v3 (ai-sage) — a Russian-only ASR model, new as the <c>gigaam</c> backend in
-/// CrispASR v0.8.25. Rotary Conformer encoder with four published revisions: CTC and RNN-T
-/// heads, each in a character-level and an SPM ("e2e") variant.
+/// GigaAM (ai-sage) through CrispASR's <c>gigaam</c> backend, which loads every GigaAM revision
+/// from the GGUF itself. Two families, both new in CrispASR v0.8.56:
 ///
-/// The <c>e2e</c> heads emit punctuation and capitalisation natively, which is what subtitles
-/// want — the plain character-level heads return a bare lowercase transcript. Verified against
-/// the v0.8.25 binary on Apple M4 / Metal with `say -v Milena` audio:
-///   e2e-rnnt-q8_0 → "Привет." / "Это тест распознавания" / "русской речи." (27x realtime)
-///   ctc-q4_k      → "привет это тест распознавания русской речи" (no case, no punctuation)
-/// so the e2e revisions are listed first and RNN-T is the registry default upstream picks.
+/// GigaAM-Multilingual-v2 - 21 languages, language hint via <c>-l</c> or its own detection with
+/// <c>-l auto</c>. On FLEURS (30 sentences per language, crispasr 0.8.56, with VAD) it had the
+/// lowest WER of any Crisp ASR model SE ships in de 4.5 / fr 3.9 / pl 3.9 / ru 3.7, against
+/// Parakeet Ultra q8_0's 4.4 / 5.6 / 6.5 / 5.1, at the same speed; English 6.2 vs Ultra's 4.1.
 ///
-/// The backend reports Russian as its only language and CrispASR skips language detection for
-/// it ("gigaam is ru-only — skipping language detection"). Passing <c>-l ru</c> is accepted;
-/// any other code is ignored with a warning, so the language list holds Russian alone.
+/// GigaAM-v4 - Russian and English, a quarter of the size. FLEURS ru 4.4 (v3 had 6.0, so v3 is
+/// no longer listed: same size and licence, v4 is better). v0.8.56's CLI still calls the backend
+/// "ru-only" and rejects <c>-l en</c>, yet <c>-l auto</c> transcribes English (4.6) without an
+/// external language-ID model - see <see cref="GetLanguageCode"/>.
+///
+/// Only the e2e (SPM) heads are listed: they emit punctuation and capitalisation natively, which
+/// subtitles want; the raw heads return bare lowercase text. Both families need VAD on long
+/// audio - their own long-form VAD is not in the port and fixed chunks drop words at every cut
+/// (Multilingual-v2 17-32% WER without it), which <see cref="SpeechToTextViewModel"/> forces.
 /// </summary>
 public class CrispAsrGigaAm : CrispAsrEngineBase
 {
@@ -29,131 +32,101 @@ public class CrispAsrGigaAm : CrispAsrEngineBase
     public override string Choice => WhisperChoice.CrispAsrGigaAm;
     public override string Url => "https://github.com/CrispStrobe/CrispASR";
     public override string BackendName => "gigaam";
-    public override string DefaultLanguage => "ru";
+    public override string DefaultLanguage => "auto";
     public override bool IncludeLanguage => true;
     public override bool HasNativeTimestamps => true;
 
+    /// <summary>The first CrispASR that loads GigaAM-v4 and GigaAM-Multilingual-v2.</summary>
+    public static readonly Version MinimumCrispAsrVersion = new(0, 8, 56);
+
+    public override Version? GetMinimumCrispAsrVersion(WhisperModel model) => MinimumCrispAsrVersion;
+
+    internal static bool IsV4Model(string? modelName) =>
+        modelName != null && modelName.StartsWith("gigaam-v4-", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The <c>-l</c> value for <paramref name="modelName"/>. GigaAM-v4 accepts only "ru" or
+    /// "auto" (anything else aborts the run), and with "auto" it handles English itself.
+    /// </summary>
+    public static string GetLanguageCode(string? modelName, string languageCode) =>
+        IsV4Model(modelName) && !string.Equals(languageCode, "ru", StringComparison.OrdinalIgnoreCase)
+            ? "auto"
+            : languageCode;
+
+    // GigaAM-Multilingual-v2's 21 languages; GigaAM-v4 does Russian and English.
     public override List<WhisperLanguage> Languages =>
         new()
         {
+            new WhisperLanguage("auto", "Auto detect"),
+            new WhisperLanguage("hy", "armenian"),
+            new WhisperLanguage("az", "azerbaijani"),
+            new WhisperLanguage("ba", "bashkir"),
+            new WhisperLanguage("be", "belarusian"),
+            new WhisperLanguage("nl", "dutch"),
+            new WhisperLanguage("en", "english"),
+            new WhisperLanguage("fr", "french"),
+            new WhisperLanguage("ka", "georgian"),
+            new WhisperLanguage("de", "german"),
+            new WhisperLanguage("it", "italian"),
+            new WhisperLanguage("kk", "kazakh"),
+            new WhisperLanguage("ky", "kyrgyz"),
+            new WhisperLanguage("pl", "polish"),
+            new WhisperLanguage("pt", "portuguese"),
+            new WhisperLanguage("ro", "romanian"),
             new WhisperLanguage("ru", "russian"),
+            new WhisperLanguage("es", "spanish"),
+            new WhisperLanguage("tg", "tajik"),
+            new WhisperLanguage("tt", "tatar"),
+            new WhisperLanguage("tk", "turkmen"),
+            new WhisperLanguage("uz", "uzbek"),
         };
 
     public override List<WhisperModel> Models =>
        new()
        {
-            // e2e (SPM) revisions first: punctuation + capitalisation straight out of the
-            // model, so no separate punctuation-restoration pass is needed.
             new WhisperModel
             {
-                Name = "gigaam-v3-e2e-rnnt-q8_0.gguf",
-                Size = "249 MB",
+                Name = "gigaam-multilingual-v2-e2e-rnnt-q8_0.gguf",
+                Size = "864 MB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-e2e-rnnt-q8_0.gguf",
+                    "https://huggingface.co/cstr/gigaam-multilingual-v2-GGUF/resolve/main/gigaam-multilingual-v2-e2e-rnnt-q8_0.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "gigaam-v3-e2e-rnnt-q4_k.gguf",
-                Size = "154 MB",
+                Name = "gigaam-multilingual-v2-e2e-rnnt-f16.gguf",
+                Size = "1.6 GB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-e2e-rnnt-q4_k.gguf",
+                    "https://huggingface.co/cstr/gigaam-multilingual-v2-GGUF/resolve/main/gigaam-multilingual-v2-e2e-rnnt-f16.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "gigaam-v3-e2e-rnnt-f16.gguf",
-                Size = "452 MB",
+                Name = "gigaam-v4-e2e-rnnt-q8_0.gguf",
+                Size = "263 MB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-e2e-rnnt-f16.gguf",
+                    "https://huggingface.co/cstr/gigaam-v4-GGUF/resolve/main/gigaam-v4-e2e-rnnt-q8_0.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "gigaam-v3-e2e-ctc-q8_0.gguf",
-                Size = "245 MB",
+                Name = "gigaam-v4-e2e-rnnt-f16.gguf",
+                Size = "485 MB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-e2e-ctc-q8_0.gguf",
+                    "https://huggingface.co/cstr/gigaam-v4-GGUF/resolve/main/gigaam-v4-e2e-rnnt-f16.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "gigaam-v3-e2e-ctc-q4_k.gguf",
-                Size = "151 MB",
+                Name = "gigaam-v4-e2e-ctc-q8_0.gguf",
+                Size = "256 MB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-e2e-ctc-q4_k.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "gigaam-v3-e2e-ctc-f16.gguf",
-                Size = "449 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-e2e-ctc-f16.gguf",
-                ],
-            },
-
-            // Character-level heads: lowercase, unpunctuated output. Kept for users who feed
-            // the transcript through their own casing/punctuation step, or who want the raw
-            // character alignment rather than SPM pieces.
-            new WhisperModel
-            {
-                Name = "gigaam-v3-rnnt-q8_0.gguf",
-                Size = "247 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-rnnt-q8_0.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "gigaam-v3-rnnt-q4_k.gguf",
-                Size = "153 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-rnnt-q4_k.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "gigaam-v3-rnnt-f16.gguf",
-                Size = "451 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-rnnt-f16.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "gigaam-v3-ctc-q8_0.gguf",
-                Size = "245 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-ctc-q8_0.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "gigaam-v3-ctc-q4_k.gguf",
-                Size = "151 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-ctc-q4_k.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "gigaam-v3-ctc-f16.gguf",
-                Size = "449 MB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/gigaam-v3-ctc-f16.gguf",
+                    "https://huggingface.co/cstr/gigaam-v4-GGUF/resolve/main/gigaam-v4-e2e-ctc-q8_0.gguf",
                 ],
             },
        };

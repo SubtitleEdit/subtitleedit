@@ -1,8 +1,10 @@
+🌍 GigaAM (ai-sage)
 
-🇷🇺 GigaAM-v3
-
-Type: Rotary Conformer encoder with CTC or RNN-T head (ai-sage)
-Focus: 🗣️ Russian only — language detection is skipped
-Note: the "e2e" models write punctuation and capital letters by themselves;
-      the plain ctc/rnnt models return lowercase text without punctuation
+Type: Conformer encoder with RNN-T or CTC head, needs CrispASR v0.8.56+
+Multilingual-v2: 21 languages incl. Russian, German, French, Spanish, Italian,
+      Dutch, Polish, Portuguese, Romanian, English and Central Asian languages
+v4: Russian + English, a quarter of the size
+Strengths: lowest error rate of the Crisp ASR models for Russian, Polish,
+      French and German, and as fast as Parakeet; weaker than Parakeet in English
+Note: SE always runs GigaAM with VAD - without it words go missing
 

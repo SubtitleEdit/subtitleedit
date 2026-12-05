@@ -4803,6 +4803,11 @@ public partial class SpeechToTextViewModel : ObservableObject
             var crispArgs = crispAsrEngine.CommandLineParameter;
             var crispModel = crispAsrEngine.GetModelForCmdLine(model);
             var langCode = SelectedLanguage?.Code ?? crispAsrEngine.DefaultLanguage;
+            if (crispAsrEngine is CrispAsrGigaAm)
+            {
+                langCode = CrispAsrGigaAm.GetLanguageCode(model, langCode);
+            }
+
             var langPart = crispAsrEngine.IncludeLanguage || langCode == "auto"
                 ? $"-l {langCode} "
                 : string.Empty;
