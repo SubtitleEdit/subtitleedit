@@ -809,7 +809,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         HasHeard = results.Any(r => r.HeardRatio != null);
         if (HasHeard)
         {
-            var confirmed = Rows.Count(r => r.Status == SubtitleRetimer.LineStatus.ConfirmedBySpeech);
+            var confirmed = Rows.Count(r => r.Status is SubtitleRetimer.LineStatus.ConfirmedBySpeech or SubtitleRetimer.LineStatus.PlacedBySpeech);
             var disputed = Rows.Count(r => r.Status == SubtitleRetimer.LineStatus.DisputedBySpeech);
             SummaryLine += "   ·   " + string.Format(l.SpeechToTextConfirmedXDisputedY, confirmed, disputed);
 

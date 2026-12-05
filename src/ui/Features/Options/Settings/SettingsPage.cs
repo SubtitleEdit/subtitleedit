@@ -608,6 +608,12 @@ public class SettingsPage : UserControl
                 }
             }),
             MakeCheckboxSetting(Se.Language.Options.Settings.SubtitleGridCenterSelectedRow, nameof(_vm.SubtitleGridCenterSelectedRow)),
+            new SettingsItem(Se.Language.Options.Settings.SubtitleGridCenterSelectedRowPosition, () =>
+            {
+                var nud = MakeNumericUpDownInt(nameof(_vm.SubtitleGridCenterSelectedRowPositionPercent), 0, 100);
+                nud[!Control.IsEnabledProperty] = new Binding(nameof(_vm.SubtitleGridCenterSelectedRow)) { Source = _vm };
+                return nud;
+            }),
             MakeCheckboxSetting(Se.Language.Options.Settings.CopyTextBlankLineBetweenSubtitles, nameof(_vm.CopyTextBlankLineBetweenSubtitles)),
 
             new SettingsItem(Se.Language.Options.Settings.SaveAsBehavior, () => new ComboBox

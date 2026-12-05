@@ -4,7 +4,7 @@ using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 namespace UITests.Features.Video.SpeechToText;
 
 /// <summary>
-/// SE adds its own Silero VAD to the Cohere, Mega, Index-Echo and Granite Crisp ASR backends
+/// SE adds its own Silero VAD to the Cohere, Mega, Index-Echo, Granite and GigaAM Crisp ASR backends
 /// (Cohere and Mega otherwise emit a zero-byte SRT on long audio). Two things have to stay true
 /// about that: the user can still turn it off with crispasr's own --chunk-seconds (#13849), and
 /// a job that came back empty can be re-run with VAD off (#13911) - on a per-line clip Silero
@@ -44,6 +44,32 @@ public class CrispAsrVadGateTests
     {
         var defaultArgs = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrGranite;
         Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrGranite(), defaultArgs, vadSuppressed: false));
+    }
+
+    /// <summary>Jais without VAD: 26.4% WER on FLEURS ar_eg against 9.0% with Silero.</summary>
+    [Fact]
+    public void JaisGetsVadByDefault()
+    {
+        var defaultArgs = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrJais;
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrJais(), defaultArgs, vadSuppressed: false));
+    }
+
+    /// <summary>
+    /// GigaAM's fixed auto-chunks drop words at the cuts: Russian 10.5% WER without VAD, 5.9% with
+    /// Silero (FLEURS, crispasr 0.8.56).
+    /// </summary>
+    [Fact]
+    public void GigaAmGetsVadByDefault()
+    {
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrGigaAm(), string.Empty, vadSuppressed: false));
+    }
+
+    /// <summary>GigaAM's own default parameters must not count as the user opting out.</summary>
+    [Fact]
+    public void GigaAmDefaultParametersKeepVad()
+    {
+        var defaultArgs = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrGigaAm;
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrGigaAm(), defaultArgs, vadSuppressed: false));
     }
 
     /// <summary>

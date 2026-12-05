@@ -794,9 +794,21 @@ public partial class OcrViewModel : ObservableObject
         try
         {
             var fontFamily = FontFamilyHelper.Make(fontName);
-            // Avalonia loads the font tables lazily. Resolve the typeface before binding the font.
-            var typeface = new Typeface(fontFamily, FontStyle.Normal, fontWeight);
-            return FontManager.Current.TryGetGlyphTypeface(typeface, out _) ? fontFamily : null;
+            // Avalonia loads font tables lazily. The OCR lists use regular weight even when
+            // the text box uses bold, so resolve both faces before binding the family.
+            var fontManager = FontManager.Current;
+            if (!fontManager.TryGetGlyphTypeface(new Typeface(fontFamily), out _))
+            {
+                return null;
+            }
+
+            if (fontWeight != FontWeight.Regular &&
+                !fontManager.TryGetGlyphTypeface(new Typeface(fontFamily, FontStyle.Normal, fontWeight), out _))
+            {
+                return null;
+            }
+
+            return fontFamily;
         }
         catch (Exception exception)
         {

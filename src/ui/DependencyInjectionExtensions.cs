@@ -650,6 +650,7 @@ public static class DependencyInjectionExtensions
         collection.AddTransient<TimedText10PropertiesViewModel>();
         collection.AddTransient<TimedTextImsc11PropertiesViewModel>();
         collection.AddTransient<TmpegEncXmlPropertiesViewModel>();
+        collection.AddTransient<Nikse.SubtitleEdit.Features.Files.FormatProperties.DvdStudioProProperties.DvdStudioProPropertiesViewModel>();
         collection.AddTransient<TranscriptionProgressViewModel>();
         collection.AddTransient<TranslateSettingsViewModel>();
         collection.AddTransient<TranslationErrorViewModel>();

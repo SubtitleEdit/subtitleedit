@@ -130,6 +130,117 @@ public class AtomicFileWriterTest : IDisposable
     }
 
     [Fact]
+    public void Write_TempFileHasNoLeadingDot()
+    {
+        // Issue #17404: on some macOS volumes a new dot-file gets a hidden flag that the rename keeps.
+        var path = Path.Combine(_folder, "subs.srt");
+        string[] during = [];
+
+        AtomicFileWriter.Write(path, s =>
+        {
+            during = Directory.GetFiles(_folder);
+            s.Write("new"u8);
+        });
+
+        var temp = Assert.Single(during);
+        Assert.False(Path.GetFileName(temp).StartsWith('.'));
+        Assert.NotEqual(".srt", Path.GetExtension(temp));
+    }
+
+    [Fact]
+    public void WriteViaTempPath_TempFileHasNoLeadingDot()
+    {
+        var path = Path.Combine(_folder, "movie.sub");
+
+        AtomicFileWriter.WriteViaTempPath(path, temp =>
+        {
+            Assert.False(Path.GetFileName(temp).StartsWith('.'));
+            File.WriteAllText(temp, "new sub");
+        });
+
+        Assert.Equal("new sub", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void HardStopMidWrite_DeletesVisibleTempFiles_KeepsOldOutput()
+    {
+        // The temp names have no leading dot (#17404), so a second Ctrl+C or SIGTERM mid-write
+        // must not leave "movie.tmp_xxx.sub" / ".idx" next to the output.
+        var path = Path.Combine(_folder, "movie.sub");
+        var idx = Path.ChangeExtension(path, ".idx");
+        File.WriteAllText(path, "old sub");
+        File.WriteAllText(idx, "old idx");
+
+        Assert.ThrowsAny<IOException>(() => AtomicFileWriter.WriteViaTempPath(path, temp =>
+        {
+            File.WriteAllText(temp, "half");
+            File.WriteAllText(Path.ChangeExtension(temp, ".idx"), "half");
+            Assert.Contains(temp, AtomicFileWriter.GetActiveTempFiles());
+
+            AtomicFileWriter.DeleteActiveTempFiles(_folder); // what the exit handlers do
+
+            Assert.False(File.Exists(temp));
+            Assert.False(File.Exists(Path.ChangeExtension(temp, ".idx")));
+        }, ".idx"));
+
+        Assert.Equal("old sub", File.ReadAllText(path));
+        Assert.Equal("old idx", File.ReadAllText(idx));
+        Assert.Equal(new[] { idx, path }, Directory.GetFiles(_folder).Order());
+        Assert.DoesNotContain(AtomicFileWriter.GetActiveTempFiles(), p => p.StartsWith(_folder, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Write_Finished_NoActiveTempFileLeft()
+    {
+        var path = Path.Combine(_folder, "subs.srt");
+        AtomicFileWriter.WriteAllText(path, "new", new UTF8Encoding(false));
+
+        Assert.Equal("new", File.ReadAllText(path));
+        Assert.DoesNotContain(AtomicFileWriter.GetActiveTempFiles(), p => p.StartsWith(_folder, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Write_TempFileFlaggedHidden_OutputIsNotHidden()
+    {
+        // Simulates a volume that flags new files hidden (issue #17404) - macOS has the flag.
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        var path = Path.Combine(_folder, "subs.srt");
+        File.WriteAllText(path, "old");
+
+        AtomicFileWriter.Write(path, s =>
+        {
+            var temp = Directory.GetFiles(_folder).Single(f => f != path);
+            File.SetAttributes(temp, File.GetAttributes(temp) | FileAttributes.Hidden);
+            s.Write("new"u8);
+        });
+
+        Assert.Equal("new", File.ReadAllText(path));
+        Assert.Equal((FileAttributes)0, File.GetAttributes(path) & FileAttributes.Hidden);
+    }
+
+    [Fact]
+    public void Write_HiddenTarget_StaysHidden()
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            return;
+        }
+
+        var path = Path.Combine(_folder, "subs.srt");
+        File.WriteAllText(path, "old");
+        File.SetAttributes(path, File.GetAttributes(path) | FileAttributes.Hidden);
+
+        AtomicFileWriter.WriteAllText(path, "new", new UTF8Encoding(false));
+
+        Assert.Equal("new", File.ReadAllText(path));
+        Assert.Equal(FileAttributes.Hidden, File.GetAttributes(path) & FileAttributes.Hidden);
+    }
+
+    [Fact]
     public void Write_ThroughSymbolicLink_KeepsLink()
     {
         var real = Path.Combine(_folder, "real.srt");

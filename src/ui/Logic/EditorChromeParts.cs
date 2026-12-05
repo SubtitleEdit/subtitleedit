@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -703,13 +705,75 @@ internal static partial class EditorChrome
     // ---- Bars and roots ----
 
     /// <summary>
+    /// True when the platform convention puts the primary (affirmative) button first, left of
+    /// Cancel: Windows (OK, Cancel / Yes, No, Cancel). macOS and GNOME/GTK put it last, on the far
+    /// right (Cancel, OK / Cancel, No, Yes); Linux follows GNOME as the most common desktop.
+    /// </summary>
+    internal static bool IsPrimaryButtonFirst => OperatingSystem.IsWindows();
+
+    /// <summary>
+    /// <paramref name="cancelToPrimary"/> (given as Cancel, ..., primary) in the platform's order:
+    /// as given on macOS/Linux, reversed (primary, ..., Cancel) on Windows.
+    /// </summary>
+    internal static IReadOnlyList<T> InPlatformButtonOrder<T>(IReadOnlyList<T> cancelToPrimary, bool? primaryFirst = null)
+    {
+        if (!(primaryFirst ?? IsPrimaryButtonFirst))
+        {
+            return cancelToPrimary;
+        }
+
+        var reversed = new List<T>(cancelToPrimary);
+        reversed.Reverse();
+        return reversed;
+    }
+
+    /// <summary>
+    /// Reorders a hand-built button row whose children were added as Cancel, ..., primary into the
+    /// platform's order (see <see cref="InPlatformButtonOrder{T}"/>). Returns the panel.
+    /// </summary>
+    internal static T WithPlatformButtonOrder<T>(T panel, bool? primaryFirst = null) where T : Panel
+    {
+        if (primaryFirst ?? IsPrimaryButtonFirst)
+        {
+            var reversed = panel.Children.Reverse().ToList();
+            panel.Children.Clear();
+            panel.Children.AddRange(reversed);
+        }
+
+        return panel;
+    }
+
+    /// <summary>
+    /// One button-bar item: <paramref name="actions"/> (buttons that are not part of a Cancel/OK
+    /// pair, e.g. Back, Skip, Export) in the given order on every platform, followed by
+    /// <paramref name="cancelToPrimary"/> in the platform's order. Passed to a bar as a single
+    /// item, so the bar's Windows reversal cannot move the actions past Cancel.
+    /// </summary>
+    internal static StackPanel MakeButtonGroup(Control[] actions, params Control[] cancelToPrimary)
+    {
+        return MakeButtonGroup(actions, cancelToPrimary, primaryFirst: null);
+    }
+
+    internal static StackPanel MakeButtonGroup(Control[] actions, Control[] cancelToPrimary, bool? primaryFirst)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var button in actions.Concat(InPlatformButtonOrder(cancelToPrimary, primaryFirst)))
+        {
+            panel.Children.Add(WithoutMargin(button));
+        }
+
+        return panel;
+    }
+
+    /// <summary>
     /// The bottom bar: optional status/summary on the left, the buttons on the right (pass them as
-    /// Cancel, ..., primary).
+    /// Cancel, ..., primary; they are shown in the platform's order, see
+    /// <see cref="InPlatformButtonOrder{T}"/>).
     /// </summary>
     internal static Border MakeButtonBar(Control? left, params Control[] buttons)
     {
         var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var button in buttons)
+        foreach (var button in InPlatformButtonOrder(buttons))
         {
             panel.Children.Add(WithoutMargin(button)); // the UiUtil buttons have 4px side margins, only the bar spaces them
         }
@@ -731,7 +795,7 @@ internal static partial class EditorChrome
 
     /// <summary>
     /// The bottom bar of the timing dialogs: the buttons docked right, the left content filling
-    /// the rest.
+    /// the rest. Pass the buttons as Cancel, ..., primary (shown in the platform's order).
     /// </summary>
     internal static Border MakeDockedButtonBar(Control? left, params Control[] buttons)
     {
@@ -742,7 +806,7 @@ internal static partial class EditorChrome
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        foreach (var button in buttons)
+        foreach (var button in InPlatformButtonOrder(buttons))
         {
             panel.Children.Add(WithoutMargin(button));
         }

@@ -1,8 +1,10 @@
+using System.Globalization;
 using Avalonia.Headless.XUnit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Forms.FixCommonErrors;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Tools.FixCommonErrors;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Dictionaries;
 
@@ -57,6 +59,34 @@ public class FixCommonErrorsParagraphIdTests : IDisposable
             new[] { "Hello there", "Goodbye there" },
             vm.FixedSubtitle.Paragraphs.Select(p => p.Text));
         Assert.Equal(new[] { ids[0], ids[2] }, vm.FixedSubtitle.Paragraphs.Select(p => p.Id));
+    }
+
+    [AvaloniaFact]
+    public async Task LanguageSelection_InStepTwoRefreshesThePreview()
+    {
+        Se.Settings.Tools.FixCommonErrors.Profiles[0].SelectedRules.Add(nameof(FixTurkishAnsiToUnicode));
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Þimdi Ýstanbul'a gidiyoruz.", 0, 2000));
+        var vm = new FixCommonErrorsViewModel(new FakeNamesList(), null!, null!);
+        vm.Initialize(subtitle, new SubRip());
+        vm.SelectedLanguage = new LanguageDisplayItem(CultureInfo.GetCultureInfo("tr-TR"), "Turkish");
+        await vm.ToApplyFixesCommand.ExecuteAsync(null);
+        Assert.Contains(vm.Fixes, fix => fix.After == "Şimdi İstanbul'a gidiyoruz.");
+
+        var scanCompleted = new TaskCompletionSource();
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(vm.AnalysingIsVisible) && !vm.AnalysingIsVisible)
+            {
+                scanCompleted.TrySetResult();
+            }
+        };
+
+        vm.SelectedLanguage = new LanguageDisplayItem(CultureInfo.GetCultureInfo("en-US"), "English");
+        Assert.True(vm.AnalysingIsVisible);
+        await scanCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.DoesNotContain(vm.Fixes, fix => fix.After == "Şimdi İstanbul'a gidiyoruz.");
     }
 
     private sealed class FakeNamesList : INamesList

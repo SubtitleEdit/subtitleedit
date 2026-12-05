@@ -5,47 +5,63 @@ using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 namespace UITests.Features.Video.SpeechToText.Engines;
 
 /// <summary>
-/// GigaAM-v3 is Russian-only and its "e2e" revisions are the ones that write punctuation and
-/// capital letters. Both facts are encoded in the model list and language list rather than in
-/// runtime logic, so they are what these tests pin.
+/// GigaAM-Multilingual-v2 (21 languages) and GigaAM-v4 (Russian + English) share the gigaam
+/// backend. Only the punctuating "e2e" heads are listed, and v4 must never be handed a language
+/// code other than "ru" or "auto": crispasr 0.8.56 aborts the run for anything else.
 /// </summary>
 public class CrispAsrGigaAmTests
 {
     [Fact]
-    public void Languages_AreRussianOnly()
+    public void Languages_AreTheMultilingualV2SetPlusAuto()
     {
         var engine = new CrispAsrGigaAm();
 
-        // crispasr prints "'en' ignored — GigaAM-v3 is a Russian-only model" for anything else,
-        // so offering a second language in the combo would only produce a silent no-op.
-        var language = Assert.Single(engine.Languages);
-        Assert.Equal("ru", language.Code);
-        Assert.Equal("ru", engine.DefaultLanguage);
+        Assert.Equal("auto", engine.Languages[0].Code);
+        Assert.Equal(22, engine.Languages.Count);
+        Assert.Contains(engine.Languages, l => l.Code == "ru");
+        Assert.Contains(engine.Languages, l => l.Code == "de");
+        Assert.Equal("auto", engine.DefaultLanguage);
     }
 
     [Fact]
-    public void Models_ListPunctuatingRevisionsFirst()
+    public void Models_ListMultilingualFirstAndOnlyPunctuatingHeads()
     {
         var engine = new CrispAsrGigaAm();
 
-        // The first entry is what the model combo lands on by default; the plain ctc/rnnt heads
-        // return lowercase text with no punctuation, which is the wrong default for subtitles.
-        Assert.StartsWith("gigaam-v3-e2e-", engine.Models[0].Name);
-        Assert.All(engine.Models.Take(6), m => Assert.StartsWith("gigaam-v3-e2e-", m.Name));
-        Assert.All(engine.Models.Skip(6), m => Assert.DoesNotContain("-e2e-", m.Name));
+        Assert.Equal("gigaam-multilingual-v2-e2e-rnnt-q8_0.gguf", engine.Models[0].Name);
+        Assert.All(engine.Models, m => Assert.Contains("-e2e-", m.Name));
+        Assert.DoesNotContain(engine.Models, m => m.Name.StartsWith("gigaam-v3-"));
     }
 
     [Fact]
-    public void Models_AllPointAtTheGigaAmV3Repo()
+    public void Models_PointAtTheirOwnRepo()
     {
-        var engine = new CrispAsrGigaAm();
-
-        Assert.Equal(12, engine.Models.Count);
-        foreach (var model in engine.Models)
+        foreach (var model in new CrispAsrGigaAm().Models)
         {
+            var repo = model.Name.StartsWith("gigaam-v4-") ? "gigaam-v4-GGUF" : "gigaam-multilingual-v2-GGUF";
             var url = Assert.Single(model.Urls);
-            Assert.Equal($"https://huggingface.co/cstr/gigaam-v3-GGUF/resolve/main/{model.Name}", url);
+            Assert.Equal($"https://huggingface.co/cstr/{repo}/resolve/main/{model.Name}", url);
         }
+    }
+
+    [Theory]
+    [InlineData("gigaam-v4-e2e-rnnt-q8_0.gguf", "ru", "ru")]
+    [InlineData("gigaam-v4-e2e-rnnt-q8_0.gguf", "en", "auto")]
+    [InlineData("gigaam-v4-e2e-ctc-q8_0.gguf", "de", "auto")]
+    [InlineData("gigaam-v4-e2e-rnnt-q8_0.gguf", "auto", "auto")]
+    [InlineData("gigaam-multilingual-v2-e2e-rnnt-q8_0.gguf", "de", "de")]
+    [InlineData("gigaam-multilingual-v2-e2e-rnnt-q8_0.gguf", "en", "en")]
+    public void GetLanguageCode_KeepsV4ToRussianOrAuto(string model, string selected, string expected)
+    {
+        Assert.Equal(expected, CrispAsrGigaAm.GetLanguageCode(model, selected));
+    }
+
+    [Fact]
+    public void MinimumCrispAsrVersion_Is0856()
+    {
+        var engine = new CrispAsrGigaAm();
+
+        Assert.All(engine.Models, m => Assert.Equal(new Version(0, 8, 56), engine.GetMinimumCrispAsrVersion(m)));
     }
 
     [Fact]
@@ -68,6 +84,6 @@ public class CrispAsrGigaAmTests
 
         var helpText = await engine.GetHelpText();
 
-        Assert.Contains("GigaAM-v3", helpText);
+        Assert.Contains("GigaAM (ai-sage)", helpText);
     }
 }

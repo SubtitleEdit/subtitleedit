@@ -2654,6 +2654,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         s = MergeContinuationLines(s, Language);
         s = MultipleReplace(s);
         s = RemoveLineBreaks(s);
+        if (_config.RemoveLineBreaks.IsActive && !_config.RemoveLineBreaks.OnlyShortLines)
+        {
+            // Joining lines can create new long lines, so let the selected rules (e.g. "Break long
+            // lines") see the joined text too (#17372). "Only short lines" never makes a long line.
+            s = await FixCommonErrorsAsync(s);
+        }
+
         s = AutoBalanceLines(s, Language);
         s = ApplyDurationLimits(s);
         s = RemoveTextForHearingImpaired(s, Language);
@@ -3694,17 +3701,40 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
 
         Se.ApplyContinuationStyleToLibSe();
-        foreach (var fix in _config.FixCommonErrors.Profile.FixRules)
+
+        // Same line break normalization as the Fix common errors window - the rules split and
+        // join lines on Environment.NewLine.
+        foreach (var paragraph in subtitle.Paragraphs)
         {
-            if (fix.IsSelected && FixCommonErrorsViewModel.IsRuleApplicable(fix, Language))
+            paragraph.Text = string.Join(Environment.NewLine, paragraph.Text.SplitToLines());
+        }
+
+        var rules = _config.FixCommonErrors.Profile.FixRules
+            .Where(fix => fix.IsSelected && FixCommonErrorsViewModel.IsRuleApplicable(fix, Language))
+            .ToList();
+
+        // One fix can make another rule applicable (e.g. a fixed period makes the next letter need
+        // uppercase), so run the rules again while they still change something - like SE4, at most
+        // three passes, as some rules can undo each other and never settle (#17372).
+        for (var pass = 0; pass < FixCommonErrorsMaxPasses; pass++)
+        {
+            _fixCommonErrorsFixCount = 0;
+            foreach (var fix in rules)
             {
-                var fixCommonError = fix.GetFixCommonErrorFunction();
-                fixCommonError.Fix(subtitle, this);
+                fix.GetFixCommonErrorFunction().Fix(subtitle, this);
+            }
+
+            if (_fixCommonErrorsFixCount == 0)
+            {
+                break;
             }
         }
 
         return subtitle;
     }
+
+    private const int FixCommonErrorsMaxPasses = 3;
+    private int _fixCommonErrorsFixCount;
 
     private Subtitle RemoveLineBreaks(Subtitle subtitle)
     {
@@ -4679,10 +4709,12 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
     public void AddFixToListView(Paragraph p, string action, string before, string after)
     {
+        _fixCommonErrorsFixCount++;
     }
 
     public void AddFixToListView(Paragraph p, string action, string before, string after, bool isChecked)
     {
+        _fixCommonErrorsFixCount++;
     }
 
     public void LogStatus(string sender, string message)

@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Collections.Concurrent;
+using System.Text;
 using System.Text.RegularExpressions;
 using Nikse.SubtitleEdit.Core.Dictionaries;
 using Nikse.SubtitleEdit.Core.Interfaces;
@@ -215,6 +216,14 @@ public class SpellChecker : ISpellChecker, IDoSpell
         else if (_hunspellWeCantSpell == null)
         {
             return new List<string>();
+        }
+        else if (word.Contains(TypographicApostrophe))
+        {
+            // Suggest from the straight-apostrophe form the dictionary knows, then give the
+            // suggestions back in the typographic style the user writes in. (#17405)
+            suggestions = _hunspellWeCantSpell.Suggest(ToStraightApostrophe(word))
+                .Select(s => s.Replace('\'', TypographicApostrophe))
+                .Distinct();
         }
         else
         {
@@ -558,7 +567,12 @@ public class SpellChecker : ISpellChecker, IDoSpell
             return correct;
         }
 
-        correct = _voikko != null ? _voikko.Spell(word) : _hunspellWeCantSpell!.Check(word);
+        correct = CheckWithDictionaryEngine(word);
+        if (!correct && word.Contains(TypographicApostrophe))
+        {
+            correct = CheckWithDictionaryEngine(ToStraightApostrophe(word));
+        }
+
         if (_dictionaryAnswers.Count >= MaxDictionaryAnswers)
         {
             _dictionaryAnswers.Clear();
@@ -566,6 +580,23 @@ public class SpellChecker : ISpellChecker, IDoSpell
 
         _dictionaryAnswers[word] = correct;
         return correct;
+    }
+
+    private bool CheckWithDictionaryEngine(string word)
+    {
+        return _voikko != null ? _voikko.Spell(word) : _hunspellWeCantSpell!.Check(word);
+    }
+
+    /// <summary>
+    /// The typographic apostrophe (U+2019) used instead of the straight one, e.g. Italian "dell’artista".
+    /// Dictionaries without an "ICONV ’ '" line (such as it_IT, unlike en_US) only know the straight
+    /// apostrophe, and WeCantSpell - unlike native Hunspell - does not map it on its own. (#17405)
+    /// </summary>
+    private const char TypographicApostrophe = '\u2019';
+
+    private static string ToStraightApostrophe(string word)
+    {
+        return word.Replace(TypographicApostrophe, '\'');
     }
 
     /// <summary>
@@ -612,7 +643,7 @@ public class SpellChecker : ISpellChecker, IDoSpell
 
     private static WordList ParseHunspell(string dictionaryFile, string affixFile)
     {
-        var affixBytes = StripCompoundRuleComments(File.ReadAllBytes(affixFile));
+        var affixBytes = NormalizeEncodingName(StripCompoundRuleComments(File.ReadAllBytes(affixFile)));
         using var dictionaryStream = File.OpenRead(dictionaryFile);
         using var affixStream = new MemoryStream(affixBytes, writable: false);
         return WordList.CreateFromStreams(dictionaryStream, affixStream);
@@ -665,6 +696,55 @@ public class SpellChecker : ISpellChecker, IDoSpell
         }
 
         return output.ToArray();
+    }
+
+    private static readonly Regex WindowsCodePageNameRegex = new(@"^(?:microsoft-)?cp(\d{3,4})$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Rewrites a "SET microsoft-cp1251" / "SET cp1251" line to "SET windows-1251". Native Hunspell
+    /// knows those names, but WeCantSpell.Hunspell does not and silently falls back to ISO-8859-1, so
+    /// no word of e.g. the Macedonian dictionary ever matched. (#17378)
+    /// </summary>
+    internal static byte[] NormalizeEncodingName(byte[] affix)
+    {
+        var lineStart = 0;
+        if (affix.AsSpan().StartsWith("﻿"u8))
+        {
+            lineStart = 3;
+        }
+
+        while (lineStart < affix.Length)
+        {
+            var lineEnd = Array.IndexOf(affix, (byte)'\n', lineStart);
+            if (lineEnd < 0)
+            {
+                lineEnd = affix.Length;
+            }
+
+            var line = affix.AsSpan(lineStart, lineEnd - lineStart);
+            if (line.StartsWith("SET"u8) && line.Length > 3 && (line[3] == (byte)' ' || line[3] == (byte)'\t'))
+            {
+                // The SET value is plain ASCII whatever the rest of the file is encoded in.
+                var value = Encoding.ASCII.GetString(line[4..]).Trim();
+                var match = WindowsCodePageNameRegex.Match(value);
+                if (!match.Success)
+                {
+                    return affix;
+                }
+
+                var crlf = line[^1] == (byte)'\r' ? "\r" : string.Empty;
+                var newLine = Encoding.ASCII.GetBytes("SET windows-" + match.Groups[1].Value + crlf);
+                var output = new byte[lineStart + newLine.Length + affix.Length - lineEnd];
+                affix.AsSpan(0, lineStart).CopyTo(output);
+                newLine.CopyTo(output, lineStart);
+                affix.AsSpan(lineEnd).CopyTo(output.AsSpan(lineStart + newLine.Length));
+                return output;
+            }
+
+            lineStart = lineEnd + 1;
+        }
+
+        return affix;
     }
 
     public static bool IsVoikkoDictionary(string dictionaryFile)

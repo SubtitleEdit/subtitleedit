@@ -219,10 +219,6 @@ public static partial class InitListViewAndEditBox
         TableViewExtras.BindRowProperty(vm.SubtitleGrid, Visual.IsVisibleProperty,
             new Binding(nameof(SubtitleLineViewModel.IsHidden)) { Converter = inverseBooleanConverter });
 
-        // Dim reference-only rows so they are visibly not part of the working subtitle (#13449).
-        TableViewExtras.BindRowProperty(vm.SubtitleGrid, Visual.OpacityProperty,
-            new Binding(nameof(SubtitleLineViewModel.IsReferenceOnly)) { Converter = new ReferenceOnlyRowOpacityConverter() });
-
         // Expose "number: text, start - end, duration" as the row's accessible name so
         // screen readers announce the full row like SE4's list view did (issues #13015,
         // #12087). Text stays right after the number so browsing by content is fast; the
@@ -795,6 +791,8 @@ public static partial class InitListViewAndEditBox
             Mode = BindingMode.OneWay,
             Source = vm,
         });
+
+        DimReferenceOnlyCells(columnManager);
 
         columnManager.ApplyOrder(Se.Settings.General.SubtitleGridColumnOrder);
         RestoreSubtitleGridColumnWidths(columnManager);
@@ -2520,6 +2518,35 @@ public static partial class InitListViewAndEditBox
 
     // One entry of the "search via" submenu. The header and the visibility are bound rather than
     // set, so renaming a slot in Options > Shortcuts shows up without rebuilding the menu.
+    /// <summary>
+    /// Dims reference-only rows so they are visibly not part of the working subtitle (#13449) -
+    /// every cell except the Original one. That cell holds the only text such a row has, the
+    /// line still to be translated, so fading it with the rest of the row made exactly the text
+    /// the translator has to read low-contrast and hard on the eyes (#17363).
+    /// </summary>
+    private static void DimReferenceOnlyCells(TableViewColumnManager columnManager)
+    {
+        var converter = new ReferenceOnlyRowOpacityConverter();
+        foreach (var column in columnManager.Columns)
+        {
+            if (column.CellTheme is not { } cellTheme ||
+                (column as SeTableViewColumn)?.Tag as string == SubtitleGridColumnKeys.OriginalText)
+            {
+                continue;
+            }
+
+            column.CellTheme = new ControlTheme(cellTheme.TargetType)
+            {
+                BasedOn = cellTheme,
+                Setters =
+                {
+                    new Setter(Visual.OpacityProperty,
+                        new Binding(nameof(SubtitleLineViewModel.IsReferenceOnly)) { Converter = converter }),
+                },
+            };
+        }
+    }
+
     private static SeTableViewColumn MakeShotChangeOffsetColumn(
         MainViewModel vm,
         string key,

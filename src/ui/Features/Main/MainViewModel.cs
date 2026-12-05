@@ -66,6 +66,7 @@ using Nikse.SubtitleEdit.Features.Files.FormatProperties.RosettaProperties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.TimedText10Properties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.TimedTextImsc11Properties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.TmpegEncXmlProperties;
+using Nikse.SubtitleEdit.Features.Files.FormatProperties.DvdStudioProProperties;
 using Nikse.SubtitleEdit.Features.Files.FormatProperties.WebVttProperties;
 using Nikse.SubtitleEdit.Features.Files.ImportDvd;
 using Nikse.SubtitleEdit.Features.Files.ImportImages;
@@ -1481,6 +1482,10 @@ public partial class MainViewModel :
         TmpegEncXml.OffsetY = Se.Settings.Formats.TmpegEncXmlOffsetY.ToString(CultureInfo.InvariantCulture);
         TmpegEncXml.FontBold = Se.Settings.Formats.TmpegEncXmlFontBold ? "1" : "0";
 
+        Configuration.Settings.SubtitleSettings.DvdStudioProHeader = string.IsNullOrWhiteSpace(Se.Settings.Formats.DvdStudioProHeader)
+            ? SeFormats.DefaultDvdStudioProHeader
+            : Se.Settings.Formats.DvdStudioProHeader;
+
         Configuration.Settings.SubtitleSettings.DCinemaFontFile = Se.Settings.File.DCinemaSmpte.DCinemaFontFile;
         Configuration.Settings.SubtitleSettings.DCinemaLoadFontResource = Se.Settings.File.DCinemaSmpte.DCinemaLoadFontResource;
         Configuration.Settings.SubtitleSettings.DCinemaFontSize = Se.Settings.File.DCinemaSmpte.DCinemaFontSize;
@@ -2416,7 +2421,7 @@ public partial class MainViewModel :
         if (result.OkPressed)
         {
             RemoveVideoOffset(result.Subtitle); // edited as file time codes, stored video-relative
-            SetSubtitles(result.Subtitle);
+            SetSubtitlesKeepingOriginal(result.Subtitle);
 
             // The dialog parses into its own subtitle; SetSubtitles copies only the lines, so a
             // header edited or pasted in source view (LRC tags, ASSA [Script Info]) was lost (#15212).
@@ -3058,7 +3063,7 @@ public partial class MainViewModel :
         }
 
         _subtitle = result.ResultSubtitle;
-        SetSubtitles(_subtitle);
+        SetSubtitlesKeepingOriginal(_subtitle);
 
         Renumber();
         _updateAudioVisualizer = true;
@@ -3083,7 +3088,7 @@ public partial class MainViewModel :
             return;
         }
 
-        SetSubtitles(result.ResultSubtitle);
+        SetSubtitlesKeepingOriginal(result.ResultSubtitle);
         _subtitle.Header = result.ResultSubtitle.Header;
         ShowStatus(Se.Language.Main.AssaResolutionResamplerDone);
         RefreshSubtitlePreview();
@@ -3338,7 +3343,7 @@ public partial class MainViewModel :
 
         if (result.OkPressed)
         {
-            SetSubtitles(result.UpdatedSubtitle);
+            SetSubtitlesKeepingOriginal(result.UpdatedSubtitle);
         }
     }
 
@@ -4503,28 +4508,42 @@ public partial class MainViewModel :
                 var name = string.IsNullOrEmpty(_subtitleFileNameOriginal)
                     ? Se.Language.General.Untitled
                     : _subtitleFileNameOriginal;
-                var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
-                var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
-                    MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-                if (dr == MessageBoxResult.Yes)
+                if (IsOriginalTextAllBlank())
                 {
-                    // The save serializes from the rows (GetUpdateSubtitleOriginal), folding the
-                    // edits - display-only rows included - into the file.
-                    if (!await SaveCurrentSubtitleOriginal())
+                    // Nothing that can be saved (see ContinueNewOrExitOriginal) - discard or stay.
+                    if (!await PromptDiscardEmptyOriginal(name))
                     {
                         _shortcutManager.ClearKeys();
-                        return; // save failed or was cancelled - stay in the mode
+                        return;
                     }
-                }
-                else if (dr == MessageBoxResult.No)
-                {
+
                     DiscardOriginalEdits();
                 }
                 else
                 {
-                    _shortcutManager.ClearKeys();
-                    return; // cancel - stay in the mode
+                    var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
+                    var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
+                        MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+
+                    if (dr == MessageBoxResult.Yes)
+                    {
+                        // The save serializes from the rows (GetUpdateSubtitleOriginal), folding the
+                        // edits - display-only rows included - into the file.
+                        if (!await SaveCurrentSubtitleOriginal())
+                        {
+                            _shortcutManager.ClearKeys();
+                            return; // save failed or was cancelled - stay in the mode
+                        }
+                    }
+                    else if (dr == MessageBoxResult.No)
+                    {
+                        DiscardOriginalEdits();
+                    }
+                    else
+                    {
+                        _shortcutManager.ClearKeys();
+                        return; // cancel - stay in the mode
+                    }
                 }
             }
 
@@ -5270,6 +5289,12 @@ public partial class MainViewModel :
         if (format is TmpegEncXml)
         {
             var result = await ShowDialogAsync<TmpegEncXmlPropertiesWindow, TmpegEncXmlPropertiesViewModel>(vm => { });
+            SetLibSeSettings();
+        }
+
+        if (format is DvdStudioPro or DvdStudioProSpace or DvdStudioProSpaceOne or DvdStudioProSpaceOneSemicolon or DvdStudioProSpaceGraphic)
+        {
+            var result = await ShowDialogAsync<DvdStudioProPropertiesWindow, DvdStudioProPropertiesViewModel>(vm => { vm.Initialize(format.Name); });
             SetLibSeSettings();
         }
 
@@ -7969,7 +7994,7 @@ public partial class MainViewModel :
 
         AudioVisualizer.GenerateTimeCodes(_subtitle, startFromSeconds, result.ScanBlockSize.Value, result.ScanBlockAverageMin.Value, result.ScanBlockAverageMax.Value,
             result.SplitLongSubtitlesAtMs.Value);
-        SetSubtitles(_subtitle);
+        SetSubtitlesKeepingOriginal(_subtitle);
     }
 
     [RelayCommand]
@@ -26835,7 +26860,9 @@ public partial class MainViewModel :
 
     private void CenterSelectedRowInSubtitleGrid(SubtitleLineViewModel itemToCenter)
     {
-        TableViewExtras.CenterRow(SubtitleGrid, itemToCenter);
+        // The "center" position is configurable: a translator may want the current line nearer the
+        // top so more upcoming lines stay in view (#17363).
+        TableViewExtras.CenterRow(SubtitleGrid, itemToCenter, Se.Settings.General.SubtitleGridCenterSelectedRowPositionPercent / 100.0);
     }
 
     /// <summary>
@@ -30129,12 +30156,19 @@ public partial class MainViewModel :
         var currentSubtitleHash = GetFastHashOriginal();
         if (_changeSubtitleHashOriginal != currentSubtitleHash && !IsEmptyOriginal)
         {
-            string promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, Se.Language.General.Untitled);
-            if (!string.IsNullOrEmpty(_subtitleFileNameOriginal))
+            var name = string.IsNullOrEmpty(_subtitleFileNameOriginal)
+                ? Se.Language.General.Untitled
+                : _subtitleFileNameOriginal;
+
+            // SaveSubtitleOriginal refuses an original without any text (#14091), so offering
+            // "Yes, save" would only end the action with a status-bar note - ask about
+            // discarding instead (discussion #17348).
+            if (IsOriginalTextAllBlank())
             {
-                promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, _subtitleFileNameOriginal);
+                return await PromptDiscardEmptyOriginal(name);
             }
 
+            var promptText = string.Format(Se.Language.General.SaveChangesToXOriginal, name);
             if (!await PromptSaveChanges(promptText, SaveCurrentSubtitleOriginal))
             {
                 return false;
@@ -30161,6 +30195,27 @@ public partial class MainViewModel :
         }
 
         return dr == MessageBoxResult.No;
+    }
+
+    /// <summary>
+    /// True when no row has any original text - an original <see cref="SaveSubtitleOriginal"/>
+    /// refuses to write (#14091).
+    /// </summary>
+    private bool IsOriginalTextAllBlank()
+    {
+        return Subtitles.All(line => string.IsNullOrWhiteSpace(line.OriginalText));
+    }
+
+    /// <summary>
+    /// The "Save changes?" prompt for an original that has lost all its text and so cannot be
+    /// saved: Yes discards the changes and proceeds, No (or closing the dialog) aborts.
+    /// </summary>
+    private async Task<bool> PromptDiscardEmptyOriginal(string name)
+    {
+        var promptText = string.Format(Se.Language.General.SaveChangesToXOriginalEmpty, name);
+        var dr = await MessageBox.Show(Window!, Se.Language.General.SaveChangesTitle, promptText,
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+        return dr == MessageBoxResult.Yes;
     }
 
     // Saves the current subtitle, prompting for a file name first when it is still untitled.
@@ -30424,7 +30479,7 @@ public partial class MainViewModel :
         // is rebuilt from them: that rebuild replaces the lines still held in _subtitleOriginal,
         // and with the non-matching lines on screen it skips blank rows, so the result has no
         // lines at all and an empty file went over the user's original (#16499).
-        if (Subtitles.All(line => string.IsNullOrWhiteSpace(line.OriginalText)))
+        if (IsOriginalTextAllBlank())
         {
             if (!isAutoSave)
             {
@@ -36766,6 +36821,14 @@ public partial class MainViewModel :
             // The waveform buffer filters on Layer when layers are hidden from the waveform.
             _waveformSubtitleBufferDirty = true;
         }
+        else if (e.PropertyName is nameof(SubtitleLineViewModel.IsReferenceOnly))
+        {
+            // The waveform buffer leaves reference-only rows out, so typing into one (which
+            // promotes it to a working line) must put it on the waveform - otherwise the new
+            // translation stayed invisible and undraggable until some unrelated rebuild (#17391).
+            _mpvPreviewDirty = true;
+            _waveformSubtitleBufferDirty = true;
+        }
     }
 
     // Advances the interpolated playhead toward the player's real position and returns it.
@@ -39714,7 +39777,7 @@ public partial class MainViewModel :
         // Falls back to the selected format: the startup call passes no added items, which used to
         // hide the properties button and menu item until the format was changed (issue #15105).
         var propertiesFormat = e.AddedItems.Count == 1 ? e.AddedItems[0] as SubtitleFormat : SelectedSubtitleFormat;
-        if (propertiesFormat is TimedTextImsc11 or ItunesTimedText or TimedText10 or TimedTextImscRosetta or TmpegEncXml or DCinemaSmpte2007 or DCinemaSmpte2010 or DCinemaSmpte2014 or DCinemaInterop or WebVTT or WebVTTFileWithLineNumber or Ebu or DvbTeletext)
+        if (propertiesFormat is TimedTextImsc11 or ItunesTimedText or TimedText10 or TimedTextImscRosetta or TmpegEncXml or DCinemaSmpte2007 or DCinemaSmpte2010 or DCinemaSmpte2014 or DCinemaInterop or WebVTT or WebVTTFileWithLineNumber or Ebu or DvbTeletext or DvdStudioPro or DvdStudioProSpace or DvdStudioProSpaceOne or DvdStudioProSpaceOneSemicolon or DvdStudioProSpaceGraphic)
         {
             IsFilePropertiesVisible = true;
             FilePropertiesText = string.Format(Se.Language.Main.XPropertiesDotDotDot, propertiesFormat.Name);

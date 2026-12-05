@@ -295,6 +295,29 @@ public class TableViewScrollAnchorTests : IDisposable
         Assert.InRange(FirstVisibleIndex(grid, scrollViewer), before - 2, before + 2);
     }
 
+    [AvaloniaTheory]
+    [InlineData(0.5)]
+    [InlineData(0.25)]
+    [InlineData(0.0)]
+    public void CenterRow_PlacesRowAtTheRequestedFractionOfTheViewport(double fraction)
+    {
+        // "Center selected row" can keep the line nearer the top so more upcoming lines stay in
+        // view (#17363): the row's top lands at that fraction of the free viewport height.
+        var (window, grid, scrollViewer, items) = BuildShownGrid();
+        var item = items[StartIndex + 20];
+        grid.ScrollIntoView(StartIndex + 20);
+        Settle(window);
+
+        TableViewExtras.CenterRow(grid, item, fraction);
+        Settle(window);
+        Settle(window);
+
+        var row = grid.ContainerFromItem(item)!;
+        var top = TableViewExtras.GetRowViewportTop(grid, item)!.Value;
+        var expected = (scrollViewer.Viewport.Height - row.Bounds.Height) * fraction;
+        Assert.InRange(top, expected - 2, expected + 2);
+    }
+
     [AvaloniaFact]
     public void RemovingRowsAboveTheAnchor_KeepsTheSameRowInView()
     {

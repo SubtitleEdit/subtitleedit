@@ -307,6 +307,7 @@ public class LanguageSettings
     public string SubtitleSingleClickAction { get; set; }
     public string SubtitleDoubleClickAction { get; set; }
     public string SubtitleGridCenterSelectedRow { get; set; }
+    public string SubtitleGridCenterSelectedRowPosition { get; set; }
     public string CopyTextBlankLineBetweenSubtitles { get; set; }
     public string SaveAsBehavior { get; set; }
     public string FileChangedOutsideAction { get; set; }
@@ -723,6 +724,7 @@ public class LanguageSettings
         SubtitleSingleClickAction = "Subtitle grid single-click action";
         SubtitleDoubleClickAction = "Subtitle grid double-click action";
         SubtitleGridCenterSelectedRow = "Subtitle grid, center when selecting prev/next row";
+        SubtitleGridCenterSelectedRowPosition = "Subtitle grid, centered row position (% from top, 50 = middle)";
         CopyTextBlankLineBetweenSubtitles = "Copy text, empty line between subtitles";
         SaveAsBehavior = "\"Save as\" behavior";
         FileChangedOutsideAction = "Subtitle file changed by another program";

@@ -1117,14 +1117,16 @@ public static class TableViewExtras
     }
 
     /// <summary>
-    /// Scrolls so <paramref name="item"/>'s row is vertically centered in the viewport.
-    /// Posted at Loaded priority so the built-in ScrollIntoView (which realizes the row)
-    /// has taken effect first.
+    /// Scrolls so <paramref name="item"/>'s row is vertically centered in the viewport - or, with
+    /// <paramref name="positionFraction"/>, placed that far down it (0 = top edge, 0.5 = middle,
+    /// 1 = bottom edge). Posted at Loaded priority so the built-in ScrollIntoView (which realizes
+    /// the row) has taken effect first.
     /// </summary>
-    public static void CenterRow(TableView tableView, object item)
+    public static void CenterRow(TableView tableView, object item, double positionFraction = 0.5)
     {
+        var fraction = Math.Clamp(positionFraction, 0, 1);
         AdjustScrollForRow(tableView, item, (rowTop, rowHeight, viewportHeight) =>
-            rowTop - (viewportHeight - rowHeight) / 2.0);
+            rowTop - (viewportHeight - rowHeight) * fraction);
     }
 
     /// <summary>

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using System;
+using System.Runtime.CompilerServices;
 
 namespace Nikse.SubtitleEdit.Features.Shared.TextBoxUtils;
 
@@ -20,6 +21,25 @@ public static class TextBoxStaleSelectionGuard
         None,
         SelectAll,
         Collapse,
+    }
+
+    // Bumped on every explicit selection (find match, spell check word, ...). Re-selecting the
+    // same range raises no property change, so without it a match that happens to sit where the
+    // previous one did looked exactly like the stale selection and got collapsed (#17351).
+    private static readonly ConditionalWeakTable<TextBox, StrongBox<int>> SelectionVersions = new();
+
+    /// <summary>
+    /// Tells the guard the current selection was set on purpose, so a pending fix for a text
+    /// change just before it must leave it alone - even when it equals the old range.
+    /// </summary>
+    public static void MarkSelectionSet(TextBox textBox)
+    {
+        SelectionVersions.GetOrCreateValue(textBox).Value++;
+    }
+
+    private static int GetSelectionVersion(TextBox textBox)
+    {
+        return SelectionVersions.TryGetValue(textBox, out var version) ? version.Value : 0;
     }
 
     public static void Attach(TextBox textBox)
@@ -41,6 +61,8 @@ public static class TextBoxStaleSelectionGuard
                 return;
             }
 
+            var selectionVersion = GetSelectionVersion(textBox);
+
             // A user edit (typing, paste, cut, drop) clears the selection right after the text
             // changes, in the same call. Only a selection still exactly as the text box left it
             // after a replacement from outside is stale. Posted before any selection a
@@ -49,7 +71,8 @@ public static class TextBoxStaleSelectionGuard
             {
                 if (!string.Equals(textBox.Text ?? string.Empty, newText, StringComparison.Ordinal) ||
                     textBox.SelectionStart != selectionStart ||
-                    textBox.SelectionEnd != selectionEnd)
+                    textBox.SelectionEnd != selectionEnd ||
+                    GetSelectionVersion(textBox) != selectionVersion)
                 {
                     return;
                 }

@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Nikse.SubtitleEdit.Core.Forms.FixCommonErrors;
 using Nikse.SubtitleEdit.Features.Tools.FixCommonErrors;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -47,6 +49,35 @@ public class FixCommonErrorsRuleSearchTests
         vm.Profiles.Add(profile);
         vm.SelectedProfile = profile;
         return vm;
+    }
+
+    [AvaloniaFact]
+    public void LanguageSelection_RefreshesAvailableRulesAndPreservesSelection()
+    {
+        var vm = MakeViewModel(out var profile);
+        var rules = FixCommonErrorsViewModel.MakeRules();
+        var english = Assert.Single(rules, r => r.FixCommonErrorFunctionName == nameof(FixAloneLowercaseIToUppercaseI));
+        var turkish = Assert.Single(rules, r => r.FixCommonErrorFunctionName == nameof(FixTurkishAnsiToUnicode));
+        turkish.IsSelected = false;
+        profile.AllFixRules.Add(english);
+        profile.AllFixRules.Add(turkish);
+
+        vm.SelectedLanguage = new LanguageDisplayItem(CultureInfo.GetCultureInfo("en-US"), "English");
+        Assert.Contains(english, profile.FixRules);
+        Assert.DoesNotContain(turkish, profile.FixRules);
+
+        vm.SelectedLanguage = new LanguageDisplayItem(CultureInfo.GetCultureInfo("tr-TR"), "Turkish");
+        Assert.Contains(turkish, profile.FixRules);
+        Assert.DoesNotContain(english, profile.FixRules);
+        Assert.False(turkish.IsSelected);
+        turkish.IsSelected = true;
+
+        vm.SelectedLanguage = new LanguageDisplayItem(CultureInfo.GetCultureInfo("en-US"), "English");
+        Assert.DoesNotContain(turkish, profile.FixRules);
+
+        vm.SelectedLanguage = new LanguageDisplayItem(CultureInfo.GetCultureInfo("tr-TR"), "Turkish");
+        Assert.Contains(turkish, profile.FixRules);
+        Assert.True(turkish.IsSelected);
     }
 
     [AvaloniaFact]

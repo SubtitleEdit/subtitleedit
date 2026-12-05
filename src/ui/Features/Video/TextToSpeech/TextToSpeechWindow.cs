@@ -216,6 +216,7 @@ public class TextToSpeechWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Children = { buttonCancel, buttonOk, buttonGenerate },
         };
+        EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
         var bar = new Grid
         {
             RowSpacing = 8,

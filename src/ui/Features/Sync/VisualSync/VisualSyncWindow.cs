@@ -293,6 +293,7 @@ public class VisualSyncWindow : Window
         buttons.Children.Add(EditorChrome.MakeToolbarSeparator());
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonCancel));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonOk));
+        EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
 
         var bar = new DockPanel();
         DockPanel.SetDock(buttons, Dock.Right);
