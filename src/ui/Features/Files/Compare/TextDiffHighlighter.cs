@@ -84,14 +84,13 @@ public static class TextDiffHighlighter
     // right to left line come out in reverse reading order - the line reads backwards even
     // though each chunk on its own is fine. Each side follows its own content, so an Arabic
     // line still compares against a Latin one (#13435).
-    private static TextBlock MakeTextBlock(string text)
+    private static TextBlock MakeTextBlock(string text, bool selectable = false)
     {
-        return new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Center,
-            FlowDirection = TextToFlowDirectionConverter.GetFlowDirection(text),
-        };
+        var block = selectable ? new SelectableTextBlock() : new TextBlock();
+        block.TextWrapping = TextWrapping.Wrap;
+        block.VerticalAlignment = VerticalAlignment.Center;
+        block.FlowDirection = TextToFlowDirectionConverter.GetFlowDirection(text);
+        return block;
     }
 
     public static (TextBlock left, TextBlock right) Compare(string text1, string text2)
@@ -110,7 +109,7 @@ public static class TextDiffHighlighter
         text2 = NormalizeNewLines(text2);
 
         var left = MakeTextBlock(text1);
-        var right = MakeTextBlock(text2);
+        var right = MakeTextBlock(text2, selectable: true);
 
         // Don't set Foreground - a null brush draws nothing, and the theme color is inherited (#13501).
         left.Inlines?.Add(new Run(text1));
@@ -130,7 +129,7 @@ public static class TextDiffHighlighter
         var (t1, t2, isDiff1, isDiff2) = ComputeDiffMasks(text1, text2, ignoreWhiteSpace, ignoreFormatting);
 
         var left = MakeTextBlock(t1);
-        var right = MakeTextBlock(t2);
+        var right = MakeTextBlock(t2, selectable: true);
 
         if (left.Inlines == null || right.Inlines == null)
         {

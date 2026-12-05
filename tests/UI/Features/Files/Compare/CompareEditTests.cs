@@ -1,11 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Files.Compare;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
 using System.Collections.ObjectModel;
@@ -80,6 +83,47 @@ public class CompareEditTests : IDisposable
         var edited = vm.GetEditedLines();
         Assert.Equal("Two", edited[1].Text);
         Assert.Equal(2000, edited[1].StartTime.TotalMilliseconds);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Hello dear world")]
+    [InlineData("Hello brave world")]
+    [InlineData(null)]
+    public async Task DraggingAcrossReferenceText_CopiesOnlyTheSelection(string? currentText)
+    {
+        var left = currentText == null
+            ? MakeLines(("First", 0))
+            : MakeLines(("First", 0), (currentText, 2000));
+        var vm = Open(left, MakeLines(("First", 0), ("Hello brave world", 2000)));
+        var window = new CompareWindow(vm);
+        _windows.Add(window);
+        window.Show();
+        vm.SelectRow(0);
+        Settle(window);
+
+        var row = vm.Rows[1];
+        var reference = Assert.IsType<SelectableTextBlock>(Assert.Single(row.Right.TextPanel.Children));
+
+        Point TextPosition(int index)
+        {
+            var caret = reference.TextLayout.HitTestTextPosition(index);
+            return reference.TranslatePoint(new Point(caret.X, caret.Center.Y), window)!.Value;
+        }
+
+        window.MouseDown(TextPosition(6), MouseButton.Left);
+        window.MouseMove(TextPosition(11), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(TextPosition(11), MouseButton.Left);
+        Assert.Equal("brave", reference.SelectedText);
+
+        await ClipboardHelper.SetTextAsync(window, string.Empty);
+        var copyGesture = Application.Current!.PlatformSettings!.HotkeyConfiguration.Copy.First(g => g.Key == Key.C);
+        var modifier = copyGesture.KeyModifiers.HasFlag(KeyModifiers.Meta) ? RawInputModifiers.Meta : RawInputModifiers.Control;
+        window.KeyPress(Key.C, modifier, PhysicalKey.C, "c");
+        Settle(window);
+        Assert.Equal("brave", await ClipboardHelper.GetTextAsync(window));
+        Assert.Same(row, vm.SelectedRow);
+        Assert.False(row.IsEditing);
+        Assert.Equal(0, vm.PendingChangeCount);
     }
 
     [AvaloniaFact]
