@@ -207,7 +207,7 @@ The **llama.cpp advanced**, **Ollama advanced**, **LM Studio advanced** and **Op
 
 The translation grid shows the original text alongside the translated text. You can edit individual translations before accepting them.
 
-Engines keep the source's line breaks and often add their own, so a two-line source can come back as three short lines that no long-line tool would touch. After translating, a row with more lines than the *maximum number of lines* or a line longer than the single-line limit is un-broken and auto-broken again with the target language's rules. Rows that already fit are left alone, and lyrics (♪) and CJK targets are never re-broken.
+Engines keep the source's line breaks and often add their own, so a two-line source can come back as three short lines that no long-line tool would touch. After translating, a row with more lines than the *maximum number of lines* or a line longer than the single-line limit is un-broken and auto-broken again with the target language's rules. Rows that already fit are left alone, and lyrics (♪) and CJK targets are never re-broken. When each line of the original row starts with a speaker (a dash, a name and a colon, or a name in brackets), a translation that keeps those speakers is laid out one speaker per line too, and stays so even when a line is then over the limit, as dash dialogs do. This follows **Auto-break early for dash or speaker names (dialogs)**.
 
 Switching engine to compare results keeps the source and target languages you picked, as long as the new engine offers them - only then does the default derived from the subtitle take over.
 

@@ -1,4 +1,6 @@
+using Nikse.SubtitleEdit.Core.Common.TextLengthCalculator;
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Common
@@ -72,6 +74,116 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         /// <summary>
+        /// A translation of a dialogue cue (<paramref name="source"/>, see <see cref="IsDialogue"/>) laid out
+        /// like its source, one speaker per line: as it is when it already is, else joined and broken before
+        /// each speaker marker that follows a space or a CJK sentence end. The source confirms the change of
+        /// speaker, so no sentence end is needed before it, unlike in the auto-break. Null when that does not
+        /// give one line per source line, each starting with a marker (a speaker the model dropped, a marker
+        /// inside a speaker's line), when it gives two such layouts, or when a line break that would have to
+        /// go has Chinese or Japanese text on both sides, which joining would part with a space.
+        /// </summary>
+        public static string SpeakerPerLine(string translation, string source)
+        {
+            var sourceText = HtmlUtil.RemoveHtmlTags(source ?? string.Empty, true);
+            if (string.IsNullOrWhiteSpace(translation) || !IsDialogue(sourceText))
+            {
+                return null;
+            }
+
+            var lineCount = sourceText.CountLines();
+            if (HasSpeakerPerLine(translation, lineCount))
+            {
+                return translation;
+            }
+
+            if (HasBreakInUnspacedText(translation))
+            {
+                return null;
+            }
+
+            var joined = Utilities.UnbreakLine(translation);
+            var markers = SpeakerInTextRegex.Matches(joined);
+            if (markers.Count != lineCount - 1)
+            {
+                return null;
+            }
+
+            var lines = new List<string>(lineCount);
+            var start = 0;
+            foreach (Match marker in markers)
+            {
+                // "Erik: Yes Inspector: Sit down" holds the two-word name "Yes Inspector", so a two-word name
+                // may also be the last word of a line and a name. Only one of the two may give a line that
+                // starts with a marker: in "Did you see Erik Anna: No" both do, and the speaker is not known.
+                var next = marker.Index;
+                var secondWord = SecondWordIndex(joined, marker);
+                if (secondWord >= 0)
+                {
+                    var asName = StartsWithMarker(HtmlUtil.RemoveHtmlTags(joined.Substring(start, next - start), true).TrimEnd());
+                    var asWord = StartsWithMarker(HtmlUtil.RemoveHtmlTags(joined.Substring(start, secondWord - start), true).TrimEnd());
+                    if (asName == asWord)
+                    {
+                        return null;
+                    }
+
+                    next = asName ? next : secondWord;
+                }
+
+                lines.Add(joined.Substring(start, next - start).TrimEnd());
+                start = next;
+            }
+
+            lines.Add(joined.Substring(start));
+            var split = string.Join(Environment.NewLine, lines);
+            return HasSpeakerPerLine(split, lineCount) ? split : null;
+        }
+
+        private static bool HasSpeakerPerLine(string text, int lineCount)
+        {
+            var lines = HtmlUtil.RemoveHtmlTags(text, true).SplitToLines();
+            return lines.Count == lineCount && lines.TrueForAll(StartsWithMarker);
+        }
+
+        // A line break with Chinese or Japanese text on both sides: joining the lines would put a space there.
+        private static bool HasBreakInUnspacedText(string text)
+        {
+            var lines = HtmlUtil.RemoveHtmlTags(text, true).SplitToLines();
+            for (var i = 1; i < lines.Count; i++)
+            {
+                var end = lines[i - 1].TrimEnd();
+                var start = lines[i].TrimStart();
+                if (end.Length > 0 && start.Length > 0 && IsUnspaced(end[end.Length - 1]) && IsUnspaced(start[0]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // CJK script or a full-width form ("？", "："), which is written without spaces around it.
+        private static bool IsUnspaced(char c) => CalcCjk.IsCjk(c) || c >= '\uFF00' && c <= '\uFFEF';
+
+        // Where the second word of a two-word name starts ("Yes Inspector: "), or -1: a one-word name, a
+        // title and a name ("Dr. Jones: "), a bracketed or CJK name, a dash, or two words after a sentence
+        // end, which start a line ("Where were you? Officer Wang: ").
+        private static int SecondWordIndex(string text, Match marker)
+        {
+            var value = marker.Value;
+            var space = value.IndexOf(' ');
+            var colon = value.IndexOfAny(Colons);
+            var before = text.Substring(0, marker.Index).TrimEnd();
+            return value.IndexOf('.') < 0 && space > 0 && space < colon &&
+                   (before.Length == 0 || SentenceEnds.IndexOf(before[before.Length - 1]) < 0)
+                ? marker.Index + space + 1
+                : -1;
+        }
+
+        private static readonly char[] Colons = { ':', '：' };
+
+        private const string SentenceEnds = ".?!…。？！";
+
+        /// <summary>
         /// The number of speaker names and bracketed names in a translated line: at its start and
         /// after a space or a CJK sentence end. A model that puts two speakers on one line mostly
         /// keeps both names; a line with fewer names than the cue has speakers may have lost one.
@@ -129,6 +241,13 @@ namespace Nikse.SubtitleEdit.Core.Common
         // At the start, or after white space or a CJK sentence end.
         private static readonly Regex NameInTextRegex = new Regex(
             @"(?<![^\s。？！…」』])(?:" + LatinName + @"(?::\s|：)|" + CjkName + "|" + Bracketed + ")",
+            RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        // A marker after white space or a CJK sentence end, never at the start: a dialog dash or a name before a
+        // word that is not lowercase ("- to the store" and "told Erik: go home" go on with the same sentence),
+        // a CJK name, or a bracketed name.
+        private static readonly Regex SpeakerInTextRegex = new Regex(
+            @"(?<=[\s。？！…」』])(?:[-–—−](?= ?[^\s\p{Ll}\-–—−])|" + LatinName + @"(?::\s|：)(?!\s*\p{Ll})|" + CjkName + "|" + Bracketed + ")",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
     }
 }

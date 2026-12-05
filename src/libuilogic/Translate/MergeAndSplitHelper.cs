@@ -195,7 +195,7 @@ public static partial class MergeAndSplitHelper
                     for (var offset = 0; offset < cues.Count; offset++)
                     {
                         var text = results[cues[offset].Id];
-                        rows[index + offset].TranslatedText = RebalanceLines(formatting[offset].ReAddFormatting(text), target);
+                        rows[index + offset].TranslatedText = RebalanceLines(formatting[offset].ReAddFormatting(text), target, rows[index + offset].Text);
                     }
                 });
                 return cues.Count;
@@ -477,7 +477,7 @@ public static partial class MergeAndSplitHelper
         // caller's no-progress counter, so the retry never fired and the row was left blank.
         if (index < rows.Count && formattingList.Count > 0 && !string.IsNullOrWhiteSpace(mergedTranslation))
         {
-            applyRowUpdate(() => rows[index].TranslatedText = RebalanceLines(formattingList[0].ReAddFormatting(mergedTranslation), target));
+            applyRowUpdate(() => rows[index].TranslatedText = RebalanceLines(formattingList[0].ReAddFormatting(mergedTranslation), target, rows[index].Text));
             return 1;
         }
         return 0;
@@ -707,7 +707,7 @@ public static partial class MergeAndSplitHelper
                 }
 
                 var text = restorePeriodPlaceholder ? line.Replace(PeriodPlaceholder, '.') : line;
-                rows[index].TranslatedText = RebalanceLines(formattingList[idx].ReAddFormatting(text), target);
+                rows[index].TranslatedText = RebalanceLines(formattingList[idx].ReAddFormatting(text), target, rows[index].Text);
                 index++;
                 linesTranslated++;
                 idx++;
@@ -855,7 +855,7 @@ public static partial class MergeAndSplitHelper
                     break;
                 }
 
-                rows[index].TranslatedText = RebalanceLines(formattingList[i].ReAddFormatting(rows[index].TranslatedText), target);
+                rows[index].TranslatedText = RebalanceLines(formattingList[i].ReAddFormatting(rows[index].TranslatedText), target, rows[index].Text);
                 index++;
                 linesTranslated++;
             }
@@ -1827,10 +1827,28 @@ public static partial class MergeAndSplitHelper
     /// came back as three short Dutch lines that no tool would fix, since none of them was
     /// too long on its own (#14673). A result that already fits is left untouched so
     /// intentional breaks and dialog layouts survive; CJK targets are never re-broken.
+    /// A row whose <paramref name="source"/> cue has one speaker per line gets that layout and keeps it,
+    /// even with a line over the maximum, as a dash dialog does. The auto-break can only guess a change of
+    /// speaker (a sentence end, then a dash or a name), so it broke such a row by length and left the second
+    /// speaker's name or bracket inside a line. Text with CJK in it is laid out so too ("【Anna】" kept by a
+    /// model), but still never re-broken.
     /// </summary>
-    public static string RebalanceLines(string text, TranslationPair target)
+    public static string RebalanceLines(string text, TranslationPair target, string? source = null) =>
+        RebalanceLines(text, target, source, Configuration.Settings.Tools.AutoBreakDashEarly);
+
+    internal static string RebalanceLines(string text, TranslationPair target, string? source, bool breakEarlyDialog)
     {
-        if (string.IsNullOrWhiteSpace(text) || IsNonMergeLanguage(target) || IsCjkTarget(target) || ContainsCjk(text))
+        if (string.IsNullOrWhiteSpace(text) || IsNonMergeLanguage(target) || IsCjkTarget(target))
+        {
+            return text;
+        }
+
+        if (breakEarlyDialog && source != null && DialogueMarkers.SpeakerPerLine(text, source) is { } dialogue)
+        {
+            return dialogue;
+        }
+
+        if (ContainsCjk(text))
         {
             return text;
         }
