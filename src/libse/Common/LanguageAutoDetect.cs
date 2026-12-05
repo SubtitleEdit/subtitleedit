@@ -3312,7 +3312,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                     continue;
                 }
 
-                if (char.IsSymbol(ch) || char.IsNumber(ch) || ch is '\u00AD' or 'µ') // soft hyphen or micro sign
+                if (char.IsSymbol(ch) || char.IsNumber(ch) || ch == '\u00AD' || ch == 'µ') // soft hyphen or micro sign
                 {
                     needsCharsetConfirmation = true;
                     continue;
@@ -3328,7 +3328,13 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             // Confirm Greek with the fallback detector when the text contains lowercase letters or additional non-ASCII characters.
-            return hasGreekLetter && (!needsCharsetConfirmation || EncodingTools.DetectInputCodepage(buffer).CodePage is 1253 or 28597);
+            if (!hasGreekLetter || !needsCharsetConfirmation)
+            {
+                return hasGreekLetter;
+            }
+
+            var codePage = EncodingTools.DetectInputCodepage(buffer).CodePage;
+            return codePage == 1253 || codePage == 28597;
         }
 
         /// <summary>
