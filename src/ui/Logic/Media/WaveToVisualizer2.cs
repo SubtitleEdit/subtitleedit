@@ -640,10 +640,11 @@ public class SpectrogramData2 : IDisposable
 
         var images = new SKBitmap[chunkCount];
 
-        var sharedPalette = WavePeakGenerator2.SpectrogramDrawer.GeneratePaletteForCurrentStyle();
+        var style = SpectrogramStyles.Parse(Se.Settings.Waveform.SpectrogramStyle);
+        var sharedPalette = WavePeakGenerator2.SpectrogramDrawer.GeneratePalette(style);
         Parallel.For(0, chunkCount, new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount }, () =>
         {
-            return new WavePeakGenerator2.SpectrogramDrawer(FftSize, sharedPalette);
+            return new WavePeakGenerator2.SpectrogramDrawer(FftSize, sharedPalette, style == SeSpectrogramStyle.Glassline);
         },
         (iChunk, loopState, drawer) =>
         {
@@ -1387,6 +1388,8 @@ public class WavePeakGenerator2 : IDisposable
         private readonly MagnitudeToIndexMapper _mapper;
         private readonly RealFFT _fft;
         private readonly uint[] _paletteRgba;
+        private readonly bool _drawContour;
+        private byte[] _levels = [];
         private readonly double[] _segment;
         private readonly double[] _window;
         private readonly double[] _magnitude1;
@@ -1435,9 +1438,10 @@ public class WavePeakGenerator2 : IDisposable
             return Path.Combine(dir, $"{hash}-{trackNumber}.spectrogram");
         }
 
-        public SpectrogramDrawer(int nfft, SKColor[] palette)
+        public SpectrogramDrawer(int nfft, SKColor[] palette, bool drawContour = false)
         {
             _nfft = nfft;
+            _drawContour = drawContour;
             _mapper = new MagnitudeToIndexMapper(100.0, MagnitudeIndexRange - 1);
             _fft = new RealFFT(nfft);
 
@@ -1476,6 +1480,10 @@ public class WavePeakGenerator2 : IDisposable
             IntPtr pixelsPtr = bmp.GetPixels();
             byte* pixels = (byte*)pixelsPtr.ToPointer();
             var stride = bmp.RowBytes;
+            if (_drawContour && _levels.Length < width * height)
+            {
+                _levels = new byte[width * height];
+            }
 
             for (var x = 0; x < width; x++)
             {
@@ -1490,13 +1498,50 @@ public class WavePeakGenerator2 : IDisposable
                 var pixel = pixels + ((height - 1) * stride) + (x * 4);
                 for (var y = 0; y < height; y++)
                 {
-                    *(uint*)pixel = _paletteRgba[_mapper.Map((_magnitude1[y] + _magnitude2[y]) / 2.0)];
+                    var level = _mapper.Map((_magnitude1[y] + _magnitude2[y]) / 2.0);
+                    *(uint*)pixel = _paletteRgba[level];
+                    if (_drawContour)
+                    {
+                        _levels[(height - 1 - y) * width + x] = (byte)level;
+                    }
+
                     pixel -= stride;
                 }
             }
 
+            if (_drawContour)
+            {
+                DrawContour(pixels, stride, width, height);
+            }
+
             bmp.NotifyPixelsChanged();
             return bmp;
+        }
+
+        private unsafe void DrawContour(byte* pixels, int stride, int width, int height)
+        {
+            // Trace the inside of a -36 dB boundary. Ignore missing neighbors at tile edges so
+            // tile boundaries do not become visible vertical contours.
+            const int threshold = 163;
+            ReadOnlySpan<byte> mint = [197, 255, 229, 255];
+            var outline = MemoryMarshal.Read<uint>(mint);
+            for (var y = 0; y < height; y++)
+            {
+                var row = y * width;
+                var pixel = (uint*)(pixels + y * stride);
+                for (var x = 0; x < width; x++)
+                {
+                    var i = row + x;
+                    if (_levels[i] >= threshold &&
+                        (x > 0 && _levels[i - 1] < threshold ||
+                         x + 1 < width && _levels[i + 1] < threshold ||
+                         y > 0 && _levels[i - width] < threshold ||
+                         y + 1 < height && _levels[i + width] < threshold))
+                    {
+                        pixel[x] = outline;
+                    }
+                }
+            }
         }
 
         private void ProcessSegment(double[] samples, int offset, double[] magnitude)
@@ -1540,53 +1585,49 @@ public class WavePeakGenerator2 : IDisposable
             return a * a + b * b;
         }
 
-        public static SKColor[] GeneratePaletteForCurrentStyle()
+        internal static SKColor[] GeneratePalette(SeSpectrogramStyle style)
         {
             var palette = new SKColor[MagnitudeIndexRange];
-            if (Se.Settings.Waveform.SpectrogramStyle == SeSpectrogramStyle.ClassicViridis.ToString())
+            for (var i = 0; i < palette.Length; i++)
             {
-                for (int colorIndex = 0; colorIndex < MagnitudeIndexRange; colorIndex++)
+                palette[i] = style switch
                 {
-                    palette[colorIndex] = PaletteValueViridis(colorIndex, MagnitudeIndexRange);
-                }
-            }
-            else if (Se.Settings.Waveform.SpectrogramStyle == SeSpectrogramStyle.ClassicPlasma.ToString())
-            {
-                for (int colorIndex = 0; colorIndex < MagnitudeIndexRange; colorIndex++)
-                {
-                    palette[colorIndex] = PaletteValuePlasma(colorIndex, MagnitudeIndexRange);
-                }
-            }
-            else if (Se.Settings.Waveform.SpectrogramStyle == SeSpectrogramStyle.ClassicInferno.ToString())
-            {
-                for (int colorIndex = 0; colorIndex < MagnitudeIndexRange; colorIndex++)
-                {
-                    palette[colorIndex] = PaletteValueInferno(colorIndex, MagnitudeIndexRange);
-                }
-            }
-            else if (Se.Settings.Waveform.SpectrogramStyle == SeSpectrogramStyle.ClassicTurbo.ToString())
-            {
-                for (int colorIndex = 0; colorIndex < MagnitudeIndexRange; colorIndex++)
-                {
-                    palette[colorIndex] = PaletteValueTurbo(colorIndex, MagnitudeIndexRange);
-                }
-            }
-            else if (Se.Settings.Waveform.SpectrogramStyle == SeSpectrogramStyle.Neon.ToString())
-            {
-                for (int colorIndex = 0; colorIndex < MagnitudeIndexRange; colorIndex++)
-                {
-                    palette[colorIndex] = PaletteValueNeon(colorIndex, MagnitudeIndexRange);
-                }
-            }
-            else // Classic
-            {
-                for (int colorIndex = 0; colorIndex < MagnitudeIndexRange; colorIndex++)
-                {
-                    palette[colorIndex] = PaletteValue(colorIndex, MagnitudeIndexRange);
-                }
+                    SeSpectrogramStyle.ClassicViridis => PaletteValueViridis(i, MagnitudeIndexRange),
+                    SeSpectrogramStyle.ClassicPlasma => PaletteValuePlasma(i, MagnitudeIndexRange),
+                    SeSpectrogramStyle.ClassicInferno => PaletteValueInferno(i, MagnitudeIndexRange),
+                    SeSpectrogramStyle.ClassicTurbo => PaletteValueTurbo(i, MagnitudeIndexRange),
+                    SeSpectrogramStyle.Neon => PaletteValueNeon(i, MagnitudeIndexRange),
+                    SeSpectrogramStyle.Glassline => PaletteValueGradient(i, GlasslineStops),
+                    SeSpectrogramStyle.Ember => PaletteValueGradient(i, EmberStops),
+                    _ => PaletteValue(i, MagnitudeIndexRange),
+                };
             }
 
             return palette;
+        }
+
+        private static readonly SKColor[] GlasslineStops =
+        [
+            new(16, 26, 33), new(25, 48, 55), new(50, 114, 108), new(103, 185, 162), new(211, 248, 223),
+        ];
+
+        private static readonly SKColor[] EmberStops =
+        [
+            new(23, 21, 24), new(72, 39, 38), new(151, 72, 46), new(235, 155, 81), new(255, 241, 190),
+        ];
+
+        private static SKColor PaletteValueGradient(int index, SKColor[] stops)
+        {
+            var position = Math.Clamp((index - 45) / 180.0, 0, 1) * (stops.Length - 1);
+            var first = Math.Min((int)position, stops.Length - 2);
+            var fraction = position - first;
+            var low = stops[first];
+            var high = stops[first + 1];
+
+            return new SKColor(
+                (byte)(low.Red + (high.Red - low.Red) * fraction),
+                (byte)(low.Green + (high.Green - low.Green) * fraction),
+                (byte)(low.Blue + (high.Blue - low.Blue) * fraction));
         }
 
         private static SKColor PaletteValue(int x, int range)

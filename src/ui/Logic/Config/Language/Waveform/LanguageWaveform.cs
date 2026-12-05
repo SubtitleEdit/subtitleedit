@@ -41,7 +41,11 @@ public class LanguageWaveform
     public string SpectrogramClassicInferno { get; set; }
     public string SpectrogramClassicTurbo { get; set; }
     public string SpectrogramNeon { get; set; }
+    public string SpectrogramGlassline { get; set; }
+    public string SpectrogramEmber { get; set; }
     public string WaveformDrawStyleFancy { get; set; }
+    public string WaveformDrawStyleRibbon { get; set; }
+    public string WaveformDrawStylePens { get; set; }
     public string SetVideoPositionAndPauseAndSelectSubtitle { get; set; }
     public string SetVideopositionAndPauseAndSelectSubtitleAndCenter { get; set; }
     public string SetVideoPositionAndPause { get; set; }
@@ -90,7 +94,11 @@ public class LanguageWaveform
         SpectrogramClassicInferno = "Inferno";
         SpectrogramClassicTurbo = "Turbo";
         SpectrogramNeon = "Neon";
+        SpectrogramGlassline = "Glassline";
+        SpectrogramEmber = "Ember";
         WaveformDrawStyleFancy = "Fancy";
+        WaveformDrawStyleRibbon = "Ribbon";
+        WaveformDrawStylePens = "Pens";
 
         SetVideoPositionAndPauseAndSelectSubtitle = "Set video position, pause, and select subtitle";
         SetVideopositionAndPauseAndSelectSubtitleAndCenter = "Set video position, pause, select subtitle, and center";

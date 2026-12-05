@@ -668,8 +668,8 @@ public class AudioVisualizerDragTests : IDisposable
         var field = typeof(AudioVisualizer).GetField("_waveformCacheDraws", BindingFlags.NonPublic | BindingFlags.Instance)!;
         var list = (System.Collections.IList)field.GetValue(av)!;
         Assert.True(list.Count > 0);
-        var item = (ValueTuple<IPen, Geometry>)list[0]!;
-        return item.Item2;
+        var (_, _, geometry) = (ValueTuple<IBrush?, IPen?, Geometry>)list[0]!;
+        return geometry;
     }
 
     private static void RenderFrame(AudioVisualizer av)
@@ -695,12 +695,14 @@ public class AudioVisualizerDragTests : IDisposable
         return av;
     }
 
-    [AvaloniaFact]
-    public void ClassicWaveformCache_SurvivesSelectedTimeChange()
+    [AvaloniaTheory]
+    [InlineData(WaveformDrawStyle.Classic)]
+    [InlineData(WaveformDrawStyle.Pens)]
+    [InlineData(WaveformDrawStyle.Ribbon)]
+    public void WaveformWithSelectionOverlay_ReusesGeometryOnSelectedTimeChange(WaveformDrawStyle style)
     {
-        // Dragging a selected line changes its times on every pointer move; the classic style
-        // must replay the cached geometry (selection is a draw-time overlay), not rebuild it.
-        var av = MakeMeasuredVisualizer(WaveformDrawStyle.Classic, out var line);
+        // Dragging a selected line changes its times on every pointer move.
+        var av = MakeMeasuredVisualizer(style, out var line);
 
         RenderFrame(av);
         var before = FirstCachedWaveformGeometry(av);

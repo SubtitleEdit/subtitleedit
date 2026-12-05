@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -24,6 +25,52 @@ public class WaveformRendererSettingTests : IDisposable
     private readonly bool _originalUseSkiaRenderer = Se.Settings.Waveform.UseSkiaRenderer;
 
     public void Dispose() => Se.Settings.Waveform.UseSkiaRenderer = _originalUseSkiaRenderer;
+
+    [Theory]
+    [InlineData("Pulse", WaveformDrawStyle.Pens)]
+    [InlineData("Pens", WaveformDrawStyle.Pens)]
+    [InlineData("Ribbon", WaveformDrawStyle.Ribbon)]
+    [InlineData("Contour", WaveformDrawStyle.Classic)]
+    [InlineData("PeakAndEnergy", WaveformDrawStyle.Classic)]
+    [InlineData("DotMatrix", WaveformDrawStyle.Classic)]
+    public void ReadsSavedWaveformStyle(string setting, WaveformDrawStyle expected)
+    {
+        Assert.Equal(expected, InitWaveform.GetWaveformDrawStyle(setting));
+    }
+
+    [AvaloniaFact]
+    public void CycleWaveformDrawStyleShortcutUpdatesTheCurrentVisualizerAndWraps()
+    {
+        var originalStyle = Se.Settings.Waveform.WaveformDrawStyle;
+        Se.Settings.Waveform.WaveformDrawStyle = "Classic";
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            InitLayout.MakeLayout(vm.MainView!, vm, 12);
+            Dispatcher.UIThread.RunJobs();
+
+            var visualizer = vm.AudioVisualizer!;
+            foreach (var expected in new[]
+            {
+                WaveformDrawStyle.Fancy, WaveformDrawStyle.Pens, WaveformDrawStyle.Ribbon, WaveformDrawStyle.Classic,
+            })
+            {
+                var key = new KeyEventArgs { Key = Key.W, KeyModifiers = KeyModifiers.Control | KeyModifiers.Shift };
+                vm.OnKeyDownHandler(window, key);
+
+                Assert.True(key.Handled);
+
+                Assert.Same(visualizer, vm.AudioVisualizer);
+                Assert.Equal(expected, visualizer.WaveformDrawStyle);
+                Assert.Equal(expected.ToString(), Se.Settings.Waveform.WaveformDrawStyle);
+            }
+        }
+        finally
+        {
+            Se.Settings.Waveform.WaveformDrawStyle = originalStyle;
+            CloseWindow(window, vm);
+        }
+    }
 
     [AvaloniaFact]
     public void TogglingTheSettingSwapsTheRendererAndKeepsTheLoadedWaveform()

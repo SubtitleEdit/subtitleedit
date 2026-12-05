@@ -1842,9 +1842,22 @@ public class InitWaveform
         to.UseEmptyWaveformText = from.UseEmptyWaveformText;
     }
 
+    internal static string GetWaveformDrawStyleName(WaveformDrawStyle style) => style switch
+    {
+        WaveformDrawStyle.Fancy => Se.Language.Waveform.WaveformDrawStyleFancy,
+        WaveformDrawStyle.Ribbon => Se.Language.Waveform.WaveformDrawStyleRibbon,
+        WaveformDrawStyle.Pens => Se.Language.Waveform.WaveformDrawStylePens,
+        _ => Se.Language.General.Classic,
+    };
+
     public static WaveformDrawStyle GetWaveformDrawStyle(string waveformDrawStyle)
     {
-        if (Enum.TryParse<WaveformDrawStyle>(waveformDrawStyle, ignoreCase: true, out var value))
+        if (string.Equals(waveformDrawStyle, "Pulse", StringComparison.OrdinalIgnoreCase))
+        {
+            return WaveformDrawStyle.Pens;
+        }
+
+        if (Enum.TryParse<WaveformDrawStyle>(waveformDrawStyle, ignoreCase: true, out var value) && Enum.IsDefined(value))
         {
             return value;
         }

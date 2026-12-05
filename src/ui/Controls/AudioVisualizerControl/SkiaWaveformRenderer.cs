@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Logic.Media;
 using SkiaSharp;
 using SkiaSharp.HarfBuzz;
 using System;
@@ -57,6 +58,14 @@ internal sealed class SkiaWaveformRenderer
     private readonly SKPaint _image = new() { IsAntialias = false };
     private readonly SKPaint _text = new() { IsAntialias = true };
     private readonly SKImageFilter _textBlur = SKImageFilter.CreateBlur(4, 4);
+    private readonly SKPaint _ribbonOutline = new()
+    {
+        Style = SKPaintStyle.Stroke,
+        StrokeWidth = (float)RibbonWaveform.OutlineWidth,
+        StrokeJoin = SKStrokeJoin.Round,
+        IsAntialias = true,
+    };
+    private readonly List<RibbonWaveform.Column> _ribbonColumns = new(2048);
     private readonly SKPath _wavePath = new();
     private readonly SKPathEffect _dashShotChange = SKPathEffect.CreateDash(new[] { 4f, 4f }, 0);
     private readonly SKPathEffect _dashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
@@ -232,9 +241,9 @@ internal sealed class SkiaWaveformRenderer
 
         canvas.Restore();
 
-        if (f.DrawStyle == WaveformDrawStyle.Classic && f.Peaks != null && f.DisplayMode != WaveformDisplayMode.OnlySpectrogram)
+        if (f.DrawStyle != WaveformDrawStyle.Fancy && f.Peaks != null && f.DisplayMode != WaveformDisplayMode.OnlySpectrogram)
         {
-            DrawClassicSelection(canvas, f, offset);
+            DrawWaveformSelection(canvas, f, offset);
         }
     }
 
@@ -323,12 +332,12 @@ internal sealed class SkiaWaveformRenderer
     private static uint ColorKey(SKColor c) => ((uint)c.Alpha << 24) | ((uint)c.Red << 16) | ((uint)c.Green << 8) | c.Blue;
 
     /// <summary>
-    /// Classic style paints the selection over the cached waveform, so its cache is selection
+    /// All styles except Fancy paint the selection over the cached waveform, so its cache is selection
     /// independent; fancy style bakes the selected color into the columns and has to rebuild.
     /// </summary>
     private static long SelectionKey(SkiaWaveformFrame f)
     {
-        if (f.DrawStyle == WaveformDrawStyle.Classic)
+        if (f.DrawStyle != WaveformDrawStyle.Fancy)
         {
             return 0;
         }
@@ -436,7 +445,19 @@ internal sealed class SkiaWaveformRenderer
         }
 
         var peaks = peakData.AsSpan();
-        var fancy = f.DrawStyle != WaveformDrawStyle.Classic;
+        if (f.DrawStyle == WaveformDrawStyle.Pens)
+        {
+            DrawPensWaveform(canvas, f, originColumn, peaks);
+            return;
+        }
+
+        if (f.DrawStyle == WaveformDrawStyle.Ribbon)
+        {
+            DrawRibbonWaveform(canvas, f, originColumn, peaks);
+            return;
+        }
+
+        var fancy = f.DrawStyle == WaveformDrawStyle.Fancy;
         var columns = (int)Math.Ceiling(f.Width * _scale) + 1;
         EnsureStripCapacity(columns * 2, fancy);
 
@@ -621,6 +642,102 @@ internal sealed class SkiaWaveformRenderer
         canvas.DrawVertices(SKVertexMode.TriangleStrip, _lowerPoints, _lowerColors, _vertices);
     }
 
+    private void DrawRibbonWaveform(SKCanvas canvas, SkiaWaveformFrame f, double originColumn, ReadOnlySpan<WavePeak2> peaks)
+    {
+        if (f.PixelsPerSecond <= 0)
+        {
+            return;
+        }
+
+        var columns = _ribbonColumns;
+        RibbonWaveform.Sample(columns, peaks, originColumn / _scale, f.Width, f.WaveformHeight,
+            f.SampleRate / f.PixelsPerSecond, f.VerticalZoomFactor / f.HighestPeak * f.WaveformHeight / 2);
+        if (columns.Count == 0)
+        {
+            return;
+        }
+
+        _wavePath.Rewind();
+        _wavePath.MoveTo((float)columns[0].X, (float)columns[0].Top);
+        for (var i = 1; i < columns.Count; i++)
+        {
+            var column = columns[i];
+            _wavePath.LineTo((float)column.X, (float)column.Top);
+        }
+
+        for (var i = columns.Count - 1; i >= 0; i--)
+        {
+            var column = columns[i];
+            _wavePath.LineTo((float)column.X, (float)column.Bottom);
+        }
+
+        _wavePath.Close();
+        _wavePathValid = true;
+
+        var color = AsAvaloniaColor(f.WaveformColor);
+        var outline = RibbonWaveform.GetOutline(color, AsAvaloniaColor(f.BackgroundColor));
+        var (edge, center) = RibbonWaveform.GetFill(color, outline);
+        using var gradient = SKShader.CreateLinearGradient(default, new SKPoint(0, f.WaveformHeight),
+            [AsSkiaColor(edge), AsSkiaColor(center), AsSkiaColor(edge)], [0, 0.5f, 1], SKShaderTileMode.Clamp);
+        _roundFill.Color = SKColors.White;
+        _roundFill.Shader = gradient;
+        canvas.DrawPath(_wavePath, _roundFill);
+        _roundFill.Shader = null;
+        _ribbonOutline.Color = AsSkiaColor(outline);
+        canvas.DrawPath(_wavePath, _ribbonOutline);
+    }
+
+    private static Avalonia.Media.Color AsAvaloniaColor(SKColor color) =>
+        Avalonia.Media.Color.FromArgb(color.Alpha, color.Red, color.Green, color.Blue);
+
+    private static SKColor AsSkiaColor(Avalonia.Media.Color color) => new(color.R, color.G, color.B, color.A);
+
+    private void DrawPensWaveform(SKCanvas canvas, SkiaWaveformFrame f, double originColumn, ReadOnlySpan<WavePeak2> peaks)
+    {
+        var devicePixelsPerSecond = f.PixelsPerSecond * _scale;
+        if (devicePixelsPerSecond <= 0 || f.WaveformHeight <= 0)
+        {
+            return;
+        }
+
+        var pitch = PensWaveform.Pitch * (double)_scale;
+        var barWidth = PensWaveform.BarWidth * (double)_scale;
+        var firstBar = Math.Max(0, Math.Floor(originColumn / pitch));
+        var endColumn = originColumn + f.Width * _scale;
+        var samplesPerBar = pitch * f.SampleRate / devicePixelsPerSecond;
+        var yScale = f.VerticalZoomFactor / f.HighestPeak * f.WaveformHeight / 2;
+
+        _wavePath.Rewind();
+        for (var bar = firstBar; bar * pitch < endColumn; bar++)
+        {
+            if (!PensWaveform.TryGetBar(peaks, bar * samplesPerBar, samplesPerBar, f.WaveformHeight, yScale,
+                out var top, out var bottom))
+            {
+                break;
+            }
+
+            var column = bar * pitch;
+            var left = (float)((Math.Round(column) - originColumn) / _scale);
+            var right = (float)((Math.Round(column + barWidth) - originColumn) / _scale);
+            _wavePath.AddRect(new SKRect(left, (float)top, right, (float)bottom));
+        }
+
+        _wavePathValid = !_wavePath.IsEmpty;
+        if (!_wavePathValid)
+        {
+            return;
+        }
+
+        var color = f.WaveformColor;
+        var edge = color.WithAlpha((byte)(color.Alpha * PensWaveform.EdgeOpacity));
+        using var gradient = SKShader.CreateLinearGradient(default, new SKPoint(0, f.WaveformHeight),
+            [edge, color, edge], [0, 0.5f, 1], SKShaderTileMode.Clamp);
+        _fill.Color = SKColors.White;
+        _fill.Shader = gradient;
+        canvas.DrawPath(_wavePath, _fill);
+        _fill.Shader = null;
+    }
+
     /// <summary>Top edge left to right, bottom edge back again - the filled waveform envelope.</summary>
     private void BuildEnvelopePath(int columns)
     {
@@ -640,10 +757,10 @@ internal sealed class SkiaWaveformRenderer
     }
 
     /// <summary>
-    /// Classic style's selected colour: re-fill the envelope clipped to each selected range.
+    /// Paint the cached path clipped to each selected range.
     /// Overlapping ranges are merged first so a shared column is painted exactly once.
     /// </summary>
-    private void DrawClassicSelection(SKCanvas canvas, SkiaWaveformFrame f, float offset)
+    private void DrawWaveformSelection(SKCanvas canvas, SkiaWaveformFrame f, float offset)
     {
         var ranges = f.SelectedRanges;
         if (ranges.Count == 0 || !_wavePathValid)
@@ -651,7 +768,14 @@ internal sealed class SkiaWaveformRenderer
             return;
         }
 
-        _fill.Color = SourceOver(f.SelectedColor, f.WaveformColor);
+        var paint = f.DrawStyle == WaveformDrawStyle.Ribbon ? _ribbonOutline : _fill;
+        paint.Color = f.DrawStyle switch
+        {
+            WaveformDrawStyle.Classic => SourceOver(f.SelectedColor, f.WaveformColor),
+            WaveformDrawStyle.Ribbon => AsSkiaColor(RibbonWaveform.GetOutline(
+                AsAvaloniaColor(f.SelectedColor), AsAvaloniaColor(f.BackgroundColor))),
+            _ => f.SelectedColor,
+        };
         float mergedLeft = 0;
         float mergedRight = 0;
         var hasMerged = false;
@@ -672,7 +796,7 @@ internal sealed class SkiaWaveformRenderer
 
             if (hasMerged)
             {
-                FillEnvelopeClipped(canvas, mergedLeft, mergedRight, f.Height, offset);
+                PaintEnvelopeClipped(canvas, paint, mergedLeft, mergedRight, f.Height, offset);
             }
 
             mergedLeft = left;
@@ -682,17 +806,17 @@ internal sealed class SkiaWaveformRenderer
 
         if (hasMerged)
         {
-            FillEnvelopeClipped(canvas, mergedLeft, mergedRight, f.Height, offset);
+            PaintEnvelopeClipped(canvas, paint, mergedLeft, mergedRight, f.Height, offset);
         }
     }
 
     /// <summary>The clip is in view coordinates; the envelope path lives in the cache's anchor space.</summary>
-    private void FillEnvelopeClipped(SKCanvas canvas, float left, float right, float height, float offset)
+    private void PaintEnvelopeClipped(SKCanvas canvas, SKPaint paint, float left, float right, float height, float offset)
     {
         canvas.Save();
         canvas.ClipRect(new SKRect(left, 0, right, height));
         canvas.Translate(-offset, 0);
-        canvas.DrawPath(_wavePath, _fill);
+        canvas.DrawPath(_wavePath, paint);
         canvas.Restore();
     }
 

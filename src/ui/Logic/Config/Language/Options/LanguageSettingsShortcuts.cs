@@ -271,6 +271,7 @@ public class LanguageSettingsShortcuts
     public string TrimWhitespaceSelectedLines { get; set; }
     public string WaveformInsertNewSelection { get; set; }
     public string WaveformNewSelectionPasteFromClipboard { get; set; }
+    public string CycleWaveformDrawStyleCommand { get; set; }
     public string WaveformHorizontalZoomInCommand { get; set; }
     public string WaveformHorizontalZoomOutCommand { get; set; }
     public string WaveformVerticalZoomInCommand { get; set; }
@@ -637,6 +638,7 @@ public class LanguageSettingsShortcuts
         TrimWhitespaceSelectedLines = "Trim whitespace (selected lines)";
         WaveformInsertNewSelection = "Waveform insert new selection";
         WaveformNewSelectionPasteFromClipboard = "Waveform paste clipboard text to new selection";
+        CycleWaveformDrawStyleCommand = "Cycle waveform draw style";
         WaveformHorizontalZoomInCommand = "Waveform horizontal zoom in";
         WaveformHorizontalZoomOutCommand = "Waveform horizontal zoom out";
         WaveformVerticalZoomInCommand = "Waveform vertical zoom in";
