@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text;
 
 namespace SeConv.Core;
@@ -10,6 +11,39 @@ namespace SeConv.Core;
 /// </summary>
 internal static class AtomicFileWriter
 {
+    // Temp files being written right now. The temp names have no leading dot (#17404), so a hard
+    // stop mid-write (second Ctrl+C, SIGTERM) would leave a visible "name.xxx.tmp" or
+    // "name.tmp_xxx.sup" next to the output; these are deleted when the process exits.
+    private static readonly ConcurrentDictionary<string, byte> ActiveTempFiles = new(StringComparer.Ordinal);
+
+    static AtomicFileWriter()
+    {
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => DeleteActiveTempFiles();
+    }
+
+    /// <summary>
+    /// Deletes the temp files of writes still in progress. Called when the process is about to
+    /// end (second Ctrl+C, process exit); the targets are untouched, so the old outputs stay.
+    /// </summary>
+    public static void DeleteActiveTempFiles() => DeleteActiveTempFiles(folder: null);
+
+    /// <summary>Only those in <paramref name="folder"/> when given (tests run in parallel).</summary>
+    internal static void DeleteActiveTempFiles(string? folder)
+    {
+        foreach (var path in ActiveTempFiles.Keys)
+        {
+            if (folder != null && !string.Equals(Path.GetDirectoryName(path), folder, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            TryDelete(path);
+            ActiveTempFiles.TryRemove(path, out _);
+        }
+    }
+
+    internal static IReadOnlyCollection<string> GetActiveTempFiles() => ActiveTempFiles.Keys.ToList();
+
     public static void WriteAllText(string path, string content, Encoding encoding)
     {
         Write(path, stream =>
@@ -46,6 +80,7 @@ internal static class AtomicFileWriter
             return;
         }
 
+        ActiveTempFiles[tempPath] = 0;
         try
         {
             using (tempStream)
@@ -62,6 +97,7 @@ internal static class AtomicFileWriter
         finally
         {
             TryDelete(tempPath);
+            ActiveTempFiles.TryRemove(tempPath, out _);
         }
     }
 
@@ -101,6 +137,12 @@ internal static class AtomicFileWriter
         var companions = companionExtensions
             .Select(ext => (Temp: Path.ChangeExtension(tempPath, ext), Target: Path.ChangeExtension(target, ext)))
             .ToList();
+        ActiveTempFiles[tempPath] = 0;
+        foreach (var (temp, _) in companions)
+        {
+            ActiveTempFiles[temp] = 0;
+        }
+
         try
         {
             write(tempPath);
@@ -122,9 +164,11 @@ internal static class AtomicFileWriter
         finally
         {
             TryDelete(tempPath);
+            ActiveTempFiles.TryRemove(tempPath, out _);
             foreach (var (temp, _) in companions)
             {
                 TryDelete(temp);
+                ActiveTempFiles.TryRemove(temp, out _);
             }
         }
     }

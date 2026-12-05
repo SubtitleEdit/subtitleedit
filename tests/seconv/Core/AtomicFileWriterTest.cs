@@ -162,6 +162,44 @@ public class AtomicFileWriterTest : IDisposable
     }
 
     [Fact]
+    public void HardStopMidWrite_DeletesVisibleTempFiles_KeepsOldOutput()
+    {
+        // The temp names have no leading dot (#17404), so a second Ctrl+C or SIGTERM mid-write
+        // must not leave "movie.tmp_xxx.sub" / ".idx" next to the output.
+        var path = Path.Combine(_folder, "movie.sub");
+        var idx = Path.ChangeExtension(path, ".idx");
+        File.WriteAllText(path, "old sub");
+        File.WriteAllText(idx, "old idx");
+
+        Assert.ThrowsAny<IOException>(() => AtomicFileWriter.WriteViaTempPath(path, temp =>
+        {
+            File.WriteAllText(temp, "half");
+            File.WriteAllText(Path.ChangeExtension(temp, ".idx"), "half");
+            Assert.Contains(temp, AtomicFileWriter.GetActiveTempFiles());
+
+            AtomicFileWriter.DeleteActiveTempFiles(_folder); // what the exit handlers do
+
+            Assert.False(File.Exists(temp));
+            Assert.False(File.Exists(Path.ChangeExtension(temp, ".idx")));
+        }, ".idx"));
+
+        Assert.Equal("old sub", File.ReadAllText(path));
+        Assert.Equal("old idx", File.ReadAllText(idx));
+        Assert.Equal(new[] { idx, path }, Directory.GetFiles(_folder).Order());
+        Assert.DoesNotContain(AtomicFileWriter.GetActiveTempFiles(), p => p.StartsWith(_folder, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Write_Finished_NoActiveTempFileLeft()
+    {
+        var path = Path.Combine(_folder, "subs.srt");
+        AtomicFileWriter.WriteAllText(path, "new", new UTF8Encoding(false));
+
+        Assert.Equal("new", File.ReadAllText(path));
+        Assert.DoesNotContain(AtomicFileWriter.GetActiveTempFiles(), p => p.StartsWith(_folder, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Write_TempFileFlaggedHidden_OutputIsNotHidden()
     {
         // Simulates a volume that flags new files hidden (issue #17404) - macOS has the flag.

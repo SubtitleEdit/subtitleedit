@@ -31,7 +31,9 @@ internal static class CliCancellation
         {
             if (_source.IsCancellationRequested)
             {
-                // Second Ctrl+C: let the runtime end the process now.
+                // Second Ctrl+C: let the runtime end the process now, without leaving the temp
+                // file of an output being written behind (the old output stays as it was).
+                AtomicFileWriter.DeleteActiveTempFiles();
                 return;
             }
 
