@@ -1118,7 +1118,7 @@ public class LanguageAssa
         ClickedColor = "Clicked color";
         DeleteAttachmentQuestion = "Delete attachment?";
 
-        // Layout 14 (ASSA)
+        // Override tag chips above the text box (with the errors and bookmarks panel)
         LayoutRemoveTag = "Remove tag";
     }
 }

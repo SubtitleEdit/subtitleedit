@@ -16,19 +16,40 @@ using Nikse.SubtitleEdit.Logic.Media;
 namespace UITests.Features.Main;
 
 /// <summary>
-/// Layout 14 is the editor-style layout: subtitle grid (edit box docked under it) and video
+/// The editor-style arrangement (layout 1 with the track rows on): subtitle grid (edit box docked under it) and video
 /// player side by side, and a timeline across the bottom where a video row and a subtitle row
 /// (<see cref="TimelineTracks"/>) sit on top of the waveform and follow its time axis.
 /// </summary>
-public class EditorStyleLayoutTests
+public class EditorStyleLayoutTests : IDisposable
 {
+    // Layout 1 with the track rows switched on is the layout these tests drive (the rows were
+    // layout 14's until that became the dubbing layout).
+    private readonly bool _showTimelineTracks = Se.Settings.Waveform.ShowTimelineTracks;
+
+    public void Dispose()
+    {
+        Se.Settings.Waveform.ShowTimelineTracks = _showTimelineTracks;
+    }
+
+    private static int ShowWithTracks(MainViewModel vm)
+    {
+        Se.Settings.Waveform.ShowTimelineTracks = true;
+        return InitLayout.MakeLayout(vm.MainView!, vm, 1);
+    }
+
+    private static int ShowWithoutTracks(MainViewModel vm)
+    {
+        Se.Settings.Waveform.ShowTimelineTracks = false;
+        return InitLayout.MakeLayout(vm.MainView!, vm, 1);
+    }
+
     [AvaloniaFact]
-    public void Layout14_PutsGridWithEditBoxAndVideoSideBySide_AboveTheTimeline()
+    public void WithTracks_PutsGridWithEditBoxAndVideoSideBySide_AboveTheTimeline()
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
-            Assert.Equal(14, InitLayout.MakeLayout(vm.MainView!, vm, 14));
+            Assert.Equal(1, ShowWithTracks(vm));
             Dispatcher.UIThread.RunJobs();
 
             var contentGrid = Assert.IsType<Grid>(vm.ContentGrid.Children[0]);
@@ -63,19 +84,19 @@ public class EditorStyleLayoutTests
     }
 
     [AvaloniaFact]
-    public void OtherLayouts_HaveNoTimelineTracks_AndTheWaveformSurvivesTheSwitch()
+    public void WithoutTracks_HasNoTimelineTracks_AndTheWaveformSurvivesTheSwitch()
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
-            InitLayout.MakeLayout(vm.MainView!, vm, 14);
+            ShowWithTracks(vm);
             Dispatcher.UIThread.RunJobs();
             var visualizer = vm.AudioVisualizer;
 
-            // The subtitle row carries the text in layout 14, so the waveform does not repeat it.
+            // The subtitle row carries the text with the track rows on, so the waveform does not repeat it.
             Assert.False(visualizer!.ShowParagraphText);
 
-            InitLayout.MakeLayout(vm.MainView!, vm, 1);
+            ShowWithoutTracks(vm);
             Dispatcher.UIThread.RunJobs();
 
             Assert.Empty(window.GetLogicalDescendants().OfType<TimelineTracks>());
@@ -101,7 +122,7 @@ public class EditorStyleLayoutTests
             vm.Subtitles.Add(new SubtitleLineViewModel { Number = 1, Text = "One", StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(2) });
             vm.Subtitles.Add(new SubtitleLineViewModel { Number = 2, Text = "Two", StartTime = TimeSpan.FromSeconds(3), EndTime = TimeSpan.FromSeconds(4) });
 
-            InitLayout.MakeLayout(vm.MainView!, vm, 14);
+            ShowWithTracks(vm);
             Dispatcher.UIThread.RunJobs();
 
             const int sampleRate = 100;
@@ -138,7 +159,7 @@ public class EditorStyleLayoutTests
         var (window, vm) = CreateMainViewModel();
         try
         {
-            InitLayout.MakeLayout(vm.MainView!, vm, 14);
+            ShowWithTracks(vm);
             Dispatcher.UIThread.RunJobs();
 
             const int sampleRate = 100;
@@ -312,7 +333,7 @@ public class EditorStyleLayoutTests
             Assert.False(contextItems[0].IsChecked);
 
             // Other layouts share the waveform and its menu, but have no rows to group.
-            InitLayout.MakeLayout(vm.MainView!, vm, 1);
+            ShowWithoutTracks(vm);
             Dispatcher.UIThread.RunJobs();
             Assert.DoesNotContain(vm.AudioVisualizer.MenuFlyout.Items.OfType<MenuItem>(), m => Equals(m.Header, title));
             Assert.DoesNotContain(window.GetLogicalDescendants().OfType<Button>(),
@@ -350,7 +371,7 @@ public class EditorStyleLayoutTests
     [Fact]
     public void EnsureAllToolbarItems_AddsTheGroupingButtonVisible_ToOlderSettings()
     {
-        // A settings file from before the item existed. It only renders in layout 14, so like
+        // A settings file from before the item existed. It only renders with the track rows, so like
         // the audio-track picker it may default to visible without changing anyone's toolbar.
         var waveform = new SeWaveform();
         waveform.ToolbarItems.RemoveAll(p => p.Type == SeWaveformToolbarItemType.TimelineTrackGrouping);
@@ -441,7 +462,7 @@ public class EditorStyleLayoutTests
 
     private static TimelineTracks ShowTimeline(Window window, MainViewModel vm)
     {
-        InitLayout.MakeLayout(vm.MainView!, vm, 14);
+        ShowWithTracks(vm);
         Dispatcher.UIThread.RunJobs();
 
         const int sampleRate = 100;

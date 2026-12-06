@@ -20,7 +20,7 @@ using System.Runtime.CompilerServices;
 namespace Nikse.SubtitleEdit.Features.Main.Layout;
 
 /// <summary>
-/// The quality control panel of layout 14: the errors of the whole file with a Fix button where
+/// The errors and bookmarks panel (Settings - Appearance, or its shortcut): the errors of the whole file with a Fix button where
 /// one applies, the bookmarks, and a bar to play (or speak) the lines being checked.
 /// </summary>
 internal static class QcLayoutPanel

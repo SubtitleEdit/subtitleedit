@@ -37,7 +37,7 @@ internal static class LayoutThumbnail
         "V 0 0 1 .27|W 0 .27 1 .25|L 0 .52 1 .33|T 0 .85 1 .15",
         "L 0 0 .5 .74|V .5 0 .5 .54|T .5 .54 .5 .2|W 0 .74 1 .26",
         "V 0 0 .5 .54|T 0 .54 .5 .2|L .5 0 .5 .74|W 0 .74 1 .26",
-        "Q 0 0 .2 .62|L .2 0 .4 .45|T .2 .45 .4 .17|V .6 0 .4 .62|S 0 .62 1 .1|W 0 .72 1 .28",
+        "D 0 0 .55 .74|V .55 0 .45 .4|L .55 .4 .45 .22|T .55 .62 .45 .12|W 0 .74 1 .26",
         "L 0 0 1 .77|T 0 .77 1 .23",
     ];
 
@@ -92,11 +92,8 @@ internal static class LayoutThumbnail
             case "C":
                 AddColumns(canvas, x, y, width, height);
                 break;
-            case "S":
-                AddSegments(canvas, x, y, width, height);
-                break;
-            case "Q":
-                AddIssues(canvas, x, y, width, height);
+            case "D":
+                AddDubbingScript(canvas, x, y, width, height);
                 break;
         }
     }
@@ -162,23 +159,25 @@ internal static class LayoutThumbnail
     }
 
     /// <summary>
-    /// The QC panel of layout 14: issue rows with a colored dot and a fix button.
+    /// The script view of the dubbing layout (14): rows with a status dot, a speaker chip, the
+    /// line and a play button.
     /// </summary>
-    private static void AddIssues(Canvas canvas, double x, double y, double width, double height)
+    private static void AddDubbingScript(Canvas canvas, double x, double y, double width, double height)
     {
-        IBrush[] dots = [EditorChrome.ErrorTextBrush, EditorChrome.WarningTextBrush, EditorChrome.ErrorTextBrush, EditorChrome.AccentBrush];
-        var rows = Math.Min(dots.Length, Math.Max(1, (int)((height - 6) / 9)));
+        IBrush[] dots = [EditorChrome.SuccessTextBrush, EditorChrome.WarningTextBrush, EditorChrome.AccentBrush, EditorChrome.ErrorTextBrush, EditorChrome.FaintTextBrush, EditorChrome.AccentBrush];
+        var rows = Math.Min(dots.Length, Math.Max(1, (int)((height - 6) / 10)));
         for (var row = 0; row < rows; row++)
         {
-            var rowY = y + 5 + row * 9;
+            var rowY = y + 5 + row * 10;
             Place(canvas, new Border { Width = 4, Height = 4, CornerRadius = new CornerRadius(2), Background = dots[row] }, x + 4, rowY);
-            Place(canvas, Bar(Math.Max(2, width - 20) * 0.7, 2, EditorChrome.FaintTextBrush), x + 10, rowY + 1);
-            Place(canvas, Bar(5, 4, EditorChrome.AccentSoftBrush), x + width - 9, rowY);
+            Place(canvas, Bar(9, 4, row % 2 == 0 ? EditorChrome.AccentSoftBrush : EditorChrome.FieldBorderBrush), x + 11, rowY);
+            Place(canvas, Bar(Math.Max(2, width - 40) * (0.6 + 0.08 * (row * 5 % 4)), 2, EditorChrome.FaintTextBrush), x + 23, rowY + 1);
+            Place(canvas, Bar(5, 4, EditorChrome.AccentBrush, 0.7), x + width - 9, rowY);
         }
     }
 
     /// <summary>
-    /// The horizontal subtitle grid of layout 14.
+    /// A horizontal subtitle grid (columns).
     /// </summary>
     private static void AddColumns(Canvas canvas, double x, double y, double width, double height)
     {
@@ -186,18 +185,6 @@ internal static class LayoutThumbnail
         for (var i = 1; i < columns; i++)
         {
             Place(canvas, Bar(1, height - 2, EditorChrome.FieldBorderBrush), x + width * i / columns, y + 1);
-        }
-    }
-
-    /// <summary>
-    /// The subtitle track of layout 14.
-    /// </summary>
-    private static void AddSegments(Canvas canvas, double x, double y, double width, double height)
-    {
-        double[] segments = [0.03, 0.17, 0.27, 0.5, 0.58, 0.72, 0.8, 0.96];
-        for (var i = 0; i < segments.Length; i += 2)
-        {
-            Place(canvas, Bar((segments[i + 1] - segments[i]) * width, height - 3, EditorChrome.AccentBrush, 0.7), x + segments[i] * width, y + 1.5);
         }
     }
 
