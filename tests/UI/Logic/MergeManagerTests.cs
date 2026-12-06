@@ -65,6 +65,101 @@ public class MergeManagerTests
         Assert.Equal(TimeSpan.FromSeconds(3), subtitles[0].EndTime);
     }
 
+    // Issue #17049: "keep breaks" may keep a merged line's breaks, but not past the profile's
+    // maximum number of lines; the plain merge already re-breaks through AutoBreakLine.
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(999, 3)]
+    public void MergeSelectedLines_KeepBreaks_RespectsMaximumNumberOfLines(int maxLines, int expectedLines)
+    {
+        var originalMaxLines = Configuration.Settings.General.MaxNumberOfLines;
+        var originalMaxLength = Configuration.Settings.General.SubtitleLineMaximumLength;
+        var originalMergeShorterThan = Configuration.Settings.General.MergeLinesShorterThan;
+        try
+        {
+            Configuration.Settings.General.MaxNumberOfLines = maxLines;
+            Configuration.Settings.General.SubtitleLineMaximumLength = 40;
+            Configuration.Settings.General.MergeLinesShorterThan = 1;
+
+            var mergeManager = new MergeManager();
+            var subtitles = new ObservableCollection<SubtitleLineViewModel>
+            {
+                new()
+                {
+                    Number = 1,
+                    Text = "First line here" + Environment.NewLine + "Second line here",
+                    OriginalText = "Original first" + Environment.NewLine + "Original second",
+                    StartTime = TimeSpan.FromSeconds(1),
+                    EndTime = TimeSpan.FromSeconds(2),
+                },
+                new()
+                {
+                    Number = 2,
+                    Text = "Third line here",
+                    OriginalText = "Original third",
+                    StartTime = TimeSpan.FromSeconds(2),
+                    EndTime = TimeSpan.FromSeconds(3),
+                },
+            };
+
+            mergeManager.MergeSelectedLines(subtitles, [subtitles[0], subtitles[1]], MergeManager.BreakMode.KeepBreaks);
+
+            Assert.Single(subtitles);
+            Assert.Equal(expectedLines, subtitles[0].Text.SplitToLines().Count);
+            Assert.Equal(expectedLines, subtitles[0].OriginalText.SplitToLines().Count);
+        }
+        finally
+        {
+            Configuration.Settings.General.MaxNumberOfLines = originalMaxLines;
+            Configuration.Settings.General.SubtitleLineMaximumLength = originalMaxLength;
+            Configuration.Settings.General.MergeLinesShorterThan = originalMergeShorterThan;
+        }
+    }
+
+    // Issue #17049: within the maximum number of lines, "keep breaks" keeps the lines as they
+    // are, even when a line is longer than the maximum line length.
+    [Fact]
+    public void MergeSelectedLines_KeepBreaks_KeepsLinesLongerThanMaximumLength()
+    {
+        var originalMaxLines = Configuration.Settings.General.MaxNumberOfLines;
+        var originalMaxLength = Configuration.Settings.General.SubtitleLineMaximumLength;
+        try
+        {
+            Configuration.Settings.General.MaxNumberOfLines = 2;
+            Configuration.Settings.General.SubtitleLineMaximumLength = 20;
+
+            var longLine = "This line is much longer than twenty characters";
+            var mergeManager = new MergeManager();
+            var subtitles = new ObservableCollection<SubtitleLineViewModel>
+            {
+                new()
+                {
+                    Number = 1,
+                    Text = longLine,
+                    StartTime = TimeSpan.FromSeconds(1),
+                    EndTime = TimeSpan.FromSeconds(2),
+                },
+                new()
+                {
+                    Number = 2,
+                    Text = "Short",
+                    StartTime = TimeSpan.FromSeconds(2),
+                    EndTime = TimeSpan.FromSeconds(3),
+                },
+            };
+
+            mergeManager.MergeSelectedLines(subtitles, [subtitles[0], subtitles[1]], MergeManager.BreakMode.KeepBreaks);
+
+            Assert.Single(subtitles);
+            Assert.Equal(longLine + Environment.NewLine + "Short", subtitles[0].Text);
+        }
+        finally
+        {
+            Configuration.Settings.General.MaxNumberOfLines = originalMaxLines;
+            Configuration.Settings.General.SubtitleLineMaximumLength = originalMaxLength;
+        }
+    }
+
     [Fact]
     public void MergeSelectedLines_EmptyLineFirst_ShouldKeepLineBreaks()
     {
