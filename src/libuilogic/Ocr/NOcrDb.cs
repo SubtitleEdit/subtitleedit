@@ -2023,8 +2023,9 @@ public class NOcrDb
         var areaErrorCap = Math.Max(8, bitmap.Width * bitmap.Height / 8);
         var hasRowGap = HasGapOrNeck(bitmap);
 
-        // A degree sign is a ring; scaled down to a raised italic apostrophe it fit that solid
-        // blob within the loose budgets ("s°est"). Only glyphs above the baseline may be one.
+        // A degree sign or ordinal "º" is a ring; scaled down to a raised italic apostrophe it fit
+        // that solid blob within the loose budgets ("s°est"). Only glyphs above the baseline may
+        // be one.
         var hasHole = placement == BaselinePlacement.AboveBaseline && HasEnclosedHole(bitmap);
 
         foreach (var pass in MatchPasses)
@@ -2063,7 +2064,7 @@ public class NOcrDb
             foreach (var oc in OcrCharacters)
             {
                 if (!PassFilter(bitmap, heightToWidthPercent, oc, topMargin, pass, placement) || !FitsBaselinePlacement(oc, placement) ||
-                    !hasRowGap && IsDottedOrAccentedI(oc.Text) || !hasHole && oc.Text == "°")
+                    !hasRowGap && IsDottedOrAccentedI(oc.Text) || !hasHole && IsRaisedRing(oc.Text))
                 {
                     continue;
                 }
@@ -2220,12 +2221,12 @@ public class NOcrDb
     /// on the baseline, a period, ellipsis or underscore never floats above it - nor do the marks
     /// that end in a dot on it ("!", "?", ":", ";"), whose scaled-down bar fit an apostrophe
     /// ("can!t", "We!re").
-    /// A degree sign needs a placement above the baseline: its ring scaled up is an "o", and
-    /// placement is only known for marks that are small next to their line - a full-size "o" or
-    /// one half of a touching "to" is Unknown, and read as "°" once the database had degree
-    /// entries ("secol°", #17373).
+    /// A degree sign or ordinal "º" needs a placement above the baseline: its ring scaled up is
+    /// an "o", and placement is only known for marks that are small next to their line - a
+    /// full-size "o" or one half of a touching "to" is Unknown, and read as "°" once the database
+    /// had degree entries ("secol°", #17373).
     /// </summary>
-    private static bool FitsBaselinePlacement(NOcrChar oc, BaselinePlacement placement) => oc.Text == "°"
+    private static bool FitsBaselinePlacement(NOcrChar oc, BaselinePlacement placement) => IsRaisedRing(oc.Text)
         ? placement == BaselinePlacement.AboveBaseline
         : placement switch
     {
@@ -2248,7 +2249,7 @@ public class NOcrDb
                                                      item.NikseBitmap!.Height * 2 <= item.NikseBitmap.Width * 3 => ".",
             (BaselinePlacement.AboveBaseline, ",") => "'",
             (BaselinePlacement.AboveBaseline, "„") => "\"",
-            (BaselinePlacement.AboveBaseline, "o" or "O" or "0" or "Q" or "º") when HasEnclosedHole(item.NikseBitmap!) => "°",
+            (BaselinePlacement.AboveBaseline, "o" or "O" or "0" or "Q") when HasEnclosedHole(item.NikseBitmap!) => "°",
             (BaselinePlacement.OnBaseline, "'" or "’" or "‘" or "`" or "´") => ",",
             (BaselinePlacement.OnBaseline, "\"" or "“" or "”") => "„",
             _ => null,
@@ -2476,6 +2477,9 @@ public class NOcrDb
     /// corners of the stem reach into the gap under the dot of "i", so the gap row isn't quite
     /// empty. A solid stroke ("l") keeps its width, and a "t" is wider at the crossbar than below.
     /// </summary>
+    /// <summary>The ring marks that sit above the baseline: degree sign and masculine ordinal.</summary>
+    internal static bool IsRaisedRing(string text) => text is "°" or "º";
+
     /// <summary>
     /// Whether some background pixel is walled in by ink - the inside of a ring ("°", "o"), which
     /// a solid blob (apostrophe, dot) doesn't have.
