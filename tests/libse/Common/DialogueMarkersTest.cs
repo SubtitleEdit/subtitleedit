@@ -74,7 +74,8 @@ public class DialogueMarkersTest
     [InlineData("【安娜】我整晚都在家\n【探长】可是邻居听见你出门了", "[Anna] I was at home all night [Inspector] But the neighbours heard you go out", "[Anna] I was at home all night\n[Inspector] But the neighbours heard you go out")]
     [InlineData("【安娜】我整晚都在家\n【探长】可是邻居听见你出门了", "【Anna】I was at home all night 【Inspector】But the neighbours heard you go out", "【Anna】I was at home all night\n【Inspector】But the neighbours heard you go out")]
     [InlineData("-这不是埃里克的车\n-那是谁的", "-That's not Erik's car -Then whose is it", "-That's not Erik's car\n-Then whose is it")]
-    [InlineData("-这不是埃里克的车\n-那是谁的", "- That's not Erik's car – Then whose is it", "- That's not Erik's car\n– Then whose is it")]
+    [InlineData("-这不是埃里克的车\n-那是谁的", "- That's not Erik's car. – Then whose is it?", "- That's not Erik's car.\n– Then whose is it?")]
+    [InlineData("-这不是埃里克的车\n-那是谁的", "-That's not Erik's car? -Then whose is it", "-That's not Erik's car?\n-Then whose is it")]
     [InlineData("探长：钥匙在谁手里\n安娜：在我这儿～", "Inspector: Who has the key~ Anna: I have it~", "Inspector: Who has the key~\nAnna: I have it~")]
     [InlineData("探长：你去过那里\n埃里克：没有\n安娜：他在撒谎", "Inspector: You were there Erik: No Anna: He's lying", "Inspector: You were there\nErik: No\nAnna: He's lying")]
     // A one-word answer before the next name ("Yes Inspector:" could be a two-word name), and a title.
@@ -107,6 +108,12 @@ public class DialogueMarkersTest
     [InlineData("-你去哪\n-去商店", "-Where are you going - to the store")] // a dash before a lowercase word
     [InlineData("探长：我叫埃里克回家\n埃里克：好", "Inspector: I told Erik: go home")] // a name before a lowercase word
     [InlineData("-你去哪\n-去商店", "-Is it a well-known shop")] // a hyphen inside a word
+    [InlineData("-这不是埃里克的车\n-那是谁的", "- That's not Erik's car – Then whose is it")] // a spaced dash without a sentence end may be punctuation
+    [InlineData("-我本来想\n-什么", "-I was going to – Never mind. What?")] // the second dash was dropped: a spaced dash is punctuation
+    [InlineData("-你\n-我", "-I said – Hey – stop")] // the same
+    [InlineData("-多少钱\n-五到十块", "-It costs 5 - 10 dollars")] // a range
+    [InlineData("-多少钱\n-五到十块", "-It costs 5. - 10 dollars")] // a dash before a digit, even after a sentence end
+    [InlineData("-Hvor var du?\n-Hjemme.", "-Ich wollte – Egal, wo warst du")] // a German dash
     [InlineData("-你听见了吗\n-那是什么", "-Did you hear that [door slams] -What was that")] // a sound tag mid-line
     [InlineData("探长：几点了\n埃里克：十点半", "Inspector: It was 10:30 at night")] // a time
     [InlineData("Inspector: Where were you?\nErik: At the office.", "探长：你昨晚在\n哪里？埃里克：在办公室。")] // Chinese on two lines: joining would add a space
