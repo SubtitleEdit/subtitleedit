@@ -36,9 +36,24 @@ See [Shortcuts](shortcuts.md#assigning-a-shortcut) for how to assign a key.
 
 Turn on **Post-processing dictionary** to check short cues after each translation run. The dictionary matches the source cue and the engine's full draft. A fix is applied straight away. For a cue whose wording depends on the scene, the first suggestion is applied and the line is marked to check.
 
-A changed line shows the engine's text struck through under the fix in the grid. The toolbar counts how many lines were fixed and how many are still to check. Click **Next dictionary match** to go through them: a card under the grid shows the engine translation next to the fixed translation, which you can edit. Pick one of the **Alternatives**, click **Looks good** to keep the applied suggestion, or use **Revert to engine translation**. The switch works live: switching it on fixes the lines already translated, and switching it off puts the engine translation back on every fixed line. A line you edited yourself keeps your edit. To hide the dictionary from the Auto Translate window, turn off **Auto-translate: show post-processing dictionary** in **Options → Settings → Tools**. While it is hidden, no fixes are applied. The setting also has an **Edit dictionary...** button.
+A changed line shows the engine's text struck through under the fix in the grid. The toolbar counts how many lines were fixed and how many are still to check. Click **Next dictionary match** to go through them: a card under the grid shows the engine translation next to the fixed translation, which you can edit. Pick one of the **Alternatives**, click **Looks good** to keep the applied suggestion, or use **Revert to engine translation**. The switch works live: switching it on fixes the lines already translated, and switching it off puts the engine translation back on every fixed line. A line you edited yourself keeps your edit. Picking one of the **Alternatives** or clicking **Looks good** does not count as an edit, so switching off puts the engine translation back on those lines too. To hide the dictionary from the Auto Translate window, turn off **Auto-translate: show post-processing dictionary** in **Options → Settings → Tools**. While it is hidden, no fixes are applied. The setting also has an **Edit dictionary...** button.
 
 Click **Edit dictionary...** to change the rules for the selected languages. Select a rule to edit or remove, or start a new rule. Enter the exact source cue and engine translation. Use **Suggest for review** for wording that depends on the scene; the first suggestion is the one applied. Saving or deleting a rule updates your personal copy for that target language, and the next run uses it.
+
+#### Example: a cue that depends on the scene
+
+In Chinese, the English cue "That's fine." is translated differently depending on what it answers. If the speaker accepts an option ("Is Tuesday OK?"), it is **可以。** If the speaker reassures someone, for example after an apology, it is **没事。** One fixed replacement can't be right every time, so make the rule a suggestion:
+
+1. Select English as the source language and Simplified Chinese as the target language, and click **Edit dictionary...**
+2. Start a new rule. In **Exact source cue**, enter `That's fine.`
+3. In **Engine translation**, enter the engine's exact draft for this cue. Copy it from the grid: the rule matches only that exact text, and a different engine or model may need its own rule.
+4. Turn on **Suggest for review**. In **Replacement or one suggestion per line**, enter `可以。` on the first line and `没事。` on the second. Put the more common meaning first, because the first suggestion is the one applied.
+5. In **Review note (optional)**, enter something like *First: accepting an option. Second: reassuring someone. Check the cue before.*
+6. Click **Save rule**.
+
+On the next run, every matching line gets 可以。 and is counted as *to check*, with the badge **Check in context** on the review card. The card does not show the cue before, so read it in the grid. Then click **Looks good** to keep 可以。, pick 没事。 under **Alternatives**, or edit the text. The line stops counting as *to check* only after one of these.
+
+Changing the dictionary later does not change lines that were already translated, including lines you have checked. A line you translate again gets a new engine draft, which is checked against the current rules and starts as unchecked again. Your earlier choice for that line is not kept.
 
 **Import...** and **Export...** (next to the target language) load and save the rules of the selected target language:
 
