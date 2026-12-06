@@ -88,6 +88,7 @@ public class MergeManagerTests
                 {
                     Number = 1,
                     Text = "First line here" + Environment.NewLine + "Second line here",
+                    OriginalText = "Original first" + Environment.NewLine + "Original second",
                     StartTime = TimeSpan.FromSeconds(1),
                     EndTime = TimeSpan.FromSeconds(2),
                 },
@@ -95,6 +96,7 @@ public class MergeManagerTests
                 {
                     Number = 2,
                     Text = "Third line here",
+                    OriginalText = "Original third",
                     StartTime = TimeSpan.FromSeconds(2),
                     EndTime = TimeSpan.FromSeconds(3),
                 },
@@ -104,6 +106,7 @@ public class MergeManagerTests
 
             Assert.Single(subtitles);
             Assert.Equal(expectedLines, subtitles[0].Text.SplitToLines().Count);
+            Assert.Equal(expectedLines, subtitles[0].OriginalText.SplitToLines().Count);
         }
         finally
         {

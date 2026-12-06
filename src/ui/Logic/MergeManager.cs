@@ -345,7 +345,7 @@ namespace Nikse.SubtitleEdit.Logic
                         .Replace(" " + Environment.NewLine, string.Empty)
                         .Replace(Environment.NewLine, string.Empty);
                 }
-                else if (breakMode != BreakMode.KeepBreaks && originalTextCount > 1)
+                else if (ShouldAutoBreak(originalText, originalTextCount, breakMode))
                 {
                     originalText = Utilities.AutoBreakLine(originalText, DetectLanguage());
                 }
