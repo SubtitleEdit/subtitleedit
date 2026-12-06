@@ -278,7 +278,12 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return string.Empty;
             }
 
-            var lookupResult = List.FirstOrDefault(p => string.Equals(p.EnglishName, englishName, StringComparison.InvariantCultureIgnoreCase));
+            // Some English names carry an alias after a semicolon or comma ("Spanish; Castilian",
+            // "Greek, Modern (1453-)"). Match the first form too, so a translator that reports the
+            // plain name still gets an ISO code (issue #16374).
+            var lookupResult = List.FirstOrDefault(p =>
+                string.Equals(p.EnglishName, englishName, StringComparison.InvariantCultureIgnoreCase) ||
+                string.Equals(p.EnglishName.Split(';', ',')[0].Trim(), englishName, StringComparison.InvariantCultureIgnoreCase));
             return lookupResult == null ? string.Empty : lookupResult.TwoLetterCode;
         }
     }
