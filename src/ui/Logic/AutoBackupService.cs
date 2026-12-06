@@ -85,11 +85,21 @@ public partial class AutoBackupService : IAutoBackupService
             // GetSaveSubtitle: a backup is restored by opening it as a file, so it must hold the
             // time codes a save would write (video offset included).
             var subtitle = new Subtitle(vm.GetSaveSubtitle(), false);
+            var original = vm.GetAutoBackupOriginal();
+            var now = DateTime.Now;
             Task.Run(() =>
             {
                 try
                 {
-                    SaveAutoBackup(subtitle, saveFormat);
+                    SaveAutoBackup(subtitle, saveFormat, now, subtitle.FileName, string.Empty);
+
+                    // Same time stamp as the translation, so the pair sorts together in "Restore
+                    // auto-backup"; the suffix tells them apart and keeps an untitled original from
+                    // overwriting an untitled translation of the same format.
+                    if (original is { } o)
+                    {
+                        SaveAutoBackup(o.Subtitle, o.Format, now, o.FileName, OriginalSuffix);
+                    }
                 }
                 finally
                 {
@@ -106,7 +116,9 @@ public partial class AutoBackupService : IAutoBackupService
         _timerAutoBackup = null;
     }
 
-    private static void SaveAutoBackup(Subtitle subtitle, SubtitleFormat saveFormat)
+    internal const string OriginalSuffix = "_original";
+
+    internal static void SaveAutoBackup(Subtitle subtitle, SubtitleFormat saveFormat, DateTime now, string? sourceFileName, string suffix)
     {
         if (subtitle.Paragraphs.Count == 0)
         {
@@ -127,13 +139,13 @@ public partial class AutoBackupService : IAutoBackupService
         }
 
         var title = string.Empty;
-        if (!string.IsNullOrEmpty(subtitle.FileName))
+        if (!string.IsNullOrEmpty(sourceFileName))
         {
-            title = "_" + Path.GetFileNameWithoutExtension(subtitle.FileName);
+            title = "_" + Path.GetFileNameWithoutExtension(sourceFileName);
         }
 
         var fileName = Path.Combine(folder,
-            $"{DateTime.Now.Year:0000}-{DateTime.Now.Month:00}-{DateTime.Now.Day:00}_{DateTime.Now.Hour:00}-{DateTime.Now.Minute:00}-{DateTime.Now.Second:00}{title}{saveFormat.Extension}");
+            $"{now.Year:0000}-{now.Month:00}-{now.Day:00}_{now.Hour:00}-{now.Minute:00}-{now.Second:00}{title}{suffix}{saveFormat.Extension}");
         // IsTextBased only rules out binary formats; the read-only text formats (WSB, FTE,
         // DlDd, SPU image...) are "text based" but their ToText throws, and the catch below
         // then swallowed it - leaving the user with auto-backup silently doing nothing.

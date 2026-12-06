@@ -30664,6 +30664,24 @@ public partial class MainViewModel :
         return AddVideoOffset(subtitle);
     }
 
+    /// <summary>
+    /// A copy of the original subtitle for the auto-backup, as a save would write it, with the
+    /// format and file name it is saved under - or null when there is nothing to back up: no
+    /// original, a read-only one (its file is never written, so it holds no unsaved work), or one
+    /// without any text. Before this only the translation was backed up, so unsaved edits to the
+    /// original were lost on a crash. Call on the UI thread: it reads the rows.
+    /// </summary>
+    internal (Subtitle Subtitle, SubtitleFormat Format, string? FileName)? GetAutoBackupOriginal()
+    {
+        if (!CanEditOriginal || _subtitleOriginal == null || IsOriginalTextAllBlank())
+        {
+            return null;
+        }
+
+        var format = _subtitleOriginal.OriginalFormat ?? SelectedSubtitleFormat;
+        return (new Subtitle(GetSaveSubtitleOriginal(), false), format, _subtitleFileNameOriginal);
+    }
+
     private static Subtitle AddVideoOffset(Subtitle subtitle)
     {
         var offsetMs = Se.Settings.General.CurrentVideoOffsetInMs;
