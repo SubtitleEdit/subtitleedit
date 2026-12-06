@@ -222,6 +222,36 @@ public class QcLayoutTests : IDisposable
         }
     }
 
+    [AvaloniaFact]
+    public void ToggleErrorsAndBookmarksPanel_RebuildsTheLayoutWithAndWithoutThePanel()
+    {
+        using var _ = new SettingsScope("General.LayoutNumber", "Appearance.ShowErrorsAndBookmarksPanel");
+        Se.Settings.General.LayoutNumber = 1;
+        Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddQcLines(vm);
+            InitLayout.MakeLayout(vm.MainView!, vm, 1);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(IssuesLists(window));
+
+            vm.ToggleErrorsAndBookmarksPanelCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Se.Settings.Appearance.ShowErrorsAndBookmarksPanel);
+            Assert.Single(IssuesLists(window));
+
+            vm.ToggleErrorsAndBookmarksPanelCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(Se.Settings.Appearance.ShowErrorsAndBookmarksPanel);
+            Assert.Empty(IssuesLists(window));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     private static List<ListBox> IssuesLists(Window window)
     {
         return window.GetLogicalDescendants().OfType<ListBox>().Where(l => AutomationProperties.GetName(l) == Se.Language.Main.QcIssues).ToList();

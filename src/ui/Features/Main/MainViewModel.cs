@@ -1695,6 +1695,30 @@ public partial class MainViewModel :
         });
     }
 
+    /// <summary>
+    /// Switches the errors and bookmarks panel left of the subtitle grid on or off (the
+    /// Settings - Appearance option) and rebuilds the layout to show it.
+    /// </summary>
+    [RelayCommand]
+    internal void ToggleErrorsAndBookmarksPanel()
+    {
+        _shortcutManager.ClearKeys();
+        Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = !Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (AreVideoControlsUndocked)
+            {
+                UndockControls(_undockMode);
+                return;
+            }
+
+            // Keep the splitter positions the user has on screen, as Settings - OK does.
+            var positions = InitLayout.SaveLayoutPositions(ContentGrid.Children.FirstOrDefault() as Grid);
+            SetLayout(Se.Settings.General.LayoutNumber);
+            InitLayout.RestoreLayoutPositions(positions, ContentGrid.Children.FirstOrDefault() as Grid);
+        });
+    }
+
     private void SetLayout(int layoutNumber)
     {
         var idx = SubtitleGrid.SelectedIndex;
