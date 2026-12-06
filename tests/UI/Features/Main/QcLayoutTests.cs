@@ -157,6 +157,62 @@ public class QcLayoutTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(1)]
+    [InlineData(4)]
+    [InlineData(10)] // edit box detached from the grid
+    [InlineData(12)] // edit box detached from the grid, below the video
+    [InlineData(15)] // no video
+    public void ShowErrorsAndBookmarksPanel_AddsThePanelToOtherLayouts(int layoutNumber)
+    {
+        var old = Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddQcLines(vm);
+
+            Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
+            InitLayout.MakeLayout(vm.MainView!, vm, layoutNumber);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(IssuesLists(window));
+
+            Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = true;
+            InitLayout.MakeLayout(vm.MainView!, vm, layoutNumber);
+            Dispatcher.UIThread.RunJobs();
+            var issues = IssuesList(window).ItemsSource!.Cast<QcLayoutPanel.Issue>().ToList();
+            Assert.Contains(issues, i => i.Line == vm.Subtitles[0] && i.Error.Type == LineErrorType.Overlap);
+        }
+        finally
+        {
+            Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = old;
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Layout14_ShowsThePanel_EvenWithTheSettingOff()
+    {
+        var old = Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
+            AddQcLines(vm);
+            ShowLayout14(vm, 0);
+            Assert.Single(IssuesLists(window));
+        }
+        finally
+        {
+            Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = old;
+            CloseWindow(window, vm);
+        }
+    }
+
+    private static List<ListBox> IssuesLists(Window window)
+    {
+        return window.GetLogicalDescendants().OfType<ListBox>().Where(l => AutomationProperties.GetName(l) == Se.Language.Main.QcIssues).ToList();
+    }
+
     private static void AddQcLines(MainViewModel vm)
     {
         void Add(double start, double end, string text) => vm.Subtitles.Add(new SubtitleLineViewModel

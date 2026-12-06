@@ -460,6 +460,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _textBoxCenterText;
     [ObservableProperty] private bool _showButtonHints;
     [ObservableProperty] private bool _gridCompactMode;
+    [ObservableProperty] private bool _showErrorsAndBookmarksPanel;
     [ObservableProperty] private bool _gridAlternatingRows;
     [ObservableProperty] private bool _showAssaLayer;
     [ObservableProperty] private bool _showActorBox;
@@ -1069,6 +1070,7 @@ public partial class SettingsViewModel : ObservableObject
         TextBoxButtonShowRecordSpeech = appearance.TextBoxShowButtonRecordSpeech;
         ShowButtonHints = appearance.ShowHints;
         GridCompactMode = appearance.GridCompactMode;
+        ShowErrorsAndBookmarksPanel = appearance.ShowErrorsAndBookmarksPanel;
         GridAlternatingRows = appearance.GridAlternatingRows;
         ShowAssaLayer = appearance.ShowLayer;
         ShowActorBox = appearance.ShowActor;
@@ -1992,6 +1994,7 @@ public partial class SettingsViewModel : ObservableObject
         appearance.ShowUpDownDuration = ShowUpDownDuration;
         appearance.ShowUpDownLabels = ShowUpDownLabels;
         appearance.GridCompactMode = GridCompactMode;
+        appearance.ShowErrorsAndBookmarksPanel = ShowErrorsAndBookmarksPanel;
         appearance.GridAlternatingRows = GridAlternatingRows;
         appearance.GridLinesAppearance = SelectedGridLinesVisibility.Type.ToString();
         appearance.WindowsRenderingMode = SelectedWindowsRenderingMode.Mode.ToString();
