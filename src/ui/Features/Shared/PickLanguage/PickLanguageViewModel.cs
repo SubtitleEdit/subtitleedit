@@ -56,6 +56,16 @@ public partial class PickLanguageViewModel : ObservableObject
         SearchTextChanged();
     }
 
+    /// <summary>
+    /// Add choices that are not plain two-letter languages, e.g. "pt_BR" for Portuguese (Brazil).
+    /// </summary>
+    public void AddLanguages(IEnumerable<PickLanguageDisplay> languages)
+    {
+        _all.AddRange(languages);
+        _all.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name));
+        SearchTextChanged();
+    }
+
     public void SearchTextChanged()
     {
         var filter = SearchText?.Trim() ?? string.Empty;

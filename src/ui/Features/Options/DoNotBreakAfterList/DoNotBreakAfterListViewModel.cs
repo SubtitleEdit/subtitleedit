@@ -67,7 +67,17 @@ public partial class DoNotBreakAfterListViewModel : ObservableObject
                 try
                 {
                     var name = Path.GetFileName(fileName);
-                    var languageId = name.Substring(0, name.IndexOf('_'));
+                    var languageId = name.Substring(0, name.Length - NoBreakAfterListFile.FileNameSuffix.Length);
+                    if (languageId.Contains('_'))
+                    {
+                        // A regional list, e.g. pt_BR_NoBreakAfterList.xml - used instead of
+                        // pt_NoBreakAfterList.xml when the subtitle is detected as pt-BR (#16699).
+                        var regional = CultureInfo.GetCultureInfo(languageId.Replace('_', '-'));
+                        languages.Add(new DoNotBreakLanguageItem(
+                            regional.EnglishName + " (" + regional.NativeName.CapitalizeFirstLetter() + ")", languageId, fileName));
+                        continue;
+                    }
+
                     var ci = cultures.FirstOrDefault(p => p.TwoLetterISOLanguageName == languageId)
                              ?? CultureInfo.GetCultureInfoByIetfLanguageTag(languageId);
                     var displayName = ci.EnglishName + " (" + ci.NativeName.CapitalizeFirstLetter() + ")";
@@ -217,6 +227,36 @@ public partial class DoNotBreakAfterListViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Regional lists that can be added. The line breaker uses pt_BR_NoBreakAfterList.xml or
+    /// pt_PT_NoBreakAfterList.xml instead of pt_NoBreakAfterList.xml when the subtitle is
+    /// detected as Brazilian or European Portuguese (#16699).
+    /// </summary>
+    private static readonly PickLanguageDisplay[] RegionalLanguages =
+    {
+        new() { Code = "pt_BR", Name = "Portuguese (Brazil)" },
+        new() { Code = "pt_PT", Name = "Portuguese (Portugal)" },
+    };
+
+    /// <summary>
+    /// A new regional list starts as a copy of its language's list (pt_BR starts with the
+    /// Portuguese list), any other new list with a few common titles.
+    /// </summary>
+    private static IEnumerable<NoBreakAfterListItem> GetSeedItems(string code)
+    {
+        var separatorIndex = code.IndexOf('_');
+        if (separatorIndex > 0)
+        {
+            var languageFileName = Path.Combine(Se.DictionariesFolder, code.Substring(0, separatorIndex) + NoBreakAfterListFile.FileNameSuffix);
+            if (File.Exists(languageFileName))
+            {
+                return LoadItems(languageFileName);
+            }
+        }
+
+        return new[] { "Dr", "Dr.", "Mr.", "Mrs.", "Ms." }.Select(p => new NoBreakAfterListItem(p, false));
+    }
+
     [RelayCommand]
     private async Task NewLanguage()
     {
@@ -231,6 +271,7 @@ public partial class DoNotBreakAfterListViewModel : ObservableObject
             {
                 vm.Title = Se.Language.Options.Settings.UseDoNotBreakAfterList;
                 vm.Initialize(existingCodes);
+                vm.AddLanguages(RegionalLanguages.Where(p => !existingCodes.Contains(p.Code)));
             });
 
         if (!viewModel.OkPressed || viewModel.SelectedLanguage == null)
@@ -242,8 +283,7 @@ public partial class DoNotBreakAfterListViewModel : ObservableObject
         var fileName = Path.Combine(Se.DictionariesFolder, twoLetterCode + "_NoBreakAfterList.xml");
         if (!File.Exists(fileName))
         {
-            var seedItems = new[] { "Dr", "Dr.", "Mr.", "Mrs.", "Ms." }
-                .Select(p => new NoBreakAfterListItem(p, false));
+            var seedItems = GetSeedItems(twoLetterCode);
             try
             {
                 NoBreakAfterListFile.SaveItems(fileName, ToEntries(seedItems));
