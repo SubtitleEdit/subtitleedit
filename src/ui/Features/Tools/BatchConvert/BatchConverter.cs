@@ -4584,13 +4584,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         // Two regional variants of one language as targets ("zh-CN" + "zh-TW") would both map
         // to ".zh" and only differ by a counter ("movie_2.zh.srt") - use the full code for them.
-        // Keep the pair's Code here: TwoLetterIsoLanguageName can collapse both variants to "zh".
-        var collisionCode = _config.AutoTranslate.IsActive
-            ? CurrentTargetLanguage.Code
-            : languageCode;
-        if (_targetLanguageCount > 1 && _config.AutoTranslate.IsActive && SharesLanguageWithOtherTarget(collisionCode))
+        if (_targetLanguageCount > 1 && _config.AutoTranslate.IsActive && SharesLanguageWithOtherTarget(CurrentTargetLanguage))
         {
-            return "." + collisionCode;
+            return "." + GetRegionalTargetToken(CurrentTargetLanguage);
         }
 
         // Translator codes can be regional ("zh-CN", "pt-BR") or NLLB-style ("zho_Hans");
@@ -4700,22 +4696,43 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     private string GetTargetLanguageTokenForTemplate()
     {
         var code = GetTargetLanguageCode(CurrentTargetLanguage);
-        if (_targetLanguageCount > 1 && SharesLanguageWithOtherTarget(CurrentTargetLanguage.Code))
+        if (_targetLanguageCount > 1 && SharesLanguageWithOtherTarget(CurrentTargetLanguage))
         {
-            return CurrentTargetLanguage.Code;
+            return GetRegionalTargetToken(CurrentTargetLanguage);
         }
 
         return GetTwoLetterLanguageCode(code) ?? code;
     }
 
-    /// <summary>True when another selected target language is the same language ("pt-BR" and "pt-PT").</summary>
-    private bool SharesLanguageWithOtherTarget(string languageCode)
+    /// <summary>The language of a target pair ("zh-CN" and "zh-Hant" are both "zh").</summary>
+    private static string GetBaseLanguage(TranslationPair target)
     {
-        var language = GetTwoLetterLanguageCode(languageCode) ?? languageCode.Split('-', '_')[0];
+        var code = GetTargetLanguageCode(target);
+        return GetTwoLetterLanguageCode(code) ?? code.Split('-', '_')[0];
+    }
+
+    /// <summary>True when another selected target language is the same language ("pt-BR" and "pt-PT").</summary>
+    private bool SharesLanguageWithOtherTarget(TranslationPair target)
+    {
+        // Compare both sides by their ISO code: LLM translators keep an English display name
+        // in Code ("Chinese (Simplified)"), which never equals another target's "zh".
+        var language = GetBaseLanguage(target);
         return GetTargetLanguages().Any(p =>
-            !p.Code.Equals(languageCode, StringComparison.OrdinalIgnoreCase) &&
-            (GetTwoLetterLanguageCode(GetTargetLanguageCode(p)) ?? GetTargetLanguageCode(p).Split('-', '_')[0])
-                .Equals(language, StringComparison.OrdinalIgnoreCase));
+            !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
+            GetBaseLanguage(p).Equals(language, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The token for one of several regional variants of a language: the translator's ISO code
+    /// ("zh-CN", "zh-Hant") when it tells the variants apart, else the pair's Code.
+    /// </summary>
+    private string GetRegionalTargetToken(TranslationPair target)
+    {
+        var code = GetTargetLanguageCode(target);
+        var isoCodeIsShared = GetTargetLanguages().Any(p =>
+            !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
+            GetTargetLanguageCode(p).Equals(code, StringComparison.OrdinalIgnoreCase));
+        return isoCodeIsShared ? target.Code : code;
     }
 
     public bool AllowFix(Paragraph p, string action)

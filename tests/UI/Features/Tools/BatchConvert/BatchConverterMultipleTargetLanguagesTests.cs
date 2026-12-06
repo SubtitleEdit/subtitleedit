@@ -172,6 +172,31 @@ Hello world.
     }
 
     [Fact]
+    public async Task RegionalVariantsWithEnglishNameCodes_GetTheirIsoCodes()
+    {
+        await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>
+        {
+            // LLM translators keep the English name in Code and the ISO code separately, so
+            // the collision check must compare ISO codes or both variants become ".zh".
+            var config = MakeConfig(new TaggingTranslator(), "de");
+            config.AutoTranslate.TargetLanguage = new TranslationPair("Chinese (Simplified)", "Chinese (Simplified)", "zh-CN");
+            config.AutoTranslate.ExtraTargetLanguages = new List<TranslationPair>
+            {
+                new("Chinese (Traditional)", "Chinese (Traditional)", "zh-Hant"),
+                new("German", "German", "de"),
+            };
+            converter.Initialize(config);
+
+            await ConvertFile(converter, dir);
+
+            Assert.Equal("[Chinese (Simplified)] Hello world.", ReadText(dir, "movie.zh-CN.srt"));
+            Assert.Equal("[Chinese (Traditional)] Hello world.", ReadText(dir, "movie.zh-Hant.srt"));
+            Assert.Equal("[German] Hello world.", ReadText(dir, "movie.de.srt"));
+            Assert.Empty(Directory.GetFiles(dir.FullName, "*_2*"));
+        });
+    }
+
+    [Fact]
     public async Task SingleRegionalTarget_KeepsShortCode()
     {
         await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>
