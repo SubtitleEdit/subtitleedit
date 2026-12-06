@@ -148,7 +148,7 @@ internal static class DubbingPanel
         voiceAll.Click += async (_, _) => await VoiceLinesAsync(vm, session, GetLinesNeedingVoicing(vm, session));
         var contextMenu = MakeContextMenu(vm, session, list);
         list.ContextFlyout = contextMenu;
-        AttachContextClick(list, OperatingSystem.IsMacOS());
+        AttachContextClick(list, OperatingSystem.IsMacOS(), () => FillContextMenu(contextMenu, vm, session, list));
         // In undocked mode the tool windows are topmost while SE is active, which would cover the menu.
         WindowService.SuspendUndockedTopmostWhileOpen(contextMenu);
         stop.Click += (_, _) => session.Stop();
@@ -439,25 +439,30 @@ internal static class DubbingPanel
     }
 
     /// <summary>
-    /// The script's right-click menu, built when it opens so it fits the selected lines: play,
-    /// voice, approve, delete the dub, the run as a whole, and copying the script.
+    /// The script's right-click menu, fitted to the selected lines: play, voice, approve, delete the
+    /// dub, the run as a whole, and copying the script. The items are filled in before the menu is
+    /// shown (see <see cref="FillContextMenu"/>) - items added in Opening come too late on macOS,
+    /// where the menu then shows as a tiny empty box.
     /// </summary>
     internal static MenuFlyout MakeContextMenu(MainViewModel vm, DubbingSession session, ListBox list)
     {
         var flyout = new MenuFlyout();
-        flyout.Opening += (_, _) =>
-        {
-            flyout.Items.Clear();
-            var selected = list.SelectedItems?.OfType<SubtitleLineViewModel>()
-                .OrderBy(l => vm.Subtitles.IndexOf(l))
-                .ToList() ?? [];
-            foreach (var item in BuildContextMenuItems(vm, session, list, selected))
-            {
-                flyout.Items.Add(item);
-            }
-        };
-
+        FillContextMenu(flyout, vm, session, list);
+        // Keeps the items current for a menu opened without a click (the keyboard's menu key).
+        list.SelectionChanged += (_, _) => FillContextMenu(flyout, vm, session, list);
         return flyout;
+    }
+
+    internal static void FillContextMenu(MenuFlyout flyout, MainViewModel vm, DubbingSession session, ListBox list)
+    {
+        flyout.Items.Clear();
+        var selected = list.SelectedItems?.OfType<SubtitleLineViewModel>()
+            .OrderBy(l => vm.Subtitles.IndexOf(l))
+            .ToList() ?? [];
+        foreach (var item in BuildContextMenuItems(vm, session, list, selected))
+        {
+            flyout.Items.Add(item);
+        }
     }
 
     /// <summary>
@@ -467,7 +472,7 @@ internal static class DubbingPanel
     /// itself). Like a right-click elsewhere, the line under the pointer is selected unless it is
     /// already part of the selection.
     /// </summary>
-    internal static void AttachContextClick(ListBox list, bool isMac)
+    internal static void AttachContextClick(ListBox list, bool isMac, Action? beforeShow = null)
     {
         bool IsMacCtrlClick(KeyModifiers modifiers) =>
             isMac && modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Shift) && !modifiers.HasFlag(KeyModifiers.Meta);
@@ -506,6 +511,7 @@ internal static class DubbingPanel
             if (list.ContextFlyout is MenuFlyout flyout &&
                 (e.InitialPressMouseButton == MouseButton.Right || (e.InitialPressMouseButton == MouseButton.Left && IsMacCtrlClick(e.KeyModifiers))))
             {
+                beforeShow?.Invoke();
                 flyout.ShowAt(list, showAtPointer: true);
                 e.Handled = true;
             }
