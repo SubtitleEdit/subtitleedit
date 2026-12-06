@@ -246,9 +246,12 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         // A marker after white space or a CJK sentence end, never at the start: a dialog dash or a name before a
         // word that is not lowercase ("- to the store" and "told Erik: go home" go on with the same sentence),
-        // a CJK name, or a bracketed name.
+        // a CJK name, or a bracketed name. A dash counts only when it is written against the next word ("-Then")
+        // or follows a sentence end ("car. – Then"): one with a space on both sides and no sentence end before it
+        // is punctuation ("I was going to – Never mind", the German and Danish dash), and a dash before a digit
+        // is a range ("5 - 10").
         private static readonly Regex SpeakerInTextRegex = new Regex(
-            @"(?<=[\s。？！…」』])(?:[-–—−](?= ?[^\s\p{Ll}\-–—−])|" + LatinName + @"(?::\s|：)(?!\s*\p{Ll})|" + CjkName + "|" + Bracketed + ")",
+            @"(?<=[\s。？！…」』])(?:(?:(?<=[.?!…。？！」』]\s*)[-–—−] ?|[-–—−])(?=[^\s\p{Ll}\p{Nd}\-–—−])|" + LatinName + @"(?::\s|：)(?!\s*\p{Ll})|" + CjkName + "|" + Bracketed + ")",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
     }
 }
