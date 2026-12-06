@@ -1105,6 +1105,39 @@ public class MergeAndSplitHelperTests
         Assert.Equal(TwoSpeakersOnTwoLines.ReplaceLineEndings(), rows[0].TranslatedText);
     }
 
+    private sealed class FixedCuesChatGptTranslator : ChatGptTranslate
+    {
+        public Dictionary<int, string> Results { get; init; } = new();
+
+        internal override Task<Dictionary<int, string>?> TranslateCues(
+            IReadOnlyList<Cue> cues, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken) =>
+            Task.FromResult<Dictionary<int, string>?>(Results);
+    }
+
+    // ChatGPT's batch path: each cue's reply is laid out against its own row's source.
+    [Fact]
+    public async Task ChatGptBatch_KeepsOneSpeakerPerLineForADialogueSource()
+    {
+        var rows = MakeRows(TwoSpeakerSource.ReplaceLineEndings(), "几点？");
+        using var translator = new FixedCuesChatGptTranslator
+        {
+            Results = new Dictionary<int, string> { [1] = TwoSpeakersMerged, [2] = "What time?" },
+        };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows,
+            new TranslationPair("Source", "zh"),
+            new TranslationPair("English", "en"),
+            0,
+            translator,
+            forceSingleLineMode: false,
+            CancellationToken.None);
+
+        Assert.Equal(2, count);
+        Assert.Equal(TwoSpeakersOnTwoLines.ReplaceLineEndings(), rows[0].TranslatedText);
+        Assert.Equal("What time?", rows[1].TranslatedText);
+    }
+
     [Fact]
     public void RebalanceLines_SkipsCjkTargets()
     {

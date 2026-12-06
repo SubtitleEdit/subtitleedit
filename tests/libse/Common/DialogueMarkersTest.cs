@@ -110,6 +110,7 @@ public class DialogueMarkersTest
     [InlineData("-你听见了吗\n-那是什么", "-Did you hear that [door slams] -What was that")] // a sound tag mid-line
     [InlineData("探长：几点了\n埃里克：十点半", "Inspector: It was 10:30 at night")] // a time
     [InlineData("Inspector: Where were you?\nErik: At the office.", "探长：你昨晚在\n哪里？埃里克：在办公室。")] // Chinese on two lines: joining would add a space
+    [InlineData("Inspector: Were you at the coffee shop?\nErik: No.", "警部：コーヒー\nショップにいた？エリック：いいえ")] // Katakana on two lines: the same
     public void NoSpeakerPerLine(string source, string translation)
     {
         Assert.Null(DialogueMarkers.SpeakerPerLine(translation.Replace("\n", Environment.NewLine), source.Replace("\n", Environment.NewLine)));

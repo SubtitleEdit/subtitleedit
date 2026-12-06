@@ -187,7 +187,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             }
         }
 
-        internal async Task<Dictionary<int, string>?> TranslateCues(
+        internal virtual async Task<Dictionary<int, string>?> TranslateCues(
             IReadOnlyList<Cue> cues, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
         {
             const string batchInstructions = "Translate the following subtitle cues together for context. " +

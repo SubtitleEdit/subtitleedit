@@ -161,8 +161,9 @@ namespace Nikse.SubtitleEdit.Core.Common
             return false;
         }
 
-        // CJK script or a full-width form ("？", "："), which is written without spaces around it.
-        private static bool IsUnspaced(char c) => CalcCjk.IsCjk(c) || c >= '\uFF00' && c <= '\uFFEF';
+        // CJK script, Katakana (not in CalcCjk.IsCjk) or a full-width form ("？", "："), which is written
+        // without spaces around it.
+        private static bool IsUnspaced(char c) => CalcCjk.IsCjk(c) || c >= '\u30A0' && c <= '\u30FF' || c >= '\uFF00' && c <= '\uFFEF';
 
         // Where the second word of a two-word name starts ("Yes Inspector: "), or -1: a one-word name, a
         // title and a name ("Dr. Jones: "), a bracketed or CJK name, a dash, or two words after a sentence
