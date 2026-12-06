@@ -48,6 +48,13 @@ public class LanguageMain
     public string QcRemoveBookmark { get; set; }
     public string DubbingApprove { get; set; }
     public string DubbingDefaultVoice { get; set; }
+    public string DubbingMenuApprove { get; set; }
+    public string DubbingMenuCopyScript { get; set; }
+    public string DubbingMenuDeleteDub { get; set; }
+    public string DubbingMenuPlayDub { get; set; }
+    public string DubbingMenuPlayOriginal { get; set; }
+    public string DubbingMenuRemoveApproval { get; set; }
+    public string DubbingMenuVoiceXLines { get; set; }
     public string DubbingNoVoice { get; set; }
     public string DubbingPickVoiceHint { get; set; }
     public string DubbingPickVoiceTitle { get; set; }
@@ -68,7 +75,7 @@ public class LanguageMain
     public string DubbingTooLongX { get; set; }
     public string DubbingVoiceDotDotDot { get; set; }
     public string DubbingVoiceNewAndChanged { get; set; }
-    public string DubbingVoicingXLeft { get; set; }
+    public string DubbingVoicingLineXOfYZ { get; set; }
     public string RecordSpeechHint { get; set; }
     public string RecordingSpeechClickToStop { get; set; }
     public string RecordingFailedX { get; set; }
@@ -250,6 +257,13 @@ public class LanguageMain
         QcRemoveBookmark = "Remove bookmark from selected lines";
         DubbingApprove = "Approve the voiced line (click again to take it back)";
         DubbingDefaultVoice = "Default voice";
+        DubbingMenuApprove = "Approve";
+        DubbingMenuCopyScript = "Copy script";
+        DubbingMenuDeleteDub = "Delete dub";
+        DubbingMenuPlayDub = "Play dub";
+        DubbingMenuPlayOriginal = "Play original";
+        DubbingMenuRemoveApproval = "Remove approval";
+        DubbingMenuVoiceXLines = "Voice selected lines ({0})...";
         DubbingNoVoice = "No voice picked yet";
         DubbingPickVoiceHint = "The voice for lines without a speaker. Speakers get their own voices in the next step, and both picks are remembered for next time.";
         DubbingPickVoiceTitle = "Dubbing voice";
@@ -270,7 +284,7 @@ public class LanguageMain
         DubbingTooLongX = "The voiced line runs {0} s past the start of the next line";
         DubbingVoiceDotDotDot = "Voice...";
         DubbingVoiceNewAndChanged = "Voice new and changed";
-        DubbingVoicingXLeft = "Voicing... {0} left";
+        DubbingVoicingLineXOfYZ = "Voicing line {0} of {1} - #{2}, {3} s";
         RecordSpeechHint = "Record speech from microphone into text box (click again to stop)";
         RecordingSpeechClickToStop = "Recording... click the microphone button again to stop";
         RecordingFailedX = "Recording failed: {0}";

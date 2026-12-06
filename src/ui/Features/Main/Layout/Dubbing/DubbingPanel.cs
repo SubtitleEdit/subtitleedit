@@ -1,10 +1,15 @@
 ﻿using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Icon = Optris.Icons.Avalonia.Icon;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -88,6 +93,7 @@ internal static class DubbingPanel
         {
             Background = Brushes.Transparent,
             ItemsSource = vm.Subtitles,
+            SelectionMode = SelectionMode.Multiple,
             [AutomationProperties.NameProperty] = Se.Language.Main.DubbingTitle,
         };
 
@@ -98,6 +104,16 @@ internal static class DubbingPanel
             Margin = new Thickness(8, 4, 8, 6),
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
+        var progress = new ProgressBar
+        {
+            Minimum = 0,
+            Maximum = 1,
+            Height = 4,
+            MinHeight = 4,
+            Margin = new Thickness(8, 4, 8, 0),
+            IsVisible = false,
+        };
+        var footer = new StackPanel { Children = { progress, summary } };
 
         var grid = new Grid
         {
@@ -113,7 +129,7 @@ internal static class DubbingPanel
         grid.Add(header, 0, 0);
         grid.Add(speakers, 1, 0);
         grid.Add(list, 2, 0);
-        grid.Add(summary, 3, 0);
+        grid.Add(footer, 3, 0);
 
         // Every realized row registers its update here, so a change that can touch any row (a new
         // voice, a moved neighbour) reaches all of them.
@@ -128,18 +144,42 @@ internal static class DubbingPanel
 
         list.ItemTemplate = new FuncDataTemplate<SubtitleLineViewModel>((line, _) => line == null ? new Panel() : MakeRow(vm, session, line, rowUpdaters), supportsRecycling: false);
 
-        pickVoice.Click += async (_, _) => await PromptForVoicesAsync(vm, session, vm.Subtitles);
-        voiceAll.Click += async (_, _) =>
-        {
-            var lines = vm.Subtitles.Where(p => !p.IsReferenceOnly && session.NeedsVoicing(p)).ToList();
-            if (lines.Count > 0 && await PromptForVoicesAsync(vm, session, lines))
-            {
-                session.Enqueue(lines);
-            }
-        };
+        pickVoice.Click += async (_, _) => await PromptForVoicesAsync(vm, vm.Subtitles);
+        voiceAll.Click += async (_, _) => await VoiceLinesAsync(vm, session, GetLinesNeedingVoicing(vm, session));
+        var contextMenu = MakeContextMenu(vm, session, list);
+        list.ContextFlyout = contextMenu;
+        AttachContextClick(list, OperatingSystem.IsMacOS(), () => FillContextMenu(contextMenu, vm, session, list));
+        // In undocked mode the tool windows are topmost while SE is active, which would cover the menu.
+        WindowService.SuspendUndockedTopmostWhileOpen(contextMenu);
         stop.Click += (_, _) => session.Stop();
 
         var refreshTimer = new DispatcherTimer { Interval = RefreshDelay };
+
+        // While voicing, the bar and the "line x of y" text tick on their own, as one line from a
+        // slow engine can take many seconds without anything else changing.
+        var progressTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+
+        void RefreshProgress()
+        {
+            progress.IsVisible = session.IsBusy;
+            if (!session.IsBusy)
+            {
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            progress.Value = session.GetProgress(now);
+            var generating = session.GeneratingLine;
+            summary.Text = string.Format(
+                CultureInfo.CurrentCulture,
+                Se.Language.Main.DubbingVoicingLineXOfYZ,
+                Math.Min(session.BatchDone + 1, session.BatchTotal),
+                session.BatchTotal,
+                generating?.Number ?? 0,
+                (int)session.GeneratingElapsed(now).TotalSeconds);
+        }
+
+        progressTimer.Tick += (_, _) => RefreshProgress();
 
         void RefreshHeader()
         {
@@ -153,7 +193,7 @@ internal static class DubbingPanel
         {
             if (session.IsBusy)
             {
-                summary.Text = string.Format(CultureInfo.CurrentCulture, Se.Language.Main.DubbingVoicingXLeft, session.QueueLength);
+                RefreshProgress();
                 return;
             }
 
@@ -260,7 +300,22 @@ internal static class DubbingPanel
         void OnLineChanged(SubtitleLineViewModel line)
         {
             RefreshHeader();
+            RefreshProgress();
             ScheduleRefresh();
+        }
+
+        void OnBusyChanged()
+        {
+            if (session.IsBusy)
+            {
+                progressTimer.Start();
+            }
+            else
+            {
+                progressTimer.Stop();
+            }
+
+            Refresh();
         }
 
         void OnVoicesChanged()
@@ -309,6 +364,12 @@ internal static class DubbingPanel
         {
             session.LineChanged += OnLineChanged;
             session.VoicesChanged += OnVoicesChanged;
+            session.BusyChanged += OnBusyChanged;
+            if (session.IsBusy)
+            {
+                progressTimer.Start();
+            }
+
             vm.PropertyChanged += OnVmPropertyChanged;
             vm.Subtitles.CollectionChanged += OnSubtitlesChanged;
             WatchLines();
@@ -319,8 +380,10 @@ internal static class DubbingPanel
         grid.DetachedFromVisualTree += (_, _) =>
         {
             refreshTimer.Stop();
+            progressTimer.Stop();
             session.LineChanged -= OnLineChanged;
             session.VoicesChanged -= OnVoicesChanged;
+            session.BusyChanged -= OnBusyChanged;
             vm.PropertyChanged -= OnVmPropertyChanged;
             vm.Subtitles.CollectionChanged -= OnSubtitlesChanged;
             foreach (var line in watched)
@@ -346,35 +409,200 @@ internal static class DubbingPanel
     }
 
     /// <summary>
-    /// Asks for the voices before a voicing run: the default voice when any of the lines has no
-    /// speaker (or there is no default yet), then the cast when the file has speakers - both
-    /// dialogs start from what was picked last time.
+    /// Asks for the voices before every voicing: always the engine and voice, then the cast when
+    /// any of the lines has a speaker - both dialogs start from what was picked last time.
     /// </summary>
-    internal static async Task<bool> PromptForVoicesAsync(MainViewModel vm, DubbingSession session, IReadOnlyCollection<SubtitleLineViewModel> lines)
+    internal static async Task<bool> PromptForVoicesAsync(MainViewModel vm, IReadOnlyCollection<SubtitleLineViewModel> lines)
     {
-        var actors = GetActors(vm.Subtitles);
-        var needsDefault = lines.Any(l => string.IsNullOrWhiteSpace(l.Actor)) || !session.HasVoice;
-        if (needsDefault && !await vm.PickDubbingVoice())
+        if (!await vm.PickDubbingVoice())
         {
             return false;
         }
 
-        return actors.Count == 0 || await vm.PickDubbingCast(actors);
+        var actors = GetActors(vm.Subtitles);
+        return actors.Count == 0 || !lines.Any(l => !string.IsNullOrWhiteSpace(l.Actor)) || await vm.PickDubbingCast(actors);
+    }
+
+    /// <summary>Prompts for the voices, then voices the lines (again).</summary>
+    private static async Task VoiceLinesAsync(MainViewModel vm, DubbingSession session, IReadOnlyCollection<SubtitleLineViewModel> lines)
+    {
+        if (lines.Count > 0 && await PromptForVoicesAsync(vm, lines))
+        {
+            session.Enqueue(lines);
+        }
+    }
+
+    /// <summary>The lines that need voicing: never voiced, changed since, or failed.</summary>
+    private static List<SubtitleLineViewModel> GetLinesNeedingVoicing(MainViewModel vm, DubbingSession session)
+    {
+        return vm.Subtitles.Where(p => !p.IsReferenceOnly && session.NeedsVoicing(p)).ToList();
     }
 
     /// <summary>
-    /// The voices for voicing one line again: the ones already picked, else the ones remembered
-    /// from last time, else the prompt.
+    /// The script's right-click menu, fitted to the selected lines: play, voice, approve, delete the
+    /// dub, the run as a whole, and copying the script. The items are filled in before the menu is
+    /// shown (see <see cref="FillContextMenu"/>) - items added in Opening come too late on macOS,
+    /// where the menu then shows as a tiny empty box.
     /// </summary>
-    internal static async Task<bool> EnsureVoiceAsync(MainViewModel vm, DubbingSession session, SubtitleLineViewModel line)
+    internal static MenuFlyout MakeContextMenu(MainViewModel vm, DubbingSession session, ListBox list)
     {
-        if (session.GetVoice(line) != null)
+        var flyout = new MenuFlyout();
+        FillContextMenu(flyout, vm, session, list);
+        // Keeps the items current for a menu opened without a click (the keyboard's menu key).
+        list.SelectionChanged += (_, _) => FillContextMenu(flyout, vm, session, list);
+        return flyout;
+    }
+
+    internal static void FillContextMenu(MenuFlyout flyout, MainViewModel vm, DubbingSession session, ListBox list)
+    {
+        flyout.Items.Clear();
+        var selected = list.SelectedItems?.OfType<SubtitleLineViewModel>()
+            .OrderBy(l => vm.Subtitles.IndexOf(l))
+            .ToList() ?? [];
+        foreach (var item in BuildContextMenuItems(vm, session, list, selected))
         {
-            return true;
+            flyout.Items.Add(item);
+        }
+    }
+
+    /// <summary>
+    /// Opens the script's menu on right-click, and on macOS also on Ctrl+Click, the way the subtitle
+    /// grid does: the menu is shown when the button comes up, in the tunnel phase so the list items
+    /// can't swallow the click first (on macOS the list does not reliably open its ContextFlyout by
+    /// itself). Like a right-click elsewhere, the line under the pointer is selected unless it is
+    /// already part of the selection.
+    /// </summary>
+    internal static void AttachContextClick(ListBox list, bool isMac, Action? beforeShow = null)
+    {
+        bool IsMacCtrlClick(KeyModifiers modifiers) =>
+            isMac && modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Shift) && !modifiers.HasFlag(KeyModifiers.Meta);
+
+        var menuClick = false;
+        list.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            var properties = e.GetCurrentPoint(list).Properties;
+            var ctrlClick = properties.IsLeftButtonPressed && IsMacCtrlClick(e.KeyModifiers);
+            menuClick = properties.IsRightButtonPressed || ctrlClick;
+            if (!menuClick)
+            {
+                return;
+            }
+
+            if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SubtitleLineViewModel line &&
+                list.SelectedItems?.Contains(line) != true)
+            {
+                list.SelectedItem = line;
+            }
+
+            if (ctrlClick)
+            {
+                e.Handled = true; // not a selection gesture
+            }
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        list.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            if (!menuClick)
+            {
+                return;
+            }
+
+            menuClick = false;
+            if (list.ContextFlyout is MenuFlyout flyout &&
+                (e.InitialPressMouseButton == MouseButton.Right || (e.InitialPressMouseButton == MouseButton.Left && IsMacCtrlClick(e.KeyModifiers))))
+            {
+                beforeShow?.Invoke();
+                flyout.ShowAt(list, showAtPointer: true);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+    }
+
+    internal static List<Control> BuildContextMenuItems(MainViewModel vm, DubbingSession session, Visual owner, List<SubtitleLineViewModel> selected)
+    {
+        var items = new List<Control>();
+        var first = selected.FirstOrDefault();
+        var voiced = selected.Where(l => session.GetStatus(l) is DubStatus.Voiced or DubStatus.Approved).ToList();
+        var speakable = selected.Where(l => !string.IsNullOrEmpty(DubbingSession.GetSpeakableText(l))).ToList();
+
+        if (first != null)
+        {
+            items.Add(MakeMenuItem(Se.Language.Main.DubbingMenuPlayOriginal, IconNames.PlayBox, true, () =>
+            {
+                session.StopPlayback();
+                QcLayoutPanel.ApplyFix(vm, first, vm.PlaySelectedLinesWithoutLoopCommand);
+            }));
+            items.Add(MakeMenuItem(Se.Language.Main.DubbingMenuPlayDub, IconNames.PlayCircle, session.GetClip(first) != null, async () =>
+            {
+                vm.VideoPlayerControl?.VideoPlayer.Pause();
+                try
+                {
+                    await session.PlayClipAsync(first);
+                }
+                catch (Exception ex)
+                {
+                    Se.LogError(ex, "Dubbing: playing a clip failed");
+                }
+            }));
+            items.Add(new Separator());
+
+            items.Add(MakeMenuItem(
+                string.Format(CultureInfo.CurrentCulture, Se.Language.Main.DubbingMenuVoiceXLines, speakable.Count),
+                IconNames.Microphone,
+                speakable.Count > 0,
+                () => _ = VoiceLinesAsync(vm, session, speakable)));
+
+            var allApproved = voiced.Count > 0 && voiced.All(l => session.GetStatus(l) == DubStatus.Approved);
+            items.Add(MakeMenuItem(
+                allApproved ? Se.Language.Main.DubbingMenuRemoveApproval : Se.Language.Main.DubbingMenuApprove,
+                IconNames.CheckCircle,
+                voiced.Count > 0,
+                () => session.SetApproved(voiced, !allApproved)));
+
+            var withClip = selected.Where(l => session.GetClip(l) != null || session.GetStatus(l) == DubStatus.Failed).ToList();
+            items.Add(MakeMenuItem(Se.Language.Main.DubbingMenuDeleteDub, IconNames.Trash, withClip.Count > 0, () => session.DeleteClips(withClip)));
+            items.Add(new Separator());
         }
 
-        await session.TryRestoreFromSettingsAsync(GetActors(vm.Subtitles));
-        return session.GetVoice(line) != null || await PromptForVoicesAsync(vm, session, [line]);
+        var needing = GetLinesNeedingVoicing(vm, session);
+        items.Add(MakeMenuItem(Se.Language.Main.DubbingVoiceNewAndChanged, IconNames.Refresh, needing.Count > 0, () => _ = VoiceLinesAsync(vm, session, needing)));
+        items.Add(MakeMenuItem(Se.Language.Main.DubbingVoiceDotDotDot, IconNames.AccountVoice, true, () => _ = PromptForVoicesAsync(vm, vm.Subtitles)));
+        if (session.IsBusy)
+        {
+            items.Add(MakeMenuItem(Se.Language.Main.DubbingStop, IconNames.Stop, true, session.Stop));
+        }
+
+        if (first != null)
+        {
+            items.Add(new Separator());
+            items.Add(MakeMenuItem(Se.Language.Main.DubbingMenuCopyScript, IconNames.Copy, true, async () =>
+            {
+                await ClipboardHelper.SetTextAsync(owner, FormatScript(selected));
+            }));
+        }
+
+        return items;
+    }
+
+    /// <summary>The lines as a script to read from: "Speaker: text", one line each.</summary>
+    internal static string FormatScript(IEnumerable<SubtitleLineViewModel> lines)
+    {
+        return string.Join(Environment.NewLine, lines
+            .Select(l => (Actor: l.Actor?.Trim() ?? string.Empty, Text: DubbingSession.GetSpeakableText(l)))
+            .Where(l => l.Text.Length > 0)
+            .Select(l => l.Actor.Length > 0 ? l.Actor + ": " + l.Text : l.Text));
+    }
+
+    private static MenuItem MakeMenuItem(string header, string icon, bool isEnabled, Action click)
+    {
+        var item = new MenuItem
+        {
+            Header = header,
+            IsEnabled = isEnabled,
+            Icon = new Icon { Value = icon, VerticalAlignment = VerticalAlignment.Center },
+        };
+        item.Click += (_, _) => click();
+        return item;
     }
 
     /// <summary>A speaker chip with the voice it is voiced with.</summary>
@@ -436,6 +664,34 @@ internal static class DubbingPanel
         }
 
         return (int)((uint)hash % (uint)SpeakerColors.Length);
+    }
+
+    /// <summary>
+    /// Fills a row's speaker line: the actor in their speaker color, then the engine and voice in a
+    /// dimmer color, e.g. "Anna · Kokoro: af_heart". Returns the whole line as plain text.
+    /// </summary>
+    internal static string SetSpeakerLine(TextBlock speaker, string? actor, DubVoice? voice)
+    {
+        actor = actor?.Trim() ?? string.Empty;
+        var voiceText = voice == null ? string.Empty : voice.Engine.Name + ": " + voice.Label;
+        var inlines = speaker.Inlines ??= new InlineCollection();
+        inlines.Clear();
+        if (actor.Length > 0)
+        {
+            _speakerForegrounds ??= SpeakerColors.Select(c => EditorChrome.Themed(c.DarkText, c.LightText)).ToArray();
+            inlines.Add(new Run(actor) { Foreground = _speakerForegrounds[GetSpeakerColorIndex(actor)], FontWeight = FontWeight.SemiBold });
+        }
+
+        if (voiceText.Length > 0)
+        {
+            inlines.Add(new Run((actor.Length > 0 ? " · " : string.Empty) + voiceText)
+            {
+                Foreground = EditorChrome.DimTextBrush,
+                FontWeight = FontWeight.Normal,
+            });
+        }
+
+        return actor.Length > 0 && voiceText.Length > 0 ? actor + " · " + voiceText : actor + voiceText;
     }
 
     /// <summary>Status dot, number and time, speaker, text, "too long" badge, and the line's buttons.</summary>
@@ -509,10 +765,7 @@ internal static class DubbingPanel
         revoice.Click += async (_, e) =>
         {
             e.Handled = true;
-            if (await EnsureVoiceAsync(vm, session, line))
-            {
-                session.Enqueue([line]);
-            }
+            await VoiceLinesAsync(vm, session, [line]);
         };
         approve.Click += (_, e) =>
         {
@@ -527,10 +780,18 @@ internal static class DubbingPanel
             Margin = new Thickness(0, 0, 6, 0),
             Children = { playOriginal, playDub, revoice, approve },
         };
+        var busy = new ProgressBar
+        {
+            IsIndeterminate = true,
+            Height = 3,
+            MinHeight = 3,
+            Margin = new Thickness(0, 2, 0, 0),
+            IsVisible = false,
+        };
         var dialogue = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { speaker, text },
+            Children = { speaker, text, busy },
         };
         var row = new DockPanel { Background = Brushes.Transparent };
         DockPanel.SetDock(rowButtons, Dock.Left);
@@ -559,15 +820,9 @@ internal static class DubbingPanel
             text.Text = DubbingSession.GetSpeakableText(line);
             text.Foreground = status == DubStatus.NotVoiced ? EditorChrome.DimTextBrush : EditorChrome.StrongTextBrush;
 
-            var actor = line.Actor?.Trim() ?? string.Empty;
-            var voice = session.GetVoice(line)?.Label ?? string.Empty;
-            speaker.Text = actor.Length > 0 && voice.Length > 0 ? actor + " · " + voice : actor + voice;
-            speaker.IsVisible = speaker.Text.Length > 0;
-            _speakerForegrounds ??= SpeakerColors.Select(c => EditorChrome.Themed(c.DarkText, c.LightText)).ToArray();
-            speaker.Foreground = actor.Length > 0
-                ? _speakerForegrounds[GetSpeakerColorIndex(actor)]
-                : EditorChrome.AccentBrush;
-            ToolTip.SetTip(speaker, speaker.IsVisible ? speaker.Text : null);
+            var speakerText = SetSpeakerLine(speaker, line.Actor, session.GetVoice(line));
+            speaker.IsVisible = speakerText.Length > 0;
+            ToolTip.SetTip(speaker, speaker.IsVisible ? speakerText : null);
 
             var index = vm.Subtitles.IndexOf(line);
             var next = index >= 0 && index + 1 < vm.Subtitles.Count ? vm.Subtitles[index + 1] : null;
@@ -588,6 +843,7 @@ internal static class DubbingPanel
             approve.Background = status == DubStatus.Approved ? approvedBackground : null;
             approve.Foreground = status == DubStatus.Approved ? Brushes.White : null;
             revoice.IsEnabled = status is not (DubStatus.Queued or DubStatus.Generating);
+            busy.IsVisible = status == DubStatus.Generating;
         }
 
         void OnSessionLineChanged(SubtitleLineViewModel changed)
