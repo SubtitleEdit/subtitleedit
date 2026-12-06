@@ -17,6 +17,10 @@ public enum LineErrorType
     GapTooShort,
     GapInRange,
     CustomRule,
+    ZeroDuration,
+    DoublePunctuation,
+    DoubleSpace,
+    Asterisk,
 }
 
 /// <summary>One error on one line: the class plus a short detail such as "27.3 > 25".</summary>
@@ -42,6 +46,10 @@ public record LineError(LineErrorType Type, string Detail)
             LineErrorType.GapTooShort => l.GapTooShort,
             LineErrorType.GapInRange => l.GapInRange,
             LineErrorType.CustomRule => l.CustomRule,
+            LineErrorType.ZeroDuration => l.ZeroDuration,
+            LineErrorType.DoublePunctuation => l.DoublePunctuation,
+            LineErrorType.DoubleSpace => l.DoubleSpace,
+            LineErrorType.Asterisk => l.Asterisk,
             _ => type.ToString(),
         };
     }
@@ -61,6 +69,10 @@ public record LineError(LineErrorType Type, string Detail)
             LineErrorType.GapTooShort => l.GapTooShortHint,
             LineErrorType.GapInRange => l.GapInRangeHint,
             LineErrorType.CustomRule => l.CustomRuleHint,
+            LineErrorType.ZeroDuration => l.ZeroDurationHint,
+            LineErrorType.DoublePunctuation => l.DoublePunctuationHint,
+            LineErrorType.DoubleSpace => l.DoubleSpaceHint,
+            LineErrorType.Asterisk => l.AsteriskHint,
             _ => string.Empty,
         };
     }
@@ -74,6 +86,10 @@ public record LineError(LineErrorType Type, string Detail)
     private const string OverlapColor = "#E74C3C";
     private const string GapColor = "#1ABC9C";
     private const string CustomRuleColor = "#FFA500";
+    private const string ZeroDurationColor = "#C0392B";
+    private const string DoublePunctuationColor = "#27AE60";
+    private const string DoubleSpaceColor = "#7F8C8D";
+    private const string AsteriskColor = "#D35400";
     public const string AllColor = "#5D8AA8";
 
     private static readonly IBrush TooManyLinesBrush = new ImmutableSolidColorBrush(Color.Parse(TooManyLinesColor));
@@ -85,6 +101,10 @@ public record LineError(LineErrorType Type, string Detail)
     private static readonly IBrush OverlapBrush = new ImmutableSolidColorBrush(Color.Parse(OverlapColor));
     private static readonly IBrush GapBrush = new ImmutableSolidColorBrush(Color.Parse(GapColor));
     private static readonly IBrush CustomRuleBrush = new ImmutableSolidColorBrush(Color.Parse(CustomRuleColor));
+    private static readonly IBrush ZeroDurationBrush = new ImmutableSolidColorBrush(Color.Parse(ZeroDurationColor));
+    private static readonly IBrush DoublePunctuationBrush = new ImmutableSolidColorBrush(Color.Parse(DoublePunctuationColor));
+    private static readonly IBrush DoubleSpaceBrush = new ImmutableSolidColorBrush(Color.Parse(DoubleSpaceColor));
+    private static readonly IBrush AsteriskBrush = new ImmutableSolidColorBrush(Color.Parse(AsteriskColor));
     public static readonly IBrush AllBrush = new ImmutableSolidColorBrush(Color.Parse(AllColor));
 
     /// <summary>The dot colour as "#RRGGBB" - the html export paints the same palette as the window.</summary>
@@ -101,6 +121,10 @@ public record LineError(LineErrorType Type, string Detail)
             LineErrorType.Overlap => OverlapColor,
             LineErrorType.GapTooShort or LineErrorType.GapInRange => GapColor,
             LineErrorType.CustomRule => CustomRuleColor,
+            LineErrorType.ZeroDuration => ZeroDurationColor,
+            LineErrorType.DoublePunctuation => DoublePunctuationColor,
+            LineErrorType.DoubleSpace => DoubleSpaceColor,
+            LineErrorType.Asterisk => AsteriskColor,
             _ => AllColor,
         };
     }
@@ -118,6 +142,10 @@ public record LineError(LineErrorType Type, string Detail)
             LineErrorType.Overlap => OverlapBrush,
             LineErrorType.GapTooShort or LineErrorType.GapInRange => GapBrush,
             LineErrorType.CustomRule => CustomRuleBrush,
+            LineErrorType.ZeroDuration => ZeroDurationBrush,
+            LineErrorType.DoublePunctuation => DoublePunctuationBrush,
+            LineErrorType.DoubleSpace => DoubleSpaceBrush,
+            LineErrorType.Asterisk => AsteriskBrush,
             _ => AllBrush,
         };
     }

@@ -483,6 +483,7 @@ public partial class SettingsImportExportViewModel : ObservableObject
             to.ColorTimeCodeOverlap = from.ColorTimeCodeOverlap;
             to.ColorGapTooShort = from.ColorGapTooShort;
             to.ColorGapInRange = from.ColorGapInRange;
+            to.ColorTextAsterisk = from.ColorTextAsterisk;
             to.GapRangeMin = from.GapRangeMin;
             to.GapRangeMax = from.GapRangeMax;
             to.ErrorColor = from.ErrorColor;

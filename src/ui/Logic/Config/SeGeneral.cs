@@ -213,6 +213,9 @@ public class SeGeneral
     public string ColorTextTooWideFontName { get; set; }
     public int ColorTextTooWideFontSize { get; set; }
     public bool ColorTextTooManyLines { get; set; }
+
+    /// <summary>Flag text with an asterisk - e.g. a "*" placeholder left instead of a translation.</summary>
+    public bool ColorTextAsterisk { get; set; }
     public bool ColorCharactersPerSecond { get; set; }
     public bool ColorWordsPerMinute { get; set; }
     public bool ColorTimeCodeOverlap { get; set; }
