@@ -215,4 +215,17 @@ public class NOcrDbBaselinePlacementTests
 
         Assert.Equal("o", Match(db, Line(ring, Baseline - 10)));
     }
+
+    private static NOcrDb DbWithDegreeSign()
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry("°", Ring(10), 0));
+        return db;
+    }
+
+    [Fact]
+    public void RingAboveBaseline_WithDegreeEntry_IsDegreeSign()
+    {
+        Assert.Equal("°", Match(DbWithDegreeSign(), Line(Ring(10), 2)));
+    }
 }

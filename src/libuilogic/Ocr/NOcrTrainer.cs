@@ -187,7 +187,10 @@ public sealed class NOcrTrainer
         if (list.Count == 3 && list[2].NikseBitmap != null)
         {
             var item = list[2];
-            var match = db.GetMatchSingle(item.NikseBitmap!, item.Top, false, MaxWrongPixels);
+            // A degree sign only matches above the baseline (NOcrDb.FitsBaselinePlacement), and
+            // the lone "H" here gives the matcher no placement of its own.
+            var placement = text == "°" ? NOcrDb.BaselinePlacement.AboveBaseline : NOcrDb.BaselinePlacement.Unknown;
+            var match = db.GetMatchSingle(item.NikseBitmap!, item.Top, false, MaxWrongPixels, placement: placement);
             if (match != null && (match.Text == text || IsSameShapeInSansSerif(match.Text, text)))
             {
                 return false; // already recognized
