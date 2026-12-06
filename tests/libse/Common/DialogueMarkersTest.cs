@@ -68,6 +68,55 @@ public class DialogueMarkersTest
     }
 
     [Theory]
+    // A merged reply without a sentence end before the second speaker, in each marker style.
+    [InlineData("探长：我听得很清楚，墙很薄\n埃里克：别开那扇门", "Inspector: I can hear it quite clearly, the wall is thin Erik: Don't open that door", "Inspector: I can hear it quite clearly, the wall is thin\nErik: Don't open that door")]
+    [InlineData("探长：我听得很清楚，墙很薄\n埃里克：别开那扇门", "Inspector：I heard it very clearly，the wall is very thin Eric：Don't open that door", "Inspector：I heard it very clearly，the wall is very thin\nEric：Don't open that door")]
+    [InlineData("【安娜】我整晚都在家\n【探长】可是邻居听见你出门了", "[Anna] I was at home all night [Inspector] But the neighbours heard you go out", "[Anna] I was at home all night\n[Inspector] But the neighbours heard you go out")]
+    [InlineData("【安娜】我整晚都在家\n【探长】可是邻居听见你出门了", "【Anna】I was at home all night 【Inspector】But the neighbours heard you go out", "【Anna】I was at home all night\n【Inspector】But the neighbours heard you go out")]
+    [InlineData("-这不是埃里克的车\n-那是谁的", "-That's not Erik's car -Then whose is it", "-That's not Erik's car\n-Then whose is it")]
+    [InlineData("-这不是埃里克的车\n-那是谁的", "- That's not Erik's car – Then whose is it", "- That's not Erik's car\n– Then whose is it")]
+    [InlineData("探长：钥匙在谁手里\n安娜：在我这儿～", "Inspector: Who has the key~ Anna: I have it~", "Inspector: Who has the key~\nAnna: I have it~")]
+    [InlineData("探长：你去过那里\n埃里克：没有\n安娜：他在撒谎", "Inspector: You were there Erik: No Anna: He's lying", "Inspector: You were there\nErik: No\nAnna: He's lying")]
+    // A one-word answer before the next name ("Yes Inspector:" could be a two-word name), and a title.
+    [InlineData("埃里克：是\n探长：坐下", "Erik: Yes Inspector: Sit down", "Erik: Yes\nInspector: Sit down")]
+    [InlineData("探长：你在哪里\n医生：在医院", "Inspector: Where were you Dr. Jones: At the hospital", "Inspector: Where were you\nDr. Jones: At the hospital")]
+    [InlineData("探长：你在哪\n王警官：在局里", "Inspector: Where were you? Officer Wang: At the station", "Inspector: Where were you?\nOfficer Wang: At the station")]
+    // Chinese text: the break goes after the sentence end, and no space is added.
+    [InlineData("Inspector: Where were you?\nErik: At the office.", "探长：你昨晚在哪里？埃里克：在办公室。", "探长：你昨晚在哪里？\n埃里克：在办公室。")]
+    // Broken by length with the second name inside a line: joined and broken again.
+    [InlineData("探长：我听得很清楚，墙很薄\n埃里克：别开那扇门", "Inspector: I can hear it quite clearly, the\nwall is thin Erik: Don't open that door", "Inspector: I can hear it quite clearly, the wall is thin\nErik: Don't open that door")]
+    [InlineData("【安娜】我整晚都在家\n【探长】可是邻居听见你半夜出门了", "【Anna】I was at home the whole night 【Inspector】But\nthe neighbours heard you go out in the middle of the night", "【Anna】I was at home the whole night\n【Inspector】But the neighbours heard you go out in the middle of the night")]
+    [InlineData("<i>探长：你去哪儿了</i>\n<i>埃里克：办公室</i>", "<i>Inspector: Where did you go Erik: The office</i>", "<i>Inspector: Where did you go\nErik: The office</i>")]
+    // Already one speaker per line: kept as it is, a line over the maximum and italics on each line included.
+    [InlineData("【安娜】我整晚都在家。\n【探长】可是邻居听见你半夜出门了。", "[Anna] I was at home all night.\n[Inspector] But the neighbours heard you go out in the middle of the night.", "[Anna] I was at home all night.\n[Inspector] But the neighbours heard you go out in the middle of the night.")]
+    [InlineData("<i>探长：你去哪儿了</i>\n<i>埃里克：办公室</i>", "<i>Inspector: Where did you go</i>\n<i>Erik: The office</i>", "<i>Inspector: Where did you go</i>\n<i>Erik: The office</i>")]
+    public void SpeakerPerLine(string source, string translation, string expected)
+    {
+        Assert.Equal(expected.Replace("\n", Environment.NewLine),
+            DialogueMarkers.SpeakerPerLine(translation.Replace("\n", Environment.NewLine), source.Replace("\n", Environment.NewLine)));
+    }
+
+    [Theory]
+    [InlineData("实验室的报告今天早上到了\n结果跟我想的一样", "The lab report came this morning Anna: as I expected")] // the source is not a dialogue
+    [InlineData("探长：几点", "Inspector: What time Erik: Eleven")] // one line in the source
+    [InlineData("探长：我听得很清楚，墙很薄\n埃里克：别开那扇门", "Inspector: I can hear it quite clearly, the wall is thin")] // the second speaker was dropped
+    [InlineData("探长：我听得很清楚，墙很薄\n埃里克：别开那扇门", "I can hear it quite clearly, the wall is thin Erik: Don't open that door")] // the first name was dropped
+    [InlineData("探长：叫埃里克开门\n埃里克：不", "Inspector: Tell him, Erik: Open the door Erik: No")] // a name inside a speaker's line
+    [InlineData("探长：你看见埃里克了吗\n安娜：没有", "Inspector: Did you see Erik Anna: No")] // "Erik Anna:" may be a name, or "Anna:" may be
+    [InlineData("探长：你在哪\n王警官：在局里", "Inspector: Where were you Officer Wang: At the station")] // the same: a two-word name is not split off
+    [InlineData("-你去哪\n-去商店", "-Where are you going - to the store")] // a dash before a lowercase word
+    [InlineData("探长：我叫埃里克回家\n埃里克：好", "Inspector: I told Erik: go home")] // a name before a lowercase word
+    [InlineData("-你去哪\n-去商店", "-Is it a well-known shop")] // a hyphen inside a word
+    [InlineData("-你听见了吗\n-那是什么", "-Did you hear that [door slams] -What was that")] // a sound tag mid-line
+    [InlineData("探长：几点了\n埃里克：十点半", "Inspector: It was 10:30 at night")] // a time
+    [InlineData("Inspector: Where were you?\nErik: At the office.", "探长：你昨晚在\n哪里？埃里克：在办公室。")] // Chinese on two lines: joining would add a space
+    [InlineData("Inspector: Were you at the coffee shop?\nErik: No.", "警部：コーヒー\nショップにいた？エリック：いいえ")] // Katakana on two lines: the same
+    public void NoSpeakerPerLine(string source, string translation)
+    {
+        Assert.Null(DialogueMarkers.SpeakerPerLine(translation.Replace("\n", Environment.NewLine), source.Replace("\n", Environment.NewLine)));
+    }
+
+    [Theory]
     [InlineData("Inspector: Where were you last night?", true)]
     [InlineData("- Where were you last night?", true)]
     [InlineData("Инспектор: Где вы были вчера вечером?", true)]

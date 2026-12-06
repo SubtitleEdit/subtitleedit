@@ -1042,6 +1042,102 @@ public class MergeAndSplitHelperTests
         }
     }
 
+    private const string TwoSpeakerSource = "探长：我听得很清楚，墙很薄\n埃里克：别开那扇门";
+    private const string TwoSpeakersMerged = "Inspector: I can hear it quite clearly, the wall is thin Erik: Don't open that door";
+    private const string TwoSpeakersOnTwoLines = "Inspector: I can hear it quite clearly, the wall is thin\nErik: Don't open that door";
+
+    // The source cue has one speaker per line: the translation gets that layout and keeps it with a
+    // 56-character first line, where the auto-break, finding no sentence end before "Erik:", broke by length.
+    [Theory]
+    [InlineData(TwoSpeakersMerged)]
+    [InlineData(TwoSpeakersOnTwoLines)]
+    [InlineData("Inspector: I can hear it quite clearly, the\nwall is thin Erik: Don't open that door")]
+    public void RebalanceLines_KeepsOneSpeakerPerLineForADialogueSource(string text)
+    {
+        var result = MergeAndSplitHelper.RebalanceLines(text.ReplaceLineEndings(), new TranslationPair("English", "en"),
+            TwoSpeakerSource.ReplaceLineEndings(), breakEarlyDialog: true);
+
+        Assert.Equal(TwoSpeakersOnTwoLines.ReplaceLineEndings(), result);
+    }
+
+    [Theory]
+    [InlineData("探长：几点", true)] // one line in the source
+    [InlineData("实验室的报告今天早上到了\n结果跟我想的一样", true)] // the source is not a dialogue
+    [InlineData(TwoSpeakerSource, false)] // "Auto-break early for dash or speaker names (dialogs)" is off
+    public void RebalanceLines_OtherwiseAsWithoutTheSource(string source, bool breakEarlyDialog)
+    {
+        var target = new TranslationPair("English", "en");
+        var text = TwoSpeakersMerged.ReplaceLineEndings();
+
+        Assert.Equal(MergeAndSplitHelper.RebalanceLines(text, target),
+            MergeAndSplitHelper.RebalanceLines(text, target, source.ReplaceLineEndings(), breakEarlyDialog));
+    }
+
+    [Fact]
+    public void RebalanceLines_LeavesCjkTargetsAlone()
+    {
+        const string text = "探长：你昨晚在哪里？埃里克：在办公室。";
+
+        Assert.Equal(text, MergeAndSplitHelper.RebalanceLines(text, new TranslationPair("Chinese", "zh"),
+            "Inspector: Where were you?\nErik: At the office.".ReplaceLineEndings(), breakEarlyDialog: true));
+    }
+
+    // Each way a reply reaches a row: a line count reply, one with "." markers, and single-line mode.
+    [Theory]
+    [InlineData(TwoSpeakersOnTwoLines + "\n.\nWhat time?", false)]
+    [InlineData(TwoSpeakersOnTwoLines + "\nWhat time?", false)]
+    [InlineData(TwoSpeakersMerged, true)]
+    public async Task MergeAndTranslateIfPossible_KeepsOneSpeakerPerLineForADialogueSource(string reply, bool forceSingleLineMode)
+    {
+        var rows = MakeRows(TwoSpeakerSource.ReplaceLineEndings(), "几点？");
+        var translator = new FixedResultTranslator { Result = reply.ReplaceLineEndings() };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows,
+            new TranslationPair("Source", "zh"),
+            new TranslationPair("English", "en"),
+            0,
+            translator,
+            forceSingleLineMode,
+            CancellationToken.None);
+
+        Assert.Equal(forceSingleLineMode ? 1 : 2, count);
+        Assert.Equal(TwoSpeakersOnTwoLines.ReplaceLineEndings(), rows[0].TranslatedText);
+    }
+
+    private sealed class FixedCuesChatGptTranslator : ChatGptTranslate
+    {
+        public Dictionary<int, string> Results { get; init; } = new();
+
+        internal override Task<Dictionary<int, string>?> TranslateCues(
+            IReadOnlyList<Cue> cues, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken) =>
+            Task.FromResult<Dictionary<int, string>?>(Results);
+    }
+
+    // ChatGPT's batch path: each cue's reply is laid out against its own row's source.
+    [Fact]
+    public async Task ChatGptBatch_KeepsOneSpeakerPerLineForADialogueSource()
+    {
+        var rows = MakeRows(TwoSpeakerSource.ReplaceLineEndings(), "几点？");
+        using var translator = new FixedCuesChatGptTranslator
+        {
+            Results = new Dictionary<int, string> { [1] = TwoSpeakersMerged, [2] = "What time?" },
+        };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows,
+            new TranslationPair("Source", "zh"),
+            new TranslationPair("English", "en"),
+            0,
+            translator,
+            forceSingleLineMode: false,
+            CancellationToken.None);
+
+        Assert.Equal(2, count);
+        Assert.Equal(TwoSpeakersOnTwoLines.ReplaceLineEndings(), rows[0].TranslatedText);
+        Assert.Equal("What time?", rows[1].TranslatedText);
+    }
+
     [Fact]
     public void RebalanceLines_SkipsCjkTargets()
     {
