@@ -5,6 +5,7 @@ using Avalonia.LogicalTree;
 using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using Nikse.SubtitleEdit.Features.Shared.Undocked;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -235,7 +236,7 @@ public static partial class InitLayout
         // Left part of nested grid
         var nestedLeft = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetColumn(nestedLeft, 0);
         nestedGrid.Children.Add(nestedLeft);
@@ -339,7 +340,7 @@ public static partial class InitLayout
         // Right part of nested grid
         var nestedRight = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetColumn(nestedRight, 2);
         nestedGrid.Children.Add(nestedRight);
@@ -407,7 +408,7 @@ public static partial class InitLayout
         // Top part of nested grid
         var nestedTop = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(nestedTop, 0);
         nestedGrid.Children.Add(nestedTop);
@@ -508,7 +509,7 @@ public static partial class InitLayout
         // Top part of right nested grid
         var rightNestedTop = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(rightNestedTop, 0);
         rightNestedGrid.Children.Add(rightNestedTop);
@@ -577,7 +578,7 @@ public static partial class InitLayout
         // Middle section
         var middleContent = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(middleContent, 2);
         contentGrid.Children.Add(middleContent);
@@ -635,7 +636,7 @@ public static partial class InitLayout
         // Top section
         var topContent = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(topContent, 0);
         contentGrid.Children.Add(topContent);
@@ -681,7 +682,7 @@ public static partial class InitLayout
         // Left section
         var leftContent = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetColumn(leftContent, 0);
         contentGrid.Children.Add(leftContent);
@@ -725,7 +726,7 @@ public static partial class InitLayout
         // Top section
         var topContent = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(topContent, 0);
         contentGrid.Children.Add(topContent);
@@ -787,7 +788,7 @@ public static partial class InitLayout
         // Bottom section
         var bottomContent = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(bottomContent, 2);
         contentGrid.Children.Add(bottomContent);
@@ -898,7 +899,7 @@ public static partial class InitLayout
         // Bottom content
         var bottomContent = new Border
         {
-            Child = listViewOnly
+            Child = WithErrorsAndBookmarksPanel(listViewOnly, vm)
         };
         Grid.SetRow(bottomContent, 2);
         contentGrid.Children.Add(bottomContent);
@@ -964,7 +965,7 @@ public static partial class InitLayout
         // Bottom section
         var bottomContent = new Border
         {
-            Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm)
+            Child = MakeListViewAndEditBox(mainPage, vm)
         };
         Grid.SetRow(bottomContent, 4);
         contentGrid.Children.Add(bottomContent);
@@ -1048,7 +1049,7 @@ public static partial class InitLayout
 
         var gridBorder = new Border
         {
-            Child = listViewOnly,
+            Child = WithErrorsAndBookmarksPanel(listViewOnly, vm),
         };
         Grid.SetColumn(gridBorder, videoOnLeft ? 2 : 0);
         nestedGrid.Children.Add(gridBorder);
@@ -1137,31 +1138,14 @@ public static partial class InitLayout
             }
         };
 
-        // Left part of nested grid: the QC panel beside the grid and edit box. It sits in its own
-        // grid, so the saved splitter positions of the outer grids keep their meaning.
+        // Left part of nested grid: the QC panel beside the grid and edit box (always shown in
+        // this layout, whatever the appearance setting says).
         var listViewAndEditBox = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm);
         AddAssaTagChips(listViewAndEditBox, vm);
-        var qcGrid = new Grid
-        {
-            ColumnDefinitions =
-            {
-                new ColumnDefinition(new GridLength(300, GridUnitType.Pixel)) { MinWidth = 160 },
-                new ColumnDefinition(GridLength.Auto),
-                new ColumnDefinition(GridLength.Star),
-            }
-        };
-        qcGrid.Add(QcLayoutPanel.Make(vm), 0, 0);
-        qcGrid.Add(new GridSplitter
-        {
-            Width = UiUtil.SplitterWidthOrHeight,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Stretch
-        }, 0, 1);
-        qcGrid.Add(listViewAndEditBox, 0, 2);
 
         var nestedLeft = new Border
         {
-            Child = qcGrid,
+            Child = MakeErrorsAndBookmarksPanelGrid(listViewAndEditBox, vm),
         };
         Grid.SetColumn(nestedLeft, 0);
         nestedGrid.Children.Add(nestedLeft);
@@ -1231,6 +1215,49 @@ public static partial class InitLayout
     }
 
     /// <summary>
+    /// The subtitle grid with the edit box, with the errors and bookmarks panel on its left when
+    /// that is switched on in Settings - Appearance.
+    /// </summary>
+    private static Control MakeListViewAndEditBox(MainView mainPage, MainViewModel vm)
+    {
+        return WithErrorsAndBookmarksPanel(InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm), vm);
+    }
+
+    private static Control WithErrorsAndBookmarksPanel(Control listViewAndEditBox, MainViewModel vm)
+    {
+        return Se.Settings.Appearance.ShowErrorsAndBookmarksPanel
+            ? MakeErrorsAndBookmarksPanelGrid(listViewAndEditBox, vm)
+            : listViewAndEditBox;
+    }
+
+    /// <summary>
+    /// Layout 14's QC panel (errors with Fix buttons, bookmarks, play/speak bar) beside the given
+    /// grid. It sits in a grid of its own, so the saved splitter positions of the outer grids keep
+    /// their meaning.
+    /// </summary>
+    private static Grid MakeErrorsAndBookmarksPanelGrid(Control listViewAndEditBox, MainViewModel vm)
+    {
+        var qcGrid = new Grid
+        {
+            ColumnDefinitions =
+            {
+                new ColumnDefinition(new GridLength(300, GridUnitType.Pixel)) { MinWidth = 160 },
+                new ColumnDefinition(GridLength.Auto),
+                new ColumnDefinition(GridLength.Star),
+            }
+        };
+        qcGrid.Add(QcLayoutPanel.Make(vm), 0, 0);
+        qcGrid.Add(new GridSplitter
+        {
+            Width = UiUtil.SplitterWidthOrHeight,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Stretch
+        }, 0, 1);
+        qcGrid.Add(listViewAndEditBox, 0, 2);
+        return qcGrid;
+    }
+
+    /// <summary>
     /// Puts the override tag chips above the "Text" label of the text box.
     /// </summary>
     private static void AddAssaTagChips(Grid editArea, MainViewModel vm)
@@ -1270,7 +1297,7 @@ public static partial class InitLayout
         vm.VideoPlayerControl?.RemoveControlFromParent();
 
         CleanupOldContent(vm.ContentGrid);
-        vm.ContentGrid.Children.Add(InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm));
+        vm.ContentGrid.Children.Add(MakeListViewAndEditBox(mainPage, vm));
 
         // keep the video player alive but hidden so switching back to a video layout is instant
         if (vm.VideoPlayerControl != null)
@@ -1285,7 +1312,7 @@ public static partial class InitLayout
     internal static void MakeLayoutWithoutVideoKeepVideo(MainView mainPage, MainViewModel vm)
     {
         CleanupOldContent(vm.ContentGrid);
-        vm.ContentGrid.Children.Add(InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm));
+        vm.ContentGrid.Children.Add(MakeListViewAndEditBox(mainPage, vm));
     }
 
     /// <summary>
@@ -1321,7 +1348,7 @@ public static partial class InitLayout
             }
         };
 
-        var topContent = new Border { Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm) };
+        var topContent = new Border { Child = MakeListViewAndEditBox(mainPage, vm) };
         Grid.SetRow(topContent, 0);
         contentGrid.Children.Add(topContent);
 
@@ -1360,7 +1387,7 @@ public static partial class InitLayout
             }
         };
 
-        var left = new Border { Child = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm) };
+        var left = new Border { Child = MakeListViewAndEditBox(mainPage, vm) };
         Grid.SetColumn(left, 0);
         contentGrid.Children.Add(left);
 

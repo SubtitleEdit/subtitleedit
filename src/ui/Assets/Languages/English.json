@@ -3906,6 +3906,7 @@
       "subtitleEditBoxPositionBelow": "Text box below grid",
       "subtitleEditBoxPositionInline": "Inline editing in grid",
       "subtitleEditBoxPositionAbove": "Text box above grid",
+      "showErrorsAndBookmarksPanel": "Show errors and bookmarks left of the subtitle grid",
       "subtitleGridLiveSpellCheck": "Live spell check in subtitle grid",
       "subtitleGridCenterText": "Center text in subtitle grid",
       "subtitleGridShowFormatting": "Show formatted (HTML/ASSA) text in subtitle grid",

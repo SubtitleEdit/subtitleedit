@@ -57,6 +57,7 @@ public class LanguageSettings
     public string SubtitleEditBoxPositionBelow { get; set; }
     public string SubtitleEditBoxPositionInline { get; set; }
     public string SubtitleEditBoxPositionAbove { get; set; }
+    public string ShowErrorsAndBookmarksPanel { get; set; }
     public string SubtitleGridLiveSpellCheck { get; set; }
     public string SubtitleGridCenterText { get; set; }
     public string SubtitleGridShowFormatting { get; set; }
@@ -476,6 +477,7 @@ public class LanguageSettings
         SubtitleEditBoxPositionBelow = "Text box below grid";
         SubtitleEditBoxPositionInline = "Inline editing in grid";
         SubtitleEditBoxPositionAbove = "Text box above grid";
+        ShowErrorsAndBookmarksPanel = "Show errors and bookmarks left of the subtitle grid";
         SubtitleGridLiveSpellCheck = "Live spell check in subtitle grid";
         SubtitleGridCenterText = "Center text in subtitle grid";
         SubtitleGridShowFormatting = "Show formatted (HTML/ASSA) text in subtitle grid";
