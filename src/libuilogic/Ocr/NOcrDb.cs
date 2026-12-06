@@ -2023,6 +2023,11 @@ public class NOcrDb
         var areaErrorCap = Math.Max(8, bitmap.Width * bitmap.Height / 8);
         var hasRowGap = HasGapOrNeck(bitmap);
 
+        // A degree sign or ordinal "º" is a ring; scaled down to a raised italic apostrophe it fit
+        // that solid blob within the loose budgets ("s°est"). Only glyphs above the baseline may
+        // be one.
+        var hasHole = placement == BaselinePlacement.AboveBaseline && HasEnclosedHole(bitmap);
+
         foreach (var pass in MatchPasses)
         {
             if (pass.RequireDeepSeek && !deepSeek)
@@ -2059,7 +2064,7 @@ public class NOcrDb
             foreach (var oc in OcrCharacters)
             {
                 if (!PassFilter(bitmap, heightToWidthPercent, oc, topMargin, pass, placement) || !FitsBaselinePlacement(oc, placement) ||
-                    !hasRowGap && IsDottedOrAccentedI(oc.Text))
+                    !hasRowGap && IsDottedOrAccentedI(oc.Text) || !hasHole && IsRaisedRing(oc.Text))
                 {
                     continue;
                 }
@@ -2216,10 +2221,16 @@ public class NOcrDb
     /// on the baseline, a period, ellipsis or underscore never floats above it - nor do the marks
     /// that end in a dot on it ("!", "?", ":", ";"), whose scaled-down bar fit an apostrophe
     /// ("can!t", "We!re").
+    /// A degree sign or ordinal "º" needs a placement above the baseline: its ring scaled up is
+    /// an "o", and placement is only known for marks that are small next to their line - a
+    /// full-size "o" or one half of a touching "to" is Unknown, and read as "°" once the database
+    /// had degree entries ("secol°", #17373).
     /// </summary>
-    private static bool FitsBaselinePlacement(NOcrChar oc, BaselinePlacement placement) => placement switch
+    private static bool FitsBaselinePlacement(NOcrChar oc, BaselinePlacement placement) => IsRaisedRing(oc.Text)
+        ? placement == BaselinePlacement.AboveBaseline
+        : placement switch
     {
-        BaselinePlacement.OnBaseline => oc.Text is not ("-" or "‐" or "–" or "—" or "°" or "^"),
+        BaselinePlacement.OnBaseline => oc.Text is not ("-" or "‐" or "–" or "—" or "^"),
         BaselinePlacement.AboveBaseline => oc.Text is not ("." or "…" or "_" or "!" or "?" or ":" or ";" or "¡" or "¿"),
         _ => true,
     };
@@ -2238,6 +2249,7 @@ public class NOcrDb
                                                      item.NikseBitmap!.Height * 2 <= item.NikseBitmap.Width * 3 => ".",
             (BaselinePlacement.AboveBaseline, ",") => "'",
             (BaselinePlacement.AboveBaseline, "„") => "\"",
+            (BaselinePlacement.AboveBaseline, "o" or "O" or "0" or "Q") when HasEnclosedHole(item.NikseBitmap!) => "°",
             (BaselinePlacement.OnBaseline, "'" or "’" or "‘" or "`" or "´") => ",",
             (BaselinePlacement.OnBaseline, "\"" or "“" or "”") => "„",
             _ => null,
@@ -2465,6 +2477,69 @@ public class NOcrDb
     /// corners of the stem reach into the gap under the dot of "i", so the gap row isn't quite
     /// empty. A solid stroke ("l") keeps its width, and a "t" is wider at the crossbar than below.
     /// </summary>
+    /// <summary>The ring marks that sit above the baseline: degree sign and masculine ordinal.</summary>
+    internal static bool IsRaisedRing(string text) => text is "°" or "º";
+
+    /// <summary>
+    /// Whether some background pixel is walled in by ink - the inside of a ring ("°", "o"), which
+    /// a solid blob (apostrophe, dot) doesn't have.
+    /// </summary>
+    private static bool HasEnclosedHole(NikseBitmap2 bitmap)
+    {
+        var width = bitmap.Width;
+        var height = bitmap.Height;
+        if (width < 3 || height < 3)
+        {
+            return false;
+        }
+
+        var reached = new bool[width * height];
+        var stack = new Stack<int>();
+        var background = 0;
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                if (bitmap.GetAlpha(x, y) > 150)
+                {
+                    continue;
+                }
+
+                background++;
+                if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
+                {
+                    reached[y * width + x] = true;
+                    stack.Push(y * width + x);
+                }
+            }
+        }
+
+        var reachedCount = stack.Count;
+        while (stack.Count > 0)
+        {
+            var index = stack.Pop();
+            var x = index % width;
+            var y = index / width;
+            foreach (var (nx, ny) in new[] { (x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1) })
+            {
+                if (nx < 0 || ny < 0 || nx >= width || ny >= height)
+                {
+                    continue;
+                }
+
+                var next = ny * width + nx;
+                if (!reached[next] && bitmap.GetAlpha(nx, ny) <= 150)
+                {
+                    reached[next] = true;
+                    reachedCount++;
+                    stack.Push(next);
+                }
+            }
+        }
+
+        return reachedCount < background;
+    }
+
     private static bool HasGapOrNeck(NikseBitmap2 bitmap)
     {
         var counts = new int[bitmap.Height];
