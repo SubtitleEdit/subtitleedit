@@ -71,6 +71,9 @@ internal sealed class DubbingSession
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "se-dub-" + Guid.NewGuid().ToString("N"));
     private CancellationTokenSource _cts = new();
     private SubtitleLineViewModel? _generating;
+    private DateTime _generatingStartedUtc;
+    private double _generatedSeconds;
+    private int _generatedCount;
     private bool _running;
     private bool _restoreTried;
     private LibMpvDynamicPlayer? _player;
@@ -329,6 +332,40 @@ internal sealed class DubbingSession
         }
     }
 
+    /// <summary>Approves voiced lines, or takes the approval back; lines without a current clip are left alone.</summary>
+    public void SetApproved(IEnumerable<SubtitleLineViewModel> lines, bool approved)
+    {
+        foreach (var line in lines)
+        {
+            if (GetStatus(line) is DubStatus.Voiced or DubStatus.Approved && _clips.TryGetValue(line, out var clip) && clip.Approved != approved)
+            {
+                clip.Approved = approved;
+                LineChanged?.Invoke(line);
+            }
+        }
+    }
+
+    /// <summary>Throws away the clips of the lines, so they are not voiced any more.</summary>
+    public void DeleteClips(IEnumerable<SubtitleLineViewModel> lines)
+    {
+        foreach (var line in lines)
+        {
+            var had = _errors.Remove(line);
+            if (_clips.TryGetValue(line, out var clip))
+            {
+                StopPlayback(); // the clip may be the one playing
+                TryDeleteClip(clip.FileName);
+                _clips.Remove(line);
+                had = true;
+            }
+
+            if (had)
+            {
+                LineChanged?.Invoke(line);
+            }
+        }
+    }
+
     /// <summary>Queues lines for voicing; lines with nothing to say, without a voice, or already queued, are skipped.</summary>
     public void Enqueue(IEnumerable<SubtitleLineViewModel> lines)
     {
@@ -339,7 +376,14 @@ internal sealed class DubbingSession
                 continue;
             }
 
+            if (!_running && _queue.Count == 0)
+            {
+                BatchTotal = 0; // a new run
+                BatchDone = 0;
+            }
+
             _errors.Remove(line);
+            BatchTotal++;
             _queue.Enqueue(line);
             _queued.Add(line);
             LineChanged?.Invoke(line);
@@ -362,12 +406,52 @@ internal sealed class DubbingSession
 
     public int QueueLength => _queue.Count + (_generating != null ? 1 : 0);
 
+    /// <summary>Lines queued in the current run (since the queue was last empty), less any stopped.</summary>
+    public int BatchTotal { get; private set; }
+
+    /// <summary>Lines of the current run that are finished, voiced or not.</summary>
+    public int BatchDone { get; private set; }
+
+    /// <summary>The line being generated right now, if any.</summary>
+    public SubtitleLineViewModel? GeneratingLine => _generating;
+
+    /// <summary>How long the line being generated has been at it.</summary>
+    public TimeSpan GeneratingElapsed(DateTime utcNow) => _generating == null ? TimeSpan.Zero : utcNow - _generatingStartedUtc;
+
+    /// <summary>
+    /// Progress of the current run from 0 to 1. The line being generated counts in part, guessed from
+    /// how long lines have taken so far, and never as done - so slow engines still show the bar moving.
+    /// </summary>
+    public double GetProgress(DateTime utcNow)
+    {
+        if (BatchTotal <= 0)
+        {
+            return 0;
+        }
+
+        var done = (double)BatchDone;
+        if (_generating != null && _generatedCount > 0)
+        {
+            var average = _generatedSeconds / _generatedCount;
+            if (average > 0)
+            {
+                done += Math.Min(GeneratingElapsed(utcNow).TotalSeconds / average, 0.95);
+            }
+        }
+
+        return Math.Clamp(done / BatchTotal, 0, 1);
+    }
+
+    /// <summary>Raised when the queue starts or finishes running.</summary>
+    public event Action? BusyChanged;
+
     /// <summary>Empties the queue and cancels the line being generated.</summary>
     public void Stop()
     {
         var dropped = new List<SubtitleLineViewModel>(_queue);
         _queue.Clear();
         _queued.Clear();
+        BatchTotal = Math.Max(BatchDone, BatchTotal - dropped.Count);
         _cts.Cancel();
         _cts.Dispose();
         _cts = new CancellationTokenSource();
@@ -381,6 +465,7 @@ internal sealed class DubbingSession
     internal async Task RunQueueAsync()
     {
         _running = true;
+        BusyChanged?.Invoke();
         try
         {
             while (_queue.Count > 0)
@@ -391,12 +476,14 @@ internal sealed class DubbingSession
                 var text = GetSpeakableText(line);
                 if (voice == null || string.IsNullOrEmpty(text))
                 {
+                    BatchDone++;
                     LineChanged?.Invoke(line);
                     continue;
                 }
 
                 var token = _cts.Token;
                 _generating = line;
+                _generatingStartedUtc = DateTime.UtcNow;
                 LineChanged?.Invoke(line);
                 try
                 {
@@ -404,6 +491,8 @@ internal sealed class DubbingSession
                     Directory.CreateDirectory(folder);
                     var fileName = await Generator(text, voice, folder, token);
                     token.ThrowIfCancellationRequested();
+                    _generatedSeconds += (DateTime.UtcNow - _generatingStartedUtc).TotalSeconds;
+                    _generatedCount++;
                     if (fileName != null)
                     {
                         var duration = await Task.Run(() => MeasureDuration(fileName), token);
@@ -427,6 +516,7 @@ internal sealed class DubbingSession
                 finally
                 {
                     _generating = null;
+                    BatchDone++;
                     LineChanged?.Invoke(line);
                 }
             }
@@ -434,6 +524,7 @@ internal sealed class DubbingSession
         finally
         {
             _running = false;
+            BusyChanged?.Invoke();
         }
     }
 

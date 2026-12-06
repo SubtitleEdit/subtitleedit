@@ -196,6 +196,122 @@ public class DubbingLayoutTests
     }
 
     [Fact]
+    public async Task Progress_CountsTheRun_AndANewRunStartsFromZero()
+    {
+        using var _ = new SettingsScope("Video.TextToSpeech.LastActorVoiceMappings");
+        Se.Settings.Video.TextToSpeech.LastActorVoiceMappings = new();
+        var (session, _) = MakeSession();
+        var gates = new Dictionary<string, TaskCompletionSource>();
+        session.Generator = async (text, _, _, _) =>
+        {
+            var gate = new TaskCompletionSource();
+            lock (gates)
+            {
+                gates[text] = gate;
+            }
+
+            await gate.Task;
+            return WriteClip(text);
+        };
+        var busyChanges = 0;
+        session.BusyChanged += () => busyChanges++;
+        var lines = new[] { Line(1, "One.", 1, 2), Line(2, "Two.", 3, 4), Line(3, "Three.", 5, 6) };
+
+        session.Enqueue(lines);
+        await WaitFor(() => ReferenceEquals(session.GeneratingLine, lines[0]));
+        Assert.Equal(3, session.BatchTotal);
+        Assert.Equal(0, session.BatchDone);
+        Assert.Equal(0, session.GetProgress(DateTime.UtcNow));
+        Assert.True(session.GeneratingElapsed(DateTime.UtcNow.AddSeconds(5)) >= TimeSpan.FromSeconds(5));
+
+        gates["One."].SetResult();
+        await WaitFor(() => ReferenceEquals(session.GeneratingLine, lines[1]));
+        Assert.Equal(1, session.BatchDone);
+        // The line being generated counts in part, guessed from how long the first one took, but never as done.
+        var later = session.GetProgress(DateTime.UtcNow.AddHours(1));
+        Assert.InRange(later, 1.0 / 3 + 0.3, 2.0 / 3);
+
+        session.Stop(); // drops "Three." and cancels "Two."
+        Assert.Equal(2, session.BatchTotal);
+        gates["Two."].SetResult();
+        await WaitUntilIdle(session);
+        Assert.Equal(2, session.BatchDone);
+        Assert.Equal(2, busyChanges); // started, finished
+
+        session.Enqueue([lines[2]]);
+        await WaitFor(() => ReferenceEquals(session.GeneratingLine, lines[2]));
+        Assert.Equal(1, session.BatchTotal);
+        Assert.Equal(0, session.BatchDone);
+        gates["Three."].SetResult();
+        await WaitUntilIdle(session);
+    }
+
+    [Fact]
+    public async Task SetApprovedAndDeleteClips_WorkOnSeveralLines_AndSkipLinesWithoutAClip()
+    {
+        using var _ = new SettingsScope("Video.TextToSpeech.LastActorVoiceMappings");
+        Se.Settings.Video.TextToSpeech.LastActorVoiceMappings = new();
+        var (session, _) = MakeSession();
+        var one = Line(1, "One.", 1, 2);
+        var two = Line(2, "Two.", 3, 4);
+        var never = Line(3, "Never voiced.", 5, 6);
+        session.Enqueue([one, two]);
+        await WaitUntilIdle(session);
+
+        session.SetApproved([one, two, never], true);
+        Assert.Equal(DubStatus.Approved, session.GetStatus(one));
+        Assert.Equal(DubStatus.Approved, session.GetStatus(two));
+        Assert.Equal(DubStatus.NotVoiced, session.GetStatus(never));
+        session.SetApproved([two], false);
+        Assert.Equal(DubStatus.Voiced, session.GetStatus(two));
+
+        var file = session.GetClip(one)!.FileName;
+        session.DeleteClips([one, never]);
+        Assert.Equal(DubStatus.NotVoiced, session.GetStatus(one));
+        Assert.False(File.Exists(file));
+        Assert.Equal(DubStatus.Voiced, session.GetStatus(two));
+    }
+
+    [AvaloniaFact]
+    public void TheContextMenu_FitsTheSelection()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.Subtitles.Add(Line(1, "Hello.", 1, 2, "Anna"));
+            vm.Subtitles.Add(Line(2, "{\\an8}", 3, 4));
+            var session = DubbingSession.For(vm);
+
+            // Nothing selected: only the whole-run items.
+            var headers = DubbingPanel.BuildContextMenuItems(vm, session, window, []).OfType<MenuItem>().Select(m => (string)m.Header!).ToList();
+            Assert.Equal([Se.Language.Main.DubbingVoiceNewAndChanged, Se.Language.Main.DubbingVoiceDotDotDot], headers);
+
+            // Two lines selected: one has something to say, nothing is voiced yet.
+            var items = DubbingPanel.BuildContextMenuItems(vm, session, window, [vm.Subtitles[0], vm.Subtitles[1]]).OfType<MenuItem>().ToList();
+            MenuItem Item(string header) => items.Single(m => (string)m.Header! == header);
+            Assert.True(Item(Se.Language.Main.DubbingMenuPlayOriginal).IsEnabled);
+            Assert.False(Item(Se.Language.Main.DubbingMenuPlayDub).IsEnabled);
+            Assert.True(Item(string.Format(Se.Language.Main.DubbingMenuVoiceXLines, 1)).IsEnabled);
+            Assert.False(Item(Se.Language.Main.DubbingMenuApprove).IsEnabled);
+            Assert.False(Item(Se.Language.Main.DubbingMenuDeleteDub).IsEnabled);
+            Assert.True(Item(Se.Language.Main.DubbingMenuCopyScript).IsEnabled);
+            Assert.All(items, m => Assert.NotNull(m.Icon));
+            Assert.DoesNotContain(items, m => (string)m.Header! == Se.Language.Main.DubbingStop);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [Fact]
+    public void CopyScript_PutsTheSpeakerFirst_AndSkipsLinesWithNothingToSay()
+    {
+        var lines = new[] { Line(1, "<i>Hello</i>\nthere.", 1, 2, " Anna "), Line(2, "{\\an8}", 3, 4), Line(3, "Hi.", 5, 6) };
+        Assert.Equal("Anna: " + DubbingSession.GetSpeakableText(lines[0]) + Environment.NewLine + "Hi.", DubbingPanel.FormatScript(lines));
+    }
+
+    [Fact]
     public void WithoutAVoice_NothingIsQueued()
     {
         var session = new DubbingSession();
@@ -230,6 +346,25 @@ public class DubbingLayoutTests
     }
 
     [AvaloniaFact]
+    public void TheSpeakerLine_ShowsTheActor_ThenTheEngineAndVoiceInAnotherColor()
+    {
+        var engine = new FakeEngine();
+        var voice = new DubVoice(engine, FakeEngine.Voices[1], null);
+        var speaker = new TextBlock();
+
+        Assert.Equal("Tom · " + FakeEngine.EngineName + ": voice-b", DubbingPanel.SetSpeakerLine(speaker, " Tom ", voice));
+        var runs = speaker.Inlines!.OfType<Avalonia.Controls.Documents.Run>().ToList();
+        Assert.Equal(["Tom", " · " + FakeEngine.EngineName + ": voice-b"], runs.Select(r => r.Text));
+        Assert.NotEqual(runs[0].Foreground, runs[1].Foreground);
+
+        // Updating the line replaces the runs; without an actor only the voice shows.
+        Assert.Equal(FakeEngine.EngineName + ": voice-b", DubbingPanel.SetSpeakerLine(speaker, null, voice));
+        Assert.Equal([FakeEngine.EngineName + ": voice-b"], speaker.Inlines!.OfType<Avalonia.Controls.Documents.Run>().Select(r => r.Text));
+        Assert.Equal(string.Empty, DubbingPanel.SetSpeakerLine(speaker, "", null));
+        Assert.Empty(speaker.Inlines!);
+    }
+
+    [AvaloniaFact]
     public void Layout14_PutsTheScriptBesideTheVideo_WithTheGridUnderTheVideo()
     {
         using var _ = new SettingsScope("Appearance.ShowErrorsAndBookmarksPanel", "Video.TextToSpeech.LastActorVoiceMappings");
@@ -249,7 +384,7 @@ public class DubbingLayoutTests
             Assert.Equal(0, Grid.GetColumn(ColumnOf(script, columns)));
             Assert.Equal(2, Grid.GetColumn(ColumnOf(video, columns)));
             Assert.Equal(2, Grid.GetColumn(ColumnOf(vm.SubtitleGrid!, columns)));
-            Assert.Empty(window.GetLogicalDescendants().OfType<ListBox>().Where(l => AutomationProperties.GetName(l) == Se.Language.Main.QcIssues));
+            Assert.DoesNotContain(window.GetLogicalDescendants().OfType<ListBox>(), l => AutomationProperties.GetName(l) == Se.Language.Main.QcIssues);
 
             // No voice yet: no speaker bar, and the summary counts both lines as not voiced.
             var panel = script.GetLogicalAncestors().OfType<Grid>().First(g => g.RowDefinitions.Count == 4);
@@ -329,6 +464,16 @@ public class DubbingLayoutTests
         var fileName = Path.Combine(folder, "clip.wav");
         File.WriteAllText(fileName, text);
         return fileName;
+    }
+
+    private static async Task WaitFor(Func<bool> condition)
+    {
+        for (var i = 0; i < 500 && !condition(); i++)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.True(condition());
     }
 
     private static async Task WaitUntilIdle(DubbingSession session)
