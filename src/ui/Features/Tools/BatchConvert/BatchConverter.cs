@@ -2604,7 +2604,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 // The steps below (casing, auto balance, remove text for HI, fix common errors,
                 // right-to-left, ...) work on the translated text, so they need the target
                 // language's rules, not the source's.
-                Language = GetTwoLetterLanguageCode(CurrentTargetLanguage.Code) ?? Language;
+                Language = GetTwoLetterLanguageCode(GetTargetLanguageCode(CurrentTargetLanguage)) ?? Language;
             }
 
             if (original != null)
@@ -4555,6 +4555,17 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     }
 
     /// <summary>
+    /// The code translators use for the target language. LLM translators fill
+    /// <see cref="TranslationPair.TwoLetterIsoLanguageName"/> separately from the English
+    /// name in <see cref="TranslationPair.Code"/>; prefer the code and fall back for pairs
+    /// that only carry a name.
+    /// </summary>
+    private static string GetTargetLanguageCode(TranslationPair language) =>
+        string.IsNullOrEmpty(language.TwoLetterIsoLanguageName)
+            ? language.Code
+            : language.TwoLetterIsoLanguageName;
+
+    /// <summary>
     /// The ".en"-style language token to put before the target extension, or an empty
     /// string. Auto-translate rewrites the content's language, so when it is active the
     /// token is the target language - not the source track's - and it also applies to
@@ -4563,7 +4574,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     private string GetLanguagePostFix(BatchConvertItem item)
     {
         var languageCode = _config.AutoTranslate.IsActive
-            ? CurrentTargetLanguage.Code
+            ? GetTargetLanguageCode(CurrentTargetLanguage)
             : item.LanguageCode;
 
         if (string.IsNullOrEmpty(languageCode))
@@ -4573,9 +4584,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         // Two regional variants of one language as targets ("zh-CN" + "zh-TW") would both map
         // to ".zh" and only differ by a counter ("movie_2.zh.srt") - use the full code for them.
-        if (_targetLanguageCount > 1 && _config.AutoTranslate.IsActive && SharesLanguageWithOtherTarget(languageCode))
+        // Keep the pair's Code here: TwoLetterIsoLanguageName can collapse both variants to "zh".
+        var collisionCode = _config.AutoTranslate.IsActive
+            ? CurrentTargetLanguage.Code
+            : languageCode;
+        if (_targetLanguageCount > 1 && _config.AutoTranslate.IsActive && SharesLanguageWithOtherTarget(collisionCode))
         {
-            return "." + languageCode;
+            return "." + collisionCode;
         }
 
         // Translator codes can be regional ("zh-CN", "pt-BR") or NLLB-style ("zho_Hans");
@@ -4684,10 +4699,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     /// </summary>
     private string GetTargetLanguageTokenForTemplate()
     {
-        var code = CurrentTargetLanguage.Code;
-        if (_targetLanguageCount > 1 && SharesLanguageWithOtherTarget(code))
+        var code = GetTargetLanguageCode(CurrentTargetLanguage);
+        if (_targetLanguageCount > 1 && SharesLanguageWithOtherTarget(CurrentTargetLanguage.Code))
         {
-            return code;
+            return CurrentTargetLanguage.Code;
         }
 
         return GetTwoLetterLanguageCode(code) ?? code;
@@ -4699,7 +4714,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var language = GetTwoLetterLanguageCode(languageCode) ?? languageCode.Split('-', '_')[0];
         return GetTargetLanguages().Any(p =>
             !p.Code.Equals(languageCode, StringComparison.OrdinalIgnoreCase) &&
-            (GetTwoLetterLanguageCode(p.Code) ?? p.Code.Split('-', '_')[0]).Equals(language, StringComparison.OrdinalIgnoreCase));
+            (GetTwoLetterLanguageCode(GetTargetLanguageCode(p)) ?? GetTargetLanguageCode(p).Split('-', '_')[0])
+                .Equals(language, StringComparison.OrdinalIgnoreCase));
     }
 
     public bool AllowFix(Paragraph p, string action)
