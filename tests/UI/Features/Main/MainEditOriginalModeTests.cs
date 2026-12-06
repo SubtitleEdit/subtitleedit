@@ -172,6 +172,53 @@ public class MainEditOriginalModeTests
         }
     }
 
+    /// <summary>
+    /// The auto-backup used to write only the translation, so unsaved edits to an editable
+    /// original were lost on a crash. It now gets a copy of the whole original, as a save writes it.
+    /// </summary>
+    [AvaloniaFact]
+    public void AutoBackupOriginal_EditableOriginal_IsTheWholeOriginalAsACopy()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            ImportSampleReference(vm, isReadOnly: false);
+            Assert.True(vm.CanEditOriginal);
+
+            var backup = vm.GetAutoBackupOriginal();
+
+            Assert.NotNull(backup);
+            Assert.Equal("reference.srt", backup.Value.FileName);
+            Assert.Equal(
+                new[] { "Reference one", "Reference only - no translation", "Reference two" },
+                backup.Value.Subtitle.Paragraphs.Select(p => p.Text).ToArray());
+
+            // A copy: the backup is written off the UI thread while the original keeps changing.
+            Assert.NotSame(vm.GetUpdateSubtitleOriginal(), backup.Value.Subtitle);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    /// <summary>A read-only reference is never written, so it holds no work to back up.</summary>
+    [AvaloniaFact]
+    public void AutoBackupOriginal_ReadOnlyReference_IsNotBackedUp()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            ImportSampleReference(vm, isReadOnly: true);
+
+            Assert.Null(vm.GetAutoBackupOriginal());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     private static void ImportSampleReference(MainViewModel vm, bool isReadOnly)
     {
         AddLine(vm, "Translated one", 0, 2000);
