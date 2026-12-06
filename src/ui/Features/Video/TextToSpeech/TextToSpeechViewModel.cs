@@ -1279,7 +1279,7 @@ public partial class TextToSpeechViewModel : ObservableObject
     /// per-engine language. Each engine has its own settings key, so reading one engine's key
     /// from another engine's code path silently drops the user's choice.
     /// </summary>
-    private static string? GetSavedLanguageName(ITtsEngine? engine) => engine switch
+    internal static string? GetSavedLanguageName(ITtsEngine? engine) => engine switch
     {
         OmniVoiceCrispAsr => Se.Settings.Video.TextToSpeech.OmniVoiceCrispAsrLanguage,
         MossTtsCrispAsr => Se.Settings.Video.TextToSpeech.MossTtsCrispAsrLanguage,

@@ -33,6 +33,7 @@ public partial class SpeakFromLineViewModel : ObservableObject
     [ObservableProperty] private string _hint;
     [ObservableProperty] private bool _lowerVideoVolume;
     [ObservableProperty] private bool _pauseVideoWhenLate;
+    [ObservableProperty] private bool _isDubbing;
 
     public ObservableCollection<ITtsEngine> Engines { get; }
     public ObservableCollection<Voice> Voices { get; }
@@ -42,11 +43,13 @@ public partial class SpeakFromLineViewModel : ObservableObject
     public bool OkPressed { get; private set; }
 
     private readonly IWindowService _windowService;
+    private readonly ITtsDownloadService _ttsDownloadService;
     private int _engineLoadVersion;
 
     public SpeakFromLineViewModel(ITtsDownloadService ttsDownloadService, IWindowService windowService)
     {
         _windowService = windowService;
+        _ttsDownloadService = ttsDownloadService;
         Engines = new ObservableCollection<ITtsEngine>(TtsEngineCatalog.CreateAll(ttsDownloadService).Where(IsFastEngine));
         Voices = new ObservableCollection<Voice>();
         Languages = new ObservableCollection<TtsLanguage>();
@@ -78,6 +81,37 @@ public partial class SpeakFromLineViewModel : ObservableObject
         Title = Se.Language.Video.TextToSpeech.PlayWithSpeechTitle;
         Hint = Se.Language.Video.TextToSpeech.PlayWithSpeechHint;
     }
+
+    /// <summary>
+    /// Turns the dialog into the voice prompt of the dubbing layout: every engine is offered (a
+    /// line is voiced on its own, so a slow engine just takes longer), and the pick is saved as
+    /// the dubbing voice rather than the "Speak from current line" one.
+    /// </summary>
+    public void InitializeDubbing(string title, string hint)
+    {
+        IsDubbing = true;
+        Title = title;
+        Hint = hint;
+        var settings = Se.Settings.Video.TextToSpeech;
+        Engines.Clear();
+        foreach (var engine in TtsEngineCatalog.CreateAll(_ttsDownloadService))
+        {
+            Engines.Add(engine);
+        }
+
+        SelectedEngine = Engines.FirstOrDefault(e => e.Name == settings.DubbingEngine)
+                         ?? Engines.FirstOrDefault(e => e.Name == settings.SpeakFromLineEngine)
+                         ?? Engines.FirstOrDefault(e => e is SupertonicCrispAsr)
+                         ?? Engines.FirstOrDefault();
+    }
+
+    private string SavedVoiceName => IsDubbing && !string.IsNullOrEmpty(Se.Settings.Video.TextToSpeech.DubbingVoice)
+        ? Se.Settings.Video.TextToSpeech.DubbingVoice
+        : Se.Settings.Video.TextToSpeech.SpeakFromLineVoice;
+
+    private string SavedLanguageName => IsDubbing && !string.IsNullOrEmpty(Se.Settings.Video.TextToSpeech.DubbingLanguage)
+        ? Se.Settings.Video.TextToSpeech.DubbingLanguage
+        : Se.Settings.Video.TextToSpeech.SpeakFromLineLanguage;
 
     partial void OnSelectedEngineChanged(ITtsEngine? value)
     {
@@ -129,7 +163,7 @@ public partial class SpeakFromLineViewModel : ObservableObject
         Languages.Clear();
         SelectedLanguage = null;
 
-        SelectedVoice = PickVoice(Voices, preferredVoiceName ?? Se.Settings.Video.TextToSpeech.SpeakFromLineVoice);
+        SelectedVoice = PickVoice(Voices, preferredVoiceName ?? SavedVoiceName);
     }
 
     /// <summary>The voice named <paramref name="name"/>, else an English voice, else the first.</summary>
@@ -152,7 +186,7 @@ public partial class SpeakFromLineViewModel : ObservableObject
             return;
         }
 
-        var previous = preferredLanguageName ?? SelectedLanguage?.Name ?? Se.Settings.Video.TextToSpeech.SpeakFromLineLanguage;
+        var previous = preferredLanguageName ?? SelectedLanguage?.Name ?? SavedLanguageName;
         Languages.Clear();
         foreach (var language in languages)
         {
@@ -223,11 +257,20 @@ public partial class SpeakFromLineViewModel : ObservableObject
             await EnsureLanguageLoaded(engine, languageName);
 
             var settings = Se.Settings.Video.TextToSpeech;
-            settings.SpeakFromLineEngine = engine.Name;
-            settings.SpeakFromLineVoice = voice.Name;
-            if (SelectedLanguage != null)
+            if (IsDubbing)
             {
-                settings.SpeakFromLineLanguage = SelectedLanguage.Name;
+                settings.DubbingEngine = engine.Name;
+                settings.DubbingVoice = voice.Name;
+                settings.DubbingLanguage = SelectedLanguage?.Name ?? string.Empty;
+            }
+            else
+            {
+                settings.SpeakFromLineEngine = engine.Name;
+                settings.SpeakFromLineVoice = voice.Name;
+                if (SelectedLanguage != null)
+                {
+                    settings.SpeakFromLineLanguage = SelectedLanguage.Name;
+                }
             }
 
             if (IsPlayWithSpeech)

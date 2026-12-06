@@ -1675,8 +1675,8 @@ public partial class MainViewModel :
     }
 
     /// <summary>
-    /// Switches layout 14's track rows above the waveform on or off for the other layouts
-    /// (#16354) and rebuilds the layout to show it. Posted, as the menu item that calls this
+    /// Switches the video and subtitle track rows above the waveform on or off (#16354) and
+    /// rebuilds the layout to show it. Posted, as the menu item that calls this
     /// lives in the waveform the rebuild replaces.
     /// </summary>
     [RelayCommand]
@@ -1684,11 +1684,6 @@ public partial class MainViewModel :
     {
         _shortcutManager.ClearKeys();
         Se.Settings.Waveform.ShowTimelineTracks = !Se.Settings.Waveform.ShowTimelineTracks;
-        if (Se.Settings.General.LayoutNumber == 14)
-        {
-            return; // the editor-style layout always has them
-        }
-
         Dispatcher.UIThread.Post(() =>
         {
             if (AreVideoControlsUndocked)
@@ -13736,6 +13731,59 @@ public partial class MainViewModel :
                 ShowStatus(string.Empty);
             }
         }
+    }
+
+    /// <summary>
+    /// Picks the default engine and voice of the dubbing layout (14), with the dialog of "Speak
+    /// from current line" offering every engine. It installs the engine and voice when needed and
+    /// remembers the pick for next time.
+    /// </summary>
+    internal async Task<bool> PickDubbingVoice()
+    {
+        if (Window == null)
+        {
+            return false;
+        }
+
+        var vm = await ShowDialogAsync<SpeakFromLineWindow, SpeakFromLineViewModel>(p =>
+            p.InitializeDubbing(Se.Language.Main.DubbingPickVoiceTitle, Se.Language.Main.DubbingPickVoiceHint));
+        _shortcutManager.ClearKeys();
+        if (!vm.OkPressed || vm.SelectedEngine == null || vm.SelectedVoice == null)
+        {
+            return false;
+        }
+
+        var session = Features.Main.Layout.Dubbing.DubbingSession.For(this);
+        var engine = session.AdoptEngine(vm.SelectedEngine);
+        session.SetDefaultVoice(new Features.Main.Layout.Dubbing.DubVoice(engine, vm.SelectedVoice, vm.HasLanguageParameter ? vm.SelectedLanguage : null));
+        return true;
+    }
+
+    /// <summary>
+    /// Gives each speaker of the dubbing layout a voice with the Text to Speech cast dialog: any
+    /// engine, voice, model and instruction per speaker, pre-filled with the cast remembered from
+    /// last time (the dialog saves it again on OK).
+    /// </summary>
+    internal async Task<bool> PickDubbingCast(IReadOnlyList<string> actors)
+    {
+        if (Window == null)
+        {
+            return false;
+        }
+
+        var session = Features.Main.Layout.Dubbing.DubbingSession.For(this);
+        var engines = ActorVoiceDetector.FilterUsableEngines(session.Engines).ToList();
+        var result = await ShowDialogAsync<ActorVoiceMappingWindow, ActorVoiceMappingViewModel>(p =>
+            p.Initialize(actors, engines, Se.Settings.Video.TextToSpeech.LastActorVoiceMappings ?? [],
+                session.DefaultVoice?.Engine, session.DefaultVoice?.Voice, ActorVoiceDetector.CastKind.AssaActors, string.Empty));
+        _shortcutManager.ClearKeys();
+        if (!result.OkPressed)
+        {
+            return false;
+        }
+
+        await session.ApplyCastAsync(actors, result.Mappings);
+        return true;
     }
 
     /// <summary>

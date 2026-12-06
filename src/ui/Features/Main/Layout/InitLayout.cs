@@ -1104,11 +1104,9 @@ public static partial class InitLayout
     }
 
     /// <summary>
-    /// Layout 14, the quality control layout: a QC panel (the file's errors with Fix buttons, the
-    /// bookmarks, and buttons to play or speak the line), the subtitle grid with the edit box
-    /// (override tag chips on top) and the video player across the top, and the timeline with its
-    /// track rows across the bottom. The track rows alone are no longer special to this layout -
-    /// every layout can show them (#16354).
+    /// Layout 14, the dubbing layout: the script view (every line with its voicing status, speaker
+    /// and play/re-voice buttons) on the left, the video player above the subtitle grid and edit
+    /// box on the right, and the waveform across the bottom.
     /// </summary>
     private static int MakeLayout14(MainView mainPage, MainViewModel vm)
     {
@@ -1122,56 +1120,56 @@ public static partial class InitLayout
             }
         };
 
-        // Top content (will hold the nested grid)
         var topContent = new Border();
         Grid.SetRow(topContent, 0);
         contentGrid.Children.Add(topContent);
 
-        // Create a nested grid with columns (for vertical split)
         var nestedGrid = new Grid
         {
             ColumnDefinitions =
             {
-                new ColumnDefinition(GridLength.Star),
+                new ColumnDefinition(1.2, GridUnitType.Star) { MinWidth = 220 },
                 new ColumnDefinition(GridLength.Auto),
                 new ColumnDefinition(GridLength.Star)
             }
         };
 
-        // Left part of nested grid: the QC panel beside the grid and edit box (always shown in
-        // this layout, whatever the appearance setting says).
-        var listViewAndEditBox = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm);
-        AddAssaTagChips(listViewAndEditBox, vm);
-
-        var nestedLeft = new Border
-        {
-            Child = MakeErrorsAndBookmarksPanelGrid(listViewAndEditBox, vm),
-        };
+        var nestedLeft = new Border { Child = Dubbing.DubbingPanel.Make(vm) };
         Grid.SetColumn(nestedLeft, 0);
         nestedGrid.Children.Add(nestedLeft);
 
-        // Vertical GridSplitter
-        var nestedSplitter = new GridSplitter
+        nestedGrid.Add(new GridSplitter
         {
             Width = UiUtil.SplitterWidthOrHeight,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Stretch
-        };
-        Grid.SetColumn(nestedSplitter, 1);
-        nestedGrid.Children.Add(nestedSplitter);
+        }, 0, 1);
 
-        // Right part of nested grid
-        var nestedRight = new Border
+        // Right: the video, and under it the grid and edit box for changing a line's text or timing.
+        var rightGrid = new Grid
         {
-            Child = InitVideoPlayer.MakeLayoutVideoPlayer(vm),
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Star) { MinHeight = 45 },
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Star) { MinHeight = 45 },
+            }
         };
+        rightGrid.Add(new Border { Child = InitVideoPlayer.MakeLayoutVideoPlayer(vm) }, 0, 0);
+        rightGrid.Add(new GridSplitter
+        {
+            Height = UiUtil.SplitterWidthOrHeight,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Center
+        }, 1, 0);
+        rightGrid.Add(new Border { Child = MakeListViewAndEditBox(mainPage, vm) }, 2, 0);
+
+        var nestedRight = new Border { Child = rightGrid };
         Grid.SetColumn(nestedRight, 2);
         nestedGrid.Children.Add(nestedRight);
 
-        // Add nested grid to top content
         topContent.Child = nestedGrid;
 
-        // Main GridSplitter (horizontal)
         var splitter = new GridSplitter
         {
             Height = UiUtil.SplitterWidthOrHeight,
@@ -1181,10 +1179,9 @@ public static partial class InitLayout
         Grid.SetRow(splitter, 1);
         contentGrid.Children.Add(splitter);
 
-        // Bottom content: the timeline
         var bottomContent = new Border
         {
-            Child = InitWaveform.MakeWaveform(vm, withTimelineTracks: true, out var timelineTracks),
+            Child = InitWaveform.MakeWaveform(vm),
             VerticalAlignment = VerticalAlignment.Stretch,
             Height = double.NaN,
         };
@@ -1194,22 +1191,7 @@ public static partial class InitLayout
         CleanupOldContent(vm.ContentGrid);
         vm.ContentGrid.Children.Add(contentGrid);
 
-        // set timeline height: the usual waveform plus the rows on top of it
-        var timelineRow = contentGrid.RowDefinitions[2];
-        timelineRow.Height = new GridLength(WaveFormHeight + (timelineTracks?.Height ?? TimelineTracks.TotalHeight), GridUnitType.Pixel);
-
-        // Regrouping the rows or switching the thumbnails off adds or removes rows; the waveform
-        // keeps its height and the timeline as a whole grows or shrinks instead.
-        if (timelineTracks != null)
-        {
-            timelineTracks.HeightChangedByUser += delta =>
-            {
-                if (timelineRow.Height.IsAbsolute)
-                {
-                    timelineRow.Height = new GridLength(Math.Max(TimelineTracks.TotalHeight, timelineRow.Height.Value + delta), GridUnitType.Pixel);
-                }
-            };
-        }
+        contentGrid.RowDefinitions[2].Height = new GridLength(WaveFormHeight, GridUnitType.Pixel);
 
         return 14;
     }
@@ -1220,7 +1202,14 @@ public static partial class InitLayout
     /// </summary>
     private static Control MakeListViewAndEditBox(MainView mainPage, MainViewModel vm)
     {
-        return WithErrorsAndBookmarksPanel(InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm), vm);
+        var listViewAndEditBox = InitListViewAndEditBox.MakeLayoutListViewAndEditBox(mainPage, vm);
+        if (Se.Settings.Appearance.ShowErrorsAndBookmarksPanel)
+        {
+            // The override tag chips came with the panel in the old quality control layout.
+            AddAssaTagChips(listViewAndEditBox, vm);
+        }
+
+        return WithErrorsAndBookmarksPanel(listViewAndEditBox, vm);
     }
 
     private static Control WithErrorsAndBookmarksPanel(Control listViewAndEditBox, MainViewModel vm)
@@ -1231,7 +1220,7 @@ public static partial class InitLayout
     }
 
     /// <summary>
-    /// Layout 14's QC panel (errors with Fix buttons, bookmarks, play/speak bar) beside the given
+    /// The QC panel (errors with Fix buttons, bookmarks, play/speak bar) beside the given
     /// grid. It sits in a grid of its own, so the saved splitter positions of the outer grids keep
     /// their meaning.
     /// </summary>

@@ -59,8 +59,8 @@ public enum SeWaveformToolbarItemType
     // machine translation stays readable (and copyable) while it is typed over (#14541, #15035).
     InitialText = 30,
 
-    // Picks how the editor-style layout (layout 14) splits the subtitles over rows - one row, or
-    // a row per layer, actor or style. Only rendered in that layout, like the audio-track picker
+    // Picks how the timeline track rows split the subtitles over rows - one row, or a row per
+    // layer, actor or style. Only rendered while the track rows are shown, like the audio-track picker
     // only renders for a multi-track video.
     TimelineTrackGrouping = 31,
 

@@ -18,11 +18,19 @@ using System.Reflection;
 namespace UITests.Features.Main;
 
 /// <summary>
-/// Layout 14 is the quality control layout: the file's errors with Fix buttons and the bookmarks
-/// beside the grid, override tag chips above the text box, and buttons to play or speak the line.
+/// The errors and bookmarks panel (Settings - Appearance): the file's errors with Fix buttons and
+/// the bookmarks beside the grid, override tag chips above the text box, and buttons to play or
+/// speak the line. It was layout 14 until that became the dubbing layout.
 /// </summary>
-public class QcLayoutTests
+public class QcLayoutTests : IDisposable
 {
+    private readonly bool _showPanel = Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
+
+    public void Dispose()
+    {
+        Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = _showPanel;
+    }
+
     [Theory]
     [InlineData("{\\an8\\pos(640,80)}Text", new[] { "\\an8", "\\pos(640,80)" })]
     [InlineData("{\\t(0,500,\\fs40\\c&H0000FF&)\\blur2}Text", new[] { "\\t(0,500,\\fs40\\c&H0000FF&)", "\\blur2" })]
@@ -48,13 +56,13 @@ public class QcLayoutTests
     }
 
     [AvaloniaFact]
-    public void Layout14_ShowsTheLeadingTagsAsChips_AndTheirCrossRemovesOne()
+    public void Panel_ShowsTheLeadingTagsAsChips_AndTheirCrossRemovesOne()
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
             MakeAssa(vm);
-            ShowLayout14(vm);
+            ShowWithPanel(vm);
 
             // The chips have the top row of the text area to themselves, across all its columns.
             var textEditGrid = window.GetLogicalDescendants().OfType<Grid>().Single(g => g.Name == "SubtitleTextEditGrid");
@@ -84,13 +92,13 @@ public class QcLayoutTests
     }
 
     [AvaloniaFact]
-    public void Layout14_ListsTheErrorsOfTheFile_WithFixWhereThereIsOne()
+    public void Panel_ListsTheErrorsOfTheFile_WithFixWhereThereIsOne()
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
             AddQcLines(vm);
-            ShowLayout14(vm, 0);
+            ShowWithPanel(vm, 0);
 
             var issues = IssuesList(window).ItemsSource!.Cast<QcLayoutPanel.Issue>().ToList();
             Assert.Contains(issues, i => i.Line == vm.Subtitles[0] && i.Error.Type == LineErrorType.Overlap && i.Fix == vm.ExtendSelectedToNextCommand);
@@ -104,13 +112,13 @@ public class QcLayoutTests
     }
 
     [AvaloniaFact]
-    public void Layout14_Fix_FixesTheLine_AndTheIssueGoesAway()
+    public void Panel_Fix_FixesTheLine_AndTheIssueGoesAway()
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
             AddQcLines(vm);
-            ShowLayout14(vm, 3);
+            ShowWithPanel(vm, 3);
             var list = IssuesList(window);
             var overlap = list.ItemsSource!.Cast<QcLayoutPanel.Issue>().First(i => i.Error.Type == LineErrorType.Overlap);
 
@@ -130,14 +138,14 @@ public class QcLayoutTests
     }
 
     [AvaloniaFact]
-    public void Layout14_ListsBookmarks_AndPickingOneGoesToItsLine()
+    public void Panel_ListsBookmarks_AndPickingOneGoesToItsLine()
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
             AddQcLines(vm);
             vm.Subtitles[3].Bookmark = "Check the name";
-            ShowLayout14(vm, 0);
+            ShowWithPanel(vm, 0);
 
             var list = window.GetLogicalDescendants().OfType<ListBox>().Single(l => AutomationProperties.GetName(l) == Se.Language.Main.QcBookmarks);
             Assert.Equal(new[] { vm.Subtitles[3] }, list.ItemsSource!.Cast<SubtitleLineViewModel>());
@@ -190,20 +198,26 @@ public class QcLayoutTests
     }
 
     [AvaloniaFact]
-    public void Layout14_ShowsThePanel_EvenWithTheSettingOff()
+    public void Panel_ComesWithTheTagChips_AndNeitherShowsWhenSwitchedOff()
     {
-        var old = Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
         var (window, vm) = CreateMainViewModel();
         try
         {
+            MakeAssa(vm);
             Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
-            AddQcLines(vm);
-            ShowLayout14(vm, 0);
+            InitLayout.MakeLayout(vm.MainView!, vm, 1);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(IssuesLists(window));
+            var textEditGrid = window.GetLogicalDescendants().OfType<Grid>().Single(g => g.Name == "SubtitleTextEditGrid");
+            Assert.Empty(textEditGrid.Children.OfType<WrapPanel>());
+
+            ShowWithPanel(vm, 0);
             Assert.Single(IssuesLists(window));
+            textEditGrid = window.GetLogicalDescendants().OfType<Grid>().Single(g => g.Name == "SubtitleTextEditGrid");
+            Assert.Single(textEditGrid.Children.OfType<WrapPanel>());
         }
         finally
         {
-            Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = old;
             CloseWindow(window, vm);
         }
     }
@@ -267,10 +281,11 @@ public class QcLayoutTests
         vm.Subtitles.Add(new SubtitleLineViewModel { Number = 2, Text = "Did you hear that?", Style = "Default", StartTime = TimeSpan.FromSeconds(2), EndTime = TimeSpan.FromSeconds(3) });
     }
 
-    /// <summary>Builds layout 14 and selects the first line (a rebuilt grid starts without a selection).</summary>
-    private static void ShowLayout14(MainViewModel vm, int selectedIndex = 0)
+    /// <summary>Builds layout 1 with the panel and selects a line (a rebuilt grid starts without a selection).</summary>
+    private static void ShowWithPanel(MainViewModel vm, int selectedIndex = 0)
     {
-        InitLayout.MakeLayout(vm.MainView!, vm, 14);
+        Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = true;
+        InitLayout.MakeLayout(vm.MainView!, vm, 1);
         Dispatcher.UIThread.RunJobs();
         vm.SelectAndScrollToSubtitle(vm.Subtitles[selectedIndex]);
         Dispatcher.UIThread.RunJobs();

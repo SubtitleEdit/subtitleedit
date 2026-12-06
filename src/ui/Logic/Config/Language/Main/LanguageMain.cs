@@ -46,6 +46,29 @@ public class LanguageMain
     public string QcIssues { get; set; }
     public string QcNoBookmarks { get; set; }
     public string QcRemoveBookmark { get; set; }
+    public string DubbingApprove { get; set; }
+    public string DubbingDefaultVoice { get; set; }
+    public string DubbingNoVoice { get; set; }
+    public string DubbingPickVoiceHint { get; set; }
+    public string DubbingPickVoiceTitle { get; set; }
+    public string DubbingPlayDub { get; set; }
+    public string DubbingPlayOriginal { get; set; }
+    public string DubbingRevoice { get; set; }
+    public string DubbingSpeakers { get; set; }
+    public string DubbingStatusApproved { get; set; }
+    public string DubbingStatusFailedX { get; set; }
+    public string DubbingStatusGenerating { get; set; }
+    public string DubbingStatusNotVoiced { get; set; }
+    public string DubbingStatusQueued { get; set; }
+    public string DubbingStatusStale { get; set; }
+    public string DubbingStatusVoiced { get; set; }
+    public string DubbingStop { get; set; }
+    public string DubbingSummaryXYZW { get; set; }
+    public string DubbingTitle { get; set; }
+    public string DubbingTooLongX { get; set; }
+    public string DubbingVoiceDotDotDot { get; set; }
+    public string DubbingVoiceNewAndChanged { get; set; }
+    public string DubbingVoicingXLeft { get; set; }
     public string RecordSpeechHint { get; set; }
     public string RecordingSpeechClickToStop { get; set; }
     public string RecordingFailedX { get; set; }
@@ -225,6 +248,29 @@ public class LanguageMain
         QcIssues = "Issues";
         QcNoBookmarks = "No bookmarks yet - add one with the + button.";
         QcRemoveBookmark = "Remove bookmark from selected lines";
+        DubbingApprove = "Approve the voiced line (click again to take it back)";
+        DubbingDefaultVoice = "Default voice";
+        DubbingNoVoice = "No voice picked yet";
+        DubbingPickVoiceHint = "The voice for lines without a speaker. Speakers get their own voices in the next step, and both picks are remembered for next time.";
+        DubbingPickVoiceTitle = "Dubbing voice";
+        DubbingPlayDub = "Play the voiced line";
+        DubbingPlayOriginal = "Play the original (video)";
+        DubbingRevoice = "Voice this line again";
+        DubbingSpeakers = "Speakers";
+        DubbingStatusApproved = "Approved";
+        DubbingStatusFailedX = "Voicing failed: {0}";
+        DubbingStatusGenerating = "Voicing...";
+        DubbingStatusNotVoiced = "Not voiced";
+        DubbingStatusQueued = "Waiting to be voiced";
+        DubbingStatusStale = "Changed since it was voiced";
+        DubbingStatusVoiced = "Voiced";
+        DubbingStop = "Stop";
+        DubbingSummaryXYZW = "{0} of {1} voiced, {2} changed, {3} too long";
+        DubbingTitle = "Dubbing";
+        DubbingTooLongX = "The voiced line runs {0} s past the start of the next line";
+        DubbingVoiceDotDotDot = "Voice...";
+        DubbingVoiceNewAndChanged = "Voice new and changed";
+        DubbingVoicingXLeft = "Voicing... {0} left";
         RecordSpeechHint = "Record speech from microphone into text box (click again to stop)";
         RecordingSpeechClickToStop = "Recording... click the microphone button again to stop";
         RecordingFailedX = "Recording failed: {0}";
