@@ -721,6 +721,7 @@ public class SettingsPage : UserControl
 
             MakeCheckboxSetting(Se.Language.Options.Settings.ColorTextTooManyLines, nameof(_vm.ColorTextTooManyLines),
                 labelBindingPath: nameof(_vm.ColorTextTooManyLinesLabel)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.ColorTextAsterisk, nameof(_vm.ColorTextAsterisk)),
             MakeSeparator(),
             MakeCheckboxSetting(Se.Language.Options.Settings.ColorCharactersPerSecond, nameof(_vm.ColorCharactersPerSecond)),
             MakeCheckboxSetting(Se.Language.Options.Settings.ColorWordsPerMinute, nameof(_vm.ColorWordsPerMinute)),

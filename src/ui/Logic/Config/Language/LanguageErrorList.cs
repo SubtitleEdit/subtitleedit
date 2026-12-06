@@ -24,6 +24,14 @@ public class LanguageErrorList
     public string GapTooShortHint { get; set; }
     public string GapInRangeHint { get; set; }
     public string CustomRuleHint { get; set; }
+    public string ZeroDuration { get; set; }
+    public string DoublePunctuation { get; set; }
+    public string DoubleSpace { get; set; }
+    public string Asterisk { get; set; }
+    public string ZeroDurationHint { get; set; }
+    public string DoublePunctuationHint { get; set; }
+    public string DoubleSpaceHint { get; set; }
+    public string AsteriskHint { get; set; }
     public string DetailXGreaterThanY { get; set; }
     public string DetailXLessThanY { get; set; }
     public string DetailOverlapFromPrevious { get; set; }
@@ -69,6 +77,14 @@ public class LanguageErrorList
         GapTooShortHint = "Gap to the previous or next line is below the minimum";
         GapInRangeHint = "Gap to the previous or next line is inside the range to avoid";
         CustomRuleHint = "The text matches one of your custom error rules";
+        ZeroDuration = "Zero duration";
+        DoublePunctuation = "Double punctuation";
+        DoubleSpace = "Double space";
+        Asterisk = "Asterisk";
+        ZeroDurationHint = "The duration is zero (or negative)";
+        DoublePunctuationHint = "The text has doubled punctuation like \"??\", \"!!\" or \"..\"";
+        DoubleSpaceHint = "The text has two or more spaces in a row";
+        AsteriskHint = "The text has an asterisk (*), e.g. a placeholder instead of a translation";
         DetailXGreaterThanY = "{0} > {1}";
         DetailXLessThanY = "{0} < {1}";
         DetailOverlapFromPrevious = "from previous: {0} ms";

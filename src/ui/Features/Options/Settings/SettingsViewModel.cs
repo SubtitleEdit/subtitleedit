@@ -293,6 +293,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _colorOverlap;
     [ObservableProperty] private bool _colorGapTooShort;
     [ObservableProperty] private bool _colorGapInRange;
+    [ObservableProperty] private bool _colorTextAsterisk;
     [ObservableProperty] private bool _showErrorDetailsOnHover;
     [ObservableProperty] private int? _gapRangeMinMs;
     [ObservableProperty] private int? _gapRangeMaxMs;
@@ -1192,6 +1193,7 @@ public partial class SettingsViewModel : ObservableObject
         ColorOverlap = general.ColorTimeCodeOverlap;
         ColorGapTooShort = general.ColorGapTooShort;
         ColorGapInRange = general.ColorGapInRange;
+        ColorTextAsterisk = general.ColorTextAsterisk;
         ShowErrorDetailsOnHover = general.ShowErrorDetailsOnHover;
         GapRangeMinMs = general.GapRangeMin.Milliseconds;
         GapRangeMaxMs = general.GapRangeMax.Milliseconds;
@@ -2097,6 +2099,7 @@ public partial class SettingsViewModel : ObservableObject
         general.ColorTimeCodeOverlap = ColorOverlap;
         general.ColorGapTooShort = ColorGapTooShort;
         general.ColorGapInRange = ColorGapInRange;
+        general.ColorTextAsterisk = ColorTextAsterisk;
         general.ShowErrorDetailsOnHover = ShowErrorDetailsOnHover;
         general.GapRangeMin.Milliseconds = GapRangeMinMs ?? general.GapRangeMin.Milliseconds;
         general.GapRangeMax.Milliseconds = GapRangeMaxMs ?? general.GapRangeMax.Milliseconds;
@@ -3223,6 +3226,7 @@ public partial class SettingsViewModel : ObservableObject
                 Se.Settings.General.ColorTimeCodeOverlap = g.ColorTimeCodeOverlap;
                 Se.Settings.General.ColorGapTooShort = g.ColorGapTooShort;
                 Se.Settings.General.ColorGapInRange = g.ColorGapInRange;
+                Se.Settings.General.ColorTextAsterisk = g.ColorTextAsterisk;
                 Se.Settings.General.GapRangeMin = g.GapRangeMin;
                 Se.Settings.General.GapRangeMax = g.GapRangeMax;
                 Se.Settings.General.ErrorColor = g.ErrorColor;

@@ -733,9 +733,63 @@ public partial class SubtitleLineViewModel : ObservableObject
     }
 
     // A built-in text error wins; otherwise a matching custom rule paints the cell in its own color.
-    public IBrush TextBackgroundBrush => HasTextRuleError()
+    public IBrush TextBackgroundBrush => HasTextRuleError() || HasTextQualityError()
         ? _errorBrush
         : GetMatchingCustomErrorRule()?.Brush ?? _transparentBrush;
+
+    /// <summary>
+    /// Zero (or negative) duration - always an error, whatever the minimum duration setting is,
+    /// so a 00:00:00:00 line is flagged even with "duration too short" turned off.
+    /// </summary>
+    private bool IsZeroDuration => Math.Round(Duration.TotalMilliseconds, 3, MidpointRounding.AwayFromZero) <= 0;
+
+    /// <summary>
+    /// The typo checks on the text: doubled punctuation and double spaces (always on) and
+    /// asterisks (Settings &gt; Syntax coloring). Cheap scans of the memoized stripped text.
+    /// </summary>
+    private bool HasTextQualityError()
+    {
+        if (string.IsNullOrEmpty(Text))
+        {
+            return false;
+        }
+
+        var text = GetStrippedText();
+        return TextQualityChecker.FindDoublePunctuation(text) >= 0 ||
+               TextQualityChecker.FindDoubleSpace(text) >= 0 ||
+               (Se.Settings.General.ColorTextAsterisk && TextQualityChecker.FindAsterisk(text) >= 0);
+    }
+
+    /// <summary>The typo checks as typed entries for "List errors" - one per type, showing the first hit.</summary>
+    private void AddTextQualityErrors(List<LineError> errors)
+    {
+        if (string.IsNullOrEmpty(Text))
+        {
+            return;
+        }
+
+        var text = GetStrippedText();
+        var index = TextQualityChecker.FindDoublePunctuation(text);
+        if (index >= 0)
+        {
+            errors.Add(new LineError(LineErrorType.DoublePunctuation, TextQualityChecker.Excerpt(text, index, 2)));
+        }
+
+        index = TextQualityChecker.FindDoubleSpace(text);
+        if (index >= 0)
+        {
+            errors.Add(new LineError(LineErrorType.DoubleSpace, TextQualityChecker.Excerpt(text, index, 2)));
+        }
+
+        if (Se.Settings.General.ColorTextAsterisk)
+        {
+            index = TextQualityChecker.FindAsterisk(text);
+            if (index >= 0)
+            {
+                errors.Add(new LineError(LineErrorType.Asterisk, TextQualityChecker.Excerpt(text, index, 1)));
+            }
+        }
+    }
 
     /// <summary>
     /// The memoized "text too long / too wide / too many lines" verdict behind
@@ -1004,7 +1058,8 @@ public partial class SubtitleLineViewModel : ObservableObject
             // while the error list rounds meant a red cell that "list errors" and error
             // navigation could not see (CPS 20.004 against a maximum of 20).
             var durMsRounded = Math.Round(Duration.TotalMilliseconds, 3, MidpointRounding.AwayFromZero);
-            if ((general.ColorDurationTooShort && durMsRounded < general.SubtitleMinimumDisplayMilliseconds) ||
+            if (durMsRounded <= 0 ||
+                (general.ColorDurationTooShort && durMsRounded < general.SubtitleMinimumDisplayMilliseconds) ||
                 (general.ColorDurationTooLong && durMsRounded > general.SubtitleMaximumDisplayMilliseconds) ||
                 // SE4 fallback: when the CPS column is hidden, surface CPS-too-high on the Duration cell instead
                 ((!general.ShowColumnCps || !IsCpsColumnVisible) && general.ColorCharactersPerSecond && CpsRounded > general.SubtitleMaximumCharactersPerSeconds))
@@ -1232,6 +1287,16 @@ public partial class SubtitleLineViewModel : ObservableObject
             if (HasTextRuleError())
             {
                 Add(UseTeletextLineLength ? "text too long or wide for teletext" : "text too long or wide");
+            }
+
+            if (IsZeroDuration)
+            {
+                Add("zero duration");
+            }
+
+            if (HasTextQualityError())
+            {
+                Add("double punctuation, double space or asterisk");
             }
 
             if (GetMatchingCustomErrorRule() is { } customRule)
@@ -1626,6 +1691,11 @@ public partial class SubtitleLineViewModel : ObservableObject
         }
 
         var durMsRounded = Math.Round(Duration.TotalMilliseconds, 3, MidpointRounding.AwayFromZero);
+        if (durMsRounded <= 0)
+        {
+            return true;
+        }
+
         if (general.ColorDurationTooShort && durMsRounded < general.SubtitleMinimumDisplayMilliseconds)
         {
             return true;
@@ -1648,7 +1718,7 @@ public partial class SubtitleLineViewModel : ObservableObject
 
         // Last, because these are the only rules that touch the text (and, with
         // "text too wide" on, shape every line with HarfBuzz).
-        return HasTextRuleError() || GetMatchingCustomErrorRule() != null;
+        return HasTextRuleError() || HasTextQualityError() || GetMatchingCustomErrorRule() != null;
     }
 
     private static bool HasGapError(SeGeneral general, double gapMs)
@@ -1718,7 +1788,12 @@ public partial class SubtitleLineViewModel : ObservableObject
         }
 
         var durMsRounded = Math.Round(Duration.TotalMilliseconds, 3, MidpointRounding.AwayFromZero);
-        if (durMsRounded < general.SubtitleMinimumDisplayMilliseconds && general.ColorDurationTooShort)
+        if (durMsRounded <= 0)
+        {
+            // Reported on its own rather than also as "too short" - one row for one problem.
+            errors.Add(new LineError(LineErrorType.ZeroDuration, string.Format(l.DetailXMs, durMsRounded)));
+        }
+        else if (durMsRounded < general.SubtitleMinimumDisplayMilliseconds && general.ColorDurationTooShort)
         {
             errors.Add(new LineError(LineErrorType.DurationTooShort, string.Format(l.DetailXLessThanY, durMsRounded, general.SubtitleMinimumDisplayMilliseconds)));
         }
@@ -1777,6 +1852,8 @@ public partial class SubtitleLineViewModel : ObservableObject
         {
             AddGapError(errors, general, (next.StartTime - EndTime).TotalMilliseconds, toPrevious: false);
         }
+
+        AddTextQualityErrors(errors);
 
         if (GetMatchingCustomErrorRule() is { } customRule)
         {
@@ -1865,7 +1942,7 @@ public partial class SubtitleLineViewModel : ObservableObject
                 var cpsFallback = !general.ShowColumnCps || !IsCpsColumnVisible;
                 foreach (var error in GetErrorList(null, null))
                 {
-                    if (error.Type is LineErrorType.DurationTooShort or LineErrorType.DurationTooLong ||
+                    if (error.Type is LineErrorType.ZeroDuration or LineErrorType.DurationTooShort or LineErrorType.DurationTooLong ||
                         (cpsFallback && error.Type == LineErrorType.CharactersPerSecond))
                     {
                         errors.Add(error);
@@ -1879,7 +1956,8 @@ public partial class SubtitleLineViewModel : ObservableObject
                 {
                     foreach (var error in GetErrorList(null, null))
                     {
-                        if (error.Type is LineErrorType.TooManyLines or LineErrorType.LineTooLong or LineErrorType.LineTooWide or LineErrorType.CustomRule)
+                        if (error.Type is LineErrorType.TooManyLines or LineErrorType.LineTooLong or LineErrorType.LineTooWide or LineErrorType.CustomRule
+                            or LineErrorType.DoublePunctuation or LineErrorType.DoubleSpace or LineErrorType.Asterisk)
                         {
                             errors.Add(error);
                         }
