@@ -46,6 +46,14 @@ namespace Nikse.SubtitleEdit.Logic
             return Se.Settings.Tools.MergeAutoBreak ? BreakMode.Normal : BreakMode.KeepBreaks;
         }
 
+        /// <summary>
+        /// Whether the merged text should be re-broken: always for the other modes, and for
+        /// "keep breaks" only when the merged lines exceed the profile's maximum (issue #17049).
+        /// </summary>
+        private static bool ShouldAutoBreak(string text, int textCount, BreakMode breakMode) =>
+            textCount > 1 && (breakMode != BreakMode.KeepBreaks ||
+                              Utilities.GetNumberOfLines(text) > Configuration.Settings.General.MaxNumberOfLines);
+
         public Subtitle MergeSelectedLines(Subtitle inputSubtitle, int[] selectedIndices, BreakMode breakMode = BreakMode.Normal, bool keepEndTime = false)
         {
             if (inputSubtitle.Paragraphs.Count <= 0 || selectedIndices.Length <= 1)
@@ -156,7 +164,7 @@ namespace Nikse.SubtitleEdit.Logic
                     .Replace(" " + Environment.NewLine, string.Empty)
                     .Replace(Environment.NewLine, string.Empty);
             }
-            else if (textCount > 1)
+            else if (ShouldAutoBreak(text, textCount, breakMode))
             {
                 text = Utilities.AutoBreakLine(text, DetectLanguage());
             }
@@ -315,7 +323,7 @@ namespace Nikse.SubtitleEdit.Logic
                     .Replace(" " + Environment.NewLine, string.Empty)
                     .Replace(Environment.NewLine, string.Empty);
             }
-            else if (breakMode != BreakMode.KeepBreaks && textCount > 1)
+            else if (ShouldAutoBreak(text, textCount, breakMode))
             {
                 text = Utilities.AutoBreakLine(text, DetectLanguage());
             }
