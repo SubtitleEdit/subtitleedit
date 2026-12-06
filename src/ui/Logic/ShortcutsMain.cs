@@ -776,6 +776,7 @@ public static class ShortcutsMain
         { nameof(MainViewModel.ToggleLockOriginalToTranslationCommand), Se.Language.Waveform.LockOriginalToTranslation },
         { nameof(MainViewModel.ToggleWaveformEditOriginalCommand), Se.Language.Waveform.EditOriginalTiming },
         { nameof(MainViewModel.ToggleWaveformTimelineTracksCommand), Se.Language.Waveform.ShowTimelineTracks },
+        { nameof(MainViewModel.ToggleErrorsAndBookmarksPanelCommand), Se.Language.Options.Settings.ShowErrorsAndBookmarksPanel },
         { nameof(MainViewModel.WaveformShowOnlyWaveformCommand), Se.Language.Waveform.ShowOnlyWaveform },
         { nameof(MainViewModel.WaveformShowOnlySpectrogramCommand), Se.Language.Waveform.ShowOnlySpectrogram },
         { nameof(MainViewModel.WaveformShowWaveformAndSpectrogramCommand), Se.Language.Waveform.ShowWaveformAndSpectrogram },
@@ -1232,6 +1233,7 @@ public static class ShortcutsMain
         AddShortcut(shortcuts, vm.ListErrorsCommand, nameof(vm.ListErrorsCommand), ShortcutCategory.General);
         AddShortcut(shortcuts, vm.GoToPreviousErrorCommand, nameof(vm.GoToPreviousErrorCommand), ShortcutCategory.General);
         AddShortcut(shortcuts, vm.GoToNextErrorCommand, nameof(vm.GoToNextErrorCommand), ShortcutCategory.General);
+        AddShortcut(shortcuts, vm.ToggleErrorsAndBookmarksPanelCommand, nameof(vm.ToggleErrorsAndBookmarksPanelCommand), ShortcutCategory.General);
         AddShortcut(shortcuts, vm.ShowAddToNameListCommand, nameof(vm.ShowAddToNameListCommand), ShortcutCategory.General);
         AddShortcut(shortcuts, vm.ShowFindDoubleWordsCommand, nameof(vm.ShowFindDoubleWordsCommand), ShortcutCategory.General, ShortcutGroup.Search);
         AddShortcut(shortcuts, vm.ShowFindDoubleLinesCommand, nameof(vm.ShowFindDoubleLinesCommand), ShortcutCategory.General, ShortcutGroup.Search);
