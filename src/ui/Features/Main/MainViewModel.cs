@@ -39608,6 +39608,11 @@ public partial class MainViewModel :
     private void UpdateSkipEmptyLinesInLineCount()
     {
         var skip = SelectedSubtitleFormat is AdvancedSubStationAlpha or SubStationAlpha;
+
+        // Size tags ({\fs30}) are measured against the line's style for the pixel-width check
+        // (#17444); the header is read on demand as styles edits replace it.
+        SubtitleLineViewModel.AssaHeaderProvider = skip ? () => _subtitle?.Header : null;
+
         if (SubtitleLineViewModel.SkipEmptyLinesInLineCount == skip)
         {
             return;
