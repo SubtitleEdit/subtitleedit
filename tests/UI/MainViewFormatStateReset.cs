@@ -40,6 +40,7 @@ public sealed class MainViewFormatStateReset : BeforeAfterTestAttribute
 
         SubtitleLineViewModel.UseTeletextLineLength = false;
         SubtitleLineViewModel.SkipEmptyLinesInLineCount = false;
+        SubtitleLineViewModel.AssaHeaderProvider = null;
         CalcFactory.IgnoreAssaCommentBlocks = false;
         Nikse.SubtitleEdit.Logic.YttPenLookup.Clear();
     }

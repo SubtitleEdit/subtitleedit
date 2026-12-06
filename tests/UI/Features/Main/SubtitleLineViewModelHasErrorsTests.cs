@@ -242,6 +242,100 @@ public class SubtitleLineViewModelHasErrorsTests
         }
     }
 
+    private const string AssaHeaderWithStyles =
+        "[Script Info]\r\nScriptType: v4.00+\r\nPlayResX: 1920\r\nPlayResY: 1080\r\n\r\n" +
+        "[V4+ Styles]\r\n" +
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\r\n" +
+        "Style: Default,Arial,60,&H00FFFFFF,&H0000FFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\r\n" +
+        "Style: Small,Arial,30,&H00FFFFFF,&H0000FFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,2,2,2,10,10,10,1\r\n\r\n" +
+        "[Events]\r\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\r\n";
+
+    private const string WideText = "A rather long line of subtitle text here";
+
+    /// <summary>
+    /// {\fs30} on a size-60 style draws the text at half size, so the pixel width (column, red
+    /// cell and error list) must shrink with it rather than measure the stripped text (#17444).
+    /// </summary>
+    [AvaloniaFact]
+    public void PixelWidth_AssaFontSizeTag_ShrinksWidth()
+    {
+        var originalSettings = Se.Settings;
+        try
+        {
+            Se.Settings = new Se();
+            var general = Se.Settings.General;
+            general.ShowColumnPixelWidth = true;
+            general.ColorTextTooWide = true;
+            general.ColorTextTooWideFontName = "Arial";
+            general.ColorTextTooWideFontSize = 40;
+
+            var plainWidth = Line(WideText, 1000, 6000).PixelWidth;
+            var tagged = Line("{\\fs30}" + WideText, 1000, 6000);
+            tagged.Style = "Default";
+
+            // Not ASSA: tags are stripped and the line measures as before.
+            Assert.Equal(plainWidth, tagged.PixelWidth);
+
+            SubtitleLineViewModel.AssaHeaderProvider = () => AssaHeaderWithStyles;
+            tagged.ClearStrippedTextCaches();
+            var halfWidth = tagged.PixelWidth;
+
+            // Same formula (last glyph start + one font size), with the text part halved.
+            var padding = general.ColorTextTooWideFontSize;
+            Assert.InRange(halfWidth, (plainWidth - padding) / 2 + padding - 1, (plainWidth - padding) / 2 + padding + 1);
+
+            // A limit between the two widths: only the untagged line is too wide, and the
+            // red cell (HasErrors) and the error list (GetErrors) agree on it.
+            general.ColorTextTooWidePixels = (plainWidth + halfWidth) / 2;
+            var plain = Line(WideText, 1000, 6000);
+            Assert.True(plain.HasErrors(null, null));
+            Assert.False(string.IsNullOrEmpty(plain.GetErrors(null, null)));
+            Assert.False(tagged.HasErrors(null, null));
+            Assert.True(string.IsNullOrEmpty(tagged.GetErrors(null, null)));
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+            SubtitleLineViewModel.AssaHeaderProvider = null;
+        }
+    }
+
+    /// <summary>The tag size is relative to the line's style, so changing the style changes the width.</summary>
+    [AvaloniaFact]
+    public void PixelWidth_AssaFontSizeTag_FollowsStyle()
+    {
+        var originalSettings = Se.Settings;
+        try
+        {
+            Se.Settings = new Se();
+            var general = Se.Settings.General;
+            general.ShowColumnPixelWidth = true;
+            general.ColorTextTooWideFontName = "Arial";
+            general.ColorTextTooWideFontSize = 40;
+            SubtitleLineViewModel.AssaHeaderProvider = () => AssaHeaderWithStyles;
+
+            var plainWidth = Line(WideText, 1000, 6000).PixelWidth;
+            var line = Line("{\\fs30}" + WideText, 1000, 6000);
+            line.Style = "Default";
+            var onDefault = line.PixelWidth;
+
+            // {\fs30} on the size-30 style is the style's own size.
+            line.Style = "Small";
+            Assert.Equal(plainWidth, line.PixelWidth);
+            Assert.True(onDefault < plainWidth);
+
+            // Untagged lines never depend on the style.
+            var untagged = Line(WideText, 1000, 6000);
+            untagged.Style = "Small";
+            Assert.Equal(plainWidth, untagged.PixelWidth);
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+            SubtitleLineViewModel.AssaHeaderProvider = null;
+        }
+    }
+
     /// <summary>Repeated \N lifts a subtitle up the screen - empty \N lines are not text lines (#15531).</summary>
     [AvaloniaTheory]
     [InlineData("Hello\\N\\N\\N\\N", 1)]

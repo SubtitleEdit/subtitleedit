@@ -517,6 +517,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     private string? _pixelWidthCacheText;
     private string? _pixelWidthCacheFontName;
     private int _pixelWidthCacheFontSize;
+    private AssaStyleSize? _pixelWidthCacheStyleSize;
     private int _pixelWidthCacheValue;
 
     public int PixelWidth
@@ -529,18 +530,18 @@ public partial class SubtitleLineViewModel : ObservableObject
                 return 0;
             }
 
+            var styleSize = GetAssaStyleSizeForSizeTags();
             if (ReferenceEquals(_pixelWidthCacheText, Text) &&
                 _pixelWidthCacheFontName == general.ColorTextTooWideFontName &&
-                _pixelWidthCacheFontSize == general.ColorTextTooWideFontSize)
+                _pixelWidthCacheFontSize == general.ColorTextTooWideFontSize &&
+                _pixelWidthCacheStyleSize == styleSize)
             {
                 return _pixelWidthCacheValue;
             }
 
-            var lines = GetStrippedLines();
             var maxWidth = 0;
-            foreach (var line in lines)
+            foreach (var width in GetLinePixelWidths(styleSize))
             {
-                var width = CalculatePixelWidth(line);
                 if (width > maxWidth)
                 {
                     maxWidth = width;
@@ -550,6 +551,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             _pixelWidthCacheText = Text;
             _pixelWidthCacheFontName = general.ColorTextTooWideFontName;
             _pixelWidthCacheFontSize = general.ColorTextTooWideFontSize;
+            _pixelWidthCacheStyleSize = styleSize;
             _pixelWidthCacheValue = maxWidth;
             return maxWidth;
         }
@@ -670,6 +672,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     // replaced when the user picks another error color.
     private string? _textErrorCacheText;
     private TextErrorSettings _textErrorCacheSettings;
+    private AssaStyleSize? _textErrorCacheStyleSize;
     private bool _textErrorCacheValue;
 
     // The same memo for the user's custom error rules (#10136): keyed on the text and the
@@ -748,17 +751,19 @@ public partial class SubtitleLineViewModel : ObservableObject
         }
 
         var settings = TextErrorSettings.Current();
-        if (!ReferenceEquals(_textErrorCacheText, Text) || !_textErrorCacheSettings.Equals(settings))
+        var styleSize = settings.ColorTextTooWide ? GetAssaStyleSizeForSizeTags() : null;
+        if (!ReferenceEquals(_textErrorCacheText, Text) || !_textErrorCacheSettings.Equals(settings) || _textErrorCacheStyleSize != styleSize)
         {
             _textErrorCacheText = Text;
             _textErrorCacheSettings = settings;
-            _textErrorCacheValue = HasTextError(settings);
+            _textErrorCacheStyleSize = styleSize;
+            _textErrorCacheValue = HasTextError(settings, styleSize);
         }
 
         return _textErrorCacheValue;
     }
 
-    private bool HasTextError(TextErrorSettings settings)
+    private bool HasTextError(TextErrorSettings settings, AssaStyleSize? styleSize)
     {
         // The stripped lines are memoized (GetStrippedLines), so the enabled branches share them.
         if (settings.ColorTextTooLong)
@@ -774,9 +779,9 @@ public partial class SubtitleLineViewModel : ObservableObject
 
         if (settings.ColorTextTooWide)
         {
-            foreach (var line in GetStrippedLines())
+            foreach (var width in GetLinePixelWidths(styleSize))
             {
-                if (CalculatePixelWidth(line) > settings.MaxPixelWidth)
+                if (width > settings.MaxPixelWidth)
                 {
                     return true;
                 }
@@ -823,16 +828,7 @@ public partial class SubtitleLineViewModel : ObservableObject
 
         try
         {
-            var general = Se.Settings.General;
-            var key = (name: general.ColorTextTooWideFontName, size: general.ColorTextTooWideFontSize);
-
-            if (!_fontCache.TryGetValue(key, out var entry))
-            {
-                var typeface = SKTypeface.FromFamilyName(key.name) ?? SKTypeface.Default;
-                entry = (new SKFont(typeface, key.size), new SKShaper(typeface));
-                _fontCache[key] = entry;
-            }
-
+            var entry = GetPixelWidthFont();
             var result = entry.shaper.Shape(line, entry.font);
             if (result.Points.Length == 0)
             {
@@ -846,6 +842,155 @@ public partial class SubtitleLineViewModel : ObservableObject
             Se.LogError(exception, "Error calculating pixel width for line: " + line);
             _skipCalculatePixelWidth = true;
             return 0;
+        }
+    }
+
+    private static (SKFont font, SKShaper shaper) GetPixelWidthFont()
+    {
+        var general = Se.Settings.General;
+        var key = (name: general.ColorTextTooWideFontName, size: general.ColorTextTooWideFontSize);
+
+        if (!_fontCache.TryGetValue(key, out var entry))
+        {
+            var typeface = SKTypeface.FromFamilyName(key.name) ?? SKTypeface.Default;
+            entry = (new SKFont(typeface, key.size), new SKShaper(typeface));
+            _fontCache[key] = entry;
+        }
+
+        return entry;
+    }
+
+    /// <summary>
+    /// Width of one line made of runs drawn at different sizes ({\fs30}, {\fscx80} - #17444).
+    /// Each run is shaped at the configured measuring font and multiplied by its scale (glyph
+    /// advances grow linearly with the font size), so a size-tagged line is measured as it
+    /// renders relative to its style. Same formula as <see cref="CalculatePixelWidth"/> - the
+    /// last glyph's start plus one font size - so a line with a single unscaled run measures
+    /// exactly as before.
+    /// </summary>
+    private static int CalculatePixelWidth(List<AssaFontScaleRun> runs)
+    {
+        if (_skipCalculatePixelWidth)
+        {
+            return 0;
+        }
+
+        try
+        {
+            var entry = GetPixelWidthFont();
+            double width = 0;
+            double lastRunEnd = 0;
+            var hasGlyphs = false;
+            foreach (var run in runs)
+            {
+                var text = SubtitleTextInfoHelper.StripHtml(run.Text);
+                if (string.IsNullOrEmpty(text))
+                {
+                    continue;
+                }
+
+                var result = entry.shaper.Shape(text, entry.font);
+                if (result.Points.Length == 0)
+                {
+                    continue;
+                }
+
+                // Runs before the last count with their full advance; the last one like a plain line.
+                width += lastRunEnd;
+                lastRunEnd = 0;
+                width += result.Points.Last().X * run.Scale;
+                lastRunEnd = (result.Width - result.Points.Last().X) * run.Scale;
+                hasGlyphs = true;
+            }
+
+            return hasGlyphs ? (int)Math.Ceiling(width + entry.font.Size) : 0;
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, "Error calculating pixel width for ASSA line");
+            _skipCalculatePixelWidth = true;
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// Pixel width of each displayed line. Text with ASSA size tags in an ASSA/SSA subtitle is
+    /// measured run by run (<paramref name="styleSize"/> from <see cref="GetAssaStyleSizeForSizeTags"/>);
+    /// everything else is the stripped lines measured with the configured font.
+    /// </summary>
+    private IEnumerable<int> GetLinePixelWidths(AssaStyleSize? styleSize)
+    {
+        if (styleSize is { } size)
+        {
+            foreach (var runs in AssaFontScaleRuns.GetLines(Text, size.FontSize, size.ScaleX))
+            {
+                yield return CalculatePixelWidth(runs);
+            }
+
+            yield break;
+        }
+
+        foreach (var line in GetStrippedLines())
+        {
+            yield return CalculatePixelWidth(line);
+        }
+    }
+
+    /// <summary>Font size and horizontal scale of an ASSA style - what \fs, \fscx and \r reset to.</summary>
+    internal readonly record struct AssaStyleSize(double FontSize, double ScaleX);
+
+    /// <summary>
+    /// Returns the header of the open subtitle while it is ASSA/SSA, otherwise null. Set from
+    /// MainViewModel when the format changes. Read on demand rather than copied, as the header
+    /// string is replaced whenever styles are edited.
+    /// </summary>
+    public static Func<string?>? AssaHeaderProvider { get; set; }
+
+    private static readonly object AssaStyleCacheLock = new();
+    private static string? _assaStyleCacheHeader;
+    private static readonly Dictionary<string, AssaStyleSize> AssaStyleCache = new(StringComparer.Ordinal);
+    private static string? _assaDefaultHeader;
+
+    /// <summary>
+    /// The style size to measure this line's size tags against, or null when the line has no
+    /// size tags or the subtitle is not ASSA/SSA - those are measured as plain stripped lines.
+    /// </summary>
+    private AssaStyleSize? GetAssaStyleSizeForSizeTags()
+    {
+        var provider = AssaHeaderProvider;
+        if (provider == null || !AssaFontScaleRuns.HasSizeTags(Text))
+        {
+            return null;
+        }
+
+        return GetAssaStyleSize(provider(), Style);
+    }
+
+    internal static AssaStyleSize GetAssaStyleSize(string? header, string? styleName)
+    {
+        if (string.IsNullOrWhiteSpace(header))
+        {
+            // A new ASSA subtitle gets the default header on save.
+            header = _assaDefaultHeader ??= AdvancedSubStationAlpha.DefaultHeader;
+        }
+
+        styleName = string.IsNullOrEmpty(styleName) ? "Default" : styleName;
+        lock (AssaStyleCacheLock)
+        {
+            if (!ReferenceEquals(_assaStyleCacheHeader, header))
+            {
+                AssaStyleCache.Clear();
+                _assaStyleCacheHeader = header;
+            }
+
+            if (!AssaStyleCache.TryGetValue(styleName, out var size))
+            {
+                var style = AdvancedSubStationAlpha.GetSsaStyle(styleName, header);
+                size = new AssaStyleSize((double)style.FontSize, (double)style.ScaleX);
+                AssaStyleCache[styleName] = size;
+            }
+
+            return size;
         }
     }
 
@@ -1245,6 +1390,18 @@ public partial class SubtitleLineViewModel : ObservableObject
         OnPropertyChanged(nameof(WebVttVoice));
     }
 
+    // ASSA size tags are measured against the line's style size (#17444), so a style change
+    // can change the pixel width of a line with {\fs..} tags.
+    partial void OnStyleChanged(string value)
+    {
+        if (AssaHeaderProvider != null && AssaFontScaleRuns.HasSizeTags(Text))
+        {
+            OnPropertyChanged(nameof(PixelWidth));
+            OnPropertyChanged(nameof(TextBackgroundBrush));
+            OnPropertyChanged(nameof(AccessibleErrorText));
+        }
+    }
+
     public void RefreshText()
     {
         OnPropertyChanged(nameof(Text));
@@ -1585,9 +1742,8 @@ public partial class SubtitleLineViewModel : ObservableObject
 
         if (general.ColorTextTooWide)
         {
-            foreach (var line in GetStrippedLines())
+            foreach (var pixelWidth in GetLinePixelWidths(GetAssaStyleSizeForSizeTags()))
             {
-                var pixelWidth = CalculatePixelWidth(line);
                 if (pixelWidth > general.ColorTextTooWidePixels)
                 {
                     errors.Add(new LineError(LineErrorType.LineTooWide, string.Format(l.DetailXGreaterThanY, pixelWidth, general.ColorTextTooWidePixels)));
