@@ -420,7 +420,7 @@ public class DubbingLayoutTests
     }
 
     [AvaloniaFact]
-    public void CtrlClick_OnMac_SelectsTheLineAndOpensTheMenu()
+    public void CtrlClickOnMac_AndRightClick_SelectTheLineAndOpenTheMenu()
     {
         using var _ = new SettingsScope("Appearance.ShowErrorsAndBookmarksPanel", "Video.TextToSpeech.LastActorVoiceMappings");
         Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
@@ -435,7 +435,7 @@ public class DubbingLayoutTests
             var script = ScriptList(window);
             if (!OperatingSystem.IsMacOS())
             {
-                DubbingPanel.AttachMacContextClick(vm, script, isMac: true); // the panel only does it on macOS
+                DubbingPanel.AttachContextClick(script, isMac: true); // the panel only takes Ctrl+Click on macOS
             }
 
             script.SelectedItem = vm.Subtitles[0];
@@ -449,8 +449,19 @@ public class DubbingLayoutTests
 
             Assert.Same(vm.Subtitles[1], script.SelectedItem);
             Assert.Single(script.SelectedItems!);
-            Assert.True(Assert.IsType<MenuFlyout>(script.ContextFlyout).IsOpen);
-            script.ContextFlyout!.Hide();
+            var flyout = Assert.IsType<MenuFlyout>(script.ContextFlyout);
+            Assert.True(flyout.IsOpen);
+            Assert.NotEmpty(flyout.Items);
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+
+            // A plain right-click opens it as well.
+            window.MouseDown(point, Avalonia.Input.MouseButton.Right);
+            window.MouseUp(point, Avalonia.Input.MouseButton.Right);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(flyout.IsOpen);
+            Assert.NotEmpty(flyout.Items);
+            flyout.Hide();
         }
         finally
         {

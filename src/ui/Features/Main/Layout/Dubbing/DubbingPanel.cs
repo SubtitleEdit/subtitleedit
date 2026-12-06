@@ -146,8 +146,11 @@ internal static class DubbingPanel
 
         pickVoice.Click += async (_, _) => await PromptForVoicesAsync(vm, vm.Subtitles);
         voiceAll.Click += async (_, _) => await VoiceLinesAsync(vm, session, GetLinesNeedingVoicing(vm, session));
-        list.ContextFlyout = MakeContextMenu(vm, session, list);
-        AttachMacContextClick(vm, list, OperatingSystem.IsMacOS());
+        var contextMenu = MakeContextMenu(vm, session, list);
+        list.ContextFlyout = contextMenu;
+        AttachContextClick(list, OperatingSystem.IsMacOS());
+        // In undocked mode the tool windows are topmost while SE is active, which would cover the menu.
+        WindowService.SuspendUndockedTopmostWhileOpen(contextMenu);
         stop.Click += (_, _) => session.Stop();
 
         var refreshTimer = new DispatcherTimer { Interval = RefreshDelay };
@@ -458,23 +461,24 @@ internal static class DubbingPanel
     }
 
     /// <summary>
-    /// On macOS Ctrl+Click is the right-click, but Avalonia only opens a context menu for the right
-    /// button. Like a right-click, Ctrl+Click selects the line under the pointer unless it is already
-    /// selected, and opens the menu when the button comes up.
+    /// Opens the script's menu on right-click, and on macOS also on Ctrl+Click, the way the subtitle
+    /// grid does: the menu is shown when the button comes up, in the tunnel phase so the list items
+    /// can't swallow the click first (on macOS the list does not reliably open its ContextFlyout by
+    /// itself). Like a right-click elsewhere, the line under the pointer is selected unless it is
+    /// already part of the selection.
     /// </summary>
-    internal static void AttachMacContextClick(MainViewModel vm, ListBox list, bool isMac)
+    internal static void AttachContextClick(ListBox list, bool isMac)
     {
-        if (!isMac)
-        {
-            return;
-        }
+        bool IsMacCtrlClick(KeyModifiers modifiers) =>
+            isMac && modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Shift) && !modifiers.HasFlag(KeyModifiers.Meta);
 
-        static bool IsCtrlClick(KeyModifiers modifiers) =>
-            modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Shift) && !modifiers.HasFlag(KeyModifiers.Meta);
-
+        var menuClick = false;
         list.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
         {
-            if (!e.GetCurrentPoint(list).Properties.IsLeftButtonPressed || !IsCtrlClick(e.KeyModifiers))
+            var properties = e.GetCurrentPoint(list).Properties;
+            var ctrlClick = properties.IsLeftButtonPressed && IsMacCtrlClick(e.KeyModifiers);
+            menuClick = properties.IsRightButtonPressed || ctrlClick;
+            if (!menuClick)
             {
                 return;
             }
@@ -485,16 +489,27 @@ internal static class DubbingPanel
                 list.SelectedItem = line;
             }
 
-            e.Handled = true; // not a selection gesture
-        }, RoutingStrategies.Tunnel);
+            if (ctrlClick)
+            {
+                e.Handled = true; // not a selection gesture
+            }
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
 
         list.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
         {
-            if (e.InitialPressMouseButton == MouseButton.Left && IsCtrlClick(e.KeyModifiers))
+            if (!menuClick)
             {
-                vm.OpenContextMenuFromPointer(list, e);
+                return;
             }
-        }, RoutingStrategies.Tunnel);
+
+            menuClick = false;
+            if (list.ContextFlyout is MenuFlyout flyout &&
+                (e.InitialPressMouseButton == MouseButton.Right || (e.InitialPressMouseButton == MouseButton.Left && IsMacCtrlClick(e.KeyModifiers))))
+            {
+                flyout.ShowAt(list, showAtPointer: true);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
     }
 
     internal static List<Control> BuildContextMenuItems(MainViewModel vm, DubbingSession session, Visual owner, List<SubtitleLineViewModel> selected)
