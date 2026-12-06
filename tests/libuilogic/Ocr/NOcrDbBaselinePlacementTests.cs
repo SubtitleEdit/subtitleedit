@@ -174,4 +174,45 @@ public class NOcrDbBaselinePlacementTests
         Assert.Equal(expected, match?.Text);
         Assert.Equal(2, match?.ExpandCount);
     }
+
+    private static NikseBitmap2 Ring(int size)
+    {
+        var bmp = new SKBitmap(size, size);
+        using (var canvas = new SKCanvas(bmp))
+        {
+            canvas.Clear(SKColors.Transparent);
+            using var paint = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Stroke, StrokeWidth = 2 };
+            canvas.DrawCircle(size / 2f, size / 2f, size / 2f - 1.5f, paint);
+        }
+
+        return new NikseBitmap2(bmp);
+    }
+
+    /// <summary>
+    /// A database with no degree sign (the shipped Latin.nocr) fit the ring of "°" to a
+    /// scaled-down "o": Italian "XX°" read as "XXo" (#17373). A ring floating above the
+    /// baseline is no letter.
+    /// </summary>
+    [Theory]
+    [InlineData("o")]
+    [InlineData("O")]
+    [InlineData("0")]
+    public void RingAboveBaseline_IsDegreeSign(string letter)
+    {
+        var ring = Ring(10);
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry(letter, ring, 2));
+
+        Assert.Equal("°", Match(db, Line(ring, 2)));
+    }
+
+    [Fact]
+    public void RingOnBaseline_StaysLetterO()
+    {
+        var ring = Ring(10);
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry("o", ring, Baseline - 10));
+
+        Assert.Equal("o", Match(db, Line(ring, Baseline - 10)));
+    }
 }

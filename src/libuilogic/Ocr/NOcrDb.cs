@@ -2238,6 +2238,7 @@ public class NOcrDb
                                                      item.NikseBitmap!.Height * 2 <= item.NikseBitmap.Width * 3 => ".",
             (BaselinePlacement.AboveBaseline, ",") => "'",
             (BaselinePlacement.AboveBaseline, "„") => "\"",
+            (BaselinePlacement.AboveBaseline, "o" or "O" or "0" or "Q" or "º") => "°",
             (BaselinePlacement.OnBaseline, "'" or "’" or "‘" or "`" or "´") => ",",
             (BaselinePlacement.OnBaseline, "\"" or "“" or "”") => "„",
             _ => null,
