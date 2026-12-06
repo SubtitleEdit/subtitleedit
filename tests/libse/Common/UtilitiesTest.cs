@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.ContainerFormats.Matroska;
 
@@ -185,6 +185,78 @@ public class UtilitiesTest
             {
             }
         }
+    }
+
+    // "pt" plus a detected region uses the regional list when there is one, else the Portuguese
+    // list; an explicit "pt-BR" finds the regional list too (#16699).
+    [Theory]
+    [InlineData("pt", PortugueseRegionDetector.Brazil, true, "pt_BR")]
+    [InlineData("pt", PortugueseRegionDetector.Portugal, true, "pt")]
+    [InlineData("pt", null, true, "pt")]
+    [InlineData("pt", PortugueseRegionDetector.Brazil, false, "pt")]
+    [InlineData("pt-BR", null, true, "pt_BR")]
+    [InlineData("pt_BR", null, true, "pt_BR")]
+    [InlineData("pt-PT", null, true, "pt")]
+    public void NoBreakAfterList_PortugueseRegion_PicksRegionalList(string languageCode, string? detectedRegion, bool hasBrazilList, string expectedList)
+    {
+        var oldDataDirectory = Configuration.DataDirectory;
+        var oldUseNoLineBreakAfter = Configuration.Settings.Tools.UseNoLineBreakAfter;
+        var dictionaryFolder = Path.Combine(Path.GetTempPath(), "se16699_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(dictionaryFolder, "Dictionaries"));
+            File.WriteAllText(Path.Combine(dictionaryFolder, "Dictionaries", "pt_NoBreakAfterList.xml"),
+                "<NoBreakAfterList><Item>ao</Item></NoBreakAfterList>");
+            if (hasBrazilList)
+            {
+                File.WriteAllText(Path.Combine(dictionaryFolder, "Dictionaries", "pt_BR_NoBreakAfterList.xml"),
+                    "<NoBreakAfterList><Item>pro</Item></NoBreakAfterList>");
+            }
+
+            Configuration.DataDirectory = dictionaryFolder;
+            Configuration.Settings.Tools.UseNoLineBreakAfter = true;
+            SetDetectedPortugueseRegion(detectedRegion);
+            Utilities.ResetNoBreakAfterList();
+
+            // 24 chars; at max 12 the natural break is after "pro" (Brazilian list) or "ao"
+            // (Portuguese list) - whichever list is active moves the break.
+            var afterPro = Utilities.AutoBreakLine("Vou pro cinema ao meio", 12, 0, languageCode).SplitToLines()[0].TrimEnd();
+            var afterAo = Utilities.AutoBreakLine("Fomos ao cinema pro meu", 12, 0, languageCode).SplitToLines()[0].TrimEnd();
+
+            if (expectedList == "pt_BR")
+            {
+                Assert.False(afterPro.EndsWith(" pro"), "Broke after 'pro' from the pt_BR list: " + afterPro);
+                Assert.True(afterAo.EndsWith(" ao"), "Expected the Portuguese list not to be used: " + afterAo);
+            }
+            else
+            {
+                Assert.False(afterAo.EndsWith(" ao"), "Broke after 'ao' from the pt list: " + afterAo);
+                Assert.True(afterPro.EndsWith(" pro"), "Expected the pt_BR list not to be used: " + afterPro);
+            }
+        }
+        finally
+        {
+            Configuration.DataDirectory = oldDataDirectory;
+            Configuration.Settings.Tools.UseNoLineBreakAfter = oldUseNoLineBreakAfter;
+            SetDetectedPortugueseRegion(null);
+            Utilities.ResetNoBreakAfterList();
+            try
+            {
+                Directory.Delete(dictionaryFolder, true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    // The region normally comes from LanguageAutoDetect; set it directly so the test does not
+    // depend on the detector's word lists.
+    private static void SetDetectedPortugueseRegion(string? region)
+    {
+        typeof(LanguageAutoDetect)
+            .GetField("_lastDetectedPortugueseRegion", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .SetValue(null, region);
     }
 
     // A regex entry matches against the text before the break point. CanBreak matches the list

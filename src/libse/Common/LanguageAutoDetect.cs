@@ -1824,6 +1824,8 @@ namespace Nikse.SubtitleEdit.Core.Common
                 languageId = GetEncodingViaLetter(allText);
             }
 
+            RememberPortugueseRegion(languageId, allText);
+
             if (string.IsNullOrEmpty(languageId))
             {
                 return "en";
@@ -2114,7 +2116,26 @@ namespace Nikse.SubtitleEdit.Core.Common
                 languageId = null;
             }
 
+            RememberPortugueseRegion(languageId, allText);
             return languageId;
+        }
+
+        /// <summary>
+        /// "BR" or "PT" when the last subtitle detected as Portuguese ("pt") clearly was Brazilian
+        /// or European Portuguese, else null. The line breaker uses it to pick
+        /// pt_BR_NoBreakAfterList.xml or pt_PT_NoBreakAfterList.xml when one exists (#16699).
+        /// The detected language stays "pt", so translation, spell check etc. are not affected.
+        /// </summary>
+        public static string LastDetectedPortugueseRegion => _lastDetectedPortugueseRegion;
+
+        private static volatile string _lastDetectedPortugueseRegion;
+
+        private static void RememberPortugueseRegion(string languageId, string allText)
+        {
+            if (languageId == "pt")
+            {
+                _lastDetectedPortugueseRegion = PortugueseRegionDetector.Detect(allText);
+            }
         }
 
         private enum Script
@@ -2279,6 +2300,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         {
             var allText = GetNonEmptyTexts(subtitle, 500000, out var nonEmptyCount);
             var languageId = AutoDetectGoogleLanguage(allText, nonEmptyCount / 14, out score);
+            RememberPortugueseRegion(languageId, allText);
             return string.IsNullOrEmpty(languageId) ? null : languageId;
         }
 

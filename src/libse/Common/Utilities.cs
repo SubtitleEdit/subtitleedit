@@ -325,6 +325,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         private static string _lastNoBreakAfterListLanguage;
+        private static string _lastNoBreakAfterListRegion;
         private static NoBreakAfterListInfo _lastNoBreakAfterList = NoBreakAfterListInfo.Empty;
 
         internal static IEnumerable<NoBreakAfterItem> NoBreakAfterList(string languageName)
@@ -339,25 +340,17 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return NoBreakAfterListInfo.Empty;
             }
 
-            if (languageName == _lastNoBreakAfterListLanguage)
+            // Plain "pt" gets the region the language detection saw (pt-BR or pt-PT), so a
+            // regional list is used when there is one (#16699).
+            var region = languageName == "pt" ? LanguageAutoDetect.LastDetectedPortugueseRegion : null;
+            if (languageName == _lastNoBreakAfterListLanguage && region == _lastNoBreakAfterListRegion)
             {
                 return _lastNoBreakAfterList;
             }
 
             var items = new List<NoBreakAfterItem>();
+            var noBreakAfterFileName = GetNoBreakAfterListFileName(region == null ? languageName : languageName + "_" + region);
 
-            //load words via xml
-            string noBreakAfterFileName = DictionaryFolder + languageName + "_NoBreakAfterList.xml";
-            if (!File.Exists(noBreakAfterFileName))
-            {
-                // A regional code ("pt-BR", "pt_BR") uses the language's list - the lists are
-                // per language, so Brazilian Portuguese shares pt_NoBreakAfterList.xml (#16698).
-                var separatorIndex = languageName.IndexOfAny(new[] { '-', '_' });
-                if (separatorIndex > 0)
-                {
-                    noBreakAfterFileName = DictionaryFolder + languageName.Substring(0, separatorIndex).ToLowerInvariant() + "_NoBreakAfterList.xml";
-                }
-            }
 
             // The shipped list plus the user's overlay file (#16375) - see NoBreakAfterListFile.
             foreach (var entry in NoBreakAfterListFile.LoadMerged(noBreakAfterFileName))
@@ -375,8 +368,38 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             _lastNoBreakAfterList = new NoBreakAfterListInfo(items);
             _lastNoBreakAfterListLanguage = languageName;
+            _lastNoBreakAfterListRegion = region;
 
             return _lastNoBreakAfterList;
+        }
+
+        /// <summary>
+        /// The list file for a language code: the regional list first ("pt-BR" and "pt_BR" both
+        /// find pt_BR_NoBreakAfterList.xml), then the language's own list (pt_NoBreakAfterList.xml),
+        /// which is used for all regions when there is no regional one (#16698).
+        /// </summary>
+        internal static string GetNoBreakAfterListFileName(string languageName)
+        {
+            var separatorIndex = languageName.IndexOfAny(new[] { '-', '_' });
+            if (separatorIndex <= 0)
+            {
+                return DictionaryFolder + languageName + NoBreakAfterListFile.FileNameSuffix;
+            }
+
+            var language = languageName.Substring(0, separatorIndex).ToLowerInvariant();
+            var regional = DictionaryFolder + language + "_" + languageName.Substring(separatorIndex + 1).ToUpperInvariant() + NoBreakAfterListFile.FileNameSuffix;
+            if (File.Exists(regional) || File.Exists(NoBreakAfterListFile.GetUserFileName(regional)))
+            {
+                return regional;
+            }
+
+            var exact = DictionaryFolder + languageName + NoBreakAfterListFile.FileNameSuffix;
+            if (File.Exists(exact))
+            {
+                return exact;
+            }
+
+            return DictionaryFolder + language + NoBreakAfterListFile.FileNameSuffix;
         }
 
         public static string AutoBreakLineMoreThanTwoLines(string text, int maximumLength, int mergeLinesShorterThan, string language)
