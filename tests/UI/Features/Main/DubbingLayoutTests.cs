@@ -1,8 +1,10 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Controls.VideoPlayer;
@@ -410,6 +412,45 @@ public class DubbingLayoutTests
             script.SelectedItem = vm.Subtitles[1];
             Dispatcher.UIThread.RunJobs();
             Assert.Same(vm.Subtitles[1], vm.SelectedSubtitle);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void CtrlClick_OnMac_SelectsTheLineAndOpensTheMenu()
+    {
+        using var _ = new SettingsScope("Appearance.ShowErrorsAndBookmarksPanel", "Video.TextToSpeech.LastActorVoiceMappings");
+        Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
+        Se.Settings.Video.TextToSpeech.LastActorVoiceMappings = new();
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.Subtitles.Add(Line(1, "Hello.", 1, 2, "Anna"));
+            vm.Subtitles.Add(Line(2, "Hi.", 3, 4, "Tom"));
+            InitLayout.MakeLayout(vm.MainView!, vm, 14);
+            Dispatcher.UIThread.RunJobs();
+            var script = ScriptList(window);
+            if (!OperatingSystem.IsMacOS())
+            {
+                DubbingPanel.AttachMacContextClick(vm, script, isMac: true); // the panel only does it on macOS
+            }
+
+            script.SelectedItem = vm.Subtitles[0];
+            Dispatcher.UIThread.RunJobs();
+            var item = Assert.IsType<ListBoxItem>(script.ContainerFromIndex(1));
+            var point = Avalonia.VisualExtensions.TranslatePoint(item, new Avalonia.Point(item.Bounds.Width - 20, item.Bounds.Height / 2), window)!.Value;
+
+            window.MouseDown(point, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.Control);
+            window.MouseUp(point, Avalonia.Input.MouseButton.Left, Avalonia.Input.RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(vm.Subtitles[1], script.SelectedItem);
+            Assert.Single(script.SelectedItems!);
+            Assert.True(Assert.IsType<MenuFlyout>(script.ContextFlyout).IsOpen);
+            script.ContextFlyout!.Hide();
         }
         finally
         {

@@ -3,9 +3,12 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Icon = Optris.Icons.Avalonia.Icon;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
 using Nikse.SubtitleEdit.Logic;
@@ -144,6 +147,7 @@ internal static class DubbingPanel
         pickVoice.Click += async (_, _) => await PromptForVoicesAsync(vm, vm.Subtitles);
         voiceAll.Click += async (_, _) => await VoiceLinesAsync(vm, session, GetLinesNeedingVoicing(vm, session));
         list.ContextFlyout = MakeContextMenu(vm, session, list);
+        AttachMacContextClick(vm, list, OperatingSystem.IsMacOS());
         stop.Click += (_, _) => session.Stop();
 
         var refreshTimer = new DispatcherTimer { Interval = RefreshDelay };
@@ -451,6 +455,46 @@ internal static class DubbingPanel
         };
 
         return flyout;
+    }
+
+    /// <summary>
+    /// On macOS Ctrl+Click is the right-click, but Avalonia only opens a context menu for the right
+    /// button. Like a right-click, Ctrl+Click selects the line under the pointer unless it is already
+    /// selected, and opens the menu when the button comes up.
+    /// </summary>
+    internal static void AttachMacContextClick(MainViewModel vm, ListBox list, bool isMac)
+    {
+        if (!isMac)
+        {
+            return;
+        }
+
+        static bool IsCtrlClick(KeyModifiers modifiers) =>
+            modifiers.HasFlag(KeyModifiers.Control) && !modifiers.HasFlag(KeyModifiers.Shift) && !modifiers.HasFlag(KeyModifiers.Meta);
+
+        list.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (!e.GetCurrentPoint(list).Properties.IsLeftButtonPressed || !IsCtrlClick(e.KeyModifiers))
+            {
+                return;
+            }
+
+            if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext is SubtitleLineViewModel line &&
+                list.SelectedItems?.Contains(line) != true)
+            {
+                list.SelectedItem = line;
+            }
+
+            e.Handled = true; // not a selection gesture
+        }, RoutingStrategies.Tunnel);
+
+        list.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
+        {
+            if (e.InitialPressMouseButton == MouseButton.Left && IsCtrlClick(e.KeyModifiers))
+            {
+                vm.OpenContextMenuFromPointer(list, e);
+            }
+        }, RoutingStrategies.Tunnel);
     }
 
     internal static List<Control> BuildContextMenuItems(MainViewModel vm, DubbingSession session, Visual owner, List<SubtitleLineViewModel> selected)

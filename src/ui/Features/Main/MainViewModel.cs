@@ -40025,11 +40025,20 @@ public partial class MainViewModel :
             (e.InitialPressMouseButton == MouseButton.Left || e.InitialPressMouseButton == MouseButton.Right) &&
             sender is Control control)
         {
-            var args = new ContextRequestedEventArgs(e);
-            control.RaiseEvent(args);
-            e.Handled = args.Handled;
-            _shortcutManager.ClearKeys();
+            OpenContextMenuFromPointer(control, e);
         }
+    }
+
+    /// <summary>
+    /// Opens the control's context menu for a pointer event (macOS Ctrl+Click). The Ctrl key-up goes
+    /// to the menu, so the shortcut keys are cleared to not leave Ctrl held down.
+    /// </summary>
+    internal void OpenContextMenuFromPointer(Control control, PointerEventArgs e)
+    {
+        var args = new ContextRequestedEventArgs(e);
+        control.RaiseEvent(args);
+        e.Handled = args.Handled;
+        _shortcutManager.ClearKeys();
     }
 
     public void StoreTextEditorPointerArgs(PointerEventArgs e)
