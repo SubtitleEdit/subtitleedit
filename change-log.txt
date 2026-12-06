@@ -3,6 +3,31 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-beta21 (6th of December 2026)
+
+* Layout 14: dubbing workspace with script view, voices per actor, progress and approve/re-voice
+* Errors and bookmarks panel can be shown in all layouts (Settings > Appearance, with toggle shortcut)
+* List errors: zero duration, double punctuation, double space and asterisk checks
+* Waveform: Pens and Ribbon styles, spectrogram Harmonic Traces and Mel Bands, cycle shortcut
+* Advanced translate: following lines as context, max context size, whole subtitle as context
+* Advanced translate: retry two-speaker cues that come back with fewer lines - thx Makar8000
+* Auto-translate: one speaker per line for dialogue cues, like the source - thx Makar8000
+* Auto-translate: shortcuts for translating selected lines
+* Auto-backup also saves the original subtitle
+* Compare: allow copying selected reference text - thx AndrewCis/perkesfurmah-collab
+* Plugins: localized names and descriptions from the catalog - thx hisui3393
+* nOCR: read the degree sign (°) and ordinal (º) - thx giaonmarcello562-web
+* Do not break after: pick pt-BR or pt-PT list for Portuguese - thx mariajuferreira1958-creator
+* Fix pixel width check ignoring ASSA font size tags - thx roberts-bh
+* Fix merge lines with keep breaks not respecting max lines - thx StatTark/kadrimarzouki
+* Fix Spanish language suffix in batch convert/double translate - thx StatTark/verbal666
+* Update Dark theme backgrounds
+* Update Japanese translation - thx hisui3393
+* Update Korean translation - thx 12si27
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta20 (5th of December 2026)
 
 * Speech to text: Crisp ASR Jais (Arabic)
