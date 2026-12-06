@@ -23,13 +23,18 @@ Hello world.
 
     private sealed class EchoTranslator : IAutoTranslator
     {
+        private readonly TranslationPair _targetLanguage;
+
+        public EchoTranslator(TranslationPair? targetLanguage = null) =>
+            _targetLanguage = targetLanguage ?? new TranslationPair("Chinese", "zh-CN");
+
         public string Name => "Echo";
         public string Url => string.Empty;
         public string Error { get; set; } = string.Empty;
         public int MaxCharacters => 1000;
         public void Initialize() { }
         public List<TranslationPair> GetSupportedSourceLanguages() => new() { new TranslationPair("English", "en") };
-        public List<TranslationPair> GetSupportedTargetLanguages() => new() { new TranslationPair("Chinese", "zh-CN") };
+        public List<TranslationPair> GetSupportedTargetLanguages() => new() { _targetLanguage };
         public Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken) => Task.FromResult(text);
     }
 
@@ -112,6 +117,37 @@ Hello world.
             // The old behavior collided with the input and rotated to "way_1.srt".
             Assert.True(File.Exists(Path.Combine(dir.FullName, "way.zh.srt")), "translated output is not named after the target language");
             Assert.False(File.Exists(Path.Combine(dir.FullName, "way_1.srt")), "translated output fell back to the old collision rotation");
+        });
+    }
+
+    [Fact]
+    public async Task AutoTranslate_UsesTargetTwoLetterIsoCodeForThreeLetterPostFix()
+    {
+        await RunWithLanguagePostFix(Se.Language.General.ThreeLetterLanguageCode, async (dir, converter) =>
+        {
+            var inputFile = Path.Combine(dir.FullName, "way.srt");
+            await File.WriteAllTextAsync(inputFile, InputSrt, TestContext.Current.CancellationToken);
+
+            // The English display name is not an ISO 639-2 lookup key; the translator still
+            // supplies "es", so the filename must use the code rather than the name.
+            var target = new TranslationPair("Spanish (Spain)", "Spanish (Spain)", "es");
+            var config = new BatchConvertConfig
+            {
+                SaveInSourceFolder = true,
+                Overwrite = false,
+                TargetFormatName = SubRip.NameOfFormat,
+            };
+            config.AutoTranslate.IsActive = true;
+            config.AutoTranslate.SourceLanguage = new TranslationPair("English", "en");
+            config.AutoTranslate.TargetLanguage = target;
+            config.AutoTranslate.Translator = new EchoTranslator(target);
+            converter.Initialize(config);
+
+            var subtitle = Subtitle.Parse(inputFile);
+            var item = new BatchConvertItem(inputFile, new FileInfo(inputFile).Length, new SubRip().Name, subtitle);
+            await converter.Convert(item, TestContext.Current.CancellationToken);
+
+            Assert.True(File.Exists(Path.Combine(dir.FullName, "way.spa.srt")), "translated output did not use the target's two-letter ISO code");
         });
     }
 }

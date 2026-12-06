@@ -2604,7 +2604,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 // The steps below (casing, auto balance, remove text for HI, fix common errors,
                 // right-to-left, ...) work on the translated text, so they need the target
                 // language's rules, not the source's.
-                Language = GetTwoLetterLanguageCode(CurrentTargetLanguage.Code) ?? Language;
+                Language = GetTwoLetterLanguageCode(GetTargetLanguageCode(CurrentTargetLanguage)) ?? Language;
             }
 
             if (original != null)
@@ -4555,6 +4555,17 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     }
 
     /// <summary>
+    /// The code translators use for the target language. LLM translators fill
+    /// <see cref="TranslationPair.TwoLetterIsoLanguageName"/> separately from the English
+    /// name in <see cref="TranslationPair.Code"/>; prefer the code and fall back for pairs
+    /// that only carry a name.
+    /// </summary>
+    private static string GetTargetLanguageCode(TranslationPair language) =>
+        string.IsNullOrEmpty(language.TwoLetterIsoLanguageName)
+            ? language.Code
+            : language.TwoLetterIsoLanguageName;
+
+    /// <summary>
     /// The ".en"-style language token to put before the target extension, or an empty
     /// string. Auto-translate rewrites the content's language, so when it is active the
     /// token is the target language - not the source track's - and it also applies to
@@ -4563,7 +4574,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     private string GetLanguagePostFix(BatchConvertItem item)
     {
         var languageCode = _config.AutoTranslate.IsActive
-            ? CurrentTargetLanguage.Code
+            ? GetTargetLanguageCode(CurrentTargetLanguage)
             : item.LanguageCode;
 
         if (string.IsNullOrEmpty(languageCode))
@@ -4573,9 +4584,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         // Two regional variants of one language as targets ("zh-CN" + "zh-TW") would both map
         // to ".zh" and only differ by a counter ("movie_2.zh.srt") - use the full code for them.
-        if (_targetLanguageCount > 1 && _config.AutoTranslate.IsActive && SharesLanguageWithOtherTarget(languageCode))
+        if (_targetLanguageCount > 1 && _config.AutoTranslate.IsActive && SharesLanguageWithOtherTarget(CurrentTargetLanguage))
         {
-            return "." + languageCode;
+            return "." + GetRegionalTargetToken(CurrentTargetLanguage);
         }
 
         // Translator codes can be regional ("zh-CN", "pt-BR") or NLLB-style ("zho_Hans");
@@ -4684,22 +4695,44 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     /// </summary>
     private string GetTargetLanguageTokenForTemplate()
     {
-        var code = CurrentTargetLanguage.Code;
-        if (_targetLanguageCount > 1 && SharesLanguageWithOtherTarget(code))
+        var code = GetTargetLanguageCode(CurrentTargetLanguage);
+        if (_targetLanguageCount > 1 && SharesLanguageWithOtherTarget(CurrentTargetLanguage))
         {
-            return code;
+            return GetRegionalTargetToken(CurrentTargetLanguage);
         }
 
         return GetTwoLetterLanguageCode(code) ?? code;
     }
 
-    /// <summary>True when another selected target language is the same language ("pt-BR" and "pt-PT").</summary>
-    private bool SharesLanguageWithOtherTarget(string languageCode)
+    /// <summary>The language of a target pair ("zh-CN" and "zh-Hant" are both "zh").</summary>
+    private static string GetBaseLanguage(TranslationPair target)
     {
-        var language = GetTwoLetterLanguageCode(languageCode) ?? languageCode.Split('-', '_')[0];
+        var code = GetTargetLanguageCode(target);
+        return GetTwoLetterLanguageCode(code) ?? code.Split('-', '_')[0];
+    }
+
+    /// <summary>True when another selected target language is the same language ("pt-BR" and "pt-PT").</summary>
+    private bool SharesLanguageWithOtherTarget(TranslationPair target)
+    {
+        // Compare both sides by their ISO code: LLM translators keep an English display name
+        // in Code ("Chinese (Simplified)"), which never equals another target's "zh".
+        var language = GetBaseLanguage(target);
         return GetTargetLanguages().Any(p =>
-            !p.Code.Equals(languageCode, StringComparison.OrdinalIgnoreCase) &&
-            (GetTwoLetterLanguageCode(p.Code) ?? p.Code.Split('-', '_')[0]).Equals(language, StringComparison.OrdinalIgnoreCase));
+            !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
+            GetBaseLanguage(p).Equals(language, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The token for one of several regional variants of a language: the translator's ISO code
+    /// ("zh-CN", "zh-Hant") when it tells the variants apart, else the pair's Code.
+    /// </summary>
+    private string GetRegionalTargetToken(TranslationPair target)
+    {
+        var code = GetTargetLanguageCode(target);
+        var isoCodeIsShared = GetTargetLanguages().Any(p =>
+            !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
+            GetTargetLanguageCode(p).Equals(code, StringComparison.OrdinalIgnoreCase));
+        return isoCodeIsShared ? target.Code : code;
     }
 
     public bool AllowFix(Paragraph p, string action)

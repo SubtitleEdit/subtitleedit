@@ -217,6 +217,36 @@ namespace Nikse.SubtitleEdit.Core.Common
             new Iso639Dash2LanguageCode("zul", "zu", "Zulu", "zul"),
         };
 
+        // Alias forms are separated with semicolons in the ISO list ("Spanish; Castilian",
+        // "Pushto; Pashto"). Commas are inverted qualifiers in names such as
+        // "Ndebele, South" and must stay part of the name, so a bare "Ndebele" cannot
+        // silently resolve to one of the two languages.
+        private static readonly Dictionary<string, string> EnglishNameLookup = BuildEnglishNameLookup();
+
+        private static Dictionary<string, string> BuildEnglishNameLookup()
+        {
+            var lookup = new Dictionary<string, string>(StringComparer.InvariantCultureIgnoreCase);
+            foreach (var language in List)
+            {
+                AddAlias(lookup, language.EnglishName, language.TwoLetterCode);
+                foreach (var alias in language.EnglishName.Split(';'))
+                {
+                    AddAlias(lookup, alias, language.TwoLetterCode);
+                }
+            }
+
+            return lookup;
+        }
+
+        private static void AddAlias(Dictionary<string, string> lookup, string alias, string twoLetterCode)
+        {
+            alias = alias.Trim();
+            if (alias.Length > 0 && !lookup.ContainsKey(alias))
+            {
+                lookup.Add(alias, twoLetterCode);
+            }
+        }
+
         /// <summary>
         /// Get three letter language code, from two letter language code.
         /// </summary>
@@ -278,8 +308,9 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return string.Empty;
             }
 
-            var lookupResult = List.FirstOrDefault(p => string.Equals(p.EnglishName, englishName, StringComparison.InvariantCultureIgnoreCase));
-            return lookupResult == null ? string.Empty : lookupResult.TwoLetterCode;
+            return EnglishNameLookup.TryGetValue(englishName.Trim(), out var twoLetterCode)
+                ? twoLetterCode
+                : string.Empty;
         }
     }
 }
