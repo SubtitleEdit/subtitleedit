@@ -516,9 +516,10 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         _shotChanges = audioVisualizer != null
             ? audioVisualizer.ShotChanges ?? new List<double>()
             : ShotChangesHelper.FromDisk(videoFileName, audioTrackNumber);
-        var wavePeaks = audioVisualizer != null
-            ? audioVisualizer.WavePeaks
-            : WavePeakData2.TryFromCache(videoFileName, audioTrackNumber);
+        // The main waveform may hold only the silent "empty waveform" placeholder.
+        var wavePeaks = audioVisualizer?.WavePeaks is { IsPlaceholder: false } mainPeaks
+            ? mainPeaks
+            : WavePeakData2.TryFromCache(videoFileName, audioTrackNumber) ?? audioVisualizer?.WavePeaks;
 
         _frameRate = 25.0;
         _videoDurationSeconds = 0;

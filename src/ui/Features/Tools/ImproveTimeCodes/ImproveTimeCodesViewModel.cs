@@ -269,9 +269,11 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     /// </summary>
     private void LoadPeaks(AudioVisualizer? mainVisualizer)
     {
-        _normalPeaks = mainVisualizer != null
-            ? mainVisualizer.WavePeaks
-            : WavePeakData2.TryFromCache(_videoFileName, _audioTrackNumber);
+        // The main waveform may be missing (layout without one) or hold only the silent
+        // "empty waveform" placeholder.
+        _normalPeaks = mainVisualizer?.WavePeaks is { IsPlaceholder: false } mainPeaks
+            ? mainPeaks
+            : WavePeakData2.TryFromCache(_videoFileName, _audioTrackNumber) ?? mainVisualizer?.WavePeaks;
         var mainShowsSpeechOnly = Se.Settings.Waveform.ShowSpeechOnly;
 
         try

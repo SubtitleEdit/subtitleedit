@@ -15690,10 +15690,15 @@ public partial class MainViewModel :
         }
 
         // A layout without a waveform has no AudioVisualizer - the tools then read the cached
-        // peaks and shot changes themselves (#17481).
+        // peaks and shot changes themselves (#17481), generated here first if there are none.
         if (string.IsNullOrEmpty(_videoFileName))
         {
             ShowVideoNotLoadedMessage();
+            return;
+        }
+
+        if (!await EnsureWavePeaksForToolAsync())
+        {
             return;
         }
 
@@ -15743,10 +15748,15 @@ public partial class MainViewModel :
         }
 
         // A layout without a waveform has no AudioVisualizer - the tools then read the cached
-        // peaks and shot changes themselves (#17481).
+        // peaks and shot changes themselves (#17481), generated here first if there are none.
         if (string.IsNullOrEmpty(_videoFileName))
         {
             ShowVideoNotLoadedMessage();
+            return;
+        }
+
+        if (!await EnsureWavePeaksForToolAsync())
+        {
             return;
         }
 
@@ -15788,10 +15798,15 @@ public partial class MainViewModel :
         }
 
         // A layout without a waveform has no AudioVisualizer - the tools then read the cached
-        // peaks and shot changes themselves (#17481).
+        // peaks and shot changes themselves (#17481), generated here first if there are none.
         if (string.IsNullOrEmpty(_videoFileName))
         {
             ShowVideoNotLoadedMessage();
+            return;
+        }
+
+        if (!await EnsureWavePeaksForToolAsync())
+        {
             return;
         }
 
