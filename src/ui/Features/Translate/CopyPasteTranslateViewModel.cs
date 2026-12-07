@@ -7,9 +7,9 @@ using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Translate;
@@ -80,8 +80,9 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
             return;
         }
 
-        var selectedItems = SubtitleGrid.SelectedItems?.Cast<SubtitleLineViewModel>().ToList() ?? new List<SubtitleLineViewModel>();
-        var startIndex = selectedItems.Count <= 0 ? 0 : Subtitles.IndexOf(selectedItems[0]);
+        // The grid is single-select: start at the selected line (the bound SelectedSubtitle, which
+        // follows the grid even when its SelectedItems collection lags behind, #13230).
+        var startIndex = SelectedSubtitle == null ? 0 : Math.Max(0, Subtitles.IndexOf(SelectedSubtitle));
         var index = startIndex;
 
         List<Core.Common.Paragraph> paragraphs = new List<Core.Common.Paragraph>();
@@ -101,12 +102,13 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
         var translator = new CopyPasteTranslator(paragraphs, LineSeparator);
 
         var blocks = translator.BuildBlocks(MaxBlockSize ?? 5000, string.Empty, 0);
+        var previousTranslatedText = string.Empty;
         for (var i = 0; i < blocks.Count; i++)
         {
             var block = blocks[i];
             var result = await _windowService.ShowDialogAsync<CopyPasteTranslateBlockWindow, CopyPasteTranslateBlockViewModel>(Window!, vm =>
             {
-                vm.Initialize(i + 1, blocks.Count, block.TargetText);
+                vm.Initialize(i + 1, blocks.Count, block.TargetText, previousTranslatedText);
             });
 
             if (!result.OkPressed)
@@ -114,6 +116,7 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
                 return;
             }
 
+            previousTranslatedText = result.TranslatedText;
             var translatedLines = translator.GetTranslationResult(string.Empty, result.TranslatedText, block);
             FillTranslatedText(translatedLines, index);
             index += block.Paragraphs.Count;
