@@ -36,7 +36,8 @@ public class AzureSttServiceTests
 
         Assert.True(root.GetProperty("enhancedMode").GetProperty("enabled").GetBoolean());
         Assert.Equal("MAI-Transcribe-2.5", root.GetProperty("enhancedMode").GetProperty("model").GetString());
-        Assert.Equal("word", root.GetProperty("modelOptions").GetProperty("timestamps").GetString());
+        Assert.Equal("word", root.GetProperty("enhancedMode").GetProperty("modelOptions").GetProperty("timestamps").GetString());
+        Assert.False(root.TryGetProperty("modelOptions", out _));
         Assert.False(root.TryGetProperty("locales", out _));
         Assert.False(root.TryGetProperty("diarization", out _));
     }
@@ -61,6 +62,7 @@ public class AzureSttServiceTests
         settings.Model = "standard";
         using var doc = JsonDocument.Parse(AzureSttService.BuildDefinition(settings, "auto"));
         Assert.False(doc.RootElement.TryGetProperty("enhancedMode", out _));
+        Assert.False(doc.RootElement.TryGetProperty("modelOptions", out _));
         Assert.False(doc.RootElement.TryGetProperty("locales", out _));
     }
 

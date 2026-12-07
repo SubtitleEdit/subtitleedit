@@ -399,8 +399,12 @@ public class SettingsPage : UserControl
                     Padding = new Thickness(4),
                     IsChecked = item.IconName == iconName,
                     [AutomationProperties.NameProperty] = label,
-                    [ToolTip.TipProperty] = label,
                 };
+                if (Se.Settings.Appearance.ShowHints)
+                {
+                    ToolTip.SetTip(choice, label);
+                }
+
                 choice.Click += (_, _) =>
                 {
                     item.IconName = iconName;
@@ -426,8 +430,11 @@ public class SettingsPage : UserControl
                 VerticalAlignment = VerticalAlignment.Top,
                 Flyout = flyout,
                 [AutomationProperties.NameProperty] = chooseText,
-                [ToolTip.TipProperty] = chooseText,
             };
+            if (Se.Settings.Appearance.ShowHints)
+            {
+                ToolTip.SetTip(chooseButton, chooseText);
+            }
 
             return new Grid
             {
