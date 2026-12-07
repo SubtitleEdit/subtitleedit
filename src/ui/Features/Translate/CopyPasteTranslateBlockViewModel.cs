@@ -21,17 +21,20 @@ public partial class CopyPasteTranslateBlockViewModel : ObservableObject
     public string TranslatedText { get; private set; }
 
     private string _sourceText;
+    private string _previousTranslatedText;
 
     public CopyPasteTranslateBlockViewModel()
     {
         WindowTitle = string.Empty;
         _sourceText = string.Empty;
+        _previousTranslatedText = string.Empty;
         TranslatedText = string.Empty;
     }
 
-    internal void Initialize(int blockNumber, int totalBlockNumbers, string text)
+    internal void Initialize(int blockNumber, int totalBlockNumbers, string text, string previousTranslatedText = "")
     {
         _sourceText = text;
+        _previousTranslatedText = previousTranslatedText;
         WindowTitle = string.Format(Se.Language.Translate.BlockXOfY, blockNumber, totalBlockNumbers);
     }
 
@@ -53,7 +56,7 @@ public partial class CopyPasteTranslateBlockViewModel : ObservableObject
             return;
         }
 
-        if (TranslatedText == _sourceText)
+        if (IsSameText(TranslatedText, _sourceText))
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.Translate.TextInClipboardIsSameAsSourceText,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -61,8 +64,25 @@ public partial class CopyPasteTranslateBlockViewModel : ObservableObject
             return;
         }
 
+        // The clipboard still holds the translation of the previous block (the translator's copy of
+        // this block was not done yet, or copying this block's text to the clipboard failed): taking
+        // it would put the previous block's translation on this block's lines and move on, so the
+        // translation runs one block behind (discussion #16666).
+        if (_previousTranslatedText.Length > 0 && IsSameText(TranslatedText, _previousTranslatedText))
+        {
+            await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.Translate.TextInClipboardIsSameAsPreviousBlock,
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+
+            return;
+        }
+
         OkPressed = true;
         Window?.Close();
+    }
+
+    private static bool IsSameText(string a, string b)
+    {
+        return string.Equals(a.ReplaceLineEndings().Trim(), b.ReplaceLineEndings().Trim(), System.StringComparison.Ordinal);
     }
 
     [RelayCommand]

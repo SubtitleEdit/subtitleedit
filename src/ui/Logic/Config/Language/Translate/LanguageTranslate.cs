@@ -10,6 +10,7 @@ public class LanguageTranslate
     public string ReCopyTextToClipboard { get; set; }
     public string BlockXOfY { get; set; }
     public string TextInClipboardIsSameAsSourceText { get; set; }
+    public string TextInClipboardIsSameAsPreviousBlock { get; set; }
     public string LineMerge { get; set; }
     public string DelayInSecondsBetweenRequests { get; set; }
     public string MaxBytesPerRequest { get; set; }
@@ -105,6 +106,7 @@ public class LanguageTranslate
         ReCopyTextToClipboard = "Re-copy text to clipboard (for translator/AI)";
         BlockXOfY = "Block {0} of {1}";
         TextInClipboardIsSameAsSourceText = "The text in clipboard is the same as the source text, please try again.";
+        TextInClipboardIsSameAsPreviousBlock = "The text in clipboard is the translation of the previous block - copy the translation of this block, then try again.";
         LineMerge = "Line merge";
         DelayInSecondsBetweenRequests = "Delay in seconds between requests";
         MaxBytesPerRequest = "Max bytes per request";
