@@ -47,6 +47,12 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
         private bool RemovePeriod { get; set; }
         private bool HasReset { get; set; }
         private string? ReplaceAllText { get; set; }
+
+        /// <summary>
+        /// The line has nothing to translate (blank, music notes only, an ASSA drawing): "..." is
+        /// sent in its place and the original text is kept.
+        /// </summary>
+        public bool KeepsOriginalText => ReplaceAllText != null;
         private string SpeakerLabel { get; set; } = string.Empty;
 
         private static readonly Regex OverrideBlock = new Regex(@"\{\\[^}]*\}", RegexOptions.Compiled);
