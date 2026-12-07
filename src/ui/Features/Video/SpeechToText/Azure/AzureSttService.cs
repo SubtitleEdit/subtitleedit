@@ -165,9 +165,10 @@ public class AzureSttService : ISttTranscriber
     }
 
     /// <summary>
-    /// The JSON "definition" form field. Word timestamps are always requested: the
-    /// shared pipeline cuts subtitle lines at pauses between words. "locales" is
-    /// omitted for automatic language detection.
+    /// The JSON "definition" form field. For MAI-Transcribe, word timestamps are requested
+    /// in enhancedMode.modelOptions (the shared pipeline cuts subtitle lines at pauses between
+    /// words); the standard model returns word timings without it. "locales" is omitted for
+    /// automatic language detection.
     /// </summary>
     internal static string BuildDefinition(AzureSttSettings settings, string? language)
     {
@@ -185,13 +186,17 @@ public class AzureSttService : ISttTranscriber
                 writer.WriteStartObject();
                 writer.WriteBoolean("enabled", true);
                 writer.WriteString("model", model);
+
+                // MAI-Transcribe reads its options inside enhancedMode, and "timestamps"
+                // defaults to "none" - a top-level modelOptions is not seen, so the
+                // response would have no word timings to cut lines at.
+                writer.WritePropertyName("modelOptions");
+                writer.WriteStartObject();
+                writer.WriteString("timestamps", "word");
+                writer.WriteEndObject();
+
                 writer.WriteEndObject();
             }
-
-            writer.WritePropertyName("modelOptions");
-            writer.WriteStartObject();
-            writer.WriteString("timestamps", "word");
-            writer.WriteEndObject();
 
             if (!string.IsNullOrWhiteSpace(languageToUse) && !string.Equals(languageToUse.Trim(), "auto", StringComparison.OrdinalIgnoreCase))
             {
