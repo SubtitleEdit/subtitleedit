@@ -55,7 +55,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     [ObservableProperty]
     private string? _bookmark;
 
-    /// <summary>Which of the three bookmark colors (0-2) the bookmark uses; reset when the bookmark is removed.</summary>
+    /// <summary>Which of the six bookmark colors (0-5) the bookmark uses; reset when the bookmark is removed.</summary>
     [ObservableProperty]
     private int _bookmarkColor;
 

@@ -494,6 +494,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private Color _bookmarkColor;
     [ObservableProperty] private Color _bookmarkColor2;
     [ObservableProperty] private Color _bookmarkColor3;
+    [ObservableProperty] private Color _bookmarkColor4;
+    [ObservableProperty] private Color _bookmarkColor5;
+    [ObservableProperty] private Color _bookmarkColor6;
     [ObservableProperty] private Color _spellCheckHighlightColor;
     [ObservableProperty] private Color _gridAlternatingRowColor;
     [ObservableProperty] private Color _gridAlternatingRowColorDark;
@@ -1105,6 +1108,9 @@ public partial class SettingsViewModel : ObservableObject
         BookmarkColor = appearance.BookmarkColor.FromHexToColor();
         BookmarkColor2 = appearance.BookmarkColor2.FromHexToColor();
         BookmarkColor3 = appearance.BookmarkColor3.FromHexToColor();
+        BookmarkColor4 = BookmarkColors.GetHex(3).FromHexToColor();
+        BookmarkColor5 = BookmarkColors.GetHex(4).FromHexToColor();
+        BookmarkColor6 = BookmarkColors.GetHex(5).FromHexToColor();
         SpellCheckHighlightColor = appearance.SpellCheckHighlightColor.FromHexToColor();
         GridAlternatingRowColor = appearance.GridAlternatingRowColor.FromHexToColor();
         GridAlternatingRowColorDark = appearance.GridAlternatingRowColorDark.FromHexToColor();
@@ -2008,6 +2014,9 @@ public partial class SettingsViewModel : ObservableObject
         appearance.BookmarkColor = BookmarkColor.FromColorToHex();
         appearance.BookmarkColor2 = BookmarkColor2.FromColorToHex();
         appearance.BookmarkColor3 = BookmarkColor3.FromColorToHex();
+        appearance.BookmarkColor4 = BookmarkColor4.FromColorToHex();
+        appearance.BookmarkColor5 = BookmarkColor5.FromColorToHex();
+        appearance.BookmarkColor6 = BookmarkColor6.FromColorToHex();
         appearance.SpellCheckHighlightColor = SpellCheckHighlightColor.FromColorToHex();
         appearance.GridAlternatingRowColor = GridAlternatingRowColor.FromColorToHex();
         appearance.GridAlternatingRowColorDark = GridAlternatingRowColorDark.FromColorToHex();

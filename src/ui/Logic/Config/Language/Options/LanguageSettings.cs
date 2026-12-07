@@ -81,6 +81,9 @@ public class LanguageSettings
     public string BookmarkColor { get; set; }
     public string BookmarkColor2 { get; set; }
     public string BookmarkColor3 { get; set; }
+    public string BookmarkColor4 { get; set; }
+    public string BookmarkColor5 { get; set; }
+    public string BookmarkColor6 { get; set; }
     public string SpellCheckHighlightColor { get; set; }
     public string SingleLineMaxLength { get; set; }
     public string OptimalCharsPerSec { get; set; }
@@ -501,6 +504,9 @@ public class LanguageSettings
         BookmarkColor = "Bookmark color";
         BookmarkColor2 = "Bookmark color 2";
         BookmarkColor3 = "Bookmark color 3";
+        BookmarkColor4 = "Bookmark color 4";
+        BookmarkColor5 = "Bookmark color 5";
+        BookmarkColor6 = "Bookmark color 6";
         SpellCheckHighlightColor = "Spell check highlight color";
         SingleLineMaxLength = "Single line max length";
         OptimalCharsPerSec = "Optimal chars/sec";

@@ -66,15 +66,9 @@ public class BookmarkEditWindow : Window
             Spacing = 6,
             Margin = new Thickness(0, 0, 0, 10),
         };
-        string[] colorNames =
-        [
-            Se.Language.Options.Settings.BookmarkColor,
-            Se.Language.Options.Settings.BookmarkColor2,
-            Se.Language.Options.Settings.BookmarkColor3,
-        ];
-        for (var i = 0; i < BookmarkColors.Count; i++)
+        foreach (var index in BookmarkColors.DisplayOrder)
         {
-            colorPanel.Children.Add(MakeColorButton(vm, i, colorNames[i]));
+            colorPanel.Children.Add(MakeColorButton(vm, index, BookmarkColors.GetName(index)));
         }
 
         var bodyPanel = new DockPanel();

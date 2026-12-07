@@ -30,8 +30,8 @@ namespace Nikse.SubtitleEdit.UiLogic.Common
         /// </summary>
         private const double StartTimeToleranceMs = 100.0;
 
-        /// <summary>Bookmarks can use one of three colors, see Paragraph.BookmarkColor.</summary>
-        public const int BookmarkColorCount = 3;
+        /// <summary>Bookmarks can use one of six colors, see Paragraph.BookmarkColor.</summary>
+        public const int BookmarkColorCount = 6;
 
         private readonly Subtitle _subtitle;
         private readonly string? _fileName;

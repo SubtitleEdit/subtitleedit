@@ -70,6 +70,9 @@ public class SeAppearance
     public string BookmarkColor { get; set; }
     public string BookmarkColor2 { get; set; }
     public string BookmarkColor3 { get; set; }
+    public string BookmarkColor4 { get; set; }
+    public string BookmarkColor5 { get; set; }
+    public string BookmarkColor6 { get; set; }
     public string DarkModeBackgroundColor { get; set; }
     public string DarkModeForegroundColor { get; set; }
     public bool UseFocusedButtonBackgroundColor { get; set; }
@@ -182,6 +185,9 @@ public class SeAppearance
         BookmarkColor = Color.Parse("#C07800").FromColorToHex();
         BookmarkColor2 = Color.Parse("#2F7FD0").FromColorToHex();
         BookmarkColor3 = Color.Parse("#2E9A48").FromColorToHex();
+        BookmarkColor4 = Color.Parse(BookmarkColors.DefaultHex4).FromColorToHex();
+        BookmarkColor5 = Color.Parse(BookmarkColors.DefaultHex5).FromColorToHex();
+        BookmarkColor6 = Color.Parse(BookmarkColors.DefaultHex6).FromColorToHex();
         SpellCheckHighlightColor = Colors.Red.FromColorToHex();
         GridCompactMode = true;
         ShowLayer = true;

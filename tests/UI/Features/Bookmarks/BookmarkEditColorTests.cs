@@ -9,7 +9,7 @@ using Nikse.SubtitleEdit.Features.Shared.Bookmarks;
 namespace UITests.Features.Bookmarks;
 
 /// <summary>
-/// A bookmark uses one of three colors, picked with the swatches above the note.
+/// A bookmark uses one of six colors, picked with the swatches above the note (rainbow order).
 /// </summary>
 public class BookmarkEditColorTests
 {
@@ -27,10 +27,15 @@ public class BookmarkEditColorTests
             var swatches = window.GetVisualDescendants().OfType<Button>()
                 .Where(b => b.Content is Optris.Icons.Avalonia.Icon)
                 .ToList();
-            Assert.Equal(3, swatches.Count);
+            Assert.Equal(6, swatches.Count);
 
-            swatches[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            // Rainbow order: red, orange, yellow, green, blue, purple.
+            swatches[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(3, vm.ColorIndex);
+            swatches[3].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(2, vm.ColorIndex);
+            swatches[5].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(5, vm.ColorIndex);
         }
         finally
         {
