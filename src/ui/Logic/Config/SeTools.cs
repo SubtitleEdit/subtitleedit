@@ -170,6 +170,16 @@ public class SeTools
     public bool DashScopeSttEnableWords { get; set; }
     public int DashScopeSttTimeoutSeconds { get; set; } = 3600;
 
+    /// <summary>Empty = use the Azure text-to-speech key (Se.Settings.Video.TextToSpeech.AzureApiKey).</summary>
+    public string AzureSttApiKey { get; set; } = string.Empty;
+
+    /// <summary>Region ("eastus") or full resource endpoint. Empty = use the Azure text-to-speech region.</summary>
+    public string AzureSttRegion { get; set; } = string.Empty;
+    public string AzureSttModel { get; set; } = "MAI-Transcribe-2.5";
+    public string AzureSttLanguage { get; set; } = string.Empty;
+    public bool AzureSttDiarization { get; set; }
+    public int AzureSttTimeoutSeconds { get; set; } = 3600;
+
     public string GoogleCloudSttKeyFile { get; set; } = string.Empty;
     public string GoogleCloudSttRegion { get; set; } = "us";
     public string GoogleCloudSttModel { get; set; } = "chirp_3";

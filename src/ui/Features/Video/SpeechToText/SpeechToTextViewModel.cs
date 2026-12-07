@@ -134,6 +134,15 @@ public partial class SpeechToTextViewModel : ObservableObject
     [ObservableProperty] private int _dashScopeSttTimeoutSeconds;
     public ObservableCollection<string> DashScopeSttRegions { get; } = new(new[] { "international", "china" });
 
+    [ObservableProperty] private bool _isAzureSttVisible;
+    [ObservableProperty] private string? _azureSttApiKey;
+    [ObservableProperty] private string? _azureSttRegion;
+    [ObservableProperty] private string? _azureSttModel;
+    [ObservableProperty] private string? _azureSttLanguage;
+    [ObservableProperty] private bool _azureSttDiarization;
+    [ObservableProperty] private int _azureSttTimeoutSeconds;
+    public ObservableCollection<string> AzureSttModels { get; } = new(new[] { "MAI-Transcribe-2.5", "MAI-Transcribe-2", "standard" });
+
     [ObservableProperty] private bool _isGoogleCloudSttVisible;
     [ObservableProperty] private string? _googleCloudSttKeyFile;
     [ObservableProperty] private string? _googleCloudSttRegion;
@@ -315,6 +324,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         Engines.Add(new OpenRouterSttEngine());
         Engines.Add(new DashScopeQwen3SttEngine());
         Engines.Add(new GoogleCloudSttEngine());
+        Engines.Add(new AzureSttEngine());
 
         if (OperatingSystem.IsWindows() ||
             OperatingSystem.IsLinux() ||
@@ -418,6 +428,13 @@ public partial class SpeechToTextViewModel : ObservableObject
         DashScopeSttEnableWords = Se.Settings.Tools.DashScopeSttEnableWords;
         DashScopeSttTimeoutSeconds = Se.Settings.Tools.DashScopeSttTimeoutSeconds;
 
+        AzureSttApiKey = Se.Settings.Tools.AzureSttApiKey;
+        AzureSttRegion = Se.Settings.Tools.AzureSttRegion;
+        AzureSttModel = AzureSttModels.Contains(Se.Settings.Tools.AzureSttModel) ? Se.Settings.Tools.AzureSttModel : AzureSttModels[0];
+        AzureSttLanguage = Se.Settings.Tools.AzureSttLanguage;
+        AzureSttDiarization = Se.Settings.Tools.AzureSttDiarization;
+        AzureSttTimeoutSeconds = Se.Settings.Tools.AzureSttTimeoutSeconds;
+
         GoogleCloudSttKeyFile = Se.Settings.Tools.GoogleCloudSttKeyFile;
         GoogleCloudSttRegion = Se.Settings.Tools.GoogleCloudSttRegion;
         GoogleCloudSttModel = Se.Settings.Tools.GoogleCloudSttModel;
@@ -520,6 +537,13 @@ public partial class SpeechToTextViewModel : ObservableObject
         Se.Settings.Tools.DashScopeSttRegion = DashScopeSttRegion ?? "international";
         Se.Settings.Tools.DashScopeSttEnableWords = DashScopeSttEnableWords;
         Se.Settings.Tools.DashScopeSttTimeoutSeconds = DashScopeSttTimeoutSeconds;
+
+        Se.Settings.Tools.AzureSttApiKey = AzureSttApiKey?.Trim() ?? string.Empty;
+        Se.Settings.Tools.AzureSttRegion = AzureSttRegion?.Trim() ?? string.Empty;
+        Se.Settings.Tools.AzureSttModel = AzureSttModel ?? "MAI-Transcribe-2.5";
+        Se.Settings.Tools.AzureSttLanguage = AzureSttLanguage?.Trim() ?? string.Empty;
+        Se.Settings.Tools.AzureSttDiarization = AzureSttDiarization;
+        Se.Settings.Tools.AzureSttTimeoutSeconds = AzureSttTimeoutSeconds;
 
         Se.Settings.Tools.GoogleCloudSttKeyFile = GoogleCloudSttKeyFile ?? string.Empty;
         Se.Settings.Tools.GoogleCloudSttRegion = GoogleCloudSttRegion ?? "us";
@@ -2540,6 +2564,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             OpenRouterSttEngine => Se.Settings.Tools.OpenRouterSttLanguage,
             DashScopeQwen3SttEngine => Se.Settings.Tools.DashScopeSttLanguage,
             GoogleCloudSttEngine => Se.Settings.Tools.GoogleCloudSttLanguage,
+            AzureSttEngine => Se.Settings.Tools.AzureSttLanguage,
             OpenAiCompatibleSttEngine => Se.Settings.Tools.OpenAiCompatibleSttLanguage,
             _ => null,
         };
@@ -5212,7 +5237,8 @@ public partial class SpeechToTextViewModel : ObservableObject
                     // request body, so OpenAI's 25 MB limit (the reason the other online
                     // engines compress to ~32 kbit/s) does not apply. Send it lossless: an
                     // 18 minute chunk is about 20 MB as flac, which is nothing for a bucket.
-                    : effectiveEngine is GoogleCloudSttEngine
+                    // Azure takes up to 250 MB per request, so flac fits easily too.
+                    : effectiveEngine is GoogleCloudSttEngine or AzureSttEngine
                         ? "flac"
                         : "mp3")
             : "wav";
@@ -5748,6 +5774,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         IsOpenRouterSttVisible = engine is OpenRouterSttEngine;
         IsDashScopeSttVisible = engine is DashScopeQwen3SttEngine;
         IsGoogleCloudSttVisible = engine is GoogleCloudSttEngine;
+        IsAzureSttVisible = engine is AzureSttEngine;
         IsAdvancedSettingsVisible = !isOnlineSttEngine;
 
         UpdateTranslateVisibility();
