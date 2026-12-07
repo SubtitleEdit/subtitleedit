@@ -72,6 +72,11 @@ public static class WhisperEngineFactory
             return new GoogleCloudSttEngine();
         }
 
+        if (staticName == AzureSttEngine.StaticName)
+        {
+            return new AzureSttEngine();
+        }
+
         throw new NotImplementedException();
     }
 }

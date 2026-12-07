@@ -307,7 +307,7 @@ public class SpeechToTextWindow : Window
     }
 
     /// <summary>
-    /// The online engines' settings (OpenAI-compatible, OpenRouter, DashScope, Google Cloud) -
+    /// The online engines' settings (OpenAI-compatible, OpenRouter, DashScope, Google Cloud, Azure) -
     /// only the selected engine's group is visible, and the section only for an online engine.
     /// </summary>
     private static Border MakeOnlineSttSection(SpeechToTextViewModel vm)
@@ -317,6 +317,7 @@ public class SpeechToTextWindow : Window
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsOpenRouterSttVisible), MakeOpenRouterSttRows(vm)));
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsDashScopeSttVisible), MakeDashScopeSttRows(vm)));
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsGoogleCloudSttVisible), MakeGoogleCloudSttRows(vm)));
+        groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsAzureSttVisible), MakeAzureSttRows(vm)));
 
         var section = EditorChrome.MakeEditorSection(Se.Language.General.Settings, groups);
         section.Bind(Visual.IsVisibleProperty, new MultiBinding
@@ -328,6 +329,7 @@ public class SpeechToTextWindow : Window
                 new Binding(nameof(vm.IsOpenRouterSttVisible)) { Source = vm },
                 new Binding(nameof(vm.IsDashScopeSttVisible)) { Source = vm },
                 new Binding(nameof(vm.IsGoogleCloudSttVisible)) { Source = vm },
+                new Binding(nameof(vm.IsAzureSttVisible)) { Source = vm },
             },
         });
         return section;
@@ -490,6 +492,22 @@ public class SpeechToTextWindow : Window
             OnlineRow(Se.Language.General.GoogleCloudSttBucketName, OnlineText(vm, nameof(vm.GoogleCloudSttBucketName))),
             OnlineSwitch(vm, nameof(vm.GoogleCloudSttDynamicBatching), Se.Language.General.GoogleCloudSttDynamicBatching),
             OnlineRow(Se.Language.General.OpenAiCompatibleSttTimeout, OnlineNumber(vm, nameof(vm.GoogleCloudSttTimeoutSeconds), 30, 21600, "F0")),
+        };
+    }
+
+    private static Control[] MakeAzureSttRows(SpeechToTextViewModel vm)
+    {
+        var comboModel = UiUtil.MakeComboBox(vm.AzureSttModels, vm, nameof(vm.AzureSttModel))
+            .WithMinWidth(200);
+
+        return new Control[]
+        {
+            OnlineRow(Se.Language.General.OpenAiCompatibleSttApiKey, OnlineApiKey(vm, nameof(vm.AzureSttApiKey))),
+            OnlineRow(Se.Language.General.AzureSttRegionOrEndpoint, OnlineText(vm, nameof(vm.AzureSttRegion))),
+            OnlineRow(Se.Language.General.Model, comboModel),
+            OnlineRow(Se.Language.General.OpenAiCompatibleSttLanguage, OnlineText(vm, nameof(vm.AzureSttLanguage))),
+            OnlineSwitch(vm, nameof(vm.AzureSttDiarization), Se.Language.General.AzureSttDiarization),
+            OnlineRow(Se.Language.General.OpenAiCompatibleSttTimeout, OnlineNumber(vm, nameof(vm.AzureSttTimeoutSeconds), 30, 21600, "F0")),
         };
     }
 
