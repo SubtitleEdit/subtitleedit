@@ -863,6 +863,8 @@
     "googleCloudSttProjectId": "Project ID (only for Application Default Credentials)",
     "googleCloudSttBucketName": "Storage bucket (empty = auto)",
     "googleCloudSttDynamicBatching": "Dynamic batching (about 5x cheaper, no latency guarantee)",
+    "azureSttRegionOrEndpoint": "Region or endpoint (empty = text-to-speech region)",
+    "azureSttDiarization": "Speaker diarization",
     "onlineSttApiKeyMissing": "An API key is required. Please enter your API key and try again.",
     "openAiCompatibleSttAutoTranscribeOnAudioSelection": "Auto-transcribe new waveform selection via speech-to-text",
     "openAiCompatibleSttStream": "Stream response",
@@ -3800,6 +3802,7 @@
     "reCopyTextToClipboard": "Re-copy text to clipboard (for translator/AI)",
     "blockXOfY": "Block {0} of {1}",
     "textInClipboardIsSameAsSourceText": "The text in clipboard is the same as the source text, please try again.",
+    "textInClipboardIsSameAsPreviousBlock": "The text in clipboard is the translation of the previous block - copy the translation of this block, then try again.",
     "lineMerge": "Line merge",
     "delayInSecondsBetweenRequests": "Delay in seconds between requests",
     "maxBytesPerRequest": "Max bytes per request",
@@ -4776,7 +4779,10 @@
     "configurePlugin": "Configure...",
     "noBatchPluginsInstalled": "No installed plugin supports batch convert.",
     "batchPluginInfo": "The plugin runs on each file without showing its window, using its saved settings.",
-    "pluginXNotAvailable": "Plugin \"{0}\" is not installed, is disabled, or does not support batch convert."
+    "pluginXNotAvailable": "Plugin \"{0}\" is not installed, is disabled, or does not support batch convert.",
+    "chooseToolbarIconForX": "Choose toolbar icon for \"{0}\"",
+    "toolbarIconX": "Icon {0}",
+    "pluginOwnIcon": "Plugin's own icon"
   },
   "help": {
     "aboutSubtitleEdit": "About Subtitle Edit",

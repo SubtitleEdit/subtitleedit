@@ -30849,70 +30849,27 @@ public partial class MainViewModel :
         return _subtitleOriginal;
     }
 
+    private readonly WaveformOriginalCueBuilder _waveformOriginalCueBuilder = new();
+    private AudioVisualizer? _waveformOriginalCuesTarget;
+
     internal void UpdateWaveformOriginalSubtitleCues(AudioVisualizer audioVisualizer)
     {
         if (!ShowColumnOriginalText || !(Se.Settings.Waveform.ShowOriginalSubtitle || IsWaveformEditingOriginal) || _subtitleOriginal == null)
         {
             audioVisualizer.SetOriginalSubtitleCues(null);
+            _waveformOriginalCueBuilder.Invalidate();
             return;
         }
 
-        if (IsEditOriginalMode)
+        // This runs on every waveform update, including each keystroke in the text box, but the
+        // original cues rarely change - only hand them over (a copy plus a repaint) when they did,
+        // or when the waveform control is a different one than last time.
+        var changed = _waveformOriginalCueBuilder.Build(Subtitles, _subtitleOriginal, IsEditOriginalMode, IsOriginalReadOnly);
+        if (changed || !ReferenceEquals(_waveformOriginalCuesTarget, audioVisualizer))
         {
-            var editedCues = new List<WaveformOriginalSubtitleCue>();
-            foreach (var row in Subtitles)
-            {
-                if (row.ReferenceParagraphId != null || !string.IsNullOrEmpty(row.OriginalText))
-                {
-                    editedCues.Add(new WaveformOriginalSubtitleCue(
-                        row.EffectiveOriginalStartTime.TotalSeconds, row.EffectiveOriginalEndTime.TotalSeconds, row.OriginalText));
-                }
-            }
-
-            audioVisualizer.SetOriginalSubtitleCues(editedCues);
-            return;
+            audioVisualizer.SetOriginalSubtitleCues(_waveformOriginalCueBuilder.Cues);
+            _waveformOriginalCuesTarget = audioVisualizer;
         }
-
-        var rowsByReferenceId = new Dictionary<Guid, SubtitleLineViewModel>();
-        foreach (var row in Subtitles)
-        {
-            if (row.ReferenceParagraphId is { } id)
-            {
-                rowsByReferenceId[id] = row;
-            }
-        }
-
-        var cues = new List<WaveformOriginalSubtitleCue>(_subtitleOriginal.Paragraphs.Count);
-        foreach (var paragraph in _subtitleOriginal.Paragraphs)
-        {
-            var start = paragraph.StartTime.TotalSeconds;
-            var end = paragraph.EndTime.TotalSeconds;
-            var text = paragraph.Text;
-            if (paragraph.Id is { } id && rowsByReferenceId.TryGetValue(id, out var row))
-            {
-                text = row.OriginalText;
-                if (!IsOriginalReadOnly)
-                {
-                    start = row.EffectiveOriginalStartTime.TotalSeconds;
-                    end = row.EffectiveOriginalEndTime.TotalSeconds;
-                }
-            }
-
-            cues.Add(new WaveformOriginalSubtitleCue(start, end, text));
-        }
-
-        foreach (var row in Subtitles)
-        {
-            if (row.ReferenceParagraphId == null && !string.IsNullOrEmpty(row.OriginalText))
-            {
-                cues.Add(new WaveformOriginalSubtitleCue(
-                    row.EffectiveOriginalStartTime.TotalSeconds, row.EffectiveOriginalEndTime.TotalSeconds, row.OriginalText));
-            }
-        }
-
-        cues.Sort((a, b) => a.StartSeconds.CompareTo(b.StartSeconds));
-
-        audioVisualizer.SetOriginalSubtitleCues(cues);
     }
 
     /// <summary>
