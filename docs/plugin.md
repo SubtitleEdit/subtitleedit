@@ -159,6 +159,7 @@ The manifest lets Subtitle Edit list the plugin in its menus without launching i
 | `runtime`      | no       | Set to `"dotnet"` to launch via the shared .NET runtime instead of a native exe. |
 | `entry`        | no       | Entry `.dll` (relative to the plugin folder), used with `runtime: "dotnet"`. |
 | `batch`        | no       | `true` when the plugin supports **Batch convert**: it handles the `batch` and `configure` request types (see [Batch convert](#batch-convert)). Default `false`. |
+| `allowEmptySubtitle` | no | `true` lets the plugin run from the Plugins menu when no subtitle is loaded (e.g. an importer that creates the lines). The request then has an empty `subtitle.paragraphs` and `selectedIndices`. Default `false`: Subtitle Edit shows "No subtitle loaded" instead. Requires Subtitle Edit 5.5.0 beta 22 or later. |
 
 \* Provide either `executables` **or** `runtime` + `entry`. A `dotnet` plugin is
 launched as `dotnet <entry> <requestFilePath>`.
