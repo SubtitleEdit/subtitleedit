@@ -139,7 +139,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     /// <param name="audioTrackNumber">The ffmpeg stream index of the audio track in use, or -1 for ffmpeg's own pick.</param>
     public void Initialize(
         List<SubtitleLineViewModel> subtitles,
-        AudioVisualizer audioVisualizer,
+        AudioVisualizer? audioVisualizer,
         string videoFileName,
         int audioTrackNumber,
         string? languageCode)
@@ -155,7 +155,10 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             ? l.CheckWithSpeechToTextHint
             : string.Format(l.CheckWithSpeechToTextNotAvailableX, languageCode);
 
-        _shotChanges = new List<double>(audioVisualizer.ShotChanges ?? new List<double>());
+        // With no waveform in the main window's layout, the video's cached shot changes are used.
+        _shotChanges = audioVisualizer != null
+            ? new List<double>(audioVisualizer.ShotChanges ?? new List<double>())
+            : ShotChangesHelper.FromDisk(videoFileName, audioTrackNumber);
         HasShotChanges = _shotChanges.Count > 0;
         SnapToShotChangesHint = HasShotChanges ? l.SnapToShotChangesHint : l.SnapToShotChangesNoneHint;
 
@@ -203,10 +206,14 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                 av.WavePeaks = ReferenceEquals(av, AudioVisualizerAligned) && ShowSpeechOnly && _speechPeaks != null
                     ? _speechPeaks
                     : _normalPeaks;
-                av.ShotChanges = new List<double>(audioVisualizer.ShotChanges ?? new List<double>());
-                av.StartPositionSeconds = audioVisualizer.StartPositionSeconds;
-                av.ZoomFactor = audioVisualizer.ZoomFactor;
-                av.VerticalZoomFactor = audioVisualizer.VerticalZoomFactor;
+                av.ShotChanges = new List<double>(_shotChanges);
+                if (audioVisualizer != null)
+                {
+                    av.StartPositionSeconds = audioVisualizer.StartPositionSeconds;
+                    av.ZoomFactor = audioVisualizer.ZoomFactor;
+                    av.VerticalZoomFactor = audioVisualizer.VerticalZoomFactor;
+                }
+
                 av.UpdateTheme();
             }
 
@@ -260,9 +267,13 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     /// The speech-only peaks are the ones the main window's "Show speech only" caches next to the
     /// normal peak file, so whichever of the two made them first, the other finds them.
     /// </summary>
-    private void LoadPeaks(AudioVisualizer mainVisualizer)
+    private void LoadPeaks(AudioVisualizer? mainVisualizer)
     {
-        _normalPeaks = mainVisualizer.WavePeaks;
+        // The main waveform may be missing (layout without one) or hold only the silent
+        // "empty waveform" placeholder.
+        _normalPeaks = mainVisualizer?.WavePeaks is { IsPlaceholder: false } mainPeaks
+            ? mainPeaks
+            : WavePeakData2.TryFromCache(_videoFileName, _audioTrackNumber) ?? mainVisualizer?.WavePeaks;
         var mainShowsSpeechOnly = Se.Settings.Waveform.ShowSpeechOnly;
 
         try
