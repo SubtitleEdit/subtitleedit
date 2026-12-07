@@ -392,8 +392,9 @@ namespace Nikse.SubtitleEdit
         /// Xvfb + ibus test rig - see PR). Instead, for non-CJK locales, steer Avalonia to XIM
         /// with libX11's built-in "local" input method, which composes dead keys client-side and
         /// needs no input-method daemon at all. CJK locales are left untouched so Chinese/
-        /// Japanese/Korean input keeps the ibus/fcitx D-Bus route, and setting AVALONIA_IM_MODULE
-        /// to anything skips this entirely.
+        /// Japanese/Korean input keeps the ibus/fcitx D-Bus route. fcitx is never overridden
+        /// (the race is ibus-specific, and fcitx users need it for e.g. Vietnamese - #17468),
+        /// and setting AVALONIA_IM_MODULE to anything skips this entirely.
         /// </summary>
         private static void ApplyLinuxDeadKeyInputFix()
         {
@@ -413,6 +414,13 @@ namespace Nikse.SubtitleEdit
                 return; // keep the real input method for CJK text entry
             }
 
+            if (IsFcitxConfigured())
+            {
+                // The dead-key race is in Avalonia's ibus client; fcitx users chose a real input
+                // method (e.g. Vietnamese Telex via fcitx5-lotus) regardless of locale (#17468).
+                return;
+            }
+
             // Avalonia picks its input path from the managed environment: clearing the IM-module
             // variables makes its D-Bus IME detection fall through, and "@im=local" makes its
             // ShouldUseXim check pass. libX11 reads XMODIFIERS through native getenv when XOpenIM
@@ -422,6 +430,23 @@ namespace Nikse.SubtitleEdit
             Environment.SetEnvironmentVariable("QT_IM_MODULE", null);
             Environment.SetEnvironmentVariable("XMODIFIERS", "@im=local");
             setenv("XMODIFIERS", "@im=local", 1);
+        }
+
+        /// <summary>
+        /// True when the desktop session points GTK/Qt/XIM clients at fcitx (fcitx4 or fcitx5).
+        /// </summary>
+        private static bool IsFcitxConfigured()
+        {
+            foreach (var name in new[] { "GTK_IM_MODULE", "QT_IM_MODULE", "XMODIFIERS" })
+            {
+                var value = Environment.GetEnvironmentVariable(name);
+                if (value != null && value.Contains("fcitx", StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void ConfigureApplication(AppBuilder b, ClassicDesktopStyleApplicationLifetime lifetime)
