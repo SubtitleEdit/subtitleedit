@@ -503,7 +503,9 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         av.StartPositionSeconds = Math.Max(0, seconds - visibleSeconds / 2.0);
     }
 
-    public void Initialize(List<SubtitleLineViewModel> subtitles, Controls.AudioVisualizerControl.AudioVisualizer audioVisualizer, string videoFileName)
+    /// <param name="audioVisualizer">The main window's waveform, or null when its layout shows none -
+    /// then the cached peaks and shot changes of the video are used.</param>
+    public void Initialize(List<SubtitleLineViewModel> subtitles, Controls.AudioVisualizerControl.AudioVisualizer? audioVisualizer, string videoFileName, int audioTrackNumber = -1)
     {
         _allSubtitles.Clear();
         _allSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
@@ -511,7 +513,12 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         _originalSubtitles.Clear();
         _originalSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
 
-        _shotChanges = audioVisualizer.ShotChanges ?? new List<double>();
+        _shotChanges = audioVisualizer != null
+            ? audioVisualizer.ShotChanges ?? new List<double>()
+            : ShotChangesHelper.FromDisk(videoFileName, audioTrackNumber);
+        var wavePeaks = audioVisualizer != null
+            ? audioVisualizer.WavePeaks
+            : WavePeakData2.TryFromCache(videoFileName, audioTrackNumber);
 
         _frameRate = 25.0;
         _videoDurationSeconds = 0;
@@ -566,19 +573,19 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            AudioVisualizerOriginal.WavePeaks = audioVisualizer.WavePeaks;
-            AudioVisualizerOriginal.ShotChanges = new List<double>(_shotChanges);
-            AudioVisualizerOriginal.StartPositionSeconds = audioVisualizer.StartPositionSeconds;
-            AudioVisualizerOriginal.ZoomFactor = audioVisualizer.ZoomFactor;
-            AudioVisualizerOriginal.VerticalZoomFactor = audioVisualizer.VerticalZoomFactor;
-            AudioVisualizerOriginal.UpdateTheme();
+            foreach (var av in new[] { AudioVisualizerOriginal, AudioVisualizerBeautified })
+            {
+                av.WavePeaks = wavePeaks;
+                av.ShotChanges = new List<double>(_shotChanges);
+                if (audioVisualizer != null)
+                {
+                    av.StartPositionSeconds = audioVisualizer.StartPositionSeconds;
+                    av.ZoomFactor = audioVisualizer.ZoomFactor;
+                    av.VerticalZoomFactor = audioVisualizer.VerticalZoomFactor;
+                }
 
-            AudioVisualizerBeautified.WavePeaks = audioVisualizer.WavePeaks;
-            AudioVisualizerBeautified.ShotChanges = new List<double>(_shotChanges);
-            AudioVisualizerBeautified.StartPositionSeconds = audioVisualizer.StartPositionSeconds;
-            AudioVisualizerBeautified.ZoomFactor = audioVisualizer.ZoomFactor;
-            AudioVisualizerBeautified.VerticalZoomFactor = audioVisualizer.VerticalZoomFactor;
-            AudioVisualizerBeautified.UpdateTheme();
+                av.UpdateTheme();
+            }
 
             // Push original paragraphs immediately so the user sees them while the
             // first beautify pass runs in the background.

@@ -453,6 +453,29 @@ public class WavePeakData2
         return highest;
     }
 
+    /// <summary>
+    /// The cached peaks of a video, or null when none have been generated (or the cache file
+    /// cannot be read). For tools opened while the main window's layout has no waveform.
+    /// </summary>
+    public static WavePeakData2? TryFromCache(string videoFileName, int trackNumber = -1)
+    {
+        if (string.IsNullOrEmpty(videoFileName))
+        {
+            return null;
+        }
+
+        try
+        {
+            var peakFileName = WavePeakGenerator2.GetPeakWaveFileName(videoFileName, trackNumber);
+            return File.Exists(peakFileName) ? FromDisk(peakFileName) : null;
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, "Reading cached waveform peaks failed");
+            return null;
+        }
+    }
+
     public static WavePeakData2 FromDisk(string peakFileName)
     {
         using (var peakGenerator = new WavePeakGenerator2(peakFileName))

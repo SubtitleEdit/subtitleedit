@@ -15689,7 +15689,9 @@ public partial class MainViewModel :
             return;
         }
 
-        if (AudioVisualizer == null || string.IsNullOrEmpty(_videoFileName))
+        // A layout without a waveform has no AudioVisualizer - the tools then read the cached
+        // peaks and shot changes themselves (#17481).
+        if (string.IsNullOrEmpty(_videoFileName))
         {
             ShowVideoNotLoadedMessage();
             return;
@@ -15698,7 +15700,7 @@ public partial class MainViewModel :
         var lines = Subtitles.OrderBy(p => p.StartTime).ToList();
         var toolApply = BeginToolApply(Se.Language.Main.Menu.BeautifyTimeCodes);
         var viewModel = await ShowDialogAsync<BeautifyTimeCodesWindow, BeautifyTimeCodesViewModel>(
-            vm => { vm.Initialize(lines, AudioVisualizer, _videoFileName); });
+            vm => { vm.Initialize(lines, AudioVisualizer, _videoFileName, _audioTrack?.FfIndex ?? -1); });
 
         if (!viewModel.OkPressed)
         {
@@ -15740,7 +15742,9 @@ public partial class MainViewModel :
             return;
         }
 
-        if (AudioVisualizer == null || string.IsNullOrEmpty(_videoFileName))
+        // A layout without a waveform has no AudioVisualizer - the tools then read the cached
+        // peaks and shot changes themselves (#17481).
+        if (string.IsNullOrEmpty(_videoFileName))
         {
             ShowVideoNotLoadedMessage();
             return;
@@ -15783,7 +15787,9 @@ public partial class MainViewModel :
             return;
         }
 
-        if (AudioVisualizer == null || string.IsNullOrEmpty(_videoFileName))
+        // A layout without a waveform has no AudioVisualizer - the tools then read the cached
+        // peaks and shot changes themselves (#17481).
+        if (string.IsNullOrEmpty(_videoFileName))
         {
             ShowVideoNotLoadedMessage();
             return;
@@ -15799,7 +15805,7 @@ public partial class MainViewModel :
 
         var toolApply = BeginToolApply(Se.Language.Main.Menu.BeautifyTimeCodes);
         var viewModel = await ShowDialogAsync<BeautifyTimeCodesWindow, BeautifyTimeCodesViewModel>(
-            vm => { vm.Initialize(selectedItems, AudioVisualizer, _videoFileName); });
+            vm => { vm.Initialize(selectedItems, AudioVisualizer, _videoFileName, _audioTrack?.FfIndex ?? -1); });
 
         if (!viewModel.OkPressed)
         {
