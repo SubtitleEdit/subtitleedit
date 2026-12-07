@@ -49,6 +49,13 @@ public class PluginManifest
     /// </summary>
     public bool Batch { get; set; }
 
+    /// <summary>
+    /// True when the plugin can run from the Plugins menu with no subtitle loaded, e.g. an
+    /// importer that creates the lines itself. The request then has no paragraphs. Without it
+    /// Subtitle Edit shows "No subtitle loaded" instead of launching the plugin.
+    /// </summary>
+    public bool AllowEmptySubtitle { get; set; }
+
     /// <summary>Native executable file names per operating system.</summary>
     public PluginExecutables? Executables { get; set; }
 }

@@ -10059,7 +10059,9 @@ public partial class MainViewModel :
             return;
         }
 
-        if (IsEmpty)
+        // Importers (e.g. lyrics embedded in audio tags) opt in via "allowEmptySubtitle" (#17464).
+        var isEmpty = IsEmpty;
+        if (isEmpty && !plugin.Manifest.AllowEmptySubtitle)
         {
             ShowSubtitleNotLoadedMessage();
             return;
@@ -10075,7 +10077,7 @@ public partial class MainViewModel :
 
         // Indices and counts are in working-subtitle terms: a read-only reference showing its
         // non-matching lines adds display-only rows to the grid that the plugin never receives.
-        var selectedIndices = GetSelectedSubtitleIndices();
+        var selectedIndices = isEmpty ? new List<int>() : GetSelectedSubtitleIndices();
         var lineCount = Subtitles.Count(p => !p.IsReferenceOnly);
         if (selectedIndices.Count > 0 && selectedIndices.Count < lineCount)
         {
@@ -10201,7 +10203,10 @@ public partial class MainViewModel :
     private PluginRequest BuildPluginRequest(InstalledPlugin plugin, List<int> selectedIndices)
     {
         var request = PluginRequestHelper.CreateRequest(plugin, PluginConstants.RequestTypeRun);
-        request.Subtitle = PluginRequestHelper.ToPluginSubtitle(GetUpdateSubtitle(), SelectedSubtitleFormat, _subtitleFileName ?? string.Empty);
+
+        // A blank new document still has one empty row in the grid; send no lines at all.
+        var subtitle = IsEmpty ? new Subtitle() : GetUpdateSubtitle();
+        request.Subtitle = PluginRequestHelper.ToPluginSubtitle(subtitle, SelectedSubtitleFormat, _subtitleFileName ?? string.Empty);
         if (ShowColumnOriginalText)
         {
             var original = GetUpdateSubtitleOriginal();
