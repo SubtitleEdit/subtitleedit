@@ -267,6 +267,20 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _showVideoOffsetInStatusBar;
 
     public IReadOnlyList<ToolbarSettingItem> ToolbarItems { get; } = ToolbarSettingItem.CreateItems();
+    public IReadOnlyList<PluginToolbarSettingItem> PluginToolbarItems { get; } = CreatePluginToolbarItems();
+
+    private static IReadOnlyList<PluginToolbarSettingItem> CreatePluginToolbarItems()
+    {
+        try
+        {
+            return PluginToolbarSettingItem.CreateItems(new Logic.Plugins.PluginCatalog().GetPlugins(), Se.Settings.Plugins);
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, "Failed to load plugins for toolbar settings");
+            return [];
+        }
+    }
 
     [ObservableProperty] private bool _fixCommonErrorsSkipStep1;
 
@@ -1047,6 +1061,11 @@ public partial class SettingsViewModel : ObservableObject
         foreach (var item in ToolbarItems)
         {
             item.Load(appearance);
+        }
+
+        foreach (var item in PluginToolbarItems)
+        {
+            item.Load(Se.Settings.Plugins);
         }
         ShowPluginsMenu = appearance.ShowPluginsMenu;
         SubtitleGridFontSize = appearance.SubtitleGridFontSize;
@@ -1955,6 +1974,11 @@ public partial class SettingsViewModel : ObservableObject
         foreach (var item in ToolbarItems)
         {
             item.Save(appearance);
+        }
+
+        foreach (var item in PluginToolbarItems)
+        {
+            item.Save(Se.Settings.Plugins);
         }
         appearance.ShowPluginsMenu = ShowPluginsMenu;
         appearance.SubtitleGridFontSize = SubtitleGridFontSize;

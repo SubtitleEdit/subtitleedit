@@ -19,6 +19,7 @@ using Nikse.SubtitleEdit.Features.Help.CheckForUpdates;
 using Nikse.SubtitleEdit.Features.Shared.PickLanguage;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Plugins;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
 using Optris.Icons.Avalonia;
 using System;
@@ -347,94 +348,181 @@ public class SettingsPage : UserControl
             };
         }
 
+        return new SettingsItem(item.Name, () => MakeToolbarTile(item.Name, InitToolbar.MakeImage(item.ImageName), item));
+    }
+
+    /// <summary>
+    /// A plugin's toolbar tile: the same on/off tile as the built-in buttons, plus a small
+    /// button in the corner that opens the icon picker (the theme's plugin icons, and the
+    /// plugin's own icon when it ships one).
+    /// </summary>
+    private static SettingsItem MakePluginToolbarSetting(PluginToolbarSettingItem item)
+    {
         return new SettingsItem(item.Name, () =>
         {
-            var icon = InitToolbar.MakeImage(item.ImageName);
-            icon.Width = 32;
-            icon.Height = 32;
-            icon.HorizontalAlignment = HorizontalAlignment.Center;
-            icon.VerticalAlignment = VerticalAlignment.Center;
-
-            var check = new TextBlock
+            var iconHost = new ContentControl
             {
-                Text = "✓",
-                FontSize = UiUtil.ScaledFontSize(16),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
+                Width = 32,
+                Height = 32,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Content = PluginToolbarIcons.MakeImage(item.Plugin, item.IconName),
             };
-            check.Bind(IsVisibleProperty, new Binding(nameof(item.IsVisible)) { Source = item });
-
-            var content = new StackPanel
+            item.PropertyChanged += (_, e) =>
             {
-                Spacing = 6,
-                VerticalAlignment = VerticalAlignment.Center,
-                Children =
+                if (e.PropertyName == nameof(item.IconName))
                 {
-                    icon,
-                    new TextBlock
-                    {
-                        Text = item.Name,
-                        FontSize = UiUtil.ScaledFontSize(12),
-                        LineHeight = 15,
-                        MaxLines = 2,
-                        TextWrapping = TextWrapping.Wrap,
-                        TextTrimming = TextTrimming.CharacterEllipsis,
-                        TextAlignment = TextAlignment.Center,
-                    },
-                },
+                    iconHost.Content = PluginToolbarIcons.MakeImage(item.Plugin, item.IconName);
+                }
             };
-            var toggle = new ToggleButton
-            {
-                Width = 120,
-                Height = 85,
-                Margin = new Thickness(0, 0, 8, 8),
-                Padding = new Thickness(8),
-                CornerRadius = new CornerRadius(8),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                VerticalContentAlignment = VerticalAlignment.Stretch,
-                Content = new Grid { Children = { content, check } },
-                [AutomationProperties.NameProperty] = item.Name,
-            };
-            if (Se.Settings.Appearance.ShowHints)
-            {
-                ToolTip.SetTip(toggle, item.Name);
-            }
 
-            toggle.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(item.IsVisible))
-            {
-                Source = item,
-                Mode = BindingMode.TwoWay,
-            });
+            var tile = MakeToolbarTile(item.Name, iconHost, item);
+            var chooseText = string.Format(Se.Language.Plugins.ChooseToolbarIconForX, item.Name);
 
-            // Tiles in the editor colors: field color with a line, the shown ones in the soft accent
-            var accent = EditorChrome.AccentBrush;
-            var background = EditorChrome.FieldBrush;
-            var selectedBackground = EditorChrome.AccentSoftBrush;
-            toggle.BorderThickness = new Thickness(1);
-            var lightResources = new ResourceDictionary();
-            var darkResources = new ResourceDictionary();
-            toggle.Resources.ThemeDictionaries[ThemeVariant.Light] = lightResources;
-            toggle.Resources.ThemeDictionaries[ThemeVariant.Dark] = darkResources;
-            check.Foreground = accent;
-            foreach (var state in new[] { "", "PointerOver", "Pressed" })
+            // Filled before it can open: items added while a flyout opens render as an empty box on macOS.
+            var choices = new WrapPanel { MaxWidth = 6 * 48 };
+            var flyout = new Flyout { Content = choices, Placement = PlacementMode.Bottom };
+            var number = 1;
+            foreach (var iconName in item.IconChoices)
             {
-                toggle.Resources["ToggleButtonBackground" + state] = state switch
+                var label = iconName == PluginToolbarIcons.Custom
+                    ? Se.Language.Plugins.PluginOwnIcon
+                    : string.Format(Se.Language.Plugins.ToolbarIconX, number++);
+                var image = PluginToolbarIcons.MakeImage(item.Plugin, iconName);
+                image.Width = 32;
+                image.Height = 32;
+                var choice = new ToggleButton
                 {
-                    "PointerOver" => EditorChrome.HoverBrush,
-                    "Pressed" => EditorChrome.PressedBrush,
-                    _ => background,
+                    Content = image,
+                    Width = 44,
+                    Height = 44,
+                    Margin = new Thickness(2),
+                    Padding = new Thickness(4),
+                    IsChecked = item.IconName == iconName,
+                    [AutomationProperties.NameProperty] = label,
+                    [ToolTip.TipProperty] = label,
                 };
-                toggle.Resources["ToggleButtonBackgroundChecked" + state] = selectedBackground;
-                lightResources["ToggleButtonForeground" + state] = Brushes.Black;
-                lightResources["ToggleButtonForegroundChecked" + state] = Brushes.Black;
-                darkResources["ToggleButtonForeground" + state] = Brushes.White;
-                darkResources["ToggleButtonForegroundChecked" + state] = Brushes.White;
-                toggle.Resources["ToggleButtonBorderBrush" + state] = state == "PointerOver" ? EditorChrome.SeparatorBrush : EditorChrome.LineBrush;
-                toggle.Resources["ToggleButtonBorderBrushChecked" + state] = accent;
+                choice.Click += (_, _) =>
+                {
+                    item.IconName = iconName;
+                    foreach (var other in choices.Children.OfType<ToggleButton>())
+                    {
+                        other.IsChecked = other == choice;
+                    }
+
+                    flyout.Hide();
+                };
+                choices.Children.Add(choice);
             }
 
-            return toggle;
+            var chooseButton = new Button
+            {
+                Content = new Icon { Value = IconNames.Pencil, FontSize = 12 },
+                Padding = new Thickness(4),
+                Margin = new Thickness(4),
+                MinWidth = 0,
+                MinHeight = 0,
+                Background = Brushes.Transparent,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                Flyout = flyout,
+                [AutomationProperties.NameProperty] = chooseText,
+                [ToolTip.TipProperty] = chooseText,
+            };
+
+            return new Grid
+            {
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Children = { tile, chooseButton },
+            };
         });
+    }
+
+    private static ToggleButton MakeToolbarTile(string name, Control icon, object item)
+    {
+        icon.Width = 32;
+        icon.Height = 32;
+        icon.HorizontalAlignment = HorizontalAlignment.Center;
+        icon.VerticalAlignment = VerticalAlignment.Center;
+
+        var check = new TextBlock
+        {
+            Text = "✓",
+            FontSize = UiUtil.ScaledFontSize(16),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        check.Bind(IsVisibleProperty, new Binding(nameof(ToolbarSettingItem.IsVisible)) { Source = item });
+
+        var content = new StackPanel
+        {
+            Spacing = 6,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                icon,
+                new TextBlock
+                {
+                    Text = name,
+                    FontSize = UiUtil.ScaledFontSize(12),
+                    LineHeight = 15,
+                    MaxLines = 2,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    TextAlignment = TextAlignment.Center,
+                },
+            },
+        };
+        var toggle = new ToggleButton
+        {
+            Width = 120,
+            Height = 85,
+            Margin = new Thickness(0, 0, 8, 8),
+            Padding = new Thickness(8),
+            CornerRadius = new CornerRadius(8),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+            Content = new Grid { Children = { content, check } },
+            [AutomationProperties.NameProperty] = name,
+        };
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(toggle, name);
+        }
+
+        toggle.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(ToolbarSettingItem.IsVisible))
+        {
+            Source = item,
+            Mode = BindingMode.TwoWay,
+        });
+
+        // Tiles in the editor colors: field color with a line, the shown ones in the soft accent
+        var accent = EditorChrome.AccentBrush;
+        var background = EditorChrome.FieldBrush;
+        var selectedBackground = EditorChrome.AccentSoftBrush;
+        toggle.BorderThickness = new Thickness(1);
+        var lightResources = new ResourceDictionary();
+        var darkResources = new ResourceDictionary();
+        toggle.Resources.ThemeDictionaries[ThemeVariant.Light] = lightResources;
+        toggle.Resources.ThemeDictionaries[ThemeVariant.Dark] = darkResources;
+        check.Foreground = accent;
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            toggle.Resources["ToggleButtonBackground" + state] = state switch
+            {
+                "PointerOver" => EditorChrome.HoverBrush,
+                "Pressed" => EditorChrome.PressedBrush,
+                _ => background,
+            };
+            toggle.Resources["ToggleButtonBackgroundChecked" + state] = selectedBackground;
+            lightResources["ToggleButtonForeground" + state] = Brushes.Black;
+            lightResources["ToggleButtonForegroundChecked" + state] = Brushes.Black;
+            darkResources["ToggleButtonForeground" + state] = Brushes.White;
+            darkResources["ToggleButtonForegroundChecked" + state] = Brushes.White;
+            toggle.Resources["ToggleButtonBorderBrush" + state] = state == "PointerOver" ? EditorChrome.SeparatorBrush : EditorChrome.LineBrush;
+            toggle.Resources["ToggleButtonBorderBrushChecked" + state] = accent;
+        }
+
+        return toggle;
     }
 
     private List<SettingsSection> CreateSections()
@@ -1251,7 +1339,7 @@ public class SettingsPage : UserControl
         ]));
 
         sections.Add(new SettingsSection(nameof(Se.Language.General.Toolbar), Se.Language.General.Toolbar, IconNames.DotsHorizontal, "#58c9b4",
-            _vm.ToolbarItems.Select(MakeToolbarSetting)) { WrapItems = true });
+            _vm.ToolbarItems.Select(MakeToolbarSetting).Concat(_vm.PluginToolbarItems.Select(MakePluginToolbarSetting))) { WrapItems = true });
 
         sections.Add(new SettingsSection(nameof(Se.Language.Options.Settings.Network), Se.Language.Options.Settings.Network, IconNames.Network, "#6bb84e",
         [

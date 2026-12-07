@@ -11,6 +11,7 @@ using Avalonia.Styling;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Plugins;
 using System;
 using System.IO;
 using System.Linq;
@@ -352,6 +353,8 @@ public static class InitToolbar
             });
             isLastSeparator = false;
         }
+
+        isLastSeparator = AddPluginButtons(vm, stackPanelLeft, shortcuts, isLastSeparator);
 
         // The format specific icons below only appear for ASSA/SSA/WebVTT, and each one can be
         // hidden from settings just like the icons above. A format only gets its separator when
@@ -761,6 +764,52 @@ public static class InitToolbar
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// One button per enabled plugin switched on in Options > Settings > Toolbar, in Plugins-menu
+    /// order, behind their own separator. They run the same command as the Plugins menu entry, so
+    /// the shortcut in the tooltip and the "No subtitle loaded" check behave the same.
+    /// </summary>
+    private static bool AddPluginButtons(MainViewModel vm, StackPanel panel, System.Collections.Generic.List<ShortCut> shortcuts, bool isLastSeparator)
+    {
+        var settings = Se.Settings.Plugins;
+        if (settings.ToolbarPluginNames.Count == 0)
+        {
+            return isLastSeparator;
+        }
+
+        var addedAny = false;
+        foreach (var entry in vm.PluginShortcutEntries)
+        {
+            var plugin = entry.Plugin;
+            if (!plugin.CanRun || !settings.ToolbarPluginNames.Contains(plugin.Manifest.Name))
+            {
+                continue;
+            }
+
+            if (!isLastSeparator && !addedAny)
+            {
+                panel.Children.Add(MakeSeparator());
+            }
+
+            addedAny = true;
+            var hint = string.IsNullOrWhiteSpace(plugin.DisplayDescription)
+                ? plugin.DisplayName
+                : plugin.DisplayName + Environment.NewLine + plugin.DisplayDescription;
+            hint = hint.Replace("{", "{{").Replace("}", "}}") + " {0}";
+            panel.Children.Add(new Button
+            {
+                Content = PluginToolbarIcons.MakeImage(plugin, PluginToolbarIcons.GetIconName(plugin, settings.ToolbarIcons)),
+                Command = entry.Command,
+                Background = Brushes.Transparent,
+                [AutomationProperties.NameProperty] = plugin.DisplayName,
+                [ToolTip.TipProperty] = UiUtil.MakeToolTip(hint, shortcuts, entry.ActionName),
+            });
+            isLastSeparator = false;
+        }
+
+        return isLastSeparator;
     }
 
     private static Border MakeSeparator()

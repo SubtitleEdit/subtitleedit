@@ -20,6 +20,15 @@ public class SePlugins
     /// <summary>Names of installed plugins the user has disabled; they are hidden from the menu.</summary>
     public List<string> DisabledPluginNames { get; set; } = new();
 
+    /// <summary>Names of plugins shown as a button in the main toolbar (Options > Settings > Toolbar).</summary>
+    public List<string> ToolbarPluginNames { get; set; } = new();
+
+    /// <summary>
+    /// Toolbar icon per plugin name: one of the theme's Plugin* icons, or "Custom" for the
+    /// plugin's own icon. Kept when the button is hidden, so showing it again keeps the choice.
+    /// </summary>
+    public Dictionary<string, string> ToolbarIcons { get; set; } = new();
+
     /// <summary>
     /// Which lines a plugin is applied to when only some lines are selected: <see cref="ApplyToLinesAsk"/>
     /// prompts every time, <see cref="ApplyToLinesSelected"/> / <see cref="ApplyToLinesAll"/> skip the

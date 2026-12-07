@@ -42,6 +42,9 @@ public class LanguagePlugins
     public string NoBatchPluginsInstalled { get; set; }
     public string BatchPluginInfo { get; set; }
     public string PluginXNotAvailable { get; set; }
+    public string ChooseToolbarIconForX { get; set; }
+    public string ToolbarIconX { get; set; }
+    public string PluginOwnIcon { get; set; }
 
     public LanguagePlugins()
     {
@@ -85,5 +88,8 @@ public class LanguagePlugins
         NoBatchPluginsInstalled = "No installed plugin supports batch convert.";
         BatchPluginInfo = "The plugin runs on each file without showing its window, using its saved settings.";
         PluginXNotAvailable = "Plugin \"{0}\" is not installed, is disabled, or does not support batch convert.";
+        ChooseToolbarIconForX = "Choose toolbar icon for \"{0}\"";
+        ToolbarIconX = "Icon {0}";
+        PluginOwnIcon = "Plugin's own icon";
     }
 }

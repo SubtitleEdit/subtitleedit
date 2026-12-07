@@ -10320,6 +10320,7 @@ public partial class MainViewModel :
         RebuildPluginShortcutEntries();
         LoadShortcuts();
         Layout.InitMenu.UpdatePluginsMenu(this);
+        RebuildToolbar(); // plugin buttons follow installs, removals and enable/disable
         if (OperatingSystem.IsMacOS())
         {
             // Also rebuilds the native Plugins menu with the current gestures.
