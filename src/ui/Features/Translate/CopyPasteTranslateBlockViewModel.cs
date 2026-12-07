@@ -31,7 +31,7 @@ public partial class CopyPasteTranslateBlockViewModel : ObservableObject
         TranslatedText = string.Empty;
     }
 
-    internal void Initialize(int blockNumber, int totalBlockNumbers, string text, string previousTranslatedText)
+    internal void Initialize(int blockNumber, int totalBlockNumbers, string text, string previousTranslatedText = "")
     {
         _sourceText = text;
         _previousTranslatedText = previousTranslatedText;
