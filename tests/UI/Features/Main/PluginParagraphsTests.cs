@@ -166,7 +166,7 @@ public class PluginParagraphsTests : IDisposable
 
     [Theory]
     [InlineData(-1, 0)]
-    [InlineData(7, 2)]
+    [InlineData(7, 5)]
     public void FromPluginParagraph_BookmarkColorOutOfRange_IsClamped(int color, int expected)
     {
         var back = PluginRequestHelper.FromPluginParagraph(new PluginParagraph { Text = "x", Bookmark = "Check", BookmarkColor = color });

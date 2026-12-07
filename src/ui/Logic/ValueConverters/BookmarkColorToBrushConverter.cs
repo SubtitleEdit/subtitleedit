@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace Nikse.SubtitleEdit.Logic.ValueConverters;
 
-/// <summary>A bookmark color index (0-2) to a brush in that color, see <see cref="BookmarkColors"/>.</summary>
+/// <summary>A bookmark color index (0-5) to a brush in that color, see <see cref="BookmarkColors"/>.</summary>
 public class BookmarkColorToBrushConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
