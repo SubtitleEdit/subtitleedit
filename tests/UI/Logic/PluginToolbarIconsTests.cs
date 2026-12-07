@@ -5,7 +5,7 @@ using Nikse.SubtitleEdit.Logic.Plugins;
 namespace UITests.Logic;
 
 /// <summary>
-/// Plugin toolbar buttons (discussion #17464): the icon is one of the theme's ten Plugin* icons
+/// Plugin toolbar buttons (discussion #17464): the icon is one of the theme's twelve Plugin* icons
 /// or the plugin's own "icon" file, chosen per plugin in Options > Settings > Toolbar.
 /// </summary>
 public class PluginToolbarIconsTests : IDisposable

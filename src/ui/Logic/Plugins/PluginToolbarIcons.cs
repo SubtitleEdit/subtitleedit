@@ -33,6 +33,8 @@ public static class PluginToolbarIcons
         "PluginImport",
         "PluginExport",
         "PluginText",
+        "PluginGlobe",
+        "PluginScissors",
         "PluginClock",
     ];
 
