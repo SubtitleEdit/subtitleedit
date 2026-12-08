@@ -3,6 +3,27 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc1 (8th of December 2026)
+
+* Speech to text: Azure Speech (MAI-Transcribe) engine - thx Soren90912
+* Speech to text: Cohere Transcribe 2 replaces Cohere 1 and is the new default model - thx Oplay66
+* Plugins: toolbar buttons with theme icons - thx Quaraxkad
+* Plugins: can opt in to running with no subtitle loaded - thx Quaraxkad
+* Bookmarks: red, yellow and purple colors
+* Option to ignore font size when showing formatting in subtitle grid - thx rRobis
+* Copy-paste translate: guard against stale clipboard and better line-count matching
+* Original subtitle: align lines in order and follow time offsets - thx bichitoxxx
+* Faster original-subtitle waveform cues
+* Fix Beautify/Improve time codes requiring a waveform in the layout - thx moob158
+* Fix typing with fcitx input methods on Linux for non-CJK locales - thx dzungtvd
+* Update CrispASR to v0.8.57
+* Update yt-dlp to 2026.12.06
+* Update German translation - thx FunkyKnilch
+* Update Japanese translation - thx hisui3393
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-beta21 (6th of December 2026)
 
 * Layout 14: dubbing workspace with script view, voices per actor, progress and approve/re-voice
