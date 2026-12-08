@@ -20553,10 +20553,14 @@ public partial class MainViewModel :
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
 
+        // Whole word drops edge white space from the find text (and the matching edge from the
+        // replacement), so compare and splice with the same trimmed values the find used (#17499).
+        var searchText = FindService.TrimWholeWordSearch(result.SearchText, result.WholeWord, result.FindMode);
+
         // Bail if the search text changed since the last Find — the saved match
         // no longer corresponds to the current query (mirrors the regex path above,
         // which re-runs the regex against the current SearchText and bails on mismatch).
-        if (!string.Equals(matchText, result.SearchText, comparison))
+        if (!string.Equals(matchText, searchText, comparison))
         {
             newLine = line;
             return null;
@@ -20571,7 +20575,7 @@ public partial class MainViewModel :
             return null;
         }
 
-        var replacement = result.ReplaceText ?? string.Empty;
+        var replacement = FindService.TrimWholeWordReplace(result.SearchText, result.ReplaceText ?? string.Empty, result.WholeWord, result.FindMode) ?? string.Empty;
         newLine = line.Substring(0, matchIndex) + replacement + line.Substring(matchIndex + matchText.Length);
         return replacement.Length;
     }
