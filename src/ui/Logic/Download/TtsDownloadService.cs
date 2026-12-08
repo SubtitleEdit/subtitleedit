@@ -771,11 +771,6 @@ public class TtsDownloadService : ITtsDownloadService
         }
     }
 
-    private class GoogleTtsResponse
-    {
-        public string? audioContent { get; set; }
-    }
-
     public async Task DownloadMistralSpeechVoiceList(MemoryStream ms, IProgress<float>? progress, CancellationToken cancellationToken)
     {
         var url = "https://api.mistral.ai/v1/audio/voices?limit=10000";

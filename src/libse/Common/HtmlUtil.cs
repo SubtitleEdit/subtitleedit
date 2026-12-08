@@ -732,8 +732,6 @@ namespace Nikse.SubtitleEdit.Core.Common
             return IsUrl(arr[0]);
         }
 
-        private static readonly string[] UppercaseTags = { "<I>", "<U>", "<B>", "<FONT", "</I>", "</U>", "</B>", "</FONT>" };
-
         /// <summary>
         /// Converts all uppercase HTML tags in the input string to lowercase.
         /// </summary>
@@ -778,7 +776,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         private static bool StartsWithUppercaseTag(string input, int index)
         {
-            // Matches UppercaseTags: <I> <U> <B> <FONT </I> </U> </B> </FONT>
+            // Matches <I> <U> <B> <FONT </I> </U> </B> </FONT>
             var remaining = input.Length - index;
             if (remaining < 3)
             {

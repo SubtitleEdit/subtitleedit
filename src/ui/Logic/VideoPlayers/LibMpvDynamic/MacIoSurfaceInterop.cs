@@ -60,7 +60,6 @@ internal static class MacIoSurfaceInterop
     [DllImport(OpenGl)] public static extern void glClearColor(float r, float g, float b, float a);
     [DllImport(OpenGl)] public static extern void glClear(uint mask);
     [DllImport(OpenGl)] public static extern void glFinish();
-    [DllImport(OpenGl)] public static extern void glReadPixels(int x, int y, int width, int height, uint format, uint type, byte[] data);
 
     // IOSurface / CoreFoundation
 

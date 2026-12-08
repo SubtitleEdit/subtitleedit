@@ -49,11 +49,6 @@ public partial class ExportCavena890ViewModel : ObservableObject
         Close();
     }
 
-    [RelayCommand]
-    private void Importl()
-    {
-    }
-    
     private void Close()
     {
         Dispatcher.UIThread.Post(() =>

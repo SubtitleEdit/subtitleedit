@@ -1582,22 +1582,6 @@ public partial class ReviewSpeechViewModel : ObservableObject
 
 
     [RelayCommand]
-    private async Task Play()
-    {
-        var line = SelectedLine;
-        if (line == null)
-        {
-            return;
-        }
-
-        ReplaceCts(new CancellationTokenSource());
-        _skipAutoContinue = false;
-        _startPlayTicks = DateTime.UtcNow.Ticks;
-        _playingRow = line;
-        await PlayAudio(line.StepResult.CurrentFileName);
-    }
-
-    [RelayCommand]
     private void Stop()
     {
         Se.WriteToolsLog("TTS review: Stop clicked");

@@ -113,12 +113,6 @@ https://github.com/SubtitleEdit/subtitleedit
     }
 
     [RelayCommand]
-    private void Cancel()
-    {
-        Close();
-    }
-
-    [RelayCommand]
     private async Task CopyMostUsedWords()
     {
         if (Window != null)

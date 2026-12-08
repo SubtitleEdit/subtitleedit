@@ -2398,14 +2398,6 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
 
 
     [RelayCommand]
-    private void CancelConvert()
-    {
-        _cancellationTokenSource.Cancel();
-        StopLocalLlamaCppServer();
-        IsConverting = false;
-    }
-
-    [RelayCommand]
     private async Task OpenOutputFolder()
     {
         await _folderHelper.OpenFolder(Window!, Se.Settings.Tools.BatchConvert.OutputFolder);

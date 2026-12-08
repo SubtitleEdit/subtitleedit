@@ -33,9 +33,6 @@ public static partial class CursorPositionHelper
 
 
     [LibraryImport(CoreGraphicsLib)]
-    private static partial CGPoint CGEventSourceGetCursorPosition(uint source);
-
-    [LibraryImport(CoreGraphicsLib)]
     [return: MarshalAs(UnmanagedType.U1)]
     private static partial bool CGEventSourceButtonState(int stateId, uint button);
 
