@@ -284,7 +284,8 @@ public partial class SpeechToTextViewModel : ObservableObject
         _fileHelper = fileHelper;
         _folderHelper = folderHelper;
 
-        Engines = [new WhisperCppEngine()];
+        // CrispASR first: it is the default engine (SeAudioToText.WhisperChoice) and hosts most models.
+        Engines = [new CrispAsrEngine(), new WhisperCppEngine()];
         if (OperatingSystem.IsWindows())
         {
             Engines.Add(new WhisperEnginePurfviewFasterWhisperXxl());
@@ -332,8 +333,6 @@ public partial class SpeechToTextViewModel : ObservableObject
         {
             Engines.Add(new Qwen3AsrCppEngine());
         }
-
-        Engines.Add(new CrispAsrEngine());
 
         SelectedEngine = Engines[0];
 
