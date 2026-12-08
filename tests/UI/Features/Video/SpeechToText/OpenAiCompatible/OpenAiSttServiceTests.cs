@@ -163,6 +163,59 @@ public class OpenAiSttServiceTests
     }
 
     [Fact]
+    public void BuildSegmentsFromWords_ChineseCharactersJoinWithoutSpaces()
+    {
+        // Azure MAI-Transcribe returns Chinese one character per word, with
+        // punctuation as its own word (#17467). Latin words keep their spaces.
+        var tokens = new[] { "大", "家", "好", "，", "今", "天", "测", "试", "Subtitle", "Edit", "5.5", "的", "RC1", "版", "本", "。" };
+        var words = tokens.Select((t, i) => new OpenAiCompatibleWord { Text = t, Start = i * 0.2, End = i * 0.2 + 0.15 }).ToList();
+
+        var segments = OpenAiSttService.BuildSegmentsFromWords(words);
+
+        Assert.Single(segments);
+        Assert.Equal("大家好，今天测试Subtitle Edit 5.5的RC1版本。", segments[0].Text);
+    }
+
+    [Fact]
+    public void BuildSegmentsFromWords_JapaneseJoinsWithoutSpaces()
+    {
+        var words = new List<OpenAiCompatibleWord>
+        {
+            new() { Text = "こんにちは", Start = 0.0, End = 0.5 },
+            new() { Text = "、", Start = 0.5, End = 0.55 },
+            new() { Text = "カタカナ", Start = 0.6, End = 1.0 },
+        };
+
+        Assert.Equal("こんにちは、カタカナ", OpenAiSttService.BuildSegmentsFromWords(words)[0].Text);
+    }
+
+    [Fact]
+    public void BuildSegmentsFromWords_KoreanKeepsSpaces()
+    {
+        var words = new List<OpenAiCompatibleWord>
+        {
+            new() { Text = "안녕하세요", Start = 0.0, End = 0.5 },
+            new() { Text = "여러분", Start = 0.6, End = 1.0 },
+        };
+
+        Assert.Equal("안녕하세요 여러분", OpenAiSttService.BuildSegmentsFromWords(words)[0].Text);
+    }
+
+    [Fact]
+    public void BuildSegmentsFromWords_NoSpaceBeforeSeparatePunctuation()
+    {
+        var words = new List<OpenAiCompatibleWord>
+        {
+            new() { Text = "Hello", Start = 0.0, End = 0.4 },
+            new() { Text = ",", Start = 0.4, End = 0.41 },
+            new() { Text = "world", Start = 0.5, End = 0.9 },
+            new() { Text = "!", Start = 0.9, End = 0.91 },
+        };
+
+        Assert.Equal("Hello, world!", OpenAiSttService.BuildSegmentsFromWords(words)[0].Text);
+    }
+
+    [Fact]
     public async Task TranscribeAsync_PlainTextBody_ReturnsTextWithNoSegments()
     {
         // Body that JsonSerializer cannot deserialize into OpenAiCompatibleSttResponse forces the

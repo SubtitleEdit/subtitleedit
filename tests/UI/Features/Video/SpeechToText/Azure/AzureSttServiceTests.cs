@@ -43,6 +43,64 @@ public class AzureSttServiceTests
     }
 
     [Fact]
+    public void BuildDefinition_PhraseList_OnePerLineTrimmedAndDeduplicated()
+    {
+        var settings = MakeSettings();
+        settings.PhraseList = "Gemini 3.5 Flash-Lite\r\n  Mac mini \n\nAGENTS.md\nMac mini\n";
+        using var doc = JsonDocument.Parse(AzureSttService.BuildDefinition(settings, null));
+
+        var phrases = doc.RootElement.GetProperty("phraseList").GetProperty("phrases")
+            .EnumerateArray().Select(p => p.GetString()).ToList();
+        Assert.Equal(new[] { "Gemini 3.5 Flash-Lite", "Mac mini", "AGENTS.md" }, phrases);
+    }
+
+    [Fact]
+    public void BuildDefinition_EmptyPhraseList_OmitsPhraseList()
+    {
+        var settings = MakeSettings();
+        settings.PhraseList = " \n \n";
+        using var doc = JsonDocument.Parse(AzureSttService.BuildDefinition(settings, null));
+        Assert.False(doc.RootElement.TryGetProperty("phraseList", out _));
+    }
+
+    [Fact]
+    public async Task TranscribeAsync_ReportsStatusLines()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var audioPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".flac");
+        await File.WriteAllBytesAsync(audioPath, new byte[] { 1, 2, 3 }, ct);
+        try
+        {
+            using var handler = new StubHandler((_, _) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent("""{"phrases":[{"offsetMilliseconds":0,"durationMilliseconds":800,"text":"你好。","locale":"zh-CN"}]}""", Encoding.UTF8, "application/json"),
+            }));
+            using var client = new HttpClient(handler);
+            var lines = new List<string>();
+            var progress = new SyncProgress(lines.Add);
+            var settings = MakeSettings();
+            settings.Language = "zh-TW";
+
+            await new AzureSttService(client, settings).TranscribeAsync(audioPath, null, progress, null, ct);
+
+            Assert.Equal(2, lines.Count);
+            Assert.Contains("MAI-Transcribe-2.5", lines[0]);
+            Assert.Contains("language zh-TW", lines[0]);
+            Assert.Contains("1 segment(s)", lines[1]);
+            Assert.Contains("detected language zh", lines[1]);
+        }
+        finally
+        {
+            File.Delete(audioPath);
+        }
+    }
+
+    private sealed class SyncProgress(Action<string> report) : IProgress<string>
+    {
+        public void Report(string value) => report(value);
+    }
+
+    [Fact]
     public void BuildDefinition_LanguageAndDiarization()
     {
         var settings = MakeSettings();

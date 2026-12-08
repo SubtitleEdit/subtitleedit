@@ -588,7 +588,8 @@ public class OpenAiSttService : ISttTranscriber
                 startTime = word.Start;
             }
 
-            if (currentText.Length > 0)
+            // No space inside Chinese/Japanese text or before closing punctuation (#17467).
+            if (currentText.Length > 0 && SttWordJoiner.NeedsSpace(currentText[currentText.Length - 1], text[0]))
             {
                 currentText.Append(' ');
             }

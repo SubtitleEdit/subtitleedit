@@ -25,6 +25,9 @@ public class AzureSttSettings
     public string Model { get; set; } = AzureSttService.DefaultModel;
     public string Language { get; set; } = string.Empty;
     public bool Diarization { get; set; }
+
+    /// <summary>Custom vocabulary, one phrase per line (blank lines ignored).</summary>
+    public string PhraseList { get; set; } = string.Empty;
     public int TimeoutSeconds { get; set; } = 3600;
     public Action<string>? Logger { get; set; }
 
@@ -35,6 +38,7 @@ public class AzureSttSettings
         Model = Se.Settings.Tools.AzureSttModel,
         Language = Se.Settings.Tools.AzureSttLanguage,
         Diarization = Se.Settings.Tools.AzureSttDiarization,
+        PhraseList = Se.Settings.Tools.AzureSttPhraseList,
         TimeoutSeconds = Se.Settings.Tools.AzureSttTimeoutSeconds,
         Logger = message => Se.WriteToolsLog(message),
     };
@@ -134,7 +138,12 @@ public class AzureSttService : ISttTranscriber
             using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = form };
             request.Headers.TryAddWithoutValidation("Ocp-Apim-Subscription-Key", _settings.ApiKey);
 
-            progress?.Report("Transcribing with Azure Speech...");
+            var phraseCount = GetPhrases(_settings.PhraseList).Count;
+            var languageText = GetLocale(_settings, language) ?? "auto";
+            progress?.Report($"Azure Speech: model {GetModel(_settings)}, language {languageText}, " +
+                             $"{bytes.Length / (1024.0 * 1024.0):0.0} MB, {new Uri(url).Host}" +
+                             (phraseCount > 0 ? $", {phraseCount} phrase(s) in phrase list" : string.Empty) +
+                             (_settings.Diarization ? ", diarization on" : string.Empty));
             _settings.Logger?.Invoke($"Azure STT: POST {url}, model={_settings.Model}, bytes={bytes.Length}");
 
             using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
@@ -145,7 +154,10 @@ public class AzureSttService : ISttTranscriber
                 throw new HttpRequestException($"Azure Speech transcription failed ({(int)response.StatusCode}). Response: {json}", null, response.StatusCode);
             }
 
-            return ParseTranscriptionResult(json, _settings.Logger);
+            var result = ParseTranscriptionResult(json, _settings.Logger);
+            progress?.Report($"Azure Speech: received {result.Segments?.Count ?? 0} segment(s)" +
+                             (string.IsNullOrEmpty(result.Language) ? string.Empty : $", detected language {result.Language}"));
+            return result;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -170,10 +182,43 @@ public class AzureSttService : ISttTranscriber
     /// words); the standard model returns word timings without it. "locales" is omitted for
     /// automatic language detection.
     /// </summary>
+    private static string GetModel(AzureSttSettings settings)
+        => string.IsNullOrWhiteSpace(settings.Model) ? DefaultModel : settings.Model.Trim();
+
+    /// <summary>The locale to force, or null for automatic detection.</summary>
+    private static string? GetLocale(AzureSttSettings settings, string? language)
+    {
+        var languageToUse = (string.IsNullOrWhiteSpace(language) ? settings.Language : language)?.Trim();
+        return string.IsNullOrEmpty(languageToUse) || string.Equals(languageToUse, "auto", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : languageToUse;
+    }
+
+    /// <summary>One phrase per line; blank lines dropped, duplicates removed (case-sensitive).</summary>
+    internal static List<string> GetPhrases(string? phraseList)
+    {
+        var phrases = new List<string>();
+        if (string.IsNullOrWhiteSpace(phraseList))
+        {
+            return phrases;
+        }
+
+        foreach (var line in phraseList.Split('\n'))
+        {
+            var phrase = line.Trim();
+            if (phrase.Length > 0 && !phrases.Contains(phrase))
+            {
+                phrases.Add(phrase);
+            }
+        }
+
+        return phrases;
+    }
+
     internal static string BuildDefinition(AzureSttSettings settings, string? language)
     {
-        var languageToUse = string.IsNullOrWhiteSpace(language) ? settings.Language : language;
-        var model = string.IsNullOrWhiteSpace(settings.Model) ? DefaultModel : settings.Model.Trim();
+        var locale = GetLocale(settings, language);
+        var model = GetModel(settings);
 
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream))
@@ -198,12 +243,27 @@ public class AzureSttService : ISttTranscriber
                 writer.WriteEndObject();
             }
 
-            if (!string.IsNullOrWhiteSpace(languageToUse) && !string.Equals(languageToUse.Trim(), "auto", StringComparison.OrdinalIgnoreCase))
+            if (locale != null)
             {
                 writer.WritePropertyName("locales");
                 writer.WriteStartArray();
-                writer.WriteStringValue(languageToUse.Trim());
+                writer.WriteStringValue(locale);
                 writer.WriteEndArray();
+            }
+
+            var phrases = GetPhrases(settings.PhraseList);
+            if (phrases.Count > 0)
+            {
+                writer.WritePropertyName("phraseList");
+                writer.WriteStartObject();
+                writer.WritePropertyName("phrases");
+                writer.WriteStartArray();
+                foreach (var phrase in phrases)
+                {
+                    writer.WriteStringValue(phrase);
+                }
+                writer.WriteEndArray();
+                writer.WriteEndObject();
             }
 
             if (settings.Diarization)

@@ -67,7 +67,10 @@ public class AzureSttEngine : IOnlineSttEngine
         "The key and region of the Azure text-to-speech engine are used when these fields are empty.\n\n" +
         "Model: MAI-Transcribe-2.5 (65 languages) or MAI-Transcribe-2 (60 languages). " +
         "Enter 'standard' to use Azure's regular fast transcription model instead.\n" +
-        "Language: leave empty for automatic detection (also handles code switching), or a code such as en or da.\n" +
+        "Language: leave empty for automatic detection (also handles code switching), or a code such as en or da. " +
+        "Chinese output may be Simplified Chinese even with zh-TW; convert it afterwards if needed.\n" +
+        "Phrase list: product names, terms and other words the model should recognise, one per line " +
+        "(up to 10,000 words for MAI-Transcribe-2.5, 200 for MAI-Transcribe-2).\n" +
         "A request may hold up to 2 hours of audio, so longer files are split.");
 
     public string CommandLineParameter

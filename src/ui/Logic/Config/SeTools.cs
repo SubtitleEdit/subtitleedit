@@ -178,6 +178,9 @@ public class SeTools
     public string AzureSttModel { get; set; } = "MAI-Transcribe-2.5";
     public string AzureSttLanguage { get; set; } = string.Empty;
     public bool AzureSttDiarization { get; set; }
+
+    /// <summary>Custom vocabulary (product names, terms), one phrase per line. Sent as phraseList.</summary>
+    public string AzureSttPhraseList { get; set; } = string.Empty;
     public int AzureSttTimeoutSeconds { get; set; } = 3600;
 
     public string GoogleCloudSttKeyFile { get; set; } = string.Empty;
