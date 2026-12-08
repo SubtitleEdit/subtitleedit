@@ -3,6 +3,7 @@ using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 
@@ -15,6 +16,45 @@ public class CrispAsrArk : CrispAsrEngineBase
     public override string BackendName => "ark-asr";
     public override string DefaultLanguage => "en";
     public override bool IncludeLanguage => true;
+
+    // crispasr turns "-l de" into the English instruction "Transcribe the audio in German.", and
+    // ARK answers many non-English sentences with an English translation instead. The same
+    // instruction written in the spoken language fixes most of it. FLEURS (30 sentences per
+    // language, crispasr 0.8.57, q4_k, Silero VAD), WER %:
+    //
+    //            -l only   native --ask   (no instruction / -l auto / "... Do not translate.")
+    //   de         55.3        18.9       (72.0 / 68.8 / 71.5)
+    //   fr         13.7        11.2
+    //   nl         56.6        32.1
+    //   pl         47.6        27.0
+    //   en          4.3           -       (English keeps crispasr's own instruction)
+    //
+    // Still far behind Cohere 2 (de 2.8, fr 4.2, nl 4.2, pl 3.7): a few sentences per language
+    // still come back in English. Other languages are untested and keep crispasr's instruction.
+    private static readonly Dictionary<string, string> NativeInstructions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["de"] = "Bitte transkribiere dieses Audio auf Deutsch.",
+        ["fr"] = "Transcris cet audio en français.",
+        ["nl"] = "Transkribeer deze audio in het Nederlands.",
+        ["pl"] = "Przepisz to nagranie po polsku.",
+    };
+
+    /// <summary>
+    /// The <c>--ask</c> argument (with a trailing space) that gives ARK its transcription
+    /// instruction in the spoken language, or an empty string when there is none for
+    /// <paramref name="languageCode"/> or the user already passes their own <c>--ask</c>.
+    /// </summary>
+    public static string GetAskArgument(string? languageCode, string? userArgs)
+    {
+        if (languageCode == null ||
+            !NativeInstructions.TryGetValue(languageCode, out var instruction) ||
+            Regex.IsMatch(userArgs ?? string.Empty, @"(^|\s)--ask\b"))
+        {
+            return string.Empty;
+        }
+
+        return $"--ask \"{instruction}\" ";
+    }
 
     // ARK-ASR-3B = Whisper-large-v3 encoder (partial RoPE) + Qwen2.5-3B LM decoder.
     // 19 languages per the CrispASR model card.
