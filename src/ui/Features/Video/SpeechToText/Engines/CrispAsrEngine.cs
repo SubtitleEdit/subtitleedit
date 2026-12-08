@@ -24,10 +24,10 @@ public class CrispAsrEngine : CrispAsrEngineBase
         // language family, diarization, translation, coverage over accuracy) follow.
         _backends = new List<CrispAsrEngineBase>
         {
-            new CrispAsrParakeet(),   // Ultra 5.80, 25 languages - SE-measured best
+            new CrispAsrCohere(),     // Transcribe 2, 14 languages - SE-measured best on en/de/nl/pl/ar/ja, the default
+            new CrispAsrParakeet(),   // Ultra 5.80, 25 languages - fast, covers da/sv/fi/cs...
             new CrispAsrArk(),        // 5.04, 20 languages
             new CrispAsrQwen3(),      // 5.40, 31 languages
-            new CrispAsrCohere(),     // 5.42, 15 languages
             new CrispAsrKyutai(),     // 2.6B 6.40, English/French
             new CrispAsrCanary(),     // 7.15, 25 languages
             new CrispAsrVoxtral(),    // Mini 3B, 9 languages

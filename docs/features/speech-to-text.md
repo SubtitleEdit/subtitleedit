@@ -32,11 +32,11 @@ There is no single best model - it depends on the language. For the languages be
 
 | Language | Best accuracy | Fast alternative |
 |----------|---------------|------------------|
-| English | Crisp ASR Cohere, Crisp ASR Qwen3 `rumble-2-flash-q8_0` or Crisp ASR Parakeet `parakeet-ultra` (all about the same) | Crisp ASR Parakeet `parakeet-ultra-q4_k` |
-| German, French | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` or Crisp ASR Parakeet `parakeet-ultra-q4_k` | either - both are fast |
-| Dutch, Polish, Russian | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | the same model - it is also one of the fastest |
+| English, German, French, Dutch, Polish | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (the default) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0`, Crisp ASR Parakeet `parakeet-ultra-q4_k` (en/de/fr) or Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` (fr/nl/pl) |
+| Russian | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | the same model - it is also one of the fastest |
+| Japanese | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (2.0% character error rate) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
 | Swedish, Danish | Whisper `large-v3-turbo` (Swedish), Crisp ASR Qwen3 `rumble-2-flash-q8_0` (Danish) | Crisp ASR Canary |
-| Arabic | Crisp ASR Jais `jais-asr-q4_k` | Crisp ASR Qwen3 `rumble-2-flash-q8_0` |
+| Arabic | Crisp ASR Cohere `cohere-transcribe-2-q8_0` | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
 | Other languages | Crisp ASR Qwen3 `rumble-2-flash-q8_0` (45 languages) or Whisper `large-v3` / `large-v3-turbo` | Crisp ASR Omni for languages nothing else lists |
 
 ### Measured word error rate
@@ -45,20 +45,22 @@ Word error rate (WER) is the share of words the model got wrong (substituted, mi
 
 | Model | en | de | fr | nl | pl | ru | da | sv | ar | Speed |
 |-------|----|----|----|----|----|----|----|----|----|-------|
-| Crisp ASR Parakeet `parakeet-ultra-q4_k` (default) | 3.6 | 4.7 | 4.7 | 10.3 | 8.0 | 7.3 | 19.8 | 19.7 | - | Very fast |
+| Crisp ASR Cohere `cohere-transcribe-2-q8_0` (default) | **2.6** | **2.8** | **4.2** | **4.2** | **3.7** | - | - | - | **5.1** | Fast |
+| Crisp ASR Cohere `cohere-transcribe-2-q4_k` | 2.4 | 3.1 | 4.2 | 4.1 | 4.1 | - | - | - | 5.1 | Fast |
+| Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` | 4.1 | 3.4 | 4.0 | 5.7 | 6.5 | - | - | - | 6.0 | Very fast |
+| Crisp ASR Parakeet `parakeet-ultra-q4_k` | 3.6 | 4.7 | 4.7 | 10.3 | 8.0 | 7.3 | 19.8 | 19.7 | - | Very fast |
 | Crisp ASR Parakeet `parakeet-ultra-q8_0` | 3.6 | 5.2 | 6.0 | 9.0 | 8.0 | 5.7 | 18.9 | 18.7 | - | Very fast |
-| Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | 6.0 | 4.7 | **4.5** | **4.9** | **4.4** | **3.9** | - | - | - | Very fast |
+| Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | 6.0 | 4.7 | 4.5 | 4.9 | 4.4 | **3.9** | - | - | - | Very fast |
 | Crisp ASR GigaAM `gigaam-v4-e2e-rnnt-q8_0` | 4.4 | - | - | - | - | 4.8 | - | - | - | Very fast |
 | Crisp ASR Canary `canary-1b-v2-q8_0` | 6.7 | 8.3 | 5.7 | 6.8 | 8.2 | 10.6 | 16.9 | 15.5 | - | Fast |
-| Crisp ASR Cohere `cohere-transcribe-q4_k` | **3.2** | 5.7 | 7.1 | 6.1 | 8.5 | - | - | - | 19.3 | Fast |
 | Crisp ASR Qwen3 `rumble-2-flash-q8_0` | 3.4 | 5.5 | 5.4 | 9.5 | 8.0 | 5.7 | **15.1** | 15.6 | 16.6 | Medium |
 | Whisper `large-v3-turbo` (whisper.cpp) | 4.4 | 11.8 | 5.8 | 7.9 | 6.6 | 5.5 | 16.4 | **12.2** | 24.2 | Medium |
 | Crisp ASR Granite `granite-speech-5.0-2b-q4_k` | 7.9 | 14.7 | 9.0 | - | - | - | - | - | - | Slow |
-| Crisp ASR Jais `jais-asr-q4_k` | - | - | - | - | - | - | - | - | **9.0** | Slow |
+| Crisp ASR Jais `jais-asr-q4_k` | - | - | - | - | - | - | - | - | 9.0 | Slow |
 
 "-" means the model does not support the language (or was not tested on it). Speed on an Apple M4 for 6 minutes of audio: very fast is under 10 seconds, fast 10-15 seconds, medium 20-30 seconds, slow over a minute. On a computer without a GPU everything is slower, but the order stays about the same.
 
-How this was measured: 30 sentences per language (about 600 words, 5-6.5 minutes of read speech) from the FLEURS validation set, with Crisp ASR v0.8.56 and each backend's Subtitle Edit defaults (including VAD where Subtitle Edit turns it on). Punctuation and case were ignored. Differences under about one percentage point are within the noise of a test this size.
+How this was measured: 30 sentences per language (about 600 words, 5-6.5 minutes of read speech) from the FLEURS validation set, with Crisp ASR v0.8.56 (v0.8.57 for Cohere Transcribe 2) and each backend's Subtitle Edit defaults (including VAD where Subtitle Edit turns it on). Punctuation and case were ignored. Differences under about one percentage point are within the noise of a test this size.
 
 Keep in mind:
 
@@ -89,9 +91,9 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 
 | Backend | Languages | Output | Model size range | Good for |
 |---------|-----------|------------|------------------|----------|
-| **Parakeet** | 13 (European + zh, ja, ko) | Native timings | 75 MB - 2.14 GB | The fast default. NVIDIA Parakeet TDT and RNN-T in 0.6B (v2 and v3) and 1.1B, plus the hybrid TDT+CTC models: `parakeet-tdt_ctc-110m` (the smallest Crisp ASR model of all) and `parakeet-tdt_ctc-1.1b` in q4_k, q8_0 and unquantized - same decoding and native timestamps as `parakeet-tdt-1.1b`, with a CTC head available to the runtime. Has a Japanese fine-tune |
+| **Parakeet** | 13 (European + zh, ja, ko) | Native timings | 75 MB - 2.14 GB | Fast, and covers European languages Cohere does not (Danish, Swedish, Finnish, Czech...). NVIDIA Parakeet TDT and RNN-T in 0.6B (v2 and v3) and 1.1B, plus the hybrid TDT+CTC models: `parakeet-tdt_ctc-110m` (the smallest Crisp ASR model of all) and `parakeet-tdt_ctc-1.1b` in q4_k, q8_0 and unquantized - same decoding and native timestamps as `parakeet-tdt-1.1b`, with a CTC head available to the runtime. Has a Japanese fine-tune |
 | **Canary** | 25 (European) | Native timings | 705 MB - 1.97 GB | NVIDIA Canary 1B v2. Broad European coverage with its own timings; also usable as a CTC forced aligner for other backends |
-| **Cohere** | 14 | Native timings | 1.51 - 4.14 GB | Cohere Transcribe. Separate Arabic and Japanese fine-tunes. VAD is on by default (see the VAD section below) |
+| **Cohere** | 14 (en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar) | Native timings | 284 MB - 4.30 GB | The default. Cohere Transcribe 2 (2B) had the lowest error rate of all tested models for English, German, French, Dutch, Polish, Arabic and Japanese - see [Choosing a model](#choosing-a-model). Transcribe 2 Nano (0.45B) is about twice as fast with a few more errors. VAD is always on. Needs Crisp ASR v0.8.57 or newer |
 | **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 had the lowest error rate of all tested models for Russian, Polish, French, German and Dutch, at Parakeet speed - see [Choosing a model](#choosing-a-model). GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. By far the best choice for Arabic, but large and about 10x slower than Parakeet. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **MOSS Diarize** | 2 (en, zh) | Native timings + speaker labels | 1.41 - 1.82 GB | Labels who is speaking. This is the backend preselected by the text-to-speech speaker-separation workflow |
@@ -128,7 +130,7 @@ These models live under the **Crisp ASR** engine, not under the standalone Qwen3
 | Backend | Model | Notes |
 |---------|-------|-------|
 | Crisp ASR Qwen3 | `qwen3-asr-1.7b-ja-anime-q8_0.gguf` (or `-q4_k.gguf`) | Fine-tuned on anime / visual novel speech - the best starting point for anime audio |
-| Crisp ASR Cohere | `cohere-asr-ja-q8_0.gguf` (also q4_k / q6_k / f16) | Japanese fine-tune covering general and anime domains |
+| Crisp ASR Cohere | `cohere-transcribe-2-q8_0.gguf` (also q4_k / f16, and Nano) | 2.0% character error rate on FLEURS Japanese, ahead of the old Cohere Japanese fine-tune (2.6%) |
 | Crisp ASR Parakeet | `parakeet-tdt-0.6b-ja-q8_0.gguf` (also q4_k / unquantized) | Fast Japanese model |
 | Whisper CPP, Purfview Faster Whisper XXL, Whisper CTranslate2, WhisperX | `anime.ja` | anime-whisper, a kotoba-whisper fine-tune for anime / visual novel dialogue - a Whisper model, so it is under the Whisper engines rather than Crisp ASR |
 

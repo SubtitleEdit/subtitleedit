@@ -6,13 +6,33 @@ using System.IO;
 
 namespace Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 
+/// <summary>
+/// Cohere Transcribe 2 (Apache-2.0) and its 0.45B Nano sibling through CrispASR's
+/// <c>cohere_v2</c> backend, new in v0.8.57. Cohere Transcribe 1 (03-2026) and its Arabic and
+/// Japanese fine-tunes ran on the older <c>cohere</c> backend and were dropped: crispasr aborts
+/// when a GGUF is given the wrong backend, and Transcribe 2 beat all three.
+///
+/// FLEURS, 30 sentences per language, crispasr 0.8.57 on Metal, Silero VAD, WER %:
+/// Transcribe 2 q8_0 en 2.6, de 2.8, fr 4.2, nl 4.2, pl 3.7, ar 5.1, ja 2.0 (CER) against
+/// Transcribe 1 q4_k's 3.2 / 5.7 / 7.1 / 6.1 / 8.5 / 19.3, the Arabic fine-tune's 5.8 on ar and
+/// the Japanese fine-tune's 2.6 CER on ja. q4_k scored the same as q8_0 within noise at half the
+/// size; Nano q8_0 scored 4.1 / 3.4 / 4.0 / 5.7 / 6.5 / 6.0 / 3.2 at about twice the speed.
+/// Transcribe 2 also works without VAD (unlike Transcribe 1, #13911), but the scores were mixed
+/// either way, so <see cref="SpeechToTextViewModel.ShouldForceCrispAsrVad"/> still forces it.
+/// </summary>
 public class CrispAsrCohere : CrispAsrEngineBase
 {
     public static string StaticName => "Crisp ASR Cohere";
     public override string Name => StaticName;
     public override string Choice => WhisperChoice.CrispAsrCohere;
     public override string Url => "https://github.com/CrispStrobe/CrispASR";
-    public override string BackendName => "cohere";
+    public override string BackendName => "cohere_v2";
+
+    /// <summary>The first CrispASR with the cohere_v2 backend; older builds reject the backend name.</summary>
+    public static readonly Version MinimumCrispAsrVersion = new(0, 8, 57);
+
+    public override Version? GetMinimumCrispAsrVersion(WhisperModel model) => MinimumCrispAsrVersion;
+
     public override string DefaultLanguage => "en";
     public override bool IncludeLanguage => true;
     public override bool HasNativeTimestamps => true;
@@ -44,124 +64,49 @@ public class CrispAsrCohere : CrispAsrEngineBase
        {
             new WhisperModel
             {
-                Name = "cohere-transcribe-q4_k.gguf",
-                Size = "1.51 GB",
+                Name = "cohere-transcribe-2-q8_0.gguf",
+                Size = "2.31 GB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe-q4_k.gguf",
+                    "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q8_0.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "cohere-transcribe-q5_0.gguf",
-                Size = "1.74 GB",
+                Name = "cohere-transcribe-2-q4_k.gguf",
+                Size = "1.25 GB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe-q5_0.gguf",
+                    "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-q4_k.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "cohere-transcribe-q5_1.gguf",
-                Size = "1.85 GB",
+                Name = "cohere-transcribe-2-f16.gguf",
+                Size = "4.30 GB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe-q5_1.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-transcribe-q6_k.gguf",
-                Size = "1.98 GB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe-q6_k.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-transcribe-q8_0.gguf",
-                Size = "2.42 GB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe-q8_0.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-transcribe.gguf",
-                Size = "4.14 GB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/cohere-transcribe-03-2026-GGUF/resolve/main/cohere-transcribe.gguf",
+                    "https://huggingface.co/cstr/cohere-transcribe-2.0-GGUF/resolve/main/cohere-transcribe-2-f16.gguf",
                 ],
             },
 
-            // Arabic/English specialist (cohere-transcribe-arabic-07-2026), tuned for Arabic dialects
-            // and Arabic/English code switching - clearly ahead of the general model on Arabic.
+            // Nano (0.45B): about twice as fast, a little less accurate.
             new WhisperModel
             {
-                Name = "cohere-transcribe-arabic-q4_k.gguf",
-                Size = "1.51 GB",
+                Name = "cohere-transcribe-2-nano-q8_0.gguf",
+                Size = "504 MB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/cohere-transcribe-arabic-07-2026-GGUF/resolve/main/cohere-transcribe-arabic-q4_k.gguf",
+                    "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf",
                 ],
             },
             new WhisperModel
             {
-                Name = "cohere-transcribe-arabic-q8_0.gguf",
-                Size = "2.42 GB",
+                Name = "cohere-transcribe-2-nano-q4_k.gguf",
+                Size = "284 MB",
                 Urls =
                 [
-                    "https://huggingface.co/cstr/cohere-transcribe-arabic-07-2026-GGUF/resolve/main/cohere-transcribe-arabic-q8_0.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-transcribe-arabic-f16.gguf",
-                Size = "4.14 GB",
-                Urls =
-                [
-                    "https://huggingface.co/cstr/cohere-transcribe-arabic-07-2026-GGUF/resolve/main/cohere-transcribe-arabic-f16.gguf",
-                ],
-            },
-
-            // Japanese fine-tune (efwkjn/cohere-asr-ja), general + anime domains.
-            new WhisperModel
-            {
-                Name = "cohere-asr-ja-q4_k.gguf",
-                Size = "1.51 GB",
-                Urls =
-                [
-                    "https://huggingface.co/CKHO/cohere-asr-ja-GGUF/resolve/main/cohere-asr-ja-q4_k.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-asr-ja-q6_k.gguf",
-                Size = "1.98 GB",
-                Urls =
-                [
-                    "https://huggingface.co/CKHO/cohere-asr-ja-GGUF/resolve/main/cohere-asr-ja-q6_k.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-asr-ja-q8_0.gguf",
-                Size = "2.42 GB",
-                Urls =
-                [
-                    "https://huggingface.co/CKHO/cohere-asr-ja-GGUF/resolve/main/cohere-asr-ja-q8_0.gguf",
-                ],
-            },
-            new WhisperModel
-            {
-                Name = "cohere-asr-ja-f16.gguf",
-                Size = "4.14 GB",
-                Urls =
-                [
-                    "https://huggingface.co/CKHO/cohere-asr-ja-GGUF/resolve/main/cohere-asr-ja-f16.gguf",
+                    "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q4_k.gguf",
                 ],
             },
        };
