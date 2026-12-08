@@ -54,6 +54,14 @@ public class CrispAsrVadGateTests
         Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrJais(), defaultArgs, vadSuppressed: false));
     }
 
+    /// <summary>ARK without VAD drops sentences: 32.5% WER on FLEURS en against 4.3% with Silero.</summary>
+    [Fact]
+    public void ArkGetsVadByDefault()
+    {
+        var defaultArgs = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrArk;
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrArk(), defaultArgs, vadSuppressed: false));
+    }
+
     /// <summary>
     /// GigaAM's fixed auto-chunks drop words at the cuts: Russian 10.5% WER without VAD, 5.9% with
     /// Silero (FLEURS, crispasr 0.8.56).
