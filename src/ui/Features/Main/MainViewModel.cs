@@ -30402,6 +30402,11 @@ public partial class MainViewModel :
             text = EncodingHelper.ForceCrLf(text);
         }
 
+        if (!await ConfirmEncodingCanSave(text, isAutoSave))
+        {
+            return false;
+        }
+
         try
         {
             if (SelectedEncoding.DisplayName == TextEncoding.Utf8WithBom)
@@ -30581,6 +30586,11 @@ public partial class MainViewModel :
         if (Se.Settings.General.ForceCrLfOnSave)
         {
             text = EncodingHelper.ForceCrLf(text);
+        }
+
+        if (!await ConfirmEncodingCanSave(text, isAutoSave))
+        {
+            return false;
         }
 
         try
@@ -30872,6 +30882,70 @@ public partial class MainViewModel :
     /// <summary>
     /// Returns false if the user cancelled the save because some subtitles exceed the format's limits.
     /// </summary>
+    /// <summary>
+    /// Code page encodings (Windows-1250, 1252, ...) write the characters they lack as '?', so
+    /// warn before saving and offer UTF-8 instead (#17497, as SE 4 did). "Save as UTF-8" switches
+    /// <see cref="SelectedEncoding"/>, which the caller then writes with. Auto-save never opens a
+    /// dialog: it saves as-is and names the lost characters in the status bar.
+    /// Returns false when the user cancels.
+    /// </summary>
+    private async Task<bool> ConfirmEncodingCanSave(string text, bool isAutoSave)
+    {
+        if (!Se.Settings.General.ShowEncodingWarning || SelectedEncoding == null || SelectedEncoding.IsUtf8)
+        {
+            return true;
+        }
+
+        var lost = EncodingHelper.GetCharactersNotEncodable(text, SelectedEncoding.Encoding);
+        if (lost.Count == 0)
+        {
+            return true;
+        }
+
+        const int maxShown = 40;
+        var characters = string.Join(" ", lost.Take(maxShown)) + (lost.Count > maxShown ? " …" : string.Empty);
+        if (isAutoSave)
+        {
+            ShowStatus(string.Format(Se.Language.Main.AutoSaveCharactersLostXY, SelectedEncoding.DisplayName, characters));
+            return true;
+        }
+
+        if (Window == null)
+        {
+            return true;
+        }
+
+        var (choice, doNotAskAgain) = await MessageBox.ShowWithDoNotAskAgain(
+            Window,
+            Se.Language.Main.EncodingWarningTitle,
+            string.Format(Se.Language.Main.EncodingWarningCharactersLostXY, SelectedEncoding.DisplayName, characters),
+            Se.Language.Main.FormatLimitWarningDoNotShowAgain,
+            MessageBoxButtons.Cancel,
+            MessageBoxIcon.Warning,
+            custom1: Se.Language.Main.EncodingWarningSaveAsUtf8,
+            custom2: Se.Language.Main.FormatLimitWarningSaveAnyway);
+
+        if (choice is MessageBoxResult.Cancel or MessageBoxResult.None)
+        {
+            return false;
+        }
+
+        if (doNotAskAgain)
+        {
+            Se.Settings.General.ShowEncodingWarning = false;
+        }
+
+        if (choice == MessageBoxResult.Custom1)
+        {
+            var utf8Variant = Se.Settings.General.AutoConvertToUtf8WithoutBom
+                ? TextEncoding.Utf8WithoutBom
+                : TextEncoding.Utf8WithBom;
+            SelectedEncoding = Encodings.First(p => p.DisplayName == utf8Variant);
+        }
+
+        return true;
+    }
+
     private async Task<bool> ConfirmFormatLimitsBeforeSave(Subtitle subtitle, SubtitleFormat format)
     {
         if (!Se.Settings.General.ShowFormatLimitWarning || Window == null)

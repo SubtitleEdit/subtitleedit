@@ -199,6 +199,10 @@ public class LanguageMain
     public string FormatLimitWarningSaveAnyway { get; set; }
     public string FormatLimitWarningDoNotShowAgain { get; set; }
     public string NothingToSaveOriginal { get; set; }
+    public string EncodingWarningTitle { get; set; }
+    public string EncodingWarningCharactersLostXY { get; set; }
+    public string EncodingWarningSaveAsUtf8 { get; set; }
+    public string AutoSaveCharactersLostXY { get; set; }
     public string LiveSpellCheckLanguageXLoaded { get; set; }
     public string DownloadFfmpegTitle { get; set; }
     public string DownloadFfmpegQuestion { get; set; }
@@ -408,6 +412,10 @@ public class LanguageMain
         FormatLimitWarningSaveAnyway = "Save anyway";
         FormatLimitWarningDoNotShowAgain = "Do not show this warning again";
         NothingToSaveOriginal = "Nothing to save (original)";
+        EncodingWarningTitle = "Characters will be lost";
+        EncodingWarningCharactersLostXY = "The subtitle contains characters that cannot be saved using the encoding \"{0}\":\n\n{1}\n\nSaving anyway will replace them with \"?\".";
+        EncodingWarningSaveAsUtf8 = "Save as UTF-8";
+        AutoSaveCharactersLostXY = "Auto-save: characters that cannot be saved using \"{0}\" were written as \"?\": {1}";
         LiveSpellCheckLanguageXLoaded = "Live spell check language {0} loaded";
         DownloadFfmpegTitle = "Download FFmpeg?";
         DownloadFfmpegQuestion = "FFmpeg is required for playing online videos and for some video editing features.\n\nDownload FFmpeg now?";

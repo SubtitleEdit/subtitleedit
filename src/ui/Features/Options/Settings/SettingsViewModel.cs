@@ -203,6 +203,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _forceCrLfOnSave;
     [ObservableProperty] private bool _linuxClipboardUseExternalTool;
     [ObservableProperty] private bool _showFormatLimitWarning;
+    [ObservableProperty] private bool _showEncodingWarning;
     [ObservableProperty] private bool _autoTrimWhiteSpace;
     [ObservableProperty] private bool _removeBlankLinesWhenOpening;
 
@@ -973,6 +974,7 @@ public partial class SettingsViewModel : ObservableObject
         ForceCrLfOnSave = general.ForceCrLfOnSave;
         LinuxClipboardUseExternalTool = general.LinuxClipboardUseExternalTool;
         ShowFormatLimitWarning = general.ShowFormatLimitWarning;
+        ShowEncodingWarning = general.ShowEncodingWarning;
         AutoTrimWhiteSpace = general.AutoTrimWhiteSpace;
         RemoveBlankLinesWhenOpening = general.RemoveBlankLinesWhenOpening;
 
@@ -1912,6 +1914,7 @@ public partial class SettingsViewModel : ObservableObject
         general.ForceCrLfOnSave = ForceCrLfOnSave;
         general.LinuxClipboardUseExternalTool = LinuxClipboardUseExternalTool;
         general.ShowFormatLimitWarning = ShowFormatLimitWarning;
+        general.ShowEncodingWarning = ShowEncodingWarning;
         general.AutoTrimWhiteSpace = AutoTrimWhiteSpace;
         general.RemoveBlankLinesWhenOpening = RemoveBlankLinesWhenOpening;
 

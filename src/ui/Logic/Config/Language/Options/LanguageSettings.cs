@@ -380,6 +380,7 @@ public class LanguageSettings
     public string ForceCrLfOnSave { get; set; }
     public string LinuxClipboardUseExternalTool { get; set; }
     public string ShowFormatLimitWarning { get; set; }
+    public string ShowEncodingWarning { get; set; }
     public string TextBoxButtonShowAutoBreak { get; set; }
     public string TextBoxButtonShowUnbreak { get; set; }
     public string TextBoxButtonShowItalic { get; set; }
@@ -803,6 +804,7 @@ public class LanguageSettings
         ForceCrLfOnSave = "Force CR+LF on save (text subtitle files)";
         LinuxClipboardUseExternalTool = "Copy text via xclip/wl-copy (keeps accented characters)";
         ShowFormatLimitWarning = "Warn on save when lines exceed the format's limits (e.g. SCC 32 chars/line)";
+        ShowEncodingWarning = "Warn on save when characters cannot be saved in the selected encoding (e.g. ANSI)";
         TextBoxButtonShowAutoBreak = "Text box: show auto-break button";
         TextBoxButtonShowUnbreak = "Text box: show unbreak button";
         TextBoxButtonShowItalic = "Text box: show italic button";

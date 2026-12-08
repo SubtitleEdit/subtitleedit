@@ -102,4 +102,53 @@ public class EncodingHelperTests
         Assert.Equal(Encoding.UTF8.CodePage, encoding.CodePage);
         Assert.Equal(expectBom, encoding.GetPreamble().Length > 0);
     }
+
+    private static Encoding CodePage(int codePage)
+    {
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); // as the app does at startup
+        return Encoding.GetEncoding(codePage);
+    }
+
+    [Fact]
+    public void GetCharactersNotEncodable_Windows1252_ListsLostCharactersOnce()
+    {
+        // #17497: Romanian comma-below letters and music notes do not exist in Windows-1252.
+        var text = "Așa ♪ țară ♪ „Bine” — café";
+
+        var lost = EncodingHelper.GetCharactersNotEncodable(text, CodePage(1252));
+
+        Assert.Equal(new[] { "ș", "♪", "ț", "ă" }, lost); // ă is not in 1252 either; „ ” — é are
+    }
+
+    [Fact]
+    public void GetCharactersNotEncodable_Windows1250_KeepsCentralEuropeanLetters()
+    {
+        // 1250 has the cedilla forms (ş ţ) but not the comma-below ones (ș ț).
+        var lost = EncodingHelper.GetCharactersNotEncodable("şţ ăâî șț", CodePage(1250));
+
+        Assert.Equal(new[] { "ș", "ț" }, lost);
+    }
+
+    [Fact]
+    public void GetCharactersNotEncodable_TextThatFits_IsEmpty()
+    {
+        Assert.Empty(EncodingHelper.GetCharactersNotEncodable(Text, CodePage(1252)));
+    }
+
+    [Fact]
+    public void GetCharactersNotEncodable_SurrogatePair_ReportedAsOneCharacter()
+    {
+        var lost = EncodingHelper.GetCharactersNotEncodable("Hi 😀 😀", CodePage(1252));
+
+        Assert.Equal(new[] { "😀" }, lost);
+    }
+
+    [Fact]
+    public void GetCharactersNotEncodable_UnicodeEncodings_AreNeverLossy()
+    {
+        const string text = "ș ♪ 😀";
+        Assert.Empty(EncodingHelper.GetCharactersNotEncodable(text, new UTF8Encoding(true)));
+        Assert.Empty(EncodingHelper.GetCharactersNotEncodable(text, Encoding.Unicode));
+        Assert.Empty(EncodingHelper.GetCharactersNotEncodable(text, Encoding.UTF32));
+    }
 }
