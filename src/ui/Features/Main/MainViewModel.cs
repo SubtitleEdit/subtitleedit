@@ -18946,6 +18946,12 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
+    private void ToggleLinesUnderline()
+    {
+        ToggleUnderline();
+    }
+
+    [RelayCommand]
     private void ToggleLinesUnderlineOrSelectedText()
     {
         var selectedItems = GetSelectedEditableSubtitles();
@@ -22384,6 +22390,27 @@ public partial class MainViewModel :
     private void Split()
     {
         SplitSelectedLine(false, false);
+    }
+
+    [RelayCommand]
+    private void SplitInWaveform()
+    {
+        var vp = GetVideoPlayerControl();
+        var selectedLine = SelectedSubtitle;
+        if (vp == null || selectedLine == null || AudioVisualizer == null)
+        {
+            return;
+        }
+
+        var videoPosition = vp.Position;
+        if (videoPosition < selectedLine.StartTime.TotalSeconds + 0.3 ||
+            videoPosition > selectedLine.EndTime.TotalSeconds - 0.3)
+        {
+            SplitSelectedLine(false, false);
+            return;
+        }
+
+        SplitSelectedLine(true, false);
     }
 
 
