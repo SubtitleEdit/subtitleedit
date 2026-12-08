@@ -146,23 +146,6 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
         _positionTimer.Start();
     }
 
-    private void OutputHandlerKeyFrames(object sendingProcess, DataReceivedEventArgs outLine)
-    {
-        if (string.IsNullOrWhiteSpace(outLine.Data))
-        {
-            return;
-        }
-
-        const string marker = "pts_time:";
-        var idx = outLine.Data.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-        if (idx >= 0)
-        {
-            var afterMarker = outLine.Data.Substring(idx + marker.Length);
-            var endIdx = afterMarker.IndexOf(' ');
-            var ptsValue = endIdx > 0 ? afterMarker.Substring(0, endIdx) : afterMarker;
-        }
-    }
-
     private void TimerGenerateElapsed(object? sender, ElapsedEventArgs e)
     {
         if (_ffmpegProcess == null)

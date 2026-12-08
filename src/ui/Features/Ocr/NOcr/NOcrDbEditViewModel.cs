@@ -75,11 +75,6 @@ public partial class NOcrDbEditViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void DeleteCurrentItem()
-    {
-    }
-
-    [RelayCommand]
     private void ZoomIn()
     {
         if (NOcrDrawingCanvas.ZoomFactor < 20)

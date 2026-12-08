@@ -68,12 +68,10 @@ public partial class BlankVideoViewModel : ObservableObject
     private string _subtitleFileName;
 
     private readonly IWindowService _windowService;
-    private readonly IFolderHelper _folderHelper;
     private readonly IFileHelper _fileHelper;
 
-    public BlankVideoViewModel(IFolderHelper folderHelper, IFileHelper fileHelper, IWindowService windowService)
+    public BlankVideoViewModel(IFileHelper fileHelper, IWindowService windowService)
     {
-        _folderHelper = folderHelper;
         _fileHelper = fileHelper;
         _windowService = windowService;
 
@@ -396,12 +394,6 @@ public partial class BlankVideoViewModel : ObservableObject
             jobItem.AddSubtitleFileName(fileName);
             Dispatcher.UIThread.Invoke(() => { JobItems.Add(jobItem); });
         }
-    }
-
-    [RelayCommand]
-    private async Task OpenOutputFolder()
-    {
-        await _folderHelper.OpenFolder(Window!, Se.Settings.Video.BurnIn.OutputFolder);
     }
 
     [RelayCommand]

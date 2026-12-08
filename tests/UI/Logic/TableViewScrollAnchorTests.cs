@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Logic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;

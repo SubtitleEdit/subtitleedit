@@ -1,6 +1,5 @@
 ﻿using SkiaSharp;
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 
@@ -786,32 +785,6 @@ namespace Nikse.SubtitleEdit.Core.Common
             return skBitmap;
         }
 
-        private static int FindBestMatch(SKColor color, List<SKColor> palette, out int maxDiff)
-        {
-            int smallestDiff = 1000;
-            int smallestDiffIndex = -1;
-            int i = 0;
-            foreach (var pc in palette)
-            {
-                int diff = Math.Abs(pc.Alpha - color.Alpha) + Math.Abs(pc.Red - color.Red) + Math.Abs(pc.Green - color.Green) + Math.Abs(pc.Blue - color.Blue);
-                if (diff < smallestDiff)
-                {
-                    smallestDiff = diff;
-                    smallestDiffIndex = i;
-                    if (smallestDiff < 4)
-                    {
-                        maxDiff = smallestDiff;
-                        return smallestDiffIndex;
-                    }
-                }
-
-                i++;
-            }
-
-            maxDiff = smallestDiff;
-            return smallestDiffIndex;
-        }
-
         public NikseBitmap CopyRectangle(SKRect section)
         {
             var rect = new SKRectI((int)section.Left, (int)section.Top, (int)section.Right, (int)section.Bottom);
@@ -842,18 +815,6 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             return new NikseBitmap(section.Width, section.Height, newBitmapData);
-        }
-
-        private static bool IsColorClose(SKColor color1, SKColor color2, int maxDiff)
-        {
-            if (Math.Abs(color1.Red - color2.Red) < maxDiff &&
-                Math.Abs(color1.Green - color2.Green) < maxDiff &&
-                Math.Abs(color1.Blue - color2.Blue) < maxDiff)
-            {
-                return true;
-            }
-
-            return false;
         }
 
         public void MakeTwoColor(int minRgb)
@@ -1095,37 +1056,6 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             return _bitmapData.AsSpan().SequenceEqual(bitmap._bitmapData);
-        }
-
-        /// <summary>
-        /// Scaled value for every possible channel byte, so the decimal multiply runs 256 times
-        /// instead of once per channel per pixel.
-        /// </summary>
-        private static byte[] BuildScaleTable(decimal factor)
-        {
-            var table = new byte[256];
-
-            // The table covers every channel value, not only the ones the bitmap happens to hold,
-            // so a factor big enough to overflow the multiply or the int cast has to be clamped
-            // first. Nothing is lost by it: from 256 up every non-zero channel already saturates
-            // at 255, and any negative factor already floors at 0.
-            var scale = factor > 256m ? 256m : factor < 0m ? 0m : factor;
-            if (factor > 1)
-            {
-                for (var v = 0; v < table.Length; v++)
-                {
-                    table[v] = (byte)Math.Min(byte.MaxValue, (int)(v * scale));
-                }
-            }
-            else
-            {
-                for (var v = 0; v < table.Length; v++)
-                {
-                    table[v] = (byte)Math.Max(0, (int)(v * scale));
-                }
-            }
-
-            return table;
         }
     }
 }

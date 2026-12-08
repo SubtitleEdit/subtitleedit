@@ -31,9 +31,6 @@ public static partial class ClipboardHelper
     [LibraryImport("user32.dll", SetLastError = true)]
     private static partial IntPtr SetClipboardData(uint uFormat, IntPtr hMem);
 
-    [LibraryImport("user32.dll", SetLastError = true)]
-    private static partial uint RegisterClipboardFormatW([MarshalAs(UnmanagedType.LPWStr)] string lpszFormat);
-
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial IntPtr GlobalAlloc(uint uFlags, UIntPtr dwBytes);
 
@@ -46,36 +43,6 @@ public static partial class ClipboardHelper
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial IntPtr GlobalFree(IntPtr hMem);
-
-    [LibraryImport("gdi32.dll")]
-    private static partial IntPtr CreateCompatibleDC(IntPtr hdc);
-
-    [LibraryImport("gdi32.dll")]
-    private static partial IntPtr CreateDIBSection(IntPtr hdc, ref BITMAPINFO pbmi, uint usage, out IntPtr ppvBits, IntPtr hSection, uint offset);
-
-    [LibraryImport("gdi32.dll")]
-    private static partial IntPtr SelectObject(IntPtr hdc, IntPtr h);
-
-    [LibraryImport("gdi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DeleteObject(IntPtr ho);
-
-    [LibraryImport("gdi32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool DeleteDC(IntPtr hdc);
-
-    [LibraryImport("user32.dll")]
-    private static partial IntPtr GetDC(IntPtr hwnd);
-
-    [LibraryImport("user32.dll")]
-    private static partial int ReleaseDC(IntPtr hwnd, IntPtr hdc);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct BITMAPINFO
-    {
-        public BITMAPINFOHEADER bmiHeader;
-        public RGBQUAD bmiColors;
-    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct BITMAPINFOHEADER
@@ -91,15 +58,6 @@ public static partial class ClipboardHelper
         public int biYPelsPerMeter;
         public uint biClrUsed;
         public uint biClrImportant;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RGBQUAD
-    {
-        public byte rgbBlue;
-        public byte rgbGreen;
-        public byte rgbRed;
-        public byte rgbReserved;
     }
 
     private const uint CF_DIB = 8;

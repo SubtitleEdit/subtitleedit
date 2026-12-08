@@ -332,34 +332,6 @@ public partial class VisualSyncViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void LeftHalfSecondBack()
-    {
-        VideoPlayerControlLeft.Position = Math.Max(0, VideoPlayerControlLeft.Position - 0.5);
-        _updateAudioVisualizer = true;
-    }
-
-    [RelayCommand]
-    private void LeftHalfSecondForward()
-    {
-        VideoPlayerControlLeft.Position = Math.Min(VideoPlayerControlLeft.Duration, VideoPlayerControlLeft.Position + 0.5);
-        _updateAudioVisualizer = true;
-    }
-
-    [RelayCommand]
-    private void RightHalfSecondBack()
-    {
-        VideoPlayerControlRight.Position = Math.Max(0, VideoPlayerControlRight.Position - 0.5);
-        _updateAudioVisualizer = true;
-    }
-
-    [RelayCommand]
-    private void RightHalfSecondForward()
-    {
-        VideoPlayerControlRight.Position = Math.Min(VideoPlayerControlRight.Duration, VideoPlayerControlRight.Position + 0.5);
-        _updateAudioVisualizer = true;
-    }
-
-    [RelayCommand]
     private async Task PlayTwoSecondsAndBackLeft()
     {
         await PlayAndBack(VideoPlayerControlLeft, 2000);

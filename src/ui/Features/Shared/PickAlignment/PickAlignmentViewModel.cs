@@ -35,12 +35,6 @@ public partial class PickAlignmentViewModel : ObservableObject
         Window?.Close();
     }
 
-    [RelayCommand]
-    private void Cancel()
-    {
-        Window?.Close();
-    }
-
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscape(e, Window);
 
     /// <summary>

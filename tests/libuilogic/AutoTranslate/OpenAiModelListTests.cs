@@ -1,5 +1,4 @@
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
-using Xunit;
 
 namespace LibUiLogicTests.AutoTranslate;
 

@@ -203,12 +203,6 @@ public partial class MediaInfoViewViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Cancel()
-    {
-        Window?.Close();
-    }
-
-    [RelayCommand]
     private async Task OpenContainingFolder()
     {
         if (string.IsNullOrEmpty(_videoFileName) || Window == null)
