@@ -83,7 +83,7 @@ Subtitle Edit supports several local and downloadable speech-to-text engines:
 See [Speech to Text](features/speech-to-text.md) for details.
 - **OpenAI-compatible STT** — Send audio to any OpenAI-compatible speech endpoint
 - **Qwen3 ASR CPP** — Local GGUF-based engine (Windows, Linux, macOS)
-- **Crisp ASR** — Local engine with multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, ARK, Voxtral) and a Forced-aligner picker (built-in / Canary CTC / Qwen3 / 12 wav2vec2 language aligners) for word-level timestamps
+- **Crisp ASR** — Local engine with multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, Voxtral) and a Forced-aligner picker (built-in / Canary CTC / Qwen3 / 12 wav2vec2 language aligners) for word-level timestamps
 
 ### How do I use Speech to Text?
 1. Open a video file

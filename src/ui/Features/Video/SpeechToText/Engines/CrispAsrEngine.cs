@@ -25,7 +25,6 @@ public class CrispAsrEngine : CrispAsrEngineBase
         {
             new CrispAsrCohere(),     // SE 2.6 - Transcribe 2, 14 languages, the default
             new CrispAsrParakeet(),   // SE 4.1 (Ultra q8_0; published 5.80) - 25 languages, fast
-            new CrispAsrArk(),        // SE 4.3 (q4_k + VAD; published 5.04) - 20 languages
             new CrispAsrQwen3(),      // published 5.40 - 31 languages
             new CrispAsrGigaAm(),     // SE 6.2 (Multilingual-v2) - 21 languages, best de/fr/pl/ru
             new CrispAsrKyutai(),     // published 6.40 - 2.6B, English/French
