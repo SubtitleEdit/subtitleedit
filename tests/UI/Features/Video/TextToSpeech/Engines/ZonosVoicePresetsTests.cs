@@ -1,6 +1,5 @@
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Logic.Download;
-using System.Linq;
 
 namespace UITests.Features.Video.TextToSpeech.Engines;
 

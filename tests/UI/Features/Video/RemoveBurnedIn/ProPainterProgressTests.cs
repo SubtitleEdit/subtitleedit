@@ -1,5 +1,4 @@
 using Nikse.SubtitleEdit.Features.Video.RemoveBurnedIn;
-using Xunit;
 using Phase = Nikse.SubtitleEdit.Features.Video.RemoveBurnedIn.BurnedInSubtitleRemover.ProPainterPhase;
 
 namespace UITests.Features.Video.RemoveBurnedIn;
