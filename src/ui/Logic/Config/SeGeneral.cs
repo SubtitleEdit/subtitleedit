@@ -205,6 +205,12 @@ public class SeGeneral
     /// </summary>
     public bool ShowFormatLimitWarning { get; set; } = true;
 
+    /// <summary>
+    /// Warn before saving with an encoding (e.g. Windows-1252) that cannot hold every character -
+    /// those are written as '?' (#17497). Cleared via "Do not show again".
+    /// </summary>
+    public bool ShowEncodingWarning { get; set; } = true;
+
     public bool ColorDurationTooShort { get; set; }
     public bool ColorDurationTooLong { get; set; }
     public bool ColorTextTooLong { get; set; }

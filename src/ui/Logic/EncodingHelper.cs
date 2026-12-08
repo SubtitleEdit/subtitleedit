@@ -127,4 +127,58 @@ public static class EncodingHelper
 
         return sb.ToString();
     }
+
+    /// <summary>
+    /// The distinct characters of <paramref name="text"/> that <paramref name="encoding"/> cannot
+    /// write, in order of first appearance. Code page encodings (Windows-1250, 1252, ...) silently
+    /// write such characters as '?' (or a best-fit look-alike), so the save must warn first (#17497).
+    /// Empty for UTF-8/16/32 and for text that fits.
+    /// </summary>
+    public static List<string> GetCharactersNotEncodable(string text, Encoding encoding)
+    {
+        var result = new List<string>();
+        if (string.IsNullOrEmpty(text) || encoding is UTF8Encoding or UnicodeEncoding or UTF32Encoding)
+        {
+            return result;
+        }
+
+        Encoding strict;
+        try
+        {
+            strict = Encoding.GetEncoding(encoding.CodePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+        }
+        catch (System.Exception)
+        {
+            return result; // unknown code page - nothing to check against
+        }
+
+        if (CanRoundTrip(strict, text))
+        {
+            return result;
+        }
+
+        var seen = new HashSet<string>(System.StringComparer.Ordinal);
+        foreach (var rune in text.EnumerateRunes())
+        {
+            var s = rune.ToString();
+            if (seen.Add(s) && !CanRoundTrip(strict, s))
+            {
+                result.Add(s);
+            }
+        }
+
+        return result;
+    }
+
+    private static bool CanRoundTrip(Encoding strict, string text)
+    {
+        try
+        {
+            return strict.GetString(strict.GetBytes(text)) == text;
+        }
+        catch (System.Exception ex) when (ex is EncoderFallbackException or DecoderFallbackException)
+        {
+            return false;
+        }
+    }
 }
