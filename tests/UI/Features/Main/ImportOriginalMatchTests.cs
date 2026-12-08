@@ -249,4 +249,17 @@ public class ImportOriginalMatchTests
 
         Assert.Equal(string.Join("|", lines.Select(l => l.Item3)), Projected(match));
     }
+
+    [Fact]
+    public void AMergedRow_TakesTheLineItStartsWith()
+    {
+        // #17483: the translator merged two original lines into one row. The row's text begins
+        // with the first line, so that is the one to show - even though the second overlaps more.
+        var match = ImportOriginalHelper.MatchOriginalLines(
+            Working((10_410, 13_180)),
+            Original((10_500, 11_300, "first half"), (11_366, 12_866, "second half")));
+
+        Assert.Equal("first half", Projected(match));
+        Assert.Equal("second half", Unmatched(match));
+    }
 }

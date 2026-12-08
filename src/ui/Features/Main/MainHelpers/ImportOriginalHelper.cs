@@ -272,8 +272,9 @@ public static class ImportOriginalHelper
     /// How well an original line (times already offset-corrected) fits a row, or 0 when it does
     /// not qualify at all. A line qualifies when its start and end are close to the row's, or when
     /// either one's middle falls inside the other - the same lines the old matching passes would
-    /// accept. Close start and end weigh most, then how much the two overlap, and a closer start
-    /// breaks the remaining ties.
+    /// accept. Close start and end weigh most, then a close start alone - when the translator
+    /// merged two lines, the row's text begins with the line that starts with it - then how much
+    /// the two overlap, and a closer start breaks the remaining ties.
     /// </summary>
     private static double PairScore(double rowStart, double rowEnd, double start, double end)
     {
@@ -289,8 +290,9 @@ public static class ImportOriginalHelper
         var overlap = Math.Max(0, Math.Min(rowEnd, end) - Math.Max(rowStart, start));
         var union = Math.Max(rowEnd, end) - Math.Min(rowStart, start);
         var overlapRatio = union > 0 ? overlap / union : 1.0;
+        var startClose = Math.Abs(rowStart - start) < StartToleranceMs ? 0.5 : 0.0;
         var startPenalty = Math.Min(Math.Abs(rowStart - start), 10_000) / 100_000.0;
-        return (close ? 2.0 : 1.0) + overlapRatio - startPenalty;
+        return (close ? 2.0 : 1.0) + startClose + overlapRatio - startPenalty;
     }
 
     /// <summary>
