@@ -2177,9 +2177,7 @@ public partial class BinaryEditViewModel : ObservableObject
             return;
         }
 
-        var selectedIndices = GetSelectedIndices();
-
-        selectedIndices.Sort();
+        var selectedIndices = GetSelectedIndices(); // already in row order
 
         var selectedItems = selectedIndices.Count > 0
             ? selectedIndices.Select(i => Subtitles[i]).ToList()
@@ -2670,8 +2668,36 @@ public partial class BinaryEditViewModel : ObservableObject
     private List<BinarySubtitleItem> GetSelectedItems() =>
         SubtitleGrid?.SelectedItems?.Cast<BinarySubtitleItem>().ToList() ?? [];
 
-    private List<int> GetSelectedIndices() =>
-        GetSelectedItems().Select(item => Subtitles.IndexOf(item)).Where(i => i >= 0).ToList();
+    // One pass over the rows with a set, in row order: IndexOf per selected item was O(n * k),
+    // millions of comparisons for "select all" on a large image subtitle.
+    private List<int> GetSelectedIndices()
+    {
+        var selectedItems = SubtitleGrid?.SelectedItems;
+        if (selectedItems == null || selectedItems.Count == 0)
+        {
+            return [];
+        }
+
+        var selected = new HashSet<BinarySubtitleItem>(selectedItems.Count, ReferenceEqualityComparer.Instance);
+        foreach (var item in selectedItems)
+        {
+            if (item is BinarySubtitleItem binaryItem)
+            {
+                selected.Add(binaryItem);
+            }
+        }
+
+        var indices = new List<int>(selected.Count);
+        for (var i = 0; i < Subtitles.Count && indices.Count < selected.Count; i++)
+        {
+            if (selected.Contains(Subtitles[i]))
+            {
+                indices.Add(i);
+            }
+        }
+
+        return indices;
+    }
 
     // Adding many rows to a realized grid's SelectedItems is O(n) visual work per
     // row, so selecting all forced/non-forced lines on a large file hangs (#11529).
