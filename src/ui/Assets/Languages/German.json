@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-beta21",
+  "version": "v5.5.0-rc1",
   "translatedBy": "Übersetzt von Christoph Kitsche. Überarbeitet von Netspark, Stephan Lenhart und FunkyKnilch.",
   "cultureName": "de-DE",
   "general": {
@@ -863,6 +863,8 @@
     "googleCloudSttProjectId": "Projekt-ID (nur für Application Default Credentials)",
     "googleCloudSttBucketName": "Storage-Bucket (leer = automatisch)",
     "googleCloudSttDynamicBatching": "Dynamisches Batching (etwa 5x günstiger, keine Latenzgarantie)",
+    "azureSttRegionOrEndpoint": "Region oder Endpunkt (leer = Region für Text-To-Speech)",
+    "azureSttDiarization": "Sprecherzuordnung (Diarisierung)",
     "onlineSttApiKeyMissing": "Ein API-Schlüssel ist erforderlich. Bitte geben Sie Ihren API-Schlüssel ein und versuchen Sie es erneut.",
     "openAiCompatibleSttAutoTranscribeOnAudioSelection": "Neue Wellenform-Auswahl automatisch per Speech-To-Text transkribieren",
     "openAiCompatibleSttStream": "Antwort streamen",
@@ -1423,6 +1425,10 @@
     "formatLimitWarningSaveAnyway": "Trotzdem speichern",
     "formatLimitWarningDoNotShowAgain": "Diese Warnung nicht mehr anzeigen",
     "nothingToSaveOriginal": "Nichts zu speichern (Original)",
+    "encodingWarningTitle": "Zeichen gehen verloren",
+    "encodingWarningCharactersLostXY": "Der Untertitel enthält Zeichen, die mit der Kodierung \"{0}\" nicht gespeichert werden können:\n\n{1}\n\nWenn Sie trotzdem speichern, werden diese durch \"?\" ersetzt.",
+    "encodingWarningSaveAsUtf8": "Als UTF-8 speichern",
+    "autoSaveCharactersLostXY": "Automatisches Speichern: Zeichen, die mit \"{0}\" nicht gespeichert werden können, wurden als \"?\" geschrieben: {1}",
     "liveSpellCheckLanguageXLoaded": "Live-Rechtschreibprüfungssprache {0} geladen",
     "downloadFfmpegTitle": "FFmpeg herunterladen?",
     "downloadFfmpegQuestion": "FFmpeg wird für die Wiedergabe von Online-Videos und für einige Videobearbeitungsfunktionen benötigt.\n\nFFmpeg jetzt herunterladen?",
@@ -3800,6 +3806,7 @@
     "reCopyTextToClipboard": "Text erneut in die Zwischenablage kopieren (für Übersetzer/KI)",
     "blockXOfY": "Block {0} von {1} übersetzen",
     "textInClipboardIsSameAsSourceText": "Der Text in der Zwischenablage ist derselbe wie der ursprüngliche Text. Bitte versuchen Sie es erneut.",
+    "textInClipboardIsSameAsPreviousBlock": "Der Text in der Zwischenablage ist die Übersetzung des vorherigen Blocks – kopieren Sie die Übersetzung dieses Blocks und versuchen Sie es erneut.",
     "lineMerge": "Zeilen verbinden",
     "delayInSecondsBetweenRequests": "Verzögerung in Sekunden zwischen Anfragen",
     "maxBytesPerRequest": "Max. Bytes pro Anfrage",
@@ -3940,6 +3947,7 @@
       "subtitleGridLiveSpellCheck": "Live-Rechtschreibprüfung im Untertitelraster",
       "subtitleGridCenterText": "Text im Untertitelraster zentrieren",
       "subtitleGridShowFormatting": "Formatierten (HTML/ASSA) Text im Untertitelraster anzeigen",
+      "subtitleGridFormattingIgnoreFontSize": "Schriftgröße beim Anzeigen von Formatierungen im Untertitel-Raster ignorieren",
       "showUpDownStartTime": "Auf-/Ab-Steuerung für \"Startzeit\" anzeigen",
       "showUpDownEndTime": "Auf-/Ab-Steuerung für \"Endzeit\" anzeigen",
       "showUpDownDuration": "Auf-/Ab-Steuerung für \"Dauer\" anzeigen",
@@ -4249,6 +4257,7 @@
       "forceCrLfOnSave": "CR+LF beim Speichern erzwingen (Textuntertitel)",
       "linuxClipboardUseExternalTool": "Text über xclip/wl-copy kopieren (behält Akzentzeichen)",
       "showFormatLimitWarning": "Beim Speichern vor Überschreitung der Formatgrenzen warnen (z. B. SCC 32 Zeichen/Zeile)",
+      "showEncodingWarning": "Beim Speichern warnen, wenn Zeichen nicht in der gewählten Kodierung gespeichert werden können (z. B. ANSI)",
       "textBoxButtonShowAutoBreak": "Textfeld: Schaltfläche für automatischen Zeilenumbruch anzeigen",
       "textBoxButtonShowUnbreak": "Textfeld: Schaltfläche für Zeilenumbruch entfernen anzeigen",
       "textBoxButtonShowItalic": "Textfeld: Schaltfläche für Kursiv anzeigen",
@@ -4776,7 +4785,10 @@
     "configurePlugin": "Konfigurieren...",
     "noBatchPluginsInstalled": "Keines der installierten Plugins unterstützt Stapelverarbeitung.",
     "batchPluginInfo": "Das Plugin wird für jede Datei mit den gespeicherten Einstellungen ausgeführt, ohne sein Fenster anzuzeigen.",
-    "pluginXNotAvailable": "Plugin \"{0}\" ist nicht installiert, deaktiviert oder unterstützt keine Stapelverarbeitung."
+    "pluginXNotAvailable": "Plugin \"{0}\" ist nicht installiert, deaktiviert oder unterstützt keine Stapelverarbeitung.",
+    "chooseToolbarIconForX": "Symbolleisten-Symbol für \"{0}\" auswählen",
+    "toolbarIconX": "Symbol {0}",
+    "pluginOwnIcon": "Eigenes Symbol des Plugins"
   },
   "help": {
     "aboutSubtitleEdit": "Über Subtitle Edit",
