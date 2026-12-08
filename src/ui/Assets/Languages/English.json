@@ -1,6 +1,6 @@
 ﻿{
   "title": "Subtitle Edit",
-  "version": "v5.5.0-beta21",
+  "version": "v5.5.0-rc1",
   "translatedBy": "",
   "cultureName": "en-US",
   "general": {
@@ -3943,6 +3943,7 @@
       "subtitleGridLiveSpellCheck": "Live spell check in subtitle grid",
       "subtitleGridCenterText": "Center text in subtitle grid",
       "subtitleGridShowFormatting": "Show formatted (HTML/ASSA) text in subtitle grid",
+      "subtitleGridFormattingIgnoreFontSize": "Ignore font size when showing formatting in subtitle grid",
       "showUpDownStartTime": "Show up/down control for \"Show\"",
       "showUpDownEndTime": "Show up/down control for \"Hide\"",
       "showUpDownDuration": "Show up/down control for \"Duration\"",
