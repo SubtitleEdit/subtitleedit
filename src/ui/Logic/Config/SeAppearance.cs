@@ -49,6 +49,7 @@ public class SeAppearance
     public bool SubtitleTextBoxColorTags { get; set; }
     public int SubtitleGridFormattingType { get; set; }
     public bool SubtitleGridLiveSpellCheck { get; set; }
+    public bool SubtitleGridFormattingIgnoreFontSize { get; set; }
 
     /// <summary>
     /// Backdrop behind subtitle bitmap thumbnails in the OCR and binary-edit grids, as
