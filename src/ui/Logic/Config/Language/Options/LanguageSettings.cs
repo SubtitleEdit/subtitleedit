@@ -61,6 +61,7 @@ public class LanguageSettings
     public string SubtitleGridLiveSpellCheck { get; set; }
     public string SubtitleGridCenterText { get; set; }
     public string SubtitleGridShowFormatting { get; set; }
+    public string SubtitleGridFormattingIgnoreFontSize { get; set; }
     public string ShowUpDownStartTime { get; set; }
     public string ShowUpDownEndTime { get; set; }
     public string ShowUpDownDuration { get; set; }
@@ -484,6 +485,7 @@ public class LanguageSettings
         SubtitleGridLiveSpellCheck = "Live spell check in subtitle grid";
         SubtitleGridCenterText = "Center text in subtitle grid";
         SubtitleGridShowFormatting = "Show formatted (HTML/ASSA) text in subtitle grid";
+        SubtitleGridFormattingIgnoreFontSize = "Ignore font size when showing formatting in subtitle grid";
         ShowUpDownStartTime = "Show up/down control for \"Show\"";
         ShowUpDownEndTime = "Show up/down control for \"Hide\"";
         ShowUpDownDuration = "Show up/down control for \"Duration\"";

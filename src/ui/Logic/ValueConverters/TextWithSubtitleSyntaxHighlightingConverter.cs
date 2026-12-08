@@ -1120,7 +1120,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
         }
 
         // Apply font size
-        if (state.FontSize.HasValue && state.FontSize.Value > 0)
+        if (state.FontSize.HasValue && state.FontSize.Value > 0 && !Se.Settings.Appearance.SubtitleGridFormattingIgnoreFontSize)
         {
             // Scale font size relative to default (assuming default is around 12-14pt)
             // We'll cap it to reasonable display sizes

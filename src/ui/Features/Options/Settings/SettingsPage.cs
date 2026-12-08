@@ -1287,6 +1287,7 @@ public class SettingsPage : UserControl
             new SettingsItem(Se.Language.Options.Settings.SubtitleEditBoxPosition, () => UiUtil.MakeComboBox(_vm.SubtitleEditBoxPositions, _vm, nameof(_vm.SelectedSubtitleEditBoxPosition))),
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowErrorsAndBookmarksPanel, nameof(_vm.ShowErrorsAndBookmarksPanel)),
             new SettingsItem(Se.Language.Options.Settings.SubtitleGridShowFormatting, () => UiUtil.MakeComboBox(_vm.SubtitleGridFormattings, _vm, nameof(_vm.SubtitleGridFormatting))),
+            MakeCheckboxSetting(Se.Language.Options.Settings.SubtitleGridFormattingIgnoreFontSize, nameof(_vm.SubtitleGridFormattingIgnoreFontSize)),
             MakeCheckboxSetting(Se.Language.Options.Settings.SubtitleGridLiveSpellCheck, nameof(_vm.SubtitleGridLiveSpellCheck)),
             MakeCheckboxSetting(Se.Language.Options.Settings.SubtitleGridCenterText, nameof(_vm.SubtitleGridCenterText)),
             MakeNumericSetting(Se.Language.Options.Settings.TextBoxFontSize, nameof(_vm.TextBoxFontSize)),
