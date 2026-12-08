@@ -51,6 +51,53 @@ public partial class FindService : IFindService
 
     public IReadOnlyList<string> SearchHistory => _searchHistory.AsReadOnly();
 
+    /// <summary>
+    /// Whole word (not regex) ignores white space at the edges of the find text: a word copied with
+    /// its trailing space, "você ", otherwise only matched where a space followed, so "você," "você."
+    /// and "você" at a line end were skipped and Replace all reported a single replacement (#17499).
+    /// Text that is nothing but white space is kept as is.
+    /// </summary>
+    public static string TrimWholeWordSearch(string searchText, bool wholeWord, FindMode findMode)
+    {
+        if (!wholeWord || findMode == FindMode.RegularExpression || string.IsNullOrEmpty(searchText))
+        {
+            return searchText;
+        }
+
+        var trimmed = searchText.Trim();
+        return trimmed.Length == 0 ? searchText : trimmed;
+    }
+
+    /// <summary>
+    /// Drops the same edge white space from the replacement that <see cref="TrimWholeWordSearch"/>
+    /// dropped from the find text, so "você " -> "tu " does not leave "tu ," behind (#17499).
+    /// </summary>
+    public static string TrimWholeWordReplace(string searchText, string replaceText, bool wholeWord, FindMode findMode)
+    {
+        if (string.IsNullOrEmpty(replaceText))
+        {
+            return replaceText;
+        }
+
+        var trimmedSearch = TrimWholeWordSearch(searchText, wholeWord, findMode);
+        if (trimmedSearch == searchText)
+        {
+            return replaceText;
+        }
+
+        if (char.IsWhiteSpace(searchText[0]))
+        {
+            replaceText = replaceText.TrimStart();
+        }
+
+        if (char.IsWhiteSpace(searchText[searchText.Length - 1]))
+        {
+            replaceText = replaceText.TrimEnd();
+        }
+
+        return replaceText;
+    }
+
     public FindService()
     {
         foreach (var findHistory in Se.Settings.Tools.FindHistory)
@@ -81,6 +128,7 @@ public partial class FindService : IFindService
             return -1;
         }
 
+        searchText = TrimWholeWordSearch(searchText, WholeWord, CurrentFindMode);
         SearchText = RegexUtils.EscapeNewLines(searchText);
         _originalTextLines = originalTextLines;
         AddToSearchHistory(searchText);
@@ -175,6 +223,7 @@ public partial class FindService : IFindService
             return -1;
         }
 
+        searchText = TrimWholeWordSearch(searchText, WholeWord, CurrentFindMode);
         SearchText = RegexUtils.EscapeNewLines(searchText);
         _originalTextLines = originalTextLines;
         AddToSearchHistory(searchText);
@@ -234,6 +283,7 @@ public partial class FindService : IFindService
             return 0;
         }
 
+        searchText = TrimWholeWordSearch(searchText, wholeWord, findMode);
         var total = 0;
         if (scope != FindScope.OriginalOnly)
         {
@@ -263,6 +313,8 @@ public partial class FindService : IFindService
             return results;
         }
 
+        searchText = TrimWholeWordSearch(searchText, WholeWord, CurrentFindMode);
+
         for (int lineIndex = 0; lineIndex < _textLines.Count; lineIndex++)
         {
             var matches = GetAllMatchesInLine(_textLines[lineIndex], searchText, WholeWord, CurrentFindMode);
@@ -288,6 +340,8 @@ public partial class FindService : IFindService
             return 0;
         }
 
+        replaceText = TrimWholeWordReplace(searchText, replaceText, WholeWord, CurrentFindMode);
+        searchText = TrimWholeWordSearch(searchText, WholeWord, CurrentFindMode);
         int totalReplacements = 0;
         var start = Math.Max(0, startLineIndex);
 
