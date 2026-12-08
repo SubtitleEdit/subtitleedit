@@ -500,12 +500,24 @@ public class SpeechToTextWindow : Window
         var comboModel = UiUtil.MakeComboBox(vm.AzureSttModels, vm, nameof(vm.AzureSttModel))
             .WithMinWidth(200);
 
+        var textPhraseList = EditorChrome.AsTextField(new TextBox
+        {
+            DataContext = vm,
+            Height = 80,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.NoWrap,
+            VerticalContentAlignment = VerticalAlignment.Top,
+            [!TextBox.TextProperty] = new Binding(nameof(vm.AzureSttPhraseList)) { Mode = BindingMode.TwoWay }
+        });
+
         return new Control[]
         {
             OnlineRow(Se.Language.General.OpenAiCompatibleSttApiKey, OnlineApiKey(vm, nameof(vm.AzureSttApiKey))),
             OnlineRow(Se.Language.General.AzureSttRegionOrEndpoint, OnlineText(vm, nameof(vm.AzureSttRegion))),
             OnlineRow(Se.Language.General.Model, comboModel),
             OnlineRow(Se.Language.General.OpenAiCompatibleSttLanguage, OnlineText(vm, nameof(vm.AzureSttLanguage))),
+            OnlineRow(Se.Language.General.AzureSttPhraseList, textPhraseList),
             OnlineSwitch(vm, nameof(vm.AzureSttDiarization), Se.Language.General.AzureSttDiarization),
             OnlineRow(Se.Language.General.OpenAiCompatibleSttTimeout, OnlineNumber(vm, nameof(vm.AzureSttTimeoutSeconds), 30, 21600, "F0")),
         };

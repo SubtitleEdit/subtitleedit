@@ -139,6 +139,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     [ObservableProperty] private string? _azureSttModel;
     [ObservableProperty] private string? _azureSttLanguage;
     [ObservableProperty] private bool _azureSttDiarization;
+    [ObservableProperty] private string? _azureSttPhraseList;
     [ObservableProperty] private int _azureSttTimeoutSeconds;
     public ObservableCollection<string> AzureSttModels { get; } = new(new[] { "MAI-Transcribe-2.5", "MAI-Transcribe-2", "standard" });
 
@@ -432,6 +433,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         AzureSttModel = AzureSttModels.Contains(Se.Settings.Tools.AzureSttModel) ? Se.Settings.Tools.AzureSttModel : AzureSttModels[0];
         AzureSttLanguage = Se.Settings.Tools.AzureSttLanguage;
         AzureSttDiarization = Se.Settings.Tools.AzureSttDiarization;
+        AzureSttPhraseList = Se.Settings.Tools.AzureSttPhraseList;
         AzureSttTimeoutSeconds = Se.Settings.Tools.AzureSttTimeoutSeconds;
 
         GoogleCloudSttKeyFile = Se.Settings.Tools.GoogleCloudSttKeyFile;
@@ -542,6 +544,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         Se.Settings.Tools.AzureSttModel = AzureSttModel ?? "MAI-Transcribe-2.5";
         Se.Settings.Tools.AzureSttLanguage = AzureSttLanguage?.Trim() ?? string.Empty;
         Se.Settings.Tools.AzureSttDiarization = AzureSttDiarization;
+        Se.Settings.Tools.AzureSttPhraseList = AzureSttPhraseList ?? string.Empty;
         Se.Settings.Tools.AzureSttTimeoutSeconds = AzureSttTimeoutSeconds;
 
         Se.Settings.Tools.GoogleCloudSttKeyFile = GoogleCloudSttKeyFile ?? string.Empty;
@@ -1691,16 +1694,24 @@ public partial class SpeechToTextViewModel : ObservableObject
                 }
             });
 
+            // Engines report status lines (model, language, segment count) here. Without it
+            // the console log stayed empty for every online engine but streaming OpenAI (#17467).
+            // OpenAiSttService reports streamed text deltas on this channel instead, and its
+            // segments are already logged via segmentProgress, so it gets none.
+            IProgress<string>? statusProgress = service is OpenAiSttService
+                ? null
+                : new Progress<string>(s => LogToConsole(s));
+
             var audioSizeBytes = new FileInfo(audioFileName).Length;
             var exceedsDurationCap = engine.MaxChunkSeconds > 0 && _videoInfo.TotalSeconds > engine.MaxChunkSeconds;
             if ((audioSizeBytes > engine.UploadThresholdBytes || exceedsDurationCap) && _videoInfo.TotalSeconds > 0)
             {
                 LogToConsole($"Audio file is {audioSizeBytes / (1024 * 1024)} MB — splitting into chunks to stay under the upload cap");
-                await TranscribeInChunksAsync(service, engine, audioFileName, language, subtitle, segmentProgress, cancellationToken);
+                await TranscribeInChunksAsync(service, engine, audioFileName, language, subtitle, segmentProgress, cancellationToken, statusProgress);
             }
             else
             {
-                var response = await service.TranscribeAsync(audioFileName, language, null, segmentProgress, cancellationToken);
+                var response = await service.TranscribeAsync(audioFileName, language, statusProgress, segmentProgress, cancellationToken);
                 RememberDetectedLanguage(response);
                 IngestTranscriptionResponse(
                     response,
@@ -1986,7 +1997,8 @@ public partial class SpeechToTextViewModel : ObservableObject
         string? language,
         Subtitle subtitle,
         IProgress<OpenAiCompatibleSegment> segmentProgress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IProgress<string>? statusProgress = null)
     {
         var totalSeconds = _videoInfo.TotalSeconds;
         var fileSize = new FileInfo(audioFileName).Length;
@@ -2058,7 +2070,7 @@ public partial class SpeechToTextViewModel : ObservableObject
                 }
 
                 var chunkResponse = await service.TranscribeAsync(
-                    chunkPath, language, null, offsettingProgress, cancellationToken);
+                    chunkPath, language, statusProgress, offsettingProgress, cancellationToken);
 
                 RememberDetectedLanguage(chunkResponse);
                 IngestTranscriptionResponse(
