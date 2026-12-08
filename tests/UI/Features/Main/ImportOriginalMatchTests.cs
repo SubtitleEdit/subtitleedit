@@ -1,4 +1,4 @@
-using Nikse.SubtitleEdit.Core.Common;
+﻿using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.MainHelpers;
@@ -43,6 +43,23 @@ public class ImportOriginalMatchTests
 
     private static string Unmatched(ImportOriginalHelper.OriginalMatch match) =>
         string.Join("|", match.Unmatched.Select(p => p.Text));
+
+    // Real subtitles are not evenly spaced - with a fixed gap, "offset by d" and "offset by d
+    // minus one gap, one line earlier" fit the times equally well.
+    private static (int Start, int End)[] IrregularRows(int count, int seed)
+    {
+        var random = new Random(seed);
+        var rows = new (int Start, int End)[count];
+        var time = 5000;
+        for (var i = 0; i < count; i++)
+        {
+            var duration = random.Next(900, 3500);
+            rows[i] = (time, time + duration);
+            time += duration + random.Next(80, 2500);
+        }
+
+        return rows;
+    }
 
     private const string Shape = @"{\p1}m 0 0 l 10 0 10 10 0 10{\p0}";
 
@@ -142,5 +159,94 @@ public class ImportOriginalMatchTests
         {
             Assert.Single(placed, p => ReferenceEquals(p, paragraph));
         }
+    }
+
+    [Fact]
+    public void ARowWithoutAnOriginalLine_DoesNotTakeItsNeighboursLine()
+    {
+        // The translator added a long line of their own (A). It overlaps the next row's original
+        // line by middle time only - matching row by row, A grabbed it and B was left empty.
+        var match = ImportOriginalHelper.MatchOriginalLines(
+            Working((1000, 3500), (2850, 3900), (4000, 5000)),
+            Original((2800, 3900, "b"), (4000, 5000, "c")));
+
+        Assert.Equal("|b|c", Projected(match));
+        Assert.Equal(string.Empty, Unmatched(match));
+    }
+
+    [Fact]
+    public void AnOriginalOffsetByMoreThanTheTolerance_StillLandsOnItsOwnRows()
+    {
+        // #17483: an original 1.5 s later than the working subtitle. Each row's middle falls
+        // inside the PREVIOUS original line, so loose matching shifted the whole column one row.
+        var rows = Enumerable.Range(0, 20).Select(i => (2000 * i + 10_000, 2000 * i + 11_800)).ToArray();
+        var lines = Enumerable.Range(0, 20).Select(i => (2000 * i + 11_500, 2000 * i + 13_300, "line " + i)).ToArray();
+
+        var match = ImportOriginalHelper.MatchOriginalLines(Working(rows), Original(lines));
+
+        Assert.Equal(string.Join("|", lines.Select(l => l.Item3)), Projected(match));
+        Assert.Equal(string.Empty, Unmatched(match));
+    }
+
+    [Fact]
+    public void AnOffsetOriginalWithAnExtraLine_KeepsEveryOtherLineInPlace()
+    {
+        // Offset AND a line count mismatch: the music cue the translator skipped stays unmatched.
+        var rows = Enumerable.Range(0, 12).Select(i => (3000 * i + 10_000, 3000 * i + 12_000)).ToList();
+        var lines = rows.Select((r, i) => (r.Item1 + 1200, r.Item2 + 1200, "line " + i)).ToList();
+        lines.Insert(6, (rows[5].Item2 + 1300, rows[5].Item2 + 1900, "music"));
+        rows.Insert(9, (rows[8].Item2 + 100, rows[8].Item2 + 800)); // a row of the translator's own
+
+        var match = ImportOriginalHelper.MatchOriginalLines(Working(rows.ToArray()), Original(lines.ToArray()));
+
+        Assert.Equal("line 0|line 1|line 2|line 3|line 4|line 5|line 6|line 7|line 8||line 9|line 10|line 11", Projected(match));
+        Assert.Equal("music", Unmatched(match));
+    }
+
+    [Fact]
+    public void SmallJitter_IsNotMistakenForAnOffset()
+    {
+        // Times off by a few tens of ms (frame rounding) are matched as they are.
+        var rows = Enumerable.Range(0, 10).Select(i => (2500 * i, 2500 * i + 2000)).ToArray();
+        var lines = Enumerable.Range(0, 10).Select(i => (2500 * i + 40, 2500 * i + 2010, "line " + i)).ToArray();
+
+        var match = ImportOriginalHelper.MatchOriginalLines(Working(rows), Original(lines));
+
+        Assert.Equal(string.Join("|", lines.Select(l => l.Item3)), Projected(match));
+    }
+
+    [Fact]
+    public void ExactMatches_AreKeptWhenALooseLineCouldCrossThem()
+    {
+        // Row 1 overlaps "first" loosely, but "first" lines up exactly with row 0.
+        var match = ImportOriginalHelper.MatchOriginalLines(
+            Working((1000, 2000), (1200, 2600), (3000, 4000)),
+            Original((1000, 2000, "first"), (3000, 4000, "third")));
+
+        Assert.Equal("first||third", Projected(match));
+    }
+
+    [Fact]
+    public void ASlowlyDriftingOriginal_IsFollowed()
+    {
+        // A slightly different frame rate: the original runs 0.2% slow, 2.4 s behind by the end.
+        var rows = IrregularRows(400, seed: 1);
+        var lines = rows.Select((r, i) => ((int)(r.Start * 1.002), (int)(r.End * 1.002), "line " + i)).ToArray();
+
+        var match = ImportOriginalHelper.MatchOriginalLines(Working(rows), Original(lines));
+
+        Assert.Equal(string.Join("|", lines.Select(l => l.Item3)), Projected(match));
+    }
+
+    [Fact]
+    public void AnOffsetThatChangesPartWay_IsFollowed()
+    {
+        // In sync for the first half, then 1.6 s late (a scene cut in one of the two versions).
+        var rows = IrregularRows(120, seed: 2);
+        var lines = rows.Select((r, i) => i < 60 ? (r.Start, r.End, "line " + i) : (r.Start + 1600, r.End + 1600, "line " + i)).ToArray();
+
+        var match = ImportOriginalHelper.MatchOriginalLines(Working(rows), Original(lines));
+
+        Assert.Equal(string.Join("|", lines.Select(l => l.Item3)), Projected(match));
     }
 }
