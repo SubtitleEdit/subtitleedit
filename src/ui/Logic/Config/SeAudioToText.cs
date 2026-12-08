@@ -9,7 +9,7 @@ public class SeAudioToText
 
     // Must be one of the WhisperChoice constants - the engine lookup in SpeechToTextViewModel
     // matches on ISpeechToTextEngine.Choice/Name, so an unknown value selects no engine at all.
-    public string WhisperChoice { get; set; } = WhisperChoices.CrispAsrParakeet;
+    public string WhisperChoice { get; set; } = WhisperChoices.CrispAsrCohere;
 
     public bool WhisperAddLanguageCodeToFileName { get; set; }
 

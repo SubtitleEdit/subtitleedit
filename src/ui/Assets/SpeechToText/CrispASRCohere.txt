@@ -1,6 +1,9 @@
 ﻿
-🧩 Cohere
+🧩 Cohere Transcribe 2
 
-Type: Conformer + Transformer
-Focus: 🎯 Lowest WER (accuracy), especially English
-
+Type: Conformer + Transformer (2B, and the 0.45B Nano), needs CrispASR v0.8.57+
+Focus: 🎯 Lowest WER (accuracy) - 14 languages: en, fr, de, it, es, pt, el, nl, pl,
+      zh, ja, ko, vi, ar
+Strengths: the lowest error rate SE has measured for English, German, Dutch, Polish,
+      Arabic and Japanese; Nano is about twice as fast with a little more errors
+Note: SE always runs it with VAD
