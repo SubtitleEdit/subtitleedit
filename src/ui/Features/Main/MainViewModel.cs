@@ -16921,7 +16921,7 @@ public partial class MainViewModel :
         var vp = GetVideoPlayerControl();
         if (vp != null)
         {
-            vp.Position = subtitle.StartTime.TotalSeconds;
+            vp.SeekToSubtitleStart(subtitle.StartTime.TotalSeconds);
         }
     }
 
@@ -20867,7 +20867,7 @@ public partial class MainViewModel :
                 var s = Subtitles.GetOrNull(index);
                 if (s != null)
                 {
-                    vp.Position = s.StartTime.TotalSeconds;
+                    vp.SeekToSubtitleStart(s.StartTime.TotalSeconds);
                     AudioVisualizerCenterOnPositionIfNeeded(s.StartTime.TotalSeconds);
                     _updateAudioVisualizer = true;
                 }
@@ -21442,7 +21442,7 @@ public partial class MainViewModel :
         }
 
         SelectAndScrollToRowCentered(idx);
-        vp.Position = Subtitles[idx].StartTime.TotalSeconds;
+        vp.SeekToSubtitleStart(Subtitles[idx].StartTime.TotalSeconds);
 
         if (AudioVisualizer != null && AudioVisualizer.WavePeaks != null)
         {
@@ -21469,7 +21469,7 @@ public partial class MainViewModel :
             return;
         }
 
-        vp.Position = Subtitles[idx].StartTime.TotalSeconds;
+        vp.SeekToSubtitleStart(Subtitles[idx].StartTime.TotalSeconds);
         SelectAndScrollToRowCentered(idx);
 
         if (AudioVisualizer != null && AudioVisualizer.WavePeaks != null)
@@ -21588,7 +21588,7 @@ public partial class MainViewModel :
             return;
         }
 
-        vp.Position = next.StartTime.TotalSeconds;
+        vp.SeekToSubtitleStart(next.StartTime.TotalSeconds);
         SelectAndScrollToRowCentered(idx);
         AudioVisualizerCenterOnPositionIfNeeded(next, next.StartTime.TotalSeconds);
         _updateAudioVisualizer = true;
@@ -21640,7 +21640,7 @@ public partial class MainViewModel :
             return;
         }
 
-        vp.Position = previous.StartTime.TotalSeconds;
+        vp.SeekToSubtitleStart(previous.StartTime.TotalSeconds);
         SelectAndScrollToRowCentered(idx);
         AudioVisualizerCenterOnPositionIfNeeded(previous, previous.StartTime.TotalSeconds);
         _updateAudioVisualizer = true;
@@ -22836,7 +22836,7 @@ public partial class MainViewModel :
             return;
         }
 
-        vp.Position = s.StartTime.TotalSeconds;
+        vp.SeekToSubtitleStart(s.StartTime.TotalSeconds);
 
         if (AudioVisualizer != null && AudioVisualizer.WavePeaks != null)
         {
@@ -28331,8 +28331,8 @@ public partial class MainViewModel :
         var s = SelectedSubtitle;
         if (s != null)
         {
-            vp.Position = s.StartTime.TotalSeconds;
-            Dispatcher.UIThread.Post(() => { vp.Position = s.StartTime.TotalSeconds; });
+            vp.SeekToSubtitleStart(s.StartTime.TotalSeconds);
+            Dispatcher.UIThread.Post(() => { vp.SeekToSubtitleStart(s.StartTime.TotalSeconds); });
             CenterAudioVisualizerOnCurrentVideoPosition();
         }
     }
@@ -36024,7 +36024,7 @@ public partial class MainViewModel :
                         var vp = GetVideoPlayerControl();
                         if (idx.HasValue && idx >= 0 && item != null && vp != null)
                         {
-                            vp.Position = item.StartTime.TotalSeconds;
+                            vp.SeekToSubtitleStart(item.StartTime.TotalSeconds);
                             SelectAndScrollToRow(idx.Value);
                             if (AudioVisualizer != null &&
                                 (item.StartTime.TotalSeconds < AudioVisualizer.StartPositionSeconds ||
@@ -38816,7 +38816,7 @@ public partial class MainViewModel :
             var seconds = selectedItem.StartTime.TotalSeconds;
             if (Se.Settings.General.SubtitleDoubleClickAction == SubtitleDoubleClickActionType.GoToSubtitleOnly.ToString())
             {
-                vp.Position = seconds;
+                vp.SeekToSubtitleStart(seconds);
                 AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
                 return;
             }
@@ -38833,7 +38833,7 @@ public partial class MainViewModel :
             if (Se.Settings.General.SubtitleDoubleClickAction == SubtitleDoubleClickActionType.GoToSubtitleAndPauseAndFocusTextBox.ToString())
             {
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
+                vp.SeekToSubtitleStart(seconds);
                 AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
                 FocusEditTextBox();
                 return;
@@ -38886,7 +38886,7 @@ public partial class MainViewModel :
 
             // SubtitleDoubleClickActionType.GoToSubtitleAndPause
             PauseVideoAndFreezePlayhead(vp);
-            vp.Position = seconds;
+            vp.SeekToSubtitleStart(seconds);
             AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
         }
     }
@@ -39032,14 +39032,14 @@ public partial class MainViewModel :
             if (Se.Settings.General.SubtitleSingleClickAction == SubtitleSingleClickActionType.GoToSubtitleAndPause.ToString())
             {
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
+                vp.SeekToSubtitleStart(seconds);
                 AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
                 return;
             }
 
             if (Se.Settings.General.SubtitleSingleClickAction == SubtitleSingleClickActionType.GoToSubtitleAndSetVideoPosition.ToString())
             {
-                vp.Position = seconds;
+                vp.SeekToSubtitleStart(seconds);
                 AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
                 return;
             }
@@ -39056,7 +39056,7 @@ public partial class MainViewModel :
             if (Se.Settings.General.SubtitleSingleClickAction == SubtitleSingleClickActionType.GoToSubtitleAndPauseAndFocusTextBox.ToString())
             {
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
+                vp.SeekToSubtitleStart(seconds);
                 AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
                 FocusEditTextBox();
                 return;

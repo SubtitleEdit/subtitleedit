@@ -59,6 +59,16 @@ public interface IVideoPlayer
     double Position { get; set; }
     double Duration { get; }
 
+    /// <summary>
+    /// Seeks to a subtitle's start so the subtitle's first frame is shown. <see cref="Position"/>
+    /// reports <paramref name="seconds"/> afterwards, like any seek; only the frame the player
+    /// picks may differ (mpv shows a frame up to 5 ms before an exact seek target, #17495).
+    /// </summary>
+    void SeekToSubtitleStart(double seconds)
+    {
+        Position = seconds;
+    }
+
     int VolumeMaximum { get; }
     double Volume { get; set; }
 

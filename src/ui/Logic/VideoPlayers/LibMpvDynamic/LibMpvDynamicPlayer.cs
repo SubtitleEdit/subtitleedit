@@ -86,6 +86,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
     // has already been and gone.
     private long _scrubFollowUpSeekId;     // keyframe seek owing an exact landing, 0 if none
     private long _scrubFollowUpTargetBits; // that seek's target, as double bits
+    private double _scrubFollowUpMpvOffsetSeconds; // that seek's offset on the way to mpv (under _seekStateLock), see SeekToSubtitleStart
     private bool _lastSeekIssuedInFlight;  // the newest seek was issued while a seek was in flight (under _seekStateLock)
 
     // Guards every publish and claim of the seek generation + follow-up debt (IssueSeek, the
@@ -1001,7 +1002,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
 
             // Generation-tracked like every other seek, so the playhead pin holds for this landing
             // rather than releasing on the keyframe one. Reentrant: IssueSeek takes the same lock.
-            IssueSeek(target, forceExact: true);
+            IssueSeek(target, forceExact: true, _scrubFollowUpMpvOffsetSeconds);
         }
     }
 
@@ -1024,7 +1025,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
                 return;
             }
 
-            IssueSeek(BitConverter.Int64BitsToDouble(Interlocked.Read(ref _scrubFollowUpTargetBits)), forceExact: true);
+            IssueSeek(BitConverter.Int64BitsToDouble(Interlocked.Read(ref _scrubFollowUpTargetBits)), forceExact: true, _scrubFollowUpMpvOffsetSeconds);
         }
     }
 
@@ -2511,6 +2512,22 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
     }
 
     /// <summary>
+    /// Seeks so the subtitle starting at <paramref name="seconds"/> shows on its first frame: mpv
+    /// is sent a target just past the start (<see cref="SubtitleStartSeek"/>, #17495), while
+    /// <see cref="Position"/> keeps reporting the start itself - the cursor, the time display and
+    /// "set start from video position" must not move by the offset.
+    /// </summary>
+    public void SeekToSubtitleStart(double seconds)
+    {
+        if (seconds < 0)
+        {
+            seconds = 0;
+        }
+
+        IssueSeek(seconds, forceExact: false, SubtitleStartSeek.MpvTarget(seconds) - seconds);
+    }
+
+    /// <summary>
     /// Sends one seek to mpv and records its generation.
     /// </summary>
     /// <param name="value">Target position in seconds.</param>
@@ -2519,7 +2536,12 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
     /// before the next command runs - paying a deferred landing before playback starts or a frame
     /// is stepped - since mpv runs queued commands in order.
     /// </param>
-    private void IssueSeek(double value, bool forceExact)
+    /// <param name="mpvOffsetSeconds">
+    /// Added to <paramref name="value"/> on the way to mpv only; everything SE reads back (the
+    /// paused position, the burst bookkeeping) stays <paramref name="value"/>. A deferred exact
+    /// landing re-sends it, so a burst of seeks to subtitle starts still settles on the right frame.
+    /// </param>
+    private void IssueSeek(double value, bool forceExact, double mpvOffsetSeconds = 0)
     {
         EnsureNotDisposed();
         if (_mpv == IntPtr.Zero)
@@ -2562,10 +2584,11 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
             // while this thread is still in the setter, and a follow-up recorded after that would
             // wait for a restart that has already been and gone.
             Interlocked.Exchange(ref _scrubFollowUpTargetBits, BitConverter.DoubleToInt64Bits(value));
+            _scrubFollowUpMpvOffsetSeconds = mpvOffsetSeconds;
             Interlocked.Exchange(ref _scrubFollowUpSeekId, inBurst ? seekId : 0);
 
             var seekResult = DoMpvCommandFireAndForget(SeekReplyIdBase + (ulong)seekId, out var queuedAsync,
-                "seek", value.ToString(CultureInfo.InvariantCulture), seekFlags);
+                "seek", (value + mpvOffsetSeconds).ToString(CultureInfo.InvariantCulture), seekFlags);
             if (!queuedAsync || seekResult < 0)
             {
                 // No MPV_EVENT_COMMAND_REPLY is coming for this one - it ran synchronously, or

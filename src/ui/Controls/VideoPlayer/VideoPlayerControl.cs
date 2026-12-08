@@ -484,6 +484,25 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
             _videoPlayerInstance.Position = UiToPlayerSeconds(seconds);
         }
 
+        /// <summary>
+        /// Seeks to a subtitle's start so the video shows the subtitle's first frame - a plain
+        /// <see cref="Position"/> assignment can land on the frame before it, showing the
+        /// previous line or nothing (#17495). Otherwise it behaves like assigning
+        /// <see cref="Position"/>, including the <see cref="PositionChanged"/> notification, and
+        /// it also seeks when the display already shows <paramref name="seconds"/>.
+        /// </summary>
+        public void SeekToSubtitleStart(double seconds)
+        {
+            if (Duration > 0)
+            {
+                RetargetPositionRestore(seconds);
+            }
+
+            SetPositionDisplayOnly(seconds);
+            _videoPlayerInstance.SeekToSubtitleStart(UiToPlayerSeconds(seconds));
+            PositionChanged?.Invoke(seconds);
+        }
+
         public int ContentWidth => _contentPresenter?.Bounds.Width > 0 ? (int)_contentPresenter.Bounds.Width : 0;
         public int ContentHeight => _contentPresenter?.Bounds.Height > 0 ? (int)_contentPresenter.Bounds.Height : 0;
 
