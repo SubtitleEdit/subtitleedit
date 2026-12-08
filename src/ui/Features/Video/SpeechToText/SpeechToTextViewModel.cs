@@ -4864,6 +4864,11 @@ public partial class SpeechToTextViewModel : ObservableObject
                 langPart += "--auto-download ";
             }
 
+            if (crispAsrEngine is CrispAsrArk)
+            {
+                langPart += CrispAsrArk.GetAskArgument(langCode, crispArgs);
+            }
+
             if (crispAsrEngine is CrispAsrIndexEcho)
             {
                 // A speech translation model: the language list is the target, the source is Chinese.
