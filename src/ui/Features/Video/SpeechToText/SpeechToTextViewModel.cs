@@ -1069,6 +1069,8 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// WER in Russian; the 21-language GigaAM-Multilingual-v2 went from 17-32% to 4-6%.
     /// Jais is worse still: on FLEURS ar_eg (crispasr 0.8.56) it went from 26.4% WER without VAD
     /// to 9.0% with Silero, and its cue times come only from the VAD slices.
+    /// ARK drops whole sentences without VAD: on FLEURS en (30 clips, crispasr 0.8.57, q4_k) it
+    /// returned 413 of 581 words, 32.5% WER, against 4.3% with Silero.
     /// Qwen3 makes no timestamps of its own, so every time comes from the forced aligner, and
     /// without VAD crispasr hands it pieces so long that it drifts: on a 13 min Japanese anime
     /// episode (#16800) cues started up to 6.5 s early and several sentences were merged into
@@ -1092,7 +1094,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             return false;
         }
 
-        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm or CrispAsrJais;
+        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm or CrispAsrJais or CrispAsrArk;
         if (!needsVad && CrispAsrVadModel.Get(vadChoice).Choice == CrispAsrVadModel.Automatic)
         {
             return false;

@@ -16,22 +16,22 @@ public class CrispAsrEngine : CrispAsrEngineBase
     public CrispAsrEngineBase SelectedBackend { get; private set; }
     public CrispAsrEngine()
     {
-        // Ordered by quality, best first; the first backend is the default. General-purpose
-        // backends come first, ranked by published English Open ASR Leaderboard WER (vendor
-        // numbers, not measured in SE) - except where SE's own FLEURS runs disagree: Parakeet
-        // (Ultra) measured best in SE (default since #16988), and Granite measured at roughly twice
-        // Parakeet's WER despite its published score, so it closes the group. Specialists (one
-        // language family, diarization, translation, coverage over accuracy) follow.
+        // Sorted by English WER, lowest first; the first backend is the default. SE's own FLEURS
+        // runs (30 sentences, default model, with VAD) are used where they exist, otherwise the
+        // published Open ASR Leaderboard average (vendor numbers, not measured in SE). Backends
+        // with no English WER (Voxtral) close the general group. Specialists (one language
+        // family, diarization, translation, coverage over accuracy) follow.
         _backends = new List<CrispAsrEngineBase>
         {
-            new CrispAsrCohere(),     // Transcribe 2, 14 languages - SE-measured best on en/de/nl/pl/ar/ja, the default
-            new CrispAsrParakeet(),   // Ultra 5.80, 25 languages - fast, covers da/sv/fi/cs...
-            new CrispAsrArk(),        // 5.04, 20 languages
-            new CrispAsrQwen3(),      // 5.40, 31 languages
-            new CrispAsrKyutai(),     // 2.6B 6.40, English/French
-            new CrispAsrCanary(),     // 7.15, 25 languages
-            new CrispAsrVoxtral(),    // Mini 3B, 9 languages
-            new CrispAsrGranite(),    // published 5.33, SE-measured 9-12% on FLEURS en/de
+            new CrispAsrCohere(),     // SE 2.6 - Transcribe 2, 14 languages, the default
+            new CrispAsrParakeet(),   // SE 4.1 (Ultra q8_0; published 5.80) - 25 languages, fast
+            new CrispAsrArk(),        // SE 4.3 (q4_k + VAD; published 5.04) - 20 languages
+            new CrispAsrQwen3(),      // published 5.40 - 31 languages
+            new CrispAsrGigaAm(),     // SE 6.2 (Multilingual-v2) - 21 languages, best de/fr/pl/ru
+            new CrispAsrKyutai(),     // published 6.40 - 2.6B, English/French
+            new CrispAsrCanary(),     // published 7.15 - 25 languages
+            new CrispAsrGranite(),    // SE 9-12 on FLEURS en/de (published 5.33)
+            new CrispAsrVoxtral(),    // no WER - Mini 3B, 9 languages
 
             // Chinese: FireRedASR2 3.05 vs Fun-ASR-Nano 4.55 average Mandarin CER (FireRed report).
             new CrispAsrFireRed(),
@@ -40,7 +40,6 @@ public class CrispAsrEngine : CrispAsrEngineBase
             new CrispAsrSenseVoice(), // zh/yue/ja/ko/en
             new CrispAsrGlm(),        // zh/yue/en
 
-            new CrispAsrGigaAm(),     // 21 languages, best ru/pl/fr/de with VAD
             new CrispAsrJais(),       // Arabic dialects + MSA, best Arabic WER, slow (3.7B LLM)
             new CrispAsrMega(),       // Qwen3-ASR fine-tune for noisy audio, slightly worse on clean speech
             new CrispAsrOmni(),       // broadest coverage (150 listed), accuracy second
