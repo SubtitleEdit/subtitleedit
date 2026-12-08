@@ -3977,18 +3977,15 @@ public partial class MainViewModel :
 
             // Pass 2: rows that display nothing yet claim still-unclaimed lines by time code. In
             // the steady state every row is already linked and this does nothing; after a wholesale
-            // rebuild it is the full match.
-            foreach (var row in Subtitles)
+            // rebuild it is the full match, aligned in order like opening the original (#17483).
+            var assignment = ImportOriginalHelper.AlignRows(Subtitles,
+                row => !row.IsReferenceOnly && row.ReferenceParagraphId == null, original, used);
+            for (var i = 0; i < Subtitles.Count; i++)
             {
-                if (row.IsReferenceOnly || row.ReferenceParagraphId != null)
-                {
-                    continue;
-                }
-
-                var index = ImportOriginalHelper.FindOriginalLineIndex(row, original, used);
+                var index = assignment[i];
                 if (index >= 0)
                 {
-                    used[index] = true;
+                    var row = Subtitles[i];
                     row.ReferenceParagraphId = original.Paragraphs[index].Id;
                     row.OriginalText = original.Paragraphs[index].Text;
                 }
