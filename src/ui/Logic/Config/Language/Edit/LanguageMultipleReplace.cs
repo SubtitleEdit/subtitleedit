@@ -30,6 +30,13 @@ public class LanguageMultipleReplace
     public string FilterRules { get; set; }
     public string RulesInX { get; set; }
     public string EnterAddsRuleToCategory { get; set; }
+    public string MergeInto { get; set; }
+    public string MergeXIntoYConfirm { get; set; }
+    public string MergedXRulesSkippedY { get; set; }
+    public string RemoveDuplicateRules { get; set; }
+    public string NoDuplicateRulesFound { get; set; }
+    public string XDuplicateRulesRemoved { get; set; }
+    public string ImportedXAddedYMergedZSkipped { get; set; }
 
     public LanguageMultipleReplace()
     {
@@ -61,5 +68,12 @@ public class LanguageMultipleReplace
         FilterRules = "Filter rules...";
         RulesInX = "Rules in \"{0}\"";
         EnterAddsRuleToCategory = "Enter adds the rule to the end of the category";
+        MergeInto = "Merge into";
+        MergeXIntoYConfirm = "Move all rules from \"{0}\" to \"{1}\" and delete \"{0}\"? Rules \"{1}\" already has are skipped.";
+        MergedXRulesSkippedY = "{0:#,##0} rules merged, {1:#,##0} duplicate rules skipped";
+        RemoveDuplicateRules = "Remove duplicate rules";
+        NoDuplicateRulesFound = "No duplicate rules found";
+        XDuplicateRulesRemoved = "{0:#,##0} duplicate rules removed";
+        ImportedXAddedYMergedZSkipped = "{0:#,##0} categories added, {1:#,##0} merged into existing categories, {2:#,##0} duplicate rules skipped";
     }
 }
