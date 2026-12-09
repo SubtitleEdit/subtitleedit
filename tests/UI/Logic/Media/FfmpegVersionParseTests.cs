@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Logic.Media;
+using System.Globalization;
 
 namespace UITests.Logic.Media;
 
@@ -14,6 +15,21 @@ public class FfmpegVersionParseTests
     public void ParsesMajorVersion(string banner, int expected)
     {
         Assert.Equal(expected, FfmpegHelper.ParseMajorVersion(banner));
+    }
+
+    [Fact]
+    public void ParsesVersionCaseInsensitivelyUnderTurkishCulture()
+    {
+        var original = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+            Assert.Equal(5, FfmpegHelper.ParseMajorVersion("FFMPEG VERSION 5.0 COPYRIGHT"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     [Theory]

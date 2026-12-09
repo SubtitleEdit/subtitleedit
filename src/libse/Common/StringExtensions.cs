@@ -718,6 +718,11 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public static string ToLowercaseButKeepTags(this string input)
         {
+            return ToLowercaseButKeepTags(input, CultureInfo.InvariantCulture);
+        }
+
+        public static string ToLowercaseButKeepTags(this string input, CultureInfo culture)
+        {
             if (string.IsNullOrWhiteSpace(input))
             {
                 return input;
@@ -725,7 +730,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             var sb = new StringBuilder();
             var tags = RemoveAndSaveTags(input, sb, new SubRip());
-            var lowercaseText = sb.ToString().ToLowerInvariant();
+            var lowercaseText = sb.ToString().ToLower(culture ?? CultureInfo.InvariantCulture);
             var result = RestoreSavedAndRemovedTags(lowercaseText, tags);
             return result;
         }

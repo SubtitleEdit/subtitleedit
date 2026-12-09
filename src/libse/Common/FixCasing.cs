@@ -292,10 +292,10 @@ namespace Nikse.SubtitleEdit.Core.Common
                 if (text.Length > 1)
                 {
                     // first all to lower
-                    text = text.ToLowercaseButKeepTags().Trim();
+                    text = text.ToLowercaseButKeepTags(subtitleCulture).Trim();
                     text = text.FixExtraSpaces();
                     var st = new StrippableText(text);
-                    st.FixCasing(nameList, false, true, true, lastLine, millisecondsFromLast); // fix all casing but names (that's a separate option)
+                    st.FixCasing(nameList, false, true, true, lastLine, millisecondsFromLast, subtitleCulture); // fix all casing but names (that's a separate option)
                     text = st.MergedString;
                 }
             }

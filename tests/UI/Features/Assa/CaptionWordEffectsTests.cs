@@ -1,3 +1,4 @@
+using System.Globalization;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Assa.AssaApplyAdvancedEffect.Effects;
 using Nikse.SubtitleEdit.Features.Main;
@@ -193,6 +194,35 @@ public class CaptionWordEffectsTests
         var line = Assert.Single(result);
         Assert.Contains("HI THERE {\\1c&H0AD6FF&", line.Text);
         Assert.Contains(")}EVERYONE{", line.Text);
+    }
+
+    [Fact]
+    public void BoldCaptions_GermanSharpS_HighlightsMarkedWord()
+    {
+        var result = new AdvancedEffectBoldCaptions().ApplyEffect(AdvancedSubStationAlpha.DefaultHeader, Lines("Die {\\u1}Straße{\\u0} hier"), 1920, 1080, null);
+
+        var line = Assert.Single(result);
+        Assert.Contains("\\1c&H0AD6FF&", line.Text);
+        Assert.Contains("STRAẞE", line.Text);
+    }
+
+    [Fact]
+    public void BoldCaptions_TurkishCulture_HighlightsMarkedWord()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+
+            var result = new AdvancedEffectBoldCaptions().ApplyEffect(AdvancedSubStationAlpha.DefaultHeader, Lines("<u>Hi</u> there"), 1920, 1080, null);
+
+            var line = Assert.Single(result);
+            Assert.Contains("\\1c&H0AD6FF&", line.Text);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+        }
     }
 
     [Fact]
