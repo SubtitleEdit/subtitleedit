@@ -17,7 +17,7 @@ public static class FfmpegHelper
 
     // "ffmpeg version 6.1.1", "ffmpeg version n7.0", "ffmpeg version 4.4.2-0ubuntu0.22.04.1".
     private static readonly Regex FfmpegVersionRegex =
-        new(@"ffmpeg version n?(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        new(@"ffmpeg version n?(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     // A line of "ffmpeg -encoders": six flag columns ("V....D", "A..X.."), then the encoder name,
     // then a description. The legend lines above the list ("V..... = Video") have "=" where the
