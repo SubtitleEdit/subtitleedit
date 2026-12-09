@@ -660,6 +660,14 @@ public partial class MultipleReplaceViewModel : ObservableObject
                     InputGesture = MoveToBottomGesture,
                 },
                 new Separator(),
+                MakeMergeIntoCategoryMenuItem(node),
+                new MenuItem
+                {
+                    Header = Se.Language.Edit.MultipleReplace.RemoveDuplicateRules,
+                    Command = CategoryRemoveDuplicatesCommand,
+                    CommandParameter = node,
+                },
+                new Separator(),
                 new MenuItem
                 {
                     Header = Se.Language.General.Delete,
@@ -964,19 +972,150 @@ public partial class MultipleReplaceViewModel : ObservableObject
             }
         }
 
-        foreach (var profile in toImport)
-        {
-            Nodes.Add(profile);
-        }
+        var result = AddImportedCategories(toImport);
 
-        _dirty = true;
-
+        var message = result.Merged == 0
+            ? string.Format(Se.Language.Options.Settings.RuleProfilesImportedX, result.Added)
+            : string.Format(Se.Language.Edit.MultipleReplace.ImportedXAddedYMergedZSkipped, result.Added, result.Merged, result.Skipped);
         await MessageBox.Show(
             Window!,
             Se.Language.General.Information,
-            string.Format(Se.Language.Options.Settings.RuleProfilesImportedX, toImport.Count),
+            message,
             MessageBoxButtons.OK,
             MessageBoxIcon.Information);
+    }
+
+    /// <summary>
+    /// Adds imported categories; one with the same name as an existing category is merged into it
+    /// instead, skipping rules it already has - importing several SE 4 exports used to leave a
+    /// second (third...) "Default" holding the same rules (#17465).
+    /// </summary>
+    internal (int Added, int Merged, int Skipped) AddImportedCategories(IEnumerable<RuleTreeNode> categories)
+    {
+        var added = 0;
+        var merged = 0;
+        var skipped = 0;
+        foreach (var category in categories)
+        {
+            var existing = Nodes.FirstOrDefault(p => p.IsCategory && p != category &&
+                                                     RuleCategoryMerger.SameCategoryName(p.CategoryName, category.CategoryName));
+            if (existing == null)
+            {
+                Nodes.Add(category);
+                added++;
+                continue;
+            }
+
+            var counts = RuleCategoryMerger.AppendRules(existing, category.SubNodes?.ToList() ?? new List<RuleTreeNode>());
+            merged++;
+            skipped += counts.Skipped;
+        }
+
+        _dirty = true;
+        return (added, merged, skipped);
+    }
+
+    /// <summary>
+    /// "Merge into" submenu on a category: every other category as a target.
+    /// </summary>
+    private MenuItem MakeMergeIntoCategoryMenuItem(RuleTreeNode source)
+    {
+        var menuItem = new MenuItem { Header = Se.Language.Edit.MultipleReplace.MergeInto };
+        foreach (var target in Nodes.Where(p => p.IsCategory && p != source))
+        {
+            menuItem.Items.Add(new MenuItem
+            {
+                Header = target.CategoryName,
+                Command = new AsyncRelayCommand(() => CategoryMergeIntoAsync(source, target)),
+            });
+        }
+
+        menuItem.IsEnabled = menuItem.Items.Count > 0;
+        return menuItem;
+    }
+
+    private async Task CategoryMergeIntoAsync(RuleTreeNode source, RuleTreeNode target)
+    {
+        if (Window != null && Se.Settings.General.PromptBeforeDelete)
+        {
+            var answer = await MessageBox.Show(
+                Window,
+                Se.Language.Edit.MultipleReplace.MergeInto,
+                string.Format(Se.Language.Edit.MultipleReplace.MergeXIntoYConfirm, source.CategoryName, target.CategoryName),
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+            if (answer != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
+        var counts = MergeCategoryInto(source, target);
+        if (Window != null && counts.Skipped > 0)
+        {
+            await MessageBox.Show(
+                Window,
+                Se.Language.General.Information,
+                string.Format(Se.Language.Edit.MultipleReplace.MergedXRulesSkippedY, counts.Added, counts.Skipped),
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information);
+        }
+    }
+
+    /// <summary>
+    /// Moves all rules of <paramref name="source"/> to the end of <paramref name="target"/>
+    /// (skipping ones the target already has) and removes the emptied source category.
+    /// </summary>
+    internal (int Added, int Skipped) MergeCategoryInto(RuleTreeNode? source, RuleTreeNode? target)
+    {
+        if (source?.SubNodes == null || target?.SubNodes == null || source == target ||
+            !source.IsCategory || !target.IsCategory || !Nodes.Contains(source) || !Nodes.Contains(target))
+        {
+            return (0, 0);
+        }
+
+        var rules = source.SubNodes.ToList();
+        source.SubNodes.Clear();
+        var counts = RuleCategoryMerger.AppendRules(target, rules);
+        Nodes.Remove(source);
+        SelectedCategory = target;
+        _dirty = true;
+        return counts;
+    }
+
+    [RelayCommand]
+    private async Task CategoryRemoveDuplicates(RuleTreeNode? node)
+    {
+        var removed = RemoveDuplicateRules(node);
+        if (Window == null)
+        {
+            return;
+        }
+
+        await MessageBox.Show(
+            Window,
+            Se.Language.Edit.MultipleReplace.RemoveDuplicateRules,
+            removed == 0
+                ? Se.Language.Edit.MultipleReplace.NoDuplicateRulesFound
+                : string.Format(Se.Language.Edit.MultipleReplace.XDuplicateRulesRemoved, removed),
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Information);
+    }
+
+    internal int RemoveDuplicateRules(RuleTreeNode? category)
+    {
+        if (category is not { IsCategory: true })
+        {
+            return 0;
+        }
+
+        var removed = RuleCategoryMerger.RemoveDuplicates(category);
+        if (removed > 0)
+        {
+            _dirty = true;
+        }
+
+        return removed;
     }
 
 
