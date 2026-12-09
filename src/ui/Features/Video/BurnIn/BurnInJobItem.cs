@@ -43,6 +43,12 @@ public partial class BurnInJobItem : ObservableObject
     /// </summary>
     public string SourceAudioCodec { get; set; } = string.Empty;
 
+    /// <summary>
+    /// ffmpeg stream index of the audio track to keep ("-map 0:N"), or -1 to let ffmpeg pick one
+    /// (#17525). Only set for a single video - batch files each have their own track layout.
+    /// </summary>
+    public int AudioStreamIndex { get; set; } = -1;
+
     [ObservableProperty] private string _size;
 
     [ObservableProperty] private string _status;
