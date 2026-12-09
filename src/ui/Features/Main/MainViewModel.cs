@@ -7668,7 +7668,7 @@ public partial class MainViewModel :
             process.Start();
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
-            await Task.Run(() => process.WaitForExit());
+            await process.WaitForExitAsync();
 
             if (process.ExitCode != 0 || !File.Exists(outputFileName))
             {
@@ -7809,7 +7809,7 @@ public partial class MainViewModel :
                 process.Start();
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
-                await Task.Run(() => process.WaitForExit());
+                await process.WaitForExitAsync();
 
                 if (process.ExitCode != 0 || !File.Exists(clipFileName))
                 {

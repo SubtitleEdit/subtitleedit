@@ -444,7 +444,7 @@ public sealed class BurnedInSubtitleRemover
         long frame = 0;
         using (cancellationToken.Register(() => Kill(decoder)))
         {
-            while (await ReadExactlyAsync(stdout, buffer, cancellationToken))
+            while (await TryReadFrameAsync(stdout, buffer, cancellationToken))
             {
                 if (builder.NeedsFrame(frame))
                 {
@@ -624,7 +624,7 @@ public sealed class BurnedInSubtitleRemover
             long frame = 0;
             try
             {
-                while (await ReadExactlyAsync(decoder.StandardOutput.BaseStream, rgb, token))
+                while (await TryReadFrameAsync(decoder.StandardOutput.BaseStream, rgb, token))
                 {
                     Array.Clear(mask);
                     builder.GetFrameMask(frame, rgb, mask);
@@ -656,7 +656,7 @@ public sealed class BurnedInSubtitleRemover
             var output = encoder.StandardInput.BaseStream;
             try
             {
-                while (await ReadExactlyAsync(engine.StandardOutput.BaseStream, frame, token))
+                while (await TryReadFrameAsync(engine.StandardOutput.BaseStream, frame, token))
                 {
                     await output.WriteAsync(frame, token);
                     lock (progressGate)
@@ -755,21 +755,9 @@ public sealed class BurnedInSubtitleRemover
         return process;
     }
 
-    private static async Task<bool> ReadExactlyAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
+    private static async ValueTask<bool> TryReadFrameAsync(Stream stream, byte[] buffer, CancellationToken cancellationToken)
     {
-        var read = 0;
-        while (read < buffer.Length)
-        {
-            var n = await stream.ReadAsync(buffer.AsMemory(read), cancellationToken);
-            if (n == 0)
-            {
-                return false;
-            }
-
-            read += n;
-        }
-
-        return true;
+        return await stream.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, cancellationToken: cancellationToken) == buffer.Length;
     }
 
     private static void Kill(Process process)

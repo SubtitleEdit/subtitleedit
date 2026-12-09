@@ -6,9 +6,11 @@ using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Shared;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -19,7 +21,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Timers;
-using Nikse.SubtitleEdit.UiLogic.Media;
+using CancellationToken = System.Threading.CancellationToken;
 
 namespace Nikse.SubtitleEdit.Features.Video.EmbeddedSubtitlesEdit;
 
@@ -572,33 +574,13 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
         // surface that as the "Preview not available" message in the caller.
         var args = $"-y -i \"{VideoFileName}\" -map 0:s:{track.Number} -c:s srt \"{tempSrt}\"";
 
-        var tcs = new TaskCompletionSource<bool>();
-        // GetProcess sets RedirectStandardError + RedirectStandardOutput. Provide a no-op
-        // sink and call Begin*ReadLine — without those, ffmpeg deadlocks once its stderr
-        // buffer fills (and ffmpeg is chatty on stderr for every operation), and we'd
-        // always hit the watchdog timeout.
-        var process = FfmpegGenerator.GetProcess(args, (_, _) => { });
-        process.EnableRaisingEvents = true;
-        process.Exited += (_, _) => tcs.TrySetResult(true);
-
+        using var process = FfmpegGenerator.GetProcess(args, null);
         try
         {
-#pragma warning disable CA1416
-            process.Start();
-#pragma warning restore CA1416
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
+            await process.StartAndWaitAsync(CancellationToken.None, TimeSpan.FromSeconds(30));
         }
         catch
         {
-            return string.Empty;
-        }
-
-        // Cap the wait so a wedged ffmpeg can't hang the UI thread forever.
-        var completed = await Task.WhenAny(tcs.Task, Task.Delay(TimeSpan.FromSeconds(30)));
-        if (completed != tcs.Task)
-        {
-            try { process.Kill(true); } catch { /* ignore */ }
             return string.Empty;
         }
 

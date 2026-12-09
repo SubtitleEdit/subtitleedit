@@ -291,7 +291,6 @@ public static class DependencyInjectionExtensions
         collection.AddTransient<ISpellCheckManager, SpellCheckManager>();
         collection.AddTransient<ISpellChecker, SpellCheckManager>();
         collection.AddTransient<ISplitManager, SplitManager>();
-        collection.AddTransient<ISubtitleFileService, SubtitleFileService>();
         collection.AddTransient<IThemeInitializer, ThemeInitializer>();
         collection.AddTransient<IUndoRedoManager, UndoRedoManager>();
         collection.AddTransient<IVideoPreviewSubtitle, VideoPreviewSubtitle>();

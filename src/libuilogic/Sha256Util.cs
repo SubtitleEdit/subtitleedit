@@ -27,7 +27,7 @@ public static class Sha256Util
     /// </summary>
     public static string ComputeSha256(Stream stream)
     {
-        return Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+        return Convert.ToHexStringLower(SHA256.HashData(stream));
     }
 
     /// <summary>
@@ -53,6 +53,6 @@ public static class Sha256Util
     public static async Task<string> ComputeSha256Async(Stream stream, CancellationToken cancellationToken = default)
     {
         var hash = await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false);
-        return Convert.ToHexString(hash).ToLowerInvariant();
+        return Convert.ToHexStringLower(hash);
     }
 }
