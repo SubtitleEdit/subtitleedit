@@ -89,50 +89,50 @@ public class GetPluginsWindow : Window
                 Children = { titleRow, description, status },
             };
 
-            var actionLabel = new TextBlock
-            {
-                FontSize = EditorChrome.FieldFontSize,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            actionLabel.Bind(TextBlock.TextProperty, new Binding(nameof(GetPluginsDisplayItem.ActionText)));
-            actionLabel.Bind(IsVisibleProperty, new Binding(nameof(GetPluginsDisplayItem.NotBusy)));
-
-            // Busy state: a 60-wide bar that fills the button's full content height with the percent inside.
-            // MinWidth=0 is needed to override FluentTheme's default ProgressBar MinWidth, which would
-            // otherwise blow past our Width=60.
-            var downloadProgress = new ProgressBar
-            {
-                Minimum = 0,
-                Maximum = 100,
-                Width = 80,
-                MinWidth = 0,
-                ShowProgressText = true,
-                ProgressTextFormat = "{0:0}%",
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Stretch,
-            };
-            downloadProgress.Bind(ProgressBar.ValueProperty, new Binding(nameof(GetPluginsDisplayItem.DownloadProgress)));
-            downloadProgress.Bind(IsVisibleProperty, new Binding(nameof(GetPluginsDisplayItem.IsBusy)));
-
-            var buttonContent = new Grid();
-            buttonContent.Children.Add(actionLabel);
-            buttonContent.Children.Add(downloadProgress);
-
             var installButton = new Button
             {
                 VerticalAlignment = VerticalAlignment.Center,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
                 Width = 110,
                 MinHeight = 30,
                 CornerRadius = new CornerRadius(6),
-                Margin = new Thickness(10, 0, 0, 0),
                 Command = vm.InstallCommand,
-                Content = buttonContent,
             };
+            installButton.Bind(ContentControl.ContentProperty, new Binding(nameof(GetPluginsDisplayItem.ActionText)));
             installButton.Bind(Button.CommandParameterProperty, new Binding());
             installButton.Bind(IsEnabledProperty, new Binding(nameof(GetPluginsDisplayItem.CanInstall)));
+            installButton.Bind(IsVisibleProperty, new Binding(nameof(GetPluginsDisplayItem.NotBusy)));
             installButton.Bind(AutomationProperties.NameProperty, new Binding(nameof(GetPluginsDisplayItem.ActionText)));
+
+            // Busy state, in the button's place: the percent above a thin bar. Not inside the button,
+            // which is disabled while busy and would dim the bar to near invisible; and not the bar's
+            // own progress text, which is drawn over the track so the digits and fill overlap.
+            var downloadProgress = EditorChrome.MakeThinProgressBar(96);
+            downloadProgress.Bind(ProgressBar.ValueProperty, new Binding(nameof(GetPluginsDisplayItem.DownloadProgress)));
+
+            var downloadPercent = new TextBlock
+            {
+                FontSize = EditorChrome.ScaledFont(11),
+                Foreground = EditorChrome.DimTextBrush,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            downloadPercent.Bind(TextBlock.TextProperty, new Binding(nameof(GetPluginsDisplayItem.DownloadProgressText)));
+
+            var busyPanel = new StackPanel
+            {
+                Spacing = 4,
+                Width = 110,
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { downloadPercent, downloadProgress },
+            };
+            busyPanel.Bind(IsVisibleProperty, new Binding(nameof(GetPluginsDisplayItem.IsBusy)));
+
+            var actionCell = new Grid
+            {
+                Margin = new Thickness(10, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Children = { installButton, busyPanel },
+            };
 
             // A generous hit area: a 32x32 square with the icon inside. Without an explicit
             // size the button can be missed during a short download (the icon glyph itself
@@ -176,7 +176,7 @@ public class GetPluginsWindow : Window
                 },
             };
             rowGrid.Add(textPanel, 0, 0);
-            rowGrid.Add(installButton, 0, 1);
+            rowGrid.Add(actionCell, 0, 1);
             rowGrid.Add(cancelButton, 0, 2);
 
             // Thin separator at the bottom of each row.

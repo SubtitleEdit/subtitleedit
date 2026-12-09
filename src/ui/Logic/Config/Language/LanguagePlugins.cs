@@ -32,6 +32,11 @@ public class LanguagePlugins
     public string ApplyToAllLinesX { get; set; }
     public string UpdateAllXAvailable { get; set; }
     public string UpdatingXOfY { get; set; }
+    public string UpdatingXOfYNameZ { get; set; }
+    public string WaitingToUpdate { get; set; }
+    public string UpdateFailedX { get; set; }
+    public string XPluginsUpdated { get; set; }
+    public string XPluginsUpdatedYFailed { get; set; }
     public string DoNotAskAgain { get; set; }
     public string ApplyPluginsTo { get; set; }
     public string AskEachTime { get; set; }
@@ -78,6 +83,11 @@ public class LanguagePlugins
         ApplyToAllLinesX = "All lines ({0})";
         UpdateAllXAvailable = "Update all ({0})";
         UpdatingXOfY = "Updating {0}/{1}...";
+        UpdatingXOfYNameZ = "Updating {0}/{1}: {2}";
+        WaitingToUpdate = "Waiting to update...";
+        UpdateFailedX = "Update failed: {0}";
+        XPluginsUpdated = "{0} plugin(s) updated.";
+        XPluginsUpdatedYFailed = "{0} plugin(s) updated, {1} failed.";
         DoNotAskAgain = "Do not ask again (change in Manage plugins)";
         ApplyPluginsTo = "Apply plugins to";
         AskEachTime = "Ask each time";

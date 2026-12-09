@@ -24,6 +24,9 @@ public partial class PluginManagerViewModel : ObservableObject
     [ObservableProperty] private int _updateAvailableCount;
     [ObservableProperty] private bool _isUpdating;
     [ObservableProperty] private string _updateAllButtonText = string.Empty;
+    [ObservableProperty] private double _updateAllProgress;
+    [ObservableProperty] private string _updateAllProgressText = string.Empty;
+    [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private ObservableCollection<ApplyToLinesItem> _applyToLinesOptions;
     [ObservableProperty] private ApplyToLinesItem _selectedApplyToLines;
 
@@ -173,36 +176,76 @@ public partial class PluginManagerViewModel : ObservableObject
             return;
         }
 
+        StatusMessage = string.Empty;
+        UpdateAllProgress = 0;
+        foreach (var (item, _) in toUpdate)
+        {
+            item.UpdateProgress = 0;
+            item.UpdateStatusText = Se.Language.Plugins.WaitingToUpdate;
+        }
+
         IsUpdating = true;
         var cts = new CancellationTokenSource();
         _updateAllCts = cts;
+        var updated = 0;
+        var failed = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var cancelled = false;
         try
         {
-            var done = 0;
-            foreach (var (item, entry) in toUpdate)
+            for (var i = 0; i < toUpdate.Count; i++)
             {
+                var (item, entry) = toUpdate[i];
                 if (cts.IsCancellationRequested)
                 {
+                    cancelled = true;
                     break;
                 }
 
-                done++;
-                UpdateAllButtonText = string.Format(Se.Language.Plugins.UpdatingXOfY, done, toUpdate.Count);
+                var index = i;
+                UpdateAllButtonText = string.Format(Se.Language.Plugins.UpdatingXOfY, index + 1, toUpdate.Count);
+                SetUpdateProgress(item, index, toUpdate.Count, 0);
+                item.IsUpdating = true;
+                var progress = new Progress<float>(p => SetUpdateProgress(item, index, toUpdate.Count, p));
                 try
                 {
-                    await _downloadService.InstallAsync(entry, progress: null, cts.Token);
+                    await _downloadService.InstallAsync(entry, progress, cts.Token);
+                    updated++;
                 }
                 catch (OperationCanceledException)
                 {
+                    cancelled = true;
                     break;
                 }
                 catch (Exception exception)
                 {
                     Se.LogError(exception, "Failed to update plugin: " + item.Name);
+                    failed[item.Plugin.Manifest.Name] = exception.Message;
+                }
+                finally
+                {
+                    item.IsUpdating = false;
                 }
             }
 
+            var selectedName = SelectedPlugin?.Plugin.Manifest.Name;
             LoadPlugins();
+            SelectedPlugin = Plugins.FirstOrDefault(p => p.Plugin.Manifest.Name == selectedName) ?? Plugins.FirstOrDefault();
+
+            // Rows are rebuilt from disk, so put each failure back on its new row.
+            foreach (var plugin in Plugins)
+            {
+                if (failed.TryGetValue(plugin.Plugin.Manifest.Name, out var message))
+                {
+                    plugin.UpdateStatusText = string.Format(Se.Language.Plugins.UpdateFailedX, message);
+                }
+            }
+
+            StatusMessage = cancelled
+                ? Se.Language.General.Cancelled
+                : failed.Count > 0
+                    ? string.Format(Se.Language.Plugins.XPluginsUpdatedYFailed, updated, failed.Count)
+                    : string.Format(Se.Language.Plugins.XPluginsUpdated, updated);
+
             await CheckForUpdatesAsync();
         }
         finally
@@ -211,6 +254,28 @@ public partial class PluginManagerViewModel : ObservableObject
             _updateAllCts = null;
             cts.Dispose();
             RefreshUpdateAllButtonText();
+        }
+    }
+
+    /// <summary>Row and overall progress for plugin <paramref name="index"/> of <paramref name="count"/> at <paramref name="fraction"/> (0-1).</summary>
+    private void SetUpdateProgress(PluginDisplayItem item, int index, int count, float fraction)
+    {
+        var percent = (int)Math.Round(fraction * 100);
+        item.UpdateProgress = fraction * 100;
+        item.UpdateStatusText = string.Format(Se.Language.Plugins.DownloadingXPercent, percent);
+        UpdateAllProgress = (index + fraction) * 100.0 / count;
+        UpdateAllProgressText = string.Format(Se.Language.Plugins.UpdatingXOfYNameZ, index + 1, count, item.Name) + $"  {percent}%";
+    }
+
+    [RelayCommand]
+    private void CancelUpdateAll()
+    {
+        try
+        {
+            _updateAllCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
         }
     }
 

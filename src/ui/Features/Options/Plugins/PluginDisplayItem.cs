@@ -23,11 +23,20 @@ public partial class PluginDisplayItem : ObservableObject
 
     public bool UpdateAvailable => AvailableUpdate != null;
 
-    public string StatusText => !Plugin.CanRun
+    /// <summary>True while this plugin is being downloaded by Update all - shows the row's progress bar.</summary>
+    [ObservableProperty] private bool _isUpdating;
+
+    /// <summary>Download progress of an in-flight update, 0-100.</summary>
+    [ObservableProperty] private double _updateProgress;
+
+    /// <summary>Update-all state shown instead of the normal status (waiting, downloading, failed), or null.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StatusText))] private string? _updateStatusText;
+
+    public string StatusText => UpdateStatusText ?? (!Plugin.CanRun
         ? Se.Language.Plugins.NotSupportedOnThisOs
         : UpdateAvailable
             ? string.Format(Se.Language.Plugins.UpdateAvailableXToY, Version, AvailableUpdate!.Version)
-            : IsEnabled ? Se.Language.General.Enabled : Se.Language.Plugins.Disabled;
+            : IsEnabled ? Se.Language.General.Enabled : Se.Language.Plugins.Disabled);
 
     internal void UpdateCatalogEntry(PluginIndexEntry? entry)
     {
