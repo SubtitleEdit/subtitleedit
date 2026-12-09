@@ -1,3 +1,4 @@
+using System.Globalization;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using SkiaSharp;
@@ -64,6 +65,29 @@ public class BugHunt20260823Test
         var s = new Subtitle(new List<Paragraph> { new Paragraph("I-if you say so.", 0, 2000) });
         fc.Fix(s);
         Assert.Equal("I-If you say so.", s.Paragraphs[0].Text);
+    }
+
+    [Fact]
+    public void FixCasing_TurkishCulture_KeepsCapitalI()
+    {
+        var oldCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+
+            var fc = new FixCasing("en") { FixNormal = true, Format = new SubRip() };
+            var s = new Subtitle(new List<Paragraph> { new Paragraph("I-if you say so.", 0, 2000) });
+            fc.Fix(s);
+            Assert.Equal("I-If you say so.", s.Paragraphs[0].Text);
+
+            var s2 = new Subtitle(new List<Paragraph> { new Paragraph("How are you? I am fine.", 0, 2000) });
+            fc.Fix(s2);
+            Assert.Equal("How are you? I am fine.", s2.Paragraphs[0].Text);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = oldCulture;
+        }
     }
 
     [Fact]

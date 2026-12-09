@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace Nikse.SubtitleEdit.Core.Common
@@ -329,7 +330,12 @@ namespace Nikse.SubtitleEdit.Core.Common
         private static readonly char[] ExpectedCharsArray = { '.', '!', '?', ':', ';', ')', ']', '}', '(', '[', '{' };
         public void FixCasing(IEnumerable<string> nameList, bool changeNameCases, bool makeUppercaseAfterBreak, bool checkLastLine, string lastLine, double millisecondsFromLast = 0)
         {
-            FixCasing(nameList, null, changeNameCases, makeUppercaseAfterBreak, checkLastLine, lastLine, millisecondsFromLast);
+            FixCasing(nameList, null, changeNameCases, makeUppercaseAfterBreak, checkLastLine, lastLine, millisecondsFromLast, CultureInfo.CurrentCulture);
+        }
+
+        public void FixCasing(IEnumerable<string> nameList, bool changeNameCases, bool makeUppercaseAfterBreak, bool checkLastLine, string lastLine, double millisecondsFromLast, CultureInfo culture)
+        {
+            FixCasing(nameList, null, changeNameCases, makeUppercaseAfterBreak, checkLastLine, lastLine, millisecondsFromLast, culture);
         }
 
         /// <summary>
@@ -338,11 +344,17 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// </summary>
         public void FixCasing(NameListIndex nameIndex, bool changeNameCases, bool makeUppercaseAfterBreak, bool checkLastLine, string lastLine, double millisecondsFromLast = 0)
         {
-            FixCasing(null, nameIndex, changeNameCases, makeUppercaseAfterBreak, checkLastLine, lastLine, millisecondsFromLast);
+            FixCasing(null, nameIndex, changeNameCases, makeUppercaseAfterBreak, checkLastLine, lastLine, millisecondsFromLast, CultureInfo.CurrentCulture);
         }
 
-        private void FixCasing(IEnumerable<string> nameList, NameListIndex nameIndex, bool changeNameCases, bool makeUppercaseAfterBreak, bool checkLastLine, string lastLine, double millisecondsFromLast)
+        public void FixCasing(NameListIndex nameIndex, bool changeNameCases, bool makeUppercaseAfterBreak, bool checkLastLine, string lastLine, double millisecondsFromLast, CultureInfo culture)
         {
+            FixCasing(null, nameIndex, changeNameCases, makeUppercaseAfterBreak, checkLastLine, lastLine, millisecondsFromLast, culture);
+        }
+
+        private void FixCasing(IEnumerable<string> nameList, NameListIndex nameIndex, bool changeNameCases, bool makeUppercaseAfterBreak, bool checkLastLine, string lastLine, double millisecondsFromLast, CultureInfo culture)
+        {
+            var ci = culture ?? CultureInfo.CurrentCulture;
             var replaceIds = new List<string>();
             var replaceNames = new List<string>();
             var originalNames = new List<string>();
@@ -360,7 +372,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                         {
                             if (!string.IsNullOrEmpty(originalNames[i]))
                             {
-                                originalNames[i] = originalNames[i].CapitalizeFirstLetter();
+                                originalNames[i] = originalNames[i].CapitalizeFirstLetter(ci);
                             }
 
                             break;
@@ -369,7 +381,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 }
                 else
                 {
-                    StrippedText = StrippedText.CapitalizeFirstLetter();
+                    StrippedText = StrippedText.CapitalizeFirstLetter(ci);
                 }
             }
 
@@ -410,7 +422,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                             else
                             {
                                 lastWasBreak = false;
-                                sb.Append(char.ToUpper(s));
+                                sb.Append(char.ToUpper(s, ci));
 
                                 if (StrippedText.Substring(i).StartsWith("_@", StringComparison.Ordinal))
                                 {
@@ -422,7 +434,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                                         {
                                             if (!string.IsNullOrEmpty(originalNames[k]))
                                             {
-                                                originalNames[k] = char.ToUpper(originalNames[k][0]) + originalNames[k].Remove(0, 1);
+                                                originalNames[k] = char.ToUpper(originalNames[k][0], ci) + originalNames[k].Remove(0, 1);
                                             }
 
                                             break;
