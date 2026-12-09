@@ -108,12 +108,8 @@ public static class PluginRequestHelper
     // plugin updates (which replace the install folder). Created here so the plugin can rely on it.
     public static string GetPluginDataDirectory(InstalledPlugin plugin)
     {
-        var name = plugin.Manifest.Name;
-        foreach (var c in Path.GetInvalidFileNameChars())
-        {
-            name = name.Replace(c, '_');
-        }
-
+        // "." / ".." and separators are neutralized so the folder always stays inside Plugins/Data.
+        var name = PluginPaths.ToSafeFolderName(plugin.Manifest.Name, "_");
         var path = Path.Combine(Se.PluginsDataFolder, name);
         try
         {
