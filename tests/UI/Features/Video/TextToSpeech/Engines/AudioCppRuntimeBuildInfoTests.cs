@@ -49,10 +49,10 @@ public class AudioCppRuntimeBuildInfoTests
         "models      : index_tts2,higgs_audio_tts,fish_audio,fireredtts3,ace_step,kugelaudio,sidon,breeze_tts\n" +
         "backend     : metal (arm64)\n";
 
-    private const string BuildInfo2026_11_30 =
+    private const string BuildInfo2026_12_09 =
         "audio.cpp build for SubtitleEdit's IndexTTS-2.5 engine\n" +
         "source      : https://github.com/0xShug0/audio.cpp\n" +
-        "ref         : b913f2e4cfc731eb97712af5545d80f3dbd68cad\n" +
+        "ref         : 423d43fc58b0ba993bbf23348b1bf2176c6f9c26\n" +
         "models      : index_tts2,higgs_audio_tts,fish_audio,fireredtts3,ace_step,kugelaudio,sidon,breeze_tts,voxtral_tts\n" +
         "backend     : metal (arm64)\n";
 
@@ -87,7 +87,7 @@ public class AudioCppRuntimeBuildInfoTests
     [Fact]
     public void EveryAudioCppEngineFamily_IsInThePinnedBuild()
     {
-        var families = AudioCppRuntime.ParseBuiltModelFamilies(BuildInfo2026_11_30)!;
+        var families = AudioCppRuntime.ParseBuiltModelFamilies(BuildInfo2026_12_09)!;
 
         Assert.Contains(IndexTts25AudioCpp.FamilyName, families);
         Assert.Contains(HiggsTtsAudioCpp.FamilyName, families);
