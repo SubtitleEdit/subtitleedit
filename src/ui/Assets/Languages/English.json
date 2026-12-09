@@ -865,6 +865,7 @@
     "googleCloudSttDynamicBatching": "Dynamic batching (about 5x cheaper, no latency guarantee)",
     "azureSttRegionOrEndpoint": "Region or endpoint (empty = text-to-speech region)",
     "azureSttDiarization": "Speaker diarization",
+    "azureSttPhraseList": "Phrase list (one phrase per line)",
     "onlineSttApiKeyMissing": "An API key is required. Please enter your API key and try again.",
     "openAiCompatibleSttAutoTranscribeOnAudioSelection": "Auto-transcribe new waveform selection via speech-to-text",
     "openAiCompatibleSttStream": "Stream response",
