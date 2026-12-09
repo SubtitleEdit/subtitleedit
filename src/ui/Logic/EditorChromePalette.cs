@@ -77,7 +77,9 @@ internal static partial class EditorChrome
 
         _paletteKey = key;
         _paletteDirty = false;
-        _palette = EditorPalette.Derive(isDark, GetBaseColor(isDark, appearance), GetAccentColor());
+        var studio = UiTheme.GetStudioPalette(appearance?.Theme);
+        _palette = EditorPalette.Derive(isDark, studio?.Background ?? GetBaseColor(isDark, appearance),
+            studio?.Accent ?? GetAccentColor(), studio);
     }
 
     private static Color GetBaseColor(bool isDark, SeAppearance? appearance)
@@ -162,7 +164,7 @@ internal static partial class EditorChrome
         /// </summary>
         public Color OnAccent { get; private init; }
 
-        public static EditorPalette Derive(bool isDark, Color baseColor, Color accent)
+        public static EditorPalette Derive(bool isDark, Color baseColor, Color accent, UiTheme.StudioPalette? studio = null)
         {
             baseColor = Color.FromRgb(baseColor.R, baseColor.G, baseColor.B);
             accent = Color.FromRgb(accent.R, accent.G, accent.B);
@@ -184,11 +186,11 @@ internal static partial class EditorChrome
                     Separator = Shift(baseColor, 25),
                     Hover = Shift(baseColor, 21),
                     Pressed = Shift(baseColor, 29),
-                    Field = Shift(baseColor, -3),
-                    FieldBorder = Shift(baseColor, 24),
-                    Menu = Shift(baseColor, 12),
-                    MenuBorder = Shift(baseColor, 36),
-                    StrongText = Colors.White,
+                    Field = studio?.Field ?? Shift(baseColor, -3),
+                    FieldBorder = studio?.Border ?? Shift(baseColor, 24),
+                    Menu = studio?.Menu ?? Shift(baseColor, 12),
+                    MenuBorder = studio?.Border ?? Shift(baseColor, 36),
+                    StrongText = studio?.Foreground ?? Colors.White,
                     DimText = Gray(lightness + 122),
                     FaintText = Gray(lightness + 95),
                     Icon = Gray(lightness + 151),

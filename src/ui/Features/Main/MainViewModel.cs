@@ -1127,7 +1127,7 @@ public partial class MainViewModel :
         MenuPlugins = new MenuItem();
         // Custom interaction handler so Alt+letter access keys open the Menu itself (Opened
         // fires, undocked topmost drops) and not just the item's drop-down popup (#13361).
-        Menu = new Menu(new MainMenuInteractionHandler());
+        Menu = new Menu(new MainMenuInteractionHandler()) { Classes = { UiTheme.MainMenuClassName } };
         PanelSingleLineLengths = new StackPanel();
         MenuItemMergeAsDialog = new MenuItem();
         MenuItemExtendToLineBefore = new MenuItem();
@@ -16259,7 +16259,7 @@ public partial class MainViewModel :
         var videoPlayer = GetVideoPlayerControl();
         if (videoPlayer != null)
         {
-            videoPlayer.EmptyBackground = UiTheme.GetThemeArt(UiTheme.VideoBackgroundFileName);
+            videoPlayer.RefreshThemeBackdrop();
         }
     }
 
@@ -16323,7 +16323,7 @@ public partial class MainViewModel :
         var videoPlayer = GetVideoPlayerControl();
         if (videoPlayer != null)
         {
-            videoPlayer.EmptyBackground = UiTheme.GetThemeArt(UiTheme.VideoBackgroundFileName);
+            videoPlayer.RefreshThemeBackdrop();
         }
 
         ShowStatus($"{Se.Language.General.Theme}: {SettingsViewModel.MapThemeToTranslation(Se.Settings.Appearance.Theme)}");

@@ -32,7 +32,7 @@ internal static class ThemePicker
         [
             UiTheme.ThemeNameSystem, UiTheme.ThemeNameLight, UiTheme.ThemeNameDark,
             UiTheme.ThemeNameClassic, UiTheme.ThemeNamePastel, UiTheme.ThemeNameNord,
-            UiTheme.ThemeNameMidnightCinema, UiTheme.ThemeNameSakura,
+            UiTheme.ThemeNameMidnightCinema, UiTheme.ThemeNameSakura, UiTheme.ThemeNameBrownForest,
         ];
 
         for (var i = 0; i < vm.Themes.Count && i < themeNames.Length; i++)
@@ -216,6 +216,9 @@ internal static class ThemePicker
         var text = Color.FromRgb(0x1F, 0x1F, 0x1F);
         switch (themeName)
         {
+            case UiTheme.ThemeNameBrownForest:
+                var studio = UiTheme.GetStudioPalette(themeName)!;
+                return new Palette(studio.Background, studio.Header, studio.Foreground, studio.Toolbar, studio.Accent);
             case UiTheme.ThemeNameDark:
                 var appearance = Se.Settings.Appearance;
                 var background = TryParse(appearance.DarkModeBackgroundColor, EditorChrome.DefaultDarkBase);

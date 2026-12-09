@@ -53,14 +53,29 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
         }
 
         private readonly Image _emptyBackground;
+        private readonly EmptyVideoBackdrop _animatedBackdrop;
+        private string? _backdropTheme;
+        private bool _animateBackdrop;
+
+        internal void RefreshThemeBackdrop()
+        {
+            _backdropTheme = UiTheme.ThemeName;
+            _animateBackdrop = Se.Settings.Appearance.AnimateEmptyVideoBackdrop;
+            EmptyBackground = UiTheme.GetThemeArt(UiTheme.VideoBackgroundFileName);
+        }
 
         // From the start of Open until Close - the file name is only set once the file is loaded
         private bool _hasVideo;
 
         private void UpdateEmptyBackground()
         {
-            var showArt = _emptyBackground.Source != null && !_hasVideo;
-            _emptyBackground.IsVisible = showArt;
+            var showForest = _backdropTheme == UiTheme.ThemeNameBrownForest;
+            var showArt = !_hasVideo && (_emptyBackground.Source != null || showForest || _animateBackdrop);
+            _emptyBackground.IsVisible = showArt && !showForest && _emptyBackground.Source != null;
+            var fallback = showArt && !showForest && _emptyBackground.Source == null
+                ? (Color?)UiTheme.GetThemeBackgroundColor()
+                : null;
+            _animatedBackdrop.Update(showArt ? _backdropTheme : null, _animateBackdrop, fallback);
 
             // A native player window (mpv "wid" - the Windows default - and VLC) is drawn on top
             // of everything Avalonia draws, so it is hidden while the art shows. A presenter hidden
@@ -546,6 +561,9 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
             };
             mainGrid.Children.Add(_emptyBackground);
             Grid.SetRow(_emptyBackground, 0);
+            _animatedBackdrop = new EmptyVideoBackdrop();
+            mainGrid.Children.Add(_animatedBackdrop);
+            Grid.SetRow(_animatedBackdrop, 0);
 
             // Row with buttons + position slider + volume slider - the columns are made by
             // ApplyControlsLayout, from the user's order and visibility (#15286)

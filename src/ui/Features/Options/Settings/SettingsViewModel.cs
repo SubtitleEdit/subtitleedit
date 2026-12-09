@@ -455,6 +455,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<string> _iconThemes;
     [ObservableProperty] private string _selectedIconTheme;
     [ObservableProperty] private bool _matchIconColorToTheme;
+    [ObservableProperty] private bool _animateEmptyVideoBackdrop;
     [ObservableProperty] private int _layoutScale;
     [ObservableProperty] private int _uiFontSize;
     [ObservableProperty] private int _textSelectionOpacity;
@@ -611,7 +612,7 @@ public partial class SettingsViewModel : ObservableObject
         ];
         SelectedUpdateChannel = UpdateChannels[0];
 
-        Themes = [Se.Language.General.System, Se.Language.General.Light, Se.Language.General.Dark, Se.Language.General.Classic, "Pastel", "Nord", "Midnight Cinema", "Sakura"];
+        Themes = [Se.Language.General.System, Se.Language.General.Light, Se.Language.General.Dark, Se.Language.General.Classic, "Pastel", "Nord", "Midnight Cinema", "Sakura", UiTheme.ThemeNameBrownForest];
         SelectedTheme = Themes[0];
 
         // Themes.zip is unpacked into the data folder at start-up; if that failed (or has not run)
@@ -1053,6 +1054,7 @@ public partial class SettingsViewModel : ObservableObject
         SelectedTheme = MapThemeToTranslation(appearance.Theme);
         SelectedIconTheme = IconThemes.FirstOrDefault(p => p == appearance.IconTheme) ?? IconThemes.First();
         MatchIconColorToTheme = appearance.MatchIconColorToTheme;
+        AnimateEmptyVideoBackdrop = appearance.AnimateEmptyVideoBackdrop;
         LayoutScale = (int)Math.Round(appearance.LayoutScale * 100.0, MidpointRounding.AwayFromZero);
         UiFontSize = UiTheme.FontSizeFromScale(appearance.FontScale);
         TextSelectionOpacity = appearance.TextSelectionOpacity;
@@ -1551,6 +1553,11 @@ public partial class SettingsViewModel : ObservableObject
 
     private static string MapThemeFromTranslation(string translation)
     {
+        if (UiTheme.GetStudioPalette(translation) != null)
+        {
+            return translation;
+        }
+
         if (translation == Se.Language.General.System)
         {
             return UiTheme.ThemeNameSystem;
@@ -1591,6 +1598,11 @@ public partial class SettingsViewModel : ObservableObject
 
     internal static string MapThemeToTranslation(string theme)
     {
+        if (UiTheme.GetStudioPalette(theme) != null)
+        {
+            return theme;
+        }
+
         if (theme == UiTheme.ThemeNameSystem)
         {
             return Se.Language.General.System;
@@ -1967,6 +1979,7 @@ public partial class SettingsViewModel : ObservableObject
         appearance.Theme = MapThemeFromTranslation(SelectedTheme);
         appearance.IconTheme = SelectedIconTheme;
         appearance.MatchIconColorToTheme = MatchIconColorToTheme;
+        appearance.AnimateEmptyVideoBackdrop = AnimateEmptyVideoBackdrop;
         appearance.LayoutScale = LayoutScale / 100.0;
         appearance.FontScale = UiTheme.FontScaleFromSize(UiFontSize, appearance.FontScale);
         appearance.TextSelectionOpacity = Math.Clamp(TextSelectionOpacity, UiTheme.MinTextSelectionOpacity, 100);

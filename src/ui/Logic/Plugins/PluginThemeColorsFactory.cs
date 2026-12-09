@@ -19,7 +19,13 @@ internal static class PluginThemeColorsFactory
         Color background;
         Color foreground;
 
-        if (isDark)
+        var palette = UiTheme.GetStudioPalette(themeName);
+        if (palette != null)
+        {
+            background = palette.Background;
+            foreground = palette.Foreground;
+        }
+        else if (isDark)
         {
             background = UiTheme.GetDarkThemeBackgroundColor();
             foreground = UiTheme.GetDarkThemeForegroundColor();
@@ -57,9 +63,9 @@ internal static class PluginThemeColorsFactory
             IsDark = isDark,
             BackgroundColor = background.FromColorToHex(),
             ForegroundColor = foreground.FromColorToHex(),
-            AccentColor = appearance.FocusedButtonBackgroundColor,
+            AccentColor = palette?.Accent.FromColorToHex() ?? appearance.FocusedButtonBackgroundColor,
             BackgroundColorLighter = UiUtil.LightenColor(background, 5).FromColorToHex(),
-            BackgroundColorHeader = UiUtil.LightenColor(background, 15).FromColorToHex(),
+            BackgroundColorHeader = (palette?.Header ?? UiUtil.LightenColor(background, 15)).FromColorToHex(),
             BookmarkColor = appearance.BookmarkColor,
         };
     }
