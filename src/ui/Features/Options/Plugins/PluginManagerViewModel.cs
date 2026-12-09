@@ -282,6 +282,11 @@ public partial class PluginManagerViewModel : ObservableObject
 
         try
         {
+            if (!PluginPaths.IsStrictlyInside(Se.PluginsFolder, item.FolderPath))
+            {
+                throw new InvalidOperationException("Plugin folder is outside the plugins folder: " + item.FolderPath);
+            }
+
             Directory.Delete(item.FolderPath, recursive: true);
         }
         catch (Exception exception)
