@@ -85,4 +85,14 @@ public class SeAudioToText
 
     public bool WhisperPostProcessingChangeUnderlineToColor { get; set; }
     public string WhisperPostProcessingChangeUnderlineToColorColor { get; set; } = Colors.Red.FromColorToHex();
+
+    /// <summary>
+    /// Run "Fix common errors" with the profile below as the last post-processing step (#17520).
+    /// </summary>
+    public bool WhisperPostProcessingFixCommonErrors { get; set; }
+
+    /// <summary>
+    /// Name of the Fix common errors profile to use - empty means the last used FCE profile.
+    /// </summary>
+    public string WhisperPostProcessingFixCommonErrorsProfile { get; set; } = string.Empty;
 }
