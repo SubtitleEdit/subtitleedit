@@ -4783,7 +4783,7 @@
     "pluginXNotAvailable": "プラグイン「{0}」がインストールされていないか、無効になっているか、一括変換に対応していません。",
     "chooseToolbarIconForX": "「{0}」のツールバーアイコンを選択",
     "toolbarIconX": "アイコン {0}",
-    "pluginOwnIcon": "プラグイン独自のアイコン",
+    "pluginOwnIcon": "プラグイン独自のアイコン"
   },
   "help": {
     "aboutSubtitleEdit": "Subtitle Edit について",
