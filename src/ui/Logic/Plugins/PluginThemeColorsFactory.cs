@@ -45,6 +45,13 @@ internal static class PluginThemeColorsFactory
             foreground = Color.FromRgb(0, 0, 0);
         }
 
+        // A plugin paints its window with these colors. A custom dark background with alpha
+        // below 255 (from the color picker or an SE 4 settings import) makes a Windows plugin
+        // window see-through, showing SE's grid and video behind its controls (#17522), so
+        // plugins always get opaque colors.
+        background = Opaque(background);
+        foreground = Opaque(foreground);
+
         return new PluginThemeColors
         {
             IsDark = isDark,
@@ -56,4 +63,6 @@ internal static class PluginThemeColorsFactory
             BookmarkColor = appearance.BookmarkColor,
         };
     }
+
+    private static Color Opaque(Color color) => Color.FromRgb(color.R, color.G, color.B);
 }
