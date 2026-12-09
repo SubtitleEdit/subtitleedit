@@ -4,6 +4,9 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
+using System.Collections.ObjectModel;
+using System.Linq;
 
 namespace Nikse.SubtitleEdit.Features.Video.SpeechToText;
 
@@ -20,6 +23,9 @@ public partial class SpeechToTextPostProcessingViewModel : ObservableObject
     [ObservableProperty] private bool _showQualityReport;
     [ObservableProperty] private bool _changeUnderlineToColor;
     [ObservableProperty] private Color _changeUnderlineToColorColor;
+    [ObservableProperty] private bool _fixCommonErrors;
+    [ObservableProperty] private ObservableCollection<string> _fixCommonErrorsProfiles;
+    [ObservableProperty] private string? _selectedFixCommonErrorsProfile;
 
     public Window? Window { get; set; }
 
@@ -27,6 +33,20 @@ public partial class SpeechToTextPostProcessingViewModel : ObservableObject
 
     public SpeechToTextPostProcessingViewModel(IWindowService windowService)
     {
+        FixCommonErrorsProfiles = new ObservableCollection<string>(
+            Se.Settings.Tools.FixCommonErrors.Profiles.Select(p => p.ProfileName));
+    }
+
+    /// <summary>
+    /// Selects the stored profile, falling back to the last used Fix common errors profile
+    /// (and then the first one) when the name is empty or the profile was deleted/renamed.
+    /// </summary>
+    public void SetFixCommonErrorsProfile(string? profileName)
+    {
+        SelectedFixCommonErrorsProfile =
+            FixCommonErrorsProfiles.FirstOrDefault(p => p == profileName) ??
+            FixCommonErrorsProfiles.FirstOrDefault(p => p == Se.Settings.Tools.FixCommonErrors.LastProfileName) ??
+            FixCommonErrorsProfiles.FirstOrDefault();
     }
 
     [RelayCommand]

@@ -2557,6 +2557,13 @@ public partial class SpeechToTextViewModel : ObservableObject
         _qualityReport = postProcessor.QualityReport;
         LogToConsole(_qualityReport.ToLogString());
 
+        if (DoPostProcessing && settings.WhisperPostProcessingFixCommonErrors)
+        {
+            var fceLanguage = DoTranslateToEnglish ? "en" : languageCode;
+            var fixCount = SpeechToTextFixCommonErrors.Fix(transcript, fceLanguage, settings.WhisperPostProcessingFixCommonErrorsProfile);
+            LogToConsole($"{Se.Language.General.FixCommonErrors}: {fixCount}");
+        }
+
         return transcript;
     }
 
@@ -3888,6 +3895,8 @@ public partial class SpeechToTextViewModel : ObservableObject
                 viewModal.ShowQualityReport = Se.Settings.Tools.AudioToText.WhisperPostProcessingShowQualityReport;
                 viewModal.ChangeUnderlineToColor = Se.Settings.Tools.AudioToText.WhisperPostProcessingChangeUnderlineToColor;
                 viewModal.ChangeUnderlineToColorColor = Se.Settings.Tools.AudioToText.WhisperPostProcessingChangeUnderlineToColorColor.FromHexToColor();
+                viewModal.FixCommonErrors = Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrors;
+                viewModal.SetFixCommonErrorsProfile(Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrorsProfile);
             });
 
         if (vm.OkPressed)
@@ -3904,6 +3913,8 @@ public partial class SpeechToTextViewModel : ObservableObject
             Se.Settings.Tools.AudioToText.WhisperPostProcessingShowQualityReport = vm.ShowQualityReport;
             Se.Settings.Tools.AudioToText.WhisperPostProcessingChangeUnderlineToColor = vm.ChangeUnderlineToColor;
             Se.Settings.Tools.AudioToText.WhisperPostProcessingChangeUnderlineToColorColor = vm.ChangeUnderlineToColorColor.FromColorToHex();
+            Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrors = vm.FixCommonErrors;
+            Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrorsProfile = vm.SelectedFixCommonErrorsProfile ?? string.Empty;
         }
     }
 

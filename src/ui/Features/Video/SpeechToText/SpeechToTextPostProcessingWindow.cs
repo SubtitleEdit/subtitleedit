@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Nikse.SubtitleEdit.Logic;
@@ -34,6 +35,11 @@ public class SpeechToTextPostProcessingWindow : Window
         var colorPickerUnderlineToColor = UiUtil.MakeColorPickerButton(_vm, nameof(_vm.ChangeUnderlineToColorColor));
         AutomationProperties.SetName(colorPickerUnderlineToColor, l.ChangeUnderlineToColor);
 
+        var comboBoxFceProfile = UiUtil.MakeComboBox(vm.FixCommonErrorsProfiles, vm, nameof(vm.SelectedFixCommonErrorsProfile));
+        comboBoxFceProfile.MinWidth = 150;
+        comboBoxFceProfile.Bind(IsEnabledProperty, new Binding(nameof(vm.FixCommonErrors)));
+        AutomationProperties.SetName(comboBoxFceProfile, Se.Language.General.Profile);
+
         var timing = new StackPanel { Spacing = 8 };
         timing.Children.Add(MakeSwitchRow(vm, nameof(vm.AdjustTimings), l.AdjustTimings));
         timing.Children.Add(MakeSwitchRow(vm, nameof(vm.FixShortDuration), l.FixShortDuration));
@@ -48,6 +54,7 @@ public class SpeechToTextPostProcessingWindow : Window
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.RemoveNonSpeechLines), l.RemoveNonSpeechLines, l.RemoveNonSpeechLinesHint));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.RemoveRepeatedLines), l.RemoveRepeatedLines, l.RemoveRepeatedLinesHint));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.ChangeUnderlineToColor), l.ChangeUnderlineToColor, null, colorPickerUnderlineToColor));
+        text.Children.Add(MakeSwitchRow(vm, nameof(vm.FixCommonErrors), Se.Language.General.FixCommonErrors, null, comboBoxFceProfile));
 
         var report = MakeSwitchRow(vm, nameof(vm.ShowQualityReport), l.ShowQualityReport);
 
