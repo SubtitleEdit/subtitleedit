@@ -298,7 +298,7 @@ public class YtDlpDownloadService : IYtDlpDownloadService
     {
         await using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         var hash = await SHA256.HashDataAsync(stream, cancellationToken);
-        return Convert.ToHexString(hash).ToLowerInvariant();
+        return Convert.ToHexStringLower(hash);
     }
 
     private static void TryDeleteFile(string filePath)

@@ -1,18 +1,42 @@
+using System.Runtime.InteropServices;
+using Avalonia.Headless.XUnit;
+using Nikse.SubtitleEdit.Features.Video.SpeechToText;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
+using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.UiLogic.AudioToText;
 
 namespace UITests.Features.Video.SpeechToText.Engines;
 
 public class WhisperEngineWhisperXTests
 {
-    [Fact]
-    public void FactoryCreatesWhisperXEngine()
+    private sealed class NullServiceProvider : IServiceProvider
     {
-        var engine = WhisperEngineFactory.MakeEngineFromStaticName(WhisperEngineWhisperX.StaticName);
+        public object? GetService(Type serviceType) => null;
+    }
 
-        Assert.IsType<WhisperEngineWhisperX>(engine);
-        Assert.Equal(WhisperChoice.WhisperX, engine.Choice);
-        Assert.True(engine.CanBeDownloaded());
+    [AvaloniaFact]
+    public void SpeechToTextOffersWhisperXOnSupportedPlatforms()
+    {
+        var vm = new SpeechToTextViewModel(new WindowService(new NullServiceProvider()), new FileHelper(), new FolderHelper());
+        var engines = vm.Engines.OfType<WhisperEngineWhisperX>();
+        var isSupported = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.Arm64 => OperatingSystem.IsMacOS(),
+            Architecture.X64 => OperatingSystem.IsWindows() || OperatingSystem.IsLinux(),
+            _ => false,
+        };
+
+        if (isSupported)
+        {
+            var engine = Assert.Single(engines);
+            Assert.Equal(WhisperChoice.WhisperX, engine.Choice);
+            Assert.True(engine.CanBeDownloaded());
+        }
+        else
+        {
+            Assert.Empty(engines);
+        }
     }
 
     [Fact]

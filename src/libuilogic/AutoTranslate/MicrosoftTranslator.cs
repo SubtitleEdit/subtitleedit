@@ -26,7 +26,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         private string _apiKey = string.Empty;
         private string _tokenEndpoint = string.Empty;
         private string _category = string.Empty;
-        private IDownloader _httpClient = null!;
+        private HttpClient _httpClient = null!;
 
         public static string StaticName { get; set; } = "Bing Microsoft Translator";
         public override string ToString() => StaticName;
@@ -131,7 +131,14 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             return string.Join(Environment.NewLine, results);
         }
 
-        private IDownloader GetTranslateClient()
+        private static HttpClient CreateClient()
+        {
+            var client = HttpClientFactoryWithProxy.CreateHttpClientWithProxy();
+            client.Timeout = TimeSpan.FromMinutes(30);
+            return client;
+        }
+
+        private HttpClient GetTranslateClient()
         {
             if (_httpClient != null && DateTime.UtcNow - _accessTokenFetchedUtc > AccessTokenLifetime)
             {
@@ -142,7 +149,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
             if (_httpClient == null)
             {
-                _httpClient = DownloaderFactory.MakeHttpClient();
+                _httpClient = CreateClient();
                 _httpClient.BaseAddress = new Uri("https://api.cognitive.microsofttranslator.com/");
                 _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
                 _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
@@ -155,7 +162,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         {
             return Task.Run(async () =>
             {
-                using (var httpClient = DownloaderFactory.MakeHttpClient())
+                using (var httpClient = CreateClient())
                 {
                     httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
                     httpClient.DefaultRequestHeaders.TryAddWithoutValidation(SecurityHeaderName, apiKey);
@@ -191,12 +198,12 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             {
                 return Task.Run(async () =>
                 {
-                    using (var httpClient = DownloaderFactory.MakeHttpClient())
+                    using (var httpClient = CreateClient())
                     {
                         httpClient.DefaultRequestHeaders.Add("user-agent", "Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2228.0 Safari/537.36");
                         httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Content-Type", "application/json; charset=UTF-8");
-                        var json = await httpClient.GetStringAsync(LanguagesUrl).ConfigureAwait(false);
-                        _translationPairs = FillTranslationPairsFromJson(json);
+                        var bytes = await httpClient.GetByteArrayAsync(LanguagesUrl).ConfigureAwait(false);
+                        _translationPairs = FillTranslationPairsFromJson(Encoding.UTF8.GetString(bytes));
                         return _translationPairs;
                     }
                 }).GetAwaiter().GetResult();
