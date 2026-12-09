@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -40,6 +41,28 @@ public class TranslationWrapperStripTests
         var stripped = StrippedLine.StripForTranslation("<i>♪ Hello there ♪</i>");
 
         Assert.Equal("<i>♪ مرحبا ♪</i>", stripped.Restore("مرحبا"));
+    }
+
+    [Fact]
+    public void WholeLineWrappers_AreCaseInsensitiveUnderTurkishCulture()
+    {
+        var originalCulture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+
+            var italic = StrippedLine.StripForTranslation("<I>Hello there.</I>");
+            Assert.Equal("Hello there.", italic.Text);
+            Assert.Equal("<I>Hello there.</I>", italic.Restore(italic.Text));
+
+            var mixed = "<i>One</I> and <I>two</i>";
+            var notSingleWrap = StrippedLine.StripForTranslation(mixed);
+            Assert.Equal(mixed, notSingleWrap.Text);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+        }
     }
 
     [Theory]

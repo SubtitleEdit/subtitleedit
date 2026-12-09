@@ -12,7 +12,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate;
 /// </summary>
 public readonly record struct StrippedLine(string Prefix, string Text, string Suffix, bool HasWrappers = false)
 {
-    private static readonly Regex WholeLineTag = new Regex(@"^<([ibu])>(.*)</\1>$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+    private static readonly Regex WholeLineTag = new Regex(@"^<([ibu])>(.*)</\1>$", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex LeadingMusic = new Regex(@"^[♪♫]+\s*", RegexOptions.Compiled);
     private static readonly Regex TrailingMusic = new Regex(@"\s*[♪♫]+$", RegexOptions.Compiled);
     private static readonly Regex LeadingBlocks = new Regex(@"^(\s*\{\\[^}]*\})+", RegexOptions.Compiled);
@@ -149,7 +149,7 @@ public readonly record struct StrippedLine(string Prefix, string Text, string Su
     private static bool IsSingleWrap(string inner, string tag)
     {
         var depth = 0;
-        foreach (Match m in Regex.Matches(inner, "<(/?)" + tag + ">", RegexOptions.IgnoreCase))
+        foreach (Match m in Regex.Matches(inner, "<(/?)" + tag + ">", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
         {
             depth += m.Groups[1].Length == 0 ? 1 : -1;
             if (depth < 0)
