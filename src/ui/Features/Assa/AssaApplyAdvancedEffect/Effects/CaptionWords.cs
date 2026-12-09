@@ -103,7 +103,7 @@ internal sealed class CaptionWords
         }
 
         result.WordStartMs = MakeTiming(result.Words, line.Duration.TotalMilliseconds);
-        result.MarkedWordIndex = FindMarkedWord(line.Text, result.Words);
+        result.MarkedWordIndex = FindMarkedWord(line.Text, result.Words, upperCase);
         result.UsesMarks = useMarks || result.HasMarkedWord;
         return result;
     }
@@ -112,7 +112,7 @@ internal sealed class CaptionWords
     /// The word marked as active by {\u1}/&lt;u&gt; or a highlight \1c color, or -1. Only a single
     /// marked word counts, so a fully colored line is not mistaken for an active word.
     /// </summary>
-    internal static int FindMarkedWord(string rawText, List<string> words)
+    internal static int FindMarkedWord(string rawText, List<string> words, bool upperCase = false)
     {
         if (string.IsNullOrEmpty(rawText) || words.Count == 0)
         {
@@ -135,7 +135,8 @@ internal sealed class CaptionWords
         }
 
         var index = SplitPlainWords(parsed.Value.Before).Count;
-        return index < words.Count && string.Equals(words[index], activeWords[0], StringComparison.OrdinalIgnoreCase)
+        var expected = upperCase ? activeWords[0].ToUpperWithCapitalSharpS(CultureInfo.CurrentCulture) : activeWords[0];
+        return index < words.Count && string.Equals(words[index], expected, StringComparison.OrdinalIgnoreCase)
             ? index
             : -1;
     }
