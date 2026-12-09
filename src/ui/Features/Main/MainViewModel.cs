@@ -3346,7 +3346,19 @@ public partial class MainViewModel :
         // interprets the \pos below in the same space the dialog measured in.
         _subtitle.Header = result.ResultSubtitle.Header;
 
-        selectedItem.Text = AssaSetPositionViewModel.ApplyPositionTags(selectedItem.Text, result.ResultTags);
+        // Apply to every selected line, like SE4's "Apply to: Selected lines" (#17510); the
+        // dialog previews the focused line only.
+        var targets = SubtitleGridSelectedItems;
+        if (!targets.Contains(selectedItem))
+        {
+            targets.Add(selectedItem);
+        }
+
+        foreach (var line in targets)
+        {
+            line.Text = AssaSetPositionViewModel.ApplyPositionTags(line.Text, result.ResultTags);
+        }
+
         RefreshSubtitlePreview();
     }
 

@@ -8,12 +8,12 @@ Visually position subtitles on screen by dragging them over a video screenshot, 
 
 ## How to Use
 
-1. Load a video and select a subtitle line.
+1. Load a video and select one or more subtitle lines.
 2. Go to **ASSA tools** → **Set position...** to open the positioning dialog.
-3. A screenshot of the current video frame is shown with the subtitle text overlaid.
+3. A screenshot of the current video frame is shown with the focused subtitle line overlaid.
 4. Drag the subtitle text to the desired position on the screen.
 5. The position coordinates update in real time.
-6. Click **OK** to apply the \pos tag to the selected subtitle line(s).
+6. Click **OK** to apply the same \pos tag to all selected subtitle lines.
 
 ## Features
 
