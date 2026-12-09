@@ -137,7 +137,7 @@ public class FfmpegGenerator
         return ((int)Math.Round(logo.X * factorX), (int)Math.Round(logo.Y * factorY), sizePercent);
     }
 
-    public static string GenerateHardcodedVideoFile(string inputVideoFileName, string assaSubtitleFileName, string outputVideoFileName, int width, int height, string videoEncoding, string preset, string pixelFormat, string crf, string audioEncoding, bool forceStereo, string sampleRate, string tune, string audioBitRate, string pass, string twoPassBitRate, string? cutStart = null, string? cutEnd = null, string audioCutTrack = "", Features.Video.BurnIn.BurnInLogo? burnInLogo = null, bool inputIsAudioOnly = false, bool subtitleIsImage = false, Export3DMode mode3D = Export3DMode.None, int depth3D = 0)
+    public static string GenerateHardcodedVideoFile(string inputVideoFileName, string assaSubtitleFileName, string outputVideoFileName, int width, int height, string videoEncoding, string preset, string pixelFormat, string crf, string audioEncoding, bool forceStereo, string sampleRate, string tune, string audioBitRate, string pass, string twoPassBitRate, string? cutStart = null, string? cutEnd = null, int audioStreamIndex = -1, Features.Video.BurnIn.BurnInLogo? burnInLogo = null, bool inputIsAudioOnly = false, bool subtitleIsImage = false, Export3DMode mode3D = Export3DMode.None, int depth3D = 0)
     {
         if (width % 2 == 1)
         {
@@ -185,7 +185,6 @@ public class FfmpegGenerator
             pixelFormat = $"-pix_fmt {pixelFormat}";
         }
 
-        audioSettings = audioCutTrack + " " + audioSettings;
 
         var presetSettings = string.Empty;
         if (!string.IsNullOrWhiteSpace(preset))
@@ -405,6 +404,23 @@ public class FfmpegGenerator
 
             filterParameter = $"-filter_complex \"{filterComplex}\"";
         }
+
+        // Which audio track goes into the output (#17525). Without a "-map" ffmpeg takes the audio
+        // stream with the most channels (the first on a tie), whatever track the user picked. Once
+        // there is a "-map" nothing else is selected automatically: a "-vf" chain then needs its
+        // video mapped too, while an unlabeled "-filter_complex" output is always added on its own.
+        var streamMaps = string.Empty;
+        if (audioStreamIndex >= 0)
+        {
+            if (!filterParameter.StartsWith("-filter_complex", StringComparison.Ordinal))
+            {
+                streamMaps = inputIsAudioOnly ? "-map 1:v:0 " : "-map 0:V:0 ";
+            }
+
+            streamMaps += $"-map 0:{audioStreamIndex.ToString(CultureInfo.InvariantCulture)} ";
+        }
+
+        audioSettings = streamMaps + audioSettings;
 
         // "-y" (overwrite): the output file name comes from a "save as" dialog that has already
         // asked about replacing an existing file, or from the batch naming that never collides.

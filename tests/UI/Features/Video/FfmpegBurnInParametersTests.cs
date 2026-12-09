@@ -169,7 +169,7 @@ public class FfmpegBurnInParametersTests
             string.Empty,
             cutStart,
             string.Empty,
-            string.Empty,
+            -1,
             logo,
             inputIsAudioOnly,
             subtitleIsImage: true);
@@ -475,6 +475,93 @@ public class FfmpegBurnInParametersTests
             var parameters = Generate3D(Nikse.SubtitleEdit.UiLogic.Export.Export3DMode.HalfSideBySide, 0, logo: logo);
 
             Assert.Contains("[o3d1][o3d2]hstack[withsubs];[1:v]scale=", parameters);
+        }
+        finally
+        {
+            File.Delete(logoFileName);
+        }
+    }
+
+    /// <summary>
+    /// Issue #17525: the audio track picked in Burn-In (or the main window) was never mapped, so
+    /// ffmpeg kept the track with the most channels - usually the first.
+    /// </summary>
+    private static string GenerateWithAudioTrack(int audioStreamIndex, bool inputIsAudioOnly = false, bool subtitleIsImage = false, Nikse.SubtitleEdit.Features.Video.BurnIn.BurnInLogo? logo = null)
+    {
+        return FfmpegGenerator.GenerateHardcodedVideoFile(
+            "input.mkv",
+            subtitleIsImage ? "subtitle.sup" : "subtitle.ass",
+            "output.mkv",
+            1920,
+            1080,
+            "libx264",
+            "medium",
+            "yuv420p",
+            "23",
+            "copy",
+            false,
+            "48000",
+            string.Empty,
+            "128k",
+            string.Empty,
+            string.Empty,
+            audioStreamIndex: audioStreamIndex,
+            burnInLogo: logo,
+            inputIsAudioOnly: inputIsAudioOnly,
+            subtitleIsImage: subtitleIsImage);
+    }
+
+    [Fact]
+    public void AudioTrack_NotPicked_LeavesTheMappingToFfmpeg()
+    {
+        var parameters = GenerateWithAudioTrack(-1);
+
+        Assert.DoesNotContain("-map", parameters);
+    }
+
+    [Fact]
+    public void AudioTrack_Picked_MapsTheVideoAndThatStream()
+    {
+        var parameters = GenerateWithAudioTrack(2);
+
+        Assert.Contains("-vf \"scale=1920:1080,ass=subtitle.ass\"", parameters);
+        Assert.Contains("-map 0:V:0 -map 0:2 -c:a copy", parameters);
+    }
+
+    [Fact]
+    public void AudioTrack_Picked_AudioOnlyInput_MapsTheGeneratedCanvas()
+    {
+        var parameters = GenerateWithAudioTrack(1, inputIsAudioOnly: true);
+
+        Assert.Contains("-map 1:v:0 -map 0:1 -c:a copy", parameters);
+        Assert.DoesNotContain("0:V", parameters);
+    }
+
+    [Fact]
+    public void AudioTrack_Picked_FilterComplex_MapsOnlyTheAudio()
+    {
+        // An unlabeled filter_complex output is added to the output by itself - mapping the
+        // input's video as well would give the output a second, subtitle-less video stream.
+        var parameters = GenerateWithAudioTrack(3, subtitleIsImage: true);
+
+        Assert.Contains("-filter_complex", parameters);
+        Assert.Contains("-map 0:3 -c:a copy", parameters);
+        Assert.DoesNotContain("0:V", parameters);
+    }
+
+    [Fact]
+    public void AudioTrack_Picked_WithLogo_MapsOnlyTheAudio()
+    {
+        var logoFileName = Path.GetTempFileName();
+        try
+        {
+            var logo = new Nikse.SubtitleEdit.Features.Video.BurnIn.BurnInLogo { LogoFileName = logoFileName, X = 10, Y = 20, Size = 100, Alpha = 100 };
+
+            var parameters = GenerateWithAudioTrack(2, logo: logo);
+
+            Assert.Contains("-filter_complex", parameters);
+            Assert.Contains("-map 0:2 -c:a copy", parameters);
+            Assert.DoesNotContain("0:V", parameters);
         }
         finally
         {

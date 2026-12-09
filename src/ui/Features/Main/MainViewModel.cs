@@ -12296,7 +12296,7 @@ public partial class MainViewModel :
             return;
         }
 
-        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.Initialize(_videoFileName ?? string.Empty, GetUpdateSubtitle(), SelectedSubtitleFormat); });
+        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.Initialize(_videoFileName ?? string.Empty, GetUpdateSubtitle(), SelectedSubtitleFormat, _audioTrack?.FfIndex ?? -1); });
     }
 
     [RelayCommand]
@@ -12341,7 +12341,7 @@ public partial class MainViewModel :
         }
 
         subtitle.Renumber();
-        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.InitializeSelectedLines(_videoFileName, subtitle, SelectedSubtitleFormat); });
+        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.InitializeSelectedLines(_videoFileName, subtitle, SelectedSubtitleFormat, _audioTrack?.FfIndex ?? -1); });
     }
 
     [RelayCommand]

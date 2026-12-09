@@ -41,6 +41,9 @@ public partial class BurnInViewModel : ObservableObject
 {
     [ObservableProperty] private string _videoFileName;
     [ObservableProperty] private string _videoFileSize;
+    [ObservableProperty] private ObservableCollection<BurnInAudioTrackItem> _audioTracks = new();
+    [ObservableProperty] private BurnInAudioTrackItem? _selectedAudioTrack;
+    [ObservableProperty] private bool _isAudioTrackPickerVisible;
     [ObservableProperty] private ObservableCollection<string> _fontNames;
     [ObservableProperty] private string _selectedFontName;
     [ObservableProperty] private double? _fontFactor;
@@ -150,6 +153,7 @@ public partial class BurnInViewModel : ObservableObject
     private SubtitleFormat? _subtitleFormat;
     private string _inputVideoFileName;
     private string _imageSubtitleFileName = string.Empty;
+    private int _preferredAudioStreamIndex = -1; // the main window's audio track (#17525)
     private const string StatusSkipped = "Skipped";
     internal const string StatusWaiting = "Waiting";
     private List<BurnInEffectItem> _selectedEffects;
@@ -280,8 +284,13 @@ public partial class BurnInViewModel : ObservableObject
         UpdateOutputProperties();
     }
 
-    public void Initialize(string videoFileName, Subtitle subtitle, SubtitleFormat subtitleFormat)
+    /// <param name="audioTrackFfIndex">
+    /// ffmpeg stream index of the audio track picked in the main window, -1 for none - the audio
+    /// track picker starts on it (#17525).
+    /// </param>
+    public void Initialize(string videoFileName, Subtitle subtitle, SubtitleFormat subtitleFormat, int audioTrackFfIndex = -1)
     {
+        _preferredAudioStreamIndex = audioTrackFfIndex;
         _subtitle = new Subtitle(subtitle, false);
         _subtitleFormat = subtitleFormat;
         _previewDirty = true;
@@ -293,9 +302,9 @@ public partial class BurnInViewModel : ObservableObject
     /// end so a short clip comes out without typing the times (SE 4 "Generate video with
     /// burned-in subtitles for selected lines", issue #15012).
     /// </summary>
-    public void InitializeSelectedLines(string videoFileName, Subtitle subtitle, SubtitleFormat subtitleFormat)
+    public void InitializeSelectedLines(string videoFileName, Subtitle subtitle, SubtitleFormat subtitleFormat, int audioTrackFfIndex = -1)
     {
-        Initialize(videoFileName, subtitle, subtitleFormat);
+        Initialize(videoFileName, subtitle, subtitleFormat, audioTrackFfIndex);
         if (subtitle.Paragraphs.Count == 0)
         {
             return;
@@ -344,6 +353,7 @@ public partial class BurnInViewModel : ObservableObject
                         VideoHeight = _mediaInfo.Dimension.Height;
                     }
 
+                    LoadAudioTracks(_mediaInfo);
                     UseSourceResolution = false;
                 });
             });
@@ -352,6 +362,65 @@ public partial class BurnInViewModel : ObservableObject
         {
             BatchMode();
         }
+    }
+
+    /// <summary>
+    /// Fills the audio track picker, starting on the main window's track when it is one of them.
+    /// Without a pick ffmpeg keeps the audio stream with the most channels, so a second track
+    /// chosen in the main window never made it into the burned-in video (#17525).
+    /// </summary>
+    private void LoadAudioTracks(FfmpegMediaInfo2 mediaInfo)
+    {
+        AudioTracks.Clear();
+        var audioNumber = 0;
+        foreach (var track in mediaInfo.Tracks.Where(t => t.TrackType == FfmpegTrackType.Audio))
+        {
+            audioNumber++;
+            if (track.StreamIndex < 0)
+            {
+                // Without ffmpeg's stream index there is nothing to "-map" - leave the pick to ffmpeg.
+                AudioTracks.Clear();
+                break;
+            }
+
+            var language = string.IsNullOrEmpty(track.Language) ? string.Empty : track.Language + " - ";
+            AudioTracks.Add(new BurnInAudioTrackItem
+            {
+                StreamIndex = track.StreamIndex,
+                Display = $"#{audioNumber}: {language}{track.TrackInfo}",
+            });
+        }
+
+        SelectedAudioTrack = AudioTracks.FirstOrDefault(p => p.StreamIndex == _preferredAudioStreamIndex) ?? AudioTracks.FirstOrDefault();
+        UpdateAudioTrackPickerVisible();
+    }
+
+    private void UpdateAudioTrackPickerVisible()
+    {
+        IsAudioTrackPickerVisible = !IsBatchMode && AudioTracks.Count > 1;
+    }
+
+    partial void OnSelectedAudioTrackChanged(BurnInAudioTrackItem? value)
+    {
+        CalculateTargetFileBitRate();
+    }
+
+    /// <summary>
+    /// The audio stream to "-map" for the single video, or -1 to leave it to ffmpeg: in batch
+    /// mode, and when there is only one audio track to begin with.
+    /// </summary>
+    private int GetSelectedAudioStreamIndex()
+    {
+        return !IsBatchMode && AudioTracks.Count > 1 && SelectedAudioTrack != null
+            ? SelectedAudioTrack.StreamIndex
+            : -1;
+    }
+
+    /// <summary>The track that ends up in the output: the picked one, else the first.</summary>
+    private static FfmpegTrackInfo? GetAudioTrack(IEnumerable<FfmpegTrackInfo> tracks, int audioStreamIndex)
+    {
+        var audioTracks = tracks.Where(p => p.TrackType == FfmpegTrackType.Audio).ToList();
+        return audioTracks.FirstOrDefault(p => audioStreamIndex >= 0 && p.StreamIndex == audioStreamIndex) ?? audioTracks.FirstOrDefault();
     }
 
     private void TimerAnalyzeElapsed(object? sender, ElapsedEventArgs e)
@@ -749,7 +818,7 @@ public partial class BurnInViewModel : ObservableObject
         jobItem.TotalFrames = mediaInfo.GetTotalFrames();
         jobItem.TotalSeconds = mediaInfo.Duration.TotalSeconds;
         jobItem.SourceAudioCodec = OutputContainer.GetCodecName(
-            mediaInfo.Tracks.FirstOrDefault(p => p.TrackType == FfmpegTrackType.Audio)?.TrackInfo);
+            GetAudioTrack(mediaInfo.Tracks, jobItem.AudioStreamIndex)?.TrackInfo);
 
         // With "Cut" on, only the cut range is encoded (-ss/-t below). Measuring the full
         // source made the target-file-size bit rate a fraction of what was asked for, and
@@ -976,11 +1045,12 @@ public partial class BurnInViewModel : ObservableObject
         }
     }
 
-    /// <summary>Codec name of the loaded video's first audio track, empty when unknown.</summary>
+    /// <summary>Codec name of the loaded video's picked (else first) audio track, empty when unknown.</summary>
     private string GetSourceAudioCodec()
     {
-        return OutputContainer.GetCodecName(
-            _mediaInfo?.Tracks.FirstOrDefault(p => p.TrackType == FfmpegTrackType.Audio)?.TrackInfo);
+        return _mediaInfo == null
+            ? string.Empty
+            : OutputContainer.GetCodecName(GetAudioTrack(_mediaInfo.Tracks, GetSelectedAudioStreamIndex())?.TrackInfo);
     }
 
     /// <summary>
@@ -1021,7 +1091,7 @@ public partial class BurnInViewModel : ObservableObject
         var isAudioCopy = IsAudioCopy(item);
         if (isAudioCopy)
         {
-            audioMb = GetAudioFileSizeInMb(item.InputVideoFileName);
+            audioMb = GetAudioFileSizeInMb(item.InputVideoFileName, item.AudioStreamIndex);
         }
 
         // (MiB * 8192 [converts MiB to kBit]) / video seconds = kBit/s total bitrate
@@ -1072,7 +1142,7 @@ public partial class BurnInViewModel : ObservableObject
     /// change, so the result is cached per file + cut range.
     /// </para>
     /// </summary>
-    private int GetAudioFileSizeInMb(string videoFileName)
+    private int GetAudioFileSizeInMb(string videoFileName, int audioStreamIndex)
     {
         if (string.IsNullOrWhiteSpace(videoFileName) || !File.Exists(videoFileName))
         {
@@ -1080,7 +1150,7 @@ public partial class BurnInViewModel : ObservableObject
         }
 
         var (cutStart, cutEnd) = GetCutArguments(videoFileName);
-        var cacheKey = videoFileName + "|" + cutStart + "|" + cutEnd;
+        var cacheKey = videoFileName + "|" + cutStart + "|" + cutEnd + "|" + audioStreamIndex.ToString(CultureInfo.InvariantCulture);
         if (_audioSizeInMbCache.TryGetValue(cacheKey, out var cachedMb))
         {
             return cachedMb;
@@ -1098,12 +1168,13 @@ public partial class BurnInViewModel : ObservableObject
             // Same shape as the encode: "-ss" seeks the input, "-t" limits the output.
             var seek = string.IsNullOrEmpty(cutStart) ? string.Empty : cutStart + " ";
             var length = string.IsNullOrEmpty(cutEnd) ? string.Empty : cutEnd + " ";
+            var map = audioStreamIndex >= 0 ? $"-map 0:{audioStreamIndex.ToString(CultureInfo.InvariantCulture)} " : string.Empty;
             using var process = new Process
             {
                 StartInfo =
                 {
                     FileName = ffmpegLocation,
-                    Arguments = $"-nostdin -y {seek}-i \"{videoFileName}\" {length}-vn -sn -dn -acodec copy \"{tempFileName}\"",
+                    Arguments = $"-nostdin -y {seek}-i \"{videoFileName}\" {map}{length}-vn -sn -dn -acodec copy \"{tempFileName}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                 }
@@ -1153,19 +1224,6 @@ public partial class BurnInViewModel : ObservableObject
 
     private async Task<Process?> GetFfmpegProcess(BurnInJobItem jobItem, int? passNumber = null, bool preview = false)
     {
-        var audioCutTracks = string.Empty;
-        //if (listViewAudioTracks.Visible)
-        //{
-        //    for (var index = 0; index < listViewAudioTracks.Items.Count; index++)
-        //    {
-        //        var listViewItem = listViewAudioTracks.Items[index];
-        //        if (!listViewItem.Checked)
-        //        {
-        //            audioCutTracks += $"-map 0:a:{index} ";
-        //        }
-        //    }
-        //}
-
         var pass = string.Empty;
         if (passNumber.HasValue)
         {
@@ -1205,7 +1263,7 @@ public partial class BurnInViewModel : ObservableObject
             jobItem.VideoBitRate,
             cutStart,
             cutEnd,
-            audioCutTracks,
+            jobItem.AudioStreamIndex,
             BurnInLogo,
             jobItem.InputIsAudioOnly,
             jobItem.SubtitleIsImage,
@@ -1316,6 +1374,7 @@ public partial class BurnInViewModel : ObservableObject
             UseTargetFileSize = UseTargetFileSize,
             TargetFileSize = TargetFileSize ?? 0,
             SourceAudioCodec = GetSourceAudioCodec(),
+            AudioStreamIndex = GetSelectedAudioStreamIndex(),
         };
         jobItem.AddSubtitleFileName(subtitleFileName);
 
@@ -2109,6 +2168,7 @@ public partial class BurnInViewModel : ObservableObject
     {
         IsBatchMode = false;
         IsSingleModeVisible = false;
+        UpdateAudioTrackPickerVisible();
 
         var isAssa = _subtitleFormat is { Name: AdvancedSubStationAlpha.NameOfFormat };
         ShowAssaOnlyBox = isAssa;
@@ -2119,6 +2179,7 @@ public partial class BurnInViewModel : ObservableObject
     private void BatchMode()
     {
         IsBatchMode = true;
+        UpdateAudioTrackPickerVisible();
 
         // A batch starts out on "use source resolution", which is what it has always done: the
         // size in the window used to be ignored for batch items. Now that it is applied, the
@@ -2832,7 +2893,7 @@ public partial class BurnInViewModel : ObservableObject
         var isAudioCopy = IsAudioCopy();
         if (isAudioCopy)
         {
-            audioMb = GetAudioFileSizeInMb(_inputVideoFileName);
+            audioMb = GetAudioFileSizeInMb(_inputVideoFileName, GetSelectedAudioStreamIndex());
         }
 
         // (MiB * 8192 [converts MiB to kBit]) / video seconds = kBit/s total bitrate
@@ -2873,7 +2934,7 @@ public partial class BurnInViewModel : ObservableObject
 
         if (isAudioCopy)
         {
-            var audioTrack = _mediaInfo.Tracks.FirstOrDefault(p => p.TrackType == FfmpegTrackType.Audio);
+            var audioTrack = GetAudioTrack(_mediaInfo.Tracks, GetSelectedAudioStreamIndex());
             if (audioTrack?.BitRate > 0)
             {
                 audioBitRate = audioTrack.BitRate / 1024;
