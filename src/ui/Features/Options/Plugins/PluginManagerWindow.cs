@@ -8,6 +8,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Platform.Progress;
 using System.Linq;
 
 namespace Nikse.SubtitleEdit.Features.Options.Plugins;
@@ -69,11 +70,18 @@ public class PluginManagerWindow : Window
             var status = new TextBlock { FontSize = EditorChrome.ScaledFont(11), Foreground = EditorChrome.FaintTextBrush };
             status.Bind(TextBlock.TextProperty, new Binding(nameof(PluginDisplayItem.StatusText)));
 
+            // Shown on the row Update all is downloading right now.
+            var rowProgress = EditorChrome.MakeThinProgressBar(240);
+            rowProgress.HorizontalAlignment = HorizontalAlignment.Left;
+            rowProgress.Margin = new Thickness(0, 3, 0, 1);
+            rowProgress.Bind(ProgressBar.ValueProperty, new Binding(nameof(PluginDisplayItem.UpdateProgress)));
+            rowProgress.Bind(IsVisibleProperty, new Binding(nameof(PluginDisplayItem.IsUpdating)));
+
             var textPanel = new StackPanel
             {
                 Spacing = 2,
                 Margin = new Thickness(4, 0, 0, 0),
-                Children = { titleRow, description, status },
+                Children = { titleRow, description, status, rowProgress },
             };
 
             // A grid rather than a horizontal stack panel, so the description wraps at the
@@ -144,10 +152,35 @@ public class PluginManagerWindow : Window
         listSection.Add(EditorChrome.MakeCompactListFrame(listBox, compact: false), 1);
         listSection.Add(panelApplyTo, 2);
 
+        // Overall Update-all progress, docked above the button bar while it runs.
+        var updateAllProgressBar = UiUtil.MakeProgressBar();
+        updateAllProgressBar.Bind(ProgressBar.ValueProperty, new Binding(nameof(vm.UpdateAllProgress)));
+        updateAllProgressBar.WithPlatformProgress(this, nameof(vm.IsUpdating));
+        var progressStrip = EditorChrome.MakeProgressStrip(updateAllProgressBar, nameof(vm.UpdateAllProgressText), nameof(vm.IsUpdating));
+
+        var body = new Grid
+        {
+            RowDefinitions = { new RowDefinition(new GridLength(1, GridUnitType.Star)), new RowDefinition(GridLength.Auto) },
+        };
+        body.Add(EditorChrome.MakeSidePanelRoot(listSection, actions), 0);
+        body.Add(progressStrip, 1);
+
+        var statusMessage = new TextBlock
+        {
+            FontSize = EditorChrome.FieldFontSize,
+            Foreground = EditorChrome.DimTextBrush,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        statusMessage.Bind(TextBlock.TextProperty, new Binding(nameof(vm.StatusMessage)));
+
+        var buttonCancelUpdate = UiUtil.MakeButton(Se.Language.General.Cancel, vm.CancelUpdateAllCommand);
+        buttonCancelUpdate.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsUpdating)));
+
         var buttonClose = UiUtil.MakeButton(Se.Language.General.Close, vm.CloseCommand);
         buttonClose.Classes.Add("primary");
 
-        Content = EditorChrome.MakeRoot(EditorChrome.MakeSidePanelRoot(listSection, actions), EditorChrome.MakeDockedButtonBar(null, buttonClose));
+        Content = EditorChrome.MakeRoot(body, EditorChrome.MakeDockedButtonBar(statusMessage, buttonCancelUpdate, buttonClose));
 
         UiUtil.FocusOnFirstActivation(this, buttonClose);
         KeyDown += (_, e) => vm.OnKeyDown(e);
