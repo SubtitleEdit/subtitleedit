@@ -369,6 +369,23 @@ public partial class SourceViewViewModel : ObservableObject, IClosingCleanup
     }
 
     /// <summary>
+    /// The search pattern for the find bar. Plain text with whole word uses the same rule as the
+    /// main find/replace (RegexUtils.BuildWholeWordPattern): symbol-only text such as "*" or "♪"
+    /// matches everywhere, and white space at an edge needs no boundary (#17499). Wrapping it in
+    /// \b found no standalone "*" at all, as \b needs a word character on one side. A regular
+    /// expression can't be checked for word characters, so it keeps \b.
+    /// </summary>
+    internal static string BuildSearchPattern(string searchText, bool useRegularExpression, bool wholeWord)
+    {
+        if (!useRegularExpression)
+        {
+            return wholeWord ? RegexUtils.BuildWholeWordPattern(searchText) : Regex.Escape(searchText);
+        }
+
+        return wholeWord ? @"\b(?:" + searchText + @")\b" : searchText;
+    }
+
+    /// <summary>
     /// One regex for every mode - plain text is the escaped pattern - so whole word and wrap-around
     /// behave the same whichever mode the user is in. Null means the pattern is unusable.
     /// </summary>
@@ -379,12 +396,7 @@ public partial class SourceViewViewModel : ObservableObject, IClosingCleanup
             return null;
         }
 
-        var pattern = UseRegularExpression ? SearchText : Regex.Escape(SearchText);
-        if (WholeWord)
-        {
-            pattern = @"\b(?:" + pattern + @")\b";
-        }
-
+        var pattern = BuildSearchPattern(SearchText, UseRegularExpression, WholeWord);
         var options = MatchCase ? RegexOptions.None : RegexOptions.IgnoreCase;
         try
         {
