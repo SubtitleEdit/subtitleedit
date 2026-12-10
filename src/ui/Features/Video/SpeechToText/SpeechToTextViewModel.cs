@@ -4851,7 +4851,8 @@ public partial class SpeechToTextViewModel : ObservableObject
         if (engine is ICrispAsrEngine crispAsrEngine)
         {
             var exe = crispAsrEngine.GetExecutable();
-            var crispArgs = crispAsrEngine.CommandLineParameter;
+            // "Single words" is Subtitle Edit's own switch - crispasr would reject it.
+            var crispArgs = CrispAsrHighlightWords.RemoveSeSwitches(crispAsrEngine.CommandLineParameter);
             var crispModel = crispAsrEngine.GetModelForCmdLine(model);
             var langCode = SelectedLanguage?.Code ?? crispAsrEngine.DefaultLanguage;
             if (crispAsrEngine is CrispAsrGigaAm)

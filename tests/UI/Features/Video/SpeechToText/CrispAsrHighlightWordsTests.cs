@@ -93,4 +93,52 @@ public class CrispAsrHighlightWordsTests
             "Next <u>one</u>",
         }, result.Paragraphs.Select(p => p.Text));
     }
+
+    [Theory]
+    [InlineData("-ml 1 -sow --se-single-words", true, false)]
+    [InlineData("--se-single-words --max-len 1 --split-on-word", true, false)]
+    [InlineData("-ml 1 -sow", false, true)]
+    [InlineData("--se-single-words", false, false)]
+    [InlineData("-ml 50 -sow --se-single-words", false, false)]
+    public void SingleWords_IsTheOneWordSwitchesPlusTheMarker(string parameters, bool singleWords, bool highlight)
+    {
+        Assert.Equal(singleWords, CrispAsrHighlightWords.IsSingleWordsActive(parameters));
+        Assert.Equal(highlight, CrispAsrHighlightWords.IsActive(parameters));
+    }
+
+    [Theory]
+    [InlineData("-ml 1 -sow --se-single-words", "-ml 1 -sow")]
+    [InlineData("--se-single-words -ml 1 -sow --vad", "-ml 1 -sow --vad")]
+    [InlineData("--se-single-words", "")]
+    [InlineData("-ml 1 -sow", "-ml 1 -sow")]
+    [InlineData(null, "")]
+    public void RemoveSeSwitches_KeepsOnlyWhatCrispAsrKnows(string? parameters, string expected)
+    {
+        Assert.Equal(expected, CrispAsrHighlightWords.RemoveSeSwitches(parameters));
+    }
+
+    /// <summary>
+    /// #17518: every word stays its own cue with crispasr's timing - no merging, splitting,
+    /// periods, longer durations, casing or "repeated line" removal of a word said twice.
+    /// </summary>
+    [Fact]
+    public void PostProcessor_LeavesSingleWordsExactlyAsTheyCame()
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("no", 0, 120));
+        subtitle.Paragraphs.Add(new Paragraph("no", 140, 260));
+        subtitle.Paragraphs.Add(new Paragraph("way", 300, 420));
+        subtitle.Paragraphs.Add(new Paragraph("then", 2500, 2650));
+
+        var pp = new SpeechToTextPostProcessor("en")
+        {
+            EngineCommandLineArguments = "-ml 1 -sow --se-single-words",
+            RemoveRepeatedLines = true,
+        };
+        var result = pp.Fix(SpeechToTextPostProcessor.Engine.Whisper, subtitle, true, true, true, true, true, true, false, Avalonia.Media.Colors.Red);
+
+        Assert.Equal(new[] { "no", "no", "way", "then" }, result.Paragraphs.Select(p => p.Text));
+        Assert.Equal(new[] { 0d, 140d, 300d, 2500d }, result.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+        Assert.Equal(new[] { 120d, 260d, 420d, 2650d }, result.Paragraphs.Select(p => p.EndTime.TotalMilliseconds));
+    }
 }
