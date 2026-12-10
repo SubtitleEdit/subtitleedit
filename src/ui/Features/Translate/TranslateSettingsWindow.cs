@@ -36,9 +36,13 @@ public class TranslateSettingsWindow : Window
         }
         else
         {
-            // No prompt: just the settings, sized to them
-            Width = MinWidth = 420;
-            SizeToContent = SizeToContent.Height;
+            // No prompt: just the settings, sized to them - in both directions. A fixed Width
+            // with only the height sized to content kept its pixel width when Windows opened
+            // the dialog on a high-DPI monitor (175 %), so it came out ~280 wide and cropped the
+            // combo box and number fields; a content-sized width is re-fitted at the new scale.
+            // MaxWidth makes the long switch label wrap instead of widening the window.
+            MaxWidth = 560;
+            SizeToContent = SizeToContent.WidthAndHeight;
             CanResize = false;
         }
 
@@ -145,6 +149,10 @@ public class TranslateSettingsWindow : Window
         {
             // Sized to the settings, so the panel row must not ask for the rest of the height
             ((Grid)Content).RowDefinitions[0].Height = GridLength.Auto;
+
+            // On the content, not the window: the window's MinWidth is not applied to a
+            // content-sized width on every platform
+            ((Grid)Content).MinWidth = 420;
         }
 
         UiUtil.FocusOnFirstActivation(this, comboMerge); // initial focus on an input, not an action button - a focused button clicks on bare Space
