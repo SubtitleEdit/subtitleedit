@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
 using Nikse.SubtitleEdit.UiLogic.Export;
@@ -20,7 +21,8 @@ namespace Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 /// <summary>
 /// Shows <see cref="FfmpegPlayer"/> pictures through a WriteableBitmap the size of the decoded
 /// picture, letterboxed to the control's bounds, and draws the subtitle preview
-/// (<see cref="FfmpegPlayer.PreviewSubtitle"/>) on top with the mpv preview style settings.
+/// (<see cref="FfmpegPlayer.PreviewSubtitle"/>) on top with the mpv preview style settings, or
+/// with the subtitle's own ASSA style when it has one (the burn-in preview).
 /// Works everywhere Avalonia draws (no native window, so overlays on top of it work too - unlike
 /// mpv-wid / VLC embedding).
 /// </summary>
@@ -173,9 +175,9 @@ public class FfmpegSoftwareControl : Control
     }
 
     /// <summary>
-    /// Draws the lines active at the player position. Sizes follow mpv's convention: the
-    /// preview font size and margins are given for a 720 px tall picture and scale with the
-    /// actual video rectangle, so the preview looks the same at any window size.
+    /// Draws the lines active at the player position. Sizes follow libass, as mpv draws the same
+    /// style: font size, margins and borders are script pixels of a 288 px tall picture and scale
+    /// with the actual video rectangle, so the preview looks the same at any window size.
     /// </summary>
     private void RenderOverlay(DrawingContext context, FfmpegPlayer player, Rect videoRect)
     {
@@ -187,10 +189,14 @@ public class FfmpegSoftwareControl : Control
         }
 
         var settings = Se.Settings.Video;
-        var style = FfmpegPreviewSubtitle.TextStyle.FromSettings(settings);
-        var secondaryStyle = player.PreviewSubtitle.SecondaryStyle;
+        var previewSubtitle = player.PreviewSubtitle;
+        var style = previewSubtitle.PrimaryStyle ?? FfmpegPreviewSubtitle.TextStyle.FromSettings(settings);
+        var secondaryStyle = previewSubtitle.SecondaryStyle;
         // As mpv's sub-use-margins: the black bars are part of the area the text may use (#13934).
-        var area = settings.MpvPreviewMarginIsPartOfSubtitleArea ? new Rect(Bounds.Size) : videoRect;
+        // A subtitle with its own style (burn-in) is placed in the picture, as it will be burned.
+        var area = settings.MpvPreviewMarginIsPartOfSubtitleArea && previewSubtitle.PrimaryStyle == null
+            ? new Rect(Bounds.Size)
+            : videoRect;
         var cache = _overlayCache;
         if (cache == null || cache.VideoRect != videoRect || cache.Area != area || cache.Style != style ||
             cache.SecondaryStyle != secondaryStyle || !SameLines(cache.Lines, active))
@@ -250,7 +256,9 @@ public class FfmpegSoftwareControl : Control
         FfmpegPreviewSubtitle.TextStyle style,
         FfmpegPreviewSubtitle.TextStyle? secondaryStyle)
     {
-        var scale = videoRect.Height / 720.0;
+        // As libass: style sizes are in script pixels, and a style without a PlayResY (the mpv
+        // preview's) is drawn at 288 script pixels per picture height.
+        var scale = videoRect.Height / AdvancedSubStationAlpha.DefaultHeight;
         var paint = MakePaint(style, scale);
         var secondaryPaint = secondaryStyle != null ? MakePaint(secondaryStyle, scale) : paint;
 
@@ -288,8 +296,8 @@ public class FfmpegSoftwareControl : Control
         {
             var text = string.Join(Environment.NewLine, lines.Select(l => l.Text));
             var margin = blockPaint.Margin;
-            var left = area.X + margin;
-            var available = Math.Max(1, area.Width - 2 * margin);
+            var left = area.X + blockPaint.MarginLeft;
+            var available = Math.Max(1, area.Width - blockPaint.MarginLeft - blockPaint.MarginRight);
             var horizontal = numpadAlignment is 1 or 4 or 7 ? TextAlignment.Left : numpadAlignment is 3 or 6 or 9 ? TextAlignment.Right : TextAlignment.Center;
             var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, TextToFlowDirectionConverter.GetFlowDirection(text), blockPaint.Typeface, blockPaint.FontSize, blockPaint.Fill)
             {
@@ -394,11 +402,14 @@ public class FfmpegSoftwareControl : Control
         // draw the face's family at the face's own weight (issue #15682).
         FontFaces.TryGetFamilyAndWeight(style.FontName, out var fontFamily, out var faceWeight);
         var weight = (FontWeight)(style.Bold ? Math.Max(faceWeight, (int)FontWeight.Bold) : faceWeight);
+        var typeface = new Typeface(fontFamily, FontStyle.Normal, weight);
 
         return new OverlayPaint(
-            new Typeface(fontFamily, FontStyle.Normal, weight),
-            Math.Max(6, (double)style.FontSize * 1.6 * scale),
+            typeface,
+            Math.Max(6, (double)style.FontSize * scale * EmPerFontSize(typeface)),
             (double)style.Margin * scale,
+            (double)(style.MarginLeft ?? style.Margin) * scale,
+            (double)(style.MarginRight ?? style.Margin) * scale,
             style.Justify,
             fill,
             !isBox && outlineWidth > 0 ? new Pen(new SolidColorBrush(style.Outline), outlineWidth * 2, lineJoin: PenLineJoin.Round) : null,
@@ -411,11 +422,36 @@ public class FfmpegSoftwareControl : Control
             Math.Max(1, Math.Max(outlineWidth, shadowWidth)));
     }
 
+    /// <summary>
+    /// An ASSA font size is the height of the font's ascent plus descent, not its em (as
+    /// VSFilter/libass): Arial at size 80 has an em of about 70.
+    /// </summary>
+    private static double EmPerFontSize(Typeface typeface)
+    {
+        try
+        {
+            var metrics = typeface.GlyphTypeface.Metrics;
+            var height = Math.Abs(metrics.Ascent) + Math.Abs(metrics.Descent);
+            if (metrics.DesignEmHeight > 0 && height > 0)
+            {
+                return (double)metrics.DesignEmHeight / height;
+            }
+        }
+        catch
+        {
+            // fall through: a font that cannot be loaded is drawn with a fallback anyway
+        }
+
+        return 1 / 1.15; // Arial's
+    }
+
     /// <summary>What a style turns into at the current video size.</summary>
     internal sealed record OverlayPaint(
         Typeface Typeface,
         double FontSize,
         double Margin,
+        double MarginLeft,
+        double MarginRight,
         string? Justify,
         IBrush Fill,
         IPen? OutlinePen,

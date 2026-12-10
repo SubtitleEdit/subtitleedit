@@ -285,4 +285,41 @@ public class FfmpegPreviewSubtitleTests
 
         Assert.Equal(0, preview.Count);
     }
+
+    [Fact]
+    public void BuildStyled_UsesTheAssaStyleScaledFromPlayRes()
+    {
+        // The burn-in preview (#17537): the ffmpeg player draws the burn-in ASSA in its own style.
+        var assa = new Subtitle();
+        assa.Paragraphs.Add(new Paragraph("Hello", 1000, 3000) { Extra = "Burn" });
+        assa.Header = """
+            [Script Info]
+            ScriptType: v4.00+
+            PlayResX: 1080
+            PlayResY: 1920
+
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+            Style: Burn,Impact,96,&H0000FFFF,&H0000FFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,8,0,8,10,10,120,1
+            """;
+
+        var preview = FfmpegPreviewSubtitle.BuildStyled(assa);
+
+        Assert.Equal(1, preview.Count);
+        Assert.Null(preview.SecondaryStyle);
+        var style = Assert.IsType<FfmpegPreviewSubtitle.TextStyle>(preview.PrimaryStyle);
+        Assert.Equal("Impact", style.FontName);
+        Assert.Equal(96m * 288 / 1920, style.FontSize);
+        Assert.Equal(120m * 288 / 1920, style.Margin);
+        Assert.Equal(8, style.Alignment);
+        Assert.True(style.Bold);
+        Assert.Equal(Color.FromRgb(255, 255, 0), style.Primary);
+        Assert.Single(preview.GetActive(2.0));
+    }
+
+    [Fact]
+    public void Build_HasNoPrimaryStyle()
+    {
+        Assert.Null(FfmpegPreviewSubtitle.Build(MakeSubtitle((1, 2, "Hi")), null, false).PrimaryStyle);
+    }
 }

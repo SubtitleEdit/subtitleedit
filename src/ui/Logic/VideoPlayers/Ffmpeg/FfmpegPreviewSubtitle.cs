@@ -31,7 +31,8 @@ public sealed class FfmpegPreviewSubtitle
     /// <summary>
     /// How a block of text is drawn. Sizes are in the units of <see cref="SeVideo.MpvPreviewFontSize"/>
     /// (<see cref="AdvancedSubStationAlpha.DefaultHeight"/> tall). <see cref="BorderStyle"/> is the
-    /// ASSA value: 1 outline, 3 a box per line, 4 one box.
+    /// ASSA value: 1 outline, 3 a box per line, 4 one box. <see cref="Margin"/> is the vertical
+    /// margin, and the side margins too unless <see cref="MarginLeft"/>/<see cref="MarginRight"/> are given.
     /// </summary>
     public sealed record TextStyle(
         string FontName,
@@ -45,7 +46,9 @@ public sealed class FfmpegPreviewSubtitle
         decimal ShadowWidth,
         int Alignment,
         int BorderStyle,
-        string Justify)
+        string Justify,
+        decimal? MarginLeft = null,
+        decimal? MarginRight = null)
     {
         public static TextStyle FromSettings(SeVideo settings) => new(
             settings.MpvPreviewFontName,
@@ -78,14 +81,25 @@ public sealed class FfmpegPreviewSubtitle
                 return null;
             }
 
-            var playResY = AdvancedSubStationAlpha.GetTagValueFromHeader("PlayResY", "[Script Info]", secondary.Header);
+            return FromHeader(styleName, secondary.Header,
+                settings.SecondarySubtitleOverrideStyle ? settings.SecondarySubtitleJustify : "auto");
+        }
+
+        /// <summary>
+        /// The ASSA style <paramref name="styleName"/> of <paramref name="header"/>, scaled from the
+        /// header's PlayResY to the <see cref="AdvancedSubStationAlpha.DefaultHeight"/> units the
+        /// overlay draws in.
+        /// </summary>
+        internal static TextStyle FromHeader(string styleName, string header, string justify)
+        {
+            var playResY = AdvancedSubStationAlpha.GetTagValueFromHeader("PlayResY", "[Script Info]", header);
             if (!int.TryParse(playResY, NumberStyles.Integer, CultureInfo.InvariantCulture, out var height) || height <= 0)
             {
                 height = AdvancedSubStationAlpha.DefaultHeight;
             }
 
             var unit = (decimal)AdvancedSubStationAlpha.DefaultHeight / height;
-            var style = AdvancedSubStationAlpha.GetSsaStyle(styleName, secondary.Header);
+            var style = AdvancedSubStationAlpha.GetSsaStyle(styleName, header);
             return new TextStyle(
                 style.FontName,
                 style.FontSize * unit,
@@ -98,7 +112,9 @@ public sealed class FfmpegPreviewSubtitle
                 style.ShadowWidth * unit,
                 ParseAlignment(style.Alignment),
                 int.TryParse(style.BorderStyle, NumberStyles.Integer, CultureInfo.InvariantCulture, out var borderStyle) ? borderStyle : 1,
-                settings.SecondarySubtitleOverrideStyle ? settings.SecondarySubtitleJustify : "auto");
+                justify,
+                style.MarginLeft * unit,
+                style.MarginRight * unit);
         }
 
         private static int ParseAlignment(string? alignment)
@@ -119,10 +135,11 @@ public sealed class FfmpegPreviewSubtitle
     private readonly double[] _starts;
     private readonly double[] _maxEndSoFar; // _maxEndSoFar[i] = latest end among _lines[0..i]
 
-    private FfmpegPreviewSubtitle(Line[] lines, TextStyle? secondaryStyle)
+    private FfmpegPreviewSubtitle(Line[] lines, TextStyle? secondaryStyle, TextStyle? primaryStyle = null)
     {
         _lines = lines;
         SecondaryStyle = secondaryStyle;
+        PrimaryStyle = primaryStyle;
         _starts = new double[lines.Length];
         _maxEndSoFar = new double[lines.Length];
         var maxEnd = double.MinValue;
@@ -138,6 +155,32 @@ public sealed class FfmpegPreviewSubtitle
 
     /// <summary>The second subtitle's own style, null to draw it like the primary at the opposite edge.</summary>
     public TextStyle? SecondaryStyle { get; }
+
+    /// <summary>
+    /// The style to draw the subtitle with instead of the mpv preview settings - set by
+    /// <see cref="BuildStyled"/>, for a preview of how the subtitle itself will look (burn-in).
+    /// </summary>
+    public TextStyle? PrimaryStyle { get; }
+
+    /// <summary>
+    /// Snapshot of an ASSA subtitle drawn with its own style (that of its first line, scaled from
+    /// its PlayResY) rather than the mpv preview settings: the burn-in preview, which mpv shows by
+    /// rendering the very ASSA the video is burned with (issue #17537).
+    /// </summary>
+    public static FfmpegPreviewSubtitle BuildStyled(Subtitle assaSubtitle)
+    {
+        var lines = new List<Line>(assaSubtitle.Paragraphs.Count);
+        Add(lines, assaSubtitle.Paragraphs, false, false);
+        var header = assaSubtitle.Header;
+        var styleName = assaSubtitle.Paragraphs.FirstOrDefault()?.Extra;
+        if (string.IsNullOrEmpty(styleName))
+        {
+            styleName = "Default";
+        }
+
+        var style = string.IsNullOrEmpty(header) ? null : TextStyle.FromHeader(styleName, header, "auto");
+        return new FfmpegPreviewSubtitle(lines.OrderBy(l => l.StartSeconds).ToArray(), null, style);
+    }
 
     /// <summary>
     /// Snapshot of <paramref name="subtitle"/> (plus the secondary subtitle when given). The
