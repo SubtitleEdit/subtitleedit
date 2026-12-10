@@ -70,6 +70,8 @@ public class PluginDownloadService : IPluginDownloadService
         }
     }
 
+    private static readonly object InstallFolderLock = new();
+
     public async Task InstallAsync(PluginIndexEntry entry, IProgress<float>? progress, CancellationToken cancellationToken)
     {
         var downloadUrl = PluginPlatform.ResolveDownloadUrl(entry);
@@ -111,30 +113,36 @@ public class PluginDownloadService : IPluginDownloadService
 
                 // The install folder is always named from the index entry, never from the
                 // archive's root folder, so one plugin's archive cannot replace another's folder.
-                var installed = _pluginCatalog.GetPlugins();
-                var existing = installed
-                    .FirstOrDefault(p => p.Manifest.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase));
-
-                // Before install folders were named from the index entry, a different plugin may
-                // already live in the folder this name maps to - never replace that one.
-                var otherPluginFolders = installed
-                    .Where(p => !p.Manifest.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))
-                    .Select(p => p.FolderPath);
-                var targetPath = ChooseInstallFolderPath(Se.PluginsFolder, entry.Name, otherPluginFolders);
-                var foldersToReplace = new List<string>();
-                if (existing != null &&
-                    PluginPaths.IsStrictlyInside(Se.PluginsFolder, existing.FolderPath) &&
-                    !IsDataFolderOrInside(existing.FolderPath))
+                // One install at a time from catalog lookup to swap: Get plugins online and the
+                // manager's Update all can run together, and two installs choosing a folder from
+                // the same catalog state could both pick "name (2)" and replace each other.
+                lock (InstallFolderLock)
                 {
-                    foldersToReplace.Add(Path.GetFullPath(existing.FolderPath));
+                    var installed = _pluginCatalog.GetPlugins();
+                    var existing = installed
+                        .FirstOrDefault(p => p.Manifest.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase));
+
+                    // Before install folders were named from the index entry, a different plugin may
+                    // already live in the folder this name maps to - never replace that one.
+                    var otherPluginFolders = installed
+                        .Where(p => !p.Manifest.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))
+                        .Select(p => p.FolderPath);
+                    var targetPath = ChooseInstallFolderPath(Se.PluginsFolder, entry.Name, otherPluginFolders);
+                    var foldersToReplace = new List<string>();
+                    if (existing != null &&
+                        PluginPaths.IsStrictlyInside(Se.PluginsFolder, existing.FolderPath) &&
+                        !IsDataFolderOrInside(existing.FolderPath))
+                    {
+                        foldersToReplace.Add(Path.GetFullPath(existing.FolderPath));
+                    }
+
+                    foldersToReplace.Add(targetPath);
+
+                    // Last chance to abort: from here the swap either completes or is rolled back,
+                    // so cancelling can never leave the user without the previously installed copy.
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ReplaceFolders(Se.PluginsFolder, source, targetPath, foldersToReplace);
                 }
-
-                foldersToReplace.Add(targetPath);
-
-                // Last chance to abort: from here the swap either completes or is rolled back,
-                // so cancelling can never leave the user without the previously installed copy.
-                cancellationToken.ThrowIfCancellationRequested();
-                ReplaceFolders(Se.PluginsFolder, source, targetPath, foldersToReplace);
             }, cancellationToken);
         }
         finally

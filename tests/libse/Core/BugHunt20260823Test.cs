@@ -102,6 +102,15 @@ public class BugHunt20260823Test
         var st2 = new StrippableText("dedi ki ışık geldi.");
         st2.FixCasing(new NameListIndex(new[] { "Işık" }), true, false, false, string.Empty);
         Assert.Equal("dedi ki Işık geldi.", st2.MergedString);
+
+        // 'ı' is not 'i': "arı" (bee) must not become the name "Ari".
+        var st3 = new StrippableText("bir arı geldi.");
+        st3.FixCasing(new NameListIndex(new[] { "Ari" }), true, false, false, string.Empty);
+        Assert.Equal("bir arı geldi.", st3.MergedString);
+
+        var st4 = new StrippableText("bir arı geldi.");
+        st4.FixCasing(new List<string> { "Ari" }, true, false, false, string.Empty);
+        Assert.Equal("bir arı geldi.", st4.MergedString);
     }
 
     [Fact]

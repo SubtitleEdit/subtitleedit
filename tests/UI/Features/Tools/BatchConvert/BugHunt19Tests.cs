@@ -205,4 +205,18 @@ Second line.
         Assert.Equal(["Irmak", "Işık"], names.Select(n => n.Name).ToArray());
         Assert.Equal("Irmak ve Işık geldi.", FixNamesLogic.ApplyNames("ırmak ve ışık geldi.", ["Irmak", "Işık"]));
     }
+
+    // 'ı' and 'i' are different Turkish letters: "arı" (bee) is not the name "Ari" - only a
+    // name's capital 'I' may stand for a dotless 'ı'.
+    [Fact]
+    public void FixNamesLogic_KeepsTurkishDotlessIApartFromI()
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("bir arı geldi, ian.", 0, 2000));
+
+        var names = FixNamesLogic.FindNames(subtitle, ["Ari", "Ian"], string.Empty, "tr");
+
+        Assert.Equal(["Ian"], names.Select(n => n.Name).ToArray());
+        Assert.Equal("bir arı geldi, Ian.", FixNamesLogic.ApplyNames("bir arı geldi, ian.", ["Ari", "Ian"]));
+    }
 }

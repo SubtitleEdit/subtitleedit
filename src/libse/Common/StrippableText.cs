@@ -141,10 +141,9 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         /// <summary>
-        /// Lower case for finding names, with Turkish dotless 'ı' and dotted 'İ' folded to 'i' - the
-        /// same length as the input, so positions map back 1:1. Ordinal ignore-case never matches
-        /// 'ı' with 'I', and Fix casing lowercases Turkish lines with the Turkish culture ("IRMAK"
-        /// becomes "ırmak"), so without the fold the name "Irmak" was no longer found.
+        /// Lower case for finding names: like ToLowerInvariant, with Turkish dotted 'İ' as 'i' and
+        /// dotless 'ı' kept as 'ı' (a letter of its own - "arı" is not the name "Ari"). The same
+        /// length as the input, so positions map back 1:1.
         /// </summary>
         public static string ToNameSearchForm(string s)
         {
@@ -154,21 +153,26 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             var lower = s.ToLowerInvariant();
-            if (lower.IndexOf('\u0131') < 0 && lower.IndexOf('\u0130') < 0)
-            {
-                return lower;
-            }
-
-            return lower.Replace('\u0131', 'i').Replace('\u0130', 'i');
+            return lower.IndexOf('\u0130') < 0 ? lower : lower.Replace('\u0130', 'i');
         }
 
         /// <summary>
-        /// A name to search for (ignoring case) in <see cref="ToNameSearchForm"/> text: folded only
-        /// when it has a Turkish i, else returned as is so no string is allocated per name.
+        /// A name to search for (ignoring case) in <see cref="ToNameSearchForm"/> text: 'İ' as 'i',
+        /// otherwise the name as is, so no string is allocated per name.
         /// </summary>
         public static string ToNameSearchName(string name)
         {
-            return name.IndexOf('\u0131') >= 0 || name.IndexOf('\u0130') >= 0 ? ToNameSearchForm(name) : name;
+            return name.IndexOf('\u0130') >= 0 ? name.Replace('\u0130', 'i') : name;
+        }
+
+        /// <summary>
+        /// The name with its capital 'I' as Turkish dotless 'ı', or null when it has none. Fix casing
+        /// lowercases Turkish lines with the Turkish culture, so "IRMAK" becomes "ırmak" - and
+        /// ordinal ignore-case never pairs 'ı' with 'I'. Searched for only when the text has an 'ı'.
+        /// </summary>
+        public static string ToDotlessNameVariant(string name)
+        {
+            return name.IndexOf('I') >= 0 ? ToNameSearchName(name).Replace('I', '\u0131') : null;
         }
 
         [ThreadStatic]
@@ -223,9 +227,18 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             // "lower" is already lower case, so an ignore-case search finds the same
-            // positions as the lower-cased name did - without allocating one string per name
-            // (only a name with a Turkish i is folded like "lower" is).
-            var searchName = ToNameSearchName(name);
+            // positions as the lower-cased name did - without allocating one string per name.
+            ReplaceNameMatches(name, ToNameSearchName(name), ref lower, ref idName, replaceIds, replaceNames, originalNames);
+
+            // A capital 'I' is a dotless 'ı' in a Turkish line lowercased with the Turkish culture.
+            if (lower.IndexOf('\u0131') >= 0 && ToDotlessNameVariant(name) is string dotless)
+            {
+                ReplaceNameMatches(name, dotless, ref lower, ref idName, replaceIds, replaceNames, originalNames);
+            }
+        }
+
+        private void ReplaceNameMatches(string name, string searchName, ref string lower, ref int idName, List<string> replaceIds, List<string> replaceNames, List<string> originalNames)
+        {
             int start = lower.IndexOf(searchName, StringComparison.OrdinalIgnoreCase);
             while (start >= 0 && start < lower.Length)
             {
@@ -291,6 +304,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 if (c < 128)
                 {
                     SetMaskBit(char.ToUpperInvariant(c), ref low, ref high);
+                }
+                else if (c == '\u0131')
+                {
+                    // Dotless 'ı' - where a name's capital 'I' lands in a Turkish line (ToDotlessNameVariant).
+                    SetMaskBit('I', ref low, ref high);
                 }
                 else if (char.IsLetter(c))
                 {
