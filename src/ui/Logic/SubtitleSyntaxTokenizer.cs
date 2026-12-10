@@ -366,6 +366,13 @@ public static class SubtitleSyntaxTokenizer
                tagName.Equals("4c", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// A color tag's value is painted in the color it names, unless that color would be invisible
+    /// against the theme background (white on a light theme, black on a dark one - #17542).
+    /// </summary>
+    private static Color LegibleOr(Color? color, Color fallback)
+        => color.HasValue && ColorLegibility.IsVisible(color.Value) ? color.Value : fallback;
+
     public readonly record struct ColoredRange(int Start, int Length, Color Color);
 
     /// <summary>
@@ -455,7 +462,7 @@ public static class SubtitleSyntaxTokenizer
                                 assColor = TryParseAssColor(text.AsSpan(tagNameEnd, thisTagEnd - tagNameEnd));
                             }
 
-                            Add(tagNameEnd, thisTagEnd, assColor ?? valuesColor);
+                            Add(tagNameEnd, thisTagEnd, LegibleOr(assColor, valuesColor));
                         }
 
                         currentPos = thisTagEnd;
@@ -581,6 +588,10 @@ public static class SubtitleSyntaxTokenizer
                 if (lastAttributeIsColor && !valueContent.IsEmpty)
                 {
                     valueColor = TryParseColor(valueContent);
+                    if (valueColor.HasValue && !ColorLegibility.IsVisible(valueColor.Value))
+                    {
+                        valueColor = null; // white on white (#17542) - fall back to the value color
+                    }
                 }
                 else if (lastAttributeIsYttPen && int.TryParse(valueContent, out var penId))
                 {

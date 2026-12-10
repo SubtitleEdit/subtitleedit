@@ -511,6 +511,38 @@ public class ValueConverterTests : IDisposable
         Assert.Equal("#00ff00", TextWithColor(inlines, Color.FromRgb(0, 0xff, 0)));
     }
 
+    // A color tag's value is painted in its own color only when that color can be seen: the
+    // closing {\c&HFFFFFF&} vanished on a white theme (#17542).
+    [AvaloniaTheory]
+    [InlineData("{\\c&HFFFFFF&}hi", "&HFFFFFF&")]
+    [InlineData("{\\1c&HFFFFFF&}hi", "&HFFFFFF&")]
+    [InlineData("<font color=\"white\">hi</font>", "white")]
+    [InlineData("<font color=\"#ffffff\">hi</font>", "#ffffff")]
+    public void ShowTags_InvisibleColorValueFallsBackToTheValueColor(string text, string value)
+    {
+        TextWithSubtitleSyntaxHighlightingConverter.GridBackgroundOverride = () => Colors.White;
+        try
+        {
+            var inlines = Highlight(text, SubtitleGridFormattingTypes.ShowTags);
+
+            Assert.Equal(text, FlatText(inlines));
+            Assert.Equal(string.Empty, TextWithColor(inlines, Colors.White));
+            Assert.Equal(value, TextWithColor(inlines, SubtitleSyntaxTokenizer.ValuesColor));
+        }
+        finally
+        {
+            TextWithSubtitleSyntaxHighlightingConverter.GridBackgroundOverride = null;
+        }
+    }
+
+    [AvaloniaFact]
+    public void ShowTags_WhiteColorValueKeepsItsColorOnDarkBackground()
+    {
+        var inlines = Highlight("{\\c&HFFFFFF&}hi", SubtitleGridFormattingTypes.ShowTags);
+
+        Assert.Equal("&HFFFFFF&", TextWithColor(inlines, Colors.White));
+    }
+
     [AvaloniaFact]
     public void ShowTags_ShowsAnAssaColorValueInItsOwnColor()
     {
