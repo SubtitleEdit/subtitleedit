@@ -8,6 +8,7 @@ using Nikse.SubtitleEdit.Controls.VideoPlayer;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using SkiaSharp;
+using System.Text.Json;
 
 namespace UITests.Controls;
 
@@ -99,16 +100,29 @@ public class VideoPlayerControlEmptyBackgroundTests
         .Append(UiTheme.ThemeNameSystem)
         .Select(theme => new object[] { theme });
 
+    [Theory]
+    [InlineData("""{"Appearance":{}}""", true)]
+    [InlineData("""{"Appearance":{"AnimateEmptyVideoBackdrop":false}}""", false)]
+    public void BackdropAnimationDefaultsToOnButRespectsSavedOptOut(string json, bool expected)
+    {
+        var settings = JsonSerializer.Deserialize(json, SeJsonContext.Default.Se)!;
+        Assert.Equal(expected, settings.Appearance.AnimateEmptyVideoBackdrop);
+        var saved = JsonSerializer.Serialize(settings, SeJsonContext.Default.Se);
+        Assert.Equal(expected, JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!.Appearance.AnimateEmptyVideoBackdrop);
+    }
+
     [AvaloniaTheory]
     [MemberData(nameof(ThemeNames))]
     public async Task AnimatedArtPreservesThemeImagesAndHidesWhenVideoOpens(string theme)
     {
         var settings = Se.Settings.Appearance;
         var savedTheme = settings.Theme;
+        var savedAnimation = settings.AnimateEmptyVideoBackdrop;
         var isBrownForest = theme == UiTheme.ThemeNameBrownForest;
         try
         {
             settings.Theme = theme;
+            settings.AnimateEmptyVideoBackdrop = true;
             var control = new VideoPlayerControl(new EmptyVideoPlayer()) { PlayerContent = new NativeControlHost() };
             var (presenter, bitmap) = GetParts(control);
             var art = Assert.IsType<EmptyVideoBackdrop>(
@@ -139,22 +153,29 @@ public class VideoPlayerControlEmptyBackgroundTests
             control.EmptyBackground = null;
             Assert.True(art.IsVisible);
             Assert.False(presenter.IsVisible);
+
+            settings.AnimateEmptyVideoBackdrop = false;
+            control.RefreshThemeBackdrop();
+            control.EmptyBackground = image;
+            Assert.Equal(isBrownForest, art.IsVisible);
+            Assert.Equal(!isBrownForest, bitmap.IsVisible);
         }
         finally
         {
             settings.Theme = savedTheme;
+            settings.AnimateEmptyVideoBackdrop = savedAnimation;
         }
     }
 
     [AvaloniaFact]
-    public void StudioMotionRunsAutomaticallyOnlyInAVisibleAttachedWindow()
+    public void StudioMotionRunsOnlyInAVisibleAttachedWindowWhenEnabled()
     {
         var artwork = new EmptyVideoBackdrop();
         var panel = new Panel { Children = { artwork } };
         var window = new Window { Content = panel };
         try
         {
-            artwork.Update(UiTheme.ThemeNameBrownForest);
+            artwork.Update(UiTheme.ThemeNameBrownForest, animate: true);
             Assert.False(artwork.IsMotionActive);
 
             window.Show();
@@ -169,12 +190,13 @@ public class VideoPlayerControlEmptyBackgroundTests
             panel.IsVisible = true;
             Assert.True(artwork.IsMotionActive);
 
-            artwork.Update(null);
+            artwork.Update(UiTheme.ThemeNameBrownForest, animate: false);
+            Assert.False(artwork.IsMotionActive);
+            Assert.True(artwork.IsVisible);
+
+            artwork.Update(null, animate: true);
             Assert.False(artwork.IsMotionActive);
             Assert.False(artwork.IsVisible);
-
-            artwork.Update(UiTheme.ThemeNameLight);
-            Assert.True(artwork.IsMotionActive);
         }
         finally
         {
