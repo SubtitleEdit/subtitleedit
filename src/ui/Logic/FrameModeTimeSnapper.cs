@@ -96,6 +96,11 @@ public static class FrameModeTimeSnapper
             return 0;
         }
 
+        // The rows hold video-relative times; the grid shows, and a save writes, "time + video
+        // offset". Snap on that grid, or with an offset that is not a whole number of frames the
+        // snapped line lands between the frames the user sees (#17552).
+        var offset = TimeSpan.FromMilliseconds(Config.Se.Settings.General.CurrentVideoOffsetInMs);
+
         var recordedTimes = new Dictionary<Guid, (TimeSpan Start, TimeSpan End)>(recorded.Count);
         foreach (var p in recorded)
         {
@@ -111,11 +116,11 @@ public static class FrameModeTimeSnapper
                 continue;
             }
 
-            var start = Snap(line.StartTime);
-            var end = Snap(line.EndTime);
+            var start = Snap(line.StartTime + offset) - offset;
+            var end = Snap(line.EndTime + offset) - offset;
             if (end <= start && line.EndTime > line.StartTime)
             {
-                end = Snap(start + TimeSpan.FromMilliseconds(1000.0 / frameRate));
+                end = Snap(start + offset + TimeSpan.FromMilliseconds(1000.0 / frameRate)) - offset;
             }
 
             if (start != line.StartTime || end != line.EndTime)

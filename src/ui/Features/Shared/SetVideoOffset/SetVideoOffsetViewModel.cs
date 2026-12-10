@@ -46,6 +46,8 @@ public partial class SetVideoOffsetViewModel : ObservableObject
     {
         OffsetHistory = new ObservableCollection<VideoOffsetHistoryItem>();
         TimeOffset = TimeSpan.FromMilliseconds(Se.Settings.General.CurrentVideoOffsetInMs);
+        RelativeToCurrentVideoPosition = Se.Settings.General.VideoOffsetRelativeToCurrentVideoPosition;
+        KeepTimeCodes = Se.Settings.General.VideoOffsetKeepTimeCodes;
     }
 
     public void Initialize(Action<TimeSpan, bool, bool> applyCallback, Action<bool> resetCallback, string? videoFileName = null)
@@ -123,6 +125,11 @@ public partial class SetVideoOffsetViewModel : ObservableObject
         // Reset honours the checkbox like Apply does: with "keep existing time codes" the file's
         // time codes stay as they are, without it they go back to the video-relative ones.
         _resetCallback?.Invoke(KeepTimeCodes);
+
+        // The reset is what is in force now, so OK just closes. Without this OK applied the zero
+        // offset field again - and "relative to current video position" turned that into minus
+        // the video position instead of no offset.
+        _appliedWithCurrentInput = true;
     }
 
     [RelayCommand]
@@ -246,11 +253,13 @@ public partial class SetVideoOffsetViewModel : ObservableObject
     partial void OnRelativeToCurrentVideoPositionChanged(bool value)
     {
         _appliedWithCurrentInput = false;
+        Se.Settings.General.VideoOffsetRelativeToCurrentVideoPosition = value;
     }
 
     partial void OnKeepTimeCodesChanged(bool value)
     {
         _appliedWithCurrentInput = false;
+        Se.Settings.General.VideoOffsetKeepTimeCodes = value;
     }
 
     partial void OnSelectedOffsetHistoryItemChanged(VideoOffsetHistoryItem? value)
