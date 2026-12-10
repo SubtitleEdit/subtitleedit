@@ -124,8 +124,9 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
 
                 // Compare against the last line we kept, so a run of five identical
                 // lines collapses to one rather than to every other line.
+                // One word per cue: a word said twice ("no, no") is speech, not a loop.
                 var lastKept = subtitle.GetParagraphOrDefault(subtitle.Paragraphs.Count - 1);
-                if (usePostProcessing && RemoveRepeatedLines && lastKept != null && SpeechToTextQualityReport.IsRepeatOf(paragraph.Text, lastKept.Text))
+                if (usePostProcessing && RemoveRepeatedLines && lastKept != null && !IsCrispAsrSingleWords(engine) && SpeechToTextQualityReport.IsRepeatOf(paragraph.Text, lastKept.Text))
                 {
                     QualityReport.Removed.Add(SpeechToTextQualityReport.MakeIssue(SpeechToTextQualityIssueType.Repeated, paragraph, index + 1, $"= #{lastKeptNumber}"));
                     continue;
@@ -284,6 +285,16 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
 
         public Subtitle Fix(Subtitle subtitle, bool usePostProcessing, bool addPeriods, bool mergeLines, bool fixCasing, bool fixShortDuration, bool splitLines, Engine engine)
         {
+            if (usePostProcessing && IsCrispAsrSingleWords(engine))
+            {
+                // Crisp ASR "Single words": each cue is one word with crispasr's exact timing
+                // (#17518). Periods, splitting, merging and stretching short durations would all
+                // change those words or times, and casing works per line - with one word per line
+                // it would treat every word as a line start - so the words are kept as written.
+                subtitle.Renumber();
+                return subtitle;
+            }
+
             if (usePostProcessing)
             {
                 // Crisp ASR's highlighted lines repeat one cue per word - a period added to the
@@ -328,6 +339,11 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
 
             subtitle.Renumber();
             return subtitle;
+        }
+
+        private bool IsCrispAsrSingleWords(Engine engine)
+        {
+            return engine == Engine.Whisper && CrispAsrHighlightWords.IsSingleWordsActive(EngineCommandLineArguments);
         }
 
         private bool AllowLineContentMove(Engine engine)

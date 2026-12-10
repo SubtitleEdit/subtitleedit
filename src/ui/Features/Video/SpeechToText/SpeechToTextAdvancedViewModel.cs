@@ -28,6 +28,7 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
     [ObservableProperty] private bool _isHighlightWordsCTranslate2Active;
     [ObservableProperty] private bool _isVadCrispAsrActive;
     [ObservableProperty] private bool _isHighlightWordsCrispAsrActive;
+    [ObservableProperty] private bool _isSingleWordsCrispAsrActive;
 
     public Window? Window { get; set; }
     public List<ISpeechToTextEngine> Engines { get; set; }
@@ -134,7 +135,13 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
         RegexOptions.Compiled);
 
     private static readonly Regex HighlightWordsCrispAsrConflictRegex = new(
-        @"(?:^|\s)(-ml\s+\S+|--max-len\s+\S+|-sow|--split-on-word|--split-on-punct|-sp)(?=\s|$)",
+        @"(?:^|\s)(-ml\s+\S+|--max-len\s+\S+|-sow|--split-on-word|--split-on-punct|-sp|--se-single-words)(?=\s|$)",
+        RegexOptions.Compiled);
+
+    // "Single words" puts on the same one-word switches as "Highlight word" plus Subtitle Edit's
+    // own marker, so pressing it off takes all three off again.
+    private static readonly Regex SingleWordsCrispAsrRegex = new(
+        @"(?:^|\s)(-ml\s+\S+|--max-len\s+\S+|-sow|--split-on-word|--se-single-words)(?=\s|$)",
         RegexOptions.Compiled);
 
     private string RemoveParameters(Regex regex)
@@ -164,6 +171,7 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
         IsVadCTranslate2Active = VadCTranslate2DetectRegex.IsMatch(text);
         IsHighlightWordsCTranslate2Active = HighlightWordsCTranslate2DetectRegex.IsMatch(text);
         IsHighlightWordsCrispAsrActive = CrispAsrHighlightWords.IsActive(text);
+        IsSingleWordsCrispAsrActive = CrispAsrHighlightWords.IsSingleWordsActive(text);
     }
 
     [RelayCommand]
@@ -281,6 +289,22 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
         // The length/split switches this turns on conflict with the "standard" ones, so those
         // are dropped as it goes on - but only its own switches come off again.
         Parameters = AddParameters(HighlightWordsCrispAsrConflictRegex, "-ml 1 -sow");
+    }
+
+    /// <summary>
+    /// One word per cue with its own timing, nothing grouped or highlighted (#17518). Turns
+    /// "Highlight word" off, as the two are different ways of using the same word cues.
+    /// </summary>
+    [RelayCommand]
+    private void EnableSingleWordsCrispAsr()
+    {
+        if (IsSingleWordsCrispAsrActive)
+        {
+            Parameters = RemoveParameters(SingleWordsCrispAsrRegex);
+            return;
+        }
+
+        Parameters = AddParameters(HighlightWordsCrispAsrConflictRegex, $"-ml 1 -sow {CrispAsrHighlightWords.SingleWordsSwitch}");
     }
 
     [RelayCommand]

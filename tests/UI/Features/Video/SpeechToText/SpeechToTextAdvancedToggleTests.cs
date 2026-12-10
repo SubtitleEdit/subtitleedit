@@ -65,6 +65,38 @@ public class SpeechToTextAdvancedToggleTests
         Assert.False(MakeViewModel(parameters).IsHighlightWordsCrispAsrActive);
     }
 
+    /// <summary>"Single words" (#17518): one word per cue, and it switches "Highlight word" off.</summary>
+    [Fact]
+    public void CrispAsrSingleWordsReplacesHighlightWord()
+    {
+        var vm = MakeViewModel("--vad -ml 1 -sow");
+
+        vm.EnableSingleWordsCrispAsrCommand.Execute(null);
+
+        Assert.Equal("--vad -ml 1 -sow --se-single-words", vm.Parameters);
+        Assert.True(vm.IsSingleWordsCrispAsrActive);
+        Assert.False(vm.IsHighlightWordsCrispAsrActive);
+
+        vm.EnableHighlightWordsCrispAsrCommand.Execute(null);
+
+        Assert.Equal("--vad -ml 1 -sow", vm.Parameters);
+        Assert.True(vm.IsHighlightWordsCrispAsrActive);
+        Assert.False(vm.IsSingleWordsCrispAsrActive);
+    }
+
+    [Fact]
+    public void CrispAsrSingleWordsComesOffAgain()
+    {
+        var vm = MakeViewModel("--max-len 50 --split-on-punct");
+
+        vm.EnableSingleWordsCrispAsrCommand.Execute(null);
+        Assert.Equal("-ml 1 -sow --se-single-words", vm.Parameters);
+
+        vm.EnableSingleWordsCrispAsrCommand.Execute(null);
+        Assert.Equal(string.Empty, vm.Parameters);
+        Assert.False(vm.IsSingleWordsCrispAsrActive);
+    }
+
     [Fact]
     public void WhisperCppWordLevelNeedsTheWordOutput()
     {

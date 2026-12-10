@@ -220,6 +220,8 @@ public class SpeechToTextAdvancedWindow : Window
                 buttonStandardCrispAsr,
                 MakeToggleButton(Se.Language.Video.AudioToText.EnableVad, vm.EnableVadCrispAsrCommand,
                     nameof(vm.IsVadCrispAsrActive), nameof(vm.IsCrispAsrVisible)),
+                MakeToggleButton(Se.Language.Video.AudioToText.WhisperXxlSingleWords, vm.EnableSingleWordsCrispAsrCommand,
+                    nameof(vm.IsSingleWordsCrispAsrActive), nameof(vm.IsCrispAsrVisible)),
                 MakeToggleButton(Se.Language.Video.AudioToText.WhisperXxlHighlightWord, vm.EnableHighlightWordsCrispAsrCommand,
                     nameof(vm.IsHighlightWordsCrispAsrActive), nameof(vm.IsCrispAsrVisible)),
                 MakeToggleButton(Se.Language.Video.AudioToText.WhisperXxlHighlightWord, vm.EnableWordLevelCppCommand,
