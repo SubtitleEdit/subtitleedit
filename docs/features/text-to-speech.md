@@ -134,6 +134,7 @@ Measured in SE on an Apple M4: each cloning engine cloned four English reference
 - **AzureSpeech** — Microsoft cloud TTS (requires API key and region)
 - **MistralSpeech** — Cloud-based Mistral speech generation (requires API key)
 - **Murf** — Cloud TTS (requires API key)
+- **OpenAI-compatible** — Any server with OpenAI's `/v1/audio/speech` endpoint. The **Provider** box picks OpenAI, OpenRouter or Custom, and each keeps its own API key and model. For **Custom**, set the server URL, model names and voice names in the engine's settings, for example Lokutor: URL `https://api.lokutor.com/v1/audio/speech`, model `tts-1`, voices `F1`-`F5` and `M1`-`M5`, API key from https://app.lokutor.com
 - **GoogleSpeech** — Google cloud TTS (requires key file)
 - **Kokoro TTS** — Local downloadable Kokoro TTS server and models
 - **Supertonic (CrispASR)** — Supertone Supertonic-3 via the CrispASR runtime: 31 languages and ten preset voices (five female, five male) from one 200 MB model, at 44.1 kHz. It does not clone, and it is by far the fastest local engine - a line takes a second or less
