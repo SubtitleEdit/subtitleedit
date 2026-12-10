@@ -11048,8 +11048,10 @@ public partial class MainViewModel :
     /// Moves the video player and/or the waveform into their own windows - both, or just one of
     /// them with the other kept docked in the main window (#17218). Also re-run with the current
     /// mode to rebuild the undocked windows after Settings/toolbar changes.
+    /// <paramref name="openVideoInUndockedWindow"/> false leaves a new undocked video window
+    /// empty, for a caller that opens the video itself through VideoOpenFile.
     /// </summary>
-    private void UndockControls(UndockMode mode)
+    private void UndockControls(UndockMode mode, bool openVideoInUndockedWindow = true)
     {
         if (mode == UndockMode.None)
         {
@@ -11116,7 +11118,7 @@ public partial class MainViewModel :
                 _windowService.ShowIndependentWindow<VideoPlayerUndockedWindow, VideoPlayerUndockedViewModel>((window, vm) =>
                 {
                     _videoPlayerUndockedViewModel = vm;
-                    vm.Initialize(_videoFileName ?? string.Empty, position, volume, this);
+                    vm.Initialize(openVideoInUndockedWindow ? _videoFileName ?? string.Empty : string.Empty, position, volume, this);
                     // Float above main while main (or this window) is active, but drop behind when
                     // SE loses focus to another app. Mirrors the Find/Replace helper from #11243.
                     // The two undocked windows are still independent in Alt+Tab — KeepTopmost… is
@@ -31753,11 +31755,21 @@ public partial class MainViewModel :
                         {
                             if (Se.Settings.General.UndockVideoControls)
                             {
-                                // The undocked video window opens the video itself; with only the
-                                // waveform undocked the docked player needs the normal open (#17218).
+                                // Let SubtitleOpen open the video the normal way, also when the video
+                                // is undocked: VideoOpenFile is what loads the waveform, spectrogram
+                                // and audio track. Leaving that to the undocked window's own open
+                                // started with an empty waveform until docked and undocked again.
+                                // Only with AutoOpen off (SubtitleOpen opens no video) does the
+                                // undocked window still open the video itself, as before.
                                 var undockMode = GetSavedUndockMode();
-                                UndockControls(undockMode);
-                                skipLoadVideo = UndockModeHelper.IsVideoUndocked(undockMode);
+                                var selfOpenUndocked = UndockModeHelper.IsVideoUndocked(undockMode) && !Se.Settings.Video.AutoOpen;
+                                UndockControls(undockMode, openVideoInUndockedWindow: selfOpenUndocked);
+                                skipLoadVideo = selfOpenUndocked;
+
+                                // UndockControls builds the windows in a dispatcher post; let it run
+                                // first, or VideoOpenFile could still find the docked player that
+                                // post is about to dispose.
+                                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                             }
 
                             InitLayout.RestoreLayoutPositions(Se.Settings.Appearance.CurrentLayoutPositions, ContentGrid.Children.FirstOrDefault() as Grid);
