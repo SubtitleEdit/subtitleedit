@@ -19,7 +19,9 @@ public static partial class UiTheme
 
         public WaveformColors Waveform { get; } = new(
             Foreground.FromColorToHex(), Accent, Background, Selection, Foreground, Border,
-            Color.FromArgb(65, Border.R, Border.G, Border.B), Accent, Accent, Accent, Stripe, Selection);
+            Color.FromArgb(65, Border.R, Border.G, Border.B), Accent, Accent, Accent,
+            ParagraphBackground: Color.FromArgb(104, Header.R, Header.G, Header.B),
+            ParagraphSelectedBackground: Color.FromArgb(142, Selection.R, Selection.G, Selection.B));
     }
 
     private static readonly StudioPalette BrownForestPalette = new(true,
