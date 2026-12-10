@@ -44,6 +44,7 @@ public class LanguageModifySelection
     public string SelectionAdd { get; set; }
     public string SelectionSubtract { get; set; }
     public string SelectionIntersect { get; set; }
+    public string MatchingLinesX { get; set; }
 
     public LanguageModifySelection()
     {
@@ -86,5 +87,6 @@ public class LanguageModifySelection
         SelectionAdd = "Add to selection";
         SelectionSubtract = "Subtract from selection";
         SelectionIntersect = "Intersect with selection";
+        MatchingLinesX = "Matching lines: {0}";
     }
 }

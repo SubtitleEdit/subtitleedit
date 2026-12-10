@@ -59,7 +59,17 @@ public class ModifySelectionWindow : Window
         sections.Add(top, 0, 0);
         sections.Add(MakeSubtitleView(vm), 1, 0);
 
-        Content = EditorChrome.MakeRoot(sections, EditorChrome.MakeDockedButtonBar(null, buttonCancel, buttonOk));
+        // Number of lines the current rule matches, like SE 4 (#17554). The view model swaps the
+        // whole Subtitles collection on each preview, so the binding re-reads Count every time.
+        var labelMatchingLines = EditorChrome.MakeDimLabel(string.Empty, new Thickness(0));
+        labelMatchingLines.Bind(TextBlock.TextProperty, new Binding($"{nameof(vm.Subtitles)}.{nameof(vm.Subtitles.Count)}")
+        {
+            Source = vm,
+            Mode = BindingMode.OneWay,
+            StringFormat = Se.Language.Edit.ModifySelection.MatchingLinesX,
+        });
+
+        Content = EditorChrome.MakeRoot(sections, EditorChrome.MakeDockedButtonBar(labelMatchingLines, buttonCancel, buttonOk));
 
         // The rule (or its text) gets first focus, not an action button - a focused button
         // clicks on bare Space.
