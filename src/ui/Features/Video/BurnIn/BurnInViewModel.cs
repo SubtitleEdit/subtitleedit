@@ -19,6 +19,8 @@ using Nikse.SubtitleEdit.Features.Shared.PromptTextBox;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.Logic.VideoPlayers;
+using Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
 using SkiaSharp;
 using System;
@@ -159,7 +161,7 @@ public partial class BurnInViewModel : ObservableObject
     private List<BurnInEffectItem> _selectedEffects;
 
     public VideoPlayerControl? VideoPlayerControl { get; set; }
-    private LibMpvDynamicPlayer? _mpvPreviewPlayer;
+    private IVideoPlayer? _previewPlayer; // mpv gets the preview ASSA as a file, ffmpeg as an overlay (#17537)
     private VideoPlayerControl? _fullScreenVideoPlayerControl;
     private DispatcherTimer? _previewTimer;
     private string _oldPreviewAssa = string.Empty;
@@ -3070,7 +3072,7 @@ public partial class BurnInViewModel : ObservableObject
         {
             await VideoPlayerControl.Open(VideoFileName);
             await VideoPlayerControl.WaitForPlayersReadyAsync();
-            SetActivePreviewPlayer(VideoPlayerControl.VideoPlayer as LibMpvDynamicPlayer, alreadyHasSubtitle: false);
+            SetActivePreviewPlayer(VideoPlayerControl.VideoPlayer, alreadyHasSubtitle: false);
 
             if (IsImageSubtitle)
             {
@@ -3096,12 +3098,12 @@ public partial class BurnInViewModel : ObservableObject
 
     private void LoadImageSubtitlePreview(VideoPlayerControl control)
     {
-        if (_mpvPreviewPlayer == null || !File.Exists(_imageSubtitleFileName))
+        if (_previewPlayer is not LibMpvDynamicPlayer mpv || !File.Exists(_imageSubtitleFileName))
         {
             return;
         }
 
-        _mpvPreviewPlayer.SubAdd(_imageSubtitleFileName);
+        mpv.SubAdd(_imageSubtitleFileName);
         _isPreviewSubtitleLoaded = true;
 
         // Seek to the first subtitle so the user immediately sees it, as the text preview does.
@@ -3117,7 +3119,8 @@ public partial class BurnInViewModel : ObservableObject
         _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _previewTimer.Tick += (_, _) =>
         {
-            if (_mpvPreviewPlayer == null || _loading)
+            var player = _previewPlayer;
+            if (player is not (LibMpvDynamicPlayer or FfmpegPlayer) || _loading)
             {
                 return;
             }
@@ -3146,28 +3149,39 @@ public partial class BurnInViewModel : ObservableObject
             }
 
             _oldPreviewAssa = assaText;
+            if (player is FfmpegPlayer ffmpeg)
+            {
+                // The ffmpeg player has no subtitle renderer: it draws the lines itself, in the
+                // style of the preview ASSA (font, size, colors, outline, alignment, margin).
+                var previewSubtitle = new Subtitle();
+                new AdvancedSubStationAlpha().LoadSubtitle(previewSubtitle, assaText.SplitToLines(), null);
+                ffmpeg.PreviewSubtitle = FfmpegPreviewSubtitle.BuildStyled(previewSubtitle);
+                return;
+            }
+
+            var mpv = (LibMpvDynamicPlayer)player;
             File.WriteAllText(_tempPreviewAssaFileName, assaText);
             if (!_isPreviewSubtitleLoaded)
             {
                 _isPreviewSubtitleLoaded = true;
-                _mpvPreviewPlayer.SubAdd(_tempPreviewAssaFileName);
+                mpv.SubAdd(_tempPreviewAssaFileName);
             }
             else
             {
-                _mpvPreviewPlayer.SubReload();
+                mpv.SubReload();
             }
         };
         _previewTimer.Start();
     }
 
     /// <summary>
-    /// Points the live-preview timer at a specific mpv player (the embedded one or the
+    /// Points the live-preview timer at a specific player (the embedded one or the
     /// fullscreen one). Forces a refresh on the next tick so the styled subtitle is
     /// (re)applied to the now-active player.
     /// </summary>
-    private void SetActivePreviewPlayer(LibMpvDynamicPlayer? mpv, bool alreadyHasSubtitle)
+    private void SetActivePreviewPlayer(IVideoPlayer? player, bool alreadyHasSubtitle)
     {
-        _mpvPreviewPlayer = mpv;
+        _previewPlayer = player;
         _isPreviewSubtitleLoaded = alreadyHasSubtitle;
         _oldPreviewAssa = string.Empty;
         _previewDirty = true;
@@ -3237,7 +3251,7 @@ public partial class BurnInViewModel : ObservableObject
                 }
 
                 // The embedded player kept its file + subtitle loaded, so reload (not re-add).
-                SetActivePreviewPlayer(control.VideoPlayer as LibMpvDynamicPlayer, alreadyHasSubtitle: true);
+                SetActivePreviewPlayer(control.VideoPlayer, alreadyHasSubtitle: true);
             });
         fullScreenWindow.Show(Window!);
 
@@ -3249,7 +3263,7 @@ public partial class BurnInViewModel : ObservableObject
             await fsControl.WaitForPlayersReadyAsync();
             if (_fullScreenVideoPlayerControl == fsControl) // still fullscreen (not closed in the meantime)
             {
-                SetActivePreviewPlayer(fsControl.VideoPlayer as LibMpvDynamicPlayer, alreadyHasSubtitle: false);
+                SetActivePreviewPlayer(fsControl.VideoPlayer, alreadyHasSubtitle: false);
                 if (IsImageSubtitle)
                 {
                     LoadImageSubtitlePreview(fsControl);
@@ -3289,7 +3303,7 @@ public partial class BurnInViewModel : ObservableObject
 
         _previewTimer?.Stop();
         _previewTimer = null;
-        _mpvPreviewPlayer = null;
+        _previewPlayer = null;
 
         try
         {
