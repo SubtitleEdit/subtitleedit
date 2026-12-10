@@ -52,7 +52,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
 
             var parser = new SeJsonParser();
-            foreach (string json in parser.GetArrayElementsByName(text, "items"))
+            // Segment alternatives can also contain "items" arrays, with different words and timings.
+            var results = parser.GetFirstObject(text, "results");
+            var items = string.IsNullOrEmpty(results)
+                ? parser.GetArrayElementsByName(text, "items")
+                : parser.GetArrayElementsByName(results, "items", rootOnly: true);
+            foreach (string json in items)
             {
                 var start = parser.GetAllTagsByNameAsStrings(json, "start_time").FirstOrDefault();
                 var end = parser.GetAllTagsByNameAsStrings(json, "end_time").FirstOrDefault();
