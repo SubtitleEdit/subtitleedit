@@ -193,4 +193,24 @@ public class TimedTextImsc11Test
         Assert.Equal("C" + Environment.NewLine + Environment.NewLine + Environment.NewLine,
             reloaded.Paragraphs[1].Text);
     }
+
+    [Fact]
+    public void ToText_Declares_Imsc11_Profile()
+    {
+        // tts:shear is IMSC 1.1 only, so declaring the IMSC 1.0.1 profile failed validation (#17548)
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("<i>Hello</i>", 1000, 3000));
+        var xml = new TimedTextImsc11().ToText(subtitle, "test");
+
+        var doc = new System.Xml.XmlDocument { XmlResolver = null };
+        doc.LoadXml(xml);
+        const string profile = "http://www.w3.org/ns/ttml/profile/imsc1.1/text";
+        Assert.Equal(profile, doc.DocumentElement!.GetAttribute("profile", "http://www.w3.org/ns/ttml#parameter"));
+        Assert.Equal(profile, doc.DocumentElement.GetAttribute("contentProfiles", "http://www.w3.org/ns/ttml#parameter"));
+
+        var reloaded = new Subtitle();
+        new TimedTextImsc11().LoadSubtitle(reloaded, xml.SplitToLines(), "test.ttml");
+        Assert.Single(reloaded.Paragraphs);
+        Assert.Equal("<i>Hello</i>", reloaded.Paragraphs[0].Text);
+    }
 }

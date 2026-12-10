@@ -80,7 +80,7 @@ public class ExportHandlerImscImage : IExportHandler
             .Append("xmlns:ttp=\"http://www.w3.org/ns/ttml#parameter\" xmlns:ttm=\"http://www.w3.org/ns/ttml#metadata\" ")
             .Append("xmlns:smpte=\"http://www.smpte-ra.org/schemas/2052-1/2010/smpte-tt\" ")
             .Append("xmlns:itts=\"http://www.w3.org/ns/ttml/profile/imsc1#styling\" ")
-            .Append("ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/image\" ttp:timeBase=\"media\" ")
+            .Append("ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1.1/image\" ttp:contentProfiles=\"http://www.w3.org/ns/ttml/profile/imsc1.1/image\" ttp:timeBase=\"media\" ")
             .Append("tts:extent=\"").Append(_width.ToString(CultureInfo.InvariantCulture)).Append("px ")
             .Append(_height.ToString(CultureInfo.InvariantCulture)).Append("px\" xml:lang=\"en\">\n");
         sb.Append("  <head>\n");
