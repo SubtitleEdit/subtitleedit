@@ -2006,7 +2006,14 @@
       "newestFirst": "Newest first",
       "filterRules": "Filter rules...",
       "rulesInX": "Rules in \"{0}\"",
-      "enterAddsRuleToCategory": "Enter adds the rule to the end of the category"
+      "enterAddsRuleToCategory": "Enter adds the rule to the end of the category",
+      "mergeInto": "Merge into",
+      "mergeXIntoYConfirm": "Move all rules from \"{0}\" to \"{1}\" and delete \"{0}\"? Rules \"{1}\" already has are skipped.",
+      "mergedXRulesSkippedY": "{0:#,##0} rules merged, {1:#,##0} duplicate rules skipped",
+      "removeDuplicateRules": "Remove duplicate rules",
+      "noDuplicateRulesFound": "No duplicate rules found",
+      "xDuplicateRulesRemoved": "{0:#,##0} duplicate rules removed",
+      "importedXAddedYMergedZSkipped": "{0:#,##0} categories added, {1:#,##0} merged into existing categories, {2:#,##0} duplicate rules skipped"
     },
     "find": {
       "searchTextWatermark": "Search text...",
@@ -2854,6 +2861,7 @@
       "bitRate": "Bit rate",
       "totalBitRateX": "Total bit rate: {0}",
       "sampleRate": "Sample rate",
+      "audioTrack": "Audio track",
       "tune": "Tune",
       "pixelFormat": "Pixel format",
       "crf": "CRF",
@@ -4279,6 +4287,7 @@
       "textSelectionOpacity": "Text selection opacity (%)",
       "waveformToolbarItems": "Waveform toolbar items",
       "matchIconColorToTheme": "Match icon color to theme foreground color",
+      "animateEmptyVideoBackdrop": "Animate empty video backdrop",
       "subtitlePreviewProperties": "Subtitle preview properties",
       "usePositionFromSubtitleFile": "Use position from subtitle file (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Margin is part of the subtitle area",
