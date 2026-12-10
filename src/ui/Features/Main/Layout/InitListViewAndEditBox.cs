@@ -3134,6 +3134,9 @@ public static partial class InitListViewAndEditBox
         // the same box - as SE4's edit boxes allowed (#14534).
         TextBoxTextDragDrop.Attach(textBox);
 
+        // Up on the first line goes to the start, Down on the last line to the end (#17555).
+        TextBoxVerticalEdgeNavigation.Attach(textBox);
+
         // A command replacing the text must not leave the old selection range behind - the
         // next "surround with" would then only work on that stale part (#17052).
         TextBoxStaleSelectionGuard.Attach(textBox);
