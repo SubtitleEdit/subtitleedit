@@ -204,6 +204,10 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// touch a word character either. White space at an edge already separates the text from its
         /// neighbour, so that side gets no check at all - otherwise "Zeyn " could never match
         /// "Zeyn is here", as the white space would have to be followed by a non-word character.
+        /// Text without a single word character ("*", "♪", "...") is not a word at all, so it gets
+        /// no check either: whole word used to skip every "*" touching a letter, e.g. in "*Mesmo",
+        /// and Replace all changed only some of the song markers (#17499). VS Code, Notepad++ and
+        /// Word all match such text everywhere.
         /// </summary>
         public static string BuildWholeWordPattern(string searchText)
         {
@@ -211,6 +215,11 @@ namespace Nikse.SubtitleEdit.Core.Common
             if (searchText.Length == 0)
             {
                 return @"(?<!\w)(?!\w)";
+            }
+
+            if (!HasWordChar(searchText))
+            {
+                return escaped;
             }
 
             var first = searchText[0];
@@ -221,6 +230,19 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         private static bool IsWordChar(char c) => char.IsLetterOrDigit(c) || c == '_';
+
+        private static bool HasWordChar(string text)
+        {
+            foreach (var c in text)
+            {
+                if (IsWordChar(c))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// Normalizes the new-line escapes a user typed in a regular expression (<c>\r\n</c>, <c>\n</c>
