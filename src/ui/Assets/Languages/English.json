@@ -1,6 +1,6 @@
 ﻿{
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc1",
+  "version": "v5.5.0-rc2",
   "translatedBy": "",
   "cultureName": "en-US",
   "general": {
@@ -1976,7 +1976,8 @@
       "selectionNew": "New selection",
       "selectionAdd": "Add to selection",
       "selectionSubtract": "Subtract from selection",
-      "selectionIntersect": "Intersect with selection"
+      "selectionIntersect": "Intersect with selection",
+      "matchingLinesX": "Matching lines: {0}"
     },
     "multipleReplace": {
       "editRule": "Edit rule",

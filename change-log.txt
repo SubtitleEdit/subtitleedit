@@ -3,6 +3,46 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc2 (10th of December 2026)
+
+* New theme "Brown Forest" and animated empty video backdrops (Settings > Appearance)
+* Speech to text: optional "Fix common errors" post-processing step - thx verbal666
+* Speech to text: "Single words" toggle for Crisp ASR - thx Varnyth
+* Speech to text: Crisp ASR listed first, models sorted by WER
+* Azure speech to text: CJK spacing, console log and phrase list
+* Warn before saving characters the encoding cannot hold - thx cosstell62-hash
+* ASSA Set position: apply to all selected lines - thx itusharkn
+* Burn-in: choose audio track - thx yfrausti
+* Burn-in: show the subtitle preview with the ffmpeg video player - thx thelabcat
+* Point sync via other: scroll left grid to match other-grid selection - thx baelisar
+* Modify selection: show matching line count - thx OmrSi
+* Up/Down on first/last line moves caret to start/end of text box - thx OmrSi
+* Multiple replace: merge categories and remove duplicate rules
+* Plugins: progress for "Update all", keep install/data paths inside plugin folders
+* Show "*" for unsaved changes in the macOS title bar
+* Load waveform on startup when the video player is undocked
+* Declare IMSC 1.1 profile in Timed Text IMSC 1.1 output - thx accessallareas
+* Fix whole word find/replace with white space or symbols in find text - thx freitasferreiramariajesus
+* Fix going to a subtitle's start not showing its first frame - thx rRobis
+* Fix plugin windows transparent in dark theme - thx bichitoxxx
+* Fix italic right-to-left text clipped in grid - thx MoBit65
+* Fix ASSA color tag values invisible in light theme - thx rRobis
+* Fix caret position lost when toggling dialog dashes - thx OmrSi
+* Fix RTL word selection and Ctrl+Backspace eating a space - thx OmrSi
+* Fix video offset in frame mode with "keep time codes" - thx OmrSi
+* Fix culture-sensitive regex matching and casing - thx irfankarabacak
+* Fix combo box hover flash in dark themes - thx pdjdev
+* Update CrispASR to v0.8.58
+* Update audio.cpp to v0.9.8
+* Update German translation - thx FunkyKnilch
+* Update Italian translation - thx bovirus
+* Update Japanese translation - thx hisui3393
+* Update Korean translation - thx 12si27
+* Update Polish translation - thx potplayer-fanpack
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc1 (8th of December 2026)
 
 * Speech to text: Azure Speech (MAI-Transcribe) engine - thx Soren90912
