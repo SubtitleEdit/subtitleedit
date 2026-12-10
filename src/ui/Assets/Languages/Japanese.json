@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-rc2",
+  "version": "5.5.0-rc3",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -865,6 +865,7 @@
     "googleCloudSttDynamicBatching": "Dynamic batching を使う設定",
     "azureSttRegionOrEndpoint": "リージョンまたはエンドポイント（空欄＝音声合成のリージョン）",
     "azureSttDiarization": "話者分離",
+    "azureSttPhraseList": "フレーズリスト（1行につき1フレーズ）",
     "onlineSttApiKeyMissing": "APIキーが必要です。APIキーを入力して、もう一度お試しください。",
     "openAiCompatibleSttAutoTranscribeOnAudioSelection": "新しい波形選択時に音声認識で自動文字起こし",
     "openAiCompatibleSttStream": "ストリーム応答",
@@ -1425,6 +1426,10 @@
     "formatLimitWarningSaveAnyway": "このまま保存",
     "formatLimitWarningDoNotShowAgain": "今後この警告を表示しない",
     "nothingToSaveOriginal": "保存する内容はありません（元データ）",
+    "encodingWarningTitle": "保存時に失われる文字があります",
+    "encodingWarningCharactersLostXY": "字幕に、エンコード \"{0}\" では保存できない文字が含まれています。\n\n{1}\n\nこのまま保存すると、該当する文字は \"?\" に置き換えられます。",
+    "encodingWarningSaveAsUtf8": "UTF-8で保存",
+    "autoSaveCharactersLostXY": "自動保存: \"{0}\" では保存できない文字が \"?\" として書き込まれました: {1}",
     "liveSpellCheckLanguageXLoaded": "ライブスペルチェック言語「{0}」を読み込み",
     "downloadFfmpegTitle": "FFmpegをダウンロードしますか？",
     "downloadFfmpegQuestion": "オンライン動画再生や一部の動画編集機能にはFFmpegが必要です。\n\n今すぐダウンロードしますか？",
@@ -1971,7 +1976,8 @@
       "selectionNew": "新規選択",
       "selectionAdd": "選択に追加",
       "selectionSubtract": "選択から除外",
-      "selectionIntersect": "選択の共通部分"
+      "selectionIntersect": "選択の共通部分",
+      "matchingLinesX": "一致した行数: {0}"
     },
     "multipleReplace": {
       "editRule": "ルールを編集",
@@ -2001,7 +2007,14 @@
       "newestFirst": "新しい順",
       "filterRules": "ルールを絞り込む...",
       "rulesInX": "「{0}」のルール",
-      "enterAddsRuleToCategory": "Enterキーでカテゴリの末尾にルールを追加"
+      "enterAddsRuleToCategory": "Enterキーでカテゴリの末尾にルールを追加",
+      "mergeInto": "統合先",
+      "mergeXIntoYConfirm": "\"{0}\" のすべてのルールを \"{1}\" に移動し、\"{0}\" を削除しますか？ \"{1}\" に既に存在するルールはスキップされます。",
+      "mergedXRulesSkippedY": "{0:#,##0} 件のルールを統合、{1:#,##0} 件の重複ルールをスキップ",
+      "removeDuplicateRules": "重複ルールを削除",
+      "noDuplicateRulesFound": "重複ルールはありません",
+      "xDuplicateRulesRemoved": "{0:#,##0} 件の重複ルールを削除しました",
+      "importedXAddedYMergedZSkipped": "{0:#,##0} 件のカテゴリを追加、{1:#,##0} 件を既存のカテゴリに統合、{2:#,##0} 件の重複ルールをスキップ"
     },
     "find": {
       "searchTextWatermark": "検索中...",
@@ -2849,6 +2862,7 @@
       "bitRate": "ビットレート",
       "totalBitRateX": "総ビットレート: {0}",
       "sampleRate": "サンプルレート",
+      "audioTrack": "音声トラック",
       "tune": "調整",
       "pixelFormat": "ピクセル形式",
       "crf": "CRF",
@@ -4253,6 +4267,7 @@
       "forceCrLfOnSave": "改行形式はWindows仕様で保存する",
       "linuxClipboardUseExternalTool": "xclip/wl-copyでテキストをコピー（アクセント付き文字を保持）",
       "showFormatLimitWarning": "字幕形式の制限を超える行がある場合、保存時に警告（例：SCCは1行32文字まで）",
+      "showEncodingWarning": "選択したエンコード（ANSIなど）で保存できない文字がある場合、保存時に警告する",
       "textBoxButtonShowAutoBreak": "テキスト欄: 自動改行ボタンを表示",
       "textBoxButtonShowUnbreak": "テキスト欄: 改行解除ボタンを表示",
       "textBoxButtonShowItalic": "テキスト欄: 斜体ボタンを表示",
@@ -4771,6 +4786,11 @@
     "applyToAllLinesX": "すべての行 ({0})",
     "updateAllXAvailable": "すべて更新 ({0} 件利用可能)",
     "updatingXOfY": "{0}/{1} を更新中...",
+    "updatingXOfYNameZ": "更新中 {0}/{1}: {2}",
+    "waitingToUpdate": "更新待ち...",
+    "updateFailedX": "更新に失敗しました: {0}",
+    "xPluginsUpdated": "{0} 件のプラグインを更新しました。",
+    "xPluginsUpdatedYFailed": "{0} 件のプラグインを更新、{1} 件は失敗しました。",
     "doNotAskAgain": "もう確認しない（プラグインの管理で変更）",
     "applyPluginsTo": "プラグインを適用する対象",
     "askEachTime": "毎回確認する",
