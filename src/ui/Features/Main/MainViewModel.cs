@@ -17996,6 +17996,15 @@ public partial class MainViewModel :
             : DialogType.DashBothLinesWithSpace;
         var dialogHelper = new DialogSplitMerge { DialogStyle = dialogStyle, SkipLineEndingCheck = true };
 
+        // Remember where the caret is in the focused edit box, so it can stay on the
+        // same character once the dash prefixes are added or removed (#17551).
+        var caretBox = textFocused && doText
+            ? EditTextBox
+            : originalFocused && doOriginal ? EditTextBoxOriginal : null;
+        var caretOldText = caretBox?.Text ?? string.Empty;
+        var caretSelectionStart = caretBox?.SelectionStart ?? 0;
+        var caretSelectionEnd = caretBox?.SelectionEnd ?? 0;
+
         // Each column decides its own direction (from the first selected line
         // with text): if any of its lines already start with a dash, toggle OFF
         // for every selected line; else toggle ON. Deciding once per column keeps
@@ -18028,7 +18037,92 @@ public partial class MainViewModel :
             }
         }
 
+        if (caretBox != null && SelectedSubtitle is { } current && selectedItems.Contains(current))
+        {
+            var newText = (ReferenceEquals(caretBox, EditTextBoxOriginal) ? current.OriginalText : current.Text) ?? string.Empty;
+            if (newText != caretOldText)
+            {
+                // The box follows the row through its binding, but the caret must be
+                // measured against the new text, so make sure the box shows it first.
+                if (caretBox.Text != newText)
+                {
+                    caretBox.Text = newText;
+                }
+
+                var newStart = MapCaretAfterDialogDashToggle(caretOldText, newText, caretSelectionStart);
+                if (caretSelectionStart == caretSelectionEnd)
+                {
+                    caretBox.CaretIndex = newStart;
+                }
+                else
+                {
+                    caretBox.SelectionStart = newStart;
+                    caretBox.SelectionEnd = MapCaretAfterDialogDashToggle(caretOldText, newText, caretSelectionEnd);
+                }
+            }
+        }
+
         _updateAudioVisualizer = true;
+    }
+
+    /// <summary>
+    /// Maps a caret position from <paramref name="oldText"/> to <paramref name="newText"/> after
+    /// dialog dashes were toggled. Toggling only changes the start of each line, so the caret keeps
+    /// its line and its distance from the end of that line; a caret that was inside the old dash
+    /// prefix lands at the start of the new line's text.
+    /// </summary>
+    internal static int MapCaretAfterDialogDashToggle(string oldText, string newText, int caret)
+    {
+        oldText ??= string.Empty;
+        newText ??= string.Empty;
+        caret = Math.Clamp(caret, 0, oldText.Length);
+
+        var oldLines = GetLineRanges(oldText);
+        var newLines = GetLineRanges(newText);
+        if (oldLines.Count != newLines.Count)
+        {
+            return Math.Min(caret, newText.Length);
+        }
+
+        var lineIndex = 0;
+        while (lineIndex < oldLines.Count - 1 && caret > oldLines[lineIndex].End)
+        {
+            lineIndex++;
+        }
+
+        var (oldStart, oldEnd) = oldLines[lineIndex];
+        var distanceFromEnd = oldEnd - Math.Clamp(caret, oldStart, oldEnd);
+        var (newStart, newEnd) = newLines[lineIndex];
+        var newCaret = Math.Max(newEnd - distanceFromEnd, newStart);
+
+        var contentStart = newStart;
+        while (contentStart < newEnd && (newText[contentStart] == ' ' || IsDialogDash(newText[contentStart])))
+        {
+            contentStart++;
+        }
+
+        return Math.Max(newCaret, contentStart);
+    }
+
+    private static bool IsDialogDash(char c) => c == '-' || c == '‐' || c == '–' || c == '—';
+
+    /// <summary>Start and end (exclusive, before any line break) of each line in <paramref name="text"/>.</summary>
+    private static List<(int Start, int End)> GetLineRanges(string text)
+    {
+        var ranges = new List<(int Start, int End)>();
+        var start = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\n')
+            {
+                var end = i > start && text[i - 1] == '\r' ? i - 1 : i;
+                ranges.Add((start, end));
+                start = i + 1;
+            }
+        }
+
+        ranges.Add((start, text.Length));
+        return ranges;
     }
 
     private static bool HasStartDash(IEnumerable<string?> texts)
@@ -18094,7 +18188,7 @@ public partial class MainViewModel :
     private static string StripLeadingDashes(string s)
     {
         s = s.TrimStart();
-        while (s.Length > 0 && (s[0] == '-' || s[0] == '‐' || s[0] == '–' || s[0] == '—'))
+        while (s.Length > 0 && IsDialogDash(s[0]))
         {
             s = s.Substring(1).TrimStart();
         }
