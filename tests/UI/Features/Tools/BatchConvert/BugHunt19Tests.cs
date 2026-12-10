@@ -191,4 +191,18 @@ Second line.
 
         Assert.Equal("I MET JOE IN PARIS.", result);
     }
+
+    // Fix casing lowercases Turkish lines with the Turkish culture, so "IRMAK" becomes "ırmak"
+    // (dotless i) - ignore-case matching never pairs 'ı' with 'I', and "Irmak" went unfound.
+    [Fact]
+    public void FixNamesLogic_FindsAndFixesNamesWithTurkishDotlessI()
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("ırmak ve ışık geldi.", 0, 2000));
+
+        var names = FixNamesLogic.FindNames(subtitle, ["Irmak", "Işık"], string.Empty, "tr");
+
+        Assert.Equal(["Irmak", "Işık"], names.Select(n => n.Name).ToArray());
+        Assert.Equal("Irmak ve Işık geldi.", FixNamesLogic.ApplyNames("ırmak ve ışık geldi.", ["Irmak", "Işık"]));
+    }
 }

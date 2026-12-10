@@ -43,7 +43,8 @@ namespace Nikse.SubtitleEdit.Core.Common
                     continue;
                 }
 
-                var firstWord = separatorIndex < 0 ? name : name.Substring(0, separatorIndex);
+                // Keyed like StrippableText searches: Turkish 'ı'/'İ' folded to 'i'.
+                var firstWord = StrippableText.ToNameSearchForm(separatorIndex < 0 ? name : name.Substring(0, separatorIndex));
                 if (!_tokenNames.TryGetValue(firstWord, out var positions))
                 {
                     positions = new List<int>(1);

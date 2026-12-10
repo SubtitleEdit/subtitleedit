@@ -30,6 +30,10 @@ internal static class FixNamesLogic
     {
         var text = HtmlUtil.RemoveHtmlTags(subtitle.GetAllTexts());
 
+        // Searched with Turkish 'ı'/'İ' folded to 'i' (same length, so positions match "text"):
+        // Fix casing lowercases "IRMAK" to "ırmak" in Turkish, which never matches "Irmak" otherwise.
+        var searchText = StrippableText.ToNameSearchForm(text);
+
         var allNames = names.ToList();
         foreach (var s in (extraNames ?? string.Empty).Split(','))
         {
@@ -45,7 +49,7 @@ internal static class FixNamesLogic
 
         var usedNames = new HashSet<string>();
         var result = new List<(string Name, bool IsChecked)>();
-        var words = GetLetterRuns(text);
+        var words = GetLetterRuns(searchText);
 
         foreach (var name in allNames)
         {
@@ -57,12 +61,13 @@ internal static class FixNamesLogic
 
             // Every boundary char is a non-letter, so a letters-only name can only match a whole
             // letter run - skip the full-text scan (~8000 names x the whole file) when none is equal.
-            if (IsLettersOnly(name) && !words.Contains(name))
+            var searchName = StrippableText.ToNameSearchName(name);
+            if (IsLettersOnly(name) && !words.Contains(searchName))
             {
                 continue;
             }
 
-            var startIndex = text.IndexOf(name, StringComparison.OrdinalIgnoreCase);
+            var startIndex = searchText.IndexOf(searchName, StringComparison.OrdinalIgnoreCase);
             while (startIndex >= 0)
             {
                 if (IsWordBoundary(text, startIndex, name) && !text.AsSpan().Slice(startIndex, name.Length).Equals(name, StringComparison.Ordinal)) // do not add names where casing already is correct
@@ -86,7 +91,7 @@ internal static class FixNamesLogic
                     }
                 }
 
-                startIndex = text.IndexOf(name, startIndex + name.Length, StringComparison.OrdinalIgnoreCase);
+                startIndex = searchText.IndexOf(searchName, startIndex + name.Length, StringComparison.OrdinalIgnoreCase);
             }
         }
 
@@ -99,6 +104,7 @@ internal static class FixNamesLogic
     internal static string ApplyNames(string paragraphText, IReadOnlyList<string> activeNames)
     {
         var text = paragraphText;
+        var searchText = StrippableText.ToNameSearchForm(text);
 
         // reusable array
         var processingNames = new string[1];
@@ -106,7 +112,7 @@ internal static class FixNamesLogic
         foreach (var name in activeNames)
         {
             // no extra processing if paragraph doesn't contain name
-            if (!text.Contains(name, StringComparison.OrdinalIgnoreCase))
+            if (!searchText.Contains(StrippableText.ToNameSearchName(name), StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -120,6 +126,7 @@ internal static class FixNamesLogic
                 processingNames[0] = name;
                 st.FixCasing(processingNames, true, false, false, string.Empty);
                 text = st.MergedString;
+                searchText = StrippableText.ToNameSearchForm(text);
             }
         }
 

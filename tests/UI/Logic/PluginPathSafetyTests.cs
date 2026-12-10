@@ -138,4 +138,19 @@ public class PluginPathSafetyTests : IDisposable
         File.WriteAllBytes(Path.Combine(folder, fileName), [1]);
         return folder;
     }
+
+    // An older install named its folder from the archive root, so "Tools" may hold another
+    // plugin - installing a plugin named "Tools" must not delete it.
+    [Fact]
+    public void ChooseInstallFolderPath_SkipsFoldersOfOtherPlugins()
+    {
+        var root = Path.GetFullPath(_pluginsFolder);
+        var tools = Path.Combine(root, "Tools");
+        var tools2 = Path.Combine(root, "Tools (2)");
+
+        Assert.Equal(tools, PluginDownloadService.ChooseInstallFolderPath(_pluginsFolder, "Tools", []));
+        Assert.Equal(tools2, PluginDownloadService.ChooseInstallFolderPath(_pluginsFolder, "Tools", [tools]));
+        Assert.Equal(Path.Combine(root, "Tools (3)"),
+            PluginDownloadService.ChooseInstallFolderPath(_pluginsFolder, "Tools", [tools, tools2 + Path.DirectorySeparatorChar]));
+    }
 }

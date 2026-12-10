@@ -32,7 +32,8 @@ public static class RtlItalicOverhang
             if (e.Property == TextBlock.InlinesProperty ||
                 e.Property == Visual.FlowDirectionProperty ||
                 e.Property == TextBlock.FontSizeProperty ||
-                e.Property == TextBlock.FontStyleProperty)
+                e.Property == TextBlock.FontStyleProperty ||
+                e.Property == TextBlock.TextAlignmentProperty)
             {
                 Update(textBlock);
             }
@@ -44,12 +45,20 @@ public static class RtlItalicOverhang
         var padding = GetStartPadding(textBlock.FlowDirection, textBlock.FontSize, HasItalic(textBlock));
 
         // TextBlock padding is not mirrored by the flow direction: the start of a right to left
-        // line is the physical right.
-        var thickness = new Thickness(0, 0, padding, 0);
+        // line is the physical right. Centered text gets the same padding on the left too, so
+        // the line stays centered instead of shifting left by half the padding.
+        var thickness = GetPadding(padding, textBlock.TextAlignment);
         if (textBlock.Padding != thickness)
         {
             textBlock.Padding = thickness;
         }
+    }
+
+    internal static Thickness GetPadding(double startPadding, TextAlignment textAlignment)
+    {
+        return textAlignment == TextAlignment.Center
+            ? new Thickness(startPadding, 0, startPadding, 0)
+            : new Thickness(0, 0, startPadding, 0);
     }
 
     internal static double GetStartPadding(FlowDirection flowDirection, double fontSize, bool hasItalic)

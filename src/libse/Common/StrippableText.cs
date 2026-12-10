@@ -140,6 +140,37 @@ namespace Nikse.SubtitleEdit.Core.Common
             return id;
         }
 
+        /// <summary>
+        /// Lower case for finding names, with Turkish dotless 'ı' and dotted 'İ' folded to 'i' - the
+        /// same length as the input, so positions map back 1:1. Ordinal ignore-case never matches
+        /// 'ı' with 'I', and Fix casing lowercases Turkish lines with the Turkish culture ("IRMAK"
+        /// becomes "ırmak"), so without the fold the name "Irmak" was no longer found.
+        /// </summary>
+        public static string ToNameSearchForm(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+            {
+                return s ?? string.Empty;
+            }
+
+            var lower = s.ToLowerInvariant();
+            if (lower.IndexOf('\u0131') < 0 && lower.IndexOf('\u0130') < 0)
+            {
+                return lower;
+            }
+
+            return lower.Replace('\u0131', 'i').Replace('\u0130', 'i');
+        }
+
+        /// <summary>
+        /// A name to search for (ignoring case) in <see cref="ToNameSearchForm"/> text: folded only
+        /// when it has a Turkish i, else returned as is so no string is allocated per name.
+        /// </summary>
+        public static string ToNameSearchName(string name)
+        {
+            return name.IndexOf('\u0131') >= 0 || name.IndexOf('\u0130') >= 0 ? ToNameSearchForm(name) : name;
+        }
+
         [ThreadStatic]
         private static List<int> _nameCandidates;
 
@@ -151,7 +182,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 Post = Post.Remove(0, 1);
             }
 
-            string lower = StrippedText.ToLowerInvariant();
+            string lower = ToNameSearchForm(StrippedText);
             GetNameStartMask(lower, out var startMaskLow, out var startMaskHigh);
             int idName = 0;
             if (nameIndex != null)
@@ -192,8 +223,10 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             // "lower" is already lower case, so an ignore-case search finds the same
-            // positions as the lower-cased name did - without allocating one string per name.
-            int start = lower.IndexOf(name, StringComparison.OrdinalIgnoreCase);
+            // positions as the lower-cased name did - without allocating one string per name
+            // (only a name with a Turkish i is folded like "lower" is).
+            var searchName = ToNameSearchName(name);
+            int start = lower.IndexOf(searchName, StringComparison.OrdinalIgnoreCase);
             while (start >= 0 && start < lower.Length)
             {
                 bool startOk = start == 0 || IsNameStartBoundary(lower[start - 1]);
@@ -218,7 +251,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                         originalNames.Add(originalName);
                         StrippedText = StrippedText.Remove(start, name.Length);
                         StrippedText = StrippedText.Insert(start, GetAndInsertNextId(replaceIds, replaceNames, name, idName++));
-                        lower = StrippedText.ToLowerInvariant();
+                        lower = ToNameSearchForm(StrippedText);
                     }
                 }
                 if (start + 3 > lower.Length)
@@ -227,7 +260,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 }
                 else
                 {
-                    start = lower.IndexOf(name, start + 3, StringComparison.OrdinalIgnoreCase);
+                    start = lower.IndexOf(searchName, start + 3, StringComparison.OrdinalIgnoreCase);
                 }
             }
         }

@@ -111,10 +111,16 @@ public class PluginDownloadService : IPluginDownloadService
 
                 // The install folder is always named from the index entry, never from the
                 // archive's root folder, so one plugin's archive cannot replace another's folder.
-                var targetPath = GetInstallFolderPath(Se.PluginsFolder, entry.Name);
-
-                var existing = _pluginCatalog.GetPlugins()
+                var installed = _pluginCatalog.GetPlugins();
+                var existing = installed
                     .FirstOrDefault(p => p.Manifest.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase));
+
+                // Before install folders were named from the index entry, a different plugin may
+                // already live in the folder this name maps to - never replace that one.
+                var otherPluginFolders = installed
+                    .Where(p => !p.Manifest.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))
+                    .Select(p => p.FolderPath);
+                var targetPath = ChooseInstallFolderPath(Se.PluginsFolder, entry.Name, otherPluginFolders);
                 var foldersToReplace = new List<string>();
                 if (existing != null &&
                     PluginPaths.IsStrictlyInside(Se.PluginsFolder, existing.FolderPath) &&
@@ -164,6 +170,26 @@ public class PluginDownloadService : IPluginDownloadService
         if (!PluginPaths.IsStrictlyInside(pluginsFolder, path))
         {
             throw new InvalidOperationException($"Invalid plugin folder name: '{entryName}'.");
+        }
+
+        return path;
+    }
+
+    /// <summary>
+    /// <see cref="GetInstallFolderPath"/>, or - when that folder belongs to another installed
+    /// plugin - the first free "name (2)", "name (3)", ... so installing never deletes it.
+    /// </summary>
+    internal static string ChooseInstallFolderPath(string pluginsFolder, string? entryName, IEnumerable<string> otherPluginFolders)
+    {
+        var taken = new HashSet<string>(
+            otherPluginFolders.Select(f => Path.TrimEndingDirectorySeparator(Path.GetFullPath(f))),
+            PluginPaths.PathComparison == StringComparison.Ordinal ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+
+        var path = GetInstallFolderPath(pluginsFolder, entryName);
+        var baseName = Path.GetFileName(path);
+        for (var i = 2; taken.Contains(path); i++)
+        {
+            path = GetInstallFolderPath(pluginsFolder, $"{baseName} ({i})");
         }
 
         return path;

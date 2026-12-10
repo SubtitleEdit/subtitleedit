@@ -90,6 +90,20 @@ public class BugHunt20260823Test
         }
     }
 
+    // The name step after Turkish lowercasing: "ırmak" (dotless i) must still match "Irmak",
+    // through both the name list and the name index.
+    [Fact]
+    public void StrippableText_FixCasing_MatchesNameWithTurkishDotlessI()
+    {
+        var st = new StrippableText("ırmak geldi.");
+        st.FixCasing(new List<string> { "Irmak" }, true, false, false, string.Empty);
+        Assert.Equal("Irmak geldi.", st.MergedString);
+
+        var st2 = new StrippableText("dedi ki ışık geldi.");
+        st2.FixCasing(new NameListIndex(new[] { "Işık" }), true, false, false, string.Empty);
+        Assert.Equal("dedi ki Işık geldi.", st2.MergedString);
+    }
+
     [Fact]
     public void FixStutter_AtEndOfText()
     {
