@@ -43,17 +43,31 @@ namespace Nikse.SubtitleEdit.Core.Common
                     continue;
                 }
 
+                // Keyed like StrippableText searches: 'İ' as 'i', and a capital 'I' also as the
+                // dotless 'ı' it becomes in a Turkish line ("Irmak" is found in "ırmak").
                 var firstWord = separatorIndex < 0 ? name : name.Substring(0, separatorIndex);
-                if (!_tokenNames.TryGetValue(firstWord, out var positions))
+                AddToken(StrippableText.ToNameSearchName(firstWord), i);
+                if (StrippableText.ToDotlessNameVariant(firstWord) is string dotless)
                 {
-                    positions = new List<int>(1);
-                    _tokenNames.Add(firstWord, positions);
+                    AddToken(dotless, i);
                 }
-
-                positions.Add(i);
             }
 
             _alwaysSearch = alwaysSearch.ToArray();
+        }
+
+        private void AddToken(string token, int position)
+        {
+            if (!_tokenNames.TryGetValue(token, out var positions))
+            {
+                positions = new List<int>(1);
+                _tokenNames.Add(token, positions);
+            }
+
+            if (positions.Count == 0 || positions[positions.Count - 1] != position)
+            {
+                positions.Add(position);
+            }
         }
 
         /// <summary>

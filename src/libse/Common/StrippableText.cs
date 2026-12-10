@@ -140,6 +140,41 @@ namespace Nikse.SubtitleEdit.Core.Common
             return id;
         }
 
+        /// <summary>
+        /// Lower case for finding names: like ToLowerInvariant, with Turkish dotted 'İ' as 'i' and
+        /// dotless 'ı' kept as 'ı' (a letter of its own - "arı" is not the name "Ari"). The same
+        /// length as the input, so positions map back 1:1.
+        /// </summary>
+        public static string ToNameSearchForm(string s)
+        {
+            if (string.IsNullOrEmpty(s))
+            {
+                return s ?? string.Empty;
+            }
+
+            var lower = s.ToLowerInvariant();
+            return lower.IndexOf('\u0130') < 0 ? lower : lower.Replace('\u0130', 'i');
+        }
+
+        /// <summary>
+        /// A name to search for (ignoring case) in <see cref="ToNameSearchForm"/> text: 'İ' as 'i',
+        /// otherwise the name as is, so no string is allocated per name.
+        /// </summary>
+        public static string ToNameSearchName(string name)
+        {
+            return name.IndexOf('\u0130') >= 0 ? name.Replace('\u0130', 'i') : name;
+        }
+
+        /// <summary>
+        /// The name with its capital 'I' as Turkish dotless 'ı', or null when it has none. Fix casing
+        /// lowercases Turkish lines with the Turkish culture, so "IRMAK" becomes "ırmak" - and
+        /// ordinal ignore-case never pairs 'ı' with 'I'. Searched for only when the text has an 'ı'.
+        /// </summary>
+        public static string ToDotlessNameVariant(string name)
+        {
+            return name.IndexOf('I') >= 0 ? ToNameSearchName(name).Replace('I', '\u0131') : null;
+        }
+
         [ThreadStatic]
         private static List<int> _nameCandidates;
 
@@ -151,7 +186,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 Post = Post.Remove(0, 1);
             }
 
-            string lower = StrippedText.ToLowerInvariant();
+            string lower = ToNameSearchForm(StrippedText);
             GetNameStartMask(lower, out var startMaskLow, out var startMaskHigh);
             int idName = 0;
             if (nameIndex != null)
@@ -193,7 +228,18 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             // "lower" is already lower case, so an ignore-case search finds the same
             // positions as the lower-cased name did - without allocating one string per name.
-            int start = lower.IndexOf(name, StringComparison.OrdinalIgnoreCase);
+            ReplaceNameMatches(name, ToNameSearchName(name), ref lower, ref idName, replaceIds, replaceNames, originalNames);
+
+            // A capital 'I' is a dotless 'ı' in a Turkish line lowercased with the Turkish culture.
+            if (lower.IndexOf('\u0131') >= 0 && ToDotlessNameVariant(name) is string dotless)
+            {
+                ReplaceNameMatches(name, dotless, ref lower, ref idName, replaceIds, replaceNames, originalNames);
+            }
+        }
+
+        private void ReplaceNameMatches(string name, string searchName, ref string lower, ref int idName, List<string> replaceIds, List<string> replaceNames, List<string> originalNames)
+        {
+            int start = lower.IndexOf(searchName, StringComparison.OrdinalIgnoreCase);
             while (start >= 0 && start < lower.Length)
             {
                 bool startOk = start == 0 || IsNameStartBoundary(lower[start - 1]);
@@ -218,7 +264,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                         originalNames.Add(originalName);
                         StrippedText = StrippedText.Remove(start, name.Length);
                         StrippedText = StrippedText.Insert(start, GetAndInsertNextId(replaceIds, replaceNames, name, idName++));
-                        lower = StrippedText.ToLowerInvariant();
+                        lower = ToNameSearchForm(StrippedText);
                     }
                 }
                 if (start + 3 > lower.Length)
@@ -227,7 +273,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 }
                 else
                 {
-                    start = lower.IndexOf(name, start + 3, StringComparison.OrdinalIgnoreCase);
+                    start = lower.IndexOf(searchName, start + 3, StringComparison.OrdinalIgnoreCase);
                 }
             }
         }
@@ -258,6 +304,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 if (c < 128)
                 {
                     SetMaskBit(char.ToUpperInvariant(c), ref low, ref high);
+                }
+                else if (c == '\u0131')
+                {
+                    // Dotless 'ı' - where a name's capital 'I' lands in a Turkish line (ToDotlessNameVariant).
+                    SetMaskBit('I', ref low, ref high);
                 }
                 else if (char.IsLetter(c))
                 {

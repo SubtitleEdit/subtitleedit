@@ -71,4 +71,17 @@ public class RtlItalicOverhangTests
         textBlock.FlowDirection = FlowDirection.LeftToRight;
         Assert.Equal(default, textBlock.Padding);
     }
+
+    // Centered grid text: padding on one side only moved the whole line off center.
+    [AvaloniaFact]
+    public void CenteredRightToLeftItalic_GetsPaddingOnBothSides()
+    {
+        var textBlock = MakeTextBlock(FlowDirection.RightToLeft, new Run("از خیلی لحاظ،") { FontStyle = FontStyle.Italic });
+        textBlock.TextAlignment = TextAlignment.Center;
+
+        Assert.Equal(new Thickness(5, 0, 5, 0), textBlock.Padding);
+
+        textBlock.TextAlignment = TextAlignment.Right;
+        Assert.Equal(new Thickness(0, 0, 5, 0), textBlock.Padding);
+    }
 }
