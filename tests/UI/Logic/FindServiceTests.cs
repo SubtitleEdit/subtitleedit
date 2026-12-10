@@ -435,4 +435,24 @@ public class FindServiceTests
         Assert.Equal(1, count);
         Assert.Equal(new List<string> { "a1", "b2", "a3" }, lines);
     }
+
+    // #17499: whole word with symbol-only find text ("*" -> "♪" for song lines) replaced only the
+    // markers next to punctuation - "*" touching a letter was not a "whole word". Count, find and
+    // replace all must take every one.
+    [Fact]
+    public void WholeWord_SymbolOnlySearch_MatchesNextToLetters()
+    {
+        var lines = new List<string> { "*Mesmo sem ainda merecer...*", "Um amor ainda em botão*", "Sem marcador" };
+        var service = new FindService();
+        service.Initialize(lines, 0, true, FindService.FindMode.CaseSensitive);
+
+        Assert.Equal(3, service.Count("*", lines, true, FindService.FindMode.CaseSensitive));
+        Assert.Equal(0, service.FindNext("*", lines, 0, 0));
+        Assert.Equal(0, service.CurrentTextIndex);
+
+        var count = service.ReplaceAll("*", "♪");
+
+        Assert.Equal(3, count);
+        Assert.Equal(new List<string> { "♪Mesmo sem ainda merecer...♪", "Um amor ainda em botão♪", "Sem marcador" }, lines);
+    }
 }

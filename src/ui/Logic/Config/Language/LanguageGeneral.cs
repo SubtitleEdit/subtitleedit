@@ -1221,8 +1221,8 @@ public class LanguageGeneral
         SearchItemNotFoundContinueFromTop = "The search item was not found.\nWould you like to start from the top of the document and search one more time?";
         SearchItemNotFoundContinueFromBottom = "The search item was not found.\nWould you like to start from the end of the document and search one more time?";
         ContinueReplaceTitle = "Continue replace?";
-        ReplaceNotFoundContinueFromTop = "The search item was not found.\nWould you like to start from the top of the document and continue search and replace?";
-        ReplacedXContinueFromTop = "The search item was replaced {0} time(s).\nWould you like to start from the top of the document and continue search and replace?";
+        ReplaceNotFoundContinueFromTop = "The search item was not found from the current line to the end.\nWould you like to start from the top of the document and continue search and replace?";
+        ReplacedXContinueFromTop = "The search item was replaced {0} time(s) from the current line to the end.\nWould you like to start from the top of the document and continue search and replace?";
         ConversionCancelledByUser = "Conversion cancelled by user";
         Convert = "Convert";
         Converted = "Converted";

@@ -113,6 +113,12 @@ public class RegexUtilsTest
     [InlineData("'Tis", "'Tisk", false)]
     [InlineData("Mr.", "Mr. Smith", true)]
     [InlineData("Mr.", "Mr.Smith", false)]
+    // #17499: text without a word character is not a word - match it wherever it is.
+    [InlineData("*", "*Mesmo sem ainda merecer...*", true)]
+    [InlineData("*", "botão*", true)]
+    [InlineData("♪", "♪Um jardim", true)]
+    [InlineData("...", "merecer...", true)]
+    [InlineData("*", "Mesmo sem ainda", false)]
     public void BuildWholeWordPattern_Matches(string searchText, string text, bool expected)
     {
         Assert.Equal(expected, Regex.IsMatch(text, RegexUtils.BuildWholeWordPattern(searchText)));
