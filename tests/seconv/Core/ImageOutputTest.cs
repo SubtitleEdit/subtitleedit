@@ -224,7 +224,7 @@ public class ImageOutputTest : IDisposable
         var ttmlFiles = Directory.GetFiles(folder, "*.ttml");
         Assert.Single(ttmlFiles);
         var ttml = await File.ReadAllTextAsync(ttmlFiles[0], TestContext.Current.CancellationToken);
-        Assert.Contains("http://www.w3.org/ns/ttml/profile/imsc1/image", ttml);
+        Assert.Contains("http://www.w3.org/ns/ttml/profile/imsc1.1/image", ttml);
         Assert.DoesNotContain("smpte:image", ttml); // prohibited in the image profile
         Assert.Equal(2, Directory.GetFiles(folder, "*.png").Length);
 

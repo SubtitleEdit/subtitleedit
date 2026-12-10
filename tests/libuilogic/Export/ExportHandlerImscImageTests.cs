@@ -62,7 +62,8 @@ public class ExportHandlerImscImageTests : IDisposable
             Cue(0, "First line", 1240, 3120),
             Cue(1, "Second line", 4000, 6500));
 
-        Assert.Contains("ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1/image\"", xml);
+        Assert.Contains("ttp:profile=\"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"", xml);
+        Assert.Contains("ttp:contentProfiles=\"http://www.w3.org/ns/ttml/profile/imsc1.1/image\"", xml);
         Assert.Contains("ttp:timeBase=\"media\"", xml);
         // The image profile prohibits embedded images (IMSC 1.1 section 9.4.5): each cue
         // references a png file next to the document.
