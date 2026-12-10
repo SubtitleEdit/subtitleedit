@@ -110,4 +110,45 @@ public class SubtitleSyntaxTokenizerTests
     {
         Assert.Empty(SubtitleSyntaxTokenizer.Tokenize("{\\i1 no closing brace"));
     }
+
+    // #17542: a color tag's value is painted in the color it names, so white on a white theme
+    // (and black on a dark one) disappeared - those fall back to the normal value color.
+    [Theory]
+    [InlineData("{\\c&HFFFFFF&}x", "&HFFFFFF&", 255, 255, 255, 255, 255, 255)]
+    [InlineData("{\\3c&HFFFFFF&}x", "&HFFFFFF&", 255, 255, 255, 255, 255, 255)]
+    [InlineData("<font color=\"white\">x</font>", "white", 255, 255, 255, 255, 255, 255)]
+    [InlineData("{\\c&H000000&}x", "&H000000&", 0, 0, 0, 8, 8, 8)]
+    [InlineData("<font color=\"#000000\">x</font>", "#000000", 0, 0, 0, 8, 8, 8)]
+    public void InvisibleColorValueFallsBackToTheValueColor(string text, string value,
+        byte r, byte g, byte b, byte bgR, byte bgG, byte bgB)
+    {
+        ColorLegibility.BackgroundOverride = () => Color.FromRgb(bgR, bgG, bgB);
+        try
+        {
+            var range = RangeAt(text, value);
+            Assert.NotEqual(Color.FromRgb(r, g, b), range.Color);
+            Assert.Equal(SubtitleSyntaxTokenizer.ValuesColor, range.Color);
+        }
+        finally
+        {
+            ColorLegibility.BackgroundOverride = null;
+        }
+    }
+
+    [Theory]
+    [InlineData("{\\c&HFFFFFF&}x", "&HFFFFFF&", 255, 255, 255)]
+    [InlineData("<font color=\"white\">x</font>", "white", 255, 255, 255)]
+    [InlineData("{\\c&H0F0FFF&}x", "&H0F0FFF&", 255, 15, 15)]
+    public void VisibleColorValueKeepsItsOwnColor(string text, string value, byte r, byte g, byte b)
+    {
+        ColorLegibility.BackgroundOverride = () => Color.FromRgb(33, 33, 33);
+        try
+        {
+            Assert.Equal(Color.FromRgb(r, g, b), RangeAt(text, value).Color);
+        }
+        finally
+        {
+            ColorLegibility.BackgroundOverride = null;
+        }
+    }
 }

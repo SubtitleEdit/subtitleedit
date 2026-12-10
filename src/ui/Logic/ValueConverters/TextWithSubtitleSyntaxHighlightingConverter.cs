@@ -622,8 +622,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                                 assColor = SubtitleSyntaxTokenizer.TryParseAssColor(str.AsSpan(tagNameEnd, thisTagEnd - tagNameEnd));
                             }
 
-                            builder.Append(str, tagNameEnd, thisTagEnd - tagNameEnd,
-                                assColor.HasValue ? CreateBrush(assColor.Value) : ValuesBrush);
+                            builder.Append(str, tagNameEnd, thisTagEnd - tagNameEnd, LegibleValueBrush(assColor));
                         }
 
                         currentPos = thisTagEnd;
@@ -1447,131 +1446,29 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
 
     private const int MaxColorCandidates = 8;
 
-    // Below this WCAG contrast ratio a color is treated as unusable against the grid
-    // background (pure white on white is 1.0; white on the default dark background is ~17).
-    //
-    // 1.3 caught colors that were perfectly legible: on the mid-grey theme in #13929 a speaker's
-    // #5C1FF4 sits at 1.268 and lost its color, while the three other speakers in the same file
-    // kept theirs. The cases this guard exists for are far lower - a color matching the
-    // background exactly is 1.0, and the #232323-on-dark case from #13824 is 1.06-1.15 - so the
-    // threshold can come down without letting any of them back in.
-    private const double MinimumVisibleContrast = 1.2;
-
     /// <summary>
     /// Test hook: the grid background normally follows the active theme, which headless unit
-    /// tests do not set up consistently.
+    /// tests do not set up consistently. Shared with the edit box via <see cref="ColorLegibility"/>.
     /// </summary>
-    internal static Func<Color>? GridBackgroundOverride { get; set; }
-
-    private static Color GetGridBackgroundColor()
+    internal static Func<Color>? GridBackgroundOverride
     {
-        var backgroundOverride = GridBackgroundOverride;
-        if (backgroundOverride != null)
-        {
-            return backgroundOverride();
-        }
-
-        // Not just white for "not dark": SE also ships the Classic (gray) and Pastel
-        // (lavender) light themes, and contrast has to be measured against the real
-        // background. Also swallows a malformed DarkModeBackgroundColor rather than
-        // letting it throw out of IValueConverter.Convert.
-        return UiTheme.GetThemeBackgroundColor();
+        get => ColorLegibility.BackgroundOverride;
+        set => ColorLegibility.BackgroundOverride = value;
     }
-
-    // Visibility verdicts memoized per (color, background): the same few authored colors repeat
-    // down a whole file and this runs per tag block per cell repaint. Keyed on the background
-    // too so a theme switch cannot serve stale verdicts; capped and dropped wholesale like the
-    // brush caches above because the colors are arbitrary user data.
-    private static readonly Dictionary<(Color Foreground, Color Background), bool> ColorVisibilityCache = new();
-    private const int ColorVisibilityCacheLimit = 256;
 
     /// <summary>
     /// Whether an authored color is readable at all against the current grid background.
     /// </summary>
-    private static bool IsColorVisible(Color color)
-    {
-        var background = GetGridBackgroundColor();
-        var key = (color, background);
-        if (ColorVisibilityCache.TryGetValue(key, out var visible))
-        {
-            return visible;
-        }
+    private static bool IsColorVisible(Color color) => ColorLegibility.IsVisible(color);
 
-        var luminance = RelativeLuminance(CompositeOver(color, background));
-        visible = ContrastRatio(luminance, RelativeLuminance(background)) >= MinimumVisibleContrast;
-        if (ColorVisibilityCache.Count >= ColorVisibilityCacheLimit)
-        {
-            ColorVisibilityCache.Clear();
-        }
-
-        ColorVisibilityCache[key] = visible;
-        return visible;
-    }
-
-    private static Color? PickMostVisibleColor(ReadOnlySpan<Color> candidates)
-    {
-        var background = GetGridBackgroundColor();
-        var backgroundLuminance = RelativeLuminance(background);
-
-        Color? best = null;
-        var bestContrast = 0.0;
-        foreach (var candidate in candidates)
-        {
-            var luminance = RelativeLuminance(CompositeOver(candidate, background));
-            var contrast = ContrastRatio(luminance, backgroundLuminance);
-
-            // ">=" so that on equal contrast the later tag wins - for a fade that is the
-            // transition's destination color, the most logical of the two to show.
-            if (contrast >= bestContrast)
-            {
-                best = candidate;
-                bestContrast = contrast;
-            }
-        }
-
-        return bestContrast >= MinimumVisibleContrast ? best : null;
-    }
+    private static Color? PickMostVisibleColor(ReadOnlySpan<Color> candidates) => ColorLegibility.PickMostVisible(candidates);
 
     /// <summary>
-    /// Composites a (possibly semi-transparent) color over the given background.
+    /// Brush for a color tag's value painted in the color it names, or the default value brush
+    /// when that color would be invisible on the grid background (white on white, #17542).
     /// </summary>
-    private static Color CompositeOver(Color color, Color background)
-    {
-        if (color.A == byte.MaxValue)
-        {
-            return color;
-        }
-
-        var alpha = color.A / 255.0;
-        return Color.FromRgb(
-            (byte)Math.Round(color.R * alpha + background.R * (1 - alpha)),
-            (byte)Math.Round(color.G * alpha + background.G * (1 - alpha)),
-            (byte)Math.Round(color.B * alpha + background.B * (1 - alpha)));
-    }
-
-    /// <summary>
-    /// WCAG relative luminance (0 = black, 1 = white).
-    /// </summary>
-    private static double RelativeLuminance(Color color)
-    {
-        return 0.2126 * Linearize(color.R) + 0.7152 * Linearize(color.G) + 0.0722 * Linearize(color.B);
-
-        static double Linearize(byte value)
-        {
-            var channel = value / 255.0;
-            return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
-        }
-    }
-
-    /// <summary>
-    /// WCAG contrast ratio between two relative luminances (1 = identical, 21 = black/white).
-    /// </summary>
-    private static double ContrastRatio(double luminance1, double luminance2)
-    {
-        var lighter = Math.Max(luminance1, luminance2);
-        var darker = Math.Min(luminance1, luminance2);
-        return (lighter + 0.05) / (darker + 0.05);
-    }
+    private static IBrush LegibleValueBrush(Color? color)
+        => color.HasValue && IsColorVisible(color.Value) ? CreateBrush(color.Value) : ValuesBrush;
 
     private static Color? ParseAssaColor(ReadOnlySpan<char> colorStr)
     {
@@ -1791,10 +1688,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                 IBrush valueBrush;
                 if (source.AsSpan(attrStart, attributeNameLength).Equals("color", StringComparison.OrdinalIgnoreCase))
                 {
-                    var parsedColor = SubtitleSyntaxTokenizer.TryParseColor(source.AsSpan(valueStart, i - valueStart));
-                    valueBrush = parsedColor.HasValue
-                        ? CreateBrush(parsedColor.Value)
-                        : ValuesBrush;
+                    valueBrush = LegibleValueBrush(SubtitleSyntaxTokenizer.TryParseColor(source.AsSpan(valueStart, i - valueStart)));
                 }
                 else
                 {
