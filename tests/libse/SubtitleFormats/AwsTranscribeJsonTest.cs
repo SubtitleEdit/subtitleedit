@@ -27,4 +27,23 @@ public class AwsTranscribeJsonTest
         Assert.Equal(100, cue.StartTime.TotalMilliseconds);
         Assert.Equal(500, cue.EndTime.TotalMilliseconds);
     }
+
+    [Fact]
+    public void LoadFallsBackToNestedItemsWhenResultsHasNoRootItems()
+    {
+        const string json = """
+            {"results":{
+                "channel_labels":{"channels":[{"channel_label":"ch_0","items":[
+                    {"start_time":"1.0","end_time":"1.5","type":"pronunciation",
+                     "alternatives":[{"content":"hello"}]}
+                ]}]}
+            }}
+            """;
+        var subtitle = new Subtitle();
+        new AwsTranscribeJson().LoadSubtitle(subtitle, new List<string> { json }, "speech.json");
+
+        var cue = Assert.Single(subtitle.Paragraphs);
+        Assert.Equal("hello", cue.Text);
+        Assert.Equal(1000, cue.StartTime.TotalMilliseconds);
+    }
 }

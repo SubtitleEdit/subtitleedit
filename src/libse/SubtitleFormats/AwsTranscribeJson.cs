@@ -55,8 +55,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // Segment alternatives can also contain "items" arrays, with different words and timings.
             var results = parser.GetFirstObject(text, "results");
             var items = string.IsNullOrEmpty(results)
-                ? parser.GetArrayElementsByName(text, "items")
+                ? null
                 : parser.GetArrayElementsByName(results, "items", rootOnly: true);
+            if (items == null || items.Count == 0)
+            {
+                // No primary "results.items" (or no "results" object) - fall back to any "items" array.
+                items = parser.GetArrayElementsByName(text, "items");
+            }
+
             foreach (string json in items)
             {
                 var start = parser.GetAllTagsByNameAsStrings(json, "start_time").FirstOrDefault();
