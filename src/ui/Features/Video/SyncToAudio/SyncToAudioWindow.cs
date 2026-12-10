@@ -19,8 +19,10 @@ public class SyncToAudioWindow : Window
     {
         UiUtil.InitializeWindow(this, GetType().Name);
         Title = UiUtil.MakeWindowTitle(Se.Language.Video.SyncToAudioTitle);
-        SizeToContent = SizeToContent.Height;
-        Width = 560;
+        // Sized to the content in both directions, with the fixed width on the content (below):
+        // a fixed window Width kept its pixel width when the restored position put the window
+        // on a high-DPI monitor, cropping the right side (see TranslateSettingsWindow)
+        SizeToContent = SizeToContent.WidthAndHeight;
         CanResize = false;
         EditorChrome.ApplyWindow(this, EditorWindowStyles.Video);
         vm.Window = this;
@@ -153,6 +155,7 @@ public class SyncToAudioWindow : Window
         root.Add(EditorChrome.MakePanel(content), 0, 0);
         root.Add(progressView, 1, 0);
         root.Add(buttonBar, 2, 0);
+        root.Width = 560;
         Content = root;
 
         UiUtil.FocusOnFirstActivation(this, radioAudio); // initial focus on an input, not an action button - a focused button clicks on bare Space
