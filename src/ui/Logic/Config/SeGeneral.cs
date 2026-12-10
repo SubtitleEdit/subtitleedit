@@ -319,6 +319,11 @@ public class SeGeneral
     /// </summary>
     public List<long> VideoOffsetHistoryInMs { get; set; } = new List<long>();
 
+    // The "Set video offset" switches, remembered so reopening the dialog (to Reset, say) does
+    // not silently turn "Keep existing time codes" off and move the file's time codes (#17552).
+    public bool VideoOffsetRelativeToCurrentVideoPosition { get; set; }
+    public bool VideoOffsetKeepTimeCodes { get; set; }
+
     public SeGeneral()
     {
         Version = Se.Version;

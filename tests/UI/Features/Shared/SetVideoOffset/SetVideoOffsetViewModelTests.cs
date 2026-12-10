@@ -7,8 +7,22 @@ namespace UITests.Features.Shared.SetVideoOffset;
 /// The dialog stays open across an Apply, and remembers the offsets it applied so the same few
 /// values can be picked again instead of retyped (SE 4 parity).
 /// </summary>
-public class SetVideoOffsetViewModelTests
+public class SetVideoOffsetViewModelTests : IDisposable
 {
+    // The switches are remembered in the (shared) settings - start every test with both off and
+    // put them back afterwards.
+    private readonly SettingsScope _switches = new(
+        "General.VideoOffsetRelativeToCurrentVideoPosition",
+        "General.VideoOffsetKeepTimeCodes");
+
+    public SetVideoOffsetViewModelTests()
+    {
+        Se.Settings.General.VideoOffsetRelativeToCurrentVideoPosition = false;
+        Se.Settings.General.VideoOffsetKeepTimeCodes = false;
+    }
+
+    public void Dispose() => _switches.Dispose();
+
     private static readonly TimeSpan TenHours = TimeSpan.FromHours(10);
     private static readonly TimeSpan NineFiftyNineForty = new(0, 9, 59, 40, 0);
 
@@ -126,6 +140,44 @@ public class SetVideoOffsetViewModelTests
         Assert.Equal(new[] { true }, recorder.ResetKeepTimeCodes);
         Assert.Equal(TimeSpan.Zero, vm.TimeOffset);
         Assert.Empty(recorder.Applied);
+    }
+
+    // #17552: OK after Reset only closes. It used to apply the zero offset field again, which
+    // "relative to current video position" turned into minus the video position.
+    [Fact]
+    public void Ok_AfterReset_DoesNotApply()
+    {
+        using var _ = new SettingsScope("General.VideoOffsetHistoryInMs");
+        Se.Settings.General.VideoOffsetHistoryInMs = new List<long>();
+        var recorder = new Recorder();
+        var vm = recorder.NewViewModel();
+
+        vm.TimeOffset = TenHours;
+        vm.RelativeToCurrentVideoPosition = true;
+        vm.KeepTimeCodes = true;
+        vm.ResetCommand.Execute(null);
+        vm.OkCommand.Execute(null);
+
+        Assert.Equal(1, recorder.ResetCount);
+        Assert.Empty(recorder.Applied);
+    }
+
+    // #17552: the switches come back as they were left, so reopening the dialog to Reset does not
+    // quietly turn "Keep existing time codes" off and move the file's time codes.
+    [Fact]
+    public void Switches_AreRememberedBetweenOpenings()
+    {
+        var recorder = new Recorder();
+        var first = recorder.NewViewModel();
+        Assert.False(first.RelativeToCurrentVideoPosition);
+        Assert.False(first.KeepTimeCodes);
+
+        first.RelativeToCurrentVideoPosition = true;
+        first.KeepTimeCodes = true;
+
+        var second = recorder.NewViewModel();
+        Assert.True(second.RelativeToCurrentVideoPosition);
+        Assert.True(second.KeepTimeCodes);
     }
 
     [Fact]

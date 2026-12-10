@@ -12922,16 +12922,30 @@ public partial class MainViewModel :
     private void SetVideoOffset(long newOffsetMs, bool keepTimeCodes)
     {
         var delta = TimeSpan.FromMilliseconds(newOffsetMs - Se.Settings.General.CurrentVideoOffsetInMs);
-        Se.Settings.General.CurrentVideoOffsetInMs = newOffsetMs;
-
-        if (keepTimeCodes && delta != TimeSpan.Zero)
+        if (delta == TimeSpan.Zero)
         {
-            foreach (var s in Subtitles)
-            {
-                s.StartTime -= delta;
-                s.EndTime -= delta;
-            }
+            return;
         }
+
+        // The offset change is recorded as its own undo step, with change detection off while
+        // the rows move. Otherwise the next detection tick saw every row as re-timed and, in
+        // frame mode, snapped them all to frames - and a "relative to current video position"
+        // offset is almost never a whole number of frames, so the saved time codes moved and
+        // the file showed as modified even with "Keep existing time codes" on (#17552).
+        RunWithoutChangeDetection(() =>
+        {
+            Se.Settings.General.CurrentVideoOffsetInMs = newOffsetMs;
+
+            if (keepTimeCodes)
+            {
+                foreach (var s in Subtitles)
+                {
+                    s.SetTimes(s.StartTime - delta, s.EndTime - delta);
+                }
+            }
+        });
+
+        _undoRedoManager.Do(MakeUndoRedoObject(Se.Language.General.SetVideoOffset));
 
         if (IsSubtitleSecondaryVisible)
         {
