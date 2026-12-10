@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -47,6 +48,30 @@ public class StudioThemeTests
         {
             appearance.Theme = savedTheme;
             UiTheme.SetCurrentTheme();
+        }
+    }
+
+    [AvaloniaFact]
+    public void BrownForestWaveformSubtitleFillsAreTranslucentInBothStates()
+    {
+        var appearance = Se.Settings.Appearance;
+        var savedTheme = appearance.Theme;
+        try
+        {
+            appearance.Theme = UiTheme.ThemeNameBrownForest;
+            var waveform = new AudioVisualizer();
+            WaveformColors.Current.ApplyTo(waveform);
+
+            var normal = waveform.ParagraphBackground;
+            var selected = waveform.ParagraphSelectedBackground;
+            Assert.InRange(normal.A, 1, 254);
+            Assert.InRange(selected.A, 1, 254);
+            Assert.True(selected.A > normal.A);
+            Assert.True(selected.G > selected.R);
+        }
+        finally
+        {
+            appearance.Theme = savedTheme;
         }
     }
 
