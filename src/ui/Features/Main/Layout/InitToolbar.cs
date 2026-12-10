@@ -28,6 +28,7 @@ public static class InitToolbar
         return new Border
         {
             Child = toolbar,
+            Classes = { UiTheme.MainToolbarClassName },
         }.WithAccessibleGroup(Se.Language.General.Toolbar, Avalonia.Automation.Peers.AutomationControlType.ToolBar, landmark: null);
     }
 

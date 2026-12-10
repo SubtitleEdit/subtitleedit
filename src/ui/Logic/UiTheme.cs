@@ -21,7 +21,7 @@ using System.Runtime.CompilerServices;
 
 namespace Nikse.SubtitleEdit.Logic;
 
-public static class UiTheme
+public static partial class UiTheme
 {
     private static IStyle? _themeOverrideStyle;
     private static IStyle? _layoutScaleMenuStyle;
@@ -43,6 +43,7 @@ public static class UiTheme
     public const string ThemeNameNord = "Nord";
     public const string ThemeNameMidnightCinema = "MidnightCinema";
     public const string ThemeNameSakura = "Sakura";
+    public const string ThemeNameBrownForest = "Brown Forest";
 
     /// <summary>
     /// The themes the "Cycle theme" shortcut steps through, in the Settings order. System is left
@@ -51,7 +52,7 @@ public static class UiTheme
     public static readonly string[] CycleThemeNames =
     [
         ThemeNameLight, ThemeNameDark, ThemeNameClassic, ThemeNamePastel, ThemeNameNord,
-        ThemeNameMidnightCinema, ThemeNameSakura,
+        ThemeNameMidnightCinema, ThemeNameSakura, ThemeNameBrownForest,
     ];
 
     /// <summary>The theme after <paramref name="currentTheme"/> in <see cref="CycleThemeNames"/>.</summary>
@@ -103,13 +104,12 @@ public static class UiTheme
     }
 
     /// <summary>
-    /// True for every dark theme - Dark, Nord and Midnight Cinema. The last two are fixed-palette
-    /// variants of Dark: same Fluent dark variant and dark syntax colors, their own colors.
+    /// True for the default dark theme and fixed palettes that use the Fluent dark variant.
     /// </summary>
     public static bool IsDarkThemeEnabled()
     {
         var themeName = ThemeName;
-        return themeName == ThemeNameDark || themeName == ThemeNameNord || themeName == ThemeNameMidnightCinema;
+        return themeName is ThemeNameDark or ThemeNameNord or ThemeNameMidnightCinema or ThemeNameBrownForest;
     }
 
     /// <summary>
@@ -125,6 +125,11 @@ public static class UiTheme
         {
             var themeName = ThemeName;
             var folder = Path.Combine(Se.ThemesFolder, themeName);
+            if (GetStudioPalette(themeName) != null)
+            {
+                folder = Path.Combine(Se.ThemesFolder, IsDarkThemeEnabled() ? ThemeNameDark : ThemeNameLight);
+            }
+
             if (!ThemeIcon.Exists(folder, "Open"))
             {
                 // A theme (or a theme's icons, as with Pastel's and Nord's once art-only folders)
@@ -155,6 +160,13 @@ public static class UiTheme
     public static void SetCurrentTheme()
     {
         var themeSetting = Se.Settings.Appearance.Theme;
+        themeSetting = themeSetting switch
+        {
+            "Fjord" => ThemeNameBrownForest,
+            "Sandstone" => ThemeNameLight,
+            _ => themeSetting,
+        };
+        Se.Settings.Appearance.Theme = themeSetting;
 
         // Unsubscribe from any previous theme change event
         if (_themeChangeSubscription != null)
@@ -182,6 +194,16 @@ public static class UiTheme
         {
             Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
             ApplyLighterDark();
+        }
+        else if (GetStudioPalette(themeSetting) is { } studioPalette)
+        {
+            Application.Current!.RequestedThemeVariant = studioPalette.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+            if (studioPalette.IsDark)
+            {
+                ApplyLighterDark();
+            }
+
+            ApplyStudioPalette(studioPalette);
         }
         else if (themeSetting == ThemeNameNord)
         {
@@ -1802,6 +1824,11 @@ public static class UiTheme
     internal static Color GetDarkThemeBackgroundColor()
     {
         var theme = Se.Settings.Appearance.Theme;
+        if (theme == ThemeNameBrownForest)
+        {
+            return BrownForestPalette.Background;
+        }
+
         if (theme == ThemeNameNord)
         {
             return NordBackgroundColor;
@@ -1879,6 +1906,11 @@ public static class UiTheme
     public static string GetGridAlternatingRowColorHex(bool isDark)
     {
         var theme = Se.Settings.Appearance.Theme;
+        if (GetStudioPalette(theme) is { } palette)
+        {
+            return palette.Stripe.FromColorToHex();
+        }
+
         if (!isDark)
         {
             return theme == ThemeNameSakura
@@ -1963,6 +1995,7 @@ public static class UiTheme
             ThemeNameSakura => SakuraWaveformColors,
             ThemeNameNord => NordWaveformColors,
             ThemeNamePastel => PastelWaveformColors,
+            ThemeNameBrownForest => BrownForestPalette.Waveform,
             _ => null,
         };
     }
@@ -1984,6 +2017,12 @@ public static class UiTheme
     /// </summary>
     public static Bitmap? GetThemeArt(string fileName)
     {
+        if (GetStudioPalette(ThemeName) != null)
+        {
+            // Brown Forest draws its own player artwork and keeps the empty waveform plain.
+            return null;
+        }
+
         var path = GetThemeArtPath(fileName);
         if (ThemeArtCache.TryGetValue(path, out var cached))
         {
@@ -2020,12 +2059,21 @@ public static class UiTheme
             return GetDarkThemeForegroundColor();
         }
 
-        return ThemeName == ThemeNameSakura ? SakuraForegroundColor : Colors.Black;
+        return ThemeName switch
+        {
+            ThemeNameSakura => SakuraForegroundColor,
+            _ => Colors.Black,
+        };
     }
 
     public static Color GetDarkThemeForegroundColor()
     {
         var theme = Se.Settings.Appearance.Theme;
+        if (theme == ThemeNameBrownForest)
+        {
+            return BrownForestPalette.Foreground;
+        }
+
         if (theme == ThemeNameNord)
         {
             return NordForegroundColor;

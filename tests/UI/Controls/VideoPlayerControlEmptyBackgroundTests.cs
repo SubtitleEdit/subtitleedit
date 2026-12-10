@@ -5,6 +5,9 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Nikse.SubtitleEdit.Controls.VideoPlayer;
+using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
+using SkiaSharp;
 
 namespace UITests.Controls;
 
@@ -91,5 +94,197 @@ public class VideoPlayerControlEmptyBackgroundTests
 
         Assert.False(art.IsVisible);
         Assert.True(presenter.IsVisible);
+    }
+    public static IEnumerable<object[]> ThemeNames => UiTheme.CycleThemeNames
+        .Append(UiTheme.ThemeNameSystem)
+        .Select(theme => new object[] { theme });
+
+    [AvaloniaTheory]
+    [MemberData(nameof(ThemeNames))]
+    public async Task AnimatedArtPreservesThemeImagesAndHidesWhenVideoOpens(string theme)
+    {
+        var settings = Se.Settings.Appearance;
+        var savedTheme = settings.Theme;
+        var savedAnimation = settings.AnimateEmptyVideoBackdrop;
+        var isBrownForest = theme == UiTheme.ThemeNameBrownForest;
+        try
+        {
+            settings.Theme = theme;
+            settings.AnimateEmptyVideoBackdrop = true;
+            var control = new VideoPlayerControl(new EmptyVideoPlayer()) { PlayerContent = new NativeControlHost() };
+            var (presenter, bitmap) = GetParts(control);
+            var art = Assert.IsType<EmptyVideoBackdrop>(
+                Assert.IsType<Grid>(control.Content).Children.OfType<EmptyVideoBackdrop>().Single());
+
+            control.RefreshThemeBackdrop();
+            using var image = MakeArt();
+            control.EmptyBackground = image;
+
+            Assert.True(art.IsVisible);
+            Assert.Equal(isBrownForest, art.IsBrownForest);
+            Assert.False(presenter.IsVisible);
+            Assert.Equal(!isBrownForest, bitmap.IsVisible);
+            Assert.Same(image, bitmap.Source);
+
+            await control.Open("fake.mkv");
+
+            Assert.False(art.IsVisible);
+            Assert.False(bitmap.IsVisible);
+            Assert.True(presenter.IsVisible);
+
+            control.Close();
+
+            Assert.True(art.IsVisible);
+            Assert.Equal(isBrownForest, art.IsBrownForest);
+            Assert.False(presenter.IsVisible);
+
+            control.EmptyBackground = null;
+            Assert.True(art.IsVisible);
+            Assert.False(presenter.IsVisible);
+
+            settings.AnimateEmptyVideoBackdrop = false;
+            control.RefreshThemeBackdrop();
+            control.EmptyBackground = image;
+            Assert.Equal(isBrownForest, art.IsVisible);
+            Assert.Equal(!isBrownForest, bitmap.IsVisible);
+        }
+        finally
+        {
+            settings.Theme = savedTheme;
+            settings.AnimateEmptyVideoBackdrop = savedAnimation;
+        }
+    }
+
+    [AvaloniaFact]
+    public void StudioMotionRunsOnlyInAVisibleAttachedWindowWhenEnabled()
+    {
+        var artwork = new EmptyVideoBackdrop();
+        var panel = new Panel { Children = { artwork } };
+        var window = new Window { Content = panel };
+        try
+        {
+            artwork.Update(UiTheme.ThemeNameBrownForest, animate: true);
+            Assert.False(artwork.IsMotionActive);
+
+            window.Show();
+            Assert.True(artwork.IsMotionActive);
+
+            window.WindowState = WindowState.Minimized;
+            Assert.False(artwork.IsMotionActive);
+            window.WindowState = WindowState.Normal;
+
+            panel.IsVisible = false;
+            Assert.False(artwork.IsMotionActive);
+            panel.IsVisible = true;
+            Assert.True(artwork.IsMotionActive);
+
+            artwork.Update(UiTheme.ThemeNameBrownForest, animate: false);
+            Assert.False(artwork.IsMotionActive);
+            Assert.True(artwork.IsVisible);
+
+            artwork.Update(null, animate: true);
+            Assert.False(artwork.IsMotionActive);
+            Assert.False(artwork.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ThemeNames))]
+    public void MotionChangesOverTimeWithoutFillingTheOverlay(string theme)
+    {
+        var first = RenderMotion(6, theme);
+        var second = RenderMotion(9, theme);
+        Assert.Contains(first, pixel => pixel.Alpha > 0);
+        Assert.Contains(first, pixel => pixel.Alpha == 0);
+        Assert.False(first.SequenceEqual(second));
+    }
+
+    [Fact]
+    public void FourCoreThemesDrawDifferentShapesAndUseDifferentPartsOfThePane()
+    {
+        var dark = RenderMotion(6, UiTheme.ThemeNameDark);
+        var light = RenderMotion(6, UiTheme.ThemeNameLight);
+        var pastel = RenderMotion(6, UiTheme.ThemeNamePastel);
+        var classic = RenderMotion(6, UiTheme.ThemeNameClassic);
+
+        // Dark's rings are centered, leaving the play symbol and far corners clear.
+        Assert.Equal(0, dark[MotionWidth * 90 + MotionWidth / 2].Alpha);
+        Assert.Equal(0, dark[0].Alpha);
+        Assert.Contains(dark.Skip(MotionWidth * 88).Take(MotionWidth * 5), pixel => pixel.Alpha > 0);
+        Assert.All(dark, pixel => Assert.True(pixel.Alpha <= 36));
+
+        // Light's diagonal reflection reaches both the top and bottom of the pane.
+        Assert.Contains(light.Take(MotionWidth), pixel => pixel.Alpha > 20);
+        Assert.Contains(light.TakeLast(MotionWidth), pixel => pixel.Alpha > 20);
+
+        // Pastel has separate circular highlights across the pane, not a centered ripple.
+        Assert.Contains(pastel.Take(MotionWidth * 60), pixel => pixel.Alpha > 55);
+        Assert.Contains(pastel.Skip(MotionWidth * 120), pixel => pixel.Alpha > 55);
+        Assert.False(pastel.SequenceEqual(dark));
+
+        // Classic's projection has a warm center and leaves the artwork at the bottom edge clear.
+        Assert.True(classic[MotionWidth * 90 + MotionWidth / 2].Alpha > 32);
+        Assert.DoesNotContain(classic.TakeLast(MotionWidth), pixel => pixel.Alpha > 0);
+    }
+
+    [Theory]
+    [InlineData(0.5f)]
+    [InlineData(6f)]
+    public void NordMovesAcrossTheSkyWithinOneSecondAndLeavesTheMountainsClear(float time)
+    {
+        var first = RenderMotion(time, UiTheme.ThemeNameNord);
+        var second = RenderMotion(time + 1, UiTheme.ThemeNameNord);
+        var skyPixels = MotionWidth * 90;
+        var changed = first.Take(skyPixels).Zip(second.Take(skyPixels),
+            (a, b) => Math.Abs(a.Alpha - b.Alpha)).Count(delta => delta >= 10);
+        // A broad part of the sky needs to change, not just individual twinkling stars.
+        Assert.True(changed >= 450, $"Only {changed} sky pixels changed visibly in one second.");
+        Assert.DoesNotContain(first.Skip(skyPixels), pixel => pixel.Alpha > 0);
+        Assert.DoesNotContain(second.Skip(skyPixels), pixel => pixel.Alpha > 0);
+    }
+
+    [Theory]
+    [InlineData(320, 78, 241)]
+    [InlineData(260, 48, 211)]
+    public void MidnightCinemaFilmMovesOnBothRailsEvenWhenTheBackdropIsCropped(int width, int leftRail, int rightRail)
+    {
+        var first = RenderMotion(2, UiTheme.ThemeNameMidnightCinema, width);
+        var second = RenderMotion(2.36f, UiTheme.ThemeNameMidnightCinema, width);
+        var rows = Enumerable.Range(55, 70);
+        foreach (var rail in new[] { leftRail, rightRail })
+        {
+            Assert.Contains(rows, y => first[y * width + rail].Alpha > 90);
+            Assert.True(rows.Count(y => Math.Abs(first[y * width + rail].Alpha - second[y * width + rail].Alpha) > 40) > 20);
+        }
+
+        Assert.All(rows, y => Assert.Equal(0, first[y * width].Alpha));
+    }
+
+    [Fact]
+    public void MidnightCinemaFilmCrawlsAboutThreePixelsInOneFifthOfASecond()
+    {
+        const int rail = 78;
+        var first = RenderMotion(2, UiTheme.ThemeNameMidnightCinema);
+        var second = RenderMotion(2.2f, UiTheme.ThemeNameMidnightCinema);
+        var bestShift = Enumerable.Range(0, 7).MinBy(shift => Enumerable.Range(60, 58).Sum(y =>
+            Math.Abs(first[(y + shift) * MotionWidth + rail].Alpha - second[y * MotionWidth + rail].Alpha)));
+
+        Assert.Equal(3, bestShift);
+    }
+
+    private const int MotionWidth = 320;
+
+    private static SKColor[] RenderMotion(float seconds, string theme, int width = MotionWidth)
+    {
+        using var bitmap = new SKBitmap(width, 180);
+        using var canvas = new SKCanvas(bitmap);
+        using var paint = new SKPaint { IsAntialias = true };
+        canvas.Clear(SKColors.Transparent);
+        EmptyVideoBackdrop.DrawMotion(canvas, paint, bitmap.Width, bitmap.Height, seconds, theme);
+        return bitmap.Pixels;
     }
 }

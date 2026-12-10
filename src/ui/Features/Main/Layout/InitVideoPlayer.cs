@@ -68,10 +68,9 @@ public static class InitVideoPlayer
         };
         // The theme's art for the empty video area. A rebuild that reopens a video sets it only
         // once the video is open, or it would flash up for a moment first.
-        var emptyBackground = UiTheme.GetThemeArt(UiTheme.VideoBackgroundFileName);
         if (string.IsNullOrEmpty(mediaFile))
         {
-            control.EmptyBackground = emptyBackground;
+            control.RefreshThemeBackdrop();
         }
         else
         {
@@ -86,7 +85,7 @@ public static class InitVideoPlayer
                 // opened at 0 and seeked afterwards shows the first frame for a moment and
                 // then jumps (#13329, issue #15027).
                 await control.Open(mediaFile, position);
-                control.EmptyBackground = emptyBackground;
+                control.RefreshThemeBackdrop();
                 await control.WaitForPlayersReadyAsync();
 
                 // Seeks until the player reports it arrived, and bails out when a second rebuild
