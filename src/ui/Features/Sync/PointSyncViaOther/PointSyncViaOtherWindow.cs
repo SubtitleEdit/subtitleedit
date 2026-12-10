@@ -436,6 +436,10 @@ public class PointSyncViaOtherWindow : Window
             }
         };
 
+        // Clicking a line in the other grid scrolls this grid to the matching time (#17536)
+        // without touching its selection.
+        vm.ScrollLeftToLine = line => RevealMatchedLine(dataGrid, line);
+
         // Ctrl+G goes to a line in the grid used last.
         dataGrid.GotFocus += (_, _) => vm.IsOtherGridActive = false;
         vm.GoToLeftLine = line =>
@@ -533,7 +537,7 @@ public class PointSyncViaOtherWindow : Window
 
         // Clicking a line in the left grid scrolls this grid to the matching time (#12529)
         // without touching its selection.
-        vm.ScrollOtherToLine = line => dataGridSubtitle.ScrollIntoView(line);
+        vm.ScrollOtherToLine = line => RevealMatchedLine(dataGridSubtitle, line);
         dataGridSubtitle.GotFocus += (_, _) => vm.IsOtherGridActive = true;
         vm.GoToOtherLine = line =>
         {
@@ -545,4 +549,19 @@ public class PointSyncViaOtherWindow : Window
         return PointSyncChrome.MakeListPane(panelOtherHeader, EditorChrome.MakeListFrame(dataGridSubtitle));
     }
 
+    /// <summary>
+    /// Brings the line matching the other grid's selection into view: centered, so it does not
+    /// end up parked at an edge where it is easy to miss (#17536) - unless it is already fully
+    /// on screen, where moving the rows would only pull them out from under the user's eyes.
+    /// </summary>
+    private static void RevealMatchedLine(TableView tableView, SubtitleLineViewModel line)
+    {
+        if (TableViewExtras.IsRowFullyVisible(tableView, line))
+        {
+            return;
+        }
+
+        tableView.ScrollIntoView(line);
+        TableViewExtras.CenterRow(tableView, line);
+    }
 }
