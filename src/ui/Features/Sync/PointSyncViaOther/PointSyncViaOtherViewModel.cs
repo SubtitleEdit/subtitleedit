@@ -79,6 +79,11 @@ public partial class PointSyncViaOtherViewModel : ObservableObject, ISyncedLineM
     /// <summary>Set by the window; scrolls the "other subtitle" grid to a line without selecting it.</summary>
     public Action<SubtitleLineViewModel>? ScrollOtherToLine { get; set; }
 
+    /// <summary>Set by the window; scrolls the left grid to a line without selecting it (#17536).</summary>
+    public Action<SubtitleLineViewModel>? ScrollLeftToLine { get; set; }
+
+    private bool _suppressScrollLeftToOther;
+
     /// <summary>Set by the window; scrolls a grid to its (just selected) line and focuses it - Ctrl+G.</summary>
     public Action<SubtitleLineViewModel>? GoToLeftLine { get; set; }
     public Action<SubtitleLineViewModel>? GoToOtherLine { get; set; }
@@ -164,10 +169,12 @@ public partial class PointSyncViaOtherViewModel : ObservableObject, ISyncedLineM
         Dispatcher.UIThread.Post(() => { Window?.Close(); });
     }
 
-    // Clicking a line in the left grid scrolls the other grid to the matching time (#12529).
-    // Only the view scrolls - the other grid's selection is the user's pick for the next sync
-    // point, so it must not change. The time is offset by the nearest existing sync point so
-    // the jump still lands right when the two files drift apart.
+    // Clicking a line in either grid scrolls the opposite grid to the matching time, like
+    // SE4 did (#12529 left -> right, #17536 right -> left). Only the view scrolls - the
+    // opposite grid's selection is the user's pick for the next sync point, so it must not
+    // change (and leaving it alone also means the two handlers cannot trigger each other).
+    // The time is offset by the nearest existing sync point so the jump still lands right
+    // when the two files drift apart.
     partial void OnSelectedSubtitleChanged(SubtitleLineViewModel? value)
     {
         if (value == null || Othersubtitles.Count == 0)
@@ -177,15 +184,60 @@ public partial class PointSyncViaOtherViewModel : ObservableObject, ISyncedLineM
 
         // Compare in original-time space: sync points store original left times, and the
         // grid line may show previewed times after "Apply" (#12942).
-        var leftIndexInGrid = Subtitles.IndexOf(value);
-        var leftTime = leftIndexInGrid >= 0 && leftIndexInGrid < _originalSubtitles.Count
-            ? _originalSubtitles[leftIndexInGrid].StartTime
-            : value.StartTime;
+        var leftTime = GetOriginalLeftStartTime(value);
+        var nearestPoint = FindNearestSyncPoint(p => p.LeftStartTime, leftTime);
+        var targetTime = nearestPoint == null
+            ? leftTime
+            : leftTime + (nearestPoint.RightStartTime - nearestPoint.LeftStartTime);
+
+        var closestIndex = FindClosestIndex(Othersubtitles.Select(l => l.StartTime), targetTime);
+        if (closestIndex >= 0)
+        {
+            ScrollOtherToLine?.Invoke(Othersubtitles[closestIndex]);
+        }
+    }
+
+    partial void OnSelectedOtherSubtitleChanged(SubtitleLineViewModel? value)
+    {
+        if (value == null || _suppressScrollLeftToOther || Subtitles.Count == 0)
+        {
+            return;
+        }
+
+        var rightTime = value.StartTime;
+        // Video sync points have no other-subtitle line, but their right time is still a
+        // valid offset for where the two timelines meet.
+        var nearestPoint = FindNearestSyncPoint(p => p.RightStartTime, rightTime);
+        var targetTime = nearestPoint == null
+            ? rightTime
+            : rightTime - (nearestPoint.RightStartTime - nearestPoint.LeftStartTime);
+
+        // Match against the original left times, the same space sync points live in (#12942).
+        var leftTimes = _originalSubtitles.Count == Subtitles.Count
+            ? _originalSubtitles.Select(l => l.StartTime)
+            : Subtitles.Select(l => l.StartTime);
+        var closestIndex = FindClosestIndex(leftTimes, targetTime);
+        if (closestIndex >= 0)
+        {
+            ScrollLeftToLine?.Invoke(Subtitles[closestIndex]);
+        }
+    }
+
+    private TimeSpan GetOriginalLeftStartTime(SubtitleLineViewModel line)
+    {
+        var index = Subtitles.IndexOf(line);
+        return index >= 0 && index < _originalSubtitles.Count
+            ? _originalSubtitles[index].StartTime
+            : line.StartTime;
+    }
+
+    private SyncPoint? FindNearestSyncPoint(Func<SyncPoint, TimeSpan> timeOf, TimeSpan time)
+    {
         SyncPoint? nearestPoint = null;
         var nearestDistance = TimeSpan.MaxValue;
         foreach (var syncPoint in SyncPoints)
         {
-            var distance = (syncPoint.LeftStartTime - leftTime).Duration();
+            var distance = (timeOf(syncPoint) - time).Duration();
             if (distance < nearestDistance)
             {
                 nearestDistance = distance;
@@ -193,26 +245,27 @@ public partial class PointSyncViaOtherViewModel : ObservableObject, ISyncedLineM
             }
         }
 
-        var targetTime = nearestPoint == null
-            ? leftTime
-            : leftTime + (nearestPoint.RightStartTime - nearestPoint.LeftStartTime);
+        return nearestPoint;
+    }
 
-        SubtitleLineViewModel? closest = null;
+    private static int FindClosestIndex(IEnumerable<TimeSpan> startTimes, TimeSpan targetTime)
+    {
+        var closestIndex = -1;
         var closestDiff = TimeSpan.MaxValue;
-        foreach (var line in Othersubtitles)
+        var index = 0;
+        foreach (var startTime in startTimes)
         {
-            var diff = (line.StartTime - targetTime).Duration();
+            var diff = (startTime - targetTime).Duration();
             if (diff < closestDiff)
             {
                 closestDiff = diff;
-                closest = line;
+                closestIndex = index;
             }
+
+            index++;
         }
 
-        if (closest != null)
-        {
-            ScrollOtherToLine?.Invoke(closest);
-        }
+        return closestIndex;
     }
 
     [RelayCommand]
@@ -295,7 +348,18 @@ public partial class PointSyncViaOtherViewModel : ObservableObject, ISyncedLineM
         Othersubtitles.AddRange(lines);
 
         UpdateGaps(Othersubtitles);
-        SelectedOtherSubtitle = Othersubtitles.FirstOrDefault();
+
+        // Selecting the new file's first line is a reset, not the user's pick - it must not
+        // scroll the left grid away from the line the user is working on (#17536).
+        _suppressScrollLeftToOther = true;
+        try
+        {
+            SelectedOtherSubtitle = Othersubtitles.FirstOrDefault();
+        }
+        finally
+        {
+            _suppressScrollLeftToOther = false;
+        }
 
         // Sync points reference lines in the replaced file, so they are no longer valid.
         SyncPoints.Clear();
