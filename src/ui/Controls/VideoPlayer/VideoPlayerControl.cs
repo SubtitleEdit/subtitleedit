@@ -55,12 +55,10 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
         private readonly Image _emptyBackground;
         private readonly EmptyVideoBackdrop _animatedBackdrop;
         private string? _backdropTheme;
-        private bool _animateBackdrop;
 
         internal void RefreshThemeBackdrop()
         {
             _backdropTheme = UiTheme.ThemeName;
-            _animateBackdrop = Se.Settings.Appearance.AnimateEmptyVideoBackdrop;
             EmptyBackground = UiTheme.GetThemeArt(UiTheme.VideoBackgroundFileName);
         }
 
@@ -70,12 +68,12 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
         private void UpdateEmptyBackground()
         {
             var showForest = _backdropTheme == UiTheme.ThemeNameBrownForest;
-            var showArt = !_hasVideo && (_emptyBackground.Source != null || showForest || _animateBackdrop);
+            var showArt = !_hasVideo && (_emptyBackground.Source != null || _backdropTheme != null);
             _emptyBackground.IsVisible = showArt && !showForest && _emptyBackground.Source != null;
             var fallback = showArt && !showForest && _emptyBackground.Source == null
                 ? (Color?)UiTheme.GetThemeBackgroundColor()
                 : null;
-            _animatedBackdrop.Update(showArt ? _backdropTheme : null, _animateBackdrop, fallback);
+            _animatedBackdrop.Update(!_hasVideo ? _backdropTheme : null, fallback);
 
             // A native player window (mpv "wid" - the Windows default - and VLC) is drawn on top
             // of everything Avalonia draws, so it is hidden while the art shows. A presenter hidden

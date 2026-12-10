@@ -44,14 +44,13 @@ internal sealed class EmptyVideoBackdrop : Control
 
     private CompositionCustomVisual? _motionVisual;
     private MotionState? _sentMotion;
-    private bool _animate;
     private MotionPalette _palette = Light;
     private IBrush? _fallback;
     private Window? _window;
     private Visual[] _ancestors = [];
 
     internal bool IsBrownForest { get; private set; }
-    internal bool IsMotionActive => _animate && IsVisible &&
+    internal bool IsMotionActive => IsVisible &&
         _window is { WindowState: not WindowState.Minimized } && _ancestors.All(x => x.IsVisible);
 
     public EmptyVideoBackdrop()
@@ -61,13 +60,12 @@ internal sealed class EmptyVideoBackdrop : Control
         IsVisible = false;
     }
 
-    internal void Update(string? theme, bool animate, Color? fallback = null)
+    internal void Update(string? theme, Color? fallback = null)
     {
         IsBrownForest = theme == UiTheme.ThemeNameBrownForest;
         _palette = GetPalette(theme);
-        _animate = animate;
         _fallback = fallback is { } color ? new SolidColorBrush(color) : null;
-        IsVisible = theme != null && (IsBrownForest || animate);
+        IsVisible = theme != null;
         UpdateMotion();
         InvalidateVisual();
     }

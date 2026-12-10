@@ -401,7 +401,6 @@ public class LanguageSettings
     public string TextSelectionOpacity { get; set; }
     public string WaveformToolbarItems { get; set; }
     public string MatchIconColorToTheme { get; set; }
-    public string AnimateEmptyVideoBackdrop { get; set; }
     public string SubtitlePreviewProperties { get; set; }
     public string UsePositionFromSubtitleFile { get; set; }
     public string MarginIsPartOfSubtitleArea { get; set; }
@@ -826,7 +825,6 @@ public class LanguageSettings
         TextSelectionOpacity = "Text selection opacity (%)";
         WaveformToolbarItems = "Waveform toolbar items";
         MatchIconColorToTheme = "Match icon color to theme foreground color";
-        AnimateEmptyVideoBackdrop = "Animate empty video backdrop";
         SubtitlePreviewProperties = "Subtitle preview properties";
         UsePositionFromSubtitleFile = "Use position from subtitle file (TTML/PAC/EBU STL)";
         MarginIsPartOfSubtitleArea = "Margin is part of the subtitle area";

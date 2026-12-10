@@ -1226,7 +1226,6 @@ public class SettingsPage : UserControl
         sections.Add(new SettingsSection(nameof(Se.Language.General.Appearance), Se.Language.General.Appearance, IconNames.EyeSettings, "#4fc3e8",
         [
             new SettingsItem(Se.Language.General.Theme, () => ThemePicker.Make(_vm)),
-            MakeCheckboxSetting(Se.Language.Options.Settings.AnimateEmptyVideoBackdrop, nameof(_vm.AnimateEmptyVideoBackdrop)),
             new SettingsItem(Se.Language.Options.Settings.IconTheme, () => UiUtil.MakeComboBox(_vm.IconThemes, _vm, nameof(_vm.SelectedIconTheme))),
             MakeCheckboxSetting(Se.Language.Options.Settings.MatchIconColorToTheme, nameof(_vm.MatchIconColorToTheme)),
             new SettingsItem(Se.Language.Options.Settings.UiScale, () => UiUtil.MakeNumericUpDownInt(

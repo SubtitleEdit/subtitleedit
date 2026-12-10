@@ -105,12 +105,10 @@ public class VideoPlayerControlEmptyBackgroundTests
     {
         var settings = Se.Settings.Appearance;
         var savedTheme = settings.Theme;
-        var savedAnimation = settings.AnimateEmptyVideoBackdrop;
         var isBrownForest = theme == UiTheme.ThemeNameBrownForest;
         try
         {
             settings.Theme = theme;
-            settings.AnimateEmptyVideoBackdrop = true;
             var control = new VideoPlayerControl(new EmptyVideoPlayer()) { PlayerContent = new NativeControlHost() };
             var (presenter, bitmap) = GetParts(control);
             var art = Assert.IsType<EmptyVideoBackdrop>(
@@ -141,29 +139,22 @@ public class VideoPlayerControlEmptyBackgroundTests
             control.EmptyBackground = null;
             Assert.True(art.IsVisible);
             Assert.False(presenter.IsVisible);
-
-            settings.AnimateEmptyVideoBackdrop = false;
-            control.RefreshThemeBackdrop();
-            control.EmptyBackground = image;
-            Assert.Equal(isBrownForest, art.IsVisible);
-            Assert.Equal(!isBrownForest, bitmap.IsVisible);
         }
         finally
         {
             settings.Theme = savedTheme;
-            settings.AnimateEmptyVideoBackdrop = savedAnimation;
         }
     }
 
     [AvaloniaFact]
-    public void StudioMotionRunsOnlyInAVisibleAttachedWindowWhenEnabled()
+    public void StudioMotionRunsAutomaticallyOnlyInAVisibleAttachedWindow()
     {
         var artwork = new EmptyVideoBackdrop();
         var panel = new Panel { Children = { artwork } };
         var window = new Window { Content = panel };
         try
         {
-            artwork.Update(UiTheme.ThemeNameBrownForest, animate: true);
+            artwork.Update(UiTheme.ThemeNameBrownForest);
             Assert.False(artwork.IsMotionActive);
 
             window.Show();
@@ -178,13 +169,12 @@ public class VideoPlayerControlEmptyBackgroundTests
             panel.IsVisible = true;
             Assert.True(artwork.IsMotionActive);
 
-            artwork.Update(UiTheme.ThemeNameBrownForest, animate: false);
-            Assert.False(artwork.IsMotionActive);
-            Assert.True(artwork.IsVisible);
-
-            artwork.Update(null, animate: true);
+            artwork.Update(null);
             Assert.False(artwork.IsMotionActive);
             Assert.False(artwork.IsVisible);
+
+            artwork.Update(UiTheme.ThemeNameLight);
+            Assert.True(artwork.IsMotionActive);
         }
         finally
         {
