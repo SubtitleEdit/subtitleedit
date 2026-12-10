@@ -4,6 +4,7 @@ using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Logic;
@@ -75,10 +76,10 @@ public class CombiningMarkWordSelectionTests
         Assert.Equal(Marhaban.Length + 1, CombiningMarkWordSelection.NextWordEnd(text, 0));
     }
 
-    private static (Window window, TextBox textBox) Show(string text)
+    private static (Window window, TextBox textBox) Show(string text, FlowDirection flowDirection = FlowDirection.LeftToRight)
     {
         CombiningMarkWordSelection.Register();
-        var textBox = new TextBox { AcceptsReturn = true, Text = text, Width = 400, FontSize = 14 };
+        var textBox = new TextBox { AcceptsReturn = true, Text = text, Width = 400, FontSize = 14, FlowDirection = flowDirection };
         var window = new Window { Width = 500, Height = 200, Content = textBox };
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -186,5 +187,157 @@ public class CombiningMarkWordSelectionTests
         {
             window.Close();
         }
+    }
+    private const string Series = "هذا المسلسل وكل ما فيه";   // "المسلسل" is 4..11
+
+    [AvaloniaTheory]
+    [InlineData("this series and all", 11, "this  and all")]
+    [InlineData("ab\tcd ef", 5, "ab\t ef")]
+    [InlineData("هذا المسلسل وكل ما فيه", 11, "هذا  وكل ما فيه")]
+    [InlineData("foo... bar", 6, "foo bar")]
+    public void WordBackspace_KeepsTheSpaceBeforeTheWord(string text, int caret, string expected)
+    {
+        var (window, textBox) = Show(text);
+        try
+        {
+            textBox.CaretIndex = caret;
+            window.KeyPress(Key.Back, RawWordModifiers, PhysicalKey.Backspace, null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(expected, textBox.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void WordBackspace_AtLineStartJoinsLines()
+    {
+        var (window, textBox) = Show("foo\nbar");
+        try
+        {
+            textBox.CaretIndex = 4;
+            window.KeyPress(Key.Back, RawWordModifiers, PhysicalKey.Backspace, null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal("foobar", textBox.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RightToLeft_ShiftLeftShrinksWordSelectionFromCtrlShiftRight()
+    {
+        var (window, textBox) = Show(Series, FlowDirection.RightToLeft);
+        try
+        {
+            // Caret on the visual right of "المسلسل" (its logical start); Ctrl+Shift+Right selects
+            // the word before it on screen, Ctrl+Shift+Left the word itself.
+            textBox.CaretIndex = 11;
+            PressWord(window, Key.Right, shift: true);
+            Assert.Equal("المسلسل", textBox.SelectedText);
+
+            PressShift(window, Key.Left);
+            Assert.Equal("لمسلسل", textBox.SelectedText);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RightToLeft_ShiftRightShrinksWordSelectionFromCtrlShiftLeft()
+    {
+        var (window, textBox) = Show(Series, FlowDirection.RightToLeft);
+        try
+        {
+            textBox.CaretIndex = 4;
+            PressWord(window, Key.Left, shift: true);
+            Assert.Equal("المسلسل", textBox.SelectedText);
+
+            PressShift(window, Key.Right);
+            Assert.Equal("المسلس", textBox.SelectedText);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RightToLeft_CtrlArrowsMoveCaretWithTheScreen()
+    {
+        var (window, textBox) = Show(Series, FlowDirection.RightToLeft);
+        try
+        {
+            textBox.CaretIndex = 0;
+            PressWord(window, Key.Left, shift: false);
+            Assert.Equal(3, textBox.CaretIndex);
+            Assert.Equal(textBox.SelectionStart, textBox.SelectionEnd);
+
+            PressWord(window, Key.Right, shift: false);
+            Assert.Equal(0, textBox.CaretIndex);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RightToLeft_CtrlArrowsCrossLines()
+    {
+        var (window, textBox) = Show("هذا\r\nوكل", FlowDirection.RightToLeft);
+        try
+        {
+            textBox.CaretIndex = 3;
+            PressWord(window, Key.Left, shift: false);
+            Assert.Equal(5, textBox.CaretIndex);
+
+            PressWord(window, Key.Right, shift: false);
+            Assert.Equal(3, textBox.CaretIndex);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void LeftToRight_CtrlArrowsUnchanged()
+    {
+        var (window, textBox) = Show("this series and all");
+        try
+        {
+            textBox.CaretIndex = 11;
+            PressWord(window, Key.Left, shift: true);
+            Assert.Equal("series", textBox.SelectedText);
+
+            PressShift(window, Key.Right);
+            Assert.Equal("eries", textBox.SelectedText);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static void PressWord(Window window, Key key, bool shift)
+    {
+        var modifiers = RawWordModifiers | (shift ? RawInputModifiers.Shift : RawInputModifiers.None);
+        window.KeyPress(key, modifiers, key == Key.Left ? PhysicalKey.ArrowLeft : PhysicalKey.ArrowRight, null);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void PressShift(Window window, Key key)
+    {
+        window.KeyPress(key, RawInputModifiers.Shift, key == Key.Left ? PhysicalKey.ArrowLeft : PhysicalKey.ArrowRight, null);
+        Dispatcher.UIThread.RunJobs();
     }
 }
