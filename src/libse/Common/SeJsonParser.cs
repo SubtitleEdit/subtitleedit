@@ -351,6 +351,11 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public List<string> GetArrayElementsByName(string content, string name)
         {
+            return GetArrayElementsByName(content, name, rootOnly: false);
+        }
+
+        internal List<string> GetArrayElementsByName(string content, string name, bool rootOnly)
+        {
             Errors = new List<string>();
             var list = new List<string>();
             var i = 0;
@@ -401,7 +406,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                             return list;
                         }
 
-                        objectName = content.Substring(i, end - i).Trim();
+                        objectName = !rootOnly || state.Count == 1 ? content.Substring(i, end - i).Trim() : string.Empty;
                         var colon = content.IndexOf(':', end);
                         if (colon < 0)
                         {
