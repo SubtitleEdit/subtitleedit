@@ -253,7 +253,7 @@ public class VideoPlayerControlEmptyBackgroundTests
     public void MidnightCinemaFilmMovesOnBothRailsEvenWhenTheBackdropIsCropped(int width, int leftRail, int rightRail)
     {
         var first = RenderMotion(2, UiTheme.ThemeNameMidnightCinema, width);
-        var second = RenderMotion(2.2f, UiTheme.ThemeNameMidnightCinema, width);
+        var second = RenderMotion(2.36f, UiTheme.ThemeNameMidnightCinema, width);
         var rows = Enumerable.Range(55, 70);
         foreach (var rail in new[] { leftRail, rightRail })
         {
@@ -262,6 +262,18 @@ public class VideoPlayerControlEmptyBackgroundTests
         }
 
         Assert.All(rows, y => Assert.Equal(0, first[y * width].Alpha));
+    }
+
+    [Fact]
+    public void MidnightCinemaFilmCrawlsAboutThreePixelsInOneFifthOfASecond()
+    {
+        const int rail = 78;
+        var first = RenderMotion(2, UiTheme.ThemeNameMidnightCinema);
+        var second = RenderMotion(2.2f, UiTheme.ThemeNameMidnightCinema);
+        var bestShift = Enumerable.Range(0, 7).MinBy(shift => Enumerable.Range(60, 58).Sum(y =>
+            Math.Abs(first[(y + shift) * MotionWidth + rail].Alpha - second[y * MotionWidth + rail].Alpha)));
+
+        Assert.Equal(3, bestShift);
     }
 
     private const int MotionWidth = 320;

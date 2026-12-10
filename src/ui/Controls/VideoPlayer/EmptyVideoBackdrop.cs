@@ -427,7 +427,8 @@ internal sealed class EmptyVideoBackdrop : Control
         canvas.Translate((width - artWidth * cover) * 0.5f, (height - artHeight * cover) * 0.5f);
         canvas.Scale(cover);
 
-        var travel = seconds * 25;
+        var projectionTime = seconds * 0.55f;
+        var travel = projectionTime * 25;
         var frameAtTop = (int)MathF.Floor(travel / pitch);
         var firstTop = -(travel - frameAtTop * pitch);
         for (var i = 0; firstTop + i * pitch < artHeight; i++)
@@ -462,10 +463,10 @@ internal sealed class EmptyVideoBackdrop : Control
         }
 
         // A soft horizontal flare follows the light in the projector gate, not the film feed.
-        canvas.Translate(160 + 15 * MathF.Sin(seconds * 0.67f), 90 + 5 * MathF.Sin(seconds * 0.46f));
+        canvas.Translate(160 + 15 * MathF.Sin(projectionTime * 0.67f), 90 + 5 * MathF.Sin(projectionTime * 0.46f));
         canvas.Scale(88, 8);
         paint.Shader = palette.Mist;
-        paint.Color = SKColors.White.WithAlpha((byte)(48 + 19 * MathF.Sin(seconds * 0.83f)));
+        paint.Color = SKColors.White.WithAlpha((byte)(48 + 19 * MathF.Sin(projectionTime * 0.83f)));
         canvas.DrawCircle(0, 0, 1, paint);
         paint.Shader = null;
         canvas.Restore();
