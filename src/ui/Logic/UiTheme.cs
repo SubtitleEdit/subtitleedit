@@ -902,6 +902,11 @@ public static class UiTheme
             ["TextControlForegroundPointerOver"] = foregroundBrush,
             ["TextControlForegroundFocused"] = foregroundBrush,
             ["TextControlForegroundDisabled"] = foregroundBrush,
+
+            // Keep the combo box hover/pressed fills opaque, like its normal one. The theme's own are
+            // a faint white, and animating between opaque and see-through colors flashes light gray.
+            ["ComboBoxBackgroundPointerOver"] = EditorChrome.HoverBrush,
+            ["ComboBoxBackgroundPressed"] = EditorChrome.MenuBrush,
         };
         Application.Current.Resources.MergedDictionaries.Add(_resourceOverrides);
 
