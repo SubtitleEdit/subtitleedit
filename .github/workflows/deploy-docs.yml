@@ -34,8 +34,34 @@ jobs:
           # same run, and deploy-pages fails if it finds two with the same name.
           name: github-pages-${{ github.run_attempt }}
 
+      # Right after the upload, GitHub's artifact API sometimes reports no artifacts
+      # ("Fetching artifact metadata failed"). Retry the deploy after a pause
+      # instead of failing the run; only the last attempt can fail the job.
       - name: Deploy to GitHub Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before deploy retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      - name: Deploy to GitHub Pages (retry 1)
+        id: deployment_retry1
+        if: steps.deployment.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before last deploy retry
+        if: steps.deployment_retry1.outcome == 'failure'
+        run: sleep 90
+
+      - name: Deploy to GitHub Pages (retry 2)
+        if: steps.deployment_retry1.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
