@@ -130,27 +130,38 @@ public static class ImportOriginalHelper
             originalShape[i] = MainViewModel.IsAssaVectorDrawing(originals[i].Text);
         }
 
-        // 1. Exact time codes: as certain as a match gets, so these are settled first.
-        for (var r = 0; r < rows.Count; r++)
+        // 1. Exact time codes: as certain as a match gets, so these are settled first. Each row
+        // takes the first unused original line with its times, looked up by key rather than by
+        // scanning every original line per row (quadratic when the original is offset).
+        var exact = new Dictionary<(double Start, double End, bool Shape), Queue<int>>();
+        for (var i = 0; i < originals.Count; i++)
         {
-            if (!rowIn[r])
+            var start = originals[i].StartTime.TotalMilliseconds;
+            var end = originals[i].EndTime.TotalMilliseconds;
+            if (used[i] || double.IsNaN(start) || double.IsNaN(end))
             {
                 continue;
             }
 
-            var start = rows[r].StartTime.TotalMilliseconds;
-            var end = rows[r].EndTime.TotalMilliseconds;
-            for (var i = 0; i < originals.Count; i++)
+            var key = (start, end, originalShape[i]);
+            if (!exact.TryGetValue(key, out var queue))
             {
-                if (!used[i] &&
-                    originalShape[i] == rowShape[r] &&
-                    start == originals[i].StartTime.TotalMilliseconds &&
-                    end == originals[i].EndTime.TotalMilliseconds)
-                {
-                    used[i] = true;
-                    result[r] = i;
-                    break;
-                }
+                queue = new Queue<int>();
+                exact[key] = queue;
+            }
+
+            queue.Enqueue(i);
+        }
+
+        for (var r = 0; r < rows.Count; r++)
+        {
+            if (rowIn[r] &&
+                exact.TryGetValue((rows[r].StartTime.TotalMilliseconds, rows[r].EndTime.TotalMilliseconds, rowShape[r]), out var queue) &&
+                queue.Count > 0)
+            {
+                var i = queue.Dequeue();
+                used[i] = true;
+                result[r] = i;
             }
         }
 

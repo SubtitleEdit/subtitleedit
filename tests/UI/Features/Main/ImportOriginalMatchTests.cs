@@ -262,4 +262,28 @@ public class ImportOriginalMatchTests
         Assert.Equal("first half", Projected(match));
         Assert.Equal("second half", Unmatched(match));
     }
+
+    [Fact]
+    public void RowsWithTheSameTimes_TakeTheSameTimedOriginalLinesInFileOrder()
+    {
+        // Exact time codes are looked up by key: each row still takes the first unused original
+        // line with its times, so duplicates are handed out one each, in order.
+        var match = ImportOriginalHelper.MatchOriginalLines(
+            Working((1000, 2000), (1000, 2000), (5000, 6000)),
+            Original((1000, 2000, "first"), (5000, 6000, "third"), (1000, 2000, "second"), (1000, 2000, "spare")));
+
+        Assert.Equal("first|second|third", Projected(match));
+        Assert.Equal("spare", Unmatched(match));
+    }
+
+    [Fact]
+    public void AnOriginalLineAlreadyUsed_IsNotTakenByAnExactMatch()
+    {
+        var used = new[] { true, false };
+        var assignment = ImportOriginalHelper.AlignRows(
+            Working((1000, 2000)), _ => true, Original((1000, 2000, "taken"), (1000, 2000, "free")), used);
+
+        Assert.Equal(new[] { 1 }, assignment);
+        Assert.True(used[1]);
+    }
 }
