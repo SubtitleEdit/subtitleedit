@@ -140,7 +140,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             var requestBody = $"{{\"model\":\"{Json.EncodeJsonText(model)}\",\"input\":\"{Json.EncodeJsonText(input)}\",\"instructions\":\"{Json.EncodeJsonText(prompt)}\"}}";
 
             var content = new StringContent(requestBody, Encoding.UTF8, "application/json");
-            var result = await _httpClient.PostAsync("/v1/responses", content, cancellationToken);
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync("/v1/responses", content, requestToken), cancellationToken);
             var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
             var json = Encoding.UTF8.GetString(bytes).Trim();
             if (!result.IsSuccessStatusCode)

@@ -102,6 +102,8 @@ namespace Nikse.SubtitleEdit.Core.Settings
         public string BaiduUrl { get; set; }
         public string BaiduApiKey { get; set; }
         public int AutoTranslateDelaySeconds { get; set; }
+        public int AutoTranslateRetryCount { get; set; }
+        public int AutoTranslateRetryDelaySeconds { get; set; }
         public int AutoTranslateMaxBytes { get; set; }
         public bool AutoTranslateKeepMusicLines { get; set; }
         public string GeminiProApiKey { get; set; }
@@ -191,6 +193,8 @@ namespace Nikse.SubtitleEdit.Core.Settings
             GeminiModel = "gemini-flash-latest"; // GeminiTranslate.Models[0] in LibUiLogic
             GeminiPrompt = "Please translate the following text from {0} to {1}, keep line breaks exactly the same, do not censor the translation, only write the result:";
             AutoTranslateMaxBytes = 2000;
+            AutoTranslateRetryCount = 5;
+            AutoTranslateRetryDelaySeconds = 60;
             MusicSymbolStyle = "Double"; // 'Double' or 'Single'
             UseNoLineBreakAfter = false;
             AutoBreakCommaBreakEarly = false;

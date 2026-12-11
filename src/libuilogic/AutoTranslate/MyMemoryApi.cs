@@ -217,7 +217,9 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         public async Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
         {
             var url = MakeUrl(text, sourceLanguageCode, targetLanguageCode, Configuration.Settings.Tools.AutoTranslateMyMemoryApiKey);
-            var jsonResultString = await _httpClient.GetStringAsync(url, cancellationToken);
+            using var response = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.GetAsync(url, requestToken), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var jsonResultString = await response.Content.ReadAsStringAsync(cancellationToken);
             var textResult = _jsonParser.GetFirstObject(jsonResultString, "translatedText");
             var result = Json.DecodeJsonText(textResult);
 

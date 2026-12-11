@@ -97,6 +97,8 @@ internal static class HelpDisplay
         ShowParameter(console, "--translate-formality:<value>", "Advanced engines: default | formal | informal");
         ShowParameter(console, "--translate-keep-line-breaks[:false]", "Advanced engines: ask the model to keep the same number of line breaks per line (default: on)");
         ShowParameter(console, "--translate-request-json:<json|file>", "Advanced engines: extra request body fields as a JSON object (inline, or a .json file), merged last so they win; messages and response_format cannot be set");
+        ShowParameter(console, "--translate-retries:<n>", "Times a request is sent again when the server is busy (429/502/503/504/408) or the connection drops, 0-100 (default: 5; 0 = off)");
+        ShowParameter(console, "--translate-retry-delay:<seconds>", "Longest wait between retries, 0-3600; the waits grow 5, 15, 45... up to this, and a Retry-After header wins (default: 60)");
         ShowParameter(console, "--multiple-replace:<path.xml>", "SE MultipleSearchAndReplaceGroups XML applied per paragraph");
         ShowParameter(console, "--custom-format:<path.xml>", "SE CustomFormatItem XML (use with --format customtext)");
         ShowParameter(console, "--settings:<path.json>", "JSON settings file overriding libse defaults");

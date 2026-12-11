@@ -263,7 +263,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             string content;
             try
             {
-                var result = await _httpClient.PostAsync(uri, new StringContent(string.Empty), cancellationToken);
+                var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync(uri, new StringContent(string.Empty), requestToken), cancellationToken);
 
                 if (!result.IsSuccessStatusCode)
                 {

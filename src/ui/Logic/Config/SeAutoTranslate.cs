@@ -1,5 +1,6 @@
 ﻿using Nikse.SubtitleEdit.Features.Translate.LlamaCppAdvanced;
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 using System.Collections.Generic;
 using System;
@@ -83,6 +84,17 @@ public class SeAutoTranslate
     public string MicrosoftTranslatorRegion { get; set; }
     public decimal RequestMaxBytes { get; set; }
     public decimal RequestDelaySeconds { get; set; }
+
+    /// <summary>
+    /// Times a request that failed with a busy/overloaded server (429, 503...) or a dropped
+    /// connection is sent again before the line or file fails; 0 turns retrying off (#17087).
+    /// </summary>
+    public int RetryCount { get; set; }
+
+    /// <summary>
+    /// Longest wait between retries in seconds - the waits grow 5, 15, 45... up to this.
+    /// </summary>
+    public int RetryDelaySeconds { get; set; }
 
     /// <summary>
     /// Keep lines wrapped in music symbols (e.g. "♪ lyrics ♪") in the source language instead of
@@ -238,6 +250,8 @@ public class SeAutoTranslate
         PapagoApiKey = string.Empty;
         PapagoApiKeyId = string.Empty;
         RequestMaxBytes = 1000;
+        RetryCount = TransientHttpRetry.DefaultRetryCount;
+        RetryDelaySeconds = TransientHttpRetry.DefaultRetryDelaySeconds;
         CrispAsrExe = string.Empty;
         CrispAsrModel = string.Empty;
         LaraApiId = string.Empty;

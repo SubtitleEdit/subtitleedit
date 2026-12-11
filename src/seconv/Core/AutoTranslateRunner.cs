@@ -1,6 +1,7 @@
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Settings;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
@@ -166,6 +167,16 @@ internal sealed class AutoTranslateRunner
         {
             throw new InvalidOperationException(
                 $"{AdvancedOptionNames} require an advanced translate engine: --translate-engine:{string.Join(" | ", AdvancedEngines)}.");
+        }
+
+        if (options.TranslateRetries.HasValue)
+        {
+            tools.AutoTranslateRetryCount = Math.Clamp(options.TranslateRetries.Value, 0, 100);
+        }
+
+        if (options.TranslateRetryDelay.HasValue)
+        {
+            tools.AutoTranslateRetryDelaySeconds = Math.Clamp(options.TranslateRetryDelay.Value, 0, 3600);
         }
 
         if (options.Verbose)
@@ -740,6 +751,9 @@ internal sealed class AutoTranslateRunner
             doTranslate.Progress = (done, total) => ProgressLine.Report("Translated", done, total);
         }
 
+        // A busy server (429/503...) is asked again after a wait instead of failing the file
+        // (#17087) - say so, or a minute-long wait looks like a hang.
+        using var retryListener = _options.Quiet ? null : TransientHttpRetry.Listen(WriteRetryNotice);
         var rows = await doTranslate.DoTranslate(subtitle, source, target, _translator, cancellationToken);
         if (!_options.Quiet)
         {
@@ -753,6 +767,13 @@ internal sealed class AutoTranslateRunner
                 subtitle.Paragraphs[i].Text = rows[i].TranslatedText;
             }
         }
+    }
+
+    /// <summary>One line per retry; ends a progress line first so the notice is not overwritten.</summary>
+    internal static void WriteRetryNotice(TransientRetryEventArgs args)
+    {
+        ProgressLine.Finish();
+        Console.WriteLine("  " + args.Message);
     }
 
     /// <summary>

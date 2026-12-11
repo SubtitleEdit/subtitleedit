@@ -1447,6 +1447,8 @@ public class Se
 
 
         Configuration.Settings.Tools.AutoTranslateDelaySeconds = (int)Math.Round(Settings.AutoTranslate.RequestDelaySeconds, MidpointRounding.AwayFromZero);
+        Configuration.Settings.Tools.AutoTranslateRetryCount = Math.Max(0, Settings.AutoTranslate.RetryCount);
+        Configuration.Settings.Tools.AutoTranslateRetryDelaySeconds = Math.Max(0, Settings.AutoTranslate.RetryDelaySeconds);
         Configuration.Settings.Tools.AutoTranslateKeepMusicLines = Settings.AutoTranslate.KeepMusicLinesUntranslated;
         if (Settings.AutoTranslate.RequestMaxBytes > 0)
         {

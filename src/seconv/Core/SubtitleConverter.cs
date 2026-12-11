@@ -1686,6 +1686,12 @@ internal record class ConversionOptions
     /// <summary>Advanced engines: extra request body fields as one JSON object (inline, or the path to a .json file), merged into every request last so they win. Null = the settings file's value.</summary>
     public string? TranslateRequestJson { get; init; }
 
+    /// <summary>Retries of a request that failed with a busy server or a dropped connection, 0-100. Null = 5.</summary>
+    public int? TranslateRetries { get; init; }
+
+    /// <summary>Longest wait between translate retries in seconds, 0-3600. Null = 60.</summary>
+    public int? TranslateRetryDelay { get; init; }
+
     /// <summary>
     /// Advanced engines: the <c>tools.llamaCppAdvanced</c> section of a <c>--settings</c> file
     /// (what the GUI's "Advanced..." dialog edits), the base the seven options above and the

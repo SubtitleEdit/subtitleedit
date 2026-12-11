@@ -458,15 +458,23 @@ public class LlamaCppAdvancedClient : IDisposable
             using var idle = CancellationTokenSource.CreateLinkedTokenSource(overall.Token);
             idle.CancelAfter(FirstDataTimeout);
 
-            var content = new StringContent(json, Encoding.UTF8);
-            content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-            using var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
-            if (!string.IsNullOrWhiteSpace(ApiKey))
+            // A busy server (429/503 - e.g. a hosted OpenAI-compatible endpoint) is asked again
+            // after a wait (#17087). Each attempt is a fresh request (one cannot be sent twice)
+            // and re-arms the first-data watchdog, so the wait does not count against it; the
+            // total cap still covers everything.
+            using var result = await TransientHttpRetry.SendAsync("Translate server", _ =>
             {
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiKey.Trim());
-            }
+                idle.CancelAfter(FirstDataTimeout);
+                var content = new StringContent(json, Encoding.UTF8);
+                content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+                var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = content };
+                if (!string.IsNullOrWhiteSpace(ApiKey))
+                {
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ApiKey.Trim());
+                }
 
-            using var result = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, idle.Token).ConfigureAwait(false);
+                return _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, idle.Token);
+            }, overall.Token).ConfigureAwait(false);
             if (!result.IsSuccessStatusCode)
             {
                 var errorBody = await result.Content.ReadAsStringAsync(idle.Token).ConfigureAwait(false);

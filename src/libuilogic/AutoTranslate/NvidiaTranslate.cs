@@ -142,23 +142,10 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             var prompt = string.Format(Configuration.Settings.Tools.NvidiaPrompt, sourceLanguageCode, targetLanguageCode);
             var input = "{\"model\": \"" + Json.EncodeJsonText(model) + "\",\"messages\": [{ \"role\": \"user\", \"content\": \"" + Json.EncodeJsonText(prompt) + "\\n\\n" + Json.EncodeJsonText(text.Trim()) + "\" }]}";
 
-            int[] retryDelays = { 2555, 5007, 9013 };
-            HttpResponseMessage result = null!;
-            var resultContent = string.Empty;
-            for (var attempt = 0; attempt <= retryDelays.Length; attempt++)
-            {
-                var content = new StringContent(input, Encoding.UTF8);
-                content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-                result = await _httpClient.PostAsync(string.Empty, content, cancellationToken);
-                resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
-
-                if (!DeepLTranslate.ShouldRetry(result, resultContent) || attempt == retryDelays.Length)
-                {
-                    break;
-                }
-
-                await Task.Delay(retryDelays[attempt], cancellationToken);
-            }
+            var content = new StringContent(input, Encoding.UTF8);
+            content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync(string.Empty, content, requestToken), cancellationToken);
+            var resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
 
             if (!result.IsSuccessStatusCode)
             {

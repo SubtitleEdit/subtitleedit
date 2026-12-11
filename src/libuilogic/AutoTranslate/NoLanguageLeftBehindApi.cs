@@ -51,7 +51,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             query["source"] = sourceLanguageCode;
             query["target"] = targetLanguageCode;
 
-            using var result = await _httpClient.GetAsync($"translator?{query}", cancellationToken);
+            using var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.GetAsync($"translator?{query}", requestToken), cancellationToken);
             result.EnsureSuccessStatusCode();
 
             var responseString = await result.Content.ReadAsStringAsync(cancellationToken);

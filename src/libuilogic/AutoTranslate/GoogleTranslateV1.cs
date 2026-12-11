@@ -69,30 +69,20 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
                 // The free "gtx" endpoint intermittently answers 500/502/503/504 (and 429) mid-run
                 // on long translations; a single failure aborted the whole job and the user had to
-                // restart it by hand (issue #14004). Retry with a short backoff before giving up.
-                int[] retryDelays = { 1007, 3013, 7019 };
-                HttpResponseMessage result = null!;
-                jsonResultString = string.Empty;
-                for (var attempt = 0; attempt <= retryDelays.Length; attempt++)
+                // restart it by hand (issue #14004). Retry with a backoff before giving up.
+                var result = await TransientHttpRetry.SendAsync(Name, async requestToken =>
                 {
-                    await PaceRequest(cancellationToken);
-                    result = await _httpClient.GetAsync(url, cancellationToken);
-                    var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
-                    jsonResultString = Encoding.UTF8.GetString(bytes).Trim();
-
-                    if (!result.IsSuccessStatusCode)
+                    await PaceRequest(requestToken);
+                    var response = await _httpClient.GetAsync(url, requestToken);
+                    if (!response.IsSuccessStatusCode)
                     {
                         _paceRequests = true;
                     }
 
-                    if (!ShouldRetry(result, jsonResultString) || attempt == retryDelays.Length)
-                    {
-                        break;
-                    }
-
-                    SeLogger.Error($"{StaticName} returned {(int)result.StatusCode} ({result.StatusCode}) - retrying in {retryDelays[attempt]} ms (attempt {attempt + 1} of {retryDelays.Length})");
-                    await Task.Delay(retryDelays[attempt], cancellationToken);
-                }
+                    return response;
+                }, cancellationToken, ShouldRetry);
+                var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
+                jsonResultString = Encoding.UTF8.GetString(bytes).Trim();
 
                 if (!result.IsSuccessStatusCode)
                 {
