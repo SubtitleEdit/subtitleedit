@@ -59,6 +59,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
         private readonly RemoveInterjection _removeInterjection;
         private IList<string> _interjections;
         private IList<string> _interjectionsSkipIfStartsWith;
+        private IDictionary<string, IList<InterjectionPunctuationRule>> _interjectionPunctuationRules;
 
         // RemoveLineIfAllUppercase runs once per subtitle line and rebuilt this set from the
         // settings every time. Cached against the list instance it was built from, so a
@@ -1189,6 +1190,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 _interjectionRemoveContext.OnlySeparatedLines = Settings.RemoveInterjectionsOnlySeparateLine;
                 _interjectionRemoveContext.Interjections = _interjections;
                 _interjectionRemoveContext.InterjectionsSkipIfStartsWith = _interjectionsSkipIfStartsWith;
+                _interjectionRemoveContext.PunctuationRules = _interjectionPunctuationRules;
                 text = _removeInterjection.Invoke(_interjectionRemoveContext);
             }
 
@@ -1953,16 +1955,40 @@ namespace Nikse.SubtitleEdit.Core.Forms
         public void ReloadInterjection(List<string> interjections, List<string> skipList)
         {
             var interjectionList = new HashSet<string>();
+            var rules = new Dictionary<string, IList<InterjectionPunctuationRule>>(StringComparer.OrdinalIgnoreCase);
+            var bareWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in interjections)
             {
                 // Matching is on the word itself (with \b word boundaries), and the punctuation
                 // around it is cleaned up afterwards, so an entry written the way it appears in a
                 // subtitle ("Hein ?", "¡Ay!", "Ben...") could never match: \b next to punctuation
-                // needs a letter on the other side. Keep only the word (#12065).
+                // needs a letter on the other side. Match on the word (#12065)...
                 var s = TrimInterjectionPunctuation(entry);
                 if (s.Length <= 0)
                 {
                     continue;
+                }
+
+                // ...but keep the entry's punctuation as a condition: in many languages a word is
+                // only an interjection with certain punctuation, so "hein ?" must not match a bare
+                // "hein" or "hein !". An entry without punctuation matches whatever follows.
+                var trimmed = entry.Trim(InterjectionSpaceChars);
+                var start = trimmed.IndexOf(s, StringComparison.Ordinal);
+                var prefix = start > 0 ? RemoveInterjectionSpaces(trimmed.Substring(0, start)) : string.Empty;
+                var suffix = start >= 0 ? RemoveInterjectionSpaces(trimmed.Substring(start + s.Length)) : string.Empty;
+                if (prefix.Length == 0 && suffix.Length == 0)
+                {
+                    bareWords.Add(s);
+                }
+                else
+                {
+                    if (!rules.TryGetValue(s, out var list))
+                    {
+                        list = new List<InterjectionPunctuationRule>();
+                        rules.Add(s, list);
+                    }
+
+                    list.Add(new InterjectionPunctuationRule(prefix, suffix));
                 }
 
                 interjectionList.Add(s);
@@ -1974,6 +2000,13 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var sortedList = new List<string>(interjectionList);
             sortedList.Sort((a, b) => b.Length.CompareTo(a.Length));
             _interjections = sortedList;
+
+            foreach (var word in bareWords)
+            {
+                rules.Remove(word);
+            }
+
+            _interjectionPunctuationRules = rules;
 
             // The skip list is compared from where the interjection starts, so a leading "¡"/"¿"
             // or a trailing "?" in an entry would stop it from ever matching either.
@@ -1994,6 +2027,18 @@ namespace Nikse.SubtitleEdit.Core.Forms
         }
 
         private static readonly char[] InterjectionTrimChars = { ' ', '\t', ' ', ' ', '¡', '¿', '!', '?', '.', '…', ',', ';', ':' };
+
+        private static readonly char[] InterjectionSpaceChars = { ' ', '\t', '\u00A0', '\u202F', '\u2009' };
+
+        private static string RemoveInterjectionSpaces(string s)
+        {
+            foreach (var c in InterjectionSpaceChars)
+            {
+                s = s.Replace(c.ToString(), string.Empty);
+            }
+
+            return s;
+        }
 
         private static string TrimInterjectionPunctuation(string s)
         {
