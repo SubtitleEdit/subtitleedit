@@ -28,9 +28,11 @@ internal sealed class OllamaOcrEngine : IOcrEngine
     private readonly string _model;
     private readonly string _language;
     private readonly string? _promptTemplate;
+    private readonly OcrRetry _retry;
 
-    public OllamaOcrEngine(string? url, string? model, string? language, string? prompt = null)
+    public OllamaOcrEngine(string? url, string? model, string? language, string? prompt = null, OcrRetry? retry = null)
     {
+        _retry = retry ?? new OcrRetry(null, null, quiet: true);
         // Trailing slash costs a 307 redirect on every single image (Ollama's route is
         // /api/chat), which the GUI already trims.
         _url = string.IsNullOrWhiteSpace(url) ? "http://localhost:11434/api/chat" : CompleteUrl(url);
@@ -86,7 +88,7 @@ internal sealed class OllamaOcrEngine : IOcrEngine
         content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
 
         // One response per subtitle bitmap - without the using, a long file leaks them all.
-        using var resp = _httpClient.PostAsync(_url, content).GetAwaiter().GetResult();
+        using var resp = _retry.Post(_httpClient, "Ollama", _url, content);
         var bodyBytes = resp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
         var json = Encoding.UTF8.GetString(bodyBytes).Trim();
         if (!resp.IsSuccessStatusCode)
