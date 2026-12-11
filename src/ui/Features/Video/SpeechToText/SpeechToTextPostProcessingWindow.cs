@@ -54,6 +54,7 @@ public class SpeechToTextPostProcessingWindow : Window
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.RemoveNonSpeechLines), l.RemoveNonSpeechLines, l.RemoveNonSpeechLinesHint));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.RemoveRepeatedLines), l.RemoveRepeatedLines, l.RemoveRepeatedLinesHint));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.ChangeUnderlineToColor), l.ChangeUnderlineToColor, null, colorPickerUnderlineToColor));
+        text.Children.Add(MakeSwitchRow(vm, nameof(vm.MultipleReplace), Se.Language.General.MultipleReplace));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.FixCommonErrors), Se.Language.General.FixCommonErrors, null, comboBoxFceProfile));
 
         var report = MakeSwitchRow(vm, nameof(vm.ShowQualityReport), l.ShowQualityReport);

@@ -246,6 +246,7 @@ Click the settings button next to **Post processing** to configure:
 - Remove repeated lines (lines that repeat the previous line word for word)
 - Show quality report after transcription (see below)
 - Change underline to color (useful for highlight spoken words)
+- Multiple replace - runs your saved [Multiple replace](edit.md#multiple-replace) rules (active categories only) on the transcript, e.g. to correct product names or terms the engine keeps mishearing; text only, timings are kept (off by default; works with every engine, also in batch mode)
 - Fix common errors - runs the rules of a saved [Fix common errors](fix-common-errors.md) profile as the last step (off by default; also applies to batch mode, so no second pass in Batch convert is needed)
 
 ## Transcription Quality Report

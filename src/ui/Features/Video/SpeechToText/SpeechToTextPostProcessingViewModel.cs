@@ -26,6 +26,7 @@ public partial class SpeechToTextPostProcessingViewModel : ObservableObject
     [ObservableProperty] private bool _fixCommonErrors;
     [ObservableProperty] private ObservableCollection<string> _fixCommonErrorsProfiles;
     [ObservableProperty] private string? _selectedFixCommonErrorsProfile;
+    [ObservableProperty] private bool _multipleReplace;
 
     public Window? Window { get; set; }
 

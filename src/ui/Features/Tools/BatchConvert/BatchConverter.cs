@@ -13,6 +13,7 @@ using Nikse.SubtitleEdit.Core.Forms;
 using Nikse.SubtitleEdit.Core.Interfaces;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Core.VobSub;
+using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 using Nikse.SubtitleEdit.Features.Files.ExportCustomTextFormat;
 using Nikse.SubtitleEdit.Features.Files.ExportImageBased;
 using Nikse.SubtitleEdit.Features.Main;
@@ -105,7 +106,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
     public string Language { get; set; } = "en";
 
-    private readonly Dictionary<string, Regex> _compiledRegExList;
+    private readonly MultipleReplaceApplier _multipleReplaceApplier = new("Batch convert, multiple replace");
 
     private readonly INOcrCaseFixer _nOcrCaseFixer;
     private readonly IBinaryOcrMatcher _binaryOcrMatcher;
@@ -124,7 +125,6 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         _pluginRunner = pluginRunner ?? new PluginRunner();
         _config = new BatchConvertConfig();
         _subtitleFormats = new List<SubtitleFormat>();
-        _compiledRegExList = new Dictionary<string, Regex>();
     }
 
     public void Initialize(BatchConvertConfig config)
@@ -2885,169 +2885,12 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
     private Subtitle MultipleReplace(Subtitle subtitle)
     {
-        if (!_config.MultipleReplace.IsActive)
+        if (_config.MultipleReplace.IsActive)
         {
-            return subtitle;
-        }
-
-        var replaceExpressions = BuildReplaceExpressions();
-
-        // Patterns the match timeout stopped. Retried on the next file - a pattern can be
-        // pathological on one line and harmless on the rest of the batch.
-        var timedOut = new HashSet<string>();
-
-        for (var i = 0; i < subtitle.Paragraphs.Count; i++)
-        {
-            var p = subtitle.Paragraphs[i];
-            var hit = false;
-            var newText = p.Text;
-            var ruleInfo = string.Empty;
-            foreach (var item in replaceExpressions)
-            {
-                if (item.WholeWordRegex != null)
-                {
-                    if (timedOut.Contains(item.FindWhat))
-                    {
-                        continue;
-                    }
-
-                    try
-                    {
-                        if (item.WholeWordRegex.IsMatch(newText))
-                        {
-                            hit = true;
-                            ruleInfo = string.IsNullOrEmpty(ruleInfo) ? item.RuleInfo : $"{ruleInfo} + {item.RuleInfo}";
-
-                            // An evaluator so the replacement is literal text - a "$" in it is not a group reference.
-                            newText = item.WholeWordRegex.Replace(newText, _ => item.ReplaceWith);
-                        }
-                    }
-                    catch (RegexMatchTimeoutException)
-                    {
-                        SeLogger.Error($"Batch convert, multiple replace: {DescribeRule(item)} timed out on line {i + 1} - skipping it for the rest of this file");
-                        timedOut.Add(item.FindWhat);
-                    }
-                }
-                else if (item.SearchType == ReplaceExpression.SearchCaseSensitive)
-                {
-                    if (newText.Contains(item.FindWhat))
-                    {
-                        hit = true;
-                        ruleInfo = string.IsNullOrEmpty(ruleInfo) ? item.RuleInfo : $"{ruleInfo} + {item.RuleInfo}";
-                        newText = newText.Replace(item.FindWhat, item.ReplaceWith);
-                    }
-                }
-                else if (item.SearchType == ReplaceExpression.SearchRegEx)
-                {
-                    if (timedOut.Contains(item.FindWhat) ||
-                        !_compiledRegExList.TryGetValue(item.FindWhat, out var r))
-                    {
-                        continue; // pattern did not compile, or already gave up - both logged
-                    }
-
-                    try
-                    {
-                        if (r.IsMatch(newText))
-                        {
-                            var replaced = RegexUtils.ReplaceNewLineSafe(r, newText, item.ReplaceWith);
-                            hit = true;
-                            ruleInfo = string.IsNullOrEmpty(ruleInfo) ? item.RuleInfo : $"{ruleInfo} + {item.RuleInfo}";
-                            newText = replaced;
-                        }
-                    }
-                    catch (RegexMatchTimeoutException)
-                    {
-                        // Leave the line alone rather than the whole batch: the timeout already
-                        // cost five seconds here and every remaining line would cost the same.
-                        SeLogger.Error($"Batch convert, multiple replace: {DescribeRule(item)} timed out on line {i + 1} - skipping it for the rest of this file");
-                        timedOut.Add(item.FindWhat);
-                    }
-                }
-                else
-                {
-                    var index = newText.IndexOf(item.FindWhat, StringComparison.OrdinalIgnoreCase);
-                    if (index >= 0)
-                    {
-                        hit = true;
-                        ruleInfo = string.IsNullOrEmpty(ruleInfo) ? item.RuleInfo : $"{ruleInfo} + {item.RuleInfo}";
-                        do
-                        {
-                            newText = newText.Remove(index, item.FindWhat.Length).Insert(index, item.ReplaceWith);
-                            index = newText.IndexOf(item.FindWhat, index + item.ReplaceWith.Length,
-                                StringComparison.OrdinalIgnoreCase);
-                        } while (index >= 0);
-                    }
-                }
-            }
-
-            if (hit && newText != p.Text)
-            {
-                p.Text = newText;
-            }
+            _multipleReplaceApplier.Apply(subtitle);
         }
 
         return subtitle;
-    }
-
-    private HashSet<ReplaceExpression> BuildReplaceExpressions()
-    {
-        var replaceExpressions = new HashSet<ReplaceExpression>();
-        foreach (var category in Se.Settings.Edit.MultipleReplace.Categories.Where(p => p.IsActive))
-        {
-            foreach (var rule in category.Rules.Where(p => p.Active && !string.IsNullOrEmpty(p.Find)))
-            {
-                var isRegex = rule.Type.ToString() == ReplaceExpression.SearchTypeRegularExpression;
-                var findWhat = isRegex ? RegexUtils.FixNewLine(rule.Find) : rule.Find;
-                var replaceWith = isRegex ? RegexUtils.FixNewLine(rule.ReplaceWith) : rule.ReplaceWith;
-
-                var mpi = new ReplaceExpression(findWhat, replaceWith, rule.Type.ToString(), category.Name + ": " + rule.Description);
-                if (rule.WholeWord && !isRegex)
-                {
-                    // "Whole word" (#15510): "Zeyn" must not match inside "Zeynep" - the same regex
-                    // the Multiple replace window runs.
-                    mpi.WholeWordRegex = ReplaceExpression.CreateWholeWordRegex(findWhat, mpi.SearchType != ReplaceExpression.SearchCaseSensitive);
-                }
-
-                if (mpi.SearchType == ReplaceExpression.SearchRegEx && !_compiledRegExList.ContainsKey(findWhat))
-                {
-                    try
-                    {
-                        // With the match timeout, so a pattern with catastrophic backtracking cannot
-                        // stall the batch - the whole point of running it unattended.
-                        _compiledRegExList.Add(findWhat,
-                            new Regex(findWhat, RegexOptions.Compiled | RegexOptions.Multiline, RegexUtils.UserPatternMatchTimeout));
-                    }
-                    catch (ArgumentException exception)
-                    {
-                        // One saved rule that will not compile used to throw out of here and fail
-                        // every file in the batch with an opaque "parsing ..." status, naming
-                        // neither the rule nor the category. Skip the rule and carry on, the way
-                        // the Multiple replace window does (#13534).
-                        SeLogger.Error(exception, $"Batch convert, multiple replace: skipping rule with invalid regular expression '{findWhat}' in category '{category.Name}'");
-                        continue;
-                    }
-                }
-
-                replaceExpressions.Add(mpi);
-            }
-        }
-
-        return replaceExpressions;
-    }
-
-    /// <summary>
-    /// A rule named so the log pinpoints it. RuleInfo is "category: description" and a description
-    /// is optional - and not unique when it is there - so the pattern is what actually identifies
-    /// the rule in the user's list.
-    /// </summary>
-    internal static string DescribeRule(ReplaceExpression item)
-    {
-        var info = (item.RuleInfo ?? string.Empty).TrimEnd();
-        info = info.TrimEnd(':').TrimEnd();
-
-        return string.IsNullOrEmpty(info)
-            ? $"rule '{item.FindWhat}'"
-            : $"rule '{item.FindWhat}' ({info})";
     }
 
     private Subtitle RemoveFormatting(Subtitle subtitle)

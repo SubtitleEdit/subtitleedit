@@ -110,7 +110,7 @@ public class BatchConverterMultipleReplaceRegexTests : IDisposable
     {
         var expression = new ReplaceExpression("(a+)+b", "x", ReplaceExpression.SearchTypeRegularExpression, ruleInfo);
 
-        Assert.Equal(expected, BatchConverter.DescribeRule(expression));
+        Assert.Equal(expected, MultipleReplaceApplier.DescribeRule(expression));
     }
 
     [Fact]
