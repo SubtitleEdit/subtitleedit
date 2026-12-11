@@ -106,6 +106,35 @@ internal static class ColorLegibility
         return bestContrast >= MinimumVisibleContrast ? best : null;
     }
 
+    // WCAG AA for normal text. Below this the theme's own text color is swapped for black or
+    // white on a colored grid cell.
+    internal const double MinimumTextContrast = 4.5;
+
+    /// <summary>
+    /// The text color to use on a cell filled with <paramref name="fill"/> (painted over
+    /// <paramref name="background"/>), or null when <paramref name="themeForeground"/> is already
+    /// readable on it. The error color is one setting for every theme, so a solid dark color
+    /// chosen under a dark theme left black text on dark navy in the light themes (#17584).
+    /// </summary>
+    internal static Color? GetReadableForeground(Color fill, Color background, Color themeForeground)
+    {
+        if (fill.A == 0)
+        {
+            return null;
+        }
+
+        var fillLuminance = RelativeLuminance(CompositeOver(fill, background));
+        if (ContrastRatio(fillLuminance, RelativeLuminance(themeForeground)) >= MinimumTextContrast)
+        {
+            return null;
+        }
+
+        // Black against luminance L is (L + 0.05) / 0.05, white is 1.05 / (L + 0.05).
+        return ContrastRatio(fillLuminance, 0) >= ContrastRatio(fillLuminance, 1)
+            ? Colors.Black
+            : Colors.White;
+    }
+
     /// <summary>
     /// Composites a (possibly semi-transparent) color over the given background.
     /// </summary>

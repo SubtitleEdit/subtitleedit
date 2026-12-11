@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.ValueConverters;
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Globalization;
@@ -72,6 +73,12 @@ public class SecondsUpDown : TemplatedControl
         _spinner.Background = brush is null || (brush is ISolidColorBrush solid && solid.Color.A == 0)
             ? EditorChrome.FieldBrush
             : brush;
+
+        // Black or white text when the theme's would be unreadable on a solid error color (#17584).
+        if (_textBox != null)
+        {
+            ErrorCellForegroundConverter.ApplyForeground(_textBox, brush);
+        }
     }
 
     private static TimeSpan CoerceValue(AvaloniaObject sender, TimeSpan value)

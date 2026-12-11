@@ -1962,6 +1962,7 @@ public static partial class InitListViewAndEditBox
         {
             Mode = BindingMode.OneWay
         });
+        ErrorCellForegroundConverter.FollowBackground(textCharsSecLabel);
         textEditGrid.Children.Add(textCharsSecLabel);
         var textEditor = MakeTextBox(vm);
 
@@ -1984,6 +1985,7 @@ public static partial class InitListViewAndEditBox
         {
             Mode = BindingMode.OneWay
         });
+        ErrorCellForegroundConverter.FollowBackground(textTotalLengthLabel);
         textEditGrid.Children.Add(textTotalLengthLabel);
         Grid.SetRow(textTotalLengthLabel, 2);
 
@@ -2235,6 +2237,7 @@ public static partial class InitListViewAndEditBox
         {
             Mode = BindingMode.OneWay
         });
+        ErrorCellForegroundConverter.FollowBackground(textCharsSecLabelOriginal);
         textEditGrid.Add(textCharsSecLabelOriginal, 0, 1);
         textCharsSecLabelOriginal.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.ShowColumnOriginalText))
         {
@@ -2269,6 +2272,7 @@ public static partial class InitListViewAndEditBox
         {
             Mode = BindingMode.OneWay
         });
+        ErrorCellForegroundConverter.FollowBackground(textTotalLengthLabelOriginal);
         textEditGrid.Add(textTotalLengthLabelOriginal, 2, 1);
         textTotalLengthLabelOriginal.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.ShowColumnOriginalText))
         {
@@ -2478,7 +2482,19 @@ public static partial class InitListViewAndEditBox
         var border = new Border
         {
             Padding = new Thickness(4, 2),
-            [!Border.BackgroundProperty] = MakeErrorCellBackgroundBinding(brushProperty),
+            [!Border.BackgroundProperty] = MakeErrorCellBinding(brushProperty, SelectedRowErrorBrushConverter.Instance),
+        };
+
+        // The cell's text turns black or white when the theme's text color would be unreadable
+        // on the error fill (#17584). Bound on the TextBlock itself, not inherited from the
+        // border: themes such as Sakura style TextBlock.Foreground, and a style beats an
+        // inherited value. UnsetValue from the converter leaves that style in charge.
+        border.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Decorator.ChildProperty && e.NewValue is TextBlock textBlock)
+            {
+                textBlock[!TextBlock.ForegroundProperty] = MakeErrorCellBinding(brushProperty, ErrorCellForegroundConverter.Instance);
+            }
         };
 
         // A non-null placeholder, or the tooltip service never raises the opening event.
@@ -2501,11 +2517,11 @@ public static partial class InitListViewAndEditBox
         return border;
     }
 
-    private static MultiBinding MakeErrorCellBackgroundBinding(string brushProperty)
+    private static MultiBinding MakeErrorCellBinding(string brushProperty, IMultiValueConverter converter)
     {
         return new MultiBinding
         {
-            Converter = SelectedRowErrorBrushConverter.Instance,
+            Converter = converter,
             Bindings =
             {
                 new Binding(brushProperty) { Mode = BindingMode.OneWay },
