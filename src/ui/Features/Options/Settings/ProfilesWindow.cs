@@ -167,6 +167,11 @@ public class ProfilesWindow : Window
         var numericUpDownMinDurationMs = UiUtil.MakeNumericUpDownInt(0, 10000, 43, 150, vm, nameof(vm.SelectedProfile) + "." + nameof(ProfileDisplay.MinDurationMs));
         var numericUpDownMaxDurationMs = UiUtil.MakeNumericUpDownInt(0, 10000, 43, 150, vm, nameof(vm.SelectedProfile) + "." + nameof(ProfileDisplay.MaxDurationMs));
         var numericUpDownMinGapMs = UiUtil.MakeNumericUpDownInt(0, 10000, 43, 150, vm, nameof(vm.SelectedProfile) + "." + nameof(ProfileDisplay.MinGapMs));
+        var numericUpDownMinGapFrames = UiUtil.MakeNumericUpDownInt(0, 1000, 2, 150, vm, nameof(vm.SelectedProfile) + "." + nameof(ProfileDisplay.MinGapFrames));
+        var rowMinGapMs = Row(Se.Language.Options.Settings.MinGapMs, numericUpDownMinGapMs);
+        rowMinGapMs[!Visual.IsVisibleProperty] = new Binding(nameof(vm.IsMsMode)) { Source = vm };
+        var rowMinGapFrames = Row(Se.Language.Options.Settings.MinGapFrames, numericUpDownMinGapFrames);
+        rowMinGapFrames[!Visual.IsVisibleProperty] = new Binding(nameof(vm.IsFrameMode)) { Source = vm };
         var numericUpDownMaxLines = UiUtil.MakeNumericUpDownInt(1, 10, 43, 150, vm, nameof(vm.SelectedProfile) + "." + nameof(ProfileDisplay.MaxLines));
         var numericUpDownUnbreakLinesShorterThan = UiUtil.MakeNumericUpDownInt(0, 1000, 43, 150, vm, nameof(vm.SelectedProfile) + "." + nameof(ProfileDisplay.UnbreakLinesShorterThan));
 
@@ -212,7 +217,8 @@ public class ProfilesWindow : Window
                 Row(Se.Language.Options.Settings.MaxWordsPerMin, numericUpDownMaxWordsPerMin),
                 Row(Se.Language.Options.Settings.MinDurationMs, numericUpDownMinDurationMs),
                 Row(Se.Language.Options.Settings.MaxDurationMs, numericUpDownMaxDurationMs),
-                Row(Se.Language.Options.Settings.MinGapMs, numericUpDownMinGapMs),
+                rowMinGapMs,
+                rowMinGapFrames,
                 Row(Se.Language.General.MaxNumberOfLines, numericUpDownMaxLines),
                 Row(Se.Language.Options.Settings.UnbreakSubtitlesShortThan, numericUpDownUnbreakLinesShorterThan),
                 Row(Se.Language.Options.Settings.DialogStyle, comboBoxDialogStyle),

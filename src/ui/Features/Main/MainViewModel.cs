@@ -39812,6 +39812,7 @@ public partial class MainViewModel :
     private void ToggleTimeCodeMode()
     {
         var general = Se.Settings.General;
+        var wasFrameMode = general.UseFrameMode;
         if (!general.UseFrameMode)
         {
             general.UseFrameModePersisted = true;
@@ -39826,6 +39827,12 @@ public partial class MainViewModel :
         {
             general.UseFrameModePersisted = general.UseFrameModeOverride == true;
             general.UseFrameNumbersPersisted = false;
+        }
+
+        if (general.UseFrameMode != wasFrameMode)
+        {
+            Se.RecalculateMinimumGapForTimeCodeMode(general.UseFrameMode);
+            SetLibSeSettings();
         }
 
         RefreshTimeCodeDisplay();

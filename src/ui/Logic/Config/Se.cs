@@ -1589,13 +1589,28 @@ public class Se
         g.SubtitleMinimumDisplayMilliseconds = profile.SubtitleMinimumDisplayMilliseconds;
         g.SubtitleMaximumDisplayMilliseconds = profile.SubtitleMaximumDisplayMilliseconds;
         g.MinimumBetweenLines.Milliseconds = profile.MinimumMillisecondsBetweenLines;
-        g.MinimumBetweenLines.Frames = SubtitleFormat.MillisecondsToFrames(profile.MinimumMillisecondsBetweenLines);
+        g.MinimumBetweenLines.Frames = profile.GetMinimumFramesBetweenLines();
         g.MaxNumberOfLines = profile.MaxNumberOfLines;
         g.UnbreakLinesShorterThan = profile.MergeLinesShorterThan;
         g.DialogStyle = profile.DialogStyle.ToString();
         g.ContinuationStyle = profile.ContinuationStyle.ToString();
         g.CpsLineLengthStrategy = profile.CpsLineLengthStrategy;
         g.CustomContinuationStyle = new CustomContinuationStyle(profile.CustomContinuationStyle);
+    }
+
+    /// <summary>
+    /// The minimum gap is kept both in milliseconds and in frames, and the time code mode picks
+    /// which one is used. When the mode changes, the new mode's value is recalculated from the
+    /// old one - for the active rules and for every rule profile.
+    /// </summary>
+    public static void RecalculateMinimumGapForTimeCodeMode(bool frameMode)
+    {
+        var g = Settings.General;
+        g.MinimumBetweenLines.RecalculateForTimeCodeMode(frameMode);
+        foreach (var profile in g.Profiles)
+        {
+            profile.RecalculateMinimumGapForTimeCodeMode(frameMode);
+        }
     }
 
     /// <summary>
