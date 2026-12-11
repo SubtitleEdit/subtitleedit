@@ -44,6 +44,13 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return InterjectionRegexCache.GetOrAdd(word, w => new Regex("\\b" + Regex.Escape(w) + "\\b", RegexOptions.Compiled));
         }
 
+        // Bounds-safe "temp.Substring(start).StartsWith(value)": a removal just above can leave
+        // temp shorter than the index of the interjection in the original text.
+        private static bool StartsWithAt(string s, int start, string value)
+        {
+            return start >= 0 && start <= s.Length && s.AsSpan(start).StartsWith(value.AsSpan(), StringComparison.Ordinal);
+        }
+
         public string Invoke(InterjectionRemoveContext context)
         {
             if (string.IsNullOrWhiteSpace(context.Text))
@@ -91,6 +98,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                             {
                                 temp = temp.Remove(0, 4);
                             }
+                            else if (index == 0 && temp.StartsWith("… ", StringComparison.Ordinal))
+                            {
+                                // The single-character ellipsis gets the same treatment as "..." (#12065)
+                                temp = temp.Remove(0, 2);
+                            }
 
                             if (index == 1 && temp.StartsWith("¿, ", StringComparison.Ordinal))
                             {
@@ -121,21 +133,38 @@ namespace Nikse.SubtitleEdit.Core.Forms
                             {
                                 temp = temp.Remove(3, 4);
                             }
+                            else if (index == 3 && temp.StartsWith("<i>… ", StringComparison.Ordinal))
+                            {
+                                temp = temp.Remove(3, 2);
+                            }
 
-                            if (index > 2 && temp.Substring(index - 2).StartsWith(", ..."))
+                            if (index > 2 && StartsWithAt(temp, index - 2, ", ..."))
+                            {
+                                temp = temp.Remove(index - 2, 2);
+                                removeAfter = false;
+                            }
+                            else if (index > 2 && StartsWithAt(temp, index - 2, ", …"))
                             {
                                 temp = temp.Remove(index - 2, 2);
                                 removeAfter = false;
                             }
 
-                            if (index > 2 && " \r\n".Contains(text.Substring(index - 1, 1)) && temp.Substring(index).StartsWith("... ", StringComparison.Ordinal))
+                            if (index > 2 && " \r\n".Contains(text.Substring(index - 1, 1)) && StartsWithAt(temp, index, "... "))
                             {
                                 temp = temp.Remove(index, 4);
                             }
+                            else if (index > 2 && " \r\n".Contains(text.Substring(index - 1, 1)) && StartsWithAt(temp, index, "… "))
+                            {
+                                temp = temp.Remove(index, 2);
+                            }
 
-                            if (index > 4 && temp.Substring(index - 4).StartsWith("\n<i>... ", StringComparison.Ordinal))
+                            if (index > 4 && StartsWithAt(temp, index - 4, "\n<i>... "))
                             {
                                 temp = temp.Remove(index, 4);
+                            }
+                            else if (index > 4 && StartsWithAt(temp, index - 4, "\n<i>… "))
+                            {
+                                temp = temp.Remove(index, 2);
                             }
 
                             if (index > 2 && temp.Substring(index - 2).StartsWith("? ?", StringComparison.Ordinal))
@@ -427,6 +456,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                 }
 
                                 var preNoTags = HtmlUtil.RemoveHtmlTags(pre, true).Trim();
+
+                                // An ellipsis before a lowercase interjection is a pause inside the
+                                // sentence ("Il est… euh, parti."), not its end: keep the next word's case.
+                                var midSentenceEllipsis = char.IsLower(s[0]) &&
+                                                          (preNoTags.EndsWith("...", StringComparison.Ordinal) || preNoTags.EndsWith('…'));
                                 if (temp.Length > 0 &&
                                     (preNoTags.Length == 0 ||
                                      preNoTags == "-" ||
@@ -438,7 +472,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                      preNoTags.EndsWith("! -", StringComparison.Ordinal) ||
                                      preNoTags.EndsWith("? -", StringComparison.Ordinal) ||
                                      preNoTags.EndsWith(Environment.NewLine + "-", StringComparison.Ordinal) ||
-                                     preNoTags.HasSentenceEnding() &&
+                                     preNoTags.HasSentenceEnding() && !midSentenceEllipsis &&
                                      (temp[0].ToString(CultureInfo.InvariantCulture) != temp[0].ToString(CultureInfo.InvariantCulture).ToUpperInvariant())
                                      || temp[0] == '¡' || temp[0] == '¿'))
                                 {

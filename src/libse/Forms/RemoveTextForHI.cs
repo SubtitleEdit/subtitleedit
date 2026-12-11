@@ -1953,8 +1953,13 @@ namespace Nikse.SubtitleEdit.Core.Forms
         public void ReloadInterjection(List<string> interjections, List<string> skipList)
         {
             var interjectionList = new HashSet<string>();
-            foreach (var s in interjections)
+            foreach (var entry in interjections)
             {
+                // Matching is on the word itself (with \b word boundaries), and the punctuation
+                // around it is cleaned up afterwards, so an entry written the way it appears in a
+                // subtitle ("Hein ?", "¡Ay!", "Ben...") could never match: \b next to punctuation
+                // needs a letter on the other side. Keep only the word (#12065).
+                var s = TrimInterjectionPunctuation(entry);
                 if (s.Length <= 0)
                 {
                     continue;
@@ -1970,7 +1975,29 @@ namespace Nikse.SubtitleEdit.Core.Forms
             sortedList.Sort((a, b) => b.Length.CompareTo(a.Length));
             _interjections = sortedList;
 
-            _interjectionsSkipIfStartsWith = skipList;
+            // The skip list is compared from where the interjection starts, so a leading "¡"/"¿"
+            // or a trailing "?" in an entry would stop it from ever matching either.
+            var skip = new List<string>();
+            if (skipList != null)
+            {
+                foreach (var entry in skipList)
+                {
+                    var s = TrimInterjectionPunctuation(entry);
+                    if (s.Length > 0 && !skip.Contains(s))
+                    {
+                        skip.Add(s);
+                    }
+                }
+            }
+
+            _interjectionsSkipIfStartsWith = skip;
+        }
+
+        private static readonly char[] InterjectionTrimChars = { ' ', '\t', ' ', ' ', '¡', '¿', '!', '?', '.', '…', ',', ';', ':' };
+
+        private static string TrimInterjectionPunctuation(string s)
+        {
+            return s == null ? string.Empty : s.Trim(InterjectionTrimChars);
         }
     }
 }
