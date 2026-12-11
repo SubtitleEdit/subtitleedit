@@ -28,20 +28,22 @@ Engines and models are downloaded automatically on first use.
 
 ## Choosing a model
 
-There is no single best model - it depends on the language. For the languages below these are good starting points, based on the test further down:
+There is no single best model - it depends on the language. For the languages below these are good starting points, based on the benchmarks below:
 
-| Language | Best accuracy | Fast alternative |
-|----------|---------------|------------------|
+| Language | Where to start | Alternative |
+|----------|----------------|-------------|
 | English, German, French, Dutch, Polish | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (the default) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0`, Crisp ASR Parakeet `parakeet-ultra-q4_k` (en/de/fr) or Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` (fr/nl/pl) |
 | Russian | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | the same model - it is also one of the fastest |
 | Japanese | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (2.0% character error rate) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
-| Swedish, Danish | Whisper `large-v3-turbo` (Swedish), Crisp ASR Qwen3 `rumble-2-flash-q8_0` (Danish) | Crisp ASR Canary |
+| Spanish | Whisper CPP `large-v3-turbo-q5_0` | Crisp ASR Cohere `cohere-transcribe-2-q8_0`, especially if you also work in other languages it supports |
+| Swedish | Whisper `large-v3-turbo` | Crisp ASR Canary |
+| Danish | Crisp ASR Qwen3 `rumble-2-flash-q8_0` | Crisp ASR Parakeet `parakeet-ultra` for speed, or Crisp ASR Canary. Cohere Transcribe 2 does not support Danish. |
 | Arabic | Crisp ASR Cohere `cohere-transcribe-2-q8_0` | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
 | Other languages | Crisp ASR Qwen3 `rumble-2-flash-q8_0` (45 languages) or Whisper `large-v3` / `large-v3-turbo` | Crisp ASR Omni for languages nothing else lists |
 
 ### Measured word error rate
 
-Word error rate (WER) is the share of words the model got wrong (substituted, missed or added). **Lower is better** - 5% means about one wrong word in twenty.
+Word error rate (WER) counts substitutions, deletions and insertions relative to the number of reference words. **Lower is better** - 5% means about one word error for every twenty reference words.
 
 | Model | en | de | fr | nl | pl | ru | da | sv | ar | Speed |
 |-------|----|----|----|----|----|----|----|----|----|-------|
@@ -58,7 +60,7 @@ Word error rate (WER) is the share of words the model got wrong (substituted, mi
 | Crisp ASR Granite `granite-speech-5.0-2b-q4_k` | 7.9 | 14.7 | 9.0 | - | - | - | - | - | - | Slow |
 | Crisp ASR Jais `jais-asr-q4_k` | - | - | - | - | - | - | - | - | 9.0 | Slow |
 
-"-" means the model does not support the language (or was not tested on it). Speed on an Apple M4 for 6 minutes of audio: very fast is under 10 seconds, fast 10-15 seconds, medium 20-30 seconds, slow over a minute. On a computer without a GPU everything is slower, but the order stays about the same.
+"-" means the model does not support the language (or was not tested on it). Speed on an Apple M4 for 6 minutes of audio: very fast is under 10 seconds, fast 10-15 seconds, medium 20-30 seconds, slow over a minute. Speed and relative order can change with the hardware and runtime.
 
 How this was measured: 30 sentences per language (about 600 words, 5-6.5 minutes of read speech) from the FLEURS validation set, with Crisp ASR v0.8.56 (v0.8.57 for Cohere Transcribe 2) and each backend's Subtitle Edit defaults (including VAD where Subtitle Edit turns it on). Punctuation and case were ignored. Differences under about one percentage point are within the noise of a test this size.
 
@@ -68,6 +70,26 @@ Keep in mind:
 - Whisper models sometimes invent text in silence or music (in this test `large-v3-turbo` added a phrase that was never said in the German set). The Crisp ASR backends that need VAD have it turned on automatically, which avoids most of this.
 - `q8_0` is usually a little more accurate than `q4_k`, but not always - the differences above are small. Pick `q4_k` when disk space or memory is short.
 - Danish and Swedish are hard for every model tested; expect to proofread more.
+
+### Whisper runtimes compared on an M4 CPU
+
+This smaller comparison uses 12 [FLEURS](https://huggingface.co/datasets/google/fleurs) test clips each for English, Danish, Spanish (Latin America), French and German. The same English clips were also tested with white noise added at +5 dB SNR. English and Danish clips were transcribed individually, while each of the other languages was joined into one recording with short gaps. This is separate from the validation-set benchmark above and does not measure subtitle timing accuracy.
+
+| Engine and model | English | English + noise | Danish | Spanish | French | German | English and Danish wall time |
+|------------------|--------:|----------------:|-------:|--------:|-------:|-------:|-----------------------------:|
+| Crisp ASR Cohere Transcribe 2 2B Q8_0 | 3.8% | 5.7% | Unsupported | 2.4% | 5.3% | 2.0% | Not retimed |
+| Crisp ASR Parakeet Ultra F16 | 3.0% | 9.1% | 16.1% | 3.4% | 7.0% | 4.1% | Not retimed |
+| Whisper CPP, Turbo Q5_0 | 5.3% | 11.4% | 16.4% | 2.1% | 13.7% | 7.1% | 131.6 s |
+| CrispASR Whisper CLI, Turbo Q5_0 | 5.3% | 10.2% | 16.4% | 2.1% | 13.4% | 7.1% | 131.3 s |
+| Whisper CTranslate2, Turbo INT8 | 4.5% | 9.5% | 17.1% | 2.4% | 23.5% | 16.3% | 200.4 s |
+| WhisperX, Turbo INT8 | 4.2% | 12.1% | 16.1% | 2.1% | 10.6% | 4.1% | 284.5 s |
+| Whisper OpenAI (Python), Turbo FP32 | 4.9% | 9.8% | 17.1% | 19.2% | 12.6% | 16.3% | 104.8 s |
+
+All Whisper runs used Large v3 Turbo on an Apple M4 CPU with four threads and no GPU. Whisper CPP (1.9.6-dev) and the CrispASR 0.8.59 CLI used the same GGML Q5_0 file. CTranslate2 and WhisperX used native CTranslate2 weights with INT8 compute, and the OpenAI Python engine used its original checkpoint with FP32 compute. WhisperX kept its built-in voice activity detection (VAD) on and ran without word alignment. The timed batches include startup and model loading. Where supported, Cohere and Parakeet's English and Danish scores come from the same clips in an earlier run and were not separately timed on this subset.
+
+- **Whisper CPP and CrispASR Whisper were close with identical weights.** Both scored 5.3% on clean English and 16.4% on Danish, and their timed runs differed by less than half a second. CrispASR's Whisper backend is available in its CLI, not in Subtitle Edit's Crisp ASR backend picker.
+- **Cohere 2 led noisy English, French and German in this sample.** Parakeet Ultra led clean English and tied WhisperX on Danish. Small differences in this sample are not enough to establish a general ranking.
+- **CPU speed did not predict recognition quality.** The OpenAI Python engine was fastest in the timed Whisper comparison, but inserted extra text in the joined Spanish sample. Results may differ on GPU or with film dialogue.
 
 ## SE5 Engine Notes
 
@@ -93,9 +115,9 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 |---------|-----------|------------|------------------|----------|
 | **Parakeet** | 13 (European + zh, ja, ko) | Native timings | 75 MB - 2.14 GB | Fast, and covers European languages Cohere does not (Danish, Swedish, Finnish, Czech...). NVIDIA Parakeet TDT and RNN-T in 0.6B (v2 and v3) and 1.1B, plus the hybrid TDT+CTC models: `parakeet-tdt_ctc-110m` (the smallest Crisp ASR model of all) and `parakeet-tdt_ctc-1.1b` in q4_k, q8_0 and unquantized - same decoding and native timestamps as `parakeet-tdt-1.1b`, with a CTC head available to the runtime. Has a Japanese fine-tune |
 | **Canary** | 25 (European) | Native timings | 705 MB - 1.97 GB | NVIDIA Canary 1B v2. Broad European coverage with its own timings; also usable as a CTC forced aligner for other backends |
-| **Cohere** | 14 (en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar) | Native timings | 284 MB - 4.30 GB | The default. Cohere Transcribe 2 (2B) had the lowest error rate of all tested models for English, German, French, Dutch, Polish, Arabic and Japanese - see [Choosing a model](#choosing-a-model). Transcribe 2 Nano (0.45B) is about twice as fast with a few more errors. VAD is always on. Needs Crisp ASR v0.8.57 or newer |
-| **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 had the lowest error rate of all tested models for Russian, Polish, French, German and Dutch, at Parakeet speed - see [Choosing a model](#choosing-a-model). GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
-| **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. By far the best choice for Arabic, but large and about 10x slower than Parakeet. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
+| **Cohere** | 14 (en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar) | Native timings | 284 MB - 4.30 GB | The default. Cohere Transcribe 2 (2B) is a strong starting point for the languages it supports. It led the noisy English, French and German samples in the [M4 CPU comparison](#whisper-runtimes-compared-on-an-m4-cpu). Transcribe 2 Nano (0.45B) is about twice as fast with a few more errors. VAD is always on. Needs Crisp ASR v0.8.57 or newer |
+| **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 led the Russian results in the [validation-set comparison](#measured-word-error-rate) and is a fast alternative for French, German, Dutch and Polish. GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
+| **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. An option for Arabic dialects, but large and slower than the fast multilingual models. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **MOSS Diarize** | 2 (en, zh) | Native timings + speaker labels | 1.41 - 1.82 GB | Labels who is speaking. This is the backend preselected by the text-to-speech speaker-separation workflow |
 | **Qwen3** | 30 | Needs aligner | 631 MB - 4.7 GB | Strong all-rounder in 0.6B and 1.7B, with an anime / visual-novel Japanese fine-tune. Also supplies the Qwen3 forced-aligner model |
 | **Omni** | 149 | Needs aligner | 1.08 - 3.26 GB | By far the widest language coverage - the place to start for a language no other backend lists. Languages use NLLB-style codes (`eng_Latn`, `cmn_Hans`) |
