@@ -1640,6 +1640,12 @@ internal record class ConversionOptions
     /// </summary>
     public string? OcrPrompt { get; init; }
 
+    /// <summary>llamacpp/ollama OCR: retries of an image request that failed with a busy server or a dropped connection, 0-100. Null = <see cref="OcrRetry.DefaultRetries"/>.</summary>
+    public int? OcrRetries { get; init; }
+
+    /// <summary>llamacpp/ollama OCR: longest wait between retries in seconds, 0-3600. Null = <see cref="OcrRetry.DefaultDelaySeconds"/>.</summary>
+    public int? OcrRetryDelay { get; init; }
+
     /// <summary>Auto-translate target language (code or English name). Non-null enables translation.</summary>
     public string? TranslateTo { get; init; }
 

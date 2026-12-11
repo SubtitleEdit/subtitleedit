@@ -81,6 +81,8 @@ internal static class HelpDisplay
         ShowParameter(console, "--no-vobsub-isolate-colors", "Disable VobSub OCR colour isolation (on by default; isolation binarises to black-on-white, dropping outline colours)");
         ShowParameter(console, "--no-pgs-isolate-colors", "Disable PGS/DVB-sub OCR colour isolation (on by default, except for applevision, nocr and binaryocr; isolation binarises to black-on-white so the white glyph fill survives the OCR canvas)");
         ShowParameter(console, "--ocr-auto-detect-assa-alignment", "OCR: add an ASSA alignment tag ({\\an8} = top centre, ...) from each image's position in the frame (bottom-centre gets no tag)");
+        ShowParameter(console, "--ocr-retries:<n>", "llamacpp/ollama OCR: times an image request is sent again when the server is busy (429/502/503/504/408) or the connection drops, 0-100 (default: 3; 0 = off)");
+        ShowParameter(console, "--ocr-retry-delay:<seconds>", "llamacpp/ollama OCR: longest wait between retries, 0-3600; the waits grow 5, 15, 45... up to this (default: 10)");
         ShowParameter(console, "--ollama-url:<url>", "Ollama API endpoint (default: http://localhost:11434/api/chat)");
         ShowParameter(console, "--ollama-model:<model>", "Ollama vision model (default: llama3.2-vision)");
         ShowParameter(console, "--translate-to:<lang>", "Auto-translate to this language (code or English name, e.g. de or German)");

@@ -27,9 +27,11 @@ internal sealed class LlamaCppOcrEngine : IOcrEngine
     private readonly string? _url;          // non-null = user-managed server via --ocr-url
     private readonly LlamaCppModel? _model; // non-null = local server mode; started on first Recognize
     private readonly bool _quiet;
+    private readonly OcrRetry _retry;
 
-    private LlamaCppOcrEngine(string? url, LlamaCppModel? model, string modelName, string? language, string? prompt, bool quiet)
+    private LlamaCppOcrEngine(string? url, LlamaCppModel? model, string modelName, string? language, string? prompt, bool quiet, OcrRetry retry)
     {
+        _retry = retry;
         _url = url;
         _model = model;
         _modelName = modelName;
@@ -65,12 +67,12 @@ internal sealed class LlamaCppOcrEngine : IOcrEngine
                 ? "glmocr"
                 : ModelStem(options.OcrModel);
             var promptTemplate = ResolveUrlModePrompt(modelName, options.OcrPrompt);
-            return new LlamaCppOcrEngine(fullUrl, null, modelName, options.OcrLanguage, promptTemplate, options.Quiet);
+            return new LlamaCppOcrEngine(fullUrl, null, modelName, options.OcrLanguage, promptTemplate, options.Quiet, OcrRetry.From(options));
         }
 
         LlamaCppLocal.EnsureServerBinary("the OCR window > llama.cpp", "--ocr-url");
         var model = ResolveOcrModel(options.OcrModel);
-        return new LlamaCppOcrEngine(null, model, Path.GetFileNameWithoutExtension(model.FileName), options.OcrLanguage, options.OcrPrompt, options.Quiet);
+        return new LlamaCppOcrEngine(null, model, Path.GetFileNameWithoutExtension(model.FileName), options.OcrLanguage, options.OcrPrompt, options.Quiet, OcrRetry.From(options));
     }
 
     /// <summary>
@@ -153,7 +155,7 @@ internal sealed class LlamaCppOcrEngine : IOcrEngine
         using var content = new StringContent(body, Encoding.UTF8);
         content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
 
-        var resp = _httpClient.PostAsync(url, content).GetAwaiter().GetResult();
+        using var resp = _retry.Post(_httpClient, Name, url!, content);
         var bodyBytes = resp.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
         var json = Encoding.UTF8.GetString(bodyBytes).Trim();
         if (!resp.IsSuccessStatusCode)
