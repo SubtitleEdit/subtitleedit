@@ -19,6 +19,14 @@ namespace Nikse.SubtitleEdit.Core.Common
         public int SubtitleMinimumDisplayMilliseconds { get; set; }
         public int SubtitleMaximumDisplayMilliseconds { get; set; }
         public int MinimumMillisecondsBetweenLines { get; set; }
+
+        /// <summary>
+        /// Minimum gap in frames, used in frame mode so the gap stays the same frame count whatever
+        /// the video's frame rate. Null for profiles saved before it existed: derive it from
+        /// <see cref="MinimumMillisecondsBetweenLines"/>.
+        /// </summary>
+        public int? MinimumFramesBetweenLines { get; set; }
+
         public string CpsLineLengthStrategy { get; set; }
         public int MaxNumberOfLines { get; set; }
         public int MergeLinesShorterThan { get; set; }
@@ -45,12 +53,34 @@ namespace Nikse.SubtitleEdit.Core.Common
             SubtitleMinimumDisplayMilliseconds = profile.SubtitleMinimumDisplayMilliseconds;
             SubtitleMaximumDisplayMilliseconds = profile.SubtitleMaximumDisplayMilliseconds;
             MinimumMillisecondsBetweenLines = profile.MinimumMillisecondsBetweenLines;
+            MinimumFramesBetweenLines = profile.MinimumFramesBetweenLines;
             CpsLineLengthStrategy = profile.CpsLineLengthStrategy;
             MaxNumberOfLines = profile.MaxNumberOfLines;
             MergeLinesShorterThan = profile.MergeLinesShorterThan;
             DialogStyle = profile.DialogStyle;
             ContinuationStyle = profile.ContinuationStyle;
             CustomContinuationStyle = new CustomContinuationStyle(profile.CustomContinuationStyle);
+        }
+
+        public int GetMinimumFramesBetweenLines()
+        {
+            return MinimumFramesBetweenLines ?? SubtitleFormat.MillisecondsToFrames(MinimumMillisecondsBetweenLines);
+        }
+
+        /// <summary>
+        /// Called when the time code mode changes: the value the old mode used is the one the user
+        /// set, so the new mode's value is recalculated from it at the current frame rate.
+        /// </summary>
+        public void RecalculateMinimumGapForTimeCodeMode(bool frameMode)
+        {
+            if (frameMode)
+            {
+                MinimumFramesBetweenLines = SubtitleFormat.MillisecondsToFrames(MinimumMillisecondsBetweenLines);
+            }
+            else
+            {
+                MinimumMillisecondsBetweenLines = SubtitleFormat.FramesToMilliseconds(GetMinimumFramesBetweenLines());
+            }
         }
 
         public static string Serialize(List<RulesProfile> profiles)

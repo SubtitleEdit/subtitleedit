@@ -569,12 +569,6 @@ public class SettingsPage : UserControl
                         .WithBindIsVisible(_vm, nameof(_vm.IsMsMode)),
                     MakeNumericUpDownInt(nameof(_vm.MinGapFrames), _vm.RuleValueChanged)
                         .WithBindIsVisible(_vm, nameof(_vm.UseFrameMode)),
-                    new TextBlock
-                    {
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Opacity = 0.6,
-                        [!TextBlock.TextProperty] = new Binding(nameof(_vm.MinGapFramesAsMs)) { Source = _vm },
-                    }.WithBindIsVisible(_vm, nameof(_vm.UseFrameMode)),
                 }
             })
             {

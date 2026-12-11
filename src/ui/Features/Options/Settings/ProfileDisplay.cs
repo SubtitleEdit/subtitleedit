@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Enums;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ public partial class ProfileDisplay : ObservableObject
     [ObservableProperty] private int? _minDurationMs;
     [ObservableProperty] private int? _maxDurationMs;
     [ObservableProperty] private int? _minGapMs;
+    [ObservableProperty] private int? _minGapFrames;
     [ObservableProperty] private int? _maxLines;
     [ObservableProperty] private int? _unbreakLinesShorterThan;
     [ObservableProperty] private DialogStyleDisplay _dialogStyle;
@@ -37,6 +39,7 @@ public partial class ProfileDisplay : ObservableObject
         MinDurationMs = null;
         MaxDurationMs = null;
         MinGapMs = null;
+        MinGapFrames = null;
         MaxLines = null;
         UnbreakLinesShorterThan = null;
         DialogStyle = DialogStyleDisplay.List().First();
@@ -55,6 +58,7 @@ public partial class ProfileDisplay : ObservableObject
         MinDurationMs = other.MinDurationMs;
         MaxDurationMs = other.MaxDurationMs;
         MinGapMs = other.MinGapMs;
+        MinGapFrames = other.MinGapFrames;
         MaxLines = other.MaxLines;
         UnbreakLinesShorterThan = other.UnbreakLinesShorterThan;
         DialogStyle = new DialogStyleDisplay(other.DialogStyle ?? DialogStyleDisplay.List().First());
@@ -77,6 +81,7 @@ public partial class ProfileDisplay : ObservableObject
         MinDurationMs = other.SubtitleMinimumDisplayMilliseconds;
         MaxDurationMs = other.SubtitleMaximumDisplayMilliseconds;
         MinGapMs = other.MinimumMillisecondsBetweenLines;
+        MinGapFrames = other.GetMinimumFramesBetweenLines();
         MaxLines = other.MaxNumberOfLines;
         UnbreakLinesShorterThan = other.MergeLinesShorterThan;
         DialogStyle = dialogStyles.FirstOrDefault(p=>p.Code == other.DialogStyle.ToString()) ?? dialogStyles.First();
@@ -98,6 +103,7 @@ public partial class ProfileDisplay : ObservableObject
             SubtitleMinimumDisplayMilliseconds = MinDurationMs ?? s.SubtitleMinimumDisplayMilliseconds,
             SubtitleMaximumDisplayMilliseconds = MaxDurationMs ?? s.SubtitleMaximumDisplayMilliseconds,
             MinimumMillisecondsBetweenLines = MinGapMs ?? s.MinimumBetweenLines.Milliseconds,
+            MinimumFramesBetweenLines = MinGapFrames ?? (MinGapMs.HasValue ? SubtitleFormat.MillisecondsToFrames(MinGapMs.Value) : s.MinimumBetweenLines.Frames),
             MaxNumberOfLines = MaxLines ?? s.MaxNumberOfLines,
             MergeLinesShorterThan = UnbreakLinesShorterThan ?? s.UnbreakLinesShorterThan,
             DialogStyle = Enum.Parse<DialogType>(DialogStyle.Code),

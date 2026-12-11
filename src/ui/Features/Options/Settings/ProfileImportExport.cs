@@ -14,6 +14,7 @@ namespace Nikse.SubtitleEdit.Features.Options.Settings
             public string CpsLineLengthStrategy { get; set; } = string.Empty;
             public string MergeLinesShorterThan { get; set; } = string.Empty;
             public string MinimumMillisecondsBetweenLines { get; set; } = string.Empty;
+            public string? MinimumFramesBetweenLines { get; set; }
             public string SubtitleLineMaximumLength { get; set; } = string.Empty;
             public string SubtitleMaximumCharactersPerSeconds { get; set; } = string.Empty;
             public string SubtitleMaximumDisplayMilliseconds { get; set; } = string.Empty;
@@ -40,6 +41,7 @@ namespace Nikse.SubtitleEdit.Features.Options.Settings
                     CpsLineLengthStrategy = profile.CpsLineLengthStrategy?.Code ?? string.Empty,
                     MergeLinesShorterThan =  profile.UnbreakLinesShorterThan.HasValue ? profile.UnbreakLinesShorterThan.Value.ToString(CultureInfo.InvariantCulture) : "25",
                     MinimumMillisecondsBetweenLines = profile.MinGapMs.HasValue ? profile.MinGapMs.Value.ToString(CultureInfo.InvariantCulture) : "1",
+                    MinimumFramesBetweenLines = profile.MinGapFrames?.ToString(CultureInfo.InvariantCulture),
                     SubtitleLineMaximumLength = profile.SingleLineMaxLength.HasValue ? profile.SingleLineMaxLength.Value.ToString(CultureInfo.InvariantCulture) : "43",
                     SubtitleMaximumCharactersPerSeconds = profile.MaxCharsPerSec.HasValue ? profile.MaxCharsPerSec.Value.ToString(CultureInfo.InvariantCulture) : "25",
                     SubtitleMaximumDisplayMilliseconds = profile.MaxDurationMs.HasValue ? profile.MaxDurationMs.Value.ToString(CultureInfo.InvariantCulture) : "10000",
@@ -71,6 +73,7 @@ namespace Nikse.SubtitleEdit.Features.Options.Settings
                     CpsLineLengthStrategy = CpsLineLengthStrategyDisplay.List().FirstOrDefault(p=>p.Code == item.CpsLineLengthStrategy) ?? CpsLineLengthStrategyDisplay.List().First(),
                     UnbreakLinesShorterThan = ParseInt(item.MergeLinesShorterThan),
                     MinGapMs = ParseInt(item.MinimumMillisecondsBetweenLines),
+                    MinGapFrames = ParseInt(item.MinimumFramesBetweenLines ?? string.Empty),
                     SingleLineMaxLength = ParseInt(item.SubtitleLineMaximumLength),
                     MaxCharsPerSec = ParseDouble(item.SubtitleMaximumCharactersPerSeconds),
                     MaxDurationMs = ParseInt(item.SubtitleMaximumDisplayMilliseconds),
