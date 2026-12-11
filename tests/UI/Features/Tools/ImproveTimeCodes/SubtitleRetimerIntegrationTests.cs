@@ -176,7 +176,7 @@ public class SubtitleRetimerIntegrationTests
     }
 
     private static async Task<(List<SubtitleRetimer.Line> Input, IReadOnlyList<SubtitleRetimer.LineResult> Output)> RetimeJitteredAsync(
-        List<Paragraph> truth, int seed, ForcedAligner.IRunner runner, ForcedAligner.IAudioSource audio)
+        List<Paragraph> truth, int seed, IForcedAlignmentRunner runner, IForcedAlignmentAudioSource audio)
     {
         var random = new Random(seed);
         var jittered = truth

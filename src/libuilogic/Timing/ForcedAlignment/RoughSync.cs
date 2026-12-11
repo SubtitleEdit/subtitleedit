@@ -261,7 +261,9 @@ public static class RoughSync
         {
             if (SubtitleRetimer.IsMove(results[i].Status))
             {
-                results[i] = results[i] with { Fallback = (synced[i].StartSeconds, synced[i].EndSeconds) };
+                // A fallback the retimer chose (a line following its neighbours) is already
+                // measured on the synced lines; otherwise the line falls back to its synced place.
+                results[i] = results[i] with { Fallback = results[i].Fallback ?? (synced[i].StartSeconds, synced[i].EndSeconds) };
                 continue;
             }
 

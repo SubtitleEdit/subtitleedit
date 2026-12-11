@@ -1,5 +1,4 @@
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.OpenAiCompatible;
-using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -17,7 +16,7 @@ namespace Nikse.SubtitleEdit.Features.Files.ImportPlainText;
 /// takes audio plus the text that is spoken in it and returns corrected time codes,
 /// with no transcription step in between.
 /// </summary>
-public sealed class CrispAsrAlignOnlyRunner : ForcedAligner.IRunner
+public sealed class CrispAsrAlignOnlyRunner : IForcedAlignmentRunner
 {
     private readonly string _executable;
     private readonly string _alignerModel;
@@ -41,7 +40,7 @@ public sealed class CrispAsrAlignOnlyRunner : ForcedAligner.IRunner
             $"--text-file \"{textFileName}\" --align-granularity segment " +
             $"--align-output \"{outputFileName}\" --no-prints";
 
-        Se.WriteToolsLog($"{_executable} {arguments}");
+        _log?.Invoke($"{_executable} {arguments}");
 
         using var process = new Process
         {
@@ -204,7 +203,7 @@ public sealed class ForcedAlignerException : Exception
 /// Serves windows of a single extracted 16 kHz mono WAV. The extraction happens once;
 /// each window is a stream copy out of it, which keeps per-window cost negligible.
 /// </summary>
-public sealed class FfmpegWindowAudioSource : ForcedAligner.IAudioSource, IDisposable
+public sealed class FfmpegWindowAudioSource : IForcedAlignmentAudioSource, IDisposable
 {
     private readonly string _ffmpegPath;
     private readonly string _audioFileName;

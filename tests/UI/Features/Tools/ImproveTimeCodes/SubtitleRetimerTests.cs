@@ -14,7 +14,7 @@ public class SubtitleRetimerTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     /// <summary>Hands out window file names and remembers where each window was cut.</summary>
-    private sealed class FakeAudio : ForcedAligner.IAudioSource
+    private sealed class FakeAudio : IForcedAlignmentAudioSource
     {
         private readonly string _folder;
         public List<(double Start, double Duration)> Windows { get; } = new();
@@ -36,7 +36,7 @@ public class SubtitleRetimerTests : IDisposable
     /// An aligner that knows the truth: each fed text is looked up in <see cref="Truth"/> and
     /// reported relative to the window the audio source last cut.
     /// </summary>
-    private sealed class OracleRunner : ForcedAligner.IRunner
+    private sealed class OracleRunner : IForcedAlignmentRunner
     {
         private readonly FakeAudio _audio;
         public Dictionary<string, (double Start, double End)> Truth { get; } = new();
@@ -298,7 +298,7 @@ public class SubtitleRetimerTests : IDisposable
     }
 
     [Fact]
-    public void FollowNeighbours_ALineThatLeavesAConsistentNeighbourhood_GetsTheNeighboursOffset()
+    public void FollowNeighbours_AConflictingMoveWithoutSpeechEvidence_IsOfferedUnchecked()
     {
         // The subtitle is a second late throughout; line 3's text opens after words it leaves out.
         var (lines, results) = MakeShifted(-1.0, -1.05, -0.95, -0.2, -1.0, -1.1, -0.9);
@@ -307,8 +307,58 @@ public class SubtitleRetimerTests : IDisposable
 
         Assert.Equal(SubtitleRetimer.LineStatus.MovedWithNeighbours, results[3].Status);
         Assert.Equal(lines[3].StartSeconds - 1.0, results[3].StartSeconds, 2);
-        Assert.Equal(lines[3].EndSeconds - 1.0, results[3].EndSeconds, 2);
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
+
+        Assert.True(SubtitleRetimer.IsUnconfirmed(results[3].Status));
+        Assert.Equal(lines[3].StartSeconds - 0.2, results[3].StartSeconds, 2);
+        Assert.Equal(lines[3].EndSeconds - 0.2, results[3].EndSeconds, 2);
         Assert.All(results.Where((_, i) => i != 3), r => Assert.Equal(SubtitleRetimer.LineStatus.Retimed, r.Status));
+    }
+
+    [Fact]
+    public void RequireSpeechForNeighbourOverride_AnUntickedConflict_FallsBackToTheNeighboursOffset()
+    {
+        // Close-set lines a second late: left at its old place, line 3 would overlap line 4's
+        // corrected start, and settling would cut line 4's opening words.
+        double[] shifts = [-1.0, -1.05, -0.95, -0.2, -1.0, -1.1, -0.9];
+        var lines = MakeLines(shifts.Length, spacing: 2.0, duration: 1.8);
+        var results = lines
+            .Select((l, i) => new SubtitleRetimer.LineResult(l.StartSeconds + shifts[i], l.EndSeconds + shifts[i], SubtitleRetimer.LineStatus.Retimed))
+            .ToArray();
+        var options = new SubtitleRetimer.Options { MaxShiftSeconds = 2.0, MinGapSeconds = 0.024 };
+
+        SubtitleRetimer.FollowNeighbours(lines, results, options);
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
+
+        Assert.True(SubtitleRetimer.IsUnconfirmed(results[3].Status));
+        Assert.Equal(lines[3].StartSeconds - 0.2, results[3].StartSeconds, 2);
+        Assert.NotNull(results[3].Fallback);
+        Assert.Equal(lines[3].StartSeconds - 1.0, results[3].Fallback!.Value.StartSeconds, 2);
+        Assert.Equal(lines[3].EndSeconds - 1.0, results[3].Fallback!.Value.EndSeconds, 2);
+
+        SubtitleRetimer.Tidy(lines, results, options, 100);
+        var placements = results.Select((r, i) => SubtitleRetimer.IsMove(r.Status) && !SubtitleRetimer.IsUnconfirmed(r.Status)
+            ? new SubtitleRetimer.Placement(r.StartSeconds, r.EndSeconds, true)
+            : new SubtitleRetimer.Placement(r.Fallback?.StartSeconds ?? lines[i].StartSeconds, r.Fallback?.EndSeconds ?? lines[i].EndSeconds, false)).ToArray();
+        SubtitleRetimer.Settle(lines, placements, options.MinGapSeconds);
+
+        Assert.Equal(lines[4].StartSeconds - 1.0, placements[4].StartSeconds, 2);
+        Assert.True(placements[3].EndSeconds + options.MinGapSeconds <= placements[4].StartSeconds + 0.0005);
+    }
+
+    [Fact]
+    public void RequireSpeechForNeighbourOverride_HeardWhereItWas_KeepsItsOldPlaceAsFallback()
+    {
+        var results = new[]
+        {
+            new SubtitleRetimer.LineResult(9, 11, SubtitleRetimer.LineStatus.DisputedBySpeech) { AlignerOwn = (9.8, 11.8) },
+        };
+
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
+
+        Assert.Equal(SubtitleRetimer.LineStatus.DisputedBySpeech, results[0].Status);
+        Assert.Equal(9.8, results[0].StartSeconds, 3);
+        Assert.Null(results[0].Fallback);
     }
 
     [Fact]
@@ -317,6 +367,7 @@ public class SubtitleRetimerTests : IDisposable
         var (lines, results) = MakeShifted(-1.0, -1.05, null, -0.95, -1.0);
 
         SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options { MaxShiftSeconds = 2.0 });
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
 
         Assert.Equal(SubtitleRetimer.LineStatus.MovedWithNeighbours, results[2].Status);
         Assert.Equal(lines[2].StartSeconds - 1.0, results[2].StartSeconds, 2);
@@ -725,6 +776,20 @@ public class SubtitleRetimerTests : IDisposable
         SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options { MaxShiftSeconds = 2.0 });
 
         Assert.Equal(before, results);
+    }
+
+    [Fact]
+    public void FollowNeighbours_TwoGroupsOfShifts_DoNotOverrideTheCuesOwnAlignment()
+    {
+        // Five neighbours move 0.8 seconds and three move 1.4 seconds. The median
+        // spread is zero, but borrowing the median would move the middle cue away
+        // from the speech it matched.
+        var (lines, results) = MakeShifted(-0.8, -1.4, -0.8, -1.4, -1.4, -0.8, -0.8, -1.4, -0.8);
+        var middle = results[4];
+
+        SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options { MaxShiftSeconds = 2.0 });
+
+        Assert.Equal(middle, results[4]);
     }
 
     [Fact]

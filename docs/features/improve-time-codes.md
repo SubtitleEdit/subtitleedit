@@ -5,6 +5,8 @@ Tighten the time codes of a subtitle that is already roughly in sync, by letting
 - **Menu:** Tools → Improve time codes (forced alignment)…
 - **Requires:** a video or audio file loaded in the main window, and the Crisp ASR engine (downloaded on first use).
 
+For scripting, see [Improve time codes in seconv](../reference/command-line.md#improve-time-codes).
+
 <!-- Screenshot: Improve time codes window with Original/Aligned waveforms and the line list after an alignment -->
 ![Improve time codes](../screenshots/improve-time-codes.png)
 
@@ -19,7 +21,7 @@ The aligner looks for each line round its current position only, so on its own i
   3. the *Qwen3 forced aligner* — for the languages only it covers (e.g. Korean).
 
   A model that is not installed yet says how much will be downloaded; the download starts when you press **Align**.
-- **Max shift (seconds)** — how far the subtitle may be out of sync (default 0.5). A line whose *start* would move further is left alone and flagged. An *end* that would move further is not pulled in to the speech - subtitles are often held long after the last word so they can be read - it travels with the start, so the line keeps its duration. Raise the value for a file that is off by a second or so; it is safe to do so, because single lines are checked against their neighbours (see [Large moves](#large-moves)).
+- **Max shift (seconds)** — how far the subtitle may be out of sync (default 0.5). A line whose *start* would move further is left alone and flagged. An *end* that would move further is not pulled in to the speech - subtitles are often held long after the last word so they can be read - it travels with the start, so the line keeps its duration. For a file that is off by a second or so, try raising the limit and review the proposed moves before applying them (see [Large moves](#large-moves)).
 - **Adjust start times / Adjust end times** — untick one to leave that side of every line alone.
 - **Check with speech-to-text** (on by default) — also transcribes the audio with *Crisp ASR Parakeet*, syncs a subtitle that is further out than *Max shift* by the heard words first (see [Syncing first](#syncing-first)), and checks every move against where the words were actually heard (see [Checking with speech-to-text](#checking-with-speech-to-text)). It adds a **Heard** column to the line list. Available for the 25 European languages Parakeet knows; the first use downloads the Parakeet v3 model (489 MB) unless one is already installed for [Speech to text](speech-to-text.md). A feature film takes a few minutes with a GPU. If the transcription fails, the alignment is still done, unchecked, and the status line says so.
 - **Snap to shot changes** (on by default) — a re-timed start or end that lands very close to a shot change is moved onto it, so the subtitle does not flicker across the cut: a start up to 0.2 s after a cut moves back to it, a start up to 0.1 s before one moves on to it, and an end within 0.2 s of a cut stops the minimum gap before it. Toggling it changes the result at once, without aligning again. Only available when the video has shot changes (**Video → Generate/import shot changes**).
@@ -52,8 +54,8 @@ One row per subtitle line, with the shift of its start and end in milliseconds a
 | Status | Meaning |
 |---|---|
 | Re-timed | The aligner moved the line. |
-| Moved with its neighbours | The lines round it all moved by about the same amount, but the aligner wanted this one somewhere else - or further than *Max shift*. It was given the neighbours' offset instead. |
-| Large move - listen, tick to apply | The line wants to move more than half a second while its neighbours stay put. The new time codes are the aligner's, but the row is **not ticked**: play ▶ Original and ▶ Aligned and tick it if the move is right. |
+| Moved with its neighbours | The nearby lines agree on an offset. This cue follows them if its own move exceeds *Max shift* or if speech-to-text supports the neighbours' timing. |
+| Large move - listen, tick to apply | The cue's proposed shift differs from nearby cues by more than half a second. The preview shows the aligner's time codes. The row starts unchecked, so play ▶ Original and ▶ Aligned and tick it if the move is right. Left unticked, a cue whose nearby cues agree on an offset moves with them; otherwise it stays where it was. |
 | Confirmed by speech | A large move that speech-to-text heard starting where the aligner put it - ticked. Also used when the neighbours overruled the aligner but the speech sided with the aligner. |
 | Heard where it was | Speech-to-text heard the line where it already was, not where the aligner moved it. The aligner's time codes are offered **unticked**. |
 | Moved with the sync | The subtitle was synced first, and the aligner left this line where the sync put it - a line with no speech, one already in place after the sync, or one the aligner could not place. |
@@ -74,8 +76,8 @@ A forced aligner places exactly the words it is given. Subtitles are often not e
 
 With a small *Max shift* such a line is simply refused. With a larger one it would be moved wrong, so every move of more than half a second is checked against the lines round it:
 
-- **The neighbours all moved by about the same amount** - the subtitle is out of sync by that much. A line that went somewhere else (or was refused for going too far) is *moved with its neighbours* instead.
-- **The neighbours stayed where they were** - the line is either genuinely mistimed or has unsubtitled speech beside it, and the audio cannot say which. It is listed as *Large move* and left unticked for you to judge by ear. The status line says how many there are.
+- **The neighbours agree on a shared offset** - a cue whose alignment exceeds *Max shift* can follow that offset.
+- **The cue's own alignment disagrees with nearby cues** - the cue may be mistimed or the aligner may have picked up other speech. If there is a proposal within *Max shift*, it is listed as *Large move* and starts unchecked unless speech-to-text resolves the disagreement.
 - **The neighbours moved all over the place** - there is nothing to measure against, and the aligner is believed.
 
 Isolating the speech first does not help with this: the extra words are speech too. Speech-to-text can, though - see below.

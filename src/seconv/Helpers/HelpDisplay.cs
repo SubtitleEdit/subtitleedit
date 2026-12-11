@@ -187,6 +187,7 @@ internal static class HelpDisplay
         ShowParameter(console, "info <file>", "Print format / encoding / duration / language info");
         ShowParameter(console, "lint <pattern>", "Validate subtitle(s); exit 1 if any issues found");
         ShowParameter(console, "optimize-nocr <db.nocr>", "Remove nOCR lines that don't tell characters apart (in place + .bak, or --output:<path>)");
+        ShowParameter(console, "improve-time-codes <subtitle>", "Retime a roughly synced subtitle using forced alignment (see improve-time-codes --help)");
 
         console.WriteLine();
         ShowSection(console, "Examples", null);

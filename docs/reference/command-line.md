@@ -85,11 +85,24 @@ seconv list-rf-rules        # list remove-formatting rule IDs (alias: list-remov
 seconv dump-settings        # print a full --settings JSON with libse defaults (alias: default-settings)
 seconv info <file>          # print format/encoding/duration/language for a file
 seconv lint <pattern>       # validate subtitle(s); exit 1 if issues found
+seconv improve-time-codes --help  # retime a roughly synced subtitle using audio
 seconv optimize-nocr <db>   # remove nOCR lines that don't tell characters apart (in place + .bak, or --output:<path>)
 seconv --help               # show help (same text as -h, /? and /help)
 seconv --help-json          # print the whole command-line schema as JSON
 seconv --version            # print version and exit
 ```
+
+### Improve time codes
+
+Use the same forced alignment as [Tools → Improve time codes](../features/improve-time-codes.md) on a roughly synced SRT, ASS or SSA file. Put FFmpeg and ffprobe on PATH and supply a Crisp ASR forced aligner model, such as the Canary CTC model used in Subtitle Edit. Use `--crispasr` if the executable is outside PATH.
+
+```bash
+seconv improve-time-codes episode.srt --media episode.mkv \
+  --aligner-model /path/to/canary-ctc-aligner-q8_0.gguf \
+  --crispasr /path/to/crispasr --max-shift 2 --output episode.retimed.srt
+```
+
+The default maximum shift is 0.5 seconds, and cues keep at least the minimum gap from Subtitle Edit's settings (24 ms unless you pass `--min-gap <ms>`). The command writes a new UTF-8 subtitle in the same format and never overwrites an existing file. Unconfirmed cues keep their original times, or follow the shared offset of nearby cues when those agree on one. Their row numbers appear in the summary and in the `reviewCues` array with `--json`. If the aligner fails on part of the audio, the affected cues keep their original times and are listed in `failedCues`; the rest of the file is still written. Use the desktop tool to listen to those proposals or run speech-to-text checking, rough synchronization, or shot-change snapping.
 
 ### Machine-readable output
 

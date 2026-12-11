@@ -35,6 +35,10 @@ public class MacNativeMenuParityTests
         // Hide / Hide Others / Show All) automatically. A second "Exit" in the File menu
         // is exactly what a Mac user does not expect.
         "CommandExitCommand",
+
+        // On Linux, File -> Exit quits every main window while File -> Close window
+        // closes only the current one. macOS gets that from the application menu's Quit.
+        "CommandQuitApplicationCommand",
     ];
 
     /// <summary>

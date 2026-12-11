@@ -37,6 +37,33 @@ internal class Program
             return RunOptimizeNOcrCommand(args.Skip(1).ToArray());
         }
 
+        if (args.Length > 0 && args[0].Equals("improve-time-codes", StringComparison.OrdinalIgnoreCase))
+        {
+            var retimeJson = HasJsonFlag(args);
+            var retime = new CommandApp<ImproveTimeCodesCommand>();
+            retime.Configure(config =>
+            {
+                config.SetApplicationName("seconv improve-time-codes");
+                config.UseStrictParsing();
+                config.PropagateExceptions();
+            });
+            try
+            {
+                using var ctrlC = CliCancellation.Listen();
+                return retime.Run(args.Skip(1).ToArray(), CliCancellation.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                ReportRetimeError("Alignment canceled.", retimeJson);
+                return 130;
+            }
+            catch (Exception ex)
+            {
+                ReportRetimeError(ex.Message, retimeJson);
+                return 1;
+            }
+        }
+
         // Handle legacy /convert syntax and convert to modern syntax
         args = ConvertLegacyArguments(args);
 
@@ -179,6 +206,18 @@ internal class Program
                 ? $"{ex.Message}: {ex.InnerException.Message}"
                 : ex.Message;
             return ReportUsageError($"Fatal error: {message}", json);
+        }
+    }
+
+    private static void ReportRetimeError(string message, bool json)
+    {
+        if (json)
+        {
+            Console.Out.WriteLine(JsonOut.UsageError(message));
+        }
+        else
+        {
+            Console.Error.WriteLine($"Error: {message}");
         }
     }
 

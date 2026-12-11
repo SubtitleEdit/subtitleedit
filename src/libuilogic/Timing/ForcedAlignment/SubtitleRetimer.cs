@@ -15,7 +15,7 @@ namespace Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 /// Tightens the time codes of a subtitle that is already roughly in sync, by running a
 /// forced aligner over small batches of lines cut out round where they currently sit.
 ///
-/// Unlike <see cref="ForcedAligner"/>, which has to find the script in the audio, this
+/// Unlike a script-to-audio aligner, which has to find the script in the audio, this
 /// starts from times that are nearly right. That allows short windows (so length is not
 /// a limit, and neither is memory) and lets every result be checked against the time it
 /// replaces: a line that would move further than the allowed shift keeps its old time.
@@ -120,7 +120,7 @@ public sealed partial class SubtitleRetimer
         MovedWithNeighbours,
 
         /// <summary>
-        /// The aligner wants to move this line a long way while the lines round it stay put.
+        /// The aligner wants to move this line differently from the lines round it.
         /// That is either a line that really was mistimed or speech that is not in its text -
         /// the times are the aligner's, but it is for the user to confirm them.
         /// </summary>
@@ -211,11 +211,11 @@ public sealed partial class SubtitleRetimer
     /// </summary>
     internal const double MaxEndExtensionSeconds = 2.0;
 
-    private readonly ForcedAligner.IRunner _runner;
-    private readonly ForcedAligner.IAudioSource _audio;
+    private readonly IForcedAlignmentRunner _runner;
+    private readonly IForcedAlignmentAudioSource _audio;
     private readonly Options _options;
 
-    public SubtitleRetimer(ForcedAligner.IRunner runner, ForcedAligner.IAudioSource audio, Options? options = null)
+    public SubtitleRetimer(IForcedAlignmentRunner runner, IForcedAlignmentAudioSource audio, Options? options = null)
     {
         _runner = runner;
         _audio = audio;
@@ -331,6 +331,7 @@ public sealed partial class SubtitleRetimer
             }
         }
 
+        RequireSpeechForNeighbourOverride(results);
         Tidy(lines, results, _options, _audio.TotalSeconds);
         if (_options.AdjustStart && evidence != null && speechRestarts is { Count: > 0 })
         {
@@ -338,6 +339,32 @@ public sealed partial class SubtitleRetimer
         }
 
         return results;
+    }
+
+    internal static void RequireSpeechForNeighbourOverride(LineResult[] results)
+    {
+        for (var i = 0; i < results.Length; i++)
+        {
+            if (results[i].Status is (LineStatus.MovedWithNeighbours or LineStatus.DisputedBySpeech) &&
+                results[i].AlignerOwn is { } own)
+            {
+                // The aligner and the neighbours disagree. Without independent evidence,
+                // keep the aligner's times as an unchecked proposal. Left unticked, a line the
+                // neighbours vouch for still takes their offset: its old place is the one time
+                // nothing supports, and keeping it would cut into the next, re-timed line.
+                var fallback = results[i].Status == LineStatus.MovedWithNeighbours
+                    ? (results[i].StartSeconds, results[i].EndSeconds)
+                    : results[i].Fallback;
+                results[i] = results[i] with
+                {
+                    StartSeconds = own.StartSeconds,
+                    EndSeconds = own.EndSeconds,
+                    Status = IsUnconfirmed(results[i].Status) ? results[i].Status : LineStatus.LargeMoveUnconfirmed,
+                    AlignerOwn = null,
+                    Fallback = fallback,
+                };
+            }
+        }
     }
 
     private async Task ConfirmLateStartsAsync(
@@ -473,7 +500,7 @@ public sealed partial class SubtitleRetimer
         await File.WriteAllLinesAsync(textFileName, fed, cancellationToken).ConfigureAwait(false);
 
         var srt = await _runner.AlignAsync(audioFileName, textFileName, cancellationToken).ConfigureAwait(false);
-        var cues = ForcedAligner.ParseCues(srt);
+        var cues = ForcedAlignmentSrt.ParseCues(srt);
         if (cues.Count != fed.Count)
         {
             // Cue N is line N only while the aligner returns one cue per line.
@@ -678,6 +705,14 @@ public sealed partial class SubtitleRetimer
             var isOffset = Math.Abs(offset) > Math.Max(0.15, spread * 3.0);
             if (isOffset)
             {
+                // A narrow median spread can hide a second group of shifts. Require at
+                // least three quarters of the neighbours to support the borrowed offset.
+                var agreeing = neighbours.Count(shift => Math.Abs(shift - offset) <= options.NeighbourSpreadSeconds);
+                if (agreeing * 4 < neighbours.Count * 3)
+                {
+                    continue;
+                }
+
                 // "Adjust end times" off: the end stays, only the start takes the offset
                 results[i] = new LineResult(
                     Math.Max(0, lines[i].StartSeconds + offset),
@@ -835,12 +870,12 @@ public sealed partial class SubtitleRetimer
     private static double SettledStart(IReadOnlyList<Line> lines, LineResult[] results, int index)
         => IsMove(results[index].Status) && !IsUnconfirmed(results[index].Status)
             ? results[index].StartSeconds
-            : lines[index].StartSeconds;
+            : results[index].Fallback?.StartSeconds ?? lines[index].StartSeconds;
 
     private static double SettledEnd(IReadOnlyList<Line> lines, LineResult[] results, int index)
         => IsMove(results[index].Status) && !IsUnconfirmed(results[index].Status)
             ? results[index].EndSeconds
-            : lines[index].EndSeconds;
+            : results[index].Fallback?.EndSeconds ?? lines[index].EndSeconds;
 
     /// <summary>
     /// Whether two neighbouring lines overlapped on purpose in the subtitle as it came in - two
@@ -1080,7 +1115,7 @@ public sealed partial class SubtitleRetimer
     /// What is actually said in a line: no tags, no sound descriptions, no music symbols, no
     /// dialogue dashes. Empty when nothing is left to align.
     /// </summary>
-    internal static string GetSpokenText(string? text)
+    public static string GetSpokenText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {

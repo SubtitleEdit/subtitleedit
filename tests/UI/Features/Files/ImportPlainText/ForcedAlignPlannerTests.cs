@@ -103,7 +103,7 @@ public class ForcedAlignPlannerTests
         var srt = "1\n00:00:00,160 --> 00:00:03,360\nThe engineer repaired the radio\n\n"
                 + "2\n00:00:03,520 --> 00:00:07,040\nA stubborn cat watched\n\n";
 
-        var cues = ForcedAligner.ParseCues(srt);
+        var cues = ForcedAlignmentSrt.ParseCues(srt);
 
         Assert.Equal(2, cues.Count);
         Assert.Equal(0.16, cues[0].StartSeconds, 3);
@@ -115,7 +115,7 @@ public class ForcedAlignPlannerTests
     [Fact]
     public void ParseCues_EmptyOutputIsNotAnError()
     {
-        Assert.Empty(ForcedAligner.ParseCues(string.Empty));
-        Assert.Empty(ForcedAligner.ParseCues("   "));
+        Assert.Empty(ForcedAlignmentSrt.ParseCues(string.Empty));
+        Assert.Empty(ForcedAlignmentSrt.ParseCues("   "));
     }
 }
