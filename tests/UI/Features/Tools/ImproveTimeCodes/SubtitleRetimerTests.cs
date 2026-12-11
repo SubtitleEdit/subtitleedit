@@ -316,6 +316,52 @@ public class SubtitleRetimerTests : IDisposable
     }
 
     [Fact]
+    public void RequireSpeechForNeighbourOverride_AnUntickedConflict_FallsBackToTheNeighboursOffset()
+    {
+        // Close-set lines a second late: left at its old place, line 3 would overlap line 4's
+        // corrected start, and settling would cut line 4's opening words.
+        double[] shifts = [-1.0, -1.05, -0.95, -0.2, -1.0, -1.1, -0.9];
+        var lines = MakeLines(shifts.Length, spacing: 2.0, duration: 1.8);
+        var results = lines
+            .Select((l, i) => new SubtitleRetimer.LineResult(l.StartSeconds + shifts[i], l.EndSeconds + shifts[i], SubtitleRetimer.LineStatus.Retimed))
+            .ToArray();
+        var options = new SubtitleRetimer.Options { MaxShiftSeconds = 2.0, MinGapSeconds = 0.024 };
+
+        SubtitleRetimer.FollowNeighbours(lines, results, options);
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
+
+        Assert.True(SubtitleRetimer.IsUnconfirmed(results[3].Status));
+        Assert.Equal(lines[3].StartSeconds - 0.2, results[3].StartSeconds, 2);
+        Assert.NotNull(results[3].Fallback);
+        Assert.Equal(lines[3].StartSeconds - 1.0, results[3].Fallback!.Value.StartSeconds, 2);
+        Assert.Equal(lines[3].EndSeconds - 1.0, results[3].Fallback!.Value.EndSeconds, 2);
+
+        SubtitleRetimer.Tidy(lines, results, options, 100);
+        var placements = results.Select((r, i) => SubtitleRetimer.IsMove(r.Status) && !SubtitleRetimer.IsUnconfirmed(r.Status)
+            ? new SubtitleRetimer.Placement(r.StartSeconds, r.EndSeconds, true)
+            : new SubtitleRetimer.Placement(r.Fallback?.StartSeconds ?? lines[i].StartSeconds, r.Fallback?.EndSeconds ?? lines[i].EndSeconds, false)).ToArray();
+        SubtitleRetimer.Settle(lines, placements, options.MinGapSeconds);
+
+        Assert.Equal(lines[4].StartSeconds - 1.0, placements[4].StartSeconds, 2);
+        Assert.True(placements[3].EndSeconds + options.MinGapSeconds <= placements[4].StartSeconds + 0.0005);
+    }
+
+    [Fact]
+    public void RequireSpeechForNeighbourOverride_HeardWhereItWas_KeepsItsOldPlaceAsFallback()
+    {
+        var results = new[]
+        {
+            new SubtitleRetimer.LineResult(9, 11, SubtitleRetimer.LineStatus.DisputedBySpeech) { AlignerOwn = (9.8, 11.8) },
+        };
+
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
+
+        Assert.Equal(SubtitleRetimer.LineStatus.DisputedBySpeech, results[0].Status);
+        Assert.Equal(9.8, results[0].StartSeconds, 3);
+        Assert.Null(results[0].Fallback);
+    }
+
+    [Fact]
     public void FollowNeighbours_ALineRefusedForGoingTooFar_StillGetsTheOffset()
     {
         var (lines, results) = MakeShifted(-1.0, -1.05, null, -0.95, -1.0);

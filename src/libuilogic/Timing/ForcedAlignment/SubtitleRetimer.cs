@@ -349,13 +349,19 @@ public sealed partial class SubtitleRetimer
                 results[i].AlignerOwn is { } own)
             {
                 // The aligner and the neighbours disagree. Without independent evidence,
-                // keep the aligner's times as an unchecked proposal.
+                // keep the aligner's times as an unchecked proposal. Left unticked, a line the
+                // neighbours vouch for still takes their offset: its old place is the one time
+                // nothing supports, and keeping it would cut into the next, re-timed line.
+                var fallback = results[i].Status == LineStatus.MovedWithNeighbours
+                    ? (results[i].StartSeconds, results[i].EndSeconds)
+                    : results[i].Fallback;
                 results[i] = results[i] with
                 {
                     StartSeconds = own.StartSeconds,
                     EndSeconds = own.EndSeconds,
                     Status = IsUnconfirmed(results[i].Status) ? results[i].Status : LineStatus.LargeMoveUnconfirmed,
                     AlignerOwn = null,
+                    Fallback = fallback,
                 };
             }
         }
@@ -864,12 +870,12 @@ public sealed partial class SubtitleRetimer
     private static double SettledStart(IReadOnlyList<Line> lines, LineResult[] results, int index)
         => IsMove(results[index].Status) && !IsUnconfirmed(results[index].Status)
             ? results[index].StartSeconds
-            : lines[index].StartSeconds;
+            : results[index].Fallback?.StartSeconds ?? lines[index].StartSeconds;
 
     private static double SettledEnd(IReadOnlyList<Line> lines, LineResult[] results, int index)
         => IsMove(results[index].Status) && !IsUnconfirmed(results[index].Status)
             ? results[index].EndSeconds
-            : lines[index].EndSeconds;
+            : results[index].Fallback?.EndSeconds ?? lines[index].EndSeconds;
 
     /// <summary>
     /// Whether two neighbouring lines overlapped on purpose in the subtitle as it came in - two

@@ -27,4 +27,23 @@ public class ImproveTimeCodesCommandTest
         Assert.Equal(6000, subtitle.Paragraphs[1].EndTime.TotalMilliseconds);
         Assert.Equal("Cue to review", subtitle.Paragraphs[1].Text);
     }
+
+    [Fact]
+    public void Apply_UnconfirmedCueWithFallback_TakesTheFallbackAndKeepsTheGap()
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Follows its neighbours", 10000, 11800));
+        subtitle.Paragraphs.Add(new Paragraph("Retimed next", 12000, 13800));
+        SubtitleRetimer.Line[] lines = [new("Follows its neighbours", 10, 11.8), new("Retimed next", 12, 13.8)];
+        SubtitleRetimer.LineResult[] results =
+        [
+            new(9.8, 11.6, SubtitleRetimer.LineStatus.LargeMoveUnconfirmed) { Fallback = (9, 10.8) },
+            new(11, 12.8, SubtitleRetimer.LineStatus.Retimed),
+        ];
+
+        Assert.Equal((2, 1), ImproveTimeCodesCommand.Apply(subtitle, lines, results, 0.024));
+        Assert.Equal(9000, subtitle.Paragraphs[0].StartTime.TotalMilliseconds);
+        Assert.Equal(10800, subtitle.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.Equal(11000, subtitle.Paragraphs[1].StartTime.TotalMilliseconds);
+    }
 }

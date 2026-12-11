@@ -55,7 +55,7 @@ One row per subtitle line, with the shift of its start and end in milliseconds a
 |---|---|
 | Re-timed | The aligner moved the line. |
 | Moved with its neighbours | The nearby lines agree on an offset. This cue follows them if its own move exceeds *Max shift* or if speech-to-text supports the neighbours' timing. |
-| Large move - listen, tick to apply | The cue's proposed shift differs from nearby cues by more than half a second. The preview shows the aligner's time codes. The row starts unchecked, so play ▶ Original and ▶ Aligned and tick it if the move is right. |
+| Large move - listen, tick to apply | The cue's proposed shift differs from nearby cues by more than half a second. The preview shows the aligner's time codes. The row starts unchecked, so play ▶ Original and ▶ Aligned and tick it if the move is right. Left unticked, a cue whose nearby cues agree on an offset moves with them; otherwise it stays where it was. |
 | Confirmed by speech | A large move that speech-to-text heard starting where the aligner put it - ticked. Also used when the neighbours overruled the aligner but the speech sided with the aligner. |
 | Heard where it was | Speech-to-text heard the line where it already was, not where the aligner moved it. The aligner's time codes are offered **unticked**. |
 | Moved with the sync | The subtitle was synced first, and the aligner left this line where the sync put it - a line with no speech, one already in place after the sync, or one the aligner could not place. |
