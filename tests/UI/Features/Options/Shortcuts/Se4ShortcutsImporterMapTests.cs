@@ -68,6 +68,7 @@ public class Se4ShortcutsImporterMapTests
     [InlineData("GeneralClearBookmarks", "ClearBookmarksCommand")]
     [InlineData("MainListViewUnderline", "ToggleLinesUnderlineOrSelectedTextCommand")]
     [InlineData("WaveformGuessStart", "WaveformGuessStartCommand")]
+    [InlineData("WaveformPlaySelectionEnd", "PlaySubtitleEndCommand")]
     [InlineData("MainEditToggleTranslationOriginalInPreviews", "ToggleOriginalTextInPreviewCommand")]
     [InlineData("MainTextBoxBreakAtPosition", "BreakAtFirstSpaceFromCursorCommand")]
     [InlineData("MainTextBoxBreakAtPositionAndGoToNext", "BreakAtFirstSpaceFromCursorAndGoToNextCommand")]
