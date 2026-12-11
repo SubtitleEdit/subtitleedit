@@ -1,7 +1,7 @@
 ﻿{
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc1",
-  "translatedBy": "Adam Malich (ostatnia aktualizacja: 8.11.2026)",
+  "version": "v5.5.0-rc2",
+  "translatedBy": "Adam Malich (ostatnia aktualizacja: 11.12.2026)",
   "cultureName": "pl-PL",
   "general": {
     "abort": "Przerwij",
@@ -156,8 +156,8 @@
     "searchItemNotFoundContinueFromTop": "Nie znaleziono szukanego elementu.\nCzy chcesz zacząć od początku dokumentu i przeprowadzić wyszukiwanie jeszcze raz?",
     "searchItemNotFoundContinueFromBottom": "Nie znaleziono szukanego elementu.\nCzy chcesz zacząć od końca dokumentu i przeprowadzić wyszukiwanie jeszcze raz?",
     "continueReplaceTitle": "Kontynuować zastępowanie?",
-    "replaceNotFoundContinueFromTop": "Wyszukiwany element nie został znaleziony.\nCzy chcesz rozpocząć od początku dokumentu i kontynuować wyszukiwanie oraz zastępowanie?",
-    "replacedXContinueFromTop": "Szukany element został zastąpiony {0} raz(y).\nCzy chcesz rozpocząć od początku dokumentu i kontynuować wyszukiwanie oraz zastępowanie?",
+    "replaceNotFoundContinueFromTop": "Nie znaleziono szukanego elementu od bieżącej linii do końca dokumentu.\nCzy chcesz rozpocząć od początku dokumentu i kontynuować wyszukiwanie oraz zastępowanie?",
+    "replacedXContinueFromTop": "Wyszukiwany element został zastąpiony {0} raz(y) od bieżącej linii do końca dokumentu.\nCzy chcesz rozpocząć od początku dokumentu i kontynuować wyszukiwanie oraz zastępowanie?",
     "conversionCancelledByUser": "Konwersja anulowana przez użytkownika",
     "convert": "Konwertuj",
     "converted": "Przekonwertowane",
@@ -865,6 +865,7 @@
     "googleCloudSttDynamicBatching": "Dynamiczne grupowanie zadań (ok. 5-krotnie tańsze, brak gwarancji opóźnień)",
     "azureSttRegionOrEndpoint": "Region lub punkt końcowy (puste pole = region usługi zamiany tekstu na mowę)",
     "azureSttDiarization": "Diaryzacja mówców",
+    "azureSttPhraseList": "Lista fraz (jedna fraza w linii)",
     "onlineSttApiKeyMissing": "Wymagany jest klucz API. Wprowadź swój klucz API i spróbuj ponownie.",
     "openAiCompatibleSttAutoTranscribeOnAudioSelection": "Automatyczna zamiana mowy na tekst po zaznaczeniu nowego obszaru na przebiegu fali",
     "openAiCompatibleSttStream": "Odpowiedź strumienia",
@@ -1975,7 +1976,8 @@
       "selectionNew": "Nowe zaznaczenie",
       "selectionAdd": "Dodaj do zaznaczenia",
       "selectionSubtract": "Odejmij od zaznaczenia",
-      "selectionIntersect": "Przecięcie z zaznaczeniem"
+      "selectionIntersect": "Przecięcie z zaznaczeniem",
+      "matchingLinesX": "Dopasowywane linie: {0}"
     },
     "multipleReplace": {
       "editRule": "Edytuj regułę",
@@ -2005,7 +2007,14 @@
       "newestFirst": "Najpierw najnowsze",
       "filterRules": "Reguły filtrowania...",
       "rulesInX": "Reguł w \"{0}\"",
-      "enterAddsRuleToCategory": "Klawisz Enter dodaje regułę na końcu kategorii"
+      "enterAddsRuleToCategory": "Klawisz Enter dodaje regułę na końcu kategorii",
+      "mergeInto": "Połącz z",
+      "mergeXIntoYConfirm": "Przenieść wszystkie reguły z \"{0}\" do \"{1}\" i usunąć \"{0}\"? Reguły, które obiekt \"{1}\" już posiada, są pomijane.",
+      "mergedXRulesSkippedY": "Scalono {0:#,##0} reguł, pominięto {1:#,##0} zduplikowanych reguł",
+      "removeDuplicateRules": "Usuń zduplikowane reguły",
+      "noDuplicateRulesFound": "Nie znaleziono zduplikowanych reguł",
+      "xDuplicateRulesRemoved": "Usunięto {0:#,##0} zduplikowanych reguł",
+      "importedXAddedYMergedZSkipped": "Dodano {0:#,##0} kategorii, scalono {1:#,##0} z istniejącymi kategoriami, pominięto {2:#,##0} zduplikowanych reguł"
     },
     "find": {
       "searchTextWatermark": "Wyszukaj tekst...",
@@ -2853,6 +2862,7 @@
       "bitRate": "Szybkość transmisji bitów",
       "totalBitRateX": "Całkowita szybkość transmisji bitów: {0}",
       "sampleRate": "Częstotliwość próbkowania",
+      "audioTrack": "Ścieżka audio",
       "tune": "Strojenie",
       "pixelFormat": "Format pikseli",
       "crf": "CRF",
@@ -4278,6 +4288,7 @@
       "textSelectionOpacity": "Nieprzezroczystość zaznaczenia tekstu (%)",
       "waveformToolbarItems": "Elementy paska narzędzi przebiegu fali",
       "matchIconColorToTheme": "Dopasuj kolor ikony do koloru pierwszego planu motywu",
+      "animateEmptyVideoBackdrop": "Animuj pusty drugi plan wideo",
       "subtitlePreviewProperties": "Właściwości podglądu napisów",
       "usePositionFromSubtitleFile": "Użyj pozycji z pliku napisów (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Margines jest częścią obszaru napisów",
@@ -4776,6 +4787,11 @@
     "applyToAllLinesX": "Wszystkie linie ({0})",
     "updateAllXAvailable": "Zaktualizuj wszystko ({0})",
     "updatingXOfY": "Aktualizacja {0}/{1}...",
+    "updatingXOfYNameZ": "Aktualizacja {0}/{1}: {2}",
+    "waitingToUpdate": "Oczekiwanie na aktualizację...",
+    "updateFailedX": "Aktualizacja nie powiodła się: {0}",
+    "xPluginsUpdated": "Zaktualizowano {0} wtyczkę(-i).",
+    "xPluginsUpdatedYFailed": "Zaktualizowano {0} wtyczkę(-i), {1} nie powiodło się.",
     "doNotAskAgain": "Nie pytaj ponownie (zmiana w sekcji Zarządzanie wtyczkami)",
     "applyPluginsTo": "Zastosuj wtyczki do",
     "askEachTime": "Pytaj za każdym razem",
