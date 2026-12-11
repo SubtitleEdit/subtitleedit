@@ -83,6 +83,39 @@ public class SeOcr
     public decimal TextBoxFontSize { get; set; }
     public bool TextBoxFontBold { get; set; }
     public string TextBoxFontName { get; set; }
+
+    /// <summary>
+    /// Version 1 (#10668): before June 2026 the OCR window saved its text box font on every
+    /// close, and that font was the alphabetically first system font - on a Windows machine with
+    /// Hebrew fonts that drew Latin OCR text as Hebrew letters. Since then a non-empty
+    /// <see cref="TextBoxFontName"/> means "picked via Set font...", so the stale value kept
+    /// overriding the appearance font. Left null (not set in the constructor) so a settings file
+    /// without it is migrated.
+    /// </summary>
+    public int? TextBoxFontMigrationVersion { get; set; }
+
+    internal const int CurrentTextBoxFontMigrationVersion = 1;
+
+    /// <summary>
+    /// Clears <see cref="TextBoxFontName"/> once when it is the old automatic value (the first
+    /// system font); a font the user picked stays.
+    /// </summary>
+    public static void MigrateTextBoxFont(SeOcr ocr, string? firstSystemFont)
+    {
+        if (ocr.TextBoxFontMigrationVersion.GetValueOrDefault() >= CurrentTextBoxFontMigrationVersion)
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(ocr.TextBoxFontName) &&
+            !string.IsNullOrEmpty(firstSystemFont) &&
+            string.Equals(ocr.TextBoxFontName, firstSystemFont, StringComparison.OrdinalIgnoreCase))
+        {
+            ocr.TextBoxFontName = string.Empty;
+        }
+
+        ocr.TextBoxFontMigrationVersion = CurrentTextBoxFontMigrationVersion;
+    }
     public bool UseWordSplitList { get; set; }
 
     /// <summary>
