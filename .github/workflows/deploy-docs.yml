@@ -30,7 +30,12 @@ jobs:
         with:
           # This must match the destination above
           path: ./_site
+          # Unique per attempt: a re-run keeps the earlier attempt's artifact on the
+          # same run, and deploy-pages fails if it finds two with the same name.
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
