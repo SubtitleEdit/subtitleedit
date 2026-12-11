@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc1",
+  "version": "v5.5.0-rc2",
   "translatedBy": "Übersetzt von Christoph Kitsche. Überarbeitet von Netspark, Stephan Lenhart und FunkyKnilch.",
   "cultureName": "de-DE",
   "general": {
@@ -865,6 +865,7 @@
     "googleCloudSttDynamicBatching": "Dynamisches Batching (etwa 5x günstiger, keine Latenzgarantie)",
     "azureSttRegionOrEndpoint": "Region oder Endpunkt (leer = Region für Text-To-Speech)",
     "azureSttDiarization": "Sprecherzuordnung (Diarisierung)",
+    "azureSttPhraseList": "Phrasenliste (eine Phrase pro Zeile)",
     "onlineSttApiKeyMissing": "Ein API-Schlüssel ist erforderlich. Bitte geben Sie Ihren API-Schlüssel ein und versuchen Sie es erneut.",
     "openAiCompatibleSttAutoTranscribeOnAudioSelection": "Neue Wellenform-Auswahl automatisch per Speech-To-Text transkribieren",
     "openAiCompatibleSttStream": "Antwort streamen",
@@ -1975,7 +1976,8 @@
       "selectionNew": "Neue Auswahl erstellen",
       "selectionAdd": "Zur aktuellen Auswahl hinzufügen",
       "selectionSubtract": "Von aktueller Auswahl abziehen",
-      "selectionIntersect": "Mit aktueller Auswahl teilen"
+      "selectionIntersect": "Mit aktueller Auswahl teilen",
+      "matchingLinesX": "Übereinstimmende Zeilen: {0}"
     },
     "multipleReplace": {
       "editRule": "Regel bearbeiten",
@@ -2005,7 +2007,14 @@
       "newestFirst": "Neueste zuerst",
       "filterRules": "Regeln filtern...",
       "rulesInX": "Regeln in \"{0}\"",
-      "enterAddsRuleToCategory": "Enter fügt Regel am Ende der Kategorie hinzu"
+      "enterAddsRuleToCategory": "Enter fügt Regel am Ende der Kategorie hinzu",
+      "mergeInto": "Zusammenführen mit",
+      "mergeXIntoYConfirm": "Alle Regeln von \"{0}\" nach \"{1}\" verschieben und \"{0}\" löschen? Regeln, die \"{1}\" bereits enthält, werden übersprungen.",
+      "mergedXRulesSkippedY": "{0:#,##0} Regeln zusammengeführt, {1:#,##0} doppelte Regeln übersprungen",
+      "removeDuplicateRules": "Doppelte Regeln entfernen",
+      "noDuplicateRulesFound": "Keine doppelten Regeln gefunden",
+      "xDuplicateRulesRemoved": "{0:#,##0} doppelte Regeln entfernt",
+      "importedXAddedYMergedZSkipped": "{0:#,##0} Kategorien hinzugefügt, {1:#,##0} mit vorhandenen Kategorien zusammengeführt, {2:#,##0} doppelte Regeln übersprungen"
     },
     "find": {
       "searchTextWatermark": "Text suchen...",
@@ -2853,6 +2862,7 @@
       "bitRate": "Bitrate",
       "totalBitRateX": "Gesamtbitrate: {0}",
       "sampleRate": "Abtastrate",
+      "audioTrack": "Tonspur",
       "tune": "Abstimmung (Tune)",
       "pixelFormat": "Pixelformat",
       "crf": "CRF",
@@ -4278,6 +4288,7 @@
       "textSelectionOpacity": "Transparenz der Textauswahl (%)",
       "waveformToolbarItems": "Wellenform-Symbolleisten-Elemente",
       "matchIconColorToTheme": "Symbolfarbe an Design-Vordergrundfarbe anpassen",
+      "animateEmptyVideoBackdrop": "Leeren Video-Hintergrund animieren",
       "subtitlePreviewProperties": "Untertitel-Vorschaueigenschaften",
       "usePositionFromSubtitleFile": "Position aus Untertiteldatei verwenden (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Rand ist Teil des Untertitelbereichs",
@@ -4776,6 +4787,11 @@
     "applyToAllLinesX": "Alle Zeilen ({0})",
     "updateAllXAvailable": "Alle aktualisieren ({0})",
     "updatingXOfY": "Aktualisiere {0}/{1}...",
+    "updatingXOfYNameZ": "Aktualisiere {0}/{1}: {2}",
+    "waitingToUpdate": "Warte auf Aktualisierung...",
+    "updateFailedX": "Aktualisierung fehlgeschlagen: {0}",
+    "xPluginsUpdated": "{0} Plugin(s) aktualisiert.",
+    "xPluginsUpdatedYFailed": "{0} Plugin(s) aktualisiert, {1} fehlgeschlagen.",
     "doNotAskAgain": "Nicht mehr nachfragen (in \"Plugins verwalten\" änderbar)",
     "applyPluginsTo": "Plugins anwenden auf",
     "askEachTime": "Jedes Mal nachfragen",
