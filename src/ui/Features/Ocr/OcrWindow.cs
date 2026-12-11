@@ -1512,9 +1512,9 @@ public class OcrWindow : Window
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":pressed"),
             (ContentPresenter.BackgroundProperty, EditorChrome.PressedBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":checked"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":checked").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":disabled"),
             (ContentPresenter.BackgroundProperty, Brushes.Transparent), (ContentPresenter.ForegroundProperty, EditorChrome.SeparatorBrush)));
 

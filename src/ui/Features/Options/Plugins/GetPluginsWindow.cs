@@ -53,7 +53,7 @@ public class GetPluginsWindow : Window
             // Small accent-coloured "Update" pill that appears only when an update is available.
             var updateBadge = new Border
             {
-                Background = EditorChrome.AccentBrush,
+                Background = EditorChrome.AccentFillBrush,
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(7, 1),
                 Margin = new Thickness(8, 0, 0, 1),

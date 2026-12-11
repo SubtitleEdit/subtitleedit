@@ -112,7 +112,7 @@ public class SsaStylesWindow : Window
         {
             Setters =
             {
-                new Setter(ContentPresenter.BackgroundProperty, EditorChrome.AccentBrush),
+                new Setter(ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush),
                 new Setter(ContentPresenter.ForegroundProperty, Brushes.White),
             },
         });
@@ -133,8 +133,8 @@ public class SsaStylesWindow : Window
         {
             Setters =
             {
-                new Setter(Border.BackgroundProperty, EditorChrome.AccentBrush),
-                new Setter(Border.BorderBrushProperty, EditorChrome.AccentBrush),
+                new Setter(Border.BackgroundProperty, EditorChrome.AccentFillBrush),
+                new Setter(Border.BorderBrushProperty, EditorChrome.AccentFillBrush),
             },
         });
         styles.Add(new Style(x => x.OfType<RadioButton>().Class("anchor").Template().OfType<Ellipse>())
@@ -466,7 +466,7 @@ public class SsaStylesWindow : Window
             Padding = new Thickness(9, 2),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        badge.Bind(Border.BackgroundProperty, Pick(EditorChrome.AccentBrush, SavedBrush));
+        badge.Bind(Border.BackgroundProperty, Pick(EditorChrome.AccentFillBrush, SavedBrush));
         badgeText.Bind(TextBlock.ForegroundProperty, Pick(Brushes.White, new SolidColorBrush(Color.FromRgb(60, 38, 0))));
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };

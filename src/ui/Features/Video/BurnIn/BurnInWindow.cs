@@ -174,7 +174,7 @@ public class BurnInWindow : Window
         {
             Setters =
             {
-                new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, EditorChrome.AccentBrush),
+                new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush),
                 new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, Brushes.White),
             },
         });
@@ -195,8 +195,8 @@ public class BurnInWindow : Window
         {
             Setters =
             {
-                new Setter(Border.BackgroundProperty, EditorChrome.AccentBrush),
-                new Setter(Border.BorderBrushProperty, EditorChrome.AccentBrush),
+                new Setter(Border.BackgroundProperty, EditorChrome.AccentFillBrush),
+                new Setter(Border.BorderBrushProperty, EditorChrome.AccentFillBrush),
             },
         });
         Styles.Add(new Style(x => x.OfType<RadioButton>().Class("anchor").Template().OfType<Ellipse>())
@@ -220,7 +220,7 @@ public class BurnInWindow : Window
             {
                 Setters =
                 {
-                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, hover ? EditorChrome.AccentHoverBrush : EditorChrome.AccentBrush),
+                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, hover ? EditorChrome.AccentFillHoverBrush : EditorChrome.AccentFillBrush),
                     new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, Brushes.White),
                 },
             });

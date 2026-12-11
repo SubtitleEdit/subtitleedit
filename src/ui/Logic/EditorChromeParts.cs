@@ -395,7 +395,7 @@ internal static partial class EditorChrome
             {
                 Setters =
                 {
-                    new Setter(ContentPresenter.BackgroundProperty, isHover ? AccentHoverBrush : AccentBrush),
+                    new Setter(ContentPresenter.BackgroundProperty, isHover ? AccentFillHoverBrush : AccentFillBrush),
                     new Setter(ContentPresenter.ForegroundProperty, OnAccentBrush),
                 },
             });
@@ -459,8 +459,8 @@ internal static partial class EditorChrome
             {
                 Setters =
                 {
-                    new Setter(ContentPresenter.BackgroundProperty, isHover ? AccentHoverBrush : AccentBrush),
-                    new Setter(ContentPresenter.BorderBrushProperty, isHover ? AccentHoverBrush : AccentBrush),
+                    new Setter(ContentPresenter.BackgroundProperty, isHover ? AccentFillHoverBrush : AccentFillBrush),
+                    new Setter(ContentPresenter.BorderBrushProperty, isHover ? AccentFillHoverBrush : AccentFillBrush),
                     new Setter(ContentPresenter.ForegroundProperty, OnAccentBrush),
                 },
             });

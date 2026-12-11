@@ -1312,6 +1312,13 @@ public static partial class UiTheme
         _resourceOverrides["SystemAccentColorDark2"] = Color.FromRgb(0xA8, 0x71, 0x24);
         _resourceOverrides["SystemAccentColorDark3"] = Color.FromRgb(0x87, 0x59, 0x1B);
 
+        // Fluent's list selection is the accent at 60-80% opacity: amber over the near-black
+        // background gave a mid brown that the cream text reached only 3.9:1 on (#17584).
+        // Solid deep ambers keep the warm look at 7:1 selected, AA when hovered or pressed.
+        _resourceOverrides["SystemControlHighlightListAccentLowBrush"] = new SolidColorBrush(MidnightCinemaSelectedRowColor);
+        _resourceOverrides["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(MidnightCinemaSelectedRowHoverColor);
+        _resourceOverrides["SystemControlHighlightListAccentHighBrush"] = new SolidColorBrush(MidnightCinemaSelectedRowPressedColor);
+
         _resourceOverrides["ButtonBackground"] = new SolidColorBrush(button);
         _resourceOverrides["ButtonBackgroundPointerOver"] = new SolidColorBrush(buttonHover);
         _resourceOverrides["ButtonBackgroundPressed"] = new SolidColorBrush(buttonPressed);
@@ -1898,6 +1905,9 @@ public static partial class UiTheme
     internal static readonly Color MidnightCinemaForegroundColor = Color.FromRgb(0xEC, 0xE6, 0xD9);
     internal static readonly Color MidnightCinemaHeaderColor = Color.FromRgb(0x1E, 0x1B, 0x24);
     internal static readonly Color MidnightCinemaAccentColor = Color.FromRgb(0xE8, 0xA3, 0x3D);
+    internal static readonly Color MidnightCinemaSelectedRowColor = Color.FromRgb(0x5E, 0x44, 0x19);
+    internal static readonly Color MidnightCinemaSelectedRowHoverColor = Color.FromRgb(0x6A, 0x4D, 0x1D);
+    internal static readonly Color MidnightCinemaSelectedRowPressedColor = Color.FromRgb(0x76, 0x56, 0x22);
     private static readonly Color MidnightCinemaAlternatingRowColor = Color.FromRgb(0x1A, 0x17, 0x20);
     internal static readonly Color SakuraBackgroundColor = Color.FromRgb(0xFF, 0xF7, 0xF9);
     internal static readonly Color SakuraForegroundColor = Color.FromRgb(0x3A, 0x2A, 0x31);

@@ -154,9 +154,9 @@ public class CompareWindow : Window
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class(SegmentClass).Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, EditorChrome.HoverBrush), (ContentPresenter.ForegroundProperty, EditorChrome.StrongTextBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class(SegmentClass).Class(":checked"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class(SegmentClass).Class(":checked").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
 
         styles.Add(Presenter(x => x.OfType<ListBoxItem>().Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, EditorChrome.HoverBrush)));

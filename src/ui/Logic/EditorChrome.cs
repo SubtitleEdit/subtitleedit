@@ -68,6 +68,15 @@ internal static partial class EditorChrome
     internal static IBrush PressedBrush => PressedColor.Brush;
     internal static IBrush AccentBrush => AccentColor.Brush;
     internal static IBrush AccentHoverBrush => AccentHoverColor.Brush;
+
+    /// <summary>
+    /// The accent as a fill under on-accent (white) text and icons: darkened when the plain
+    /// accent is too light for that text (Nord, Pastel, Sakura). Use <see cref="AccentBrush"/>
+    /// for strokes, borders and accent-colored text.
+    /// </summary>
+    internal static IBrush AccentFillBrush => AccentFillColor.Brush;
+
+    internal static IBrush AccentFillHoverBrush => AccentFillHoverColor.Brush;
     internal static IBrush AccentSoftBrush => AccentSoftColor.Brush;
     internal static IBrush FieldBrush => FieldColor.Brush;
     internal static IBrush FieldBorderBrush => FieldBorderColor.Brush;
@@ -101,6 +110,8 @@ internal static partial class EditorChrome
     private static readonly ThemedBrush PressedColor = new(p => p.Pressed);
     private static readonly ThemedBrush AccentColor = new(p => p.Accent);
     private static readonly ThemedBrush AccentHoverColor = new(p => p.AccentHover);
+    private static readonly ThemedBrush AccentFillColor = new(p => p.AccentFill);
+    private static readonly ThemedBrush AccentFillHoverColor = new(p => p.AccentFillHover);
     private static readonly ThemedBrush AccentSoftColor = new(p => p.AccentSoft);
     private static readonly ThemedBrush FieldColor = new(p => p.Field);
     private static readonly ThemedBrush FieldBorderColor = new(p => p.FieldBorder);
@@ -238,15 +249,15 @@ internal static partial class EditorChrome
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class(":disabled"),
             (ContentPresenter.BackgroundProperty, Brushes.Transparent), (ContentPresenter.ForegroundProperty, SeparatorBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class("active"),
-            (ContentPresenter.BackgroundProperty, AccentBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
+            (ContentPresenter.BackgroundProperty, AccentFillBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class("active").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, AccentHoverBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
+            (ContentPresenter.BackgroundProperty, AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
 
         // Primary button (OK) in the editor accent
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("primary"),
-            (ContentPresenter.BackgroundProperty, AccentBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
+            (ContentPresenter.BackgroundProperty, AccentFillBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("primary").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, AccentHoverBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
+            (ContentPresenter.BackgroundProperty, AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
 
         // Compact number fields
         styles.Add(new Style(x => x.OfType<NumericUpDown>().Class("field"))
