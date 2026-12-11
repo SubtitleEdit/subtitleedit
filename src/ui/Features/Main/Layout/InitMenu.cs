@@ -75,6 +75,12 @@ public static class InitMenu
                     Header = l.NewWindow,
                     Command = vm.CommandFileNewWindowCommand,
                 },
+                new MenuItem
+                {
+                    Header = l.CloseWindow,
+                    Command = vm.CommandExitCommand,
+                    IsVisible = OperatingSystem.IsLinux(),
+                },
                 new Separator(),
                 new MenuItem
                 {
@@ -352,7 +358,7 @@ public static class InitMenu
                 new MenuItem
                 {
                     Header = l.Exit,
-                    Command = vm.CommandExitCommand,
+                    Command = OperatingSystem.IsLinux() ? vm.CommandQuitApplicationCommand : vm.CommandExitCommand,
                 }
             }
         });
@@ -1385,6 +1391,12 @@ public static class InitMenu
                 kLower == "ctrlshiftalt" || kLower == "winshift" || kLower == "winctrl" ||
                 kLower == "winalt" || kLower == "winctrlshift" || kLower == "metashift" ||
                 kLower == "metactrl" || kLower == "metaalt" || kLower == "metactrlshift";
+
+            if (k is ShortcutManager.CommaSymbol or nameof(PhysicalKey.Comma))
+            {
+                keyValue = Key.OemComma;
+                continue;
+            }
 
             if (!isModifierOnly && Enum.TryParse<Key>(k, ignoreCase: true, out var parsedKey))
             {

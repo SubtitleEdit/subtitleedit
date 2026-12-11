@@ -566,8 +566,11 @@ public class Se
     {
         MigrateShortcuts();
 
-        var defaults = ShortcutsMain.GetDefaultShortcuts(vm);
+        AddMissingShortcutDefaults(ShortcutsMain.GetDefaultShortcuts(vm));
+    }
 
+    internal void AddMissingShortcutDefaults(List<SeShortCut> defaults)
+    {
         if (Shortcuts.Count == 0)
         {
             Shortcuts = defaults;
@@ -577,11 +580,33 @@ public class Se
         var existing = new HashSet<string>(Shortcuts.Select(s => s.ActionName), StringComparer.Ordinal);
         foreach (var def in defaults)
         {
-            if (!existing.Contains(def.ActionName))
+            if (existing.Contains(def.ActionName))
             {
-                Shortcuts.Add(def);
+                continue;
             }
+
+            // New desktop defaults must not take a key the user already assigned, even
+            // if the stored binding uses an older modifier or punctuation token.
+            if (ShortcutsMain.IsLinuxDesktopDefault(def.ActionName) &&
+                Shortcuts.Any(shortcut => MatchesShortcutChord(shortcut.Keys, def.Keys)))
+            {
+                continue;
+            }
+
+            Shortcuts.Add(def);
         }
+    }
+
+    private static bool MatchesShortcutChord(List<string> storedKeys, List<string> defaultKeys)
+    {
+        if (storedKeys.Count != defaultKeys.Count)
+        {
+            return false;
+        }
+
+        var keys = new List<string>(storedKeys);
+        ShortcutManager.MigrateLegacyOemKeys(keys);
+        return string.Equals(ShortcutsMain.MakeChordKey(keys), ShortcutsMain.MakeChordKey(defaultKeys), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

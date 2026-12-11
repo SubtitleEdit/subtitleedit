@@ -25,6 +25,17 @@ A few defaults differ on macOS so the standard macOS shortcuts keep working and 
 
 Settings that still had the old defaults are moved to the new ones on first start. Shortcuts you assigned yourself are left alone.
 
+## Linux Desktop Shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| Ctrl+, | Open Settings |
+| Ctrl+? | Open the Shortcuts editor |
+| Ctrl+W | Close the current editor window |
+| Ctrl+Q | Quit Subtitle Edit, including other editor windows |
+
+Use the keys that type `,` and `?` on your keyboard layout. Closing or quitting still prompts for unsaved changes.
+
 ## General
 
 | Shortcut | Action |
