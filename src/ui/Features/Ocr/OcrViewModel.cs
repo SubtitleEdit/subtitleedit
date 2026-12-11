@@ -377,6 +377,7 @@ public partial class OcrViewModel : ObservableObject
                                         PaddleOcrLanguages.FirstOrDefault(p => p.Code == "en") ??
                                         PaddleOcrLanguages.First();
             SelectedGoogleLensLanguage = GoogleLensLanguages.FirstOrDefault(p => p.Code == Se.Settings.Ocr.GoogleLensOcrLastLanguage) ?? GoogleLensLanguages.First();
+            SeOcr.MigrateTextBoxFont(ocr, FontHelper.GetSystemFonts().FirstOrDefault());
             if (!string.IsNullOrEmpty(ocr.TextBoxFontName))
             {
                 _textBoxFontIsCustom = true;
