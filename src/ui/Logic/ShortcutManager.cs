@@ -19,6 +19,9 @@ public class ShortcutManager : IShortcutManager
     /// bound that exact AltGr chord (#15618).
     /// </summary>
     public const string AltGrToken = "AltGr";
+    // The Linux desktop defaults follow symbols rather than US key positions.
+    internal const string CommaSymbol = ",";
+    internal const string QuestionMarkSymbol = "?";
     private readonly HashSet<Key> _activeKeys = [];
     // Parallel to _activeKeys but uses the physical-key-aware string token (see
     // GetShortcutKeyName). Numpad keys collapse to NumLock-on names in Avalonia's
@@ -510,6 +513,16 @@ public class ShortcutManager : IShortcutManager
             {
                 return shortcut.Action;
             }
+        }
+
+        // Physical bindings take precedence over the Linux symbol defaults.
+        // Shift may be needed to produce the symbol itself (e.g. Shift+Minus
+        // for '?' in Danish), so the default needn't specify it.
+        if (keyEventArgs.KeySymbol is CommaSymbol or QuestionMarkSymbol &&
+            modifiers is KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift) &&
+            _lookupTable.TryGetValue(ShortCut.CalculateHash(["Control", keyEventArgs.KeySymbol], activeControl), out shortcut))
+        {
+            return shortcut.Action;
         }
 
         // 3. Numpad navigation fallback: with NumLock off the numpad emits Home/End/

@@ -12,12 +12,13 @@ namespace UITests.Logic;
 public class ShortcutsDefaultDuplicatesTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void DefaultShortcutsHaveNoDuplicates(bool isMacOS)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void DefaultShortcutsHaveNoDuplicates(bool isMacOS, bool isLinux)
     {
         // GetDefaultShortcuts only uses the vm parameter for nameof() - never dereferenced.
-        var defaults = ShortcutsMain.GetDefaultShortcuts(null!, isMacOS)
+        var defaults = ShortcutsMain.GetDefaultShortcuts(null!, isMacOS, isLinux)
             .Where(s => s.Keys.Count > 0)
             .Select(s => new
             {

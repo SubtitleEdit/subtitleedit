@@ -1651,6 +1651,12 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
+    private void CommandQuitApplication()
+    {
+        MainWindowFactory.CloseAllMainWindows();
+    }
+
+    [RelayCommand]
     private async Task CommandShowLayout()
     {
         var vm = await ShowDialogAsync<LayoutWindow, LayoutViewModel>(viewModel => { viewModel.SelectedLayout = Se.Settings.General.LayoutNumber; });
