@@ -360,6 +360,8 @@ public static class Se4ShortcutsImporter
         ["WaveformGuessStart"] = nameof(MainViewModel.WaveformGuessStartCommand),
         ["WaveformAudioToTextWhisper"] = nameof(MainViewModel.ShowSpeechToTextWhisperCommand),
         ["WaveformPlaySelection"] = nameof(MainViewModel.PlaySelectedLinesWithoutLoopCommand),
+        // SE 4 "Play end of selection" (#16623). SE 4 played the last second; SE 5 plays the configured length.
+        ["WaveformPlaySelectionEnd"] = nameof(MainViewModel.PlaySubtitleEndCommand),
         ["Waveform100MsLeft"] = nameof(MainViewModel.Video100MsBackCommand),
         ["Waveform100MsRight"] = nameof(MainViewModel.Video100MsForwardCommand),
         ["Waveform1000MsLeft"] = nameof(MainViewModel.VideoOneSecondBackCommand),
