@@ -32,7 +32,7 @@ public class ErrorCellForegroundConverter : IMultiValueConverter
     private static readonly IBrush WhiteBrush = new ImmutableSolidColorBrush(Colors.White);
 
     // Every cell of every row asks with the same few inputs, so remember the last verdict.
-    private static (Color Fill, Color Background, Color Foreground) _cachedKey;
+    private static (Color Fill, Color Background, Color Foreground, Color AltForeground, bool Selected) _cachedKey;
     private static IBrush? _cachedResult;
     private static bool _hasCachedResult;
     private static readonly object CacheLock = new();
@@ -40,7 +40,8 @@ public class ErrorCellForegroundConverter : IMultiValueConverter
     public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
         var effective = SelectedRowErrorBrushConverter.Instance.Convert(values, targetType, parameter, culture);
-        return (object?)GetForegroundBrush(effective as IBrush) ?? AvaloniaProperty.UnsetValue;
+        var onSelectedRow = values.Count > 1 && values[1] is true;
+        return (object?)GetForegroundBrush(effective as IBrush, onSelectedRow) ?? AvaloniaProperty.UnsetValue;
     }
 
     /// <summary>
@@ -79,16 +80,23 @@ public class ErrorCellForegroundConverter : IMultiValueConverter
 
     /// <summary>
     /// Black or white for text on <paramref name="fill"/>, or null to keep the theme's text color.
+    /// On a selected row the fill is drawn over the selection, not the window background: in
+    /// Classic the default red over the blue selection left black text at 4.36:1.
     /// </summary>
-    public static IBrush? GetForegroundBrush(IBrush? fill)
+    public static IBrush? GetForegroundBrush(IBrush? fill, bool onSelectedRow = false)
     {
         if (fill is not ISolidColorBrush brush || brush.Color.A == 0)
         {
             return null;
         }
 
-        var (background, foreground) = GetThemeColors();
-        var key = (brush.Color, background, foreground);
+        var (background, foreground, altForeground) = GetThemeColors();
+        if (onSelectedRow && GetSelectionColor() is { } selection)
+        {
+            background = ColorLegibility.CompositeOver(selection, background);
+        }
+
+        var key = (brush.Color, background, foreground, altForeground, onSelectedRow);
         lock (CacheLock)
         {
             if (_hasCachedResult && _cachedKey == key)
@@ -97,7 +105,11 @@ public class ErrorCellForegroundConverter : IMultiValueConverter
             }
         }
 
-        var readable = ColorLegibility.GetReadableForeground(brush.Color, background, foreground);
+        // On a selected row the blend is an estimate (the grid surface is not always the window
+        // color), so it keeps a margin above the minimum.
+        var minimum = onSelectedRow ? ColorLegibility.MinimumTextContrast * SelectedRowMargin : ColorLegibility.MinimumTextContrast;
+        var readable = ColorLegibility.GetReadableForeground(brush.Color, background, foreground, minimum)
+                       ?? ColorLegibility.GetReadableForeground(brush.Color, background, altForeground, minimum);
         IBrush? result = readable switch
         {
             null => null,
@@ -115,22 +127,66 @@ public class ErrorCellForegroundConverter : IMultiValueConverter
         return result;
     }
 
-    private static (Color Background, Color Foreground) GetThemeColors()
+    /// <summary>
+    /// Test hook: the selection color normally comes from the application resources.
+    /// </summary>
+    internal static Func<Color?>? SelectionColorOverride { get; set; }
+
+    // The subtitle grid's selected-row fill (see UiUtil's TableViewRow theme).
+    private const string SelectionResourceKey = "SystemControlHighlightListAccentLowBrush";
+
+    private static Color? GetSelectionColor()
+    {
+        var selectionOverride = SelectionColorOverride;
+        if (selectionOverride != null)
+        {
+            return selectionOverride();
+        }
+
+        var app = Application.Current;
+        if (app == null || !app.TryGetResource(SelectionResourceKey, app.ActualThemeVariant, out var value) || value is not ISolidColorBrush brush)
+        {
+            return null;
+        }
+
+        var color = brush.Color;
+        return Color.FromArgb((byte)Math.Round(color.A * brush.Opacity), color.R, color.G, color.B);
+    }
+
+    // The grid rows' text color (see UiUtil's TableViewRow theme), translucent in some themes.
+    private static Color? GetGridForegroundColor()
+    {
+        var app = Application.Current;
+        return app != null && app.TryGetResource("TabularSurfaceRowForeground", app.ActualThemeVariant, out var value) && value is ISolidColorBrush brush
+            ? brush.Color
+            : null;
+    }
+
+    private const double SelectedRowMargin = 1.1;
+
+    /// <summary>
+    /// The theme background and both candidate text colors: the grid rows' resource (translucent
+    /// black in the Fluent light themes) and the theme's own text color, which a theme style can
+    /// put on the cell instead (Sakura's plum). Text that fails with either is replaced.
+    /// </summary>
+    private static (Color Background, Color Foreground, Color AltForeground) GetThemeColors()
     {
         var themeColorsOverride = ThemeColorsOverride;
         if (themeColorsOverride != null)
         {
-            return themeColorsOverride();
+            var (overrideBackground, overrideForeground) = themeColorsOverride();
+            return (overrideBackground, overrideForeground, overrideForeground);
         }
 
         try
         {
-            return (UiTheme.GetThemeBackgroundColor(), UiTheme.GetThemeForegroundColor());
+            var themeForeground = UiTheme.GetThemeForegroundColor();
+            return (UiTheme.GetThemeBackgroundColor(), GetGridForegroundColor() ?? themeForeground, themeForeground);
         }
         catch
         {
             // malformed DarkModeForegroundColor in the settings file: keep the theme's text color
-            return (Colors.White, Colors.Black);
+            return (Colors.White, Colors.Black, Colors.Black);
         }
     }
 

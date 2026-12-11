@@ -710,9 +710,9 @@ public class ShortcutsWindow : Window
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":pressed"),
             EditorChrome.PressedBrush, EditorChrome.FieldBorderBrush, EditorChrome.StrongTextBrush));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":checked"),
-            EditorChrome.AccentBrush, EditorChrome.AccentBrush, Brushes.White));
+            EditorChrome.AccentFillBrush, EditorChrome.AccentFillBrush, Brushes.White));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":checked").Class(":pointerover"),
-            EditorChrome.AccentHoverBrush, EditorChrome.AccentHoverBrush, Brushes.White));
+            EditorChrome.AccentFillHoverBrush, EditorChrome.AccentFillHoverBrush, Brushes.White));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":disabled"),
             Brushes.Transparent, EditorChrome.LineBrush, EditorChrome.SeparatorBrush));
         // Group tiles: rounded, the soft accent while selected (instead of the theme's full accent).

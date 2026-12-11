@@ -147,7 +147,7 @@ public class CutVideoWindow : Window
             {
                 Setters =
                 {
-                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, hover ? EditorChrome.AccentHoverBrush : EditorChrome.AccentBrush),
+                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, hover ? EditorChrome.AccentFillHoverBrush : EditorChrome.AccentFillBrush),
                     new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, Brushes.White),
                 },
             });

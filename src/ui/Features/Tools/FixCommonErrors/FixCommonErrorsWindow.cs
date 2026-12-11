@@ -412,8 +412,8 @@ public class FixCommonErrorsWindow : Window
     /// </summary>
     private static StackPanel MakeStep(string number, string text, bool activeInStepOne)
     {
-        var circleBrush = new FuncValueConverter<bool, IBrush>(isStepOne => isStepOne == activeInStepOne ? EditorChrome.AccentBrush : Brushes.Transparent);
-        var circleBorderBrush = new FuncValueConverter<bool, IBrush>(isStepOne => isStepOne == activeInStepOne ? EditorChrome.AccentBrush : EditorChrome.FieldBorderBrush);
+        var circleBrush = new FuncValueConverter<bool, IBrush>(isStepOne => isStepOne == activeInStepOne ? EditorChrome.AccentFillBrush : Brushes.Transparent);
+        var circleBorderBrush = new FuncValueConverter<bool, IBrush>(isStepOne => isStepOne == activeInStepOne ? EditorChrome.AccentFillBrush : EditorChrome.FieldBorderBrush);
         var numberBrush = new FuncValueConverter<bool, IBrush>(isStepOne => isStepOne == activeInStepOne ? EditorChrome.OnAccentBrush : EditorChrome.DimTextBrush);
         var textBrush = new FuncValueConverter<bool, IBrush>(isStepOne => isStepOne == activeInStepOne ? EditorChrome.StrongTextBrush : EditorChrome.DimTextBrush);
         var textWeight = new FuncValueConverter<bool, FontWeight>(isStepOne => isStepOne == activeInStepOne ? FontWeight.SemiBold : FontWeight.Normal);

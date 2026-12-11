@@ -44,6 +44,32 @@ public class ErrorCellForegroundTests
     }
 
     [Fact]
+    public void SelectedRow_IsMeasuredOverTheSelection()
+    {
+        // Classic: Fluent's translucent blue selection over the beige window, 89% black text.
+        ErrorCellForegroundConverter.ThemeColorsOverride = () => (Color.FromRgb(236, 233, 216), Color.FromArgb(0xE4, 0, 0, 0));
+        ErrorCellForegroundConverter.SelectionColorOverride = () => Color.FromRgb(0x87, 0xB5, 0xD1); // as rendered
+        try
+        {
+            var converter = ErrorCellForegroundConverter.Instance;
+
+            // The default tint, made more opaque on a selected row: over the blue selection the
+            // 89% black text was 4.36:1 (measured), so it turns solid black.
+            var selected = converter.Convert(new List<object?> { new SolidColorBrush(DefaultErrorColor), true }, typeof(IBrush), null, CultureInfo.InvariantCulture);
+            Assert.Equal(Colors.Black, Assert.IsAssignableFrom<ISolidColorBrush>(selected).Color);
+
+            // The same cell on an unselected row is a light pink: theme text kept.
+            var plain = converter.Convert(new List<object?> { new SolidColorBrush(DefaultErrorColor), false }, typeof(IBrush), null, CultureInfo.InvariantCulture);
+            Assert.Same(AvaloniaProperty.UnsetValue, plain);
+        }
+        finally
+        {
+            ErrorCellForegroundConverter.ThemeColorsOverride = null;
+            ErrorCellForegroundConverter.SelectionColorOverride = null;
+        }
+    }
+
+    [Fact]
     public void SolidDarkFill_OnLightTheme_UsesWhiteText()
     {
         Assert.Equal(Colors.White, ColorLegibility.GetReadableForeground(Navy, Colors.White, Colors.Black));

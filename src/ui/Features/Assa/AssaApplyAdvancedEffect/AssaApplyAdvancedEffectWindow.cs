@@ -165,7 +165,7 @@ public class AssaApplyAdvancedEffectWindow : Window
         // Cancel, then the primary (accent) OK - like every other dialog. This window has its own
         // look without the editor styles, so the accent is set here.
         var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
-        buttonOk.Background = EditorChrome.AccentBrush;
+        buttonOk.Background = EditorChrome.AccentFillBrush;
         buttonOk.Foreground = Brushes.White;
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
         var buttonPanel = UiUtil.MakeButtonBar(buttonCancel, buttonOk);

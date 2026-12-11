@@ -116,15 +116,18 @@ internal static class ColorLegibility
     /// readable on it. The error color is one setting for every theme, so a solid dark color
     /// chosen under a dark theme left black text on dark navy in the light themes (#17584).
     /// </summary>
-    internal static Color? GetReadableForeground(Color fill, Color background, Color themeForeground)
+    internal static Color? GetReadableForeground(Color fill, Color background, Color themeForeground, double minimumContrast = MinimumTextContrast)
     {
         if (fill.A == 0)
         {
             return null;
         }
 
-        var fillLuminance = RelativeLuminance(CompositeOver(fill, background));
-        if (ContrastRatio(fillLuminance, RelativeLuminance(themeForeground)) >= MinimumTextContrast)
+        // The grid's text is not always opaque (#E4000000 in the Fluent light themes), so it is
+        // measured as drawn over the fill.
+        var fillColor = CompositeOver(fill, background);
+        var fillLuminance = RelativeLuminance(fillColor);
+        if (ContrastRatio(fillLuminance, RelativeLuminance(CompositeOver(themeForeground, fillColor))) >= minimumContrast)
         {
             return null;
         }
@@ -138,7 +141,7 @@ internal static class ColorLegibility
     /// <summary>
     /// Composites a (possibly semi-transparent) color over the given background.
     /// </summary>
-    private static Color CompositeOver(Color color, Color background)
+    internal static Color CompositeOver(Color color, Color background)
     {
         if (color.A == byte.MaxValue)
         {

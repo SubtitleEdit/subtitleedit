@@ -183,7 +183,7 @@ public class LayoutWindow : Window
             Width = 22,
             Height = 22,
             CornerRadius = new CornerRadius(11),
-            Background = EditorChrome.AccentBrush,
+            Background = EditorChrome.AccentFillBrush,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, -6, -6, 0),
