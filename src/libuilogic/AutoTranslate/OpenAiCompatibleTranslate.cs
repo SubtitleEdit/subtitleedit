@@ -166,7 +166,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         {
             var content = new StringContent(input, Encoding.UTF8);
             content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-            using var result = await _httpClient.PostAsync(string.Empty, content, cancellationToken);
+            using var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync(string.Empty, content, requestToken), cancellationToken);
             var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
             return (result.StatusCode, Encoding.UTF8.GetString(bytes).Trim());
         }

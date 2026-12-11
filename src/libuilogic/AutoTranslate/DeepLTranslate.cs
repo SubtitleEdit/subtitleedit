@@ -230,22 +230,9 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
                 throw new Exception($"{StaticName} requires an API key - please enter your DeepL API key and try again.");
             }
 
-            int[] retryDelays = { 555, 3007, 7013 };
-            HttpResponseMessage result = null!;
-            var resultContent = string.Empty;
-            for (var attempt = 0; attempt <= retryDelays.Length; attempt++)
-            {
-                var postContent = MakeContent(text, sourceLanguageCode, targetLanguageCode);
-                result = await _httpClient.PostAsync("/v2/translate", postContent, cancellationToken);
-                resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
-
-                if (!ShouldRetry(result, resultContent) || attempt == retryDelays.Length)
-                {
-                    break;
-                }
-
-                await Task.Delay(retryDelays[attempt], cancellationToken);
-            }
+            var postContent = MakeContent(text, sourceLanguageCode, targetLanguageCode);
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync("/v2/translate", postContent, requestToken), cancellationToken, ShouldRetry);
+            var resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
 
             if (result.StatusCode == HttpStatusCode.Forbidden)
             {
@@ -299,7 +286,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         {
             const int httpStatusCodeTooManyRequests = 429;
 
-            return result.StatusCode == HttpStatusCode.ServiceUnavailable ||
+            return TransientHttpRetry.IsTransientStatusCode(result.StatusCode) ||
                    (int)result.StatusCode == httpStatusCodeTooManyRequests ||
                    (result != null && resultContent.Contains("<head><title>429 Too Many Requests</title></head>", StringComparison.Ordinal));
         }

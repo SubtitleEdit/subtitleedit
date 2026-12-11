@@ -47,6 +47,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 
 namespace Nikse.SubtitleEdit.Features.Tools.BatchConvert;
@@ -4157,14 +4158,28 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 }
             },
         };
-        var translatedSubtitle = await doAutoTranslate.DoTranslate(subtitle, _config.AutoTranslate.SourceLanguage, CurrentTargetLanguage,
-            _config.AutoTranslate.Translator, cancellationToken);
+        // A busy server (429/503...) is retried after a wait instead of failing the file
+        // (#17087); show the wait in the row, or a long run looks stalled. The next progress
+        // percent replaces it.
+        List<TranslateRow> translatedSubtitle;
+        var retried = false;
+        using (TransientHttpRetry.Listen(args =>
+               {
+                   retried = true;
+                   lastPercent = -1; // the next progress call writes its percent over this
+                   var reason = args.StatusCode.HasValue ? ((int)args.StatusCode.Value).ToString(CultureInfo.InvariantCulture) : args.ErrorMessage ?? string.Empty;
+                   item.Status = string.Format(Se.Language.Translate.RetryingInXSeconds, reason, (int)Math.Ceiling(args.Delay.TotalSeconds), args.Retry, args.MaxRetries);
+               }))
+        {
+            translatedSubtitle = await doAutoTranslate.DoTranslate(subtitle, _config.AutoTranslate.SourceLanguage, CurrentTargetLanguage,
+                _config.AutoTranslate.Translator, cancellationToken);
+        }
 
         // Translating is only one step of the run - the item still goes through the remaining
         // convert functions and the save before it can say "Converted". Leaving the last progress
         // value up would show a finished-looking "Translating: 100%" for that whole stretch, so put
         // the row back in the state a non-translating item is in for the rest of the pipeline.
-        if (lastPercent >= 0)
+        if (lastPercent >= 0 || retried)
         {
             item.Status = statusBeforeTranslate;
         }

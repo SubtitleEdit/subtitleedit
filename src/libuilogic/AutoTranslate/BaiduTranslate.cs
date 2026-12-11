@@ -83,7 +83,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
             var url = $"/api/trans/vip/translate?q={Uri.EscapeDataString(text)}&from={fromLang}&to={toLang}&appid={_appId}&salt={salt}&sign={sign}";
 
-            var result = await _httpClient.GetAsync(url, cancellationToken);
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.GetAsync(url, requestToken), cancellationToken);
             var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
             var json = Encoding.UTF8.GetString(bytes).Trim();
 

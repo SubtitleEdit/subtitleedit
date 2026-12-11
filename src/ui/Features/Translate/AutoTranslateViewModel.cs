@@ -21,9 +21,11 @@ using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Download;
 using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.UiLogic;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -1739,6 +1741,9 @@ public partial class AutoTranslateViewModel : ObservableObject
 
     private async Task DoTranslate(TranslationPair sourceLanguage, TranslationPair targetLanguage, IAutoTranslator translator, CancellationToken cancellationToken, TranslationPostProcessDictionary? dictionary, List<TranslateRow>? completedRows)
     {
+        // A busy server (429/503...) is retried after a wait - say so, or a minute-long wait
+        // looks like a hang (#17087). The next progress update puts "Translating..." back.
+        using var retryListener = TransientHttpRetry.Listen(ShowRetryStatus);
         try
         {
             if (_onlyRowIndices.Count > 0)
@@ -2087,8 +2092,28 @@ public partial class AutoTranslateViewModel : ObservableObject
         ProgressText = text;
     }
 
+    private volatile bool _retryStatusShown;
+
+    private void ShowRetryStatus(TransientRetryEventArgs args)
+    {
+        var reason = args.StatusCode.HasValue ? ((int)args.StatusCode.Value).ToString(CultureInfo.InvariantCulture) : args.ErrorMessage ?? string.Empty;
+        var seconds = (int)Math.Ceiling(args.Delay.TotalSeconds);
+        _retryStatusShown = true;
+        TranslateUiUpdates.EnqueueUpdate(() => StatusText = string.Format(Se.Language.Translate.RetryingInXSeconds, reason, seconds, args.Retry, args.MaxRetries));
+    }
+
+    private void ClearRetryStatus()
+    {
+        if (_retryStatusShown)
+        {
+            _retryStatusShown = false;
+            TranslateUiUpdates.EnqueueUpdate(() => StatusText = Se.Language.Translate.Translating);
+        }
+    }
+
     private void EnqueueTranslateProgress(int translatedIndex)
     {
+        ClearRetryStatus();
         var progressValue = (double)translatedIndex * 100 / Rows.Count;
         TranslateUiUpdates.EnqueueProgress(progressValue, $"{(int)progressValue} %");
         TranslateUiUpdates.EnqueueUpdate(() => HasTranslatedSomething = true);
@@ -2100,6 +2125,7 @@ public partial class AutoTranslateViewModel : ObservableObject
     /// </summary>
     private void EnqueueSelectedRowsProgress(int translatedCount, int total)
     {
+        ClearRetryStatus();
         var progressValue = (double)translatedCount * 100 / total;
         TranslateUiUpdates.EnqueueProgress(progressValue, $"{(int)progressValue} %");
         TranslateUiUpdates.EnqueueUpdate(() => HasTranslatedSomething = true);

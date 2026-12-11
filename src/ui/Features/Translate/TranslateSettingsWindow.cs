@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Http;
 
 namespace Nikse.SubtitleEdit.Features.Translate;
 
@@ -78,6 +79,17 @@ public class TranslateSettingsWindow : Window
         maxBytesNumericUpDown.Classes.Add("field");
         AutomationProperties.SetName(maxBytesNumericUpDown, Se.Language.Translate.MaxBytesPerRequest);
 
+        var retryCountNumericUpDown = UiUtil.MakeNumericUpDownInt(0, 100, TransientHttpRetry.DefaultRetryCount, 120, vm, nameof(vm.RetryCount));
+        retryCountNumericUpDown.HorizontalAlignment = HorizontalAlignment.Left;
+        retryCountNumericUpDown.Classes.Add("field");
+        AutomationProperties.SetName(retryCountNumericUpDown, Se.Language.Translate.RetriesOnBusyServer);
+
+        var retryDelayNumericUpDown = UiUtil.MakeNumericUpDownInt(0, 3600, TransientHttpRetry.DefaultRetryDelaySeconds, 120, vm, nameof(vm.RetryDelaySeconds));
+        retryDelayNumericUpDown.Increment = 10;
+        retryDelayNumericUpDown.HorizontalAlignment = HorizontalAlignment.Left;
+        retryDelayNumericUpDown.Classes.Add("field");
+        AutomationProperties.SetName(retryDelayNumericUpDown, Se.Language.Translate.MaxSecondsBetweenRetries);
+
         var switchKeepMusicLines = EditorChrome.MakeSwitch(nameof(vm.KeepMusicLinesUntranslated), Se.Language.Translate.KeepMusicLinesUntranslated);
 
         var settingsRows = new StackPanel
@@ -88,6 +100,8 @@ public class TranslateSettingsWindow : Window
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.LineMerge, comboMerge, LabelWidth, spacing: 6),
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.DelayInSecondsBetweenRequests, delayNumericUpDown, LabelWidth, spacing: 6),
                 EditorChrome.MakeLabeledRow(Se.Language.Translate.MaxBytesPerRequest, maxBytesNumericUpDown, LabelWidth, spacing: 6),
+                EditorChrome.MakeLabeledRow(Se.Language.Translate.RetriesOnBusyServer, retryCountNumericUpDown, LabelWidth, spacing: 6),
+                EditorChrome.MakeLabeledRow(Se.Language.Translate.MaxSecondsBetweenRetries, retryDelayNumericUpDown, LabelWidth, spacing: 6),
                 EditorChrome.MakeSwitchRow(switchKeepMusicLines, Se.Language.Translate.KeepMusicLinesUntranslated),
             },
         };

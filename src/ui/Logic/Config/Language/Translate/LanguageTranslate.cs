@@ -14,6 +14,9 @@ public class LanguageTranslate
     public string LineMerge { get; set; }
     public string DelayInSecondsBetweenRequests { get; set; }
     public string MaxBytesPerRequest { get; set; }
+    public string RetriesOnBusyServer { get; set; }
+    public string MaxSecondsBetweenRetries { get; set; }
+    public string RetryingInXSeconds { get; set; }
     public string KeepMusicLinesUntranslated { get; set; }
     public string PromptText { get; set; }
     public string ResetPromptToDefault { get; set; }
@@ -110,6 +113,9 @@ public class LanguageTranslate
         LineMerge = "Line merge";
         DelayInSecondsBetweenRequests = "Delay in seconds between requests";
         MaxBytesPerRequest = "Max bytes per request";
+        RetriesOnBusyServer = "Retries when the server is busy";
+        MaxSecondsBetweenRetries = "Max seconds between retries";
+        RetryingInXSeconds = "Server busy ({0}) - retrying in {1} seconds ({2}/{3})...";
         KeepMusicLinesUntranslated = "Do not translate lines in music symbols (♪ ... ♪)";
         PromptText = "Prompt text";
         ResetPromptToDefault = "Reset prompt to default";

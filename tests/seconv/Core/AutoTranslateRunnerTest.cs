@@ -727,6 +727,38 @@ public class AutoTranslateRunnerTest : IDisposable
     }
 
     [Fact]
+    public void Create_RetryOptions_SetTheRetrySettings()
+    {
+        var tools = Configuration.Settings.Tools;
+        var (count, delay) = (tools.AutoTranslateRetryCount, tools.AutoTranslateRetryDelaySeconds);
+        try
+        {
+            AutoTranslateRunner.Create(MakeOptions(engine: "openai-compatible", url: "http://localhost:9/v1/chat/completions") with
+            {
+                TranslateRetries = 2,
+                TranslateRetryDelay = 7,
+            });
+
+            Assert.Equal(2, tools.AutoTranslateRetryCount);
+            Assert.Equal(7, tools.AutoTranslateRetryDelaySeconds);
+        }
+        finally
+        {
+            tools.AutoTranslateRetryCount = count;
+            tools.AutoTranslateRetryDelaySeconds = delay;
+        }
+    }
+
+    [Fact]
+    public void RetryDefaults_AreFiveRetriesUpToSixtySeconds()
+    {
+        var defaults = new Nikse.SubtitleEdit.Core.Settings.ToolsSettings();
+
+        Assert.Equal(5, defaults.AutoTranslateRetryCount);
+        Assert.Equal(60, defaults.AutoTranslateRetryDelaySeconds);
+    }
+
+    [Fact]
     public void Create_AdvancedOptionsWithRegularEngine_Throws()
     {
         var ex = Assert.Throws<InvalidOperationException>(

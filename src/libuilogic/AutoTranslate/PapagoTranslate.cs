@@ -57,7 +57,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
             var content = new FormUrlEncodedContent(formData);
 
-            var result = await _httpClient.PostAsync("n2mt", content, cancellationToken);
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync("n2mt", content, requestToken), cancellationToken);
             var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
             var json = Encoding.UTF8.GetString(bytes).Trim();
 

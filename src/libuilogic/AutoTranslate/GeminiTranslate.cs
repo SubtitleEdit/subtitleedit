@@ -89,40 +89,19 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
         public async Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
         {
-            int[] retryDelays = { 555, 3007, 7013 };
-            HttpResponseMessage result = null!;
-            var resultContent = string.Empty;
-            var switchedBaseUrl = false;
-            for (var attempt = 0; attempt <= retryDelays.Length; attempt++)
+            var content = MakeContent(text, sourceLanguageCode, targetLanguageCode);
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync(_baseUrl, content, requestToken), cancellationToken);
+            if (result.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
-                var content = MakeContent(text, sourceLanguageCode, targetLanguageCode);
-                result = await _httpClient.PostAsync(_baseUrl, content, cancellationToken);
-
-                if (result.StatusCode == System.Net.HttpStatusCode.NotFound && !switchedBaseUrl)
-                {
-                    if (_baseUrl.Contains("v1beta"))
-                    {
-                        _baseUrl = $"https://generativelanguage.googleapis.com/v1/models/{Configuration.Settings.Tools.GeminiModel}:generateContent";
-                        switchedBaseUrl = true;
-                    }
-                    else
-                    {
-                        _baseUrl = $"https://generativelanguage.googleapis.com/v1beta/models/{Configuration.Settings.Tools.GeminiModel}:generateContent";
-                        switchedBaseUrl = true;
-                    }
-
-                    continue;
-                }
-
-                resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
-
-                if (!DeepLTranslate.ShouldRetry(result, resultContent) || attempt == retryDelays.Length)
-                {
-                    break;
-                }
-
-                await Task.Delay(retryDelays[attempt], cancellationToken);
+                // The model is served on the other API version - switch once and ask again.
+                _baseUrl = _baseUrl.Contains("v1beta")
+                    ? $"https://generativelanguage.googleapis.com/v1/models/{Configuration.Settings.Tools.GeminiModel}:generateContent"
+                    : $"https://generativelanguage.googleapis.com/v1beta/models/{Configuration.Settings.Tools.GeminiModel}:generateContent";
+                result.Dispose();
+                result = await TransientHttpRetry.SendAsync(Name, requestToken => _httpClient.PostAsync(_baseUrl, content, requestToken), cancellationToken);
             }
+
+            var resultContent = await result.Content.ReadAsStringAsync(cancellationToken);
 
             if (!result.IsSuccessStatusCode)
             {

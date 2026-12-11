@@ -96,7 +96,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             var json = jsonBuilder.ToString();
             var content = new StringContent(json, Encoding.UTF8);
             content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-            var result = await httpClient.PostAsync(url, content, cancellationToken);
+            var result = await TransientHttpRetry.SendAsync(Name, requestToken => httpClient.PostAsync(url, content, requestToken), cancellationToken);
             var parser = new JsonParser();
             var jsonResult = await result.Content.ReadAsStringAsync(cancellationToken);
 
