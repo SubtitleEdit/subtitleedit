@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.UiLogic.AudioToText;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
+using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Shared.GetAudioClips;
 using Nikse.SubtitleEdit.Features.Shared.PromptFilesSaved;
@@ -2508,6 +2509,8 @@ public partial class SpeechToTextViewModel : ObservableObject
 
         if (string.IsNullOrWhiteSpace(languageCode))
         {
+            // Multiple replace needs no language - the user's corrections still apply.
+            ApplyMultipleReplace(transcript);
             return transcript;
         }
 
@@ -2557,6 +2560,10 @@ public partial class SpeechToTextViewModel : ObservableObject
         _qualityReport = postProcessor.QualityReport;
         LogToConsole(_qualityReport.ToLogString());
 
+        // Before Fix common errors, so the user's corrections (product names, terms) are in place
+        // when the casing/punctuation rules run.
+        ApplyMultipleReplace(transcript);
+
         if (DoPostProcessing && settings.WhisperPostProcessingFixCommonErrors)
         {
             var fceLanguage = DoTranslateToEnglish ? "en" : languageCode;
@@ -2565,6 +2572,21 @@ public partial class SpeechToTextViewModel : ObservableObject
         }
 
         return transcript;
+    }
+
+    /// <summary>
+    /// Runs the saved Multiple replace rules on the transcript when that post-processing option is
+    /// on (#17588) - text only, timings untouched.
+    /// </summary>
+    private void ApplyMultipleReplace(Subtitle transcript)
+    {
+        if (!DoPostProcessing || !Se.Settings.Tools.AudioToText.WhisperPostProcessingMultipleReplace)
+        {
+            return;
+        }
+
+        var changedLines = new MultipleReplaceApplier("Speech-to-text, multiple replace").Apply(transcript);
+        LogToConsole($"{Se.Language.General.MultipleReplace}: {changedLines}");
     }
 
     /// <summary>
@@ -3897,6 +3919,7 @@ public partial class SpeechToTextViewModel : ObservableObject
                 viewModal.ChangeUnderlineToColorColor = Se.Settings.Tools.AudioToText.WhisperPostProcessingChangeUnderlineToColorColor.FromHexToColor();
                 viewModal.FixCommonErrors = Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrors;
                 viewModal.SetFixCommonErrorsProfile(Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrorsProfile);
+                viewModal.MultipleReplace = Se.Settings.Tools.AudioToText.WhisperPostProcessingMultipleReplace;
             });
 
         if (vm.OkPressed)
@@ -3915,6 +3938,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             Se.Settings.Tools.AudioToText.WhisperPostProcessingChangeUnderlineToColorColor = vm.ChangeUnderlineToColorColor.FromColorToHex();
             Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrors = vm.FixCommonErrors;
             Se.Settings.Tools.AudioToText.WhisperPostProcessingFixCommonErrorsProfile = vm.SelectedFixCommonErrorsProfile ?? string.Empty;
+            Se.Settings.Tools.AudioToText.WhisperPostProcessingMultipleReplace = vm.MultipleReplace;
         }
     }
 
