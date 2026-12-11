@@ -1,7 +1,7 @@
 {
   "title": "SubtitleEdit",
-  "version": "v5.5.0-rc1",
-  "translatedBy": "v. 09.12.2026 di bovirus e GitGianluc",
+  "version": "v5.5.0-rc2",
+  "translatedBy": "v. 11.12.2026 di bovirus e GitGianluc",
   "cultureName": "it-IT",
   "general": {
     "abort": "Annulla",
@@ -1976,7 +1976,8 @@
       "selectionNew": "Nuova selezione",
       "selectionAdd": "Aggiungi alla selezione",
       "selectionSubtract": "Sottrai dalla selezione",
-      "selectionIntersect": "Interseca con la selezione"
+      "selectionIntersect": "Interseca con la selezione",
+      "matchingLinesX": "Righe corrispondenti: {0}"
     },
     "multipleReplace": {
       "editRule": "Modifica regola",
@@ -2006,7 +2007,14 @@
       "newestFirst": "Prima il più recente",
       "filterRules": "Filtra regole...",
       "rulesInX": "Regole in '{0}'",
-      "enterAddsRuleToCategory": "'Invio' aggiunge la regola alla fine della categoria"
+      "enterAddsRuleToCategory": "'Invio' aggiunge la regola alla fine della categoria",
+      "mergeInto": "Unisci in",
+      "mergeXIntoYConfirm": "Vuoi spostare tutte le regole da \"{0}\" a \"{1}\" ed eliminare \"{0}\"? Le \"{1}\" regole già presenti verranno ignorate.",
+      "mergedXRulesSkippedY": "{0:#,##0} regole unite, {1:#,##0} regole duplicate ignorate",
+      "removeDuplicateRules": "Rimuovi regole duplicate",
+      "noDuplicateRulesFound": "Nessuna regola duplicata trovata",
+      "xDuplicateRulesRemoved": "{0:#,##0} regole duplicate rimosse",
+      "importedXAddedYMergedZSkipped": "{0:#,##0} categorie aggiunte, {1:#,##0} unite in categorie esistenti, {2:#,##0} regole duplicate ignorate"
     },
     "find": {
       "searchTextWatermark": "Cerca testo...",
@@ -2854,6 +2862,7 @@
       "bitRate": "Bitrate",
       "totalBitRateX": "Bitrate totale: {0}",
       "sampleRate": "Freq. campionamento",
+      "audioTrack": "Traccia audio",
       "tune": "Sintonizza",
       "pixelFormat": "Formato pixel",
       "crf": "CRF",
@@ -4279,6 +4288,7 @@
       "textSelectionOpacity": "Opacità selezione testo (%)",
       "waveformToolbarItems": "Elementi barra strumenti forma d'onda",
       "matchIconColorToTheme": "Abbina il colore dell'icona al colore di primo piano del tema",
+      "animateEmptyVideoBackdrop": "Anima lo sfondo video vuoto",
       "subtitlePreviewProperties": "Proprietà anteprima sottotitoli",
       "usePositionFromSubtitleFile": "Eredita posizione dal file sottotitoli (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Il margine è parte dell'area sottotitoli",
