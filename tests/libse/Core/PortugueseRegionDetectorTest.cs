@@ -60,4 +60,17 @@ public class PortugueseRegionDetectorTest
         Assert.Equal("pt", LanguageAutoDetect.AutoDetectGoogleLanguage(subtitle));
         Assert.Equal(PortugueseRegionDetector.Brazil, LanguageAutoDetect.LastDetectedPortugueseRegion);
     }
+
+    [Fact]
+    public void Detect_WordsEndAtNonLetters_IgnoringCase()
+    {
+        // Digits, punctuation and tags end a word; case does not matter.
+        Assert.Equal(PortugueseRegionDetector.Brazil, PortugueseRegionDetector.Detect("ÔNIBUS,trem2<i>celular</i>"));
+    }
+
+    [Fact]
+    public void Detect_ListedWordInsideLongerWord_DoesNotCount()
+    {
+        Assert.Null(PortugueseRegionDetector.Detect("ônibusx xtrem celularesx tremor"));
+    }
 }
