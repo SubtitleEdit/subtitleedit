@@ -14,7 +14,7 @@ public class SubtitleRetimerTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     /// <summary>Hands out window file names and remembers where each window was cut.</summary>
-    private sealed class FakeAudio : ForcedAligner.IAudioSource
+    private sealed class FakeAudio : IForcedAlignmentAudioSource
     {
         private readonly string _folder;
         public List<(double Start, double Duration)> Windows { get; } = new();
@@ -36,7 +36,7 @@ public class SubtitleRetimerTests : IDisposable
     /// An aligner that knows the truth: each fed text is looked up in <see cref="Truth"/> and
     /// reported relative to the window the audio source last cut.
     /// </summary>
-    private sealed class OracleRunner : ForcedAligner.IRunner
+    private sealed class OracleRunner : IForcedAlignmentRunner
     {
         private readonly FakeAudio _audio;
         public Dictionary<string, (double Start, double End)> Truth { get; } = new();
@@ -298,7 +298,7 @@ public class SubtitleRetimerTests : IDisposable
     }
 
     [Fact]
-    public void FollowNeighbours_ALineThatLeavesAConsistentNeighbourhood_GetsTheNeighboursOffset()
+    public void FollowNeighbours_AConflictingMoveWithoutSpeechEvidence_IsOfferedUnchecked()
     {
         // The subtitle is a second late throughout; line 3's text opens after words it leaves out.
         var (lines, results) = MakeShifted(-1.0, -1.05, -0.95, -0.2, -1.0, -1.1, -0.9);
@@ -307,7 +307,11 @@ public class SubtitleRetimerTests : IDisposable
 
         Assert.Equal(SubtitleRetimer.LineStatus.MovedWithNeighbours, results[3].Status);
         Assert.Equal(lines[3].StartSeconds - 1.0, results[3].StartSeconds, 2);
-        Assert.Equal(lines[3].EndSeconds - 1.0, results[3].EndSeconds, 2);
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
+
+        Assert.True(SubtitleRetimer.IsUnconfirmed(results[3].Status));
+        Assert.Equal(lines[3].StartSeconds - 0.2, results[3].StartSeconds, 2);
+        Assert.Equal(lines[3].EndSeconds - 0.2, results[3].EndSeconds, 2);
         Assert.All(results.Where((_, i) => i != 3), r => Assert.Equal(SubtitleRetimer.LineStatus.Retimed, r.Status));
     }
 
@@ -317,6 +321,7 @@ public class SubtitleRetimerTests : IDisposable
         var (lines, results) = MakeShifted(-1.0, -1.05, null, -0.95, -1.0);
 
         SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options { MaxShiftSeconds = 2.0 });
+        SubtitleRetimer.RequireSpeechForNeighbourOverride(results);
 
         Assert.Equal(SubtitleRetimer.LineStatus.MovedWithNeighbours, results[2].Status);
         Assert.Equal(lines[2].StartSeconds - 1.0, results[2].StartSeconds, 2);
@@ -725,6 +730,20 @@ public class SubtitleRetimerTests : IDisposable
         SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options { MaxShiftSeconds = 2.0 });
 
         Assert.Equal(before, results);
+    }
+
+    [Fact]
+    public void FollowNeighbours_TwoGroupsOfShifts_DoNotOverrideTheCuesOwnAlignment()
+    {
+        // Five neighbours move 0.8 seconds and three move 1.4 seconds. The median
+        // spread is zero, but borrowing the median would move the middle cue away
+        // from the speech it matched.
+        var (lines, results) = MakeShifted(-0.8, -1.4, -0.8, -1.4, -1.4, -0.8, -0.8, -1.4, -0.8);
+        var middle = results[4];
+
+        SubtitleRetimer.FollowNeighbours(lines, results, new SubtitleRetimer.Options { MaxShiftSeconds = 2.0 });
+
+        Assert.Equal(middle, results[4]);
     }
 
     [Fact]

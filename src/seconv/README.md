@@ -15,6 +15,7 @@ Cross-platform (Windows, Linux, macOS); only needs the .NET 10 runtime.
 - Image-based output and image-to-image conversion (preserve source bitmaps, no OCR)
 - Full operation pipeline: offset, fps change, renumber, adjust-duration, fix-common-errors,
   merge/split, balance, redo casing, RTL fixes, multiple-replace, custom-text format, plain text
+- Refine subtitle timing against audio with [`improve-time-codes`](../../docs/reference/command-line.md#improve-time-codes).
 
 ## Build
 

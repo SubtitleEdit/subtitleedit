@@ -54,7 +54,7 @@ public class ForcedAlignerTests
     /// Stands in for ffmpeg: reports a duration and hands out window file names without
     /// touching the disk for audio.
     /// </summary>
-    private sealed class FakeAudio : ForcedAligner.IAudioSource
+    private sealed class FakeAudio : IForcedAlignmentAudioSource
     {
         private readonly string _folder;
         private int _index;
@@ -87,7 +87,7 @@ public class ForcedAlignerTests
     /// fill the window ends early, and text that overflows gets compressed into the tail,
     /// which is exactly what a CTC aligner does when it runs short of audio.
     /// </summary>
-    private sealed class FakeRunner : ForcedAligner.IRunner
+    private sealed class FakeRunner : IForcedAlignmentRunner
     {
         private const double CharsPerSecond = 10.0;
         private readonly double _windowSeconds;
@@ -290,7 +290,7 @@ public class ForcedAlignerTests
     /// Stands in for an aligner on sparse audio: it ends each cue where the next one
     /// begins, so a line followed by music or action absorbs all of it.
     /// </summary>
-    private sealed class StretchingRunner : ForcedAligner.IRunner
+    private sealed class StretchingRunner : IForcedAlignmentRunner
     {
         public Task<string> AlignAsync(string audioFileName, string textFileName, CancellationToken cancellationToken)
         {

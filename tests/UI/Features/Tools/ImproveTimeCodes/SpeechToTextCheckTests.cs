@@ -318,6 +318,7 @@ public class SpeechToTextCheckTests
         };
 
         SpeechToTextCheck.Apply(lines, results, SpeechToTextCheck.Match(lines, heard, 3.5), new SubtitleRetimer.Options { MaxShiftSeconds = 2 });
+        RequireSpeechForNeighbourOverride(results);
 
         Assert.Equal(LineStatus.MovedWithNeighbours, results[3].Status);
         Assert.Equal(truth[3].StartSeconds, results[3].StartSeconds, 3);

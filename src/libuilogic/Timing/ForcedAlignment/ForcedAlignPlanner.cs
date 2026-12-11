@@ -13,7 +13,7 @@ namespace Nikse.SubtitleEdit.Features.Files.ImportPlainText;
 /// and bounded in memory, and it is the only way a two hour video aligns at all.
 ///
 /// The logic here is pure so it can be tested without an aligner binary; the process
-/// work lives in <see cref="ForcedAligner"/>.
+/// work lives in the forced aligner.
 /// </summary>
 public static class ForcedAlignPlanner
 {

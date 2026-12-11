@@ -304,6 +304,13 @@ public static class SpeechToTextCheck
                     };
                     continue;
                 }
+
+                if (toNew <= AgreeSeconds && toNew + MarginSeconds <= Math.Min(toOwn, toOld))
+                {
+                    // Hearing the cue at the neighbour estimate makes that move safe to apply.
+                    results[i] = results[i] with { AlignerOwn = null };
+                    continue;
+                }
             }
 
             // Moved with its neighbours, yet clearly heard somewhere else - neither where the

@@ -19,22 +19,6 @@ namespace Nikse.SubtitleEdit.Features.Files.ImportPlainText;
 /// </summary>
 public sealed class ForcedAligner
 {
-    /// <summary>Runs the aligner over one window and returns its SRT output.</summary>
-    public interface IRunner
-    {
-        Task<string> AlignAsync(string audioFileName, string textFileName, CancellationToken cancellationToken);
-    }
-
-    /// <summary>Cuts a window out of the extracted audio, and reports how long that audio is.</summary>
-    public interface IAudioSource
-    {
-        double TotalSeconds { get; }
-
-        Task<IReadOnlyList<OpenAiSttChunker.SilenceInterval>> DetectSilenceAsync(CancellationToken cancellationToken);
-
-        Task<string> ExtractWindowAsync(double startSeconds, double durationSeconds, CancellationToken cancellationToken);
-    }
-
     /// <param name="Percent">
     /// Overall completion, 0-100. The two passes share the bar: aligning fills the first
     /// 70%, refining the rest, roughly matching how long each takes.
@@ -50,8 +34,8 @@ public sealed class ForcedAligner
         public int UnalignedLines => TotalLines - AlignedLines;
     }
 
-    private readonly IRunner _runner;
-    private readonly IAudioSource _audio;
+    private readonly IForcedAlignmentRunner _runner;
+    private readonly IForcedAlignmentAudioSource _audio;
     private readonly ForcedAlignPlanner.Options _options;
     private readonly SpeechEnvelope? _speechEnvelope;
     private readonly double? _minGapMs;
@@ -61,7 +45,7 @@ public sealed class ForcedAligner
     /// from where the speech goes quiet instead of from reading time.
     /// </param>
     /// <param name="minGapMs">The gap between lines; null for the general setting.</param>
-    public ForcedAligner(IRunner runner, IAudioSource audio, ForcedAlignPlanner.Options? options = null, SpeechEnvelope? speechEnvelope = null, double? minGapMs = null)
+    public ForcedAligner(IForcedAlignmentRunner runner, IForcedAlignmentAudioSource audio, ForcedAlignPlanner.Options? options = null, SpeechEnvelope? speechEnvelope = null, double? minGapMs = null)
     {
         _runner = runner;
         _audio = audio;
@@ -494,26 +478,7 @@ public sealed class ForcedAligner
         await File.WriteAllLinesAsync(textFileName, fedLines, cancellationToken).ConfigureAwait(false);
 
         var srt = await _runner.AlignAsync(audioFileName, textFileName, cancellationToken).ConfigureAwait(false);
-        return ParseCues(srt);
-    }
-
-    /// <summary>
-    /// Reads the aligner's SRT output. One cue per fed line, in order - the aligner is
-    /// told to emit segment granularity precisely so this mapping holds.
-    /// </summary>
-    public static IReadOnlyList<ForcedAlignPlanner.Cue> ParseCues(string srtText)
-    {
-        if (string.IsNullOrWhiteSpace(srtText))
-        {
-            return Array.Empty<ForcedAlignPlanner.Cue>();
-        }
-
-        var subtitle = new Subtitle();
-        new SubRip().LoadSubtitle(subtitle, srtText.Replace("\r\n", "\n").Split('\n').ToList(), string.Empty);
-
-        return subtitle.Paragraphs
-            .Select(p => new ForcedAlignPlanner.Cue(p.StartTime.TotalSeconds, p.EndTime.TotalSeconds))
-            .ToList();
+        return ForcedAlignmentSrt.ParseCues(srt);
     }
 
     /// <summary>
