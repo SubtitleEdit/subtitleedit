@@ -194,9 +194,9 @@ public class VlcReloader : IVlcReloader
             ShadowWidth = gs.MpvPreviewShadowWidth,
             BorderStyle = gs.MpvPreviewBorderType.ToString(),
             Alignment = gs.MpvPreviewAlignment,
-            MarginVertical = gs.MpvPreviewMargin,
-            MarginLeft =  gs.MpvPreviewMargin,
-            MarginRight =  gs.MpvPreviewMargin,
+            MarginVertical = gs.MpvPreviewMarginVertical,
+            MarginLeft = gs.MpvPreviewMarginHorizontal,
+            MarginRight = gs.MpvPreviewMarginHorizontal,
         };
     }
 

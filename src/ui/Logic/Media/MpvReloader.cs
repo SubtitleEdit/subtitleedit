@@ -309,7 +309,7 @@ public class MpvReloader : IMpvReloader
         MpvPreviewStyleHeader = string.Format(AdvancedSubStationAlpha.HeaderNoStyles, MpvPreviewTitle, mpvStyle.ToRawAss(SsaStyle.DefaultAssStyleFormat));
     }
 
-    private static SsaStyle GetMpvPreviewStyle(SeVideo gs)
+    internal static SsaStyle GetMpvPreviewStyle(SeVideo gs)
     {
         return new SsaStyle
         {
@@ -324,9 +324,9 @@ public class MpvReloader : IMpvReloader
             ShadowWidth = gs.MpvPreviewShadowWidth,
             BorderStyle = gs.MpvPreviewBorderType.ToString(),
             Alignment = gs.MpvPreviewAlignment,
-            MarginVertical = gs.MpvPreviewMargin,
-            MarginLeft =  gs.MpvPreviewMargin,
-            MarginRight =  gs.MpvPreviewMargin,
+            MarginVertical = gs.MpvPreviewMarginVertical,
+            MarginLeft = gs.MpvPreviewMarginHorizontal,
+            MarginRight = gs.MpvPreviewMarginHorizontal,
         };
     }
 
