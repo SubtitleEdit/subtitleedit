@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -21,6 +22,33 @@ namespace UITests.Features.Main;
 /// </summary>
 public class MainWordMoveFocusTests
 {
+    [AvaloniaFact]
+    public void RtlWordSelection_ShiftLeftShrinksFromTheRight()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.SelectedSubtitle = AddLine(vm, "هذا المسلسل وكل ما فيه من أماكن وأحداث", "");
+            Dispatcher.UIThread.RunJobs();
+            var box = vm.EditTextBox;
+            box.Focus();
+            Dispatcher.UIThread.RunJobs();
+            box.CaretIndex = 11; // Logical end of المسلسل
+
+            window.KeyPress(Key.Right, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowRight, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("المسلسل", box.SelectedText);
+
+            window.KeyPress(Key.Left, RawInputModifiers.Shift, PhysicalKey.ArrowLeft, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("لمسلسل", box.SelectedText);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaFact]
     public void FetchFirstWordFromNext_OriginalFocused_MovesOriginalWordOnly()
     {
