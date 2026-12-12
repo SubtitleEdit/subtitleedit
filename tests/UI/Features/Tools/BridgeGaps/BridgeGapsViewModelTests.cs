@@ -64,6 +64,21 @@ public class BridgeGapsViewModelTests : IDisposable
         new SubtitleLineViewModel { Text = "Two", StartTime = TimeSpan.FromMilliseconds(2400), EndTime = TimeSpan.FromMilliseconds(3000) },
     };
 
+    [AvaloniaFact]
+    public void ImmediateOk_PublishesLatestTimingBeforeReturning()
+    {
+        var vm = MakeViewModel(frameMode: false);
+        vm.Initialize(MakeSubtitles());
+        vm.BridgeGapsSmallerThanMsOrFrames = 500;
+        vm.MinGapMsOrFrames = 100;
+        vm.OkCommand.Execute(null);
+
+        Assert.Equal(2, vm.Subtitles.Count);
+        Assert.Equal(2300, vm.Subtitles[0].EndTime.TotalMilliseconds);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2300, vm.Subtitles[0].EndTime.TotalMilliseconds);
+    }
+
     private static double EndOfFirstLineAfterOk(BridgeGapsViewModel vm)
     {
         vm.Initialize(MakeSubtitles());

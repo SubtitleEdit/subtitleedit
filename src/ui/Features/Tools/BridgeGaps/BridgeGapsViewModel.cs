@@ -39,10 +39,8 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
 
     public bool OkPressed { get; private set; }
 
-    private readonly System.Timers.Timer _timerUpdatePreview;
+    private readonly DispatcherTimer _timerUpdatePreview = new() { Interval = System.TimeSpan.FromMilliseconds(500) };
     private bool _dirty;
-    private volatile bool _isClosing;
-    private Dictionary<string, string> _dic;
     private readonly IWindowService _windowService;
 
     public BridgeGapsViewModel(IWindowService windowService)
@@ -60,46 +58,30 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
         BridgeGapsSmallerThanMsOrFrames = 500;
         MinGapMsOrFrames = 10;
         StatusText = string.Empty;
-        _dic = new Dictionary<string, string>();
 
         LoadSettings();
 
-        _timerUpdatePreview = new System.Timers.Timer(500);
-        _timerUpdatePreview.Elapsed += TimerUpdatePreviewElapsed;
+        _timerUpdatePreview.Tick += TimerUpdatePreviewElapsed;
     }
 
-    private void TimerUpdatePreviewElapsed(object? sender, System.Timers.ElapsedEventArgs e)
+    private void TimerUpdatePreviewElapsed(object? sender, System.EventArgs e)
     {
-        if (_isClosing)
-        {
-            return;
-        }
-
-        _timerUpdatePreview.Stop();
         if (_dirty)
         {
-            _dirty = false;
             UpdatePreview();
-        }
-
-        // Guard the restart: OnClosingCleanup may have disposed the timer while this handler ran,
-        // and Start() on a disposed timer throws ObjectDisposedException (no longer swallowed on
-        // modern .NET), crashing the app from a thread-pool thread. (#12739)
-        if (!_isClosing)
-        {
-            _timerUpdatePreview.Start();
         }
     }
 
     public void OnClosingCleanup()
     {
-        _isClosing = true;
-        _timerUpdatePreview.StopAndDispose(TimerUpdatePreviewElapsed);
+        _timerUpdatePreview.Stop();
+        _timerUpdatePreview.Tick -= TimerUpdatePreviewElapsed;
     }
 
     private void UpdatePreview()
     {
-        _dic = new Dictionary<string, string>();
+        _dirty = false;
+        var infoById = new Dictionary<string, string>();
         var fixedIndexes = new List<int>(Subtitles.Count);
         // The boxes hold frames only in frame mode, where the labels say so and the values load
         // from their own frame keys. Converting the millisecond keys as if they were frames
@@ -108,44 +90,29 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
         var maxMs = IsFrameMode ? SubtitleFormat.FramesToMilliseconds(BridgeGapsSmallerThanMsOrFrames) : BridgeGapsSmallerThanMsOrFrames;
 
         var allSubtitles = new ObservableCollection<SubtitleLineViewModel>(AllSubtitles.Select(p => new SubtitleLineViewModel(p)));
-        var fixedCount = DurationsBridgeGaps2.BridgeGaps(allSubtitles, minMsBetweenLines, PercentForLeft, maxMs, fixedIndexes, _dic, Configuration.Settings.General.UseTimeFormatHHMMSSFF);
+        var fixedCount = DurationsBridgeGaps2.BridgeGaps(allSubtitles, minMsBetweenLines, PercentForLeft, maxMs, fixedIndexes, infoById, Configuration.Settings.General.UseTimeFormatHHMMSSFF);
 
-        Dispatcher.UIThread.Post(() =>
+        Subtitles.Clear();
+        foreach (var line in allSubtitles)
         {
-            Subtitles.Clear();
-            foreach (var v in allSubtitles)
+            Subtitles.Add(new BridgeGapDisplayItem(line));
+        }
+
+        for (var i = 0; i < Subtitles.Count - 1; i++)
+        {
+            var cur = Subtitles[i];
+            if (!infoById.TryGetValue(cur.SubtitleLineViewModel.Id.ToString(), out var info))
             {
-                var vm = new BridgeGapDisplayItem(v);
-                Subtitles.Add(vm);
+                var gap = Subtitles[i + 1].StartTime.TotalMilliseconds - cur.EndTime.TotalMilliseconds;
+                info = Configuration.Settings.General.UseTimeFormatHHMMSSFF
+                    ? $"{SubtitleFormat.MillisecondsToFrames(gap)}"
+                    : $"{gap / TimeCode.BaseUnit:0.000}";
             }
 
-            for (var i = 0; i < Subtitles.Count - 1; i++)
-            {
-                var cur = Subtitles[i];
-                if (_dic.ContainsKey(cur.SubtitleLineViewModel.Id.ToString()))
-                {
-                    cur.InfoText = _dic[cur.SubtitleLineViewModel.Id.ToString()];
-                }
-                else
-                {
-                    var info = string.Empty;
-                    var next = Subtitles[i + 1];
-                    if (next != null)
-                    {
-                        var gap = next.StartTime.TotalMilliseconds - cur.EndTime.TotalMilliseconds;
-                        info = $"{gap / TimeCode.BaseUnit:0.000}";
-                        if (Configuration.Settings.General.UseTimeFormatHHMMSSFF)
-                        {
-                            info = $"{SubtitleFormat.MillisecondsToFrames(gap)}";
-                        }
-                    }
-                    cur.InfoText = info;
-                }
+            cur.InfoText = info;
+        }
 
-            }
-
-            StatusText = string.Format(Se.Language.Tools.BridgeGaps.NumberOfSmallGapsBridgedX, fixedCount);
-        });
+        StatusText = string.Format(Se.Language.Tools.BridgeGaps.NumberOfSmallGapsBridgedX, fixedCount);
     }
 
     public void Initialize(List<SubtitleLineViewModel> subtitles)
@@ -175,14 +142,9 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void Ok()
     {
-        // Apply what the current settings produce, not what the 250/500 ms preview timer
-        // last computed: clicking OK right after changing a value handed the caller the
-        // previous settings' result while saving the new ones.
-        if (_dirty)
-        {
-            UpdatePreview();
-        }
-
+        // The caller reads Subtitles as soon as the dialog closes. Never queue the final result.
+        _timerUpdatePreview.Stop();
+        UpdatePreview();
         SaveSettings();
         OkPressed = true;
         Window?.Close();
