@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc1",
+  "version": "v5.5.0-rc3",
   "translatedBy": "Hack茶ん, 12시27분(@12si27)",
   "cultureName": "ko-KR",
   "general": {
@@ -1976,7 +1976,8 @@
       "selectionNew": "새 선택 항목",
       "selectionAdd": "선택 항목에 추가",
       "selectionSubtract": "선택 항목에서 제외",
-      "selectionIntersect": "기존 선택과 겹치는 항목만 선택"
+      "selectionIntersect": "기존 선택과 겹치는 항목만 선택",
+      "matchingLinesX": "조건에 맞는 자막: {0}줄"
     },
     "multipleReplace": {
       "editRule": "규칙 편집",
@@ -2006,7 +2007,14 @@
       "newestFirst": "최신순",
       "filterRules": "규칙 필터링...",
       "rulesInX": "'{0}'의 규칙",
-      "enterAddsRuleToCategory": "Enter를 누르면 카테고리 끝에 규칙이 추가됩니다"
+      "enterAddsRuleToCategory": "Enter를 누르면 카테고리 끝에 규칙이 추가됩니다",
+      "mergeInto": "다른 카테고리로 병합",
+      "mergeXIntoYConfirm": "'{0}'의 모든 규칙을 '{1}'로 옮기고 '{0}'을(를) 삭제하시겠습니까? '{1}'에 이미 있는 규칙은 건너뜁니다.",
+      "mergedXRulesSkippedY": "규칙 {0:#,##0}개 병합, 중복 규칙 {1:#,##0}개 건너뜀",
+      "removeDuplicateRules": "중복 규칙 제거",
+      "noDuplicateRulesFound": "중복 규칙이 없습니다",
+      "xDuplicateRulesRemoved": "중복 규칙 {0:#,##0}개 제거됨",
+      "importedXAddedYMergedZSkipped": "카테고리 {0:#,##0}개 추가, {1:#,##0}개를 기존 카테고리에 병합, 중복 규칙 {2:#,##0}개 건너뜀"
     },
     "find": {
       "searchTextWatermark": "검색어 입력...",
@@ -2854,6 +2862,7 @@
       "bitRate": "비트레이트",
       "totalBitRateX": "총 비트레이트: {0}",
       "sampleRate": "샘플레이트",
+      "audioTrack": "오디오 트랙",
       "tune": "튜닝",
       "pixelFormat": "픽셀 형식",
       "crf": "CRF",
@@ -3811,6 +3820,9 @@
     "lineMerge": "자막 합치기",
     "delayInSecondsBetweenRequests": "요청 간 지연 시간(초)",
     "maxBytesPerRequest": "요청당 최대 바이트 수",
+    "retriesOnBusyServer": "서버가 바쁠 때 재시도 횟수",
+    "maxSecondsBetweenRetries": "최대 재시도 간격(초)",
+    "retryingInXSeconds": "서버가 바쁩니다({0}) - {1}초 후 재시도합니다 ({2}/{3})...",
     "keepMusicLinesUntranslated": "음악 기호(♪ ... ♪)로 둘러싸인 줄은 번역하지 않기",
     "promptText": "프롬프트 텍스트",
     "resetPromptToDefault": "기본 프롬프트로 재설정",
@@ -4279,6 +4291,7 @@
       "textSelectionOpacity": "텍스트 선택 영역 불투명도 (%)",
       "waveformToolbarItems": "파형 도구 모음 항목",
       "matchIconColorToTheme": "아이콘 색상을 테마 전경색에 맞추기",
+      "animateEmptyVideoBackdrop": "비디오가 없을 때 배경 애니메이션 표시",
       "subtitlePreviewProperties": "자막 미리보기 속성",
       "usePositionFromSubtitleFile": "자막 파일(TTML/PAC/EBU STL)에서 위치 사용",
       "marginIsPartOfSubtitleArea": "여백을 자막 영역에 포함",
