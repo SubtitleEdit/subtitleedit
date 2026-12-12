@@ -347,6 +347,20 @@ public static class TableViewExtras
         return first;
     }
 
+    // Avalonia restores the previously focused row just after Window.Activated. If the
+    // user scrolled while inactive, bringing that row back moves the click target (#17627).
+    internal static void SuppressFocusScrollDuringActivation(this TableView tableView)
+    {
+        if (tableView.GetRowsScrollViewer() is not { BringIntoViewOnFocusChange: true } viewer)
+        {
+            return;
+        }
+
+        viewer.SetCurrentValue(ScrollViewer.BringIntoViewOnFocusChangeProperty, false);
+        Dispatcher.UIThread.Post(() =>
+            viewer.SetCurrentValue(ScrollViewer.BringIntoViewOnFocusChangeProperty, true));
+    }
+
     /// <summary>
     /// Fits the given columns to their header and cell text each time <paramref name="items"/>
     /// changes (batched into one pass after the fill), so fixed-width columns such as number

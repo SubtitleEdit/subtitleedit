@@ -35460,6 +35460,9 @@ public partial class MainViewModel :
             SubtitleGrid?.Focus();
         });
 
+        // Keep scrolling suppressed through the deferred focus restoration above.
+        SubtitleGrid?.SuppressFocusScrollDuringActivation();
+
         // Back from another program - pick up edits it made to the open subtitle file (#15828).
         Dispatcher.UIThread.Post(async void () =>
         {
