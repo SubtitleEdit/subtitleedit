@@ -36,6 +36,18 @@ internal static class ContainerSubtitleLoader
     {
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
 
+        // A normal MKV needs only one open, including validation. Avoid probing for
+        // unrelated formats over the network, but still recognize mislabeled files.
+        var matroskaExtension = ext is ".mkv" or ".mks" or ".webm";
+        if (matroskaExtension || FileUtil.IsMatroskaFileFast(filePath))
+        {
+            using var matroska = new MatroskaFile(filePath);
+            if (matroska.IsValid)
+            {
+                return LoadMatroska(matroska, filePath, options);
+            }
+        }
+
         // A Manzanita "private_stream_1" dump can have any extension (.dvbttx, .stl, even .idx,
         // which the VobSub branch below would take). Teletext dumps are text (the DVB Teletext
         // format reads them); bitmap dumps need OCR.
@@ -56,13 +68,6 @@ internal static class ContainerSubtitleLoader
             return LoadTransportStream(filePath, options);
         }
 
-        // Content over extension, as the GUI opens them: a Matroska file named .mp4 or .sup, a
-        // Blu-ray .sup named .sub - the loader picked by the extension found nothing in them.
-        if (ext is not (".mkv" or ".mks" or ".webm") && FileUtil.IsMatroskaFileFast(filePath) && FileUtil.IsMatroskaFile(filePath))
-        {
-            return LoadMatroska(filePath, options);
-        }
-
         if (ext != ".sup" && FileUtil.IsBluRaySupByContent(filePath))
         {
             return LoadBluRaySup(filePath, options);
@@ -78,11 +83,9 @@ internal static class ContainerSubtitleLoader
             return LoadTransportStream(filePath, options);
         }
 
-        // .webm is Matroska too - a WebVTT track muxed into one was falling through to the
-        // text loader, which then failed to detect a format at all.
-        if (ext is ".mkv" or ".mks" or ".webm")
+        if (matroskaExtension)
         {
-            return LoadMatroska(filePath, options);
+            throw new InvalidOperationException($"Invalid Matroska file: {filePath}");
         }
 
         // Content over extension: a text subtitle (e.g. SubRip) merely named .mp4 goes to the text loader.
@@ -469,15 +472,9 @@ internal static class ContainerSubtitleLoader
         return tracks;
     }
 
-    private static List<LoadedTrack> LoadMatroska(string filePath, ConversionOptions options)
+    private static List<LoadedTrack> LoadMatroska(MatroskaFile matroska, string filePath, ConversionOptions options)
     {
         var tracks = new List<LoadedTrack>();
-        using var matroska = new MatroskaFile(filePath);
-        if (!matroska.IsValid)
-        {
-            throw new InvalidOperationException($"Invalid Matroska file: {filePath}");
-        }
-
         var subtitleTracks = matroska.GetTracks(true);
         if (subtitleTracks.Count == 0)
         {

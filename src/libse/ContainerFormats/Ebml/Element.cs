@@ -1,12 +1,12 @@
 ﻿namespace Nikse.SubtitleEdit.Core.ContainerFormats.Ebml
 {
-    internal class Element
+    internal readonly struct Element
     {
-        public ElementId Id { get; private set; }
+        public ElementId Id { get; }
 
-        public long DataPosition { get; private set; }
+        public long DataPosition { get; }
 
-        public long DataSize { get; private set; }
+        public long DataSize { get; }
 
         public Element(ElementId id, long dataPosition, long dataSize)
         {

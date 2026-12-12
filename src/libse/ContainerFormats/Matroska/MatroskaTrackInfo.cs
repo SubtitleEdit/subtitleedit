@@ -6,6 +6,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 {
     public class MatroskaTrackInfo
     {
+        internal long TrackUid { get; set; }
         public int TrackNumber { get; set; }
         public bool IsVideo { get; set; }
         public bool IsAudio { get; set; }

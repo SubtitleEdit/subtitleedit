@@ -9,11 +9,12 @@ using Nikse.SubtitleEdit.Core.Common;
 
 namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 {
-    public sealed class MatroskaFile : IDisposable
+    public sealed partial class MatroskaFile : IDisposable
     {
         public delegate void LoadMatroskaCallback(long position, long total);
 
         private readonly Stream _stream;
+        private readonly bool _readAhead;
         private readonly byte[] _buffer = new byte[8];
 
         private readonly Dictionary<int, List<MatroskaSubtitle>> _subtitleRipByTrackNumber = new Dictionary<int, List<MatroskaSubtitle>>();
@@ -26,6 +27,11 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         private bool _chaptersRead;
 
         private readonly Element _segmentElement;
+        private long _scanStart;
+        private long _linkedSeekHead = -1;
+        private long _tagsOffset = -1;
+        private long _cuesOffset = -1;
+        private string _writingApp;
         private long _timeCodeScale = 1000000;
         private double _duration;
 
@@ -33,33 +39,54 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
         public string Path { get; }
 
+        // On bandwidth-limited shares SE_MKV_SEQUENTIAL=0 keeps sparse reads for
+        // full scans. See tests/MatroskaBench for the buffer and read-ahead overrides.
         public MatroskaFile(string path)
-            : this(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, GetReadBufferSize(path)), path)
+            : this(path, GetReadOptions(path, Environment.GetEnvironmentVariable("SE_MKV_BUFFER_KB"),
+                Environment.GetEnvironmentVariable("SE_MKV_SEQUENTIAL")))
         {
+        }
+
+        private MatroskaFile(string path, (int BufferSize, bool ReadAhead) options)
+            : this(OpenFile(path, options.BufferSize, options.ReadAhead), path, options.ReadAhead)
+        {
+        }
+
+        private static FileStream OpenFile(string path, int bufferSize, bool readAhead)
+        {
+            var options = FileOptions.None;
+#if NET10_0_OR_GREATER
+            // Windows needs an overlapped handle for concurrent positional reads.
+            if (readAhead && OperatingSystem.IsWindows())
+            {
+                options = FileOptions.Asynchronous;
+            }
+#endif
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize, options);
         }
 
         /// <summary>
         /// Reads a Matroska file from a seekable stream; the stream is disposed with this instance.
         /// </summary>
         public MatroskaFile(Stream stream)
-            : this(stream, string.Empty)
+            : this(stream, string.Empty, false)
         {
         }
 
-        private MatroskaFile(Stream stream, string path)
+        private MatroskaFile(Stream stream, string path, bool readAhead)
         {
             Path = path;
-
+            _readAhead = readAhead;
             _stream = stream;
 
             // read header
             var headerElement = ReadElement();
-            if (headerElement != null && headerElement.Id == ElementId.Ebml)
+            if (headerElement.Id == ElementId.Ebml)
             {
                 // read segment
                 _stream.Seek(headerElement.DataSize, SeekOrigin.Current);
                 _segmentElement = ReadElement();
-                if (_segmentElement != null && _segmentElement.Id == ElementId.Segment)
+                if (_segmentElement.Id == ElementId.Segment)
                 {
                     IsValid = true; // matroska file must start with ebml header and segment
                 }
@@ -78,29 +105,22 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         /// </summary>
         private const int LocalReadBufferSize = 4096;
 
-        /// <summary>
-        /// Network share: a large buffer, i.e. the opposite of the local-disk choice above. Over
-        /// SMB the cost is not bytes but round-trips: every refill is a synchronous request over
-        /// the wire, and a seek-heavy walk defeats the read-ahead on both the client and the
-        /// server (on a NAS it also costs an array seek per read). The one-page buffer that wins
-        /// on local disk therefore turns tens of thousands of small reads into as many
-        /// round-trips, and an MKV on a UNC path crawled open while the same file on a local disk
-        /// opened instantly (#13609). Reading big and sequentially instead lets read-ahead
-        /// pipeline the transfer - measured on the reporter's share, ~900 MB streams in about 4 s
-        /// while the sparse walk over the same file took over two minutes.
-        /// 64 KB (#13610) is the measured optimum: it already pulls ~80% of the file over the wire,
-        /// so the round-trips are amortized, and the reporter's 901 MB file opened in ~5 s - about
-        /// 180 MB/s against a share that streams at ~225 MB/s, i.e. nearly no headroom left. Going
-        /// to 1 MB was tried and was ~2 s *slower* on that same share: at that size practically
-        /// every forward skip falls inside the buffer, so the whole file is transferred, and each
-        /// seek past the buffer end throws away up to 1 MB of already-fetched data. Bigger only
-        /// buys bytes here, not speed.
-        /// </summary>
+        // A 64 KiB buffer amortizes round trips for metadata and sparse network reads
+        // (#13609, #13610). For a full subtitle scan, skipping packets across buffer
+        // boundaries can still defeat SMB read-ahead. Stream that pass separately.
         private const int NetworkReadBufferSize = 65536;
 
-        private static int GetReadBufferSize(string path)
+        private static (int BufferSize, bool ReadAhead) GetReadOptions(string path, string bufferKb, string sequential)
         {
-            return IsNetworkPath(path) ? NetworkReadBufferSize : LocalReadBufferSize;
+            // Keep explicit buffer experiments reproducible, including on network shares.
+            if (int.TryParse(bufferKb, out var kb) && kb >= 1 && kb <= 4096)
+            {
+                return (kb * 1024, sequential == "1");
+            }
+
+            var network = IsNetworkPath(path);
+            var readAhead = sequential == "1" || (network && sequential != "0");
+            return (network ? NetworkReadBufferSize : LocalReadBufferSize, readAhead);
         }
 
         /// <summary>
@@ -115,6 +135,21 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 if (string.IsNullOrEmpty(path))
                 {
                     return false;
+                }
+
+                // A Windows device prefix can also refer to a local or mapped drive.
+                if (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal))
+                {
+                    path = path.Substring(4);
+                    if (path.StartsWith(@"UNC\", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+
+                    if (path.Length < 2 || path[1] != ':' || System.IO.Path.DirectorySeparatorChar == '/')
+                    {
+                        return false;
+                    }
                 }
 
                 // \\server\share and the //server/share form .NET also accepts.
@@ -246,7 +281,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
             if (!subtitleOnly)
             {
-                return _tracks;
+                return new List<MatroskaTrackInfo>(_tracks);
             }
 
             var subtitleTracks = new List<MatroskaTrackInfo>(_tracks.Count);
@@ -276,7 +311,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             Element element;
             while (_stream.Position < _stream.Length &&
                    clusterNo < maxClustersToSeek &&
-                   (element = ReadElement()) != null)
+                   (element = ReadElement()).Id != ElementId.None)
             {
                 switch (element.Id)
                 {
@@ -324,7 +359,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             var done = false;
 
             Element element;
-            while (_stream.Position < cluster.EndPosition && (element = ReadElement()) != null && !done)
+            while (_stream.Position < cluster.EndPosition && (element = ReadElement()).Id != ElementId.None && !done)
             {
                 switch (element.Id)
                 {
@@ -336,7 +371,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         clusterTimeCode = ReadUIntAsLong(element.DataSize);
                         break;
                     case ElementId.SimpleBlock:
-                        var trackNumber = (int)ReadVariableLengthUInt();
+                        var trackNumber = (int)ReadVariableLengthUInt(_stream);
                         if (trackNumber == targetTrackNumber)
                         {
                             // Timecode (relative to Cluster timecode, signed int16)
@@ -359,6 +394,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             bool isSubtitle = false;
             bool isDefault = true;
             bool isForced = false;
+            long trackUid = 0;
             var trackNumber = 0;
             string name = string.Empty;
             string language = "eng"; // default value
@@ -370,7 +406,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             uint contentEncodingScope = 1;
 
             Element element;
-            while (_stream.Position < trackEntryElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < trackEntryElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 switch (element.Id)
                 {
@@ -380,6 +416,9 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         break;
                     case ElementId.Audio:
                         isAudio = true;
+                        break;
+                    case ElementId.TrackUid when element.DataSize <= 8:
+                        trackUid = ReadUIntAsLong(element.DataSize);
                         break;
                     case ElementId.TrackNumber:
                         trackNumber = ReadUIntAsInt(element.DataSize);
@@ -416,7 +455,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         contentEncodingType = 0; // default value
 
                         var contentEncodingElement = ReadElement();
-                        if (contentEncodingElement != null && contentEncodingElement.Id == ElementId.ContentEncoding)
+                        if (contentEncodingElement.Id == ElementId.ContentEncoding)
                         {
                             ReadContentEncodingElement(element, ref contentCompressionAlgorithm, ref contentCompSettings, ref contentEncodingType, ref contentEncodingScope);
                         }
@@ -433,6 +472,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
             _tracks.Add(new MatroskaTrackInfo
             {
+                TrackUid = trackUid,
                 TrackNumber = trackNumber,
                 IsVideo = isVideo,
                 IsAudio = isAudio,
@@ -453,7 +493,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         private void ReadContentEncodingElement(Element contentEncodingElement, ref int contentCompressionAlgorithm, ref byte[] contentCompSettings, ref int contentEncodingType, ref uint contentEncodingScope)
         {
             Element element;
-            while (_stream.Position < contentEncodingElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < contentEncodingElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 switch (element.Id)
                 {
@@ -470,7 +510,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         break;
                     case ElementId.ContentCompression:
                         Element compElement;
-                        while (_stream.Position < element.EndPosition && (compElement = ReadElement()) != null)
+                        while (_stream.Position < element.EndPosition && (compElement = ReadElement()).Id != ElementId.None)
                         {
                             switch (compElement.Id)
                             {
@@ -502,10 +542,13 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         private void ReadInfoElement(Element infoElement)
         {
             Element element;
-            while (_stream.Position < infoElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < infoElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 switch (element.Id)
                 {
+                    case ElementId.WritingApp when element.DataSize <= 256:
+                        _writingApp = ReadString(element.DataSize, Encoding.UTF8);
+                        break;
                     case ElementId.TimecodeScale:
                         // Timestamp scale in nanoseconds (1.000.000 means all timestamps in the segment are expressed in milliseconds)
                         _timeCodeScale = ReadUIntAsLong(element.DataSize);
@@ -537,7 +580,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             _tracks = new List<MatroskaTrackInfo>();
 
             Element element;
-            while (_stream.Position < tracksElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < tracksElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.TrackEntry)
                 {
@@ -584,7 +627,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             _stream.Seek(_segmentElement.DataPosition, SeekOrigin.Begin);
 
             Element element;
-            while (_stream.Position < _segmentElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < _segmentElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.Chapters)
                 {
@@ -602,7 +645,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             _chapterEditions = new List<List<MatroskaChapter>>();
 
             Element element;
-            while (_stream.Position < chaptersElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < chaptersElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.EditionEntry)
                 {
@@ -621,7 +664,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             var isDefault = false;
 
             Element element;
-            while (_stream.Position < editionEntryElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < editionEntryElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.ChapterAtom)
                 {
@@ -650,7 +693,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             var chapter = new MatroskaChapter();
 
             Element element;
-            while (_stream.Position < chpaterAtom.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < chpaterAtom.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.ChapterTimeStart)
                 {
@@ -681,7 +724,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             };
 
             Element element;
-            while (_stream.Position < nestedChpaterAtom.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < nestedChpaterAtom.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.ChapterTimeStart)
                 {
@@ -703,7 +746,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         private string GetChapterName(Element chapterDisplay)
         {
             Element element;
-            while (_stream.Position < chapterDisplay.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < chapterDisplay.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 if (element.Id == ElementId.ChapString)
                 {
@@ -744,37 +787,53 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 long clusterTimeCode = 0;
 
                 Element element;
-                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream, _buffer)) != null)
+                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream)).Id != ElementId.None)
                 {
-                    switch (element.Id)
+                    if (element.Id == ElementId.Timecode)
                     {
-                        case ElementId.Timecode:
-                            clusterTimeCode = ReadUIntAsLong(_stream, _buffer, element.DataSize);
-                            break;
-                        case ElementId.BlockGroup:
-                            ReadBlockGroupElement(element, clusterTimeCode);
-                            break;
-                        case ElementId.SimpleBlock:
-                            var simpleBlock = ReadSubtitleBlock(element, clusterTimeCode);
-                            if (simpleBlock != null)
-                            {
-                                _addSubtitleBlock(simpleBlock);
-                            }
-                            break;
-                        default:
-                            _stream.Seek(element.DataSize, SeekOrigin.Current);
-                            break;
+                        clusterTimeCode = ReadUIntAsLong(_stream, _buffer, element.DataSize);
+                    }
+                    else
+                    {
+                        ReadBlock(element, clusterTimeCode);
                     }
                 }
             }
 
-            private void ReadBlockGroupElement(Element clusterElement, long clusterTimeCode)
+            public void ReadBlock(Element element, long timestamp, bool indexed = false)
+            {
+                switch (element.Id)
+                {
+                    case ElementId.BlockGroup:
+                        ReadBlockGroupElement(element, timestamp, indexed);
+                        break;
+                    case ElementId.SimpleBlock:
+                        var block = ReadSubtitleBlock(element, timestamp);
+                        if (block != null)
+                        {
+                            _addSubtitleBlock(block);
+                        }
+                        break;
+                    default:
+                        _stream.Seek(element.DataSize, SeekOrigin.Current);
+                        break;
+                }
+            }
+
+            private void ReadBlockGroupElement(Element clusterElement, long clusterTimeCode, bool indexed)
             {
                 MatroskaSubtitle subtitle = null;
 
                 Element element;
-                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream, _buffer)) != null)
+                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream)).Id != ElementId.None)
                 {
+                    if (indexed && (element.EndPosition > clusterElement.EndPosition ||
+                        (element.Id == ElementId.BlockDuration && element.DataSize > 8) ||
+                        (element.Id == ElementId.Block && subtitle != null)))
+                    {
+                        throw new InvalidDataException();
+                    }
+
                     switch (element.Id)
                     {
                         case ElementId.Block:
@@ -808,7 +867,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
             private MatroskaSubtitleBlock ReadSubtitleBlock(Element blockElement, long clusterTimeCode)
             {
-                var trackNumber = (int)ReadVariableLengthUInt(_stream, _buffer);
+                var trackNumber = (int)ReadVariableLengthUInt(_stream);
                 if (!_subtitleTrackNumbers.Contains(trackNumber))
                 {
                     _stream.Seek(blockElement.EndPosition, SeekOrigin.Begin);
@@ -893,7 +952,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 stop = !onFrame(block.Subtitle.Start, data);
             });
 
-            ReadSegmentCluster(progressCallback, clusterReader, () => stop);
+            ReadSegmentCluster(_stream, progressCallback, clusterReader, () => stop);
         }
 
         /// <summary>
@@ -908,7 +967,11 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             {
                 EnsureSubtitleTrackNumbers();
                 _subtitleRipByTrackNumber.Clear();
-                ReadSegmentCluster(progressCallback);
+                if (!TryReadSubtitleCues(progressCallback))
+                {
+                    _subtitleRipByTrackNumber.Clear();
+                    ReadSegmentCluster(progressCallback);
+                }
                 _subtitleRipLoaded = true;
             }
 
@@ -973,77 +1036,100 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
         private void ReadSegmentInfoAndTracks()
         {
-            // go to segment
-            _stream.Seek(_segmentElement.DataPosition, SeekOrigin.Begin);
+            if (_scanStart != 0)
+            {
+                return;
+            }
+
+            var sawCluster = false;
+            var sawInfo = false;
+            var sawTracks = false;
+            if (_stream.Position != _segmentElement.DataPosition)
+            {
+                _stream.Seek(_segmentElement.DataPosition, SeekOrigin.Begin);
+            }
 
             Element element;
-            while (_stream.Position < _segmentElement.EndPosition && (element = ReadElement()) != null)
+            while (_stream.Position < _segmentElement.EndPosition && (element = ReadElement()).Id != ElementId.None)
             {
                 switch (element.Id)
                 {
                     case ElementId.Info:
                         ReadInfoElement(element);
+                        sawInfo = true;
+                        break;
+                    case ElementId.SeekHead:
+                        ReadSeekHead(element);
+                        _stream.Seek(element.EndPosition, SeekOrigin.Begin);
+                        break;
+                    case ElementId.Cluster:
+                        sawCluster = true;
+                        _stream.Seek(element.EndPosition, SeekOrigin.Begin);
                         break;
                     case ElementId.Tracks:
                         ReadTracksElement(element);
-                        return;
+                        sawTracks = true;
+                        break;
                     default:
                         _stream.Seek(element.DataSize, SeekOrigin.Current);
                         break;
                 }
+
+                // Either order is valid. Both extraction paths need the timestamp
+                // scale from Info before they can interpret the first subtitle.
+                if (sawInfo && sawTracks)
+                {
+                    _scanStart = sawCluster ? _segmentElement.DataPosition : element.EndPosition;
+                    return;
+                }
             }
+
+            // Missing metadata. Cache the attempt but retain a full fallback scan.
+            _scanStart = _segmentElement.DataPosition;
         }
 
         private void ReadSegmentCluster(LoadMatroskaCallback progressCallback)
         {
-            ReadSegmentCluster(progressCallback, new ClusterReader(_stream, _subtitleTrackNumbers, _timeCodeScale, AddSubtitleBlock), null);
+            var stream = _stream;
+#if NET10_0_OR_GREATER
+            // Only a full scan gets concurrent reads. Indexed extraction has already
+            // returned above, so it never prefetches video around subtitle cues.
+            using var readAhead = _readAhead && stream is FileStream file
+                ? new MatroskaReadAheadStream(file)
+                : null;
+            stream = readAhead ?? stream;
+#endif
+            ReadSegmentCluster(stream, progressCallback, new ClusterReader(stream, _subtitleTrackNumbers, _timeCodeScale, AddSubtitleBlock), null);
         }
 
-        private void ReadSegmentCluster(LoadMatroskaCallback progressCallback, ClusterReader clusterReader, Func<bool> stopRequested)
+        private void ReadSegmentCluster(Stream stream, LoadMatroskaCallback progressCallback, ClusterReader clusterReader, Func<bool> stopRequested)
         {
+            var length = stream.Length;
 
-            // go to segment
-            _stream.Seek(_segmentElement.DataPosition, SeekOrigin.Begin);
-
-            while (_stream.Position < _segmentElement.EndPosition)
+            // Normally continue directly after Tracks. Unusual files can put clusters first.
+            var start = _scanStart == 0 ? _segmentElement.DataPosition : _scanStart;
+            if (stream.Position != start)
             {
-                var beforeReadElementIdPosition = _stream.Position;
-                var id = (ElementId)ReadVariableLengthUInt(false);
+                stream.Seek(start, SeekOrigin.Begin);
+            }
+
+            while (stream.Position < _segmentElement.EndPosition)
+            {
+                var id = (ElementId)ReadVariableLengthUInt(stream, false);
                 if (id == ElementId.None)
                 {
-                    if (beforeReadElementIdPosition + 1000 < _stream.Length)
+                    // A truncated segment may claim to extend beyond EOF. Stop if we
+                    // cannot find a cluster, even when the declared size is larger.
+                    if (!FindNextCluster(stream))
                     {
-                        // Error mode: search for start of next cluster, will be very slow
-                        const int maxErrors = 5_000_000;
-                        var errors = 0;
-                        var max = _stream.Length;
-                        while (id != ElementId.Cluster && beforeReadElementIdPosition + 1000 < max)
-                        {
-                            errors++;
-                            if (errors > maxErrors)
-                            {
-                                return; // we give up
-                            }
-
-                            beforeReadElementIdPosition++;
-                            _stream.Seek(beforeReadElementIdPosition, SeekOrigin.Begin);
-                            id = (ElementId)ReadVariableLengthUInt(false);
-                        }
-                    }
-
-                    if (id == ElementId.None)
-                    {
-                        // At (or almost at) end of stream and no next element found. A file that
-                        // is truncated mid-cluster (partial download, in-progress recording)
-                        // declares a segment size far beyond the real file size, so the loop
-                        // condition alone never terminates: reads at EOF yield id None and size 0,
-                        // and Seek(0) makes no progress - SE would spin at 100% CPU forever here.
                         return;
                     }
+
+                    id = ElementId.Cluster;
                 }
 
-                var size = (long)ReadVariableLengthUInt();
-                var element = new Element(id, _stream.Position, size);
+                var size = (long)ReadVariableLengthUInt(stream);
+                var element = new Element(id, stream.Position, size);
 
                 if (element.Id == ElementId.Cluster)
                 {
@@ -1055,27 +1141,51 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 }
                 else
                 {
-                    _stream.Seek(element.DataSize, SeekOrigin.Current);
+                    stream.Seek(element.DataSize, SeekOrigin.Current);
                 }
 
-                progressCallback?.Invoke(element.EndPosition, _stream.Length);
+                progressCallback?.Invoke(element.EndPosition, length);
             }
+        }
+
+        private static bool FindNextCluster(Stream stream)
+        {
+            // Recover from a broken element ID in one forward pass. A rolling
+            // four-byte window avoids a seek and another VINT decode at every byte.
+            const int maxSkippedBytes = 5_000_000;
+            uint window = 0;
+            for (var i = 0; i < maxSkippedBytes + 3; i++)
+            {
+                var next = stream.ReadByte();
+                if (next < 0)
+                {
+                    return false;
+                }
+
+                window = (window << 8) | (byte)next;
+                if (window == (uint)ElementId.Cluster)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private Element ReadElement()
         {
-            return ReadElement(_stream, _buffer);
+            return ReadElement(_stream);
         }
 
-        private static Element ReadElement(Stream stream, byte[] buffer)
+        private static Element ReadElement(Stream stream)
         {
-            var id = (ElementId)ReadVariableLengthUInt(stream, buffer, false);
+            var id = (ElementId)ReadVariableLengthUInt(stream, false);
             if (id == ElementId.None)
             {
-                return null;
+                return default;
             }
 
-            var size = (long)ReadVariableLengthUInt(stream, buffer);
+            var size = (long)ReadVariableLengthUInt(stream);
             return new Element(id, stream.Position, size);
         }
 
@@ -1103,12 +1213,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             return table;
         }
 
-        private ulong ReadVariableLengthUInt(bool unsetFirstBit = true)
-        {
-            return ReadVariableLengthUInt(_stream, _buffer, unsetFirstBit);
-        }
-
-        private static ulong ReadVariableLengthUInt(Stream stream, byte[] buffer, bool unsetFirstBit = true)
+        private static ulong ReadVariableLengthUInt(Stream stream, bool unsetFirstBit = true)
         {
             var first = stream.ReadByte();
             if (first <= 0)
@@ -1117,20 +1222,20 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             }
 
             var length = VintLengthTable[first];
-            if (length == 0)
+            var result = (ulong)(unsetFirstBit ? first & (0xFF >> length) : first);
+            // VINTs are usually one or two bytes. Read directly from the buffered
+            // stream and reject incomplete values instead of reusing stale bytes.
+            for (var i = 1; i < length; i++)
             {
-                return 0;
+                var next = stream.ReadByte();
+                if (next < 0)
+                {
+                    return 0;
+                }
+
+                result = (result << 8) | (byte)next;
             }
 
-            var result = (ulong)(unsetFirstBit ? first & (0xFF >> length) : first);
-            if (length > 1)
-            {
-                stream.ReadFully(buffer, 0, length - 1);
-                for (var i = 0; i < length - 1; i++)
-                {
-                    result = (result << 8) | buffer[i];
-                }
-            }
             return result;
         }
 

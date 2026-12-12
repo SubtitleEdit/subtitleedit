@@ -27695,7 +27695,7 @@ public partial class MainViewModel :
             _opening = true;
             _openingFileName = fileName;
 
-            if (FileUtil.IsMatroskaFileFast(fileName) && FileUtil.IsMatroskaFile(fileName))
+            if (ext is ".mkv" or ".mks" or ".webm" or ".mka" || FileUtil.IsMatroskaFileFast(fileName))
             {
                 if (await ImportSubtitleFromMatroskaFile(fileName, videoFileName, skipLoadVideo))
                 {
@@ -29515,6 +29515,12 @@ public partial class MainViewModel :
     private async Task<bool> ImportSubtitleFromMatroskaFile(string fileName, string? videoFileName, bool skipLoadVideo = false)
     {
         var matroska = new MatroskaFile(fileName);
+        if (!matroska.IsValid)
+        {
+            matroska.Dispose();
+            return false;
+        }
+
         var subtitleList = matroska.GetTracks(true);
         if (subtitleList.Count == 0)
         {
