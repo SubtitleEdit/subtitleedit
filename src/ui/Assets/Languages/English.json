@@ -3773,6 +3773,13 @@
   },
   "sync": {
     "visualSync": "Visual sync",
+    "twoPointSync": "Two-point sync",
+    "subtitleLine": "Subtitle line",
+    "firstLine": "First line",
+    "lastLine": "Last line",
+    "invalidSyncTimes": "The first line must come before the last line in both timings.",
+    "needTwoLines": "Two-point sync requires at least two subtitle lines.",
+    "newStart": "New start",
     "startScene": "Start scene",
     "endScene": "End scene",
     "playTwoSecondsAndBack": "Play 2 secs & back",

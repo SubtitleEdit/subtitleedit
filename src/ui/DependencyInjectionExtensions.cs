@@ -132,6 +132,7 @@ using Nikse.SubtitleEdit.Features.Sync.ChangeSpeed;
 using Nikse.SubtitleEdit.Features.Sync.PointSync;
 using Nikse.SubtitleEdit.Features.Sync.PointSync.SetSyncPoint;
 using Nikse.SubtitleEdit.Features.Sync.PointSyncViaOther;
+using Nikse.SubtitleEdit.Features.Sync.TwoPointSync;
 using Nikse.SubtitleEdit.Features.Sync.VisualSync;
 using Nikse.SubtitleEdit.Features.Tools.AdjustDuration;
 using Nikse.SubtitleEdit.Features.Tools.ApplyDurationLimits;
@@ -657,6 +658,7 @@ public static class DependencyInjectionExtensions
         collection.AddTransient<TransparentSubtitlesViewModel>();
         collection.AddTransient<VideoControlsItemsViewModel>();
         collection.AddTransient<VideoPlayerUndockedViewModel>();
+        collection.AddTransient<TwoPointSyncViewModel>();
         collection.AddTransient<VisualSyncViewModel>();
         collection.AddTransient<VoiceSettingsViewModel>();
         collection.AddTransient<VoiceManagerViewModel>();

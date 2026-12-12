@@ -134,6 +134,7 @@ using Nikse.SubtitleEdit.Features.Sync.ChangeFrameRate;
 using Nikse.SubtitleEdit.Features.Sync.ChangeSpeed;
 using Nikse.SubtitleEdit.Features.Sync.PointSync;
 using Nikse.SubtitleEdit.Features.Sync.PointSyncViaOther;
+using Nikse.SubtitleEdit.Features.Sync.TwoPointSync;
 using Nikse.SubtitleEdit.Features.Sync.VisualSync;
 using Nikse.SubtitleEdit.Features.Tools.AdjustDuration;
 using Nikse.SubtitleEdit.Features.Tools.ApplyDurationLimits;
@@ -14925,6 +14926,30 @@ public partial class MainViewModel :
     private VideoPreviewSubtitleContext MakeVideoPreviewSubtitleContext()
     {
         return new VideoPreviewSubtitleContext(SelectedSubtitleFormat, _subtitle.Header, IsSmpteTimingEnabled);
+    }
+
+    [RelayCommand]
+    private async Task ShowTwoPointSync()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        if (Subtitles.Count < 2)
+        {
+            await MessageBox.Show(Window, Se.Language.Sync.TwoPointSync, Se.Language.Sync.NeedTwoLines);
+            return;
+        }
+
+        var toolApply = BeginToolApply(Se.Language.Sync.TwoPointSync);
+        var before = CaptureGridPosition();
+        var dialog = await ShowDialogAsync<TwoPointSyncWindow, TwoPointSyncViewModel>(vm =>
+            vm.Initialize(Subtitles.Select(line => new SubtitleLineViewModel(line)).ToList()));
+        if (dialog.Result is { } result)
+        {
+            EndToolApply(toolApply, () => ApplyDialogRows(result, before));
+        }
     }
 
     [RelayCommand]

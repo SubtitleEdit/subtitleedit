@@ -3,6 +3,13 @@
 public class LanguageSync
 {
     public string VisualSync { get; set; }
+    public string TwoPointSync { get; set; }
+    public string SubtitleLine { get; set; }
+    public string FirstLine { get; set; }
+    public string LastLine { get; set; }
+    public string InvalidSyncTimes { get; set; }
+    public string NeedTwoLines { get; set; }
+    public string NewStart { get; set; }
     public string StartScene { get; set; }
     public string EndScene { get; set; }
     public string PlayTwoSecondsAndBack { get; set; }
@@ -40,6 +47,13 @@ public class LanguageSync
     public LanguageSync()
     {
         VisualSync = "Visual sync";
+        TwoPointSync = "Two-point sync";
+        SubtitleLine = "Subtitle line";
+        FirstLine = "First line";
+        LastLine = "Last line";
+        InvalidSyncTimes = "The first line must come before the last line in both timings.";
+        NeedTwoLines = "Two-point sync requires at least two subtitle lines.";
+        NewStart = "New start";
         StartScene = "Start scene";
         EndScene = "End scene";
         PlayTwoSecondsAndBack = "Play 2 secs & back";
