@@ -1215,7 +1215,14 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     var splitIndex = temp.StrippedText.LastIndexOfAny(splitChars);
                     if (splitIndex > 0)
                     {
-                        text = temp.Pre + temp.StrippedText.Insert(splitIndex + 1, Environment.NewLine) + temp.Post;
+                        // trim around the split: joining the lines left " - Do you..." with a
+                        // leading space, so the dialog check below missed the dash and added a
+                        // second one: "- - Do you..." (#17602)
+                        text = temp.Pre +
+                               temp.StrippedText.Substring(0, splitIndex + 1).TrimEnd() +
+                               Environment.NewLine +
+                               temp.StrippedText.Substring(splitIndex + 1).TrimStart() +
+                               temp.Post;
                     }
                 }
             }
