@@ -84,7 +84,16 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         private List<(long Cluster, long Relative, int Track, long Time)> ReadCuePositions(
             Element cues, long end, Dictionary<int, long> remaining)
         {
-            var positions = new List<(long, long, int, long)>();
+            // Statistics are untrusted. Bound the initial reservation by both the
+            // index size and a fixed limit, even if a tag claims billions of frames.
+            var capacity = 0;
+            var limit = (int)Math.Min(65536, cues.DataSize / 8);
+            foreach (var frames in remaining.Values)
+            {
+                capacity += (int)Math.Min(frames, limit - capacity);
+            }
+
+            var positions = new List<(long, long, int, long)>(capacity);
             foreach (var point in Children(cues, ElementId.CuePoint))
             {
                 long time = -1;
@@ -93,15 +102,25 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                     if (field.Id == ElementId.CueTime) time = IndexNumber(field);
                     if (field.Id != ElementId.CueTrackPositions) continue;
 
-                    long track = -1, cluster = -1, relative = -1;
+                    long track = -1, cluster = -1, relative = -1, count = -1;
                     foreach (var pos in Children(field))
                     {
-                        if (pos.Id == ElementId.CueTrack) track = IndexNumber(pos);
+                        if (pos.Id == ElementId.CueTrack)
+                        {
+                            track = IndexNumber(pos);
+                            // Most points index video. Jump to the next position
+                            // without decoding its cluster offset and other fields.
+                            if (track <= 0 || track > int.MaxValue || !remaining.TryGetValue((int)track, out count))
+                            {
+                                track = -1;
+                                break;
+                            }
+                        }
                         if (pos.Id == ElementId.CueClusterPosition) cluster = IndexNumber(pos);
                         if (pos.Id == ElementId.CueRelativePosition) relative = IndexNumber(pos);
                     }
 
-                    if (track <= 0 || track > int.MaxValue || !remaining.TryGetValue((int)track, out var count)) continue;
+                    if (track < 0) continue;
                     if (time < 0 || cluster < 0 || cluster >= end - _segmentElement.DataPosition ||
                         relative < 0 || count == 0)
                     {

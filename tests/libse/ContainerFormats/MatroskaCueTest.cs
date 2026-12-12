@@ -39,6 +39,20 @@ public class MatroskaCueTest
         Assert.Equal(0, stream.Rewinds);
     }
 
+    [Fact]
+    public void DamagedClusterRecoversNextSubtitleWithoutRewinding()
+    {
+        var data = Sample();
+        data[0x37] = 0x75; // disable the index
+        data[0x15bb] = 0; // corrupt the first cluster ID
+        var stream = new CountingStream(data);
+        using var file = new MatroskaFile(stream);
+        var track = Assert.Single(file.GetTracks(true));
+        var block = Assert.Single(file.GetSubtitle(track.TrackNumber, null));
+        Assert.Equal(3024, block.Start);
+        Assert.Equal(0, stream.Rewinds);
+    }
+
     [Theory]
     [InlineData(0x6d79, 1)] // second subtitle cue now points to a different track
     [InlineData(0x6d81, 0)] // wrong relative offset after one successful block

@@ -344,7 +344,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         clusterTimeCode = ReadUIntAsLong(element.DataSize);
                         break;
                     case ElementId.SimpleBlock:
-                        var trackNumber = (int)ReadVariableLengthUInt();
+                        var trackNumber = (int)ReadVariableLengthUInt(_stream);
                         if (trackNumber == targetTrackNumber)
                         {
                             // Timecode (relative to Cluster timecode, signed int16)
@@ -757,7 +757,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 long clusterTimeCode = 0;
 
                 Element element;
-                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream, _buffer)).Id != ElementId.None)
+                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream)).Id != ElementId.None)
                 {
                     if (element.Id == ElementId.Timecode)
                     {
@@ -795,7 +795,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 MatroskaSubtitle subtitle = null;
 
                 Element element;
-                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream, _buffer)).Id != ElementId.None)
+                while (_stream.Position < clusterElement.EndPosition && (element = ReadElement(_stream)).Id != ElementId.None)
                 {
                     if (indexed && (element.EndPosition > clusterElement.EndPosition ||
                         (element.Id == ElementId.BlockDuration && element.DataSize > 8) ||
@@ -837,7 +837,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
             private MatroskaSubtitleBlock ReadSubtitleBlock(Element blockElement, long clusterTimeCode)
             {
-                var trackNumber = (int)ReadVariableLengthUInt(_stream, _buffer);
+                var trackNumber = (int)ReadVariableLengthUInt(_stream);
                 if (!_subtitleTrackNumbers.Contains(trackNumber))
                 {
                     _stream.Seek(blockElement.EndPosition, SeekOrigin.Begin);
@@ -1071,42 +1071,20 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
             while (stream.Position < _segmentElement.EndPosition)
             {
-                var beforeReadElementIdPosition = stream.Position;
-                var id = (ElementId)ReadVariableLengthUInt(stream, _buffer, false);
+                var id = (ElementId)ReadVariableLengthUInt(stream, false);
                 if (id == ElementId.None)
                 {
-                    if (beforeReadElementIdPosition + 1000 < length)
+                    // A truncated segment may claim to extend beyond EOF. Stop if we
+                    // cannot find a cluster, even when the declared size is larger.
+                    if (!FindNextCluster(stream))
                     {
-                        // Error mode: search for start of next cluster, will be very slow
-                        const int maxErrors = 5_000_000;
-                        var errors = 0;
-                        var max = length;
-                        while (id != ElementId.Cluster && beforeReadElementIdPosition + 1000 < max)
-                        {
-                            errors++;
-                            if (errors > maxErrors)
-                            {
-                                return; // we give up
-                            }
-
-                            beforeReadElementIdPosition++;
-                            stream.Seek(beforeReadElementIdPosition, SeekOrigin.Begin);
-                            id = (ElementId)ReadVariableLengthUInt(stream, _buffer, false);
-                        }
-                    }
-
-                    if (id == ElementId.None)
-                    {
-                        // At (or almost at) end of stream and no next element found. A file that
-                        // is truncated mid-cluster (partial download, in-progress recording)
-                        // declares a segment size far beyond the real file size, so the loop
-                        // condition alone never terminates: reads at EOF yield id None and size 0,
-                        // and Seek(0) makes no progress - SE would spin at 100% CPU forever here.
                         return;
                     }
+
+                    id = ElementId.Cluster;
                 }
 
-                var size = (long)ReadVariableLengthUInt(stream, _buffer);
+                var size = (long)ReadVariableLengthUInt(stream);
                 var element = new Element(id, stream.Position, size);
 
                 if (element.Id == ElementId.Cluster)
@@ -1126,20 +1104,44 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             }
         }
 
-        private Element ReadElement()
+        private static bool FindNextCluster(Stream stream)
         {
-            return ReadElement(_stream, _buffer);
+            // Recover from a broken element ID in one forward pass. A rolling
+            // four-byte window avoids a seek and another VINT decode at every byte.
+            const int maxSkippedBytes = 5_000_000;
+            uint window = 0;
+            for (var i = 0; i < maxSkippedBytes + 3; i++)
+            {
+                var next = stream.ReadByte();
+                if (next < 0)
+                {
+                    return false;
+                }
+
+                window = (window << 8) | (byte)next;
+                if (window == (uint)ElementId.Cluster)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
-        private static Element ReadElement(Stream stream, byte[] buffer)
+        private Element ReadElement()
         {
-            var id = (ElementId)ReadVariableLengthUInt(stream, buffer, false);
+            return ReadElement(_stream);
+        }
+
+        private static Element ReadElement(Stream stream)
+        {
+            var id = (ElementId)ReadVariableLengthUInt(stream, false);
             if (id == ElementId.None)
             {
                 return default;
             }
 
-            var size = (long)ReadVariableLengthUInt(stream, buffer);
+            var size = (long)ReadVariableLengthUInt(stream);
             return new Element(id, stream.Position, size);
         }
 
@@ -1167,12 +1169,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             return table;
         }
 
-        private ulong ReadVariableLengthUInt(bool unsetFirstBit = true)
-        {
-            return ReadVariableLengthUInt(_stream, _buffer, unsetFirstBit);
-        }
-
-        private static ulong ReadVariableLengthUInt(Stream stream, byte[] buffer, bool unsetFirstBit = true)
+        private static ulong ReadVariableLengthUInt(Stream stream, bool unsetFirstBit = true)
         {
             var first = stream.ReadByte();
             if (first <= 0)
@@ -1181,20 +1178,20 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             }
 
             var length = VintLengthTable[first];
-            if (length == 0)
+            var result = (ulong)(unsetFirstBit ? first & (0xFF >> length) : first);
+            // VINTs are usually one or two bytes. Read directly from the buffered
+            // stream and reject incomplete values instead of reusing stale bytes.
+            for (var i = 1; i < length; i++)
             {
-                return 0;
+                var next = stream.ReadByte();
+                if (next < 0)
+                {
+                    return 0;
+                }
+
+                result = (result << 8) | (byte)next;
             }
 
-            var result = (ulong)(unsetFirstBit ? first & (0xFF >> length) : first);
-            if (length > 1)
-            {
-                stream.ReadFully(buffer, 0, length - 1);
-                for (var i = 0; i < length - 1; i++)
-                {
-                    result = (result << 8) | buffer[i];
-                }
-            }
             return result;
         }
 
