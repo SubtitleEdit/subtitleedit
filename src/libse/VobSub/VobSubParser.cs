@@ -261,6 +261,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
 
         public void OpenSubIdx(string vobSubFileName, string idxFileName)
         {
+            OpenSubIdx(vobSubFileName, idxFileName, null);
+        }
+
+        public void OpenSubIdx(string vobSubFileName, string idxFileName, int? trackIndex)
+        {
             VobSubPacks = new List<VobSubPack>();
 
             if (!string.IsNullOrEmpty(idxFileName) && File.Exists(idxFileName))
@@ -276,6 +281,12 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                     {
                         foreach (var p in idx.IdxParagraphs)
                         {
+                            // Select before merging and inferring end times, so other tracks cannot affect this one.
+                            if (trackIndex.HasValue && p.TrackIndex != trackIndex.Value)
+                            {
+                                continue;
+                            }
+
                             if (p.FilePosition + 100 < fs.Length)
                             {
                                 long position = p.FilePosition;
@@ -336,6 +347,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
 
                     return;
                 }
+            }
+
+            if (trackIndex.HasValue)
+            {
+                throw new InvalidDataException("Cannot select a VobSub track without its index.");
             }
 
             // No valid idx file found - just open like vob file

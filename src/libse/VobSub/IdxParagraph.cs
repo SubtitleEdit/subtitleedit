@@ -6,6 +6,9 @@ namespace Nikse.SubtitleEdit.Core.VobSub
     {
         public TimeSpan StartTime { get; private set; }
 
+        public int TrackIndex { get; internal set; }
+        public string LanguageCode { get; internal set; } = string.Empty;
+
         public long FilePosition { get; private set; }
 
         public IdxParagraph(TimeSpan startTime, long filePosition)

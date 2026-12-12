@@ -26,8 +26,7 @@ internal static class BatchOcrLanguage
             return OcrViewModel.ResolveIsoLanguage(item.LanguageCode);
         }
 
-        // All tracks of a multi-language idx are still converted as one, so only a single
-        // language is a usable hint.
+        // Single-track VobSub files keep their original output name and use the index as an OCR hint.
         var idxCodes = idxLanguageCodes?.Where(p => !string.IsNullOrEmpty(p)).Distinct().ToList();
         if (idxCodes?.Count == 1)
         {

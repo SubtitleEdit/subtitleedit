@@ -11,6 +11,8 @@ public class ExportHandlerVobSub : IExportHandler, IDisposable
     public bool UseFileName => true;    
     public string Title => string.Format("Export to {0}", "VobSub/idx");
 
+    public DvdSubtitleLanguage Language { get; init; } = DvdSubtitleLanguage.English;
+
     private int _width;
     private int _height;
     VobSubWriter? _vobSubWriter;
@@ -19,7 +21,7 @@ public class ExportHandlerVobSub : IExportHandler, IDisposable
     {
         _width = imageParameter.ScreenWidth;
         _height = imageParameter.ScreenHeight;
-        _vobSubWriter = new VobSubWriter(fileOrFolderName, _width, _height, imageParameter.BottomTopMargin, imageParameter.LeftRightMargin, 32, imageParameter.FontColor, imageParameter.OutlineColor, true, DvdSubtitleLanguage.English);
+        _vobSubWriter = new VobSubWriter(fileOrFolderName, _width, _height, imageParameter.BottomTopMargin, imageParameter.LeftRightMargin, 32, imageParameter.FontColor, imageParameter.OutlineColor, true, Language);
     }
 
     public void CreateParagraph(ImageParameter param)
