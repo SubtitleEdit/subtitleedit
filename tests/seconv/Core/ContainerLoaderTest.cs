@@ -177,6 +177,8 @@ public class ContainerLoaderTest : IDisposable
     [Theory]
     [InlineData("container_text.mkv", "movie.mp4", false)]
     [InlineData("sample.sup", "movie.sub", true)]
+    [InlineData("sample.sup", "movie.mkv", true)]
+    [InlineData("container_teletext.ts", "recording.mkv", false)]
     [InlineData("container_teletext.ts", "recording.mpeg", false)]
     public async Task ConvertAsync_ContainerWithAnotherExtension_IsReadByItsContent(string fixture, string fileName, bool timeCodesOnly)
     {
