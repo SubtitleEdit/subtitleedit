@@ -100,7 +100,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private MpvJustifyDisplay _mpvPreviewSelectedJustify;
     [ObservableProperty] private ObservableCollection<MpvDeinterlaceDisplay> _mpvDeinterlaceItems;
     [ObservableProperty] private MpvDeinterlaceDisplay _mpvSelectedDeinterlace;
-    [ObservableProperty] private int _mpvPreviewMargin;
+    [ObservableProperty] private int _mpvPreviewMarginVertical;
+    [ObservableProperty] private int _mpvPreviewMarginHorizontal;
     [ObservableProperty] private bool _mpvPreviewUsePositionFromFile;
     [ObservableProperty] private bool _mpvPreviewMarginIsPartOfSubtitleArea;
     [ObservableProperty] private Color _mpvPreviewColorPrimary;
@@ -1300,7 +1301,8 @@ public partial class SettingsViewModel : ObservableObject
         MpvPreviewFontName = video.MpvPreviewFontName;
         MpvPreviewFontSize = video.MpvPreviewFontSize;
         MpvPreviewFontBold = video.MpvPreviewFontBold;
-        MpvPreviewMargin = video.MpvPreviewMargin;
+        MpvPreviewMarginVertical = video.MpvPreviewMarginVertical;
+        MpvPreviewMarginHorizontal = video.MpvPreviewMarginHorizontal;
         MpvPreviewUsePositionFromFile = video.MpvPreviewUsePositionFromFile;
         MpvPreviewMarginIsPartOfSubtitleArea = video.MpvPreviewMarginIsPartOfSubtitleArea;
         MpvPreviewSelectedFontAlignment = MpvPreviewFontAlignments.FirstOrDefault(p => p.Code == video.MpvPreviewAlignment) ?? MpvPreviewFontAlignments[7];
@@ -2214,7 +2216,8 @@ public partial class SettingsViewModel : ObservableObject
         video.MpvPreviewFontName = MpvPreviewFontName;
         video.MpvPreviewFontSize = MpvPreviewFontSize;
         video.MpvPreviewFontBold = MpvPreviewFontBold;
-        video.MpvPreviewMargin = MpvPreviewMargin;
+        video.MpvPreviewMarginVertical = MpvPreviewMarginVertical;
+        video.MpvPreviewMarginHorizontal = MpvPreviewMarginHorizontal;
         video.MpvPreviewUsePositionFromFile = MpvPreviewUsePositionFromFile;
         video.MpvPreviewMarginIsPartOfSubtitleArea = MpvPreviewMarginIsPartOfSubtitleArea;
         video.MpvPreviewOutlineWidth = MpvPreviewOutlineWidth;

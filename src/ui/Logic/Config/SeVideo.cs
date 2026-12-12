@@ -69,7 +69,16 @@ public class SeVideo
     public string MpvPreviewFontName { get; set; }
     public int MpvPreviewFontSize { get; set; }
     public bool MpvPreviewFontBold { get; set; }
-    public int MpvPreviewMargin { get; set; }
+    /// <summary>Top/bottom margin of the preview subtitle (ASS MarginV), in script pixels.</summary>
+    public int MpvPreviewMarginVertical { get; set; }
+
+    /// <summary>
+    /// Left/right margin of the preview subtitle (ASS MarginL/MarginR), in script pixels. Kept
+    /// apart from <see cref="MpvPreviewMarginVertical"/>: SE4 only moved the text vertically, and a large
+    /// vertical margin applied sideways too made lines wrap early on the 384 wide default
+    /// script (#17599).
+    /// </summary>
+    public int MpvPreviewMarginHorizontal { get; set; }
     public string MpvPreviewColorPrimary { get; set; }
     public string MpvPreviewColorOutline { get; set; }
     public string MpvPreviewColorShadow { get; set; }
@@ -202,7 +211,8 @@ public class SeVideo
         MpvPreviewFontName = "Arial";
         MpvPreviewFontSize = 20;
         MpvPreviewFontBold = true;
-        MpvPreviewMargin = 10;
+        MpvPreviewMarginVertical = 10;
+        MpvPreviewMarginHorizontal = 5;
         MpvPreviewOutlineWidth = 2;
         MpvPreviewAlignment = "2"; // Bottom-center
         MpvPreviewShadowWidth = 1;

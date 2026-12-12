@@ -1580,9 +1580,13 @@ public class SettingsPage : UserControl
         var switchUsePositionFromFile = SettingsChrome.MakeSwitchRow(
             EditorChrome.MakeSwitch(nameof(vm.MpvPreviewUsePositionFromFile), null, vm), Se.Language.Options.Settings.UsePositionFromSubtitleFile);
 
-        var labelMargin = SettingsChrome.MakeLabel(Se.Language.General.Margin);
-        var numericUpDownMargin = UiUtil.MakeNumericUpDownOneDecimal(0, 1000, 130, vm, nameof(vm.MpvPreviewMargin)).WithLabeledBy(labelMargin);
+        var labelMargin = SettingsChrome.MakeLabel($"{Se.Language.General.Margin} ({Se.Language.General.Vertical})");
+        var numericUpDownMargin = UiUtil.MakeNumericUpDownOneDecimal(0, 1000, 130, vm, nameof(vm.MpvPreviewMarginVertical)).WithLabeledBy(labelMargin);
         numericUpDownMargin.Increment = 1;
+
+        var labelMarginHorizontal = SettingsChrome.MakeLabel($"{Se.Language.General.Margin} ({Se.Language.General.Horizontal})");
+        var numericUpDownMarginHorizontal = UiUtil.MakeNumericUpDownOneDecimal(0, 1000, 130, vm, nameof(vm.MpvPreviewMarginHorizontal)).WithLabeledBy(labelMarginHorizontal);
+        numericUpDownMarginHorizontal.Increment = 1;
 
         var switchMarginIsPartOfSubtitleArea = SettingsChrome.MakeSwitchRow(
             EditorChrome.MakeSwitch(nameof(vm.MpvPreviewMarginIsPartOfSubtitleArea), null, vm), Se.Language.Options.Settings.MarginIsPartOfSubtitleArea);
@@ -1620,7 +1624,7 @@ public class SettingsPage : UserControl
             ColumnSpacing = 12,
             RowSpacing = 6,
         };
-        for (var i = 0; i < 14; i++)
+        for (var i = 0; i < 15; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
         }
@@ -1644,25 +1648,28 @@ public class SettingsPage : UserControl
         grid.Add(labelMargin, 6);
         grid.Add(numericUpDownMargin, 6, 1);
 
-        grid.Add(switchMarginIsPartOfSubtitleArea, 7, 0, 1, 2);
+        grid.Add(labelMarginHorizontal, 7);
+        grid.Add(numericUpDownMarginHorizontal, 7, 1);
 
-        grid.Add(labelColorPrimary, 8);
-        grid.Add(colorPickerPrimary, 8, 1);
+        grid.Add(switchMarginIsPartOfSubtitleArea, 8, 0, 1, 2);
 
-        grid.Add(labelColorOutline, 9);
-        grid.Add(colorPickerOutline, 9, 1);
+        grid.Add(labelColorPrimary, 9);
+        grid.Add(colorPickerPrimary, 9, 1);
 
-        grid.Add(labelColorShadow, 10);
-        grid.Add(colorPickerShadow, 10, 1);
+        grid.Add(labelColorOutline, 10);
+        grid.Add(colorPickerOutline, 10, 1);
 
-        grid.Add(labelBorderStyle, 11);
-        grid.Add(comboBoxBorderType, 11, 1);
+        grid.Add(labelColorShadow, 11);
+        grid.Add(colorPickerShadow, 11, 1);
 
-        grid.Add(labelOutlineWidth, 12);
-        grid.Add(numericUpDownOutlineWidth, 12, 1);
+        grid.Add(labelBorderStyle, 12);
+        grid.Add(comboBoxBorderType, 12, 1);
 
-        grid.Add(labelShadowWidth, 13);
-        grid.Add(numericUpDownShadowWidth, 13, 1);
+        grid.Add(labelOutlineWidth, 13);
+        grid.Add(numericUpDownOutlineWidth, 13, 1);
+
+        grid.Add(labelShadowWidth, 14);
+        grid.Add(numericUpDownShadowWidth, 14, 1);
 
         foreach (var child in grid.Children)
         {

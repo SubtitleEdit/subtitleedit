@@ -54,7 +54,7 @@ public sealed class FfmpegPreviewSubtitle
             settings.MpvPreviewFontName,
             settings.MpvPreviewFontSize,
             settings.MpvPreviewFontBold,
-            settings.MpvPreviewMargin,
+            settings.MpvPreviewMarginVertical,
             settings.MpvPreviewColorPrimary.FromHexToColor(),
             settings.MpvPreviewColorOutline.FromHexToColor(),
             settings.MpvPreviewColorShadow.FromHexToColor(),
@@ -62,7 +62,9 @@ public sealed class FfmpegPreviewSubtitle
             settings.MpvPreviewShadowWidth,
             ParseAlignment(settings.MpvPreviewAlignment),
             settings.MpvPreviewBorderType,
-            settings.MpvPreviewJustify);
+            settings.MpvPreviewJustify,
+            settings.MpvPreviewMarginHorizontal,
+            settings.MpvPreviewMarginHorizontal);
 
         /// <summary>
         /// The style the second subtitle was built with, which sits in its own header at its own
