@@ -3,6 +3,34 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc3 (12th of December 2026)
+
+* Speech to text: optionally run Multiple replace on the transcript - thx Soren90912
+* seconv: "improve-time-codes" command for forced-alignment retiming
+* Improve time codes: stricter forced alignment safeguards, download Parakeet Ultra F16 by default
+* Auto-translate: retry on a busy server (429/503) instead of failing the file - thx verbal666
+* seconv: retry llama.cpp/Ollama OCR on a busy server - thx verbal666
+* Rule profiles: keep minimum gap in both ms and frames - thx torvchen
+* Video preview: separate vertical and horizontal margin - thx kadrimarzouki
+* Message box: access keys for Yes/No buttons - thx l0uev4-lab
+* Import SE4 "Play end of selection" shortcut - thx m0nkge
+* Linux desktop shortcut defaults (Ctrl+, / Ctrl+W / Ctrl+Q)
+* Readable text on error colors and accent fills, darker Midnight Cinema selection - thx hasmak-44
+* Faster original subtitle alignment and Portuguese region detection
+* Fix Amazon Transcribe import adding alternatives as duplicate cues - thx dsmolchanov
+* Fix interjections with punctuation and "…" not matched - thx l0uev4-lab
+* Fix Remove text for HI leaving a double dash when a dialog line wraps - thx kadrimarzouki
+* Fix OCR window text box font - thx darnn
+* Fix dialogs cropped on the right at 175% Windows scaling
+* Update CrispASR to v0.8.59
+* Update German translation - thx FunkyKnilch
+* Update Italian translation - thx bovirus
+* Update Japanese translation - thx hisui3393
+* Update Polish translation - thx potplayer-fanpack
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc2 (10th of December 2026)
 
 * New theme "Brown Forest" and animated empty video backdrops (Settings > Appearance)
