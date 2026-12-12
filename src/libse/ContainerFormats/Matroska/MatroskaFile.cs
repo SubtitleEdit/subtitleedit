@@ -28,8 +28,10 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
         private readonly Element _segmentElement;
         private long _scanStart;
+        private long _linkedSeekHead = -1;
         private long _tagsOffset = -1;
         private long _cuesOffset = -1;
+        private string _writingApp;
         private long _timeCodeScale = 1000000;
         private double _duration;
 
@@ -37,6 +39,8 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
         public string Path { get; }
 
+        // On bandwidth-limited shares SE_MKV_SEQUENTIAL=0 keeps sparse reads for
+        // full scans. See tests/MatroskaBench for the buffer and read-ahead overrides.
         public MatroskaFile(string path)
             : this(path, GetReadOptions(path, Environment.GetEnvironmentVariable("SE_MKV_BUFFER_KB"),
                 Environment.GetEnvironmentVariable("SE_MKV_SEQUENTIAL")))
@@ -542,6 +546,9 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             {
                 switch (element.Id)
                 {
+                    case ElementId.WritingApp when element.DataSize <= 256:
+                        _writingApp = ReadString(element.DataSize, Encoding.UTF8);
+                        break;
                     case ElementId.TimecodeScale:
                         // Timestamp scale in nanoseconds (1.000.000 means all timestamps in the segment are expressed in milliseconds)
                         _timeCodeScale = ReadUIntAsLong(element.DataSize);
@@ -1035,6 +1042,8 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             }
 
             var sawCluster = false;
+            var sawInfo = false;
+            var sawTracks = false;
             if (_stream.Position != _segmentElement.DataPosition)
             {
                 _stream.Seek(_segmentElement.DataPosition, SeekOrigin.Begin);
@@ -1047,6 +1056,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 {
                     case ElementId.Info:
                         ReadInfoElement(element);
+                        sawInfo = true;
                         break;
                     case ElementId.SeekHead:
                         ReadSeekHead(element);
@@ -1058,13 +1068,24 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         break;
                     case ElementId.Tracks:
                         ReadTracksElement(element);
-                        _scanStart = sawCluster ? _segmentElement.DataPosition : element.EndPosition;
-                        return;
+                        sawTracks = true;
+                        break;
                     default:
                         _stream.Seek(element.DataSize, SeekOrigin.Current);
                         break;
                 }
+
+                // Either order is valid. Both extraction paths need the timestamp
+                // scale from Info before they can interpret the first subtitle.
+                if (sawInfo && sawTracks)
+                {
+                    _scanStart = sawCluster ? _segmentElement.DataPosition : element.EndPosition;
+                    return;
+                }
             }
+
+            // Missing metadata. Cache the attempt but retain a full fallback scan.
+            _scanStart = _segmentElement.DataPosition;
         }
 
         private void ReadSegmentCluster(LoadMatroskaCallback progressCallback)

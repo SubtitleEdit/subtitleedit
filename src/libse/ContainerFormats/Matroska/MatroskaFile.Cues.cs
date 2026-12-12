@@ -25,13 +25,14 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                     }
 
                     if (offset < 0 || offset >= end - _segmentElement.DataPosition) continue;
+                    if (id == (long)ElementId.SeekHead) _linkedSeekHead = _segmentElement.DataPosition + offset;
                     if (id == (long)ElementId.Tags) _tagsOffset = _segmentElement.DataPosition + offset;
                     if (id == (long)ElementId.Cues) _cuesOffset = _segmentElement.DataPosition + offset;
                 }
             }
             catch (InvalidDataException)
             {
-                _tagsOffset = _cuesOffset = -1;
+                _linkedSeekHead = _tagsOffset = _cuesOffset = -1;
             }
         }
 
@@ -39,7 +40,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         // them when independent per-track statistics agree, and verify every target.
         private bool TryReadSubtitleCues(LoadMatroskaCallback progress)
         {
-            if (_tagsOffset < 0 || _cuesOffset < 0 || _subtitleTrackNumbers.Count == 0)
+            if (_subtitleTrackNumbers.Count == 0)
             {
                 return false;
             }
@@ -47,6 +48,13 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
             try
             {
                 var end = Math.Min(_stream.Length, _segmentElement.EndPosition);
+                // Follow at most one link, and only if the first directory was incomplete.
+                if ((_tagsOffset < 0 || _cuesOffset < 0) && _linkedSeekHead >= 0)
+                {
+                    ReadSeekHead(IndexElement(_linkedSeekHead, end, ElementId.SeekHead));
+                }
+
+                if (_tagsOffset < 0 || _cuesOffset < 0) return false;
                 var tags = IndexElement(_tagsOffset, end, ElementId.Tags);
                 var counts = ReadFrameCounts(tags);
                 if (_tagsOffset == _scanStart)
@@ -148,7 +156,13 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 if (cue.Cluster != previous)
                 {
                     clusterElement = IndexElement(cue.Cluster, end, ElementId.Cluster);
-                    var stamp = IndexElement(clusterElement.DataPosition, clusterElement.EndPosition, ElementId.Timecode);
+                    var stamp = IndexElement(clusterElement.DataPosition, clusterElement.EndPosition);
+                    while (stamp.Id == ElementId.Crc32 || stamp.Id == ElementId.Void)
+                    {
+                        stamp = IndexElement(stamp.EndPosition, clusterElement.EndPosition);
+                    }
+
+                    if (stamp.Id != ElementId.Timecode) return false;
                     timestamp = IndexNumber(stamp);
                     if (timestamp < 0) return false;
                     previous = cue.Cluster;
@@ -197,9 +211,14 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                         string name = null, value = null;
                         foreach (var item in Children(field))
                         {
-                            if (item.DataSize > 32) continue;
-                            if (item.Id == ElementId.TagName) name = ReadString(item.DataSize, Encoding.ASCII);
-                            if (item.Id == ElementId.TagString) value = ReadString(item.DataSize, Encoding.ASCII);
+                            if (item.Id == ElementId.TagName && item.DataSize <= 32) name = ReadString(item.DataSize, Encoding.ASCII);
+                            if (item.Id == ElementId.TagString && item.DataSize <= 256) value = ReadString(item.DataSize, Encoding.UTF8);
+                        }
+
+                        // A remux can preserve stale counts from a different writer.
+                        if (name == "_STATISTICS_WRITING_APP" && (string.IsNullOrEmpty(value) || value != _writingApp))
+                        {
+                            throw new InvalidDataException();
                         }
 
                         if (name == "NUMBER_OF_FRAMES" && (frames != -1 ||
@@ -224,6 +243,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
 
         private Element IndexElement(long offset, long end, ElementId expected = ElementId.None)
         {
+            if (offset >= end) throw new InvalidDataException();
             if (_stream.Position != offset) _stream.Seek(offset, SeekOrigin.Begin);
             var element = ReadElement();
             if (element.Id == ElementId.None || element.DataSize > end - element.DataPosition ||

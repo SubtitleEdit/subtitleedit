@@ -6,6 +6,8 @@
 
         Ebml = 0x1A45DFA3,
         Segment = 0x18538067,
+        Crc32 = 0xBF,
+        Void = 0xEC,
 
         SeekHead = 0x114D9B74,
         Seek = 0x4DBB,
@@ -27,6 +29,7 @@
         CueRelativePosition = 0xF0,
 
         Info = 0x1549A966,
+        WritingApp = 0x5741,
         TimecodeScale = 0x2AD7B1,
         Duration = 0x4489,
 
