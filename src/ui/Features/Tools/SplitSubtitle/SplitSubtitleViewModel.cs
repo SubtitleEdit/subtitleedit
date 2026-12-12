@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.Interfaces;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
@@ -14,7 +15,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.IO;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Tools.SplitSubtitle;
@@ -44,9 +44,8 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
 
     private Subtitle _subtitle;
     private string _subtitleFileName;
-    private List<Subtitle> _parts;
-    private readonly System.Timers.Timer _timerUpdatePreview;
-    private volatile bool _isClosing;
+    private readonly SubtitleFileWriter _writer = new();
+    private readonly DispatcherTimer _timerUpdatePreview = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private bool _dirty;
     private bool _loading;
 
@@ -74,41 +73,26 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
         _subtitle = new Subtitle();
         _loading = true;
         _subtitleFileName = string.Empty;
-        _parts = new List<Subtitle>();
 
         LoadSettings();
 
-        _timerUpdatePreview = new System.Timers.Timer(500);
-        _timerUpdatePreview.Elapsed += TimerUpdatePreviewElapsed;
+        _timerUpdatePreview.Tick += TimerUpdatePreviewElapsed;
     }
 
-    private void TimerUpdatePreviewElapsed(object? sender, System.Timers.ElapsedEventArgs e)
-    {
-        if (_isClosing)
-        {
-            return;
-        }
+    partial void OnSelectedSubtitleFormatChanged(SubtitleFormat? value) => SetDirty();
 
-        _timerUpdatePreview.Stop();
+    private void TimerUpdatePreviewElapsed(object? sender, EventArgs e)
+    {
         if (_dirty)
         {
-            _dirty = false;
             UpdateSplit();
-        }
-
-        // Guard the restart: OnClosingCleanup may have disposed the timer while this handler ran,
-        // and Start() on a disposed timer throws ObjectDisposedException (no longer swallowed on
-        // modern .NET), crashing the app from a thread-pool thread. (#12739)
-        if (!_isClosing)
-        {
-            _timerUpdatePreview.Start();
         }
     }
 
     public void OnClosingCleanup()
     {
-        _isClosing = true;
-        _timerUpdatePreview.StopAndDispose(TimerUpdatePreviewElapsed);
+        _timerUpdatePreview.Stop();
+        _timerUpdatePreview.Tick -= TimerUpdatePreviewElapsed;
     }
 
     public void Initialize(string fileName, Subtitle subtitle)
@@ -207,22 +191,29 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private async Task Ok()
     {
-        if (Window == null || SplitItems.Count == 0 || SelectedSubtitleFormat == null || SelectedEncoding == null)
+        if (Window == null || SelectedSubtitleFormat == null || SelectedEncoding == null)
         {
             return;
         }
 
-        // The output defaults to the source file's folder and the part names are fixed, so a second
-        // split would silently replace parts the user already edited - ask first.
-        var existingFiles = SplitItems
-            .Select(item => Path.Combine(OutputFolder, item.FileName))
-            .Where(File.Exists)
-            .ToList();
+        // A format or part-count change can still be waiting for the preview timer. Use one
+        // snapshot for the overwrite prompt, the actual writes and the completion dialog.
+        var parts = UpdateSplit();
+        if (parts.Count == 0)
+        {
+            return;
+        }
+
+        var folder = OutputFolder;
+        var format = SelectedSubtitleFormat;
+        var encoding = SelectedEncoding;
+        var paths = SplitItems.Select(item => Path.Combine(folder, item.FileName)).ToList();
+        var existingFiles = paths.Where(File.Exists).ToList();
         if (existingFiles.Count > 0)
         {
             var message = existingFiles.Count == 1
                 ? string.Format(Se.Language.General.FileXAlreadyExists, existingFiles[0])
-                : string.Format(Se.Language.General.OverwriteFilesInFolderX, OutputFolder) + Environment.NewLine + Environment.NewLine +
+                : string.Format(Se.Language.General.OverwriteFilesInFolderX, folder) + Environment.NewLine + Environment.NewLine +
                   string.Join(Environment.NewLine, existingFiles.Select(Path.GetFileName));
             var answer = await MessageBox.Show(
                 Window,
@@ -238,21 +229,44 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
 
         SaveSettings();
 
-        // Save parts. _parts and SplitItems are built together in UpdateSplit, so they stay aligned.
-        for (var i = 0; i < _parts.Count; i++)
+        for (var i = 0; i < parts.Count; i++)
         {
-            var text = _parts[i].ToText(SelectedSubtitleFormat);
-            var fileName = Path.Combine(OutputFolder, SplitItems[i].FileName);
-            await File.WriteAllTextAsync(fileName, text, SelectedEncoding.Encoding ?? Encoding.UTF8);
+            var error = string.Empty;
+            try
+            {
+                if (await SavePartAsync(paths[i], parts[i], format, encoding))
+                {
+                    continue;
+                }
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+
+            await MessageBox.Show(Window, Se.Language.General.Error,
+                string.Format(Se.Language.General.CouldNotSaveFileXErrorY, paths[i], error), MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
         }
 
         await _windowService.ShowDialogAsync<PartsSavedWindow, PartsSavedViewModel>(Window, vm =>
         {
-            vm.Initialize(OutputFolder, SplitItems.Count, SelectedSubtitleFormat);
+            vm.Initialize(folder, parts.Count, format);
         });
 
         OkPressed = true;
         Window?.Close();
+    }
+
+    internal async Task<bool> SavePartAsync(string path, Subtitle part, SubtitleFormat format, TextEncoding encoding)
+    {
+        if (format is IBinaryPersistableSubtitle binary)
+        {
+            return await _writer.WriteBinaryAsync(path, part, binary, _subtitle.OriginalFormat);
+        }
+
+        await _writer.WriteTextAsync(path, part.ToText(format), encoding);
+        return true;
     }
 
     [RelayCommand]
@@ -261,9 +275,9 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
         Window?.Close();
     }
 
-    internal void UpdateSplit()
+    internal List<Subtitle> UpdateSplit()
     {
-        _parts = new List<Subtitle>();
+        _dirty = false;
         if (string.IsNullOrEmpty(OutputFolder) || !Directory.Exists(OutputFolder))
         {
             OutputFolder = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
@@ -319,28 +333,27 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
 
         // Build the parts and the preview rows from the same source, so the displayed part count
         // always matches the number of files written on OK.
-        _parts = SubtitleSplitter.Split(_subtitle, NumberOfEqualParts, mode);
+        var parts = SubtitleSplitter.Split(_subtitle, NumberOfEqualParts, mode);
 
-        Dispatcher.UIThread.Post(() =>
+        SplitItems.Clear();
+        for (var i = 0; i < parts.Count; i++)
         {
-            SplitItems.Clear();
-            for (var i = 0; i < _parts.Count; i++)
+            var part = parts[i];
+            var size = 0;
+            foreach (var p in part.Paragraphs)
             {
-                var part = _parts[i];
-                var size = 0;
-                foreach (var p in part.Paragraphs)
-                {
-                    size += HtmlUtil.RemoveHtmlTags(p.Text, true).Length;
-                }
-
-                SplitItems.Add(new SplitDisplayItem()
-                {
-                    Lines = part.Paragraphs.Count,
-                    Characters = size,
-                    FileName = fileNameNoExt + ".Part" + (i + 1) + format.Extension
-                });
+                size += HtmlUtil.RemoveHtmlTags(p.Text, true).Length;
             }
-        });
+
+            SplitItems.Add(new SplitDisplayItem()
+            {
+                Lines = part.Paragraphs.Count,
+                Characters = size,
+                FileName = fileNameNoExt + ".Part" + (i + 1) + format.Extension
+            });
+        }
+
+        return parts;
     }
 
     public void SetDirty()
