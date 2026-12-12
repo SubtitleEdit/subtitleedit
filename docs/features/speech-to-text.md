@@ -52,6 +52,7 @@ Word error rate (WER) counts substitutions, deletions and insertions relative to
 | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` | 4.1 | 3.4 | 4.0 | 5.7 | 6.5 | - | - | - | 6.0 | Very fast |
 | Crisp ASR Parakeet `parakeet-ultra-q4_k` | 3.6 | 4.7 | 4.7 | 10.3 | 8.0 | 7.3 | 19.8 | 19.7 | - | Very fast |
 | Crisp ASR Parakeet `parakeet-ultra-q8_0` | 3.6 | 5.2 | 6.0 | 9.0 | 8.0 | 5.7 | 18.9 | 18.7 | - | Very fast |
+| Crisp ASR Parakeet `parakeet-ultra-f16` ([see Parakeet Ultra comparison](#parakeet-ultra-f16-q8_0-and-q4_k)) | - | - | - | - | - | - | - | - | - | - |
 | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | 6.0 | 4.7 | 4.5 | 4.9 | 4.4 | **3.9** | - | - | - | Very fast |
 | Crisp ASR GigaAM `gigaam-v4-e2e-rnnt-q8_0` | 4.4 | - | - | - | - | 4.8 | - | - | - | Very fast |
 | Crisp ASR Canary `canary-1b-v2-q8_0` | 6.7 | 8.3 | 5.7 | 6.8 | 8.2 | 10.6 | 16.9 | 15.5 | - | Fast |
@@ -70,6 +71,22 @@ Keep in mind:
 - Whisper models sometimes invent text in silence or music (in this test `large-v3-turbo` added a phrase that was never said in the German set). The Crisp ASR backends that need VAD have it turned on automatically, which avoids most of this.
 - `q8_0` is usually a little more accurate than `q4_k`, but not always - the differences above are small. Pick `q4_k` when disk space or memory is short.
 - Danish and Swedish are hard for every model tested; expect to proofread more.
+
+### Parakeet Ultra F16, Q8_0, and Q4_K
+
+All three variants ran on the same FLEURS test clips. The sample uses 24 clips each for English and Danish and 12 each for German, French, and Latin American Spanish. The noisy English condition reuses the clean clips with white noise added at +5 dB SNR. Crisp ASR 0.8.59 processed each clip individually on an Apple M4 CPU with four threads and greedy decoding. WER ignores case and punctuation.
+
+| Condition | F16 WER | Q8_0 WER | Q4_K WER |
+|-----------|--------:|---------:|---------:|
+| English | 4.38% | 4.57% | 3.05% |
+| English + noise | 9.90% | 10.10% | 10.48% |
+| Danish | 15.80% | 15.44% | 15.98% |
+| German | 3.40% | 3.40% | 3.74% |
+| French | 5.88% | 5.88% | 5.88% |
+| Spanish (Latin America) | 3.44% | 3.44% | 3.44% |
+| Overall | 8.00% | 8.00% | 7.92% |
+
+Overall WER pools the errors across all 2,549 reference words, including both English conditions. F16 and Q8_0 each made 204 word errors, and Q4_K made 202. The lowest WER varied by condition. Over about 20 minutes of audio, wall time including startup and model loading was 174 seconds for F16, 61 seconds for Q8_0, and 78 seconds for Q4_K. In this sample, Q8_0 matched F16's overall accuracy and finished in about a third of the time.
 
 ### Whisper runtimes compared on an M4 CPU
 
