@@ -1,5 +1,5 @@
 using System.Text;
-using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Features.Main;
 

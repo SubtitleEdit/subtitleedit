@@ -30462,10 +30462,6 @@ public partial class MainViewModel :
 
     private readonly SubtitleFileWriter _subtitleFileWriter = new();
 
-    private Encoding GetSaveEncoding() => SelectedEncoding.IsUtf8
-        ? new UTF8Encoding(SelectedEncoding.DisplayName == TextEncoding.Utf8WithBom)
-        : SelectedEncoding.Encoding;
-
     private async Task<bool> SaveSubtitle(bool isAutoSave = false)
     {
         if (Subtitles == null || !Subtitles.Any())
@@ -30551,7 +30547,7 @@ public partial class MainViewModel :
         var format = SelectedSubtitleFormat;
         try
         {
-            await _subtitleFileWriter.WriteTextAsync(fileName, text, GetSaveEncoding());
+            await _subtitleFileWriter.WriteTextAsync(fileName, text, SelectedEncoding);
         }
         catch (Exception ex)
         {
@@ -30621,22 +30617,7 @@ public partial class MainViewModel :
         var savedHash = GetFastHash();
         try
         {
-            // EBU STL needs a UI helper to resolve its header; reuse the same one as File > Export.
-            if (binaryFormat is Ebu)
-            {
-                Ebu.EbuUiHelper ??= new UiEbuSaveHelper();
-            }
-
-            // The format combo holds its own Pac instance with no code page - write a PAC with
-            // the code page(s) it was opened with (a Greek PAC was saved as Latin, all "?").
-            if (binaryFormat.GetType() == typeof(Pac) && _subtitle.OriginalFormat is Pac loadedPac &&
-                loadedPac.GetType() == typeof(Pac) && loadedPac.CodePage >= 0)
-            {
-                binaryFormat = new Pac { CodePage = loadedPac.CodePage, SecondaryCodePage = loadedPac.LoadedSecondaryCodePage };
-            }
-
-            using var ms = new MemoryStream();
-            if (!binaryFormat.Save(fileName, ms, subtitleToSave, batchMode: true))
+            if (!await _subtitleFileWriter.WriteBinaryAsync(fileName, subtitleToSave, binaryFormat, _subtitle.OriginalFormat))
             {
                 if (!isAutoSave)
                 {
@@ -30645,8 +30626,6 @@ public partial class MainViewModel :
 
                 return false;
             }
-
-            await _subtitleFileWriter.WriteAsync(fileName, ms.WriteTo);
         }
         catch (Exception ex)
         {
@@ -30750,7 +30729,7 @@ public partial class MainViewModel :
         var document = _subtitleOriginal;
         try
         {
-            await _subtitleFileWriter.WriteTextAsync(fileName, text, GetSaveEncoding());
+            await _subtitleFileWriter.WriteTextAsync(fileName, text, SelectedEncoding);
         }
         catch (Exception ex)
         {
