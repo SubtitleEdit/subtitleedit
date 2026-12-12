@@ -2020,52 +2020,33 @@ public partial class OcrViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ToggleItalic()
+    private void ToggleItalic() => ToggleFormatting("i");
+
+    [RelayCommand]
+    private void ToggleBold() => ToggleFormatting("b");
+
+    private void ToggleFormatting(string tag)
     {
-        var selectedItems = SubtitleGrid.SelectedItems;
-        if (selectedItems == null || selectedItems.Count == 0)
+        var selected = SubtitleGrid.SelectedItems?.OfType<OcrSubtitleItem>().ToList();
+        if (selected == null || selected.Count == 0)
         {
             return;
         }
 
-        var first = true;
-        var makeItalic = true;
-        foreach (var item in selectedItems)
+        var apply = !selected[0].Text.Contains($"<{tag}>", StringComparison.OrdinalIgnoreCase);
+        foreach (var item in selected)
         {
-            if (item is OcrSubtitleItem ocrItem)
+            var index = OcrSubtitleItems.IndexOf(item);
+            var result = item.FixResult;
+            if (result == null || result.GetText() != item.Text)
             {
-                if (first)
-                {
-                    first = false;
-                    makeItalic = !ocrItem.Text.Contains("<i>");
-                }
-
-                ocrItem.Text = ocrItem.Text.Replace("<i>", string.Empty).Replace("</i>", string.Empty);
-                ocrItem.Text = ocrItem.Text.Replace("<I>", string.Empty).Replace("</I>", string.Empty);
-                if (makeItalic)
-                {
-                    if (!string.IsNullOrEmpty(ocrItem.Text))
-                    {
-                        ocrItem.Text = $"<i>{ocrItem.Text}</i>";
-                    }
-                }
-
-                var idx = OcrSubtitleItems.IndexOf(ocrItem);
-                if (_ocrFixEngine.IsLoaded())
-                {
-                    ocrItem.FixResult = new OcrFixLineResult
-                    {
-                        LineIndex = idx,
-
-                        //TODO: spell check
-                        Words = new List<OcrFixLinePartResult> { new() { Word = ocrItem.Text, IsSpellCheckedOk = null } },
-                    };
-                }
-                else
-                {
-                    ocrItem.FixResult = new OcrFixLineResult(idx, ocrItem.Text);
-                }
+                result = new OcrFixLineResult(index, item.Text);
             }
+
+            // Changing Text may fire TextBoxTextChanged, so compute the formatted result first.
+            var formatted = result.WithFormatting(index, tag, apply);
+            item.Text = formatted.GetText();
+            item.FixResult = formatted;
         }
     }
 
@@ -2347,55 +2328,6 @@ public partial class OcrViewModel : ObservableObject
         ocr.VobSubColorEmphasis1 = vobSub.Emphasis1.ToHex();
         ocr.VobSubColorEmphasis2 = vobSub.Emphasis2.ToHex();
         Se.SaveSettings();
-    }
-
-    [RelayCommand]
-    private void ToggleBold()
-    {
-        var selectedItems = SubtitleGrid.SelectedItems;
-        if (selectedItems == null || selectedItems.Count == 0)
-        {
-            return;
-        }
-
-        var first = true;
-        var makeBold = true;
-        foreach (var item in selectedItems)
-        {
-            if (item is OcrSubtitleItem ocrItem)
-            {
-                if (first)
-                {
-                    first = false;
-                    makeBold = !ocrItem.Text.Contains("<b>");
-                }
-
-                ocrItem.Text = ocrItem.Text.Replace("<b>", string.Empty).Replace("</b>", string.Empty);
-                ocrItem.Text = ocrItem.Text.Replace("<B>", string.Empty).Replace("</B>", string.Empty);
-                if (makeBold)
-                {
-                    if (!string.IsNullOrEmpty(ocrItem.Text))
-                    {
-                        ocrItem.Text = $"<b>{ocrItem.Text}</b>";
-                    }
-                }
-
-                var idx = OcrSubtitleItems.IndexOf(ocrItem);
-                if (_ocrFixEngine.IsLoaded())
-                {
-                    ocrItem.FixResult = new OcrFixLineResult
-                    {
-                        LineIndex = idx,
-                        // TODO: spell check
-                        Words = new List<OcrFixLinePartResult> { new() { Word = ocrItem.Text, IsSpellCheckedOk = null } },
-                    };
-                }
-                else
-                {
-                    ocrItem.FixResult = new OcrFixLineResult(idx, ocrItem.Text);
-                }
-            }
-        }
     }
 
     [RelayCommand]

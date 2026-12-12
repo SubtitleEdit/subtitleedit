@@ -200,6 +200,15 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
     }
 
+    internal static string GetVobSubIndexPath(string path)
+    {
+        var index = Path.ChangeExtension(path, ".idx");
+        return File.Exists(index) ? index : Path.ChangeExtension(path, ".IDX");
+    }
+
+    internal static bool IsVobSub(BatchConvertItem item) =>
+        item.Format == FormatVobSub || item.Format.StartsWith(FormatVobSub + " - ", StringComparison.Ordinal);
+
     private async Task ConvertCore(BatchConvertItem item, CancellationToken cancellationToken)
     {
 
@@ -233,11 +242,12 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         {
             imageSubtitle = new OcrSubtitleBdn(item.Subtitle, item.FileName, false);
         }
-        else if (item.Format == FormatVobSub)
+        else if (IsVobSub(item))
         {
             var vobSubParser = new VobSubParser(true);
-            string idxFileName = Path.ChangeExtension(item.FileName, ".idx");
-            vobSubParser.OpenSubIdx(item.FileName, idxFileName);
+            var idxFileName = GetVobSubIndexPath(item.FileName);
+            int? trackIndex = string.IsNullOrEmpty(item.TrackNumber) ? null : int.Parse(item.TrackNumber, CultureInfo.InvariantCulture);
+            vobSubParser.OpenSubIdx(item.FileName, idxFileName, trackIndex);
             var vobSubMergedPackList = vobSubParser.MergeVobSubPacks();
             var palette = vobSubParser.IdxPalette;
             idxLanguageCodes = vobSubParser.IdxLanguageCodes;
@@ -246,7 +256,6 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             {
                 IsolateColors = IsolateVobSubColors(),
             };
-            //TODO: multi track
         }
         else if ((item.FileName.EndsWith(".mkv", StringComparison.OrdinalIgnoreCase) || item.FileName.EndsWith(".mks", StringComparison.OrdinalIgnoreCase)) &&
                  item.Format.StartsWith("Matroska", StringComparison.Ordinal))
@@ -2135,7 +2144,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         if (_config.TargetFormatName == FormatVobSub)
         {
-            exportHandler = new ExportHandlerVobSub();
+            exportHandler = new ExportHandlerVobSub
+            {
+                Language = DvdSubtitleLanguage.GetLanguageOrNull(item.LanguageCode) ?? DvdSubtitleLanguage.English,
+            };
             extension = ".sub";
         }
 
@@ -4358,7 +4370,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
 
         var outputFileName = Path.Combine(outputFolder, fileName + languagePart + targetExtension);
-        if (!_handedOutOutputFileNames.Contains(outputFileName))
+        // Later tracks still need both source files, even when overwrite is enabled.
+        var isVobSubSource = IsVobSub(item) && !string.IsNullOrEmpty(item.TrackNumber) &&
+                             Path.GetFullPath(outputFileName).Equals(Path.GetFullPath(item.FileName), StringComparison.OrdinalIgnoreCase);
+        if (!isVobSubSource && !_handedOutOutputFileNames.Contains(outputFileName))
         {
             if (targetExtension != string.Empty && !File.Exists(outputFileName) && Directory.Exists(outputFolder))
             {

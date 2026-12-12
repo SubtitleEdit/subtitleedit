@@ -5,6 +5,13 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine;
 [DebuggerDisplay("'{Word}' - {LinePartType} - pos {WordIndex} - spellcheck: {IsSpellCheckedOk}")]
 public class OcrFixLinePartResult
 {
+    internal OcrFixLinePartResult CopyAt(int index)
+    {
+        var copy = (OcrFixLinePartResult)MemberwiseClone();
+        copy.WordIndex = index;
+        return copy;
+    }
+
     public OcrFixLinePartType LinePartType { get; set; }
     public int WordIndex { get; set; }
     public string Word { get; set; } = string.Empty;
