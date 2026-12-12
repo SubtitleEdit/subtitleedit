@@ -1,4 +1,5 @@
-﻿using Nikse.SubtitleEdit.Logic.Config;
+﻿using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace Nikse.SubtitleEdit.Features.Assa;
 
@@ -9,8 +10,8 @@ public class BorderAndShadowScalingItem
 
     private static BorderAndShadowScalingItem[] _wrapStyleItems = new BorderAndShadowScalingItem[]
     {
-        new(Se.Language.General.Yes, BorderAndShadowScalingType.Yes),
-        new(Se.Language.General.No, BorderAndShadowScalingType.No),
+        new(UiUtil.RemoveAccessKey(Se.Language.General.Yes), BorderAndShadowScalingType.Yes),
+        new(UiUtil.RemoveAccessKey(Se.Language.General.No), BorderAndShadowScalingType.No),
         new(Se.Language.General.NotAvailable, BorderAndShadowScalingType.NotSet),
     };
 

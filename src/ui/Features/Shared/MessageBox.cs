@@ -58,6 +58,8 @@ public class MessageBox : Window
     private readonly ToggleSwitch? _doNotAskAgainCheckBox;
     private readonly KeyPressTracker _enterTracker = new();
     private readonly KeyPressTracker _spaceTracker = new();
+    private readonly KeyPressTracker _accessKeyTracker = new();
+    private Key _accessKeyDown = Key.None;
     private long _openedTimestamp;
 
     private bool IsInStartupGuardPeriod()
@@ -109,7 +111,7 @@ public class MessageBox : Window
         }
     }
 
-    private MessageBox(string title, string message, MessageBoxButtons buttons, MessageBoxIcon icon, string? custom1 = null, string? custom2 = null, string? custom3 = null, string? custom4 = null, string? doNotAskAgainText = null, MessageBoxResult? defaultResult = null, string? hint = null)
+    internal MessageBox(string title, string message, MessageBoxButtons buttons, MessageBoxIcon icon, string? custom1 = null, string? custom2 = null, string? custom3 = null, string? custom4 = null, string? doNotAskAgainText = null, MessageBoxResult? defaultResult = null, string? hint = null)
     {
         UiUtil.InitializeWindow(this, GetType().Name);
         Title = title;
@@ -311,6 +313,29 @@ public class MessageBox : Window
             {
                 _spaceTracker.OnKeyDown();
             }
+            else if (e.KeyModifiers == KeyModifiers.None && FindAccessKeyButton(e.Key) != null)
+            {
+                // A bare access letter answers like a classic Win32 message box (Y/N/O, #17601).
+                // The dialog has no text input, so plain letters are free. Click on KeyUp behind
+                // the same fresh-tap gate as Enter, so a letter shortcut still held from the
+                // window that opened this dialog does not answer it.
+                e.Handled = true;
+                if (IsInStartupGuardPeriod())
+                {
+                    _accessKeyTracker.Reset();
+                    _accessKeyDown = Key.None;
+                }
+                else
+                {
+                    if (_accessKeyDown != e.Key)
+                    {
+                        _accessKeyTracker.Reset();
+                        _accessKeyDown = e.Key;
+                    }
+
+                    _accessKeyTracker.OnKeyDown();
+                }
+            }
         }, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) =>
         {
@@ -332,6 +357,20 @@ public class MessageBox : Window
             {
                 e.Handled = true; // Button clicks Space on KeyUp; block releases that fail the gate
             }
+            else if (e.Key != Key.None && e.Key == _accessKeyDown)
+            {
+                e.Handled = true;
+                _accessKeyDown = Key.None;
+                if (!IsInStartupGuardPeriod() && _accessKeyTracker.IsFreshTapOnKeyUp() &&
+                    FindAccessKeyButton(e.Key) is { } accessKeyButton)
+                {
+                    accessKeyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else
+                {
+                    _accessKeyTracker.Reset();
+                }
+            }
         }, RoutingStrategies.Tunnel);
         Activated += delegate
         {
@@ -347,9 +386,29 @@ public class MessageBox : Window
             // otherwise linger and mis-classify the next press after refocus.
             _enterTracker.Reset();
             _spaceTracker.Reset();
+            _accessKeyTracker.Reset();
+            _accessKeyDown = Key.None;
         };
 
         UiTheme.ApplyScaleToWindow(this);
+    }
+
+    /// <summary>
+    /// The enabled button whose access key (the letter after `_` in its label, Alt+letter) is
+    /// <paramref name="key"/>; the first one wins if two labels share a letter.
+    /// </summary>
+    internal Button? FindAccessKeyButton(Key key)
+    {
+        foreach (var button in _buttonPanel.Children.OfType<Button>())
+        {
+            if (button.HotKey is { KeyModifiers: KeyModifiers.Alt } gesture && gesture.Key == key &&
+                button.IsEffectivelyEnabled)
+            {
+                return button;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
