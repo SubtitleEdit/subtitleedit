@@ -475,6 +475,11 @@ public partial class SpeechToTextViewModel : ObservableObject
 
         Parameters = GetEffectiveSelectedEngine().CommandLineParameter;
 
+        // The language picked above came from Engines[0]'s list, not the restored engine's: when
+        // that first engine lacks the remembered language (CrispASR/Cohere has no Latvian), it fell
+        // to English, EngineChanged kept it as the "in-session choice" and saved it over the
+        // remembered one (#17613). Let EngineChanged restore the saved code against the real list.
+        SelectedLanguage = null;
         EngineChanged();
     }
 
