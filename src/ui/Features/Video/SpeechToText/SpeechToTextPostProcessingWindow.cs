@@ -40,6 +40,8 @@ public class SpeechToTextPostProcessingWindow : Window
         comboBoxFceProfile.Bind(IsEnabledProperty, new Binding(nameof(vm.FixCommonErrors)));
         AutomationProperties.SetName(comboBoxFceProfile, Se.Language.General.Profile);
 
+        var buttonMultipleReplaceSettings = EditorChrome.CreateToolButton("fa-solid fa-sliders", Se.Language.General.Settings, vm.ShowMultipleReplaceCommand, 28);
+
         var timing = new StackPanel { Spacing = 8 };
         timing.Children.Add(MakeSwitchRow(vm, nameof(vm.AdjustTimings), l.AdjustTimings));
         timing.Children.Add(MakeSwitchRow(vm, nameof(vm.FixShortDuration), l.FixShortDuration));
@@ -54,7 +56,7 @@ public class SpeechToTextPostProcessingWindow : Window
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.RemoveNonSpeechLines), l.RemoveNonSpeechLines, l.RemoveNonSpeechLinesHint));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.RemoveRepeatedLines), l.RemoveRepeatedLines, l.RemoveRepeatedLinesHint));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.ChangeUnderlineToColor), l.ChangeUnderlineToColor, null, colorPickerUnderlineToColor));
-        text.Children.Add(MakeSwitchRow(vm, nameof(vm.MultipleReplace), Se.Language.General.MultipleReplace));
+        text.Children.Add(MakeSwitchRow(vm, nameof(vm.MultipleReplace), Se.Language.General.MultipleReplace, null, buttonMultipleReplaceSettings));
         text.Children.Add(MakeSwitchRow(vm, nameof(vm.FixCommonErrors), Se.Language.General.FixCommonErrors, null, comboBoxFceProfile));
 
         var report = MakeSwitchRow(vm, nameof(vm.ShowQualityReport), l.ShowQualityReport);
