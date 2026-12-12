@@ -35702,7 +35702,18 @@ public partial class MainViewModel :
             }
 
             anchor = Math.Clamp(anchor, 0, text.Length);
-            box.Select(Math.Min(anchor, target), Math.Abs(target - anchor));
+            // Avalonia continues Shift+Arrow from SelectionEnd. Keep the moving end at
+            // target even for a backward selection, or Shift+Left grows it (#17559).
+            if (box is TextBoxWrapper)
+            {
+                box.Select(anchor, target - anchor);
+            }
+            else
+            {
+                // The syntax editor only accepts non-negative lengths.
+                box.Select(Math.Min(anchor, target), Math.Abs(target - anchor));
+            }
+
             _rtlSelectionAnchor = anchor;
             _rtlSelectionCaret = target; // remember the moving end ourselves
         }
