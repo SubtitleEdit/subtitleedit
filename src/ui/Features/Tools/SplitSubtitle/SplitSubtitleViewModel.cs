@@ -231,7 +231,7 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
 
         for (var i = 0; i < parts.Count; i++)
         {
-            var error = string.Empty;
+            var error = Se.Language.General.UnknownError;
             try
             {
                 if (await SavePartAsync(paths[i], parts[i], format, encoding))
