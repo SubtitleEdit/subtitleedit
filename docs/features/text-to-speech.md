@@ -134,6 +134,7 @@ Measured in SE on an Apple M4: each cloning engine cloned four English reference
 - **AzureSpeech** — Microsoft cloud TTS (requires API key and region)
 - **MistralSpeech** — Cloud-based Mistral speech generation (requires API key)
 - **Murf** — Cloud TTS (requires API key)
+- **OpenAI-compatible** — Choose OpenAI, OpenRouter or Custom under **Provider**. Subtitle Edit saves the API key and selected model separately for each provider. For **Custom**, enter the full URL of the server’s `/v1/audio/speech` endpoint and comma-separated lists of model and voice names in the engine settings. Enter an API key if the server requires one
 - **GoogleSpeech** — Google cloud TTS (requires key file)
 - **Kokoro TTS** — Local downloadable Kokoro TTS server and models
 - **Supertonic (CrispASR)** — Supertone Supertonic-3 via the CrispASR runtime: 31 languages and ten preset voices (five female, five male) from one 200 MB model, at 44.1 kHz. It does not clone, and it is by far the fastest local engine - a line takes a second or less
