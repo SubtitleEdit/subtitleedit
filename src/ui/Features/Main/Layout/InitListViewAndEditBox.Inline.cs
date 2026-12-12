@@ -294,11 +294,14 @@ public static partial class InitListViewAndEditBox
             return null;
         }
 
-        var topLeft = cell.TranslatePoint(new Point(0, 0), overlay);
-        if (topLeft == null)
+        var transform = cell.TransformToVisual(overlay);
+        if (transform == null)
         {
             return null;
         }
+
+        // In a mirrored grid the cell's local origin maps to its right edge on the overlay.
+        var rect = new Rect(cell.Bounds.Size).TransformToAABB(transform.Value);
 
         // Hide while the row is (partly) scrolled out of the rows viewport - otherwise the
         // editor would float over the column header or past the last visible row.
@@ -309,7 +312,7 @@ public static partial class InitListViewAndEditBox
             if (viewportTopLeft is { } v)
             {
                 var viewportBottom = v.Y + scrollViewer.Viewport.Height;
-                if (topLeft.Value.Y < v.Y - 0.5 || topLeft.Value.Y + cell.Bounds.Height > viewportBottom + 0.5)
+                if (rect.Top < v.Y - 0.5 || rect.Bottom > viewportBottom + 0.5)
                 {
                     return null;
                 }
@@ -317,6 +320,6 @@ public static partial class InitListViewAndEditBox
         }
 
         cellText = textBlock;
-        return new Rect(topLeft.Value, cell.Bounds.Size);
+        return rect;
     }
 }

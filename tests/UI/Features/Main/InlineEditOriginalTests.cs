@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Main.Layout;
 using Nikse.SubtitleEdit.Features.Options.Settings;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -20,12 +21,15 @@ namespace UITests.Features.Main;
 /// </summary>
 public class InlineEditOriginalTests
 {
-    [AvaloniaFact]
-    public void InlineMode_EditableOriginal_FloatsOverOriginalCell()
+    [AvaloniaTheory]
+    [InlineData(FlowDirection.LeftToRight)]
+    [InlineData(FlowDirection.RightToLeft)]
+    public void InlineMode_EditableOriginal_EditorsCoverTheirOwnCells(FlowDirection direction)
     {
         var (window, vm, oldPosition) = CreateInlineMainViewModel();
         try
         {
+            vm.SubtitleGrid.FlowDirection = direction;
             AddLines(vm);
             vm.ShowColumnOriginalText = true;
             vm.IsOriginalReadOnly = false;
@@ -39,6 +43,20 @@ public class InlineEditOriginalTests
             Assert.True(textHost.IsVisible);
             Assert.True(originalHost.IsVisible);
             Assert.Same(textHost.Parent, originalHost.Parent);
+
+            var row = (Control)vm.SubtitleGrid.ContainerFromItem(vm.Subtitles[1])!;
+            AssertOverCell(textHost, InitListViewAndEditBox.SubtitleGridColumnKeys.Text);
+            AssertOverCell(originalHost, InitListViewAndEditBox.SubtitleGridColumnKeys.OriginalText);
+
+            void AssertOverCell(Border host, string key)
+            {
+                var label = row.GetVisualDescendants().OfType<TextBlock>().Single(t => Equals(t.Tag, key));
+                var cell = (Control)label.Parent!;
+                var center = cell.TranslatePoint(new Rect(cell.Bounds.Size).Center, (Canvas)host.Parent!)!.Value;
+                Assert.True(host.Bounds.Contains(center));
+                Assert.Equal(cell.Bounds.Width, host.Bounds.Width, 1);
+                Assert.Equal(center.X, host.Bounds.Center.X, 1);
+            }
 
             // Side by side on the same row, not on top of each other.
             Assert.Equal(Canvas.GetTop(textHost), Canvas.GetTop(originalHost), 1);
