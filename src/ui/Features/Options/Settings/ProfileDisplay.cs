@@ -90,9 +90,9 @@ public partial class ProfileDisplay : ObservableObject
         CustomContinuationStyle = new CustomContinuationStyle(other.CustomContinuationStyle);
     }
 
-    public RulesProfile ToRulesProfile()
+    public RulesProfile ToRulesProfile(SeGeneral? defaults = null)
     {
-        var s = new SeGeneral();
+        var s = defaults ?? new SeGeneral();
         return new RulesProfile
         {
             Name = Name,
@@ -107,7 +107,7 @@ public partial class ProfileDisplay : ObservableObject
             MaxNumberOfLines = MaxLines ?? s.MaxNumberOfLines,
             MergeLinesShorterThan = UnbreakLinesShorterThan ?? s.UnbreakLinesShorterThan,
             DialogStyle = Enum.Parse<DialogType>(DialogStyle.Code),
-            ContinuationStyle = Enum.Parse<ContinuationStyle>(ContinuationStyle.Code),
+            ContinuationStyle = Enum.TryParse<ContinuationStyle>(ContinuationStyle.Code, out var cs) ? cs : Core.Enums.ContinuationStyle.None,
             CpsLineLengthStrategy = CpsLineLengthStrategy.Code,
             CustomContinuationStyle = new CustomContinuationStyle(CustomContinuationStyle),
         };

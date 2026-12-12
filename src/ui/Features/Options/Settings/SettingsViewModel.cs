@@ -2250,25 +2250,7 @@ public partial class SettingsViewModel : ObservableObject
         general.Profiles.Clear();
         foreach (var profile in _profilesForEdit)
         {
-            var p = new RulesProfile
-            {
-                Name = profile.Name,
-                SubtitleLineMaximumLength = profile.SingleLineMaxLength ?? general.SubtitleLineMaximumLength,
-                SubtitleOptimalCharactersPerSeconds = (decimal?)profile.OptimalCharsPerSec ?? (decimal)general.SubtitleOptimalCharactersPerSeconds,
-                SubtitleMaximumCharactersPerSeconds = (decimal?)profile.MaxCharsPerSec ?? (decimal)general.SubtitleMaximumCharactersPerSeconds,
-                SubtitleMaximumWordsPerMinute = (decimal?)profile.MaxWordsPerMin ?? (decimal)general.SubtitleMaximumWordsPerMinute,
-                SubtitleMinimumDisplayMilliseconds = profile.MinDurationMs ?? general.SubtitleMinimumDisplayMilliseconds,
-                SubtitleMaximumDisplayMilliseconds = profile.MaxDurationMs ?? general.SubtitleMaximumDisplayMilliseconds,
-                MinimumMillisecondsBetweenLines = profile.MinGapMs ?? general.MinimumBetweenLines.Milliseconds,
-                MinimumFramesBetweenLines = profile.MinGapFrames ?? general.MinimumBetweenLines.Frames,
-                MaxNumberOfLines = profile.MaxLines ?? general.MaxNumberOfLines,
-                MergeLinesShorterThan = profile.UnbreakLinesShorterThan ?? general.UnbreakLinesShorterThan,
-                DialogStyle = Enum.Parse<DialogType>(profile.DialogStyle.Code),
-                ContinuationStyle = Enum.TryParse<ContinuationStyle>(profile.ContinuationStyle.Code, out var cs) ? cs : Core.Enums.ContinuationStyle.None,
-                CpsLineLengthStrategy = profile.CpsLineLengthStrategy.Code,
-                CustomContinuationStyle = new CustomContinuationStyle(profile.CustomContinuationStyle)
-            };
-            general.Profiles.Add(p);
+            general.Profiles.Add(profile.ToRulesProfile(general));
         }
 
         Se.SaveSettings();
