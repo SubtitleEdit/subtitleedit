@@ -1,15 +1,49 @@
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.Interfaces;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System;
 using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Nikse.SubtitleEdit.Features.Main;
+namespace Nikse.SubtitleEdit.Logic;
 
 internal sealed class SubtitleFileWriter
 {
     // A manual save can follow an auto-save while the first write is still in flight.
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    internal async Task<bool> WriteBinaryAsync(string fileName, Subtitle subtitle, IBinaryPersistableSubtitle binaryFormat, SubtitleFormat? sourceFormat)
+    {
+        // EBU STL needs a UI helper to resolve its header; reuse the same one as File > Export.
+        if (binaryFormat is Ebu)
+        {
+            Ebu.EbuUiHelper ??= new UiEbuSaveHelper();
+        }
+
+        // The format combo holds its own Pac instance with no code page - write a PAC with
+        // the code page(s) it was opened with (a Greek PAC was saved as Latin, all "?").
+        if (binaryFormat.GetType() == typeof(Pac) && sourceFormat is Pac loadedPac &&
+            loadedPac.GetType() == typeof(Pac) && loadedPac.CodePage >= 0)
+        {
+            binaryFormat = new Pac { CodePage = loadedPac.CodePage, SecondaryCodePage = loadedPac.LoadedSecondaryCodePage };
+        }
+
+        using var ms = new MemoryStream();
+        if (!binaryFormat.Save(fileName, ms, subtitle, batchMode: true))
+        {
+            return false;
+        }
+
+        await WriteAsync(fileName, ms.WriteTo);
+        return true;
+    }
+
+    internal Task WriteTextAsync(string path, string text, TextEncoding selected) =>
+        WriteTextAsync(path, text, selected.IsUtf8
+            ? new UTF8Encoding(selected.DisplayName == TextEncoding.Utf8WithBom)
+            : selected.Encoding);
 
     internal Task WriteTextAsync(string path, string text, Encoding encoding) =>
         WriteAsync(path, stream =>

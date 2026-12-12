@@ -268,7 +268,7 @@ public partial class JoinSubtitlesViewModel : ObservableObject
         Window?.Close();
     }
 
-    private async Task SortAndLoad()
+    internal async Task SortAndLoad()
     {
         _loadFailed = false;
         JoinedFormat = new SubRip(); // default subtitle format
@@ -454,18 +454,21 @@ public partial class JoinSubtitlesViewModel : ObservableObject
             JoinedSubtitle.Header = header;
         }
 
-        var addTime = AppendTimeCodes;
+        // An earlier cue (e.g. a sign) can outlast the last dialogue line. Keep the
+        // furthest end across all appended cues without rescanning the joined file.
+        double latestEndMs = 0;
         foreach (var sub in subtitles)
         {
             double addMs = 0;
-            if (addTime && JoinedSubtitle.Paragraphs.Count > 0)
+            if (AppendTimeCodes && JoinedSubtitle.Paragraphs.Count > 0)
             {
-                addMs = JoinedSubtitle.Paragraphs.Last().EndTime.TotalMilliseconds + Convert.ToDouble(AppendTimeCodesAddMilliseconds);
+                addMs = latestEndMs + AppendTimeCodesAddMilliseconds;
             }
             foreach (var p in sub.Paragraphs)
             {
                 p.StartTime.TotalMilliseconds += addMs;
                 p.EndTime.TotalMilliseconds += addMs;
+                latestEndMs = Math.Max(latestEndMs, p.EndTime.TotalMilliseconds);
                 JoinedSubtitle.Paragraphs.Add(p);
             }
         }
