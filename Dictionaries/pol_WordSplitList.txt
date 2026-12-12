@@ -1644,6 +1644,9 @@ zrezygnujesz
 doprowadzisz
 Zjednoczenia
 Magistratura
+podręczników
+supermarkety
+wiedziałabym
 Przepraszam
 porozmawiać
 człowiekiem
@@ -3411,6 +3414,9 @@ szermierzem
 Pożegnajcie
 zameldowany
 Spartakusem
+dziedzictwa
+podręczniki
+supermarket
 powiedzieć
 Oczywiście
 wszystkich
@@ -6699,6 +6705,11 @@ Nibylandii
 Petroniusz
 Konstancjo
 Walendziak
+księgarnie
+nazwałabym
+podzielona
+podzielono
+protestach
 pieniądze
 wszystkie
 wszystkim
@@ -11532,6 +11543,8 @@ posiadacz
 organistę
 telepatów
 Constable
+odwołanie
+poddajemy
 wszystko
 Dziękuję
 Dlaczego
@@ -17810,6 +17823,15 @@ sarkofag
 Holmesie
 Philippa
 Emmerich
+czytacie
+drogeria
+drogerie
+formacie
+piłkarze
+poddanie
+protesty
+zdajecie
+złożyłam
 jeszcze
 Jeszcze
 Właśnie
@@ -24918,6 +24940,10 @@ Monteki
 GWIŻDŻĄ
 modalny
 Zodiaku
+formaty
+portale
+promile
+promili
 będzie
 Proszę
 ciebie
@@ -31571,6 +31597,9 @@ alkada
 Giulio
 Rudzki
 komuną
+apteka
+format
+promil
 tylko
 sobie
 Jeśli
