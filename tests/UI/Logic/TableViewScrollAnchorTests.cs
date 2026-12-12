@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Nikse.SubtitleEdit.Logic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -119,6 +120,47 @@ public class TableViewScrollAnchorTests : IDisposable
         }
 
         return best;
+    }
+
+    [AvaloniaTheory]
+    [InlineData(-720)]
+    [InlineData(720)]
+    public void ReactivatingAfterScrolling_KeepsTheRowUnderThePointer(int scrollDelta)
+    {
+        var (window, grid, viewer, _) = BuildShownGrid();
+        var point = new Point(80, 144);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Settle(window);
+        Assert.IsType<TableViewRow>(window.FocusManager?.GetFocusedElement());
+
+        var other = new Window();
+        _windows.Add(other);
+        other.Show();
+        other.Activate();
+        Settle(window);
+
+        viewer.Offset += new Vector(0, scrollDelta);
+        Settle(window);
+        var before = viewer.Offset;
+        var target = grid.GetRealizedContainers().OfType<TableViewRow>().Single(row =>
+        {
+            var top = row.TranslatePoint(default, window)?.Y;
+            return top <= point.Y && point.Y < top + row.Bounds.Height;
+        });
+        var expectedIndex = grid.IndexFromContainer(target);
+        Assert.NotEqual(grid.SelectedIndex, expectedIndex);
+
+        window.Activated += (_, _) => grid.SuppressFocusScrollDuringActivation();
+        window.Activate();
+        Settle(window);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Settle(window);
+
+        Assert.Equal(before, viewer.Offset);
+        Assert.Equal(expectedIndex, grid.SelectedIndex);
+        Assert.True(viewer.BringIntoViewOnFocusChange);
     }
 
     [AvaloniaFact]
