@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-rc3",
+  "version": "5.5.0-rc4",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -3820,6 +3820,9 @@
     "lineMerge": "行を結合",
     "delayInSecondsBetweenRequests": "リクエスト間隔（秒）",
     "maxBytesPerRequest": "リクエストあたりの最大バイト数",
+    "retriesOnBusyServer": "サーバー混雑時に再試行する",
+    "maxSecondsBetweenRetries": "再試行までの最大待機秒数",
+    "retryingInXSeconds": "サーバー混雑中（{0}）- {1} 秒後に再試行します（{2}/{3}）...",
     "keepMusicLinesUntranslated": "音楽記号（♪ ... ♪）内の行を翻訳しない",
     "promptText": "プロンプト",
     "resetPromptToDefault": "指示を白紙にする",
@@ -4288,6 +4291,7 @@
       "textSelectionOpacity": "テキスト選択時の不透明度（%）",
       "waveformToolbarItems": "波形ツールバーアイテム",
       "matchIconColorToTheme": "アイコンの色をテーマの文字色に合わせる",
+      "animateEmptyVideoBackdrop": "動画未読み込み時の背景をアニメーション表示する",
       "subtitlePreviewProperties": "字幕プレビューのプロパティ",
       "usePositionFromSubtitleFile": "字幕ファイルの位置を使用（TTML/PAC/EBU STL）",
       "marginIsPartOfSubtitleArea": "余白は字幕領域の一部です",
