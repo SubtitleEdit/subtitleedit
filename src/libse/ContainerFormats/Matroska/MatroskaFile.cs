@@ -14,6 +14,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         public delegate void LoadMatroskaCallback(long position, long total);
 
         private readonly Stream _stream;
+        private readonly bool _readAhead;
         private readonly byte[] _buffer = new byte[8];
 
         private readonly Dictionary<int, List<MatroskaSubtitle>> _subtitleRipByTrackNumber = new Dictionary<int, List<MatroskaSubtitle>>();
@@ -37,22 +38,41 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         public string Path { get; }
 
         public MatroskaFile(string path)
-            : this(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, GetReadBufferSize(path)), path)
+            : this(path, GetReadOptions(path, Environment.GetEnvironmentVariable("SE_MKV_BUFFER_KB"),
+                Environment.GetEnvironmentVariable("SE_MKV_SEQUENTIAL")))
         {
+        }
+
+        private MatroskaFile(string path, (int BufferSize, bool ReadAhead) options)
+            : this(OpenFile(path, options.BufferSize, options.ReadAhead), path, options.ReadAhead)
+        {
+        }
+
+        private static FileStream OpenFile(string path, int bufferSize, bool readAhead)
+        {
+            var options = FileOptions.None;
+#if NET10_0_OR_GREATER
+            // Windows needs an overlapped handle for concurrent positional reads.
+            if (readAhead && OperatingSystem.IsWindows())
+            {
+                options = FileOptions.Asynchronous;
+            }
+#endif
+            return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, bufferSize, options);
         }
 
         /// <summary>
         /// Reads a Matroska file from a seekable stream; the stream is disposed with this instance.
         /// </summary>
         public MatroskaFile(Stream stream)
-            : this(stream, string.Empty)
+            : this(stream, string.Empty, false)
         {
         }
 
-        private MatroskaFile(Stream stream, string path)
+        private MatroskaFile(Stream stream, string path, bool readAhead)
         {
             Path = path;
-
+            _readAhead = readAhead;
             _stream = stream;
 
             // read header
@@ -81,34 +101,22 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         /// </summary>
         private const int LocalReadBufferSize = 4096;
 
-        /// <summary>
-        /// Network share: a large buffer, i.e. the opposite of the local-disk choice above. Over
-        /// SMB the cost is not bytes but round-trips: every refill is a synchronous request over
-        /// the wire, and a seek-heavy walk defeats the read-ahead on both the client and the
-        /// server (on a NAS it also costs an array seek per read). The one-page buffer that wins
-        /// on local disk therefore turns tens of thousands of small reads into as many
-        /// round-trips, and an MKV on a UNC path crawled open while the same file on a local disk
-        /// opened instantly (#13609). Reading big and sequentially instead lets read-ahead
-        /// pipeline the transfer - measured on the reporter's share, ~900 MB streams in about 4 s
-        /// while the sparse walk over the same file took over two minutes.
-        /// 64 KB (#13610) is the measured optimum: it already pulls ~80% of the file over the wire,
-        /// so the round-trips are amortized, and the reporter's 901 MB file opened in ~5 s - about
-        /// 180 MB/s against a share that streams at ~225 MB/s, i.e. nearly no headroom left. Going
-        /// to 1 MB was tried and was ~2 s *slower* on that same share: at that size practically
-        /// every forward skip falls inside the buffer, so the whole file is transferred, and each
-        /// seek past the buffer end throws away up to 1 MB of already-fetched data. Bigger only
-        /// buys bytes here, not speed.
-        /// </summary>
+        // A 64 KiB buffer amortizes round trips for metadata and sparse network reads
+        // (#13609, #13610). For a full subtitle scan, skipping packets across buffer
+        // boundaries can still defeat SMB read-ahead. Stream that pass separately.
         private const int NetworkReadBufferSize = 65536;
 
-        private static int GetReadBufferSize(string path)
+        private static (int BufferSize, bool ReadAhead) GetReadOptions(string path, string bufferKb, string sequential)
         {
-            if (int.TryParse(Environment.GetEnvironmentVariable("SE_MKV_BUFFER_KB"), out var kb) && kb >= 1 && kb <= 4096)
+            // Keep explicit buffer experiments reproducible, including on network shares.
+            if (int.TryParse(bufferKb, out var kb) && kb >= 1 && kb <= 4096)
             {
-                return kb * 1024;
+                return (kb * 1024, sequential == "1");
             }
 
-            return IsNetworkPath(path) ? NetworkReadBufferSize : LocalReadBufferSize;
+            var network = IsNetworkPath(path);
+            var readAhead = sequential == "1" || (network && sequential != "0");
+            return (network ? NetworkReadBufferSize : LocalReadBufferSize, readAhead);
         }
 
         /// <summary>
@@ -123,6 +131,21 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
                 if (string.IsNullOrEmpty(path))
                 {
                     return false;
+                }
+
+                // A Windows device prefix can also refer to a local or mapped drive.
+                if (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.StartsWith(@"\\.\", StringComparison.Ordinal))
+                {
+                    path = path.Substring(4);
+                    if (path.StartsWith(@"UNC\", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+
+                    if (path.Length < 2 || path[1] != ':' || System.IO.Path.DirectorySeparatorChar == '/')
+                    {
+                        return false;
+                    }
                 }
 
                 // \\server\share and the //server/share form .NET also accepts.
@@ -1048,9 +1071,9 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.Matroska
         {
             var stream = _stream;
 #if NET10_0_OR_GREATER
-            // Some NAS setups stream faster than they service sparse reads (#17582).
-            // Opt in only for full scans. Never prefetch around an indexed seek.
-            using var readAhead = stream is FileStream file && Environment.GetEnvironmentVariable("SE_MKV_SEQUENTIAL") == "1"
+            // Only a full scan gets concurrent reads. Indexed extraction has already
+            // returned above, so it never prefetches video around subtitle cues.
+            using var readAhead = _readAhead && stream is FileStream file
                 ? new MatroskaReadAheadStream(file)
                 : null;
             stream = readAhead ?? stream;

@@ -45,15 +45,43 @@ public class MatroskaNetworkPathTest
         Assert.False(IsNetworkFileSystem(format));
     }
 
-    [Fact]
-    public void TempFileIsLocal()
+    [Theory]
+    [InlineData(true, null, null, 64, true)]
+    [InlineData(false, null, null, 4, false)]
+    [InlineData(true, null, "0", 64, false)]
+    [InlineData(false, null, "1", 4, true)]
+    [InlineData(true, "256", null, 256, false)]
+    [InlineData(true, "256", "1", 256, true)]
+    [InlineData(true, "4097", null, 64, true)]
+    [InlineData(false, "0", null, 4, false)]
+    public void ScanOptionsRespectNetworkAndOverrides(bool network, string? buffer, string? sequential,
+        int expectedBufferKiB, bool expectedReadAhead)
     {
-        Assert.False(IsNetworkPath(Path.Combine(Path.GetTempPath(), "movie.mkv")));
+        var path = network ? @"\\server\share\movie.mkv" : Path.Combine(Path.GetTempPath(), "movie.mkv");
+        var options = ((int, bool))typeof(MatroskaFile)
+            .GetMethod("GetReadOptions", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, new object?[] { path, buffer, sequential })!;
+        Assert.Equal((expectedBufferKiB * 1024, expectedReadAhead), options);
     }
 
     [Fact]
-    public void UncPathIsNetwork()
+    public void TempFileIsLocal()
     {
-        Assert.True(IsNetworkPath(@"\\server\share\movie.mkv"));
+        var path = Path.Combine(Path.GetTempPath(), "movie.mkv");
+        Assert.False(IsNetworkPath(path));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.False(IsNetworkPath(@"\\?\" + path));
+        }
+    }
+
+    [Theory]
+    [InlineData(@"\\server\share\movie.mkv", true)]
+    [InlineData(@"\\?\UNC\server\share\movie.mkv", true)]
+    [InlineData(@"\\.\unc\server\share\movie.mkv", true)]
+    [InlineData(@"\\?\Volume{01234567-89ab-cdef-0123-456789abcdef}\movie.mkv", false)]
+    public void DistinguishesUncFromDevicePaths(string path, bool network)
+    {
+        Assert.Equal(network, IsNetworkPath(path));
     }
 }

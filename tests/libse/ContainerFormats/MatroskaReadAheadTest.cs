@@ -4,8 +4,10 @@ namespace LibSETests.ContainerFormats;
 
 public class MatroskaReadAheadTest
 {
-    [Fact]
-    public void ReadAheadHandlesPageBoundariesAndSeeksWithoutOwningFile()
+    [Theory]
+    [InlineData(FileOptions.None)]
+    [InlineData(FileOptions.Asynchronous)]
+    public void ReadAheadHandlesPageBoundariesAndSeeksWithoutOwningFile(FileOptions options)
     {
         const int page = 1024 * 1024;
         var bytes = new byte[7 * page + 31];
@@ -14,7 +16,7 @@ public class MatroskaReadAheadTest
         try
         {
             File.WriteAllBytes(path, bytes);
-            using var file = File.OpenRead(path);
+            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, options);
             var type = typeof(MatroskaFile).Assembly.GetType("Nikse.SubtitleEdit.Core.ContainerFormats.Matroska.MatroskaReadAheadStream", true)!;
             using (var stream = (Stream)Activator.CreateInstance(type, file)!)
             {

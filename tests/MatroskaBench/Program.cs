@@ -14,8 +14,14 @@ Console.WriteLine("file mode median_ms allocated_bytes subtitles sha256");
 foreach (var path in args.Skip(1))
 {
     string expected = null;
-    foreach (var mode in new[] { "4", "16", "32", "64", "128", "256", "512", "1024", "2048", "sequential" })
+    foreach (var mode in new[] { "auto", "4", "16", "32", "64", "128", "256", "512", "1024", "2048", "sequential" })
     {
+        Environment.SetEnvironmentVariable("SE_MKV_BUFFER_KB", mode switch
+        {
+            "auto" => null,
+            "sequential" => "64",
+            _ => mode
+        });
         Environment.SetEnvironmentVariable("SE_MKV_SEQUENTIAL", mode == "sequential" ? "1" : null);
         var times = new List<double>();
         var allocations = new List<long>();
@@ -23,9 +29,7 @@ foreach (var path in args.Skip(1))
         {
             var allocated = GC.GetTotalAllocatedBytes(true);
             var timer = Stopwatch.StartNew();
-            var size = mode == "sequential" ? 64 : int.Parse(mode);
-            using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, size * 1024);
-            using var mkv = new MatroskaFile(file);
+            using var mkv = new MatroskaFile(path);
             var tracks = mkv.GetTracks(true);
             var results = tracks.Select(t => (Track: t, Blocks: mkv.GetSubtitle(t.TrackNumber, null))).ToList();
             timer.Stop();
