@@ -30460,6 +30460,12 @@ public partial class MainViewModel :
         return await SaveSubtitleOriginal();
     }
 
+    private readonly SubtitleFileWriter _subtitleFileWriter = new();
+
+    private Encoding GetSaveEncoding() => SelectedEncoding.IsUtf8
+        ? new UTF8Encoding(SelectedEncoding.DisplayName == TextEncoding.Utf8WithBom)
+        : SelectedEncoding.Encoding;
+
     private async Task<bool> SaveSubtitle(bool isAutoSave = false)
     {
         if (Subtitles == null || !Subtitles.Any())
@@ -30519,10 +30525,9 @@ public partial class MainViewModel :
 
         var subtitleToSave = GetSaveSubtitle();
 
-        // Formats with hard limits (SCC: 32 chars x 4 lines) silently re-wrap/truncate anything
-        // that does not fit, so the saved file stops matching the grid. Warn first - but never
-        // from the auto-save timer, which must not pop modal dialogs.
-        if (!isAutoSave && !await ConfirmFormatLimitsBeforeSave(subtitleToSave, SelectedSubtitleFormat))
+        // The timer must never open the manual "Save anyway" dialog.
+        if (isAutoSave ? BlockLossyAutoSave(subtitleToSave, SelectedSubtitleFormat, false)
+                       : !await ConfirmFormatLimitsBeforeSave(subtitleToSave, SelectedSubtitleFormat))
         {
             return false;
         }
@@ -30539,24 +30544,18 @@ public partial class MainViewModel :
             return false;
         }
 
+        // The user can keep editing while the write is pending. Only mark the written version clean.
+        var savedHash = GetFastHash();
+        var fileName = _subtitleFileName;
+        var document = _subtitle;
+        var format = SelectedSubtitleFormat;
         try
         {
-            if (SelectedEncoding.DisplayName == TextEncoding.Utf8WithBom)
-            {
-                await File.WriteAllTextAsync(_subtitleFileName, text, new UTF8Encoding(true));
-            }
-            else if (SelectedEncoding.DisplayName == TextEncoding.Utf8WithoutBom)
-            {
-                await File.WriteAllTextAsync(_subtitleFileName, text, new UTF8Encoding(false));
-            }
-            else
-            {
-                await File.WriteAllTextAsync(_subtitleFileName, text, SelectedEncoding.Encoding);
-            }
+            await _subtitleFileWriter.WriteTextAsync(fileName, text, GetSaveEncoding());
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, _subtitleFileName, ex.Message);
+            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
             if (isAutoSave)
             {
                 // Don't spam modal error dialogs on a timer; surface it in the status bar instead.
@@ -30569,11 +30568,14 @@ public partial class MainViewModel :
             return false;
         }
 
-        _changeSubtitleHash = GetFastHash();
-        _lastOpenSaveFormat = SelectedSubtitleFormat;
-        RememberSubtitleFileStamp();
+        if (ReferenceEquals(document, _subtitle) && fileName == _subtitleFileName)
+        {
+            _changeSubtitleHash = savedHash;
+            _lastOpenSaveFormat = format;
+            RememberSubtitleFileStamp();
+        }
 
-        new SubtitleMarksPersistence(GetSaveSubtitle(), _subtitleFileName).Save();
+        new SubtitleMarksPersistence(subtitleToSave, fileName).Save();
 
         return true;
     }
@@ -30608,6 +30610,15 @@ public partial class MainViewModel :
             return false;
         }
 
+        var document = _subtitle;
+        var format = SelectedSubtitleFormat;
+        var subtitleToSave = GetSaveSubtitle();
+        if (isAutoSave && BlockLossyAutoSave(subtitleToSave, format, false))
+        {
+            return false;
+        }
+
+        var savedHash = GetFastHash();
         try
         {
             // EBU STL needs a UI helper to resolve its header; reuse the same one as File > Export.
@@ -30625,7 +30636,7 @@ public partial class MainViewModel :
             }
 
             using var ms = new MemoryStream();
-            if (!binaryFormat.Save(fileName, ms, GetSaveSubtitle(), batchMode: true))
+            if (!binaryFormat.Save(fileName, ms, subtitleToSave, batchMode: true))
             {
                 if (!isAutoSave)
                 {
@@ -30635,11 +30646,11 @@ public partial class MainViewModel :
                 return false;
             }
 
-            await File.WriteAllBytesAsync(fileName, ms.ToArray());
+            await _subtitleFileWriter.WriteAsync(fileName, ms.WriteTo);
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, _subtitleFileName, ex.Message);
+            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
             if (isAutoSave)
             {
                 ShowStatus(message);
@@ -30650,11 +30661,14 @@ public partial class MainViewModel :
             return false;
         }
 
-        _changeSubtitleHash = GetFastHash();
-        _lastOpenSaveFormat = SelectedSubtitleFormat;
-        RememberSubtitleFileStamp();
+        if (ReferenceEquals(document, _subtitle) && fileName == _subtitleFileName)
+        {
+            _changeSubtitleHash = savedHash;
+            _lastOpenSaveFormat = format;
+            RememberSubtitleFileStamp();
+        }
 
-        new SubtitleMarksPersistence(GetSaveSubtitle(), _subtitleFileName).Save();
+        new SubtitleMarksPersistence(subtitleToSave, fileName).Save();
 
         return true;
     }
@@ -30714,6 +30728,11 @@ public partial class MainViewModel :
 
         var originalFormat = _subtitleOriginal?.OriginalFormat ?? SelectedSubtitleFormat;
         var originalSubtitle = GetSaveSubtitleOriginal();
+        if (isAutoSave && BlockLossyAutoSave(originalSubtitle, originalFormat, true))
+        {
+            return false;
+        }
+
         var text = originalSubtitle.ToText(originalFormat);
         if (Se.Settings.General.ForceCrLfOnSave)
         {
@@ -30725,24 +30744,17 @@ public partial class MainViewModel :
             return false;
         }
 
+        // The user can keep editing while the write is pending. Only mark the written version clean.
+        var savedHash = GetFastHashOriginal();
+        var fileName = _subtitleFileNameOriginal;
+        var document = _subtitleOriginal;
         try
         {
-            if (SelectedEncoding.DisplayName == TextEncoding.Utf8WithBom)
-            {
-                await File.WriteAllTextAsync(_subtitleFileNameOriginal, text, new UTF8Encoding(true));
-            }
-            else if (SelectedEncoding.DisplayName == TextEncoding.Utf8WithoutBom)
-            {
-                await File.WriteAllTextAsync(_subtitleFileNameOriginal, text, new UTF8Encoding(false));
-            }
-            else
-            {
-                await File.WriteAllTextAsync(_subtitleFileNameOriginal, text, SelectedEncoding.Encoding);
-            }
+            await _subtitleFileWriter.WriteTextAsync(fileName, text, GetSaveEncoding());
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, _subtitleFileNameOriginal, ex.Message);
+            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
             if (isAutoSave)
             {
                 ShowStatus(message);
@@ -30754,7 +30766,11 @@ public partial class MainViewModel :
             return false;
         }
 
-        _changeSubtitleHashOriginal = GetFastHashOriginal();
+        if (ReferenceEquals(document, _subtitleOriginal) && fileName == _subtitleFileNameOriginal)
+        {
+            _changeSubtitleHashOriginal = savedHash;
+        }
+
         return true;
     }
 
@@ -38198,22 +38214,67 @@ public partial class MainViewModel :
     private bool _autoSaveInProgress;
     private const double AutoSaveIdleSeconds = 1.5;
 
+    private sealed record AutoSaveBlock(int Hash, string Format, SubtitleLineViewModel? Row, string Message);
+    private AutoSaveBlock? _mainBlock;
+    private AutoSaveBlock? _originalBlock;
+    [ObservableProperty] private string? _autoSaveWarning;
+
+    // Keep a blocked version dirty without reserializing the whole file on every timer tick.
+    private bool BlockLossyAutoSave(Subtitle subtitle, SubtitleFormat format, bool original)
+    {
+        var violations = SubtitleFormatLimits.ForFormat(format)?.GetViolatingParagraphNumbers(subtitle);
+        if (violations == null || violations.Count == 0)
+        {
+            return false;
+        }
+
+        var index = violations[0] - 1;
+        var row = original
+            ? Subtitles.FirstOrDefault(line => line.ReferenceParagraphId == subtitle.Paragraphs[index].Id)
+            : Subtitles.Where(line => !line.IsReferenceOnly).ElementAtOrDefault(index);
+        var message = string.Format(Se.Language.Main.FormatLimitWarningXLinesExceedLimitsOfY, violations.Count, format.Name);
+        var block = new AutoSaveBlock(original ? GetFastHashOriginal() : GetFastHash(), format.Name, row,
+            $"⏸ {message} {Se.Language.General.GoTo} #{row?.Number ?? index + 1}");
+        if (original)
+        {
+            _originalBlock = block;
+        }
+        else
+        {
+            _mainBlock = block;
+        }
+
+        AutoSaveWarning = (_mainBlock ?? block).Message;
+        return true;
+    }
+
+    [RelayCommand]
+    private void ReviewAutoSaveWarning()
+    {
+        if ((_mainBlock ?? _originalBlock)?.Row is { } row && Subtitles.Contains(row))
+        {
+            SelectAndScrollToSubtitle(row);
+        }
+    }
+
     private async void AutoSaveTick(int mainHash, int originalHash)
     {
-        if (!Se.Settings.General.AutoSave || _autoSaveInProgress)
+        if (_autoSaveInProgress)
         {
             return;
         }
 
         // Only auto-save real, already-named files in their current format. Anything that would
         // open a "Save as" dialog (untitled, converted, format change) is left to the user.
-        if (!AutoSaveEligibility.CanWriteBack(
+        if (!Se.Settings.General.AutoSave || !AutoSaveEligibility.CanWriteBack(
                 IsEmpty,
                 !string.IsNullOrEmpty(_subtitleFileName),
                 _converted,
                 _lastOpenSaveFormat?.Name,
                 SelectedSubtitleFormat.Name))
         {
+            _mainBlock = _originalBlock = null;
+            AutoSaveWarning = null;
             return;
         }
 
@@ -38221,6 +38282,20 @@ public partial class MainViewModel :
                             !string.IsNullOrEmpty(_subtitleFileNameOriginal) &&
                             _changeSubtitleHashOriginal != originalHash;
         var mainDirty = mainHash != _changeSubtitleHash;
+        if (_mainBlock != null && (!mainDirty || _mainBlock.Hash != mainHash || _mainBlock.Format != SelectedSubtitleFormat.Name))
+        {
+            _mainBlock = null;
+        }
+
+        if (_originalBlock != null && (!originalDirty || _originalBlock.Hash != originalHash ||
+            _originalBlock.Format != (_subtitleOriginal?.OriginalFormat ?? SelectedSubtitleFormat).Name))
+        {
+            _originalBlock = null;
+        }
+
+        AutoSaveWarning = (_mainBlock ?? _originalBlock)?.Message;
+        mainDirty &= _mainBlock == null;
+        originalDirty &= _originalBlock == null;
 
         var now = DateTime.UtcNow;
         var settleHash = HashCode.Combine(mainHash, originalHash);

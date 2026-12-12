@@ -95,7 +95,22 @@ public static class InitFooter
             // without moving focus away from the grid or text box.
             [AutomationProperties.LiveSettingProperty] = AutomationLiveSetting.Polite,
         };
-        grid.Add(vm.StatusTextLeftLabel, 0, 2);
+        var warning = new Button
+        {
+            DataContext = vm,
+            Padding = new Thickness(5, 1),
+            [AutomationProperties.LiveSettingProperty] = AutomationLiveSetting.Polite,
+            [ToolTip.TipProperty] = Se.Language.Options.Settings.AutoSave,
+            [!Button.ContentProperty] = new Binding(nameof(vm.AutoSaveWarning)),
+            [!Button.CommandProperty] = new Binding(nameof(vm.ReviewAutoSaveWarningCommand)),
+            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.AutoSaveWarning)) { Converter = Avalonia.Data.Converters.ObjectConverters.IsNotNull },
+        };
+        grid.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 5,
+            Children = { warning, vm.StatusTextLeftLabel },
+        }, 0, 2);
         vm.StatusTextLeftLabel.Bind(TextBlock.TextProperty, new Binding(nameof(vm.StatusTextLeft)));
 
         var right = new TextBlock

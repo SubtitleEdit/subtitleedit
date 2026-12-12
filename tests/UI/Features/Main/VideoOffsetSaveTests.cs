@@ -99,6 +99,50 @@ public class VideoOffsetSaveTests : IDisposable
         return (vm, fileName);
     }
 
+    [AvaloniaFact]
+    public async Task AutoSave_RejectsOversizeSccAndResumesAfterCorrection()
+    {
+        var (vm, fileName) = await OpenAsync("00:00:01,000", "00:00:03,000");
+        var before = File.ReadAllBytes(fileName);
+        vm.SelectedSubtitleFormat = vm.SubtitleFormats.First(f => f is Nikse.SubtitleEdit.Core.SubtitleFormats.ScenaristClosedCaptions);
+        typeof(MainViewModel).GetField("_lastOpenSaveFormat", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(vm, vm.SelectedSubtitleFormat);
+        Task<bool> AutoSave() => (Task<bool>)typeof(MainViewModel)
+            .GetMethod("SaveSubtitle", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .Invoke(vm, new object[] { true })!;
+
+        vm.Subtitles[1].Text = new string('a', 33);
+        Assert.False(await AutoSave());
+        Assert.Equal(before, File.ReadAllBytes(fileName));
+        Assert.True(vm.HasChanges());
+        Assert.Contains("#2", vm.AutoSaveWarning);
+        vm.ReviewAutoSaveWarningCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Same(vm.Subtitles[1], vm.SelectedSubtitle);
+
+        vm.Subtitles[1].Text = "Corrected";
+        Assert.True(await AutoSave());
+        Assert.False(vm.HasChanges());
+        Assert.NotEqual(before, File.ReadAllBytes(fileName));
+    }
+
+    [AvaloniaFact]
+    public async Task EditDuringSave_RemainsDirtyUntilNextSave()
+    {
+        var (vm, fileName) = await OpenAsync("00:00:01,000", "00:00:03,000");
+        vm.Subtitles[0].Text = "Saved version";
+        var save = vm.CommandFileSaveCommand.ExecuteAsync(null);
+        vm.Subtitles[0].Text = "New edit";
+        await save;
+
+        Assert.Contains("Saved version", File.ReadAllText(fileName));
+        Assert.True(vm.HasChanges());
+
+        await vm.CommandFileSaveCommand.ExecuteAsync(null);
+        Assert.Contains("New edit", File.ReadAllText(fileName));
+        Assert.False(vm.HasChanges());
+    }
+
     private static void Invoke(MainViewModel vm, string method, params object[] args)
     {
         typeof(MainViewModel)

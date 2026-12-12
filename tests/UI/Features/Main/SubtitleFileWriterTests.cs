@@ -1,0 +1,58 @@
+using System.Text;
+using Nikse.SubtitleEdit.Features.Main;
+
+namespace UITests.Features.Main;
+
+public class SubtitleFileWriterTests : IDisposable
+{
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory();
+    private readonly SubtitleFileWriter _writer = new();
+
+    public void Dispose() => _folder.Delete(true);
+
+    [Fact]
+    public async Task FailedWrite_PreservesDestinationAndCleansUp()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        await Assert.ThrowsAsync<IOException>(() => _writer.WriteAsync(path, stream =>
+        {
+            stream.WriteByte(42);
+            throw new IOException("Simulated disk failure");
+        }));
+
+        Assert.Equal("original", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task CreateAndReplace_KeepEncodingAndBinaryBytes()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.stl");
+        await _writer.WriteTextAsync(path, "ø", Encoding.Unicode);
+        Assert.Equal(new byte[] { 255, 254, 248, 0 }, File.ReadAllBytes(path));
+        await _writer.WriteAsync(path, stream => stream.WriteByte(42));
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task SaveThroughLink_PreservesLinkAndPrivateMode()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "before");
+        var mode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        File.SetUnixFileMode(path, mode);
+        var link = Path.Combine(_folder.FullName, "link.srt");
+        File.CreateSymbolicLink(link, path);
+        await _writer.WriteTextAsync(link, "after", Encoding.UTF8);
+        Assert.Equal(path, new FileInfo(link).LinkTarget);
+        Assert.Equal("after", File.ReadAllText(path));
+        Assert.Equal(mode, File.GetUnixFileMode(path));
+    }
+}
