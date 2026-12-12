@@ -2485,15 +2485,14 @@ public static partial class InitListViewAndEditBox
             [!Border.BackgroundProperty] = MakeErrorCellBinding(brushProperty, SelectedRowErrorBrushConverter.Instance),
         };
 
-        // The cell's text turns black or white when the theme's text color would be unreadable
-        // on the error fill (#17584). Bound on the TextBlock itself, not inherited from the
-        // border: themes such as Sakura style TextBlock.Foreground, and a style beats an
-        // inherited value. UnsetValue from the converter leaves that style in charge.
+        // A binding directly on Foreground falls back to black after the error clears
+        // (#17612). Keep the binding on a separate property so ClearValue restores both
+        // inherited colors and themes that style TextBlock.Foreground directly.
         border.PropertyChanged += (_, e) =>
         {
             if (e.Property == Decorator.ChildProperty && e.NewValue is TextBlock textBlock)
             {
-                textBlock[!TextBlock.ForegroundProperty] = MakeErrorCellBinding(brushProperty, ErrorCellForegroundConverter.Instance);
+                textBlock[!ErrorForegroundProperty] = MakeErrorCellBinding(brushProperty, ErrorCellForegroundConverter.Instance);
             }
         };
 
@@ -2515,6 +2514,24 @@ public static partial class InitListViewAndEditBox
         });
 
         return border;
+    }
+
+    private static readonly AttachedProperty<IBrush?> ErrorForegroundProperty =
+        AvaloniaProperty.RegisterAttached<TextBlock, IBrush?>("ErrorForeground", typeof(InitListViewAndEditBox));
+
+    static InitListViewAndEditBox()
+    {
+        ErrorForegroundProperty.Changed.AddClassHandler<TextBlock>((text, e) =>
+        {
+            if (e.NewValue is IBrush brush)
+            {
+                text.Foreground = brush;
+            }
+            else
+            {
+                text.ClearValue(TextBlock.ForegroundProperty);
+            }
+        });
     }
 
     private static MultiBinding MakeErrorCellBinding(string brushProperty, IMultiValueConverter converter)

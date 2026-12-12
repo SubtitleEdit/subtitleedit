@@ -119,6 +119,24 @@ public class MinGapFramesProfileTests
     }
 
     [Fact]
+    public void SavingLegacyProfiles_DerivesFramesFromEachImportedGap()
+    {
+        WithFrameRate(25, () =>
+        {
+            var general = Se.Settings.General;
+            general.MinimumBetweenLines.Frames = 2;
+            var imported = JsonSerializer.Deserialize<ProfileImportExport>(
+                """{"Profiles":[{"Name":"legacy","MinimumMillisecondsBetweenLines":"200"},{"Name":"partial"}]}""")!
+                .ToProfileDisplayList()!;
+
+            var legacy = imported[0].ToRulesProfile(general);
+            Assert.Equal(200, legacy.MinimumMillisecondsBetweenLines);
+            Assert.Equal(5, legacy.MinimumFramesBetweenLines);
+            Assert.Equal(2, imported[1].ToRulesProfile(general).MinimumFramesBetweenLines);
+        });
+    }
+
+    [Fact]
     public void Import_WithoutFramesLeavesThemNull()
     {
         var imported = JsonSerializer.Deserialize<ProfileImportExport>(

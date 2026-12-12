@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Main.Layout;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
 using System.Globalization;
@@ -19,6 +21,47 @@ public class ErrorCellForegroundTests
     private static readonly Color DefaultErrorColor = Color.FromArgb(50, 255, 0, 0);
     private static readonly Color DarkBackground = Color.FromRgb(0x1E, 0x1E, 0x1E);
     private static readonly Color DarkForeground = Color.FromRgb(0xDC, 0xDC, 0xDC);
+
+    [AvaloniaFact]
+    public void GridCell_RestoresInheritedThemeColorAfterErrorClears()
+    {
+        ErrorCellForegroundConverter.ThemeColorsOverride = () => (DarkBackground, DarkForeground);
+        var window = new Window { Foreground = new SolidColorBrush(DarkForeground) };
+        try
+        {
+            var cell = InitListViewAndEditBox.MakeErrorCell("Fill", SubtitleGridErrorCell.Text);
+            var text = new TextBlock { Text = "Plain text" };
+            cell.Child = text;
+            cell.DataContext = new { Fill = Brushes.Transparent };
+            window.Content = cell;
+            window.Show();
+            Assert.Same(window.Foreground, text.Foreground);
+
+            cell.DataContext = new { Fill = Brushes.LightYellow };
+            Assert.Equal(Colors.Black, Assert.IsAssignableFrom<ISolidColorBrush>(text.Foreground).Color);
+
+            cell.DataContext = new { Fill = Brushes.Transparent };
+            Assert.Same(window.Foreground, text.Foreground);
+
+            ErrorCellForegroundConverter.ThemeColorsOverride = () => (Colors.White, Colors.Teal);
+            window.Foreground = Brushes.Teal;
+            cell.DataContext = new { Fill = Brushes.Navy };
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(text.Foreground).Color);
+            cell.DataContext = new { Fill = Brushes.Transparent };
+            Assert.Same(window.Foreground, text.Foreground);
+
+            ErrorCellForegroundConverter.ThemeColorsOverride = () => (DarkBackground, DarkForeground);
+            // A readable tint should follow subsequent theme changes too.
+            cell.DataContext = new { Fill = new SolidColorBrush(DefaultErrorColor) };
+            window.Foreground = Brushes.LightBlue;
+            Assert.Same(window.Foreground, text.Foreground);
+        }
+        finally
+        {
+            window.Close();
+            ErrorCellForegroundConverter.ThemeColorsOverride = null;
+        }
+    }
 
     [AvaloniaFact]
     public void FollowBackground_SetsContrastingText_AndClearsItAgain()
