@@ -175,5 +175,5 @@ public partial class WebVttStyleDisplay : ObservableObject
 
     public string FontSizeDisplay => FontSize > 0 ? FontSize.ToString(CultureInfo.CurrentCulture) : "-";
 
-    public string ItalicDisplay => Italic ? Se.Language.General.Yes : "-";
+    public string ItalicDisplay => Italic ? UiUtil.RemoveAccessKey(Se.Language.General.Yes) : "-";
 }

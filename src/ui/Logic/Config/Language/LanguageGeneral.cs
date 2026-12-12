@@ -1458,7 +1458,7 @@ public class LanguageGeneral
         Next = "Next";
         NewSubtitleStartKeyDownSetEndKeyUp = "Insert subtitle: Start on key down, set end on key up";
         SetSubtitleStartAtVideoPositionSetEndAtKeyUpAndGoToNext = "Set start at video position set end on key up, and go to next";
-        No = "No";
+        No = "_No";
         NoColor = "No color";
         NoFilesToConvert = "No files to convert";
         NoLanguageCode = "No language code";
@@ -1887,7 +1887,7 @@ public class LanguageGeneral
         NoBookmarksFound = "No more bookmarks found";
         XRequiresAnApiKey = "{0} requires an API key";
         XRequiresAValidUrl = "{0} requires a valid URL (e.g. \"http://...\" or \"https://...\")";
-        Yes = "Yes";
+        Yes = "_Yes";
         ZeroBytes = "0 bytes";
         CopyToClipboard = "Copy to clipboard";
         CopiedToClipboard = "Copied to clipboard";
