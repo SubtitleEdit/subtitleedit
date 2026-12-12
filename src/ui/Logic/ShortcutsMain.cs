@@ -369,6 +369,7 @@ public static class ShortcutsMain
 
         // Sync
         { nameof(MainViewModel.ShowSyncAdjustAllTimesCommand),  Se.Language.Options.Shortcuts.AdjustAllTimes },
+        { nameof(MainViewModel.ShowTwoPointSyncCommand), Se.Language.Sync.TwoPointSync },
         { nameof(MainViewModel.ShowVisualSyncCommand),  Se.Language.Options.Shortcuts.VisualSync },
         { nameof(MainViewModel.ShowSyncChangeFrameRateCommand),  Se.Language.General.ChangeFrameRate },
         { nameof(MainViewModel.ShowSyncChangeSpeedCommand),  Se.Language.General.ChangeSpeed },
@@ -1041,6 +1042,7 @@ public static class ShortcutsMain
         AddShortcut(shortcuts, vm.VideoFullScreen2Command, nameof(vm.VideoFullScreen2Command), ShortcutCategory.General, ShortcutGroup.Video);
 
         AddShortcut(shortcuts, vm.ShowSyncAdjustAllTimesCommand, nameof(vm.ShowSyncAdjustAllTimesCommand), ShortcutCategory.General, ShortcutGroup.Sync);
+        AddShortcut(shortcuts, vm.ShowTwoPointSyncCommand, nameof(vm.ShowTwoPointSyncCommand), ShortcutCategory.General, ShortcutGroup.Sync);
         AddShortcut(shortcuts, vm.ShowVisualSyncCommand, nameof(vm.ShowVisualSyncCommand), ShortcutCategory.General, ShortcutGroup.Sync);
         AddShortcut(shortcuts, vm.ShowSyncChangeFrameRateCommand, nameof(vm.ShowSyncChangeFrameRateCommand), ShortcutCategory.General, ShortcutGroup.Sync);
         AddShortcut(shortcuts, vm.ShowSyncChangeSpeedCommand, nameof(vm.ShowSyncChangeSpeedCommand), ShortcutCategory.General, ShortcutGroup.Sync);
@@ -1621,6 +1623,7 @@ public static class ShortcutsMain
             new(nameof(vm.MergeSelectedLinesCommand), [cmd, "Shift", nameof(Avalonia.Input.Key.M)], ShortcutCategory.General),
             new(nameof(vm.ShowAutoTranslateCommand), [cmd, "Shift", nameof(Avalonia.Input.Key.G)], ShortcutCategory.General),
             new(nameof(vm.AutoTranslateSelectedLinesCommand), [cmd, "Alt", "Shift", nameof(Avalonia.Input.Key.T)], ShortcutCategory.General),
+            new(nameof(vm.ShowTwoPointSyncCommand), [cmd, "Shift", nameof(Avalonia.Input.Key.D2)], ShortcutCategory.General),
             new(nameof(vm.ShowPointSyncCommand), [cmd, "Shift", nameof(Avalonia.Input.Key.P)], ShortcutCategory.General),
             new(nameof(vm.ShowFindDoubleWordsCommand), [cmd, "Shift", nameof(Avalonia.Input.Key.D)], ShortcutCategory.General),
             new(nameof(vm.ShowAddToNameListCommand), [cmd, "Shift", nameof(Avalonia.Input.Key.L)], ShortcutCategory.General),

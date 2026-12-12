@@ -587,7 +587,7 @@ public class Se
 
             // New desktop defaults must not take a key the user already assigned, even
             // if the stored binding uses an older modifier or punctuation token.
-            if (ShortcutsMain.IsLinuxDesktopDefault(def.ActionName) &&
+            if ((ShortcutsMain.IsLinuxDesktopDefault(def.ActionName) || def.ActionName == nameof(MainViewModel.ShowTwoPointSyncCommand)) &&
                 Shortcuts.Any(shortcut => MatchesShortcutChord(shortcut.Keys, def.Keys)))
             {
                 continue;
