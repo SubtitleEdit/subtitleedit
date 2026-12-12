@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Files.RestoreAutoBackup;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic;
@@ -172,6 +173,108 @@ public class SettingsBackupTests
         public string? BackupSettingsNow() => null;
         public List<string> GetSettingsBackupFiles() => SettingsFiles;
         public void CleanSettingsBackupFolder() { }
+    }
+
+    [AvaloniaFact]
+    public async Task SubtitleSearch_PreviewsOnlyTheCurrentSelectionAndKeepsSettingsSeparate()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        var service = new StubAutoBackupService();
+        var first = Path.Combine(folder.FullName, "2026-09-11_09-00-00_First.srt");
+        var second = Path.Combine(folder.FullName, "2026-09-12_09-00-00_Second.srt");
+        var settings = Path.Combine(folder.FullName, "2026-09-12_09-00-00_Settings.json");
+        File.WriteAllText(first, "1\n00:00:01,000 --> 00:00:02,000\nEarlier version\n");
+        File.WriteAllText(second, "1\n00:00:01,000 --> 00:00:02,000\nNewer version\n");
+        File.WriteAllText(settings, "{}");
+        service.SubtitleFiles.AddRange([first, second]);
+        service.SettingsFiles.Add(settings);
+        var vm = new RestoreAutoBackupViewModel(service, new FolderHelper());
+        var window = new RestoreAutoBackupWindow(vm);
+        try
+        {
+            var current = new Subtitle();
+            current.Paragraphs.Add(new Paragraph("Unsaved edit", 1000, 2000));
+            vm.InitializePreview(current);
+            window.Show();
+            window.UpdateLayout();
+            Assert.Equal(second, vm.SelectedFile?.FullPath);
+            vm.FileFilter = " firST ";
+            await vm.PreviewTask;
+            Assert.Equal(first, Assert.Single(vm.Files).FullPath);
+            Assert.Equal(first, vm.SelectedFile?.FullPath);
+            Assert.Contains("Earlier version", vm.PreviewText);
+            Assert.DoesNotContain("Newer version", vm.PreviewText);
+            Assert.Contains("Unsaved edit", vm.Differences);
+            Assert.Contains("Earlier version", vm.Differences);
+            Assert.False(vm.IsEmptyFilesVisible);
+            await vm.DeleteAllFilesCommand.ExecuteAsync(null);
+            Assert.True(File.Exists(first));
+            Assert.True(File.Exists(second));
+
+            vm.FileFilter = "missing";
+            Assert.Empty(vm.Files);
+            Assert.Empty(vm.PreviewText);
+            Assert.Empty(vm.Differences);
+            Assert.False(vm.IsOkButtonEnabled);
+            Assert.Single(vm.SettingsFiles);
+
+            vm.FileFilter = "";
+            Assert.Equal(2, vm.Files.Count);
+            Assert.True(vm.IsEmptyFilesVisible);
+            await vm.PreviewTask;
+            Assert.Contains("Newer version", vm.PreviewText);
+            Assert.True(vm.IsOkButtonEnabled);
+
+            // A backup can disappear between listing the folder and selecting the row.
+            File.Delete(first);
+            vm.SelectedFile = vm.Files[1];
+            await vm.PreviewTask;
+            Assert.Equal(Se.Language.General.UnableToGeneratePreview, vm.PreviewSummary);
+            Assert.Empty(vm.PreviewText);
+            Assert.Empty(vm.Differences);
+        }
+        finally
+        {
+            window.Close();
+            folder.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void BackupPreview_ShowsTheEdgesAndFullSpanWithoutShiftingTheDiff()
+    {
+        var backup = new Subtitle();
+        backup.Paragraphs.Add(new Paragraph("Sign", 1000, 30000));
+        for (var i = 2; i <= 12; i++)
+        {
+            backup.Paragraphs.Add(new Paragraph($"Cue [{i}]", i * 1000, i * 1000 + 500));
+        }
+
+        var current = new Subtitle(backup, false);
+        current.Paragraphs.RemoveAt(5);
+        current.Paragraphs.Add(new Paragraph(current.Paragraphs[0]));
+        var preview = BackupPreview.Build(backup, current);
+
+        Assert.Contains("12", preview.Summary);
+        Assert.Contains("00:00:29,000", preview.Summary);
+        Assert.Contains("Cue [5]", preview.Text);
+        Assert.DoesNotContain("Cue [6]", preview.Text);
+        Assert.DoesNotContain("Cue [7]", preview.Text);
+        Assert.Contains("Cue [8]", preview.Text);
+        Assert.Contains("Cue [12]", preview.Text);
+        Assert.Contains("Cue [6]", preview.Differences);
+        Assert.Contains("Sign", preview.Differences);
+        Assert.DoesNotContain("Cue [8]", preview.Differences);
+    }
+
+    [Fact]
+    public void BackupPreview_ShortFileShowsEveryLineOnceWithoutAComparison()
+    {
+        var backup = new Subtitle();
+        backup.Paragraphs.Add(new Paragraph("Only cue", 1000, 2000));
+        var preview = BackupPreview.Build(backup, null);
+        Assert.Equal(2, preview.Text.Split("Only cue").Length);
+        Assert.Empty(preview.Differences);
     }
 
     [AvaloniaFact]

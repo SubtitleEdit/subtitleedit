@@ -11,17 +11,29 @@ using Nikse.SubtitleEdit.Logic.Media;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Nikse.SubtitleEdit.Features.Shared;
 
 namespace Nikse.SubtitleEdit.Features.Files.RestoreAutoBackup;
 
-public partial class RestoreAutoBackupViewModel : ObservableObject
+public partial class RestoreAutoBackupViewModel : ObservableObject, IClosingCleanup
 {
     [ObservableProperty] private bool _isOkButtonEnabled;
     [ObservableProperty] private DisplayFile? _selectedFile;
     [ObservableProperty] private ObservableCollection<DisplayFile> _files;
     [ObservableProperty] private bool _isEmptyFilesVisible;
+
+    [ObservableProperty] private string _fileFilter = string.Empty;
+    [ObservableProperty] private string _previewSummary = string.Empty;
+    [ObservableProperty] private string _previewText = string.Empty;
+    [ObservableProperty] private string _differences = string.Empty;
+    [ObservableProperty] private bool _hasCurrentSubtitle;
+    private readonly List<DisplayFile> _allFiles = new();
+    private Subtitle? _current;
+    private CancellationTokenSource? _previewCancellation;
+    private bool _previewEnabled;
+    internal Task PreviewTask { get; private set; } = Task.CompletedTask;
 
     [ObservableProperty] private int _selectedTabIndex;
     [ObservableProperty] private DisplayFile? _selectedSettingsFile;
@@ -63,18 +75,77 @@ public partial class RestoreAutoBackupViewModel : ObservableObject
             }
         }
 
-        foreach (var file in files.OrderByDescending(f => f.DateAndTime))
-        {
-            Files.Add(file);
-        }
-
-        if (Files.Count > 0)
-        {
-            SelectedFile = Files[0];
-            IsEmptyFilesVisible = true;
-        }
-
+        _allFiles.AddRange(files.OrderByDescending(f => f.DateAndTime));
+        FilterFiles();
         LoadSettingsBackups();
+    }
+
+    partial void OnFileFilterChanged(string value) => FilterFiles();
+
+    private void FilterFiles()
+    {
+        var selected = SelectedFile;
+        var filter = FileFilter?.Trim() ?? string.Empty;
+        Files = new ObservableCollection<DisplayFile>(_allFiles.Where(file =>
+            (file.FileName + file.Extension).Contains(filter, StringComparison.OrdinalIgnoreCase)));
+        SelectedFile = selected != null && Files.Contains(selected) ? selected : Files.FirstOrDefault();
+        IsEmptyFilesVisible = Files.Count > 0 && filter.Length == 0;
+    }
+
+    internal void InitializePreview(Subtitle? current)
+    {
+        _current = current;
+        HasCurrentSubtitle = current != null;
+        _previewEnabled = true;
+        PreviewTask = RefreshPreviewAsync();
+    }
+
+    private async Task RefreshPreviewAsync()
+    {
+        _previewCancellation?.Cancel();
+        PreviewSummary = PreviewText = Differences = string.Empty;
+        if (!_previewEnabled || SelectedFile is not { } file)
+        {
+            return;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        _previewCancellation = cancellation;
+        var token = cancellation.Token;
+        PreviewSummary = Se.Language.General.PleaseWait;
+        try
+        {
+            // Moving through the grid with the keyboard should only parse the settled selection.
+            await Task.Delay(120, token);
+            var preview = await Task.Run(() => BackupPreview.Load(file.FullPath, _current, token), token);
+            token.ThrowIfCancellationRequested();
+            PreviewSummary = preview.Summary;
+            PreviewText = preview.Text;
+            Differences = preview.Differences;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception)
+        {
+            if (!token.IsCancellationRequested)
+            {
+                PreviewSummary = Se.Language.General.UnableToGeneratePreview;
+            }
+        }
+        finally
+        {
+            if (_previewCancellation == cancellation)
+            {
+                _previewCancellation = null;
+            }
+        }
+    }
+
+    public void OnClosingCleanup()
+    {
+        _previewEnabled = false;
+        _previewCancellation?.Cancel();
     }
 
     private static DisplayFile? MakeDisplayFile(string fileName)
@@ -131,7 +202,7 @@ public partial class RestoreAutoBackupViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteAllFiles()
     {
-        if (Window == null)
+        if (Window == null || !string.IsNullOrWhiteSpace(FileFilter))
         {
             return;
         }
@@ -153,17 +224,10 @@ public partial class RestoreAutoBackupViewModel : ObservableObject
 
         // A single locked/read-only file must not abort the sweep and leave the list
         // claiming everything was deleted - keep what could not be removed.
-        var remaining = DeleteFiles(Files);
-
-        Files.Clear();
-        foreach (var file in remaining)
-        {
-            Files.Add(file);
-        }
-
-        IsEmptyFilesVisible = Files.Count > 0;
-        SelectedFile = Files.FirstOrDefault();
-        IsOkButtonEnabled = SelectedFile != null;
+        var remaining = DeleteFiles(_allFiles);
+        _allFiles.Clear();
+        _allFiles.AddRange(remaining);
+        FilterFiles();
     }
 
     private static List<DisplayFile> DeleteFiles(IEnumerable<DisplayFile> files)
@@ -388,6 +452,7 @@ public partial class RestoreAutoBackupViewModel : ObservableObject
     partial void OnSelectedFileChanged(DisplayFile? value)
     {
         IsOkButtonEnabled = value != null;
+        PreviewTask = RefreshPreviewAsync();
     }
 
     partial void OnSelectedSettingsFileChanged(DisplayFile? value)

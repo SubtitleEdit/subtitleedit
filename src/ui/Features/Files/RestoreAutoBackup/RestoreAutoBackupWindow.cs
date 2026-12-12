@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Data;
 using Avalonia.Layout;
@@ -18,8 +19,8 @@ public class RestoreAutoBackupWindow : Window
         Closing += delegate { UiUtil.SaveWindowPosition(this); };
         Loaded += delegate { UiUtil.RestoreWindowPosition(this); };
         Title = Se.Language.File.RestoreAutoBackup.Title;
-        Width = 810;
-        Height = 640;
+        Width = 960;
+        Height = 720;
         MinWidth = 800;
         MinHeight = 600;
         CanResize = true;
@@ -138,7 +139,37 @@ public class RestoreAutoBackupWindow : Window
         buttonRestore.Classes.Add("primary");
         buttonRestore.BindIsEnabled(vm, nameof(vm.IsOkButtonEnabled));
 
-        return MakeTabLayout(Se.Language.General.Subtitles, dataGrid, null, buttonOpenFolder, summaryText, buttonDeleteAll, buttonRestore);
+        var search = EditorChrome.AsCenteredTextField(new TextBox
+        {
+            PlaceholderText = Se.Language.General.FileName,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+        }.WithSearchAndClearIcons()).WithAccessibleName(Se.Language.General.Search);
+        search.Bind(TextBox.TextProperty, new Binding(nameof(vm.FileFilter)) { Source = vm, Mode = BindingMode.TwoWay });
+
+        var previewSummary = EditorChrome.MakeDimText();
+        previewSummary.Bind(TextBlock.TextProperty, new Binding(nameof(vm.PreviewSummary)));
+        var preview = EditorChrome.MakeFillSection(Se.Language.General.Preview,
+            MakePreviewBox(Se.Language.General.Preview, nameof(vm.PreviewText)), previewSummary);
+        var differences = EditorChrome.MakeFillSection(Se.Language.File.CompareDifferences,
+            MakePreviewBox(Se.Language.File.CompareDifferences, nameof(vm.Differences)));
+        differences.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.HasCurrentSubtitle)));
+        var details = new UniformGrid { Rows = 1, Children = { preview, differences } };
+
+        return MakeTabLayout(Se.Language.General.Subtitles, dataGrid, search, details, buttonOpenFolder, summaryText, buttonDeleteAll, buttonRestore);
+    }
+
+    private static TextBox MakePreviewBox(string title, string property)
+    {
+        var box = EditorChrome.AsTextArea(new TextBox
+        {
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            Width = double.NaN,
+            Height = double.NaN,
+        }).WithAccessibleName(title);
+        box.Bind(TextBox.TextProperty, new Binding(property) { Mode = BindingMode.OneWay });
+        return box;
     }
 
     private static Control MakeSettingsView(RestoreAutoBackupViewModel vm, TableView dataGrid)
@@ -205,14 +236,14 @@ public class RestoreAutoBackupWindow : Window
         buttonRestore.Classes.Add("primary");
         buttonRestore.BindIsEnabled(vm, nameof(vm.IsRestoreSettingsEnabled));
 
-        return MakeTabLayout(Se.Language.General.Settings, dataGrid, infoPanel, buttonOpenFolder, summaryText, buttonDeleteAll, buttonBackupNow, buttonRestore);
+        return MakeTabLayout(Se.Language.General.Settings, dataGrid, infoPanel, null, buttonOpenFolder, summaryText, buttonDeleteAll, buttonBackupNow, buttonRestore);
     }
 
     /// <summary>
     /// Shared tab body: optional info on top, the list section (open folder and the count in its
     /// header), then the actions with the restore button in the accent.
     /// </summary>
-    private static Grid MakeTabLayout(string title, TableView dataGrid, Control? header, Control openFolder, Control summary, params Control[] buttons)
+    private static Grid MakeTabLayout(string title, TableView dataGrid, Control? header, Control? details, Control openFolder, Control summary, params Control[] buttons)
     {
         var grid = new Grid
         {
@@ -250,6 +281,12 @@ public class RestoreAutoBackupWindow : Window
         };
         list.Add(listHeader, 0, 0);
         list.Add(EditorChrome.MakeListFrame(dataGrid, clearListBackground: true), 1, 0);
+        if (details != null)
+        {
+            list.RowDefinitions.Add(new RowDefinition(new GridLength(1, GridUnitType.Star)));
+            list.Add(details, 2, 0);
+        }
+
         grid.Add(list, 1, 0);
 
         var panelButtons = new StackPanel

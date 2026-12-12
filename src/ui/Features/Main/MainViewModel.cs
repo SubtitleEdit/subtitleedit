@@ -20104,7 +20104,9 @@ public partial class MainViewModel :
     [RelayCommand]
     private async Task ShowRestoreAutoBackup()
     {
-        var viewModel = await ShowDialogAsync<RestoreAutoBackupWindow, RestoreAutoBackupViewModel>();
+        var current = IsEmpty ? null : new Subtitle(GetSaveSubtitle(), false);
+        var viewModel = await ShowDialogAsync<RestoreAutoBackupWindow, RestoreAutoBackupViewModel>(
+            vm => vm.InitializePreview(current));
 
         if (viewModel.OkPressed && !string.IsNullOrEmpty(viewModel.RestoreFileName))
         {
