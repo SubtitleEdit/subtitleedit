@@ -37,8 +37,11 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # The runner image's newer preinstalled SDK takes precedence over 10.0.x, and under it
+      # net10.0-browser needs wasm-tools-net10 rather than wasm-tools. Restore installs
+      # whatever the project needs for the SDK that is active.
       - name: Install WebAssembly workload
-        run: dotnet workload install wasm-tools
+        run: dotnet workload restore Browser.csproj
 
       - name: Setup Node
         uses: actions/setup-node@v5
