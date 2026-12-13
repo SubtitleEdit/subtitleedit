@@ -8,6 +8,7 @@ public class LanguageExport
     public string PaddingLeftRight { get; set; }
     public string PaddingTopBottom { get; set; }
     public string PreviewTitle { get; set; }
+    public string TitleExportCheetahCaptionOld { get; set; }
     public string TitleExportDvdSup { get; set; }
     public string TitleExportVobSub { get; set; }
     public string TitleExportImscImage { get; set; }
@@ -108,6 +109,7 @@ public class LanguageExport
         PaddingLeftRight = "Padding left/right";
         PaddingTopBottom = "Padding top/bottom";
         PreviewTitle = "Preview - current size: {0}x{1}, target size: {2}x{3}, zoom: {4}%";
+        TitleExportCheetahCaptionOld = "Cheetah Caption Old";
         TitleExportDvdSup = "DVD sup (MuxMan/Scenarist)";
         TitleExportVobSub = "VobSub (sub/idx)";
         TitleExportImscImage = "IMSC 1.1 image profile";

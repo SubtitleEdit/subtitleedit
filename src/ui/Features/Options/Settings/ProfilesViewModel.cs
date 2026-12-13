@@ -115,7 +115,7 @@ public partial class ProfilesViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.Options.Settings.OpenRuleFile, "Rule profile", ".profile");
+        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.Options.Settings.OpenRuleFile, Se.Language.General.Profile, ".profile");
         if (string.IsNullOrEmpty(fileName))
         {
             return;

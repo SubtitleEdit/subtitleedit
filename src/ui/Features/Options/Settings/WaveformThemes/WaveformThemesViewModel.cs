@@ -214,7 +214,7 @@ public partial class WaveformThemesViewModel : ObservableObject
             });
             if (dto == null)
             {
-                throw new InvalidOperationException("Not a waveform theme file.");
+                throw new InvalidOperationException(Se.Language.Options.Settings.InvalidWaveformTheme);
             }
 
             var theme = dto.ToThemeDisplay(Path.GetFileNameWithoutExtension(path));

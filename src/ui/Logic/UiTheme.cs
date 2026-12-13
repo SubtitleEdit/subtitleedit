@@ -5,6 +5,7 @@ using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -75,6 +76,15 @@ public static partial class UiTheme
     public const string WaveformBackgroundFileName = "WaveformBackground.png";
 
     public static Fluent2Theme? FluentTheme { get; set; }
+
+    internal static Fluent2Theme CreateFluentTheme()
+    {
+        var theme = new Fluent2Theme();
+        // Keep platform key names and macOS symbols. Only translate the Shift modifier.
+        theme.Resources["KeyGestureConverter"] = new FuncValueConverter<KeyGesture, string?>(gesture =>
+            gesture?.ToString("p", null).Replace("Shift+", Se.Language.Options.Shortcuts.Shift + "+"));
+        return theme;
+    }
 
     public static string ThemeName
     {
