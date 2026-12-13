@@ -58,45 +58,45 @@ internal static class SkBitmapExtensions
 
         int top = 0, bottom = height - 1, left = 0, right = width - 1;
 
-        // 1. Find Top
-        bool found = false;
-        for (int y = 0; y < height && !found; y++)
+        // In little-endian BGRA/RGBA the high byte is alpha. A range search can
+        // reject a whole transparent row in vector-sized chunks, ignoring stride padding.
+        bool HasVisiblePixel(byte* row)
         {
-            byte* row = ptr + (y * rowBytes);
-            for (int x = 0; x < width; x++)
+            if (alphaOffset == 3 && BitConverter.IsLittleEndian)
+            {
+                var pixels = new ReadOnlySpan<uint>(row, width);
+                return alphaThreshold < 255 &&
+                       pixels.IndexOfAnyInRange((alphaThreshold + 1u) << 24, uint.MaxValue) >= 0;
+            }
+
+            for (var x = 0; x < width; x++)
             {
                 if (row[x * bytesPerPixel + alphaOffset] > alphaThreshold)
                 {
-                    top = y;
-                    found = true;
-                    break;
+                    return true;
                 }
             }
+
+            return false;
         }
 
-        if (!found)
+        while (top < height && !HasVisiblePixel(ptr + top * rowBytes))
+        {
+            top++;
+        }
+
+        if (top == height)
         {
             return new SKBitmap(1, 1); // Entirely transparent
         }
 
-        // 2. Find Bottom
-        found = false;
-        for (int y = height - 1; y >= top && !found; y--)
+        while (bottom > top && !HasVisiblePixel(ptr + bottom * rowBytes))
         {
-            byte* row = ptr + (y * rowBytes);
-            for (int x = 0; x < width; x++)
-            {
-                if (row[x * bytesPerPixel + alphaOffset] > alphaThreshold)
-                {
-                    bottom = y;
-                    found = true;
-                    break;
-                }
-            }
+            bottom--;
         }
 
-        // 3. Find Left
-        found = false;
+        // Find left and right within the visible rows.
+        var found = false;
         for (int x = 0; x < width && !found; x++)
         {
             for (int y = top; y <= bottom; y++)
@@ -111,7 +111,6 @@ internal static class SkBitmapExtensions
             }
         }
 
-        // 4. Find Right
         found = false;
         for (int x = width - 1; x >= left && !found; x--)
         {

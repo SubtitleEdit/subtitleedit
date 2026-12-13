@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using System;
 using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Logic;
@@ -31,10 +32,10 @@ public partial class JsonSourceSyntaxHighlighting : ISourceSyntaxHighlighter
     private static Color BraceColor => UiTheme.IsDarkThemeEnabled() ? BraceColorDark : BraceColorLight;
     private static Color ColonCommaColor => UiTheme.IsDarkThemeEnabled() ? ColonCommaColorDark : ColonCommaColorLight;
 
-    // Every JSON string on the line, in one pass; the optional trailing colon (group "colon")
+    // Every JSON string on the line, in one pass; the optional trailing colon
     // tells a property name (e.g. "start":) apart from a string value. Scanning strings once and
     // in order means a property name's closing quote is never mistaken for the start of a value.
-    [GeneratedRegex(@"""([^""\\]*(\\.[^""\\]*)*)""(?<colon>\s*:)?", RegexOptions.Compiled)]
+    [GeneratedRegex(@"""([^""\\]*(\\.[^""\\]*)*)""(?:\s*:)?", RegexOptions.Compiled)]
     private static partial Regex JsonStringRegex();
 
     // JSON numbers (integers and decimals, including negative)
@@ -80,20 +81,22 @@ public partial class JsonSourceSyntaxHighlighting : ISourceSyntaxHighlighter
 
     private static void ColorizeStrings(string lineText, SourceSyntaxLineStyler styler)
     {
-        foreach (Match match in JsonStringRegex().Matches(lineText))
+        foreach (var match in JsonStringRegex().EnumerateMatches(lineText))
         {
-            var colon = match.Groups["colon"];
-            var stringLength = match.Length - colon.Length;
-            styler.Apply(match.Index, stringLength, colon.Success ? PropertyNameColor : StringColor);
+            var token = lineText.AsSpan(match.Index, match.Length);
+            var isProperty = token[^1] == ':';
+            var length = isProperty ? token[..^1].TrimEnd().Length : token.Length;
+            styler.Apply(match.Index, length, isProperty ? PropertyNameColor : StringColor);
         }
     }
 
     private static void ColorizeNumbers(string lineText, SourceSyntaxLineStyler styler)
     {
-        foreach (Match match in JsonNumberRegex().Matches(lineText))
+        var quotes = new QuoteScanner();
+        foreach (var match in JsonNumberRegex().EnumerateMatches(lineText))
         {
             // Skip if inside quotes
-            if (IsInsideQuotes(lineText, match.Index))
+            if (quotes.IsInsideQuotes(lineText, match.Index))
             {
                 continue;
             }
@@ -108,10 +111,11 @@ public partial class JsonSourceSyntaxHighlighting : ISourceSyntaxHighlighter
 
     private static void ColorizeBooleanNull(string lineText, SourceSyntaxLineStyler styler)
     {
-        foreach (Match match in JsonBooleanNullRegex().Matches(lineText))
+        var quotes = new QuoteScanner();
+        foreach (var match in JsonBooleanNullRegex().EnumerateMatches(lineText))
         {
             // Skip if inside quotes
-            if (IsInsideQuotes(lineText, match.Index))
+            if (quotes.IsInsideQuotes(lineText, match.Index))
             {
                 continue;
             }
@@ -122,10 +126,11 @@ public partial class JsonSourceSyntaxHighlighting : ISourceSyntaxHighlighter
 
     private static void ColorizeBraces(string lineText, SourceSyntaxLineStyler styler)
     {
-        foreach (Match match in JsonBracesRegex().Matches(lineText))
+        var quotes = new QuoteScanner();
+        foreach (var match in JsonBracesRegex().EnumerateMatches(lineText))
         {
             // Skip if inside quotes
-            if (IsInsideQuotes(lineText, match.Index))
+            if (quotes.IsInsideQuotes(lineText, match.Index))
             {
                 continue;
             }
@@ -136,10 +141,11 @@ public partial class JsonSourceSyntaxHighlighting : ISourceSyntaxHighlighter
 
     private static void ColorizeDelimiters(string lineText, SourceSyntaxLineStyler styler)
     {
-        foreach (Match match in JsonDelimitersRegex().Matches(lineText))
+        var quotes = new QuoteScanner();
+        foreach (var match in JsonDelimitersRegex().EnumerateMatches(lineText))
         {
             // Skip if inside quotes
-            if (IsInsideQuotes(lineText, match.Index))
+            if (quotes.IsInsideQuotes(lineText, match.Index))
             {
                 continue;
             }
@@ -148,28 +154,30 @@ public partial class JsonSourceSyntaxHighlighting : ISourceSyntaxHighlighter
         }
     }
 
-    private static bool IsInsideQuotes(string lineText, int position)
+    // Each regex yields matches in order. Carry quote state forward instead of
+    // rescanning from the start for every token on a minified JSON line.
+    private struct QuoteScanner
     {
-        var quoteCount = 0;
-        var escaped = false;
+        private int _position;
+        private bool _inside;
 
-        for (var i = 0; i < position && i < lineText.Length; i++)
+        public bool IsInsideQuotes(string text, int end)
         {
-            if (lineText[i] == '\\' && !escaped)
+            while (_position < end)
             {
-                escaped = true;
-                continue;
+                var c = text[_position++];
+                if (c == '\\')
+                {
+                    _position++; // Skip the escaped character, including a quote or backslash.
+                }
+                else if (c == '"')
+                {
+                    _inside = !_inside;
+                }
             }
 
-            if (lineText[i] == '"' && !escaped)
-            {
-                quoteCount++;
-            }
-
-            escaped = false;
+            return _inside;
         }
-
-        return quoteCount % 2 == 1;
     }
 
     private static bool IsValidJsonNumber(string lineText, int position, int length)

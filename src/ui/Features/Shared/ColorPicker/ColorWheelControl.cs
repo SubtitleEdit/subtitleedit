@@ -168,13 +168,15 @@ public partial class ColorWheelControl : Control
         }
 
         _wheelBitmap?.Dispose();
-        _wheelBitmap = new SKBitmap(width, height);
-
-        using var canvas = new SKCanvas(_wheelBitmap);
-        canvas.Clear(SKColors.Transparent);
-
         var center = new SKPoint((float)_center.X, (float)_center.Y);
-        var radius = (float)_radius;
+        _wheelBitmap = BuildWheelBitmap(width, height, center, (float)_radius);
+    }
+
+    internal static SKBitmap BuildWheelBitmap(int width, int height, SKPoint center, float radius)
+    {
+        var bitmap = new SKBitmap(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var pixels = bitmap.GetPixelSpan();
+        pixels.Clear();
 
         // Draw color wheel with radial and angular gradients
         for (int y = 0; y < height; y++)
@@ -197,10 +199,18 @@ public partial class ColorWheelControl : Control
                     var saturation = (float)(distance / radius * 100);
 
                     var color = SKColor.FromHsv(hue, saturation, 100);
-                    _wheelBitmap.SetPixel(x, y, color);
+                    // Wheel colors are opaque, so the channels are already premultiplied.
+                    var offset = (y * width + x) * 4;
+                    pixels[offset] = color.Blue;
+                    pixels[offset + 1] = color.Green;
+                    pixels[offset + 2] = color.Red;
+                    pixels[offset + 3] = color.Alpha;
                 }
             }
         }
+
+        bitmap.NotifyPixelsChanged();
+        return bitmap;
     }
 
     private class ColorWheelDrawOperation : ICustomDrawOperation
