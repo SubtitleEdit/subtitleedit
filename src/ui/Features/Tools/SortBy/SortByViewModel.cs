@@ -253,11 +253,16 @@ public partial class SortByViewModel : ObservableObject, IClosingCleanup
 
     internal static decimal GetTextSingleLineMaxLength(string? text)
     {
-        return SubtitleTextInfoHelper.StripHtml(text ?? string.Empty)
-            .SplitToLines()
-            .Select(SubtitleTextInfoHelper.GetLineLength)
-            .DefaultIfEmpty(0m)
-            .Max();
+        var stripped = SubtitleTextInfoHelper.StripHtml(text ?? string.Empty);
+        var longest = 0m;
+        foreach (var line in stripped.EnumerateSpanLines())
+        {
+            // The configured length calculator takes a string. Reuse single-line cues.
+            var length = SubtitleTextInfoHelper.GetLineLength(line.Length == stripped.Length ? stripped : line.ToString());
+            longest = System.Math.Max(longest, length);
+        }
+
+        return longest;
     }
 
     public void Initialize(List<SubtitleLineViewModel> subtitles)

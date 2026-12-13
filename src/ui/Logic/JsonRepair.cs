@@ -24,71 +24,39 @@ public static class JsonRepair
             return json;
         }
 
-        var sb = new StringBuilder(json.Length + 16);
+        StringBuilder? sb = null;
+        var start = 0;
         var inString = false;
-        var escaped = false;
-
-        foreach (var c in json)
+        for (var i = 0; i < json.Length; i++)
         {
-            if (!inString)
+            var c = json[i];
+            if (c == '"')
             {
-                sb.Append(c);
-                if (c == '"')
+                inString = !inString;
+            }
+            else if (inString && c == '\\')
+            {
+                i++; // Preserve the escape sequence verbatim.
+            }
+            else if (inString && c < 0x20)
+            {
+                // Copy unchanged runs only when a repair is actually needed.
+                sb ??= new StringBuilder(json.Length + 16);
+                sb.Append(json, start, i - start);
+                sb.Append(c switch
                 {
-                    inString = true;
-                }
-
-                continue;
-            }
-
-            if (escaped)
-            {
-                // Previous char was a backslash; this char is part of an escape sequence — emit verbatim.
-                sb.Append(c);
-                escaped = false;
-                continue;
-            }
-
-            switch (c)
-            {
-                case '\\':
-                    sb.Append(c);
-                    escaped = true;
-                    break;
-                case '"':
-                    sb.Append(c);
-                    inString = false;
-                    break;
-                case '\n':
-                    sb.Append("\\n");
-                    break;
-                case '\r':
-                    sb.Append("\\r");
-                    break;
-                case '\t':
-                    sb.Append("\\t");
-                    break;
-                case '\b':
-                    sb.Append("\\b");
-                    break;
-                case '\f':
-                    sb.Append("\\f");
-                    break;
-                default:
-                    if (c < 0x20)
-                    {
-                        sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                    }
-                    else
-                    {
-                        sb.Append(c);
-                    }
-
-                    break;
+                    '\n' => "\\n",
+                    '\r' => "\\r",
+                    '\t' => "\\t",
+                    '\b' => "\\b",
+                    '\f' => "\\f",
+                    _ => "\\u" + ((int)c).ToString("x4", CultureInfo.InvariantCulture),
+                });
+                start = i + 1;
             }
         }
 
-        return sb.ToString();
+        return sb == null ? json : sb.Append(json, start, json.Length - start).ToString();
     }
 
     /// <summary>
@@ -107,42 +75,39 @@ public static class JsonRepair
             return json;
         }
 
-        var chars = json.ToCharArray();
+        char[]? chars = null;
+        // Most transcripts already use decimal points. Track string boundaries
+        // only as far as the next comma that could be a decimal separator.
+        var position = 0;
         var inString = false;
-        var escaped = false;
-
-        for (var i = 0; i < chars.Length; i++)
+        for (var i = json.IndexOf(','); i >= 0; i = json.IndexOf(',', i + 1))
         {
-            var c = chars[i];
-            if (inString)
+            if (i == 0 || i + 1 == json.Length ||
+                !char.IsAsciiDigit(json[i - 1]) || !char.IsAsciiDigit(json[i + 1]))
             {
-                if (escaped)
-                {
-                    escaped = false;
-                }
-                else if (c == '\\')
-                {
-                    escaped = true;
-                }
-                else if (c == '"')
-                {
-                    inString = false;
-                }
-
                 continue;
             }
 
-            if (c == '"')
+            while (position < i)
             {
-                inString = true;
+                var c = json[position++];
+                if (c == '"')
+                {
+                    inString = !inString;
+                }
+                else if (inString && c == '\\')
+                {
+                    position++;
+                }
             }
-            else if (c == ',' && i > 0 && i + 1 < chars.Length &&
-                     char.IsAsciiDigit(chars[i - 1]) && char.IsAsciiDigit(chars[i + 1]))
+
+            if (!inString)
             {
+                chars ??= json.ToCharArray();
                 chars[i] = '.';
             }
         }
 
-        return new string(chars);
+        return chars == null ? json : new string(chars);
     }
 }

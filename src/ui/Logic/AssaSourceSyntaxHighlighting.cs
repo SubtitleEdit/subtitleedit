@@ -108,21 +108,21 @@ public partial class AssaSourceSyntaxHighlighting : ISourceSyntaxHighlighter
 
     private static bool ColorizeKeywordLine(string lineText, SourceSyntaxLineStyler styler)
     {
-        var keywordMatch = KeywordRegex().Match(lineText);
-        if (!keywordMatch.Success)
+        var matches = KeywordRegex().EnumerateMatches(lineText);
+        if (!matches.MoveNext())
         {
             return false;
         }
 
-        // Colorize the keyword
+        var keywordMatch = matches.Current;
         styler.Apply(keywordMatch.Index, keywordMatch.Length, KeywordColor, bold: true);
 
         // For Dialogue and Comment lines, colorize timecodes
-        if (keywordMatch.Value.StartsWith("Dialogue", StringComparison.OrdinalIgnoreCase) ||
-            keywordMatch.Value.StartsWith("Comment", StringComparison.OrdinalIgnoreCase))
+        if (lineText.StartsWith("Dialogue", StringComparison.OrdinalIgnoreCase) ||
+            lineText.StartsWith("Comment", StringComparison.OrdinalIgnoreCase))
         {
             ColorizeTimecodes(lineText, styler);
-            ColorizeNumbers(lineText, styler);
+            ColorizeLayer(lineText, keywordMatch.Length, styler);
         }
 
         return true;
@@ -157,38 +157,26 @@ public partial class AssaSourceSyntaxHighlighting : ISourceSyntaxHighlighter
 
     private static void ColorizeTimecodes(string lineText, SourceSyntaxLineStyler styler)
     {
-        foreach (Match match in AssaTimecodeRegex().Matches(lineText))
+        foreach (var match in AssaTimecodeRegex().EnumerateMatches(lineText))
         {
             styler.Apply(match.Index, match.Length, TimeColor, bold: true, defaultFont: true);
         }
     }
 
-    private static void ColorizeNumbers(string lineText, SourceSyntaxLineStyler styler)
+    private static void ColorizeLayer(string lineText, int start, SourceSyntaxLineStyler styler)
     {
-        // Colorize layer numbers at the start of Dialogue/Comment lines
-        var parts = lineText.Split(',');
-        if (parts.Length == 0)
+        // The keyword match ends just after the colon. Only the first field is the layer.
+        var field = lineText.AsSpan(start);
+        var comma = field.IndexOf(',');
+        if (comma >= 0)
         {
-            return;
+            field = field[..comma];
         }
 
-        var firstPart = parts[0];
-        var colonIndex = firstPart.IndexOf(':', StringComparison.Ordinal);
-        if (colonIndex < 0 || colonIndex + 1 >= firstPart.Length)
+        var layer = field.Trim();
+        if (int.TryParse(layer, out _))
         {
-            return;
-        }
-
-        var layerPart = firstPart.Substring(colonIndex + 1).Trim();
-        if (!int.TryParse(layerPart, out _))
-        {
-            return;
-        }
-
-        var layerStart = lineText.IndexOf(layerPart, colonIndex, StringComparison.Ordinal);
-        if (layerStart >= 0)
-        {
-            styler.Apply(layerStart, layerPart.Length, NumberColor);
+            styler.Apply(start + field.IndexOf(layer), layer.Length, NumberColor);
         }
     }
 }

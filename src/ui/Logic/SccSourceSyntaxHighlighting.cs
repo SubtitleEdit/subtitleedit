@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using System;
 using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Logic;
@@ -51,17 +52,18 @@ public partial class SccSourceSyntaxHighlighting : ISourceSyntaxHighlighter
             return;
         }
 
-        var timeCode = TimeCodeRegex().Match(lineText);
-        if (!timeCode.Success)
+        var times = TimeCodeRegex().EnumerateMatches(lineText);
+        if (!times.MoveNext())
         {
             return;
         }
 
+        var timeCode = times.Current;
         styler.Apply(0, timeCode.Length, TimeColor, bold: true, defaultFont: true);
 
-        foreach (Match word in WordRegex().Matches(lineText, timeCode.Length))
+        foreach (var word in WordRegex().EnumerateMatches(lineText, timeCode.Length))
         {
-            var kind = Classify(word.ValueSpan);
+            var kind = Classify(lineText.AsSpan(word.Index, word.Length));
             var color = kind switch
             {
                 WordKind.Command => CommandColor,

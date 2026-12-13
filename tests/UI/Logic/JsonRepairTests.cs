@@ -99,4 +99,22 @@ public class JsonRepairTests
         using var doc = JsonDocument.Parse(repaired);
         Assert.Equal("say \"hi\"\nthere", doc.RootElement.GetProperty("a").GetString());
     }
+
+    [Fact]
+    public void MultipleRepairsPreserveEscapedBackslashesAndStructuralWhitespace()
+    {
+        const string input = "{\n  \"a\": \"a\\\\\n\tb\",\n  \"b\": \"\r\"\n}";
+        const string expected = "{\n  \"a\": \"a\\\\\\n\\tb\",\n  \"b\": \"\\r\"\n}";
+        Assert.Equal(expected, JsonRepair.EscapeControlCharsInStrings(input));
+        Assert.Same(expected, JsonRepair.EscapeControlCharsInStrings(expected));
+        Assert.Same(expected, JsonRepair.FixCommaDecimalSeparators(expected));
+    }
+
+    [Fact]
+    public void DecimalRepairTracksQuotedNumbersBetweenTimestampCandidates()
+    {
+        const string input = """{"start":1,25,"text":"say \"1,5\" or 2,0","end":3,75}""";
+        const string expected = """{"start":1.25,"text":"say \"1,5\" or 2,0","end":3.75}""";
+        Assert.Equal(expected, JsonRepair.FixCommaDecimalSeparators(input));
+    }
 }

@@ -371,18 +371,25 @@ public static class AiReviewProtocol
     /// <summary>True when both texts contain the same formatting tags in the same order.</summary>
     public static bool TagsMatch(string before, string after)
     {
-        return GetTags(before) == GetTags(after);
-    }
-
-    private static string GetTags(string text)
-    {
-        var sb = new StringBuilder();
-        foreach (Match match in TagRegex.Matches(text ?? string.Empty))
+        // Compare tags in order without building two concatenated strings.
+        var original = TagRegex.EnumerateMatches(before);
+        var edited = TagRegex.EnumerateMatches(after);
+        while (original.MoveNext())
         {
-            sb.Append(match.Value);
+            if (!edited.MoveNext())
+            {
+                return false;
+            }
+
+            var left = original.Current;
+            var right = edited.Current;
+            if (!before.AsSpan(left.Index, left.Length).SequenceEqual(after.AsSpan(right.Index, right.Length)))
+            {
+                return false;
+            }
         }
 
-        return sb.ToString();
+        return !edited.MoveNext();
     }
 
     private static ReviewCategory ParseCategory(string? value)

@@ -378,4 +378,13 @@ public class AiReviewTests
         var change = Assert.Single(changes);
         Assert.Equal(30, change.Number);
     }
+
+    [Fact]
+    public void TagsMatchChecksOrderCaseAndExtraTags()
+    {
+        Assert.True(AiReviewProtocol.TagsMatch(@"{\an8}<i>Hi</i>", @"{\an8} <i>Hello</i>"));
+        Assert.False(AiReviewProtocol.TagsMatch(@"{\an8}<i>Hi</i>", @"<i>{\an8}Hello</i>"));
+        Assert.False(AiReviewProtocol.TagsMatch("<i>A</i>", "<I>A</i>"));
+        Assert.False(AiReviewProtocol.TagsMatch("Hi", "Hi<br>"));
+    }
 }

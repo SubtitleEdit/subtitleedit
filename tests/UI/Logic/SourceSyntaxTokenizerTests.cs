@@ -192,6 +192,20 @@ public class SourceSyntaxTokenizerTests
     }
 
     [Fact]
+    public void JsonEscapedQuotesAndBackslashesKeepTokensInsideStrings()
+    {
+        const string text = """{"text"  : "say \"true, [42]:\" then \\", "ok": false, "n": 123}""";
+        var spans = SourceSyntaxTokenizer.Tokenize(text, new JsonSourceSyntaxHighlighting());
+        string At(SourceSyntaxSpan span) => text.Substring(span.Start, span.Length);
+
+        var key = Assert.Single(spans, span => At(span) == "\"text\"");
+        var value = Assert.Single(spans, span => At(span) == "\"say \\\"true, [42]:\\\" then \\\\\"");
+        Assert.NotEqual(key.Color, value.Color);
+        Assert.True(Assert.Single(spans, span => At(span) == "false").Bold);
+        Assert.Single(spans, span => At(span) == "123");
+    }
+
+    [Fact]
     public void JsonStringsInArrayAndAfterPropertyNameShareOneColor()
     {
         const string text = "{\"a\": \"x\", \"b\": [\"Hi\", \"Yo\"]}";

@@ -30,7 +30,7 @@ public partial class GenericSourceSyntaxHighlighting : ISourceSyntaxHighlighter
     private static partial Regex FrameRegex();
 
     // MicroDVD control codes: "{y:i}", "{c:$0000FF}".
-    [GeneratedRegex(@"\{([A-Za-z]):([^}]*)\}")]
+    [GeneratedRegex(@"\{[A-Za-z]:[^}]*\}")]
     private static partial Regex ControlCodeRegex();
 
     // A real tag somewhere on the line: "<i>", "</font>", "{\an8}". The tag colorizer reads every
@@ -51,22 +51,23 @@ public partial class GenericSourceSyntaxHighlighting : ISourceSyntaxHighlighter
             SubRipSourceSyntaxHighlighting.ColorizeHtmlAndAssTags(lineText, styler);
         }
 
-        foreach (Match code in ControlCodeRegex().Matches(lineText))
+        // In {y:value} the key is one character and the value starts after the colon.
+        foreach (var code in ControlCodeRegex().EnumerateMatches(lineText))
         {
             styler.Apply(code.Index, 1, CharsColor);
-            styler.Apply(code.Groups[1].Index, 1, ElementColor);
-            styler.Apply(code.Groups[1].Index + 1, 1, CharsColor);
-            styler.Apply(code.Groups[2].Index, code.Groups[2].Length, ValuesColor);
+            styler.Apply(code.Index + 1, 1, ElementColor);
+            styler.Apply(code.Index + 2, 1, CharsColor);
+            styler.Apply(code.Index + 3, code.Length - 4, ValuesColor);
             styler.Apply(code.Index + code.Length - 1, 1, CharsColor);
         }
 
-        foreach (Match frame in FrameRegex().Matches(lineText))
+        foreach (var frame in FrameRegex().EnumerateMatches(lineText))
         {
             styler.Apply(frame.Index, frame.Length, FrameColor, bold: true, defaultFont: true);
         }
 
         var hasTimeCode = false;
-        foreach (Match time in TimeCodeRegex().Matches(lineText))
+        foreach (var time in TimeCodeRegex().EnumerateMatches(lineText))
         {
             styler.Apply(time.Index, time.Length, TimeColor, bold: true, defaultFont: true);
             hasTimeCode = true;
@@ -75,7 +76,7 @@ public partial class GenericSourceSyntaxHighlighting : ISourceSyntaxHighlighter
         // An arrow only means "until" between time codes; in text it is just an arrow.
         if (hasTimeCode)
         {
-            foreach (Match arrow in ArrowRegex().Matches(lineText))
+            foreach (var arrow in ArrowRegex().EnumerateMatches(lineText))
             {
                 styler.Apply(arrow.Index, arrow.Length, TimeSeparatorColor, bold: true, defaultFont: true);
             }

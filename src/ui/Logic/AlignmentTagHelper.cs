@@ -19,6 +19,11 @@ public static class AlignmentTagHelper
 
     public static string RemoveAlignmentTags(string text)
     {
+        if (!text.Contains("\\an", StringComparison.Ordinal))
+        {
+            return text;
+        }
+
         return text
             .Replace("{\\an1}", string.Empty)
             .Replace("{\\an2}", string.Empty)

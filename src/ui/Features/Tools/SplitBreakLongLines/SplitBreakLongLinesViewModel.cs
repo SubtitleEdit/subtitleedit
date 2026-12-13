@@ -293,15 +293,12 @@ public partial class SplitBreakLongLinesViewModel : ObservableObject, IClosingCl
 
     public static bool HasLineTooLong(string? text, int singleLineMaxLength, int maxNumberOfLines)
     {
-        var lines = HtmlUtil.RemoveHtmlTags(text ?? string.Empty, true).SplitToLines();
-        if (lines.Count > maxNumberOfLines)
+        var stripped = HtmlUtil.RemoveHtmlTags(text ?? string.Empty, true);
+        var lineCount = 0;
+        foreach (var line in stripped.EnumerateSpanLines())
         {
-            return true;
-        }
-
-        foreach (var line in lines)
-        {
-            if (line.Length > singleLineMaxLength)
+            lineCount++;
+            if (lineCount > maxNumberOfLines || line.Length > singleLineMaxLength)
             {
                 return true;
             }

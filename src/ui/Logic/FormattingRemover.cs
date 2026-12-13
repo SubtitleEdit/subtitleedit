@@ -22,6 +22,12 @@ public static class FormattingRemover
         }
 
         var s = HtmlUtil.RemoveHtmlTags(text, true);
+        // Non-whitespace at both ends guarantees neither outer line is blank.
+        if (s.Length == 0 || (!char.IsWhiteSpace(s[0]) && !char.IsWhiteSpace(s[^1])))
+        {
+            return s;
+        }
+
         var lines = s.SplitToLines();
         var first = 0;
         while (first < lines.Count && string.IsNullOrWhiteSpace(lines[first]))

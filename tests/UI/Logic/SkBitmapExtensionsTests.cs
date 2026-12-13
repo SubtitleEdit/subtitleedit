@@ -7,6 +7,27 @@ namespace UITests.Logic;
 
 public class SkBitmapExtensionsTests
 {
+    [Theory]
+    [InlineData(SKColorType.Bgra8888)]
+    [InlineData(SKColorType.Rgba8888)]
+    [InlineData(SKColorType.Alpha8)]
+    public void CropTransparentColorsHonorsThresholdAndSubsetStride(SKColorType colorType)
+    {
+        using var source = new SKBitmap(32, 12, colorType, SKAlphaType.Premul);
+        source.Erase(SKColors.White);
+        using var subset = new SKBitmap();
+        Assert.True(source.ExtractSubset(subset, new SKRectI(3, 1, 24, 11)));
+        subset.Erase(new SKColor(255, 255, 255, 127));
+        subset.SetPixel(20, 2, new SKColor(0, 0, 0, 128));
+        subset.SetPixel(1, 8, SKColors.White);
+
+        using var cropped = subset.CropTransparentColors(out var x, out var y, 127);
+        Assert.Equal((1, 2, 20, 7), (x, y, cropped.Width, cropped.Height));
+
+        using var empty = subset.CropTransparentColors(out x, out y, 255);
+        Assert.Equal((0, 0, 1, 1), (x, y, empty.Width, empty.Height));
+    }
+
     // An 8-bit grayscale source, as InpaintDelogo emits (issue #12694): left half black,
     // right half white.
     private static SKBitmap MakeGray8Bitmap(int width = 32, int height = 8)

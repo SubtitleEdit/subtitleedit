@@ -77,7 +77,13 @@ public static class ReportExport
         sb.AppendLine(string.Join("\t", Headers(data)));
         foreach (var row in data.Rows)
         {
-            sb.AppendLine(string.Join("\t", Cells(row).Select(CleanForTabSeparated)));
+            sb.Append(row.Number);
+            AppendCell(sb, row.Category);
+            AppendCell(sb, row.Show);
+            AppendCell(sb, row.Hide);
+            AppendCell(sb, row.Detail);
+            AppendCell(sb, row.Text);
+            sb.AppendLine();
         }
 
         return sb.ToString();
@@ -274,20 +280,16 @@ public static class ReportExport
         };
     }
 
-    private static IEnumerable<string> Cells(ReportExportRow row)
+    private static void AppendCell(StringBuilder sb, string value)
     {
-        yield return row.Number.ToString(CultureInfo.CurrentCulture);
-        yield return row.Category;
-        yield return row.Show;
-        yield return row.Hide;
-        yield return row.Detail;
-        yield return row.Text;
-    }
+        sb.Append('\t');
+        // A tab or a newline inside a cell would start a new column/row when pasted.
+        if (value.AsSpan().IndexOfAny('\t', '\r', '\n') >= 0)
+        {
+            value = value.Replace('\t', ' ').Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+        }
 
-    /// <summary>A tab or a newline inside a cell would start a new column/row where it is pasted.</summary>
-    private static string CleanForTabSeparated(string s)
-    {
-        return s.Replace('\t', ' ').Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+        sb.Append(value);
     }
 
     private static string Now()
