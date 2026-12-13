@@ -25,6 +25,8 @@ public sealed partial class App
         if (Rows.Count == 0 || milliseconds == 0) return [];
         if (Rows[_from].Start + milliseconds < 0)
             throw new ArgumentException($"The first selected cue can move earlier by at most {Rows[_from].Start} ms.");
+        if ((long)Rows[_through].End + milliseconds > 86400000)
+            throw new ArgumentException($"The last selected cue can move later by at most {86400000 - Rows[_through].End} ms.");
         var copy = ToSubtitle();
         for (var i = _from; i <= _through; i++)
         {

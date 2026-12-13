@@ -22,16 +22,34 @@ async function* windows(track, duration) {
                 sample.copyTo(plane, { planeIndex: channel, format: 'f32-planar' });
                 for (let i = 0; i < numberOfFrames; i++) mono[i] += plane[i] / numberOfChannels;
             }
+            // At or above 16 kHz, average the inputs that fall in each output slot. Below it,
+            // interpolate so every slot gets a value at the original level.
             const ratio = sampleRate / rate;
-            for (let i = 0; i < numberOfFrames; i++) {
-                const index = Math.floor(timestamp * rate + i / ratio);
+            const offset = timestamp * rate;
+            const upsample = ratio < 1;
+            const first = upsample ? Math.ceil(offset) : 0;
+            const count = upsample ? Math.max(0, Math.ceil(offset + numberOfFrames / ratio) - first) : numberOfFrames;
+            for (let k = 0; k < count; k++) {
+                let index, value;
+                if (upsample) {
+                    index = first + k;
+                    const position = (index - offset) * ratio;
+                    const j = Math.floor(position);
+                    if (j >= numberOfFrames) break;
+                    const next = Math.min(j + 1, numberOfFrames - 1);
+                    value = mono[j] + (mono[next] - mono[j]) * (position - j);
+                } else {
+                    // The epsilon keeps rounding from putting ratio + 1 inputs in one slot.
+                    index = Math.floor(offset + k / ratio + 1e-6);
+                    value = mono[k] / ratio;
+                }
                 if (index < origin || index >= duration * rate) continue;
                 while (index >= origin + audio.length) {
                     yield { audio, start: origin / rate };
                     origin += audio.length;
                     audio = new Float32Array(seconds * rate);
                 }
-                audio[index - origin] += mono[i] / ratio;
+                audio[index - origin] += value;
             }
         } finally {
             sample.close();
