@@ -32,7 +32,7 @@ internal enum SkiaWaveformCacheMode
 /// one tight loop over the peaks, independent of how loud the audio is.
 /// </para>
 /// </summary>
-internal sealed class SkiaWaveformRenderer
+internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 {
     private const float ChapterFlagHeight = 15;
     private const float ChapterFlagMaxWidth = 170;
@@ -69,7 +69,7 @@ internal sealed class SkiaWaveformRenderer
     private readonly SKPath _wavePath = new();
     private readonly SKPathEffect _dashShotChange = SKPathEffect.CreateDash(new[] { 4f, 4f }, 0);
     private readonly SKPathEffect _dashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
-    private readonly SkiaTextCache _textCache = new();
+    private readonly SkiaTextCache _textCache = new(typeface);
 
     // Triangle strips, one vertex pair per device pixel column: [top, middle] and [middle, bottom]
     // for the waveform, [outer, edge] for the glow. Sized to the column count and reused.
@@ -146,11 +146,11 @@ internal sealed class SkiaWaveformRenderer
                     var text = _textCache.Get(button.Text, 13);
                     var box = button.Rect;
                     _hintPaint.Style = SKPaintStyle.Fill;
-                    _hintPaint.Color = ToSk(button.IsHovered ? AudioVisualizer.HintButtonHoverBackgroundColor : AudioVisualizer.HintButtonBackgroundColor);
+                    _hintPaint.Color = ToSk(button.IsHovered ? SkiaHintButton.HoverBackgroundColor : SkiaHintButton.BackgroundColor);
                     canvas.DrawRoundRect(box, 5, 5, _hintPaint);
                     _hintPaint.Style = SKPaintStyle.Stroke;
                     _hintPaint.StrokeWidth = 1 / _scale;
-                    _hintPaint.Color = ToSk(button.IsHovered ? AudioVisualizer.HintButtonHoverBorderColor : AudioVisualizer.HintButtonBorderColor);
+                    _hintPaint.Color = ToSk(button.IsHovered ? SkiaHintButton.HoverBorderColor : SkiaHintButton.BorderColor);
                     canvas.DrawRoundRect(box, 5, 5, _hintPaint);
                     DrawText(canvas, text, box.MidX - text.Width / 2, box.MidY - text.Height / 2, new SKColor(220, 220, 220));
                 }
@@ -1295,7 +1295,7 @@ internal sealed class SkiaWaveformRenderer
 /// visual order; characters the UI font cannot show are shaped in runs with a system font that
 /// has them. (Mixed-direction bidi reordering is not done.)
 /// </summary>
-internal sealed class SkiaTextCache
+internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null)
 {
     internal sealed class ShapedText
     {
@@ -1323,7 +1323,7 @@ internal sealed class SkiaTextCache
         Clear();
         _familyName = familyName;
         _bold = bold;
-        _typeface = SKTypeface.FromFamilyName(familyName,
+        _typeface = embeddedTypeface ?? SKTypeface.FromFamilyName(familyName,
             bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal,
             SKFontStyleWidth.Normal,
             SKFontStyleSlant.Upright) ?? SKTypeface.Default;

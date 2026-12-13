@@ -2961,14 +2961,10 @@ public partial class AudioVisualizer : Control
     // texts per frame was a FormattedText (and a full text layout) 60 times a second for strings
     // that only change with the UI language.
     private readonly Dictionary<string, FormattedText> _hintButtonTexts = new(2);
-    internal static readonly Color HintButtonBackgroundColor = Color.FromArgb(200, 30, 30, 30);
-    internal static readonly Color HintButtonHoverBackgroundColor = Color.FromArgb(230, 60, 60, 60);
-    internal static readonly Color HintButtonBorderColor = Color.FromArgb(120, 220, 220, 220);
-    internal static readonly Color HintButtonHoverBorderColor = Color.FromArgb(220, 240, 240, 240);
-    private static readonly IBrush _hintButtonBackground = new ImmutableSolidColorBrush(HintButtonBackgroundColor);
-    private static readonly IBrush _hintButtonHoverBackground = new ImmutableSolidColorBrush(HintButtonHoverBackgroundColor);
-    private static readonly IPen _hintButtonBorder = new ImmutablePen(new ImmutableSolidColorBrush(HintButtonBorderColor), 1);
-    private static readonly IPen _hintButtonHoverBorder = new ImmutablePen(new ImmutableSolidColorBrush(HintButtonHoverBorderColor), 1);
+    private static readonly IBrush _hintButtonBackground = new ImmutableSolidColorBrush(SkiaHintButton.BackgroundColor);
+    private static readonly IBrush _hintButtonHoverBackground = new ImmutableSolidColorBrush(SkiaHintButton.HoverBackgroundColor);
+    private static readonly IPen _hintButtonBorder = new ImmutablePen(new ImmutableSolidColorBrush(SkiaHintButton.BorderColor), 1);
+    private static readonly IPen _hintButtonHoverBorder = new ImmutablePen(new ImmutableSolidColorBrush(SkiaHintButton.HoverBorderColor), 1);
 
     private FormattedText GetHintButtonText(string text)
     {
