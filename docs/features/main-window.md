@@ -184,9 +184,9 @@ Two draw styles are available for the waveform: **Classic** (simple lines) and *
 | **Click** | Empty area | Set video position |
 | **Click** | Subtitle bar | Select subtitle and set video position |
 | **Double-click** | Subtitle bar | Select subtitle and set video position |
-| **Ctrl+Click** (macOS: **Cmd+Click** or **Shift+Click**) | Another subtitle bar | Add the subtitle to / remove it from the selection |
-| **Shift+Click** | Empty area or the selected subtitle | Set start time of selected subtitle |
-| **Ctrl+Click** (macOS: **Cmd+Click**) | Empty area or the selected subtitle | Set end time of selected subtitle |
+| **Ctrl+Click** (macOS: **Cmd+Click** or **Shift+Click**) | Another subtitle bar or any bar in a multi-selection | Add the clicked subtitle to the selection or remove it if already selected |
+| **Shift+Click** | Anywhere on Windows and Linux, empty area or the only selected subtitle on macOS | Set start time of selected subtitle |
+| **Ctrl+Click** (macOS: **Cmd+Click**) | Empty area or the only selected subtitle | Set end time of selected subtitle |
 | **Ctrl+Shift+Click** | Anywhere | Set start time of selected subtitle and offset all following subtitles |
 | **Alt+Click** | Anywhere | Move selected subtitle so it starts here (duration kept) |
 | **Drag** | Left edge of subtitle | Resize start time |
