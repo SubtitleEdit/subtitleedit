@@ -1364,19 +1364,26 @@ internal class SubtitleConverter
         }
         else
         {
-            var fileName = Path.GetFileNameWithoutExtension(inputFile) + options.OutputFilenameAppend;
-            var extension = LibSEIntegration.GetExtensionForFormat(options.Format);
+            var fileName = Path.GetFileNameWithoutExtension(inputFile);
+            var suffix = string.Empty;
+            // Track the actual format extension, which can be empty for directory exports.
+            ext = LibSEIntegration.GetExtensionForFormat(options.Format);
+            if (!trackNumber.HasValue && !string.IsNullOrWhiteSpace(options.TranslateTo) && !string.IsNullOrEmpty(languageSuffix))
+            {
+                // Keep the translated suffix with the extension so counters precede the tag.
+                var name = SubtitleFileNameLanguage.Parse(fileName);
+                fileName = name.BaseName;
+                ext = name.TranslationSuffix(languageSuffix) + ext;
+            }
+            else if (!string.IsNullOrEmpty(languageSuffix))
+            {
+                suffix = "." + languageSuffix;
+            }
+
             var outputFolder = string.IsNullOrEmpty(options.OutputFolder)
                 ? Path.GetDirectoryName(inputFile) ?? Directory.GetCurrentDirectory()
                 : options.OutputFolder;
-            var stemWithLang = string.IsNullOrEmpty(languageSuffix)
-                ? fileName
-                : $"{fileName}.{languageSuffix}";
-            baseName = Path.Combine(outputFolder, stemWithLang + extension);
-            // Track the real extension: for an extension-less format (BDN-XML writes a
-            // folder) Path.GetExtension(baseName) would mistake the language suffix for
-            // the extension and the collision names below would double it.
-            ext = extension;
+            baseName = Path.Combine(outputFolder, fileName + options.OutputFilenameAppend + suffix + ext);
         }
 
         if ((options.Overwrite || !File.Exists(baseName)) && usedNames?.Contains(baseName) != true)

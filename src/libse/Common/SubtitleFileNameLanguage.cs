@@ -32,7 +32,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 code.Equals(l.ThreeLetterCode, StringComparison.OrdinalIgnoreCase) ||
                 code.Equals(l.BibliographicCode, StringComparison.OrdinalIgnoreCase));
 
-        public static SubtitleFileNameLanguage Parse(string stem)
+        public static SubtitleFileNameLanguage Parse(string stem, bool includeEnglishNames = false)
         {
             var flags = Flags.Match(stem).Value;
             var name = stem.Substring(0, stem.Length - flags.Length);
@@ -47,11 +47,22 @@ namespace Nikse.SubtitleEdit.Core.Common
                 }
             }
 
+            if (includeEnglishNames)
+            {
+                var dot = name.LastIndexOf('.');
+                if (dot > 0 && Iso639Dash2LanguageCode.GetTwoLetterCodeFromEnglishName(name.Substring(dot + 1)).Length > 0)
+                {
+                    return new SubtitleFileNameLanguage(name.Substring(0, dot), ".", name.Substring(dot + 1), flags);
+                }
+            }
+
             return new SubtitleFileNameLanguage(name, ".", string.Empty, flags);
         }
 
         /// <summary>Keep an explicit target region or script. Infer the ISO form only for plain codes.</summary>
-        public string ForTranslation(string target)
+        public string ForTranslation(string target) => BaseName + TranslationSuffix(target);
+
+        public string TranslationSuffix(string target)
         {
             var source = Language.Split('-', '_')[0];
             if (source.Length > 0 && (target.Length == 2 || target.Length == 3))
@@ -74,7 +85,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 }
             }
 
-            return BaseName + Separator + target + TrailingFlags;
+            return Separator + target + TrailingFlags;
         }
     }
 }

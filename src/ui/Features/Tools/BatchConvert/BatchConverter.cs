@@ -4359,7 +4359,15 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
 
         var languagePart = includesLanguage ? string.Empty : GetLanguagePostFix(item);
-        if (languagePart.Length > 0 && fileName.EndsWith(languagePart, StringComparison.InvariantCultureIgnoreCase))
+        if (languagePart.Length > 0 && _config.AutoTranslate.IsActive && string.IsNullOrEmpty(item.TrackNumber) &&
+            string.IsNullOrEmpty(item.OutputFileName))
+        {
+            // The configured format wins. Keep the suffix separate for collision counters.
+            var name = SubtitleFileNameLanguage.Parse(fileName);
+            fileName = name.BaseName;
+            languagePart = name.Separator + languagePart.Substring(1) + name.TrailingFlags;
+        }
+        else if (languagePart.Length > 0 && fileName.EndsWith(languagePart, StringComparison.InvariantCultureIgnoreCase))
         {
             languagePart = string.Empty; // base name already carries the language token
         }

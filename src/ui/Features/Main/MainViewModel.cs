@@ -31167,12 +31167,11 @@ public partial class MainViewModel :
 
         // A name taken from the video drops the language tag of the loaded "movie.da.ass", so
         // converting it to SubRip suggested "movie.srt" instead of "movie.da.srt" (#15530).
-        if (string.IsNullOrEmpty(_saveAsFileNameSuggestion) && !string.IsNullOrEmpty(_subtitleFileName))
-        {
-            newFileName = KeepSubtitleLanguageSuffix(newFileName, GetFileNameWithoutExtension(_subtitleFileName), Se.Settings.General.SaveAsAppendLanguageCode);
-        }
-
-        newFileName = AppendLanguageCodeToFileName(newFileName, GetUpdateSubtitle());
+        var sourceStem = string.IsNullOrEmpty(_saveAsFileNameSuggestion) && !string.IsNullOrEmpty(_subtitleFileName)
+            ? GetFileNameWithoutExtension(_subtitleFileName)
+            : string.Empty;
+        newFileName = KeepSubtitleLanguageSuffix(newFileName, sourceStem, Se.Settings.General.SaveAsAppendLanguageCode);
+        newFileName = AppendLanguageCodeToFileName(newFileName, GetUpdateSubtitle(), sourceStem);
 
         newFileName = ApplyDefaultSaveLocation(newFileName);
 
@@ -31329,30 +31328,22 @@ public partial class MainViewModel :
         }
 
         // Compared by file name: the subtitle may sit in another folder than the video.
-        var prefix = Path.GetFileName(suggestion) + ".";
+        var videoName = Path.GetFileName(suggestion);
         var subtitleName = Path.GetFileName(subtitleFileNameWithoutExtension);
-        if (prefix.Length == 1 ||
-            !subtitleName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
-            subtitleName.Length == prefix.Length)
+        if (videoName.Length == 0 || !subtitleName.StartsWith(videoName, StringComparison.OrdinalIgnoreCase) ||
+            subtitleName.Length <= videoName.Length)
         {
             return suggestion;
         }
 
-        var suffix = subtitleName.Substring(prefix.Length);
-        var token = suffix.Split('.')[0];
-        var dash = token.IndexOfAny(new[] { '-', '_' });
-        if (dash > 0)
-        {
-            token = token.Substring(0, dash); // "pt-BR", "zh_Hans"
-        }
-
-        var isLanguage = Iso639Dash2LanguageCode.List.Any(l =>
-            string.Equals(l.TwoLetterCode, token, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(l.ThreeLetterCode, token, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(l.BibliographicCode, token, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(l.EnglishName, token, StringComparison.OrdinalIgnoreCase));
-
-        return isLanguage ? suggestion + "." + suffix : suggestion;
+        // Match the first tag after the known video name, keeping any further labels verbatim.
+        var suffix = subtitleName.Substring(videoName.Length);
+        var nextDot = suffix.IndexOf('.', 1);
+        var firstTag = nextDot < 0 ? subtitleName : subtitleName.Substring(0, videoName.Length + nextDot);
+        var parsed = SubtitleFileNameLanguage.Parse(firstTag, includeEnglishNames: true);
+        return parsed.Language.Length > 0 && parsed.BaseName.Equals(videoName, StringComparison.OrdinalIgnoreCase)
+            ? suggestion + suffix
+            : suggestion;
     }
 
     private string GetFileNameWithoutExtension(string fileName)
@@ -38365,7 +38356,7 @@ public partial class MainViewModel :
     /// subtitle's auto-detected language. Returns the name unchanged when the setting is off
     /// or no language can be detected.
     /// </summary>
-    private string AppendLanguageCodeToFileName(string newFileName, Subtitle subtitle)
+    private static string AppendLanguageCodeToFileName(string newFileName, Subtitle subtitle, string sourceStem = "")
     {
         // The setting is off by default - check it before detecting the language (a copy and a
         // word count of the whole subtitle) on every Save as.
@@ -38375,52 +38366,36 @@ public partial class MainViewModel :
         }
 
         var language = LanguageAutoDetect.AutoDetectGoogleLanguageOrNull2(subtitle);
-        if (!string.IsNullOrEmpty(language))
+        var entry = Iso639Dash2LanguageCode.List.FirstOrDefault(p => p.TwoLetterCode == language);
+        if (entry == null)
         {
-            var l = Iso639Dash2LanguageCode.List.FirstOrDefault(p => p.TwoLetterCode == language);
-            if (l != null)
-            {
-                if (newFileName.EndsWith("." + l.EnglishName, StringComparison.OrdinalIgnoreCase))
-                {
-                    newFileName = newFileName.Substring(0, newFileName.Length - (l.EnglishName.Length + 1));
-                }
-
-                if (newFileName.EndsWith("." + l.TwoLetterCode, StringComparison.OrdinalIgnoreCase))
-                {
-                    newFileName = newFileName.Substring(0, newFileName.Length - (l.TwoLetterCode.Length + 1));
-                }
-
-                if (newFileName.EndsWith("." + l.ThreeLetterCode, StringComparison.OrdinalIgnoreCase))
-                {
-                    newFileName = newFileName.Substring(0, newFileName.Length - (l.ThreeLetterCode.Length + 1));
-                }
-
-                if (l.BibliographicCode != l.ThreeLetterCode &&
-                    newFileName.EndsWith("." + l.BibliographicCode, StringComparison.OrdinalIgnoreCase))
-                {
-                    newFileName = newFileName.Substring(0, newFileName.Length - (l.BibliographicCode.Length + 1));
-                }
-
-                if (Se.Settings.General.SaveAsAppendLanguageCode == nameof(SaveAsLanguageAppendType.TwoLetterLanguageCode))
-                {
-                    newFileName += "." + l.TwoLetterCode;
-                }
-                else if (Se.Settings.General.SaveAsAppendLanguageCode == nameof(SaveAsLanguageAppendType.ThreeLEtterLanguageCode))
-                {
-                    newFileName += "." + l.ThreeLetterCode;
-                }
-                else if (Se.Settings.General.SaveAsAppendLanguageCode == nameof(SaveAsLanguageAppendType.ThreeLetterLanguageCodeBibliographic))
-                {
-                    newFileName += "." + l.BibliographicCode;
-                }
-                else if (Se.Settings.General.SaveAsAppendLanguageCode == nameof(SaveAsLanguageAppendType.FullLanguageName))
-                {
-                    newFileName += "." + l.EnglishName;
-                }
-            }
+            return newFileName;
         }
 
-        return newFileName;
+        // Restore the source separator and flags when the video supplied the base name.
+        newFileName = KeepSubtitleLanguageSuffix(newFileName, sourceStem);
+
+        return ApplySaveAsLanguage(newFileName, entry, Se.Settings.General.SaveAsAppendLanguageCode);
+    }
+
+    internal static string ApplySaveAsLanguage(string fileName, Iso639Dash2LanguageCode language, string setting)
+    {
+        var token = setting switch
+        {
+            nameof(SaveAsLanguageAppendType.TwoLetterLanguageCode) => language.TwoLetterCode,
+            nameof(SaveAsLanguageAppendType.ThreeLEtterLanguageCode) => language.ThreeLetterCode,
+            nameof(SaveAsLanguageAppendType.ThreeLetterLanguageCodeBibliographic) => language.BibliographicCode,
+            nameof(SaveAsLanguageAppendType.FullLanguageName) => language.EnglishName,
+            _ => string.Empty,
+        };
+        if (string.IsNullOrEmpty(token))
+        {
+            return fileName;
+        }
+
+        var name = SubtitleFileNameLanguage.Parse(Path.GetFileName(fileName), includeEnglishNames: true);
+        return Path.Combine(Path.GetDirectoryName(fileName) ?? string.Empty,
+            name.BaseName + name.Separator + token + name.TrailingFlags);
     }
 
     private void UpdateTitleStatus(int mainHash, int originalHash)
