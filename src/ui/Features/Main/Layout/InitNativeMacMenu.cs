@@ -325,7 +325,7 @@ public static class InitNativeMacMenu
         exportItems.Items.Add(Item(lExport.TitleExportImscImage, v => v.ExportImscImageCommand));
         exportItems.Items.Add(Item(new CapMakerPlus().Name, v => v.ExportCapMakerPlusCommand));
         exportItems.Items.Add(Item(CheetahCaption.NameOfFormat, v => v.ExportCheetahCaptionCommand));
-        exportItems.Items.Add(Item(CheetahCaptionOld.NameOfFormat, v => v.ExportCheetahCaptionOldCommand));
+        exportItems.Items.Add(Item(lExport.TitleExportCheetahCaptionOld, v => v.ExportCheetahCaptionOldCommand));
         exportItems.Items.Add(Item(Cavena890.NameOfFormat, v => v.ExportCavena890Command));
         exportItems.Items.Add(Item(lExport.TitleExportDvbTeletext, v => v.ExportDvbTeletextCommand));
         exportItems.Items.Add(Item(lExport.TitleExportDCinemaInteropPng, v => v.ExportDCinemaInteropPngCommand));

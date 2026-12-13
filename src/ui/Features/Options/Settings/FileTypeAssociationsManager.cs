@@ -89,8 +89,7 @@ public static class FileTypeAssociationsManager
             Se.LogError(ex, "SaveFileTypeAssociations - Unauthorized access");
             await ShowFileAssociationErrorAsync(
                 window,
-                "Unable to modify file associations. Administrator privileges are required.\n\n" +
-                "Would you like to open Windows Settings to manually set file associations?",
+                Se.Language.Options.Settings.FileAssociationsRequireAdmin,
                 openSettings: true);
         }
         catch (System.Security.SecurityException ex)
@@ -98,8 +97,7 @@ public static class FileTypeAssociationsManager
             Se.LogError(ex, "SaveFileTypeAssociations - Security exception");
             await ShowFileAssociationErrorAsync(
                 window,
-                "Unable to modify file associations due to security restrictions.\n\n" +
-                "Would you like to open Windows Settings to manually set file associations?",
+                Se.Language.Options.Settings.FileAssociationsRestricted,
                 openSettings: true);
         }
         catch (Exception ex)
@@ -107,7 +105,7 @@ public static class FileTypeAssociationsManager
             Se.LogError(ex, "SaveFileTypeAssociations - Unexpected error");
             await ShowFileAssociationErrorAsync(
                 window,
-                $"An unexpected error occurred: {ex.Message}",
+                string.Format(Se.Language.General.ErrorX, ex.Message),
                 openSettings: false);
         }
     }
@@ -153,10 +151,15 @@ public static class FileTypeAssociationsManager
             return;
         }
 
+        if (openSettings)
+        {
+            message += Environment.NewLine + Environment.NewLine + Se.Language.Options.Settings.OpenWindowsFileAssociations;
+        }
+
         var buttons = openSettings ? MessageBoxButtons.YesNo : MessageBoxButtons.OK;
         var result = await MessageBox.Show(
             window,
-            "File Association Error",
+            Se.Language.Options.Settings.FileTypeAssociations,
             message,
             buttons,
             MessageBoxIcon.Warning);

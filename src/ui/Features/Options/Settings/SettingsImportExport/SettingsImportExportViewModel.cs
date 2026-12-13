@@ -168,9 +168,9 @@ public partial class SettingsImportExportViewModel : ObservableObject
         var fileName = await _fileHelper.PickOpenFile(
             Window,
             Se.Language.General.ImportDotDotDot,
-            "JSON files",
+            $"{Se.Language.General.Settings} (JSON)",
             ".json",
-            "Subtitle Edit 4 settings",
+            $"{Se.Language.General.Settings} (Subtitle Edit 4)",
             ".xml");
 
         if (string.IsNullOrEmpty(fileName) || !File.Exists(fileName))

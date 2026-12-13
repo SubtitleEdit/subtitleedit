@@ -461,7 +461,7 @@ namespace Nikse.SubtitleEdit
             }
 
             // Setup Fluent 2 theme
-            UiTheme.FluentTheme = new Fluent2Theme();
+            UiTheme.FluentTheme = UiTheme.CreateFluentTheme();
             UiTheme.FluentTheme.Palettes.Add(ThemeVariant.Dark, new ColorPaletteResources()
             {
                 RegionColor = UiUtil.GetDarkThemeBackgroundColor(),

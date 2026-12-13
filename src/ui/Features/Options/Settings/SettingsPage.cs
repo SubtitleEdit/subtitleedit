@@ -625,6 +625,8 @@ public class SettingsPage : UserControl
                 [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(_vm.TargetEncodingOptions)),
                 [!SelectingItemsControl.SelectedItemProperty] =
                     new Binding(nameof(_vm.SelectedTargetEncoding)) { Mode = BindingMode.TwoWay },
+                ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+                    new TextBlock { Text = EncodingLabel(name) }),
             })
             {
                 // Search text only (#15945). EnglishLabel replaces the automatic English lookup, so
@@ -664,8 +666,8 @@ public class SettingsPage : UserControl
                 [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(_vm.Encodings)),
                 [!SelectingItemsControl.SelectedItemProperty] =
                     new Binding(nameof(_vm.DefaultEncoding)) { Mode = BindingMode.TwoWay },
-                ItemTemplate = new FuncDataTemplate<FormatViewModel>((f, _) =>
-                    new TextBlock { Text = f?.Name }, true)
+                ItemTemplate = new FuncDataTemplate<TextEncoding>((encoding, _) =>
+                    new TextBlock { Text = EncodingLabel(encoding?.DisplayName) })
             }),
             new SettingsItem(Se.Language.Options.Settings.SubtitleGridEnterKeyAction, () => new ComboBox
             {
@@ -773,8 +775,6 @@ public class SettingsPage : UserControl
                 [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(_vm.DefaultSubtitleFormats)),
                 [!SelectingItemsControl.SelectedItemProperty] =
                     new Binding(nameof(_vm.SelectedDefaultSubtitleFormat)) { Mode = BindingMode.TwoWay },
-                ItemTemplate = new FuncDataTemplate<FormatViewModel>((f, _) =>
-                    new TextBlock { Text = f?.Name }, true)
             }),
 
             new SettingsItem(Se.Language.Options.Settings.DefaultSaveAsFormat, () => new ComboBox
@@ -784,8 +784,8 @@ public class SettingsPage : UserControl
                 [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(_vm.SaveSubtitleFormats)),
                 [!SelectingItemsControl.SelectedItemProperty] = new Binding(nameof(_vm.SelectedSaveSubtitleFormat))
                     { Mode = BindingMode.TwoWay },
-                ItemTemplate = new FuncDataTemplate<FormatViewModel>((f, _) =>
-                    new TextBlock { Text = f?.Name }, true)
+                ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+                    new TextBlock { Text = name == "Auto" ? Se.Language.General.Auto : name }),
             }),
 
             new SettingsItem(Se.Language.Options.Settings.FavoriteSubtitleFormats, () => MakeFavoritesGrid(_vm)),
@@ -1789,12 +1789,25 @@ public class SettingsPage : UserControl
         return comboBoxDialogStyle;
     }
 
+    // Settings store the original encoding names, including the two UTF-8 variants.
+    private static string? EncodingLabel(string? name)
+    {
+        if (name == TextEncoding.Utf8WithBom)
+        {
+            return Se.Language.Options.Settings.Utf8WithBom;
+        }
+
+        return name == TextEncoding.Utf8WithoutBom ? Se.Language.Options.Settings.Utf8WithoutBom : name;
+    }
+
     private ComboBox MakeProfileComboBox()
     {
         var comboBoxProfile = new ComboBox
         {
             Width = 250,
             DataContext = _vm,
+            ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+                new TextBlock { Text = name == "Default" ? Se.Language.General.Default : name }),
             [!ItemsControl.ItemsSourceProperty] = new Binding(nameof(_vm.Profiles)),
             [!SelectingItemsControl.SelectedItemProperty] = new Binding(nameof(_vm.SelectedProfile)) { Mode = BindingMode.TwoWay }
         };

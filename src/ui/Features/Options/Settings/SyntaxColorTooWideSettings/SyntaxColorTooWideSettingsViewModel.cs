@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using SkiaSharp;
 using System;
 using System.Collections.ObjectModel;
@@ -17,7 +18,7 @@ public partial class SyntaxColorTooWideSettingsViewModel : ObservableObject, ICl
     [ObservableProperty] private string _selectedFont = string.Empty;
     [ObservableProperty] private int _fontSize;
     [ObservableProperty] private int _maxWidthPixels;
-    [ObservableProperty] private string _sampleText = "I know the quick brown fox jumps over the lazy dog!";
+    [ObservableProperty] private string _sampleText = Se.Language.File.EbuSaveOptions.PreviewFontSample;
     [ObservableProperty] private int _sampleBoxWidth = 720;
     [ObservableProperty] private Bitmap _imagePreview;
 

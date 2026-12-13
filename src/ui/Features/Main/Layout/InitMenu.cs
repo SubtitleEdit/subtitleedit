@@ -253,7 +253,7 @@ public static class InitMenu
                         },
                         new MenuItem
                         {
-                            Header = CheetahCaptionOld.NameOfFormat,
+                            Header = Se.Language.File.Export.TitleExportCheetahCaptionOld,
                             Command = vm.ExportCheetahCaptionOldCommand,
                         },
                         new MenuItem

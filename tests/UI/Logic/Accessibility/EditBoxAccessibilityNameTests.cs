@@ -4,7 +4,6 @@ using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using Avalonia.Themes.Fluent2;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Controls;
 using Nikse.SubtitleEdit.Logic;
@@ -32,7 +31,7 @@ public class TestApp : Application
 
         // The custom up/down controls embed a ButtonSpinner + TextBox that need a
         // theme to resolve their templates when shown in a headless window.
-        Styles.Add(new Fluent2Theme());
+        Styles.Add(UiTheme.CreateFluentTheme());
 
         // The app-wide TableView row theme Program.cs installs at startup.
         Nikse.SubtitleEdit.Logic.UiUtil.ApplyFluent2TableViewTheme(this);
