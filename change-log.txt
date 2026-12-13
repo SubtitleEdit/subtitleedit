@@ -3,6 +3,39 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc4 (13th of December 2026)
+
+* Search backups and preview subtitle changes before restoring
+* Add a shortcut for two-point sync using typed start times
+* Speed up MKV subtitle extraction on network shares - thx lukastribus
+* Preserve language suffix formatting in file names - thx l0uev4-lab
+* Crisp ASR Parakeet adds Haas-ja Dialogue for Japanese - thx gojetablade
+* Add a Multiple replace settings button to Speech to text
+* Remember the input language across speech engines - thx rRobis
+* Restore waveform Ctrl+Click to set the end time - thx kadrimarzouki
+* Use Ctrl+Alt+Click to select multiple subtitles on the waveform
+* Protect subtitle files from incomplete saves
+* Keep edits made during a save marked as unsaved
+* Fix binary exports and show save errors in Split subtitle
+* Join subtitles after the last cue ends, even when cues overlap
+* Fix Bridge gaps losing changes on a quick OK
+* Remove dialogue dashes when splitting across blank lines - thx kadrimarzouki
+* Batch OCR keeps VobSub tracks and their languages separate
+* Keep OCR spelling highlights when toggling bold or italics
+* Avoid splitting English words like "drugstore" in OCR - thx fraternl
+* Fix right-to-left word selection and inline grid editing - thx OmrSi
+* Stop the grid jumping when the window regains focus - thx OmrSi
+* Scroll Text and Original to the top on row changes - thx OmrSi
+* Restore grid colors after error highlighting
+* Keep minimum gaps when importing rule profiles
+* Update Chinese (Simplified) translation - thx emsb8888-prog
+* Update German translation - thx FunkyKnilch
+* Update Japanese translation - thx hisui3393
+* Update Korean translation - thx 12si27
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc3 (12th of December 2026)
 
 * Speech to text: optionally run Multiple replace on the transcript - thx Soren90912
