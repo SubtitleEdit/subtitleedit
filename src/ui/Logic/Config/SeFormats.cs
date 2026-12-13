@@ -23,6 +23,7 @@ public class SeFormats
     public bool WebVttUseXTimestampMap { get; set; }
     public bool WebVttUseMultipleXTimestampMap { get; set; }
     public bool WebVttMergeLinesWithSameText { get; set; }
+    public bool WebVttMergeCuesWithIdenticalTimeCodes { get; set; }
     public bool WebVttDoNoMergeTags { get; set; }
 
     // Cue settings written for each ASSA alignment tag ({\an1} - {\an9}) when saving WebVTT,
@@ -84,6 +85,7 @@ public class SeFormats
         WebVttUseXTimestampMap = true;
         WebVttUseMultipleXTimestampMap = true;
         WebVttMergeLinesWithSameText = false;
+        WebVttMergeCuesWithIdenticalTimeCodes = false;
         WebVttDoNoMergeTags = false;
 
         WebVttCueAn1 = "position:20%";

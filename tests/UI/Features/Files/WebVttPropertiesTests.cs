@@ -37,6 +37,7 @@ public class WebVttPropertiesTests
             Assert.True(vm.UseXTimestampMap);
             Assert.True(vm.MergeStyleTags);
             Assert.False(vm.MergeLinesWithSameText);
+            Assert.False(vm.MergeCuesWithIdenticalTimeCodes);
         }
         finally
         {
@@ -60,6 +61,7 @@ public class WebVttPropertiesTests
             vm.CueAn7 = "position:20% line:5%";
             vm.MergeStyleTags = false;
             vm.MergeLinesWithSameText = true;
+            vm.MergeCuesWithIdenticalTimeCodes = true;
 
             vm.OkCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
@@ -69,6 +71,8 @@ public class WebVttPropertiesTests
             Assert.Equal("position:20% line:5%", Se.Settings.Formats.WebVttCueAn7);
             Assert.True(Se.Settings.Formats.WebVttDoNoMergeTags);
             Assert.True(Se.Settings.Formats.WebVttMergeLinesWithSameText);
+            Assert.True(Se.Settings.Formats.WebVttMergeCuesWithIdenticalTimeCodes);
+            Assert.True(MakeViewModel().MergeCuesWithIdenticalTimeCodes);
         }
         finally
         {
@@ -95,10 +99,12 @@ public class WebVttPropertiesTests
         Dispatcher.UIThread.RunJobs();
 
         vm.CueAn8 = "line:99%";
+        vm.MergeCuesWithIdenticalTimeCodes = true;
         vm.CancelCommand.Execute(null);
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(vm.OkPressed);
+        Assert.False(Se.Settings.Formats.WebVttMergeCuesWithIdenticalTimeCodes);
         Assert.Equal("line:20%", Se.Settings.Formats.WebVttCueAn8);
     }
 

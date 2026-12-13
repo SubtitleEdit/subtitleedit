@@ -20,6 +20,7 @@ public partial class WebVttPropertiesViewModel : ObservableObject
     [ObservableProperty] private string _cueAn9;
     [ObservableProperty] private bool _useXTimestampMap;
     [ObservableProperty] private bool _mergeLinesWithSameText;
+    [ObservableProperty] private bool _mergeCuesWithIdenticalTimeCodes;
     [ObservableProperty] private bool _mergeStyleTags;
 
     public Window? Window { get; set; }
@@ -40,6 +41,7 @@ public partial class WebVttPropertiesViewModel : ObservableObject
         _cueAn9 = formats.WebVttCueAn9 ?? string.Empty;
         _useXTimestampMap = formats.WebVttUseXTimestampMap;
         _mergeLinesWithSameText = formats.WebVttMergeLinesWithSameText;
+        _mergeCuesWithIdenticalTimeCodes = formats.WebVttMergeCuesWithIdenticalTimeCodes;
         _mergeStyleTags = !formats.WebVttDoNoMergeTags;
     }
 
@@ -57,6 +59,7 @@ public partial class WebVttPropertiesViewModel : ObservableObject
         formats.WebVttCueAn9 = CueAn9 ?? string.Empty;
         formats.WebVttUseXTimestampMap = UseXTimestampMap;
         formats.WebVttMergeLinesWithSameText = MergeLinesWithSameText;
+        formats.WebVttMergeCuesWithIdenticalTimeCodes = MergeCuesWithIdenticalTimeCodes;
         formats.WebVttDoNoMergeTags = !MergeStyleTags;
 
         Se.SaveSettings();
