@@ -59,6 +59,11 @@ public sealed partial class App
             throw new ArgumentException("Enter frame rates between 1 and 240.");
         var copy = ToSubtitle();
         copy.ChangeFrameRateWholeMilliseconds(from, to);
+        for (var i = _from; i <= _through; i++)
+        {
+            if (copy.Paragraphs[i].EndTime.TotalMilliseconds > 86400000)
+                throw new ArgumentException("The new timing exceeds 24 hours.");
+        }
         return Preview(copy);
     }
 
@@ -138,6 +143,7 @@ public sealed partial class App
         _preview = [];
         var copy = ToSubtitle();
         var removed = new HashSet<int>();
+        var marked = new HashSet<int>();
         var gap = _rules.MinimumMillisecondsBetweenLines;
         var origin = Rows[_from].Start;
         var span = Rows[_through].Start - origin;
@@ -182,6 +188,7 @@ public sealed partial class App
                     if (i > _from && row.Source == prior.Text && row.Start - prior.EndTime.TotalMilliseconds <= limit)
                     {
                         prior.EndTime.TotalMilliseconds = Math.Max(prior.EndTime.TotalMilliseconds, row.End);
+                        if (row.Marked) marked.Add(previous);
                         removed.Add(i);
                     }
                     else previous = i;
@@ -196,7 +203,7 @@ public sealed partial class App
         }
         if (removed.Count == Rows.Count)
             throw new ArgumentException("This would remove every subtitle.");
-        return Preview(copy, removed);
+        return Preview(copy, removed, marked);
     }
 
     private static string[] Preview(Subtitle copy, HashSet<int>? removed = null, HashSet<int>? marked = null)
@@ -211,7 +218,8 @@ public sealed partial class App
             var end = (int)Math.Round(p.EndTime.TotalMilliseconds);
             var gap = _rules.MinimumMillisecondsBetweenLines;
             if (i == _from && i > 0 && start < Math.Min(before.Start, Rows[i - 1].End + gap) ||
-                i == _through && i + 1 < Rows.Count && end > Math.Max(before.End, Rows[i + 1].Start - gap))
+                i == _through && i + 1 < Rows.Count &&
+                (start > Rows[i + 1].Start || end > Math.Max(before.End, Rows[i + 1].Start - gap)))
                 throw new InvalidOperationException("The selected range would run into a neighboring cue.");
             if (start < 0 || end <= start || (i > _from && start < copy.Paragraphs[i - 1].StartTime.TotalMilliseconds))
                 throw new InvalidOperationException($"Cue {i + 1} would have invalid timing. Review the selected fixes.");

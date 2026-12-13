@@ -146,7 +146,12 @@ public sealed partial class App
         var cue = Rows[index];
         var gap = _rules.MinimumMillisecondsBetweenLines;
         if (index > 0 && start < Math.Min(cue.Start, Rows[index - 1].End + gap)) return false;
-        if (index + 1 < Rows.Count && start + duration > Math.Max(cue.End, Rows[index + 1].Start - gap)) return false;
+        if (index + 1 < Rows.Count)
+        {
+            // Existing overlaps may remain, but the start times must stay in row order.
+            var nextStart = Rows[index + 1].Start;
+            if (start > nextStart || start + duration > Math.Max(cue.End, nextStart - gap)) return false;
+        }
         Commit(new Edit(index, cue, cue with { Start = start, End = start + duration }));
         return true;
     }
@@ -335,6 +340,8 @@ public sealed partial class App
         var delta = Math.Round(deltaSeconds * 1000);
         if (edge != OriginalDragEdge.End) delta = Math.Max(delta, left - row.Start);
         if (edge != OriginalDragEdge.Start) delta = Math.Min(delta, right - row.End);
+        if (edge == OriginalDragEdge.Start && index + 1 < Rows.Count)
+            delta = Math.Min(delta, Rows[index + 1].Start - row.Start);
         var (start, end) = OriginalTimeCodeDrag.Apply(TimeSpan.FromMilliseconds(row.Start),
             TimeSpan.FromMilliseconds(row.End), TimeSpan.FromMilliseconds(delta), edge);
         var next = row with { Start = (int)start.TotalMilliseconds, End = (int)end.TotalMilliseconds };

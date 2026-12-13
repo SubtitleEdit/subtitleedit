@@ -39,6 +39,28 @@ async function run(page, directory) {
     await page.click('#undo');
     assert(await page.isDisabled('#save'));
 
+    // A long cue can overlap the next one, but resizing must keep draft rows in start order.
+    await page.setInputFiles('#subs', {
+        name: 'overlap.srt', mimeType: 'text/plain',
+        buffer: Buffer.from('1\n00:00:01,000 --> 00:00:09,000\nLong\n\n2\n00:00:03,000 --> 00:00:04,000\nShort\n')
+    });
+    await waitForText('#subname', 'overlap.srt');
+    await page.locator('video').evaluate(video => { video.currentTime = 5; });
+    await page.click('#cueActions');
+    await page.click('#setStart');
+    assert.equal(await page.inputValue('#showTime'), '00:00:01.000');
+    assert(await page.isDisabled('#undo'));
+    await drag(.10, .50);
+    assert.equal(await page.inputValue('#showTime'), '00:00:03.000');
+    assert.equal(await page.inputValue('#duration'), '6.000');
+    await page.click('#draftButton');
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('#draftList div').filter({ hasText: 'overlap.srt' }).getByText('Restore').click();
+    await waitForText('#draftState', 'Draft restored');
+    assert.equal(await page.inputValue('#text'), 'Long');
+    assert.equal(await page.inputValue('#showTime'), '00:00:03.000');
+    await page.click('#save');
+
     await page.setInputFiles('#subs', {
         name: 'editor.srt', mimeType: 'text/plain',
         buffer: Buffer.from(`1

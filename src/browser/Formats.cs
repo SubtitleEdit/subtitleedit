@@ -79,7 +79,7 @@ public sealed partial class App
     [JSExport]
     public static int RestoreDraft(int[] times, string[] sources, int format, int[] bookmarks)
     {
-        if (times.Length != sources.Length * 2 || format < 0 || format >= Formats.Length) return 0;
+        if (sources.Length == 0 || times.Length != sources.Length * 2 || format < 0 || format >= Formats.Length) return 0;
         var marked = bookmarks.ToHashSet();
         var rows = new List<Cue>();
         for (var i = 0; i < sources.Length; i++)
