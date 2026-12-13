@@ -30,6 +30,41 @@ public class OutputFileNameTest : IDisposable
             NoLanguageSuffix = noLanguageSuffix,
         };
 
+    [Theory]
+    [InlineData("movie.deu.srt", "en", "movie.eng.vtt")]
+    [InlineData("movie_ger.sdh.srt", "fr", "movie_fre.sdh.vtt")]
+    [InlineData("movie-fr-CA.srt", "en", "movie-en.vtt")]
+    [InlineData("movie.de.srt", "fr-CA", "movie.fr-CA.vtt")]
+    public void Translate_ReplacesSourceTag(string input, string target, string expected)
+    {
+        var opts = Opts() with { TranslateTo = target };
+        Assert.Equal(Path.Combine(_tempRoot, expected), SubtitleConverter.ResolveOutputFileName(input, opts, target));
+    }
+
+    [Fact]
+    public void Translate_AppendAndCounterPrecedeTag()
+    {
+        var opts = Opts(overwrite: true) with { TranslateTo = "en", OutputFilenameAppend = "_fixed" };
+        var used = new HashSet<string>();
+        var input = "movie.deu.forced.srt";
+        Assert.Equal(Path.Combine(_tempRoot, "movie_fixed.eng.forced.vtt"),
+            SubtitleConverter.ResolveOutputFileName(input, opts, "en", usedNames: used));
+        Assert.Equal(Path.Combine(_tempRoot, "movie_fixed_2.eng.forced.vtt"),
+            SubtitleConverter.ResolveOutputFileName(input, opts, "en", usedNames: used));
+    }
+
+    [Fact]
+    public void Translate_RespectsExplicitNamesSuppressionAndContainerTitles()
+    {
+        var opts = Opts() with { TranslateTo = "en" };
+        Assert.Equal(Path.Combine(_tempRoot, "custom.vtt"),
+            SubtitleConverter.ResolveOutputFileName("movie.de.srt", opts with { OutputFilename = "custom.vtt" }, "en"));
+        Assert.Equal(Path.Combine(_tempRoot, "movie.de.vtt"),
+            SubtitleConverter.ResolveOutputFileName("movie.de.srt", opts with { NoLanguageSuffix = true }));
+        Assert.Equal(Path.Combine(_tempRoot, "movie.de.en.vtt"),
+            SubtitleConverter.ResolveOutputFileName("movie.de.mkv", opts, "en", 3));
+    }
+
     [Fact]
     public void Resolve_FileNotExists_ReturnsBasePath()
     {

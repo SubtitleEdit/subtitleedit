@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
 
 namespace UITests.Features.Main;
@@ -66,5 +67,27 @@ public class SaveAsKeepLanguageSuffixTests
     public void AppendLanguageCodeNone_TagIsKept()
     {
         Assert.Equal(P("v", "movie.da.forced"), MainViewModel.KeepSubtitleLanguageSuffix(P("v", "movie"), P("v", "movie.da.forced"), "None"));
+    }
+
+    [Theory]
+    [InlineData("movie-ger.forced")]
+    [InlineData("movie_fr-CA.sdh")]
+    [InlineData("movie.English")]
+    [InlineData("movie.zh_Hant.extra")]
+    public void KeepsSeparatorAndLabels(string subtitle)
+    {
+        Assert.Equal(P("v", subtitle), MainViewModel.KeepSubtitleLanguageSuffix(P("v", "movie"), P("s", subtitle)));
+    }
+
+    [Theory]
+    [InlineData("movie-ger.forced", "TwoLetterLanguageCode", "movie-fr.forced")]
+    [InlineData("movie_de", "ThreeLEtterLanguageCode", "movie_fra")]
+    [InlineData("movie.de.sdh", "ThreeLetterLanguageCodeBibliographic", "movie.fre.sdh")]
+    [InlineData("movie.German", "FullLanguageName", "movie.French")]
+    [InlineData("movie.fr-CA", "None", "movie.fr-CA")]
+    public void ExplicitFormatReplacesExistingLanguage(string input, string setting, string expected)
+    {
+        var french = Iso639Dash2LanguageCode.List.First(l => l.TwoLetterCode == "fr");
+        Assert.Equal(P("v.de", expected), MainViewModel.ApplySaveAsLanguage(P("v.de", input), french, setting));
     }
 }

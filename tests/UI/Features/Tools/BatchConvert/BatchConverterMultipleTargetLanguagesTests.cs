@@ -77,9 +77,9 @@ Hello world.
         return config;
     }
 
-    private static async Task<BatchConvertItem> ConvertFile(BatchConverter converter, DirectoryInfo dir)
+    private static async Task<BatchConvertItem> ConvertFile(BatchConverter converter, DirectoryInfo dir, string name = "movie.srt")
     {
-        var inputFile = Path.Combine(dir.FullName, "movie.srt");
+        var inputFile = Path.Combine(dir.FullName, name);
         await File.WriteAllTextAsync(inputFile, InputSrt, TestContext.Current.CancellationToken);
         var item = new BatchConvertItem(inputFile, new FileInfo(inputFile).Length, new SubRip().Name, Subtitle.Parse(inputFile));
         await converter.Convert(item, TestContext.Current.CancellationToken);
@@ -90,6 +90,23 @@ Hello world.
     {
         var subtitle = Subtitle.Parse(Path.Combine(dir.FullName, fileName));
         return subtitle.Paragraphs.Single().Text;
+    }
+
+    [Fact]
+    public async Task TaggedInput_UsesConfiguredCodesAndKeepsFlagsAfterCollision()
+    {
+        await Run(Se.Language.General.ThreeLetterLanguageCodeBibliographic, async (dir, converter) =>
+        {
+            converter.Initialize(MakeConfig(new TaggingTranslator(), "de", "fr"));
+            var existing = Path.Combine(dir.FullName, "movie-ger.forced.srt");
+            await File.WriteAllTextAsync(existing, "existing", TestContext.Current.CancellationToken);
+
+            await ConvertFile(converter, dir, "movie-en.forced.srt");
+
+            Assert.Equal("existing", await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken));
+            Assert.Equal("[de] Hello world.", ReadText(dir, "movie_2-ger.forced.srt"));
+            Assert.Equal("[fr] Hello world.", ReadText(dir, "movie-fre.forced.srt"));
+        });
     }
 
     [Fact]
