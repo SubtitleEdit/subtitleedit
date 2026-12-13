@@ -2701,6 +2701,8 @@
     "imageBasedEdit": {
       "editImagedBaseSubtitle": "Edit image-based subtitle",
       "editImagedBaseSubtitleX": "Edit image-based subtitle: {0}",
+      "unexportedChanges": "Unexported changes",
+      "discardUnexportedChanges": "You have unexported changes. Close and discard them?",
       "resizeImagesDotDotDot": "Resize images...",
       "adjustBrightnessDotDotDot": "Adjust brightness...",
       "adjustAlphaDotDotDot": "Adjust alpha...",
@@ -4870,6 +4872,7 @@
     "addNOcrCharacterTitle": "Add nOCR character for line {0}, character {1} of {2} using database \"{3}\"",
     "addBinaryOcrCharacterTitle": "Add binary OCR character for line {0}, character {1} of {2} using database \"{3}\"",
     "inspectNOcrAdditions": "Inspect new nOCR additions",
+    "xCreatedAtY": "{0} - created at {1}",
     "ocrSelectedLines": "OCR selected lines",
     "fillSelectedLinesWithClipboard": "Fill selected lines with clipboard text",
     "showImage": "Show image",

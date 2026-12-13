@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Logic.Config;
 using System.Collections.Generic;
 
 namespace Nikse.SubtitleEdit.Features.Shared.BinaryEdit.BinaryAdjustDuration;
@@ -29,7 +30,7 @@ public class BinaryAdjustDurationDisplay
         [
             new BinaryAdjustDurationDisplay
             {
-                Name = "Seconds",
+                Name = Se.Language.General.Seconds,
                 Type = BinaryAdjustDurationType.Seconds,
                 IsSecondsVisible = true,
                 IsPercentVisible = false,
@@ -38,7 +39,7 @@ public class BinaryAdjustDurationDisplay
             },
             new BinaryAdjustDurationDisplay
             {
-                Name = "Percent",
+                Name = Se.Language.General.Percent,
                 Type = BinaryAdjustDurationType.Percent,
                 IsSecondsVisible = false,
                 IsPercentVisible = true,
@@ -47,7 +48,7 @@ public class BinaryAdjustDurationDisplay
             },
             new BinaryAdjustDurationDisplay
             {
-                Name = "Fixed",
+                Name = Se.Language.Tools.AdjustDurations.Fixed,
                 Type = BinaryAdjustDurationType.Fixed,
                 IsSecondsVisible = false,
                 IsPercentVisible = false,
@@ -56,7 +57,7 @@ public class BinaryAdjustDurationDisplay
             },
             new BinaryAdjustDurationDisplay
             {
-                Name = "Recalculate",
+                Name = Se.Language.Tools.AdjustDurations.Recalculate,
                 Type = BinaryAdjustDurationType.Recalculate,
                 IsSecondsVisible = false,
                 IsPercentVisible = false,

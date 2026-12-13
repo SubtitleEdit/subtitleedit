@@ -6,6 +6,8 @@ public class LanguageImageBasedEdit
 {
     public string EditImagedBaseSubtitle { get; set; }
     public string EditImagedBaseSubtitleX { get; set; }
+    public string UnexportedChanges { get; set; }
+    public string DiscardUnexportedChanges { get; set; }
     public string ResizeImagesDotDotDot { get;  set; }
     public string AdjustBrightnessDotDotDot { get; set; }
     public string AdjustAlphaDotDotDot { get; set; }
@@ -71,6 +73,8 @@ public class LanguageImageBasedEdit
     {
         EditImagedBaseSubtitle = "Edit image-based subtitle";
         EditImagedBaseSubtitleX = "Edit image-based subtitle: {0}";
+        UnexportedChanges = "Unexported changes";
+        DiscardUnexportedChanges = "You have unexported changes. Close and discard them?";
         ResizeImagesDotDotDot = "Resize images...";
         AdjustBrightnessDotDotDot = "Adjust brightness...";
         AdjustAlphaDotDotDot = "Adjust alpha...";

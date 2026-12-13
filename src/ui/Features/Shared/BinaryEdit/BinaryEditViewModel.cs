@@ -3298,8 +3298,8 @@ public partial class BinaryEditViewModel : ObservableObject
             {
                 var result = await MessageBox.Show(
                     Window,
-                    "Unexported changes",
-                    "You have unexported changes. Close and discard them?",
+                    Se.Language.Tools.ImageBasedEdit.UnexportedChanges,
+                    Se.Language.Tools.ImageBasedEdit.DiscardUnexportedChanges,
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
 

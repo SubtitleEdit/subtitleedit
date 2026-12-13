@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.UiLogic.Ocr;
 using System;
 
@@ -22,6 +23,6 @@ public class BinaryOcrAddHistoryItem
 
     public override string ToString()
     {
-        return $"{BinaryOcrBitmap.Text} - created at {DateTime.ToShortTimeString()}"; 
+        return string.Format(Se.Language.Ocr.XCreatedAtY, BinaryOcrBitmap.Text, DateTime.ToShortTimeString());
     }
 }
