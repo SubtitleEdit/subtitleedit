@@ -410,6 +410,8 @@ public class BatchConvertWindow : Window
             RoutingStrategies.Tunnel,
             handledEventsToo: true);
         comboBoxSubtitleFormat.Width = 240;
+        // Measure all format names so the popup keeps the same width as the user scrolls (#16675).
+        comboBoxSubtitleFormat.ItemsPanel = new FuncTemplate<Panel?>(() => new StackPanel());
         AutomationProperties.SetName(comboBoxSubtitleFormat, Se.Language.General.TargetFormat);
 
         var buttonTargetFormatSettings = EditorChrome.CreateToolButton("fa-solid fa-gear", Se.Language.Tools.BatchConvert.TargetFormatSettings, vm.ShowTargetFormatSettingsCommand, 28);
