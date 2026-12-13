@@ -95,6 +95,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private readonly SkiaWaveformFrame _layerFrame = new();
     private SKSurface? _layerSurface;
     private SKImage? _layerImage;
+    private SKImage? _selectionImage;
     private SKPicture? _layerPicture;
     private LayerKey _layerKey;
     private object? _layerPeaks;
@@ -437,6 +438,8 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 
     private void DrawWaveform(SKCanvas canvas, SkiaWaveformFrame f, double originColumn)
     {
+        _selectionImage?.Dispose();
+        _selectionImage = null;
         _wavePathValid = false;
         var peakData = f.Peaks;
         if (peakData == null || f.DisplayMode == WaveformDisplayMode.OnlySpectrogram)
@@ -816,7 +819,31 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         canvas.Save();
         canvas.ClipRect(new SKRect(left, 0, right, height));
         canvas.Translate(-offset, 0);
-        canvas.DrawPath(_wavePath, paint);
+        // The highlight follows the same anchored path as the scenery. Rasterize it once
+        // per block on demand, then only change the clip when selecting or dragging lines.
+        // Re-stroking the entire Ribbon path for every visible range is particularly costly.
+        if (CacheMode == SkiaWaveformCacheMode.Image && _layerValid && _selectionImage == null)
+        {
+            using var surface = SKSurface.Create(new SKImageInfo(_layerSurfaceWidth, _layerSurfaceHeight,
+                SKColorType.Bgra8888, SKAlphaType.Premul));
+            if (surface != null)
+            {
+                var overlay = surface.Canvas;
+                overlay.Clear(SKColors.Transparent);
+                overlay.Scale(_scale);
+                overlay.DrawPath(_wavePath, paint);
+                _selectionImage = surface.Snapshot();
+            }
+        }
+
+        if (_selectionImage != null)
+        {
+            canvas.DrawImage(_selectionImage, new SKRect(0, 0, _layerWidth, _layerHeight), NearestSampling);
+        }
+        else
+        {
+            canvas.DrawPath(_wavePath, paint);
+        }
         canvas.Restore();
     }
 

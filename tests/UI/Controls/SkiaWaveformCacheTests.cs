@@ -105,8 +105,27 @@ public class SkiaWaveformCacheTests
         Assert.True(differing < expected.Length / 20, $"{what}: {differing} of {expected.Length} bytes differ");
     }
 
+    [AvaloniaTheory]
+    [InlineData(WaveformDrawStyle.Classic)]
+    [InlineData(WaveformDrawStyle.Pens)]
+    [InlineData(WaveformDrawStyle.Ribbon)]
+    public void HighlightTracksSelectionChangesWithinBlockAndAcrossRebuilds(WaveformDrawStyle style)
+    {
+        // Move from one selected range to two, scroll within the block, then cross its boundary.
+        // Compare every step with direct path drawing, including after the cache is warm.
+        double[] starts = [10, 10.017, 10.034, 11.5];
+        for (var i = 1; i < starts.Length; i++)
+        {
+            var steps = starts[..(i + 1)];
+            AssertSamePicture(
+                Render(style, SkiaWaveformCacheMode.None, 1.25f, steps, changeSelection: true),
+                Render(style, SkiaWaveformCacheMode.Image, 1.25f, steps, changeSelection: true),
+                style, $"selection at {starts[i]}");
+        }
+    }
+
     /// <summary>Renders each start position in order - so a cache sees a real scroll - and returns the last frame.</summary>
-    private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts)
+    private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts, bool changeSelection = false)
     {
         var previousMode = SkiaWaveformRenderer.CacheMode;
         SkiaWaveformRenderer.CacheMode = mode;
@@ -131,7 +150,11 @@ public class SkiaWaveformCacheTests
             var canvas = surface.Canvas;
             foreach (var start in starts)
             {
-                av.SetPosition(start, lines, start + 2, 4, selection);
+                if (changeSelection && start != starts[0])
+                {
+                    selection = [lines[5], lines[6]];
+                }
+                av.SetPosition(start, lines, start + 2, selection[0].Number - 1, selection);
                 using var operation = av.CreateDrawOperation()!;
                 canvas.Clear(SKColors.Black);
                 canvas.Save();
