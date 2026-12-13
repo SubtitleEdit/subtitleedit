@@ -1,0 +1,58 @@
+name: Build browser editor
+
+# src/browser compiles desktop sources by link (waveform renderer and frame, rule profiles,
+# TableView helpers, formatting replacer, the seconv nOCR engine) and references LibSE and
+# LibUiLogic. Nothing else builds it, so a desktop-only change to one of those files could
+# break the WebAssembly editor unnoticed. Every change under src/ triggers the build, so a new
+# link in Browser.csproj needs no edit here.
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'Ocr/Latin.nocr'
+      - 'Dictionaries/en_US.*'
+      - '.github/workflows/build-browser.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/**'
+      - 'Ocr/Latin.nocr'
+      - 'Dictionaries/en_US.*'
+      - '.github/workflows/build-browser.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/browser
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # The runner image's newer preinstalled SDK takes precedence over 10.0.x, and under it
+      # net10.0-browser needs wasm-tools-net10 rather than wasm-tools. Restore installs
+      # whatever the project needs for the SDK that is active.
+      - name: Install WebAssembly workload
+        run: dotnet workload restore Browser.csproj
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: src/browser/package-lock.json
+
+      # Copies Mediabunny and Transformers.js into wwwroot; the build checks they exist.
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Build
+        run: dotnet build Browser.csproj -c Release

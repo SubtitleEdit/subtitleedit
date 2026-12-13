@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subtitle Edit · WebAssembly</title>
+  <style id="captionStyle"></style>
+  <link rel="icon" href="./SE.png">
+  <link rel="preload" id="webassembly">
+  <script type="importmap"></script>
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="./SE.png" width="32" height="32" alt="">
+      <h1>Subtitle Edit</h1>
+      <input type="file" id="subs" accept=".srt,.vtt,.sup" hidden>
+      <button id="load" aria-label="Open subtitles" title="Open subtitles (Text subtitles or Blu-ray SUP)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19V5h7l2 3h10v3M2 19l3-8h17l-3 8Z"/></svg><span>Open subtitles</span></button>
+      <input type="file" id="file" accept="video/*,.mkv" hidden>
+      <button id="open" aria-label="Open video" title="Open video" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4M2 15h4M18 9h4M18 15h4M10 9l4 3-4 3z"/></svg><span>Open video</span></button>
+      <button id="save" aria-label="Save SRT" title="Save SRT" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8"/></svg><span>Save SRT</span></button>
+      <i></i>
+      <button id="undo" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-2"/></svg></button>
+      <button id="redo" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 5 5-5 5m5-5H10a6 6 0 0 0 0 12h2"/></svg></button>
+      <i></i>
+      <button id="tools" aria-label="Tools" popovertarget="toolMenu" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4v4m8 2v4m-9 2v4"/></svg><span>Tools</span>⌄</button>
+      <div id="toolMenu" popover>
+        <button id="fix"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 10h13M3 15h7m2 2 3 3 7-8"/></svg> Fix common errors</button>
+        <button id="adjust"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 .01 0M12 6v6l4 2"/></svg> Adjust all times</button>
+        <button id="find"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .01 0M15 15l6 6"/></svg> Find and replace</button>
+        <button id="spell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14 6 3l4 11m-6-4h4m5 4V3h4a3 3 0 0 1 0 6h-4 5a2.5 2.5 0 0 1 0 5h-5m-6 4 4 3 6-5"/></svg> Spell check</button>
+        <hr>
+        <button id="sync">Two-point sync</button>
+        <button id="durations">Adjust durations</button>
+        <button id="minimumGap">Apply minimum gap</button>
+        <button id="limits">Apply duration limits</button>
+        <button id="bridge">Bridge short gaps</button>
+        <button id="shortLines">Merge short lines</button>
+        <button id="continuations">Merge continuation lines</button>
+        <button id="sameTime">Merge same time codes</button>
+        <button id="formatting">Change formatting</button>
+        <button id="unicode">Remove Unicode characters</button>
+        <button id="duplicates">Merge identical cues</button>
+        <button id="descriptions">Remove bracketed text</button>
+        <hr>
+        <button id="balance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h14v-3m0 3-3-3m3 3-3 3M3 19h11"/></svg> Auto-break lines</button>
+        <button id="unbreak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12m-12 6h18m-18 6h12m3-12 3 3m-3 9 3-3"/></svg> Remove line breaks</button>
+        <button id="strip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13M11 5 7 19M14 14l7 7m0-7-7 7"/></svg> Remove formatting</button>
+        <button id="casing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 8 4l6 15M4 14h8m4-3q5-2 5 2v6m0-5q-7-1-5 4 2 2 5-1"/></svg> Change casing</button>
+        <button id="convert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a9 9 0 0 1 16-1l1 2m0-5v5h-5m4 7a9 9 0 0 1-16 1l-1-2m0 5v-5h5"/></svg> Change frame rate</button>
+        <hr>
+        <button id="saveVtt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Save WebVTT</button>
+      </div>
+      <button id="speech" aria-label="Speech to text" title="Speech to text" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg><span>Speech to text</span></button>
+      <button id="settings" aria-label="Settings" title="Settings" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 3 2 .9 3-1 2 3.6-2.4 2v3l2.4 2-2 3.6-3-1-2 .9-.6 3h-4l-.6-3-2-.9-3 1-2-3.6 2.4-2v-3l-2.4-2 2-3.6 3 1 2-.9zM12 8.5a3.5 3.5 0 1 0 .01 0"/></svg><span>Settings</span></button>
+    </header>
+    <nav>
+      <div id="subrow" hidden><span id="subname" role="status"></span>
+        <button id="remove" aria-label="Clear subtitles" title="Clear subtitles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      </div>
+      <span id="untitled">Untitled.srt</span>
+      <button id="draftButton" disabled>Drafts</button>
+      <button id="fileActions" popovertarget="fileMenu" disabled>File ⌄</button>
+      <div id="fileMenu" popover>
+        <button id="newDocument">New subtitles</button>
+        <button id="saveAs" disabled>Save as… <kbd>⇧ Ctrl S</kbd></button>
+        <button id="browse" disabled>Find a subtitle <kbd>Ctrl F</kbd></button>
+        <button id="statistics" disabled>Statistics</button>
+        <button id="gotoPosition" disabled>Go to video position</button>
+        <button id="keyBack" disabled>Previous keyframe <kbd>⇧ ,</kbd></button>
+        <button id="keyNext" disabled>Next keyframe <kbd>⇧ .</kbd></button>
+        <button id="swapPanes">Swap video and list</button>
+        <button id="toggleCaptions" disabled>Hide video captions</button>
+      </div>
+      <button id="cueActions" popovertarget="cueMenu" disabled>Cue ⌄</button>
+      <div id="cueMenu" popover>
+        <button id="playCue">Play cue <kbd>P</kbd></button>
+        <button id="loopCue"><span>Loop cue</span> <kbd>L</kbd></button>
+        <button id="zoomCue">Zoom to cue <kbd>Z</kbd></button>
+        <hr>
+        <button id="previewEnd">Play last second</button>
+        <button id="previewContext">Play with context</button>
+        <button id="seekStart">Go to cue start</button>
+        <button id="seekEnd">Go to cue end</button>
+        <button id="setStart">Set start at playhead <kbd>[</kbd></button>
+        <button id="setEnd">Set end at playhead <kbd>]</kbd></button>
+        <button id="frameEarlier">One frame earlier</button>
+        <button id="frameLater">One frame later</button>
+        <button id="earlier">Move 100 ms earlier</button>
+        <button id="later">Move 100 ms later</button>
+        <hr>
+        <button id="insertBefore">Insert before</button>
+        <button id="insertAfter">Insert after</button>
+        <button id="bookmark">Add bookmark</button>
+        <button id="previousMark">Previous bookmark</button>
+        <button id="nextMark">Next bookmark</button>
+        <button id="duplicate">Duplicate cue</button>
+        <button id="mergePrevious">Merge with previous</button>
+        <form id="jump"><label for="cueNumber">Go to cue</label>
+          <input type="number" min="1" required id="cueNumber" inputmode="numeric">
+          <button type="submit">Go</button>
+        </form>
+      </div>
+      <button id="issues" title="Next issue (F8). Shift-click or Shift+F8 for previous." disabled>Rules</button>
+      <div id="views" aria-label="Layout">
+        <button data-view="list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg> List</button><button data-view="split" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM12 4v16"/></svg> Split</button><button data-view="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM10 9l5 3-5 3z"/></svg> Video</button>
+      </div>
+    </nav>
+    <div id="workspace" data-layout="split">
+      <section id="stage" aria-label="Video">
+        <video playsinline controls hidden></video>
+        <div id="empty">
+          <button id="pickVideo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l14 9-14 9Z"/></svg> Open video</button>
+          <p>or drop a video here</p>
+        </div>
+      </section>
+      <section id="list" aria-label="Subtitles">
+        <div class="gridPane">
+          <div id="grid"></div>
+          <div id="startList" hidden>
+            <button id="pickSubs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zM5 11h5m3 0h6M5 15h3m3 0h8"/></svg>Open subtitles</button>
+            <p>Text subtitles or Blu-ray SUP</p>
+          </div>
+        </div>
+        <div id="editor">
+          <div class="fields">
+            <div class="times">
+              <label>Show<input id="showTime" type="text" placeholder="00:00:00.000" disabled></label>
+              <label>Duration (s)<input id="duration" type="text" inputmode="decimal" placeholder="0.000" disabled></label>
+            </div>
+            <div class="copy">
+              <div class="row"><label for="text">Text</label><span id="metrics"></span></div>
+              <textarea id="text" title="Alt+Enter edits the next cue. Ctrl/Cmd+Enter commits." spellcheck="false" rows="2" placeholder="Open subtitles or add a cue" disabled></textarea>
+              <div class="row"><span id="length"></span><span id="count"></span></div>
+            </div>
+          </div>
+          <div class="row edits">
+            <span id="warning" role="status"></span>
+            <button id="add" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg> Add</button>
+            <button id="splitCue" title="Split at the caret and playhead" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h6v12H2zM16 6h6v12h-6zM12 3v18"/></svg> Split</button>
+            <button id="merge" title="Merge with next subtitle" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h20v12H2zM6 12h4l-2-2m2 2-2 2m10-2h-4l2-2m-2 2 2 2"/></svg> Merge</button>
+            <button id="delete" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/></svg> Delete</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="panel" aria-label="Audio waveform">
+      <div id="timeline" title="Drag in a gap to create a subtitle. Drag a subtitle to move it, an edge to resize, or the time ruler to pan. Tap to seek." tabindex="0" role="slider" aria-label="Video position in seconds" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <div id="waveHint">Open a video to see its waveform</div>
+      <input id="pan" type="range" min="0" max="0" step="any" value="0" aria-label="Waveform start time" hidden>
+      <div class="row transport">
+        <div class="group">
+          <button id="previous" title="Previous subtitle" aria-label="Previous subtitle" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 4 8 12l11 8z"/></svg></button>
+          <button id="back" title="Seek backward" aria-label="Seek backward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 4 12l8 7m8-14-8 7 8 7"/></svg></button>
+          <button id="frameBack" aria-label="Previous frame" title="Previous frame (,)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM15 8l-6 4 6 4z"/></svg></button>
+          <button id="play" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l14 9-14 9Z"/></svg><span>Play</span></button>
+          <button id="frameNext" aria-label="Next frame" title="Next frame (.)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM9 8l6 4-6 4z"/></svg></button>
+          <button id="forward" title="Seek forward" aria-label="Seek forward" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 8 7-8 7m8-14 8 7-8 7"/></svg></button>
+          <button id="next" title="Next subtitle" aria-label="Next subtitle" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 4l11 8-11 8z"/></svg></button>
+        </div>
+        <div class="readout"><output>00:00.000 / 00:00.000</output><small id="frameNumber"></small></div>
+        <div id="zoom" class="group">
+          <button id="out" aria-label="Zoom out" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/></svg></button>
+          <span id="factor">1×</span>
+          <button id="in" aria-label="Zoom in" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M12 4v16"/></svg></button>
+          <button id="fit" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v16M21 4v16M6 12h12M9 9l-3 3 3 3m6-6 3 3-3 3"/></svg> Fit</button>
+        </div>
+      </div>
+    </section>
+    <footer><span id="status" role="status">Loading Avalonia…</span><span id="name">No video</span>
+      <span id="draftState" role="status"></span><span id="current">No cue selected</span><span id="sourceFormat">SubRip</span></footer>
+  </main>
+  <dialog id="positionDialog">
+    <form id="positionForm">
+      <h2>Go to video position</h2>
+      <fieldset><legend>Enter time or frame</legend>
+        <label>Seconds<input id="positionInput" type="number" step="any" min="0" required></label>
+        <label>Frame (starts at 1)<input id="positionFrame" type="number" min="1" required></label>
+      </fieldset>
+      <div class="actions"><button id="closePosition" type="button">Cancel</button><button class="primary">Go</button></div>
+    </form>
+  </dialog>
+  <dialog id="drafts" aria-labelledby="draftTitle">
+    <h2 id="draftTitle">Drafts and recovery</h2>
+    <label><input id="autosave" type="checkbox" checked> Autosave subtitles on this device</label>
+    <p>Drafts stay in this browser until deleted or site data is cleared. Reopen the video separately. Restoring opens a copy with a fresh undo history.</p>
+    <p id="draftMessage" role="status"></p>
+    <div id="draftList"></div>
+    <form method="dialog" class="actions"><button id="closeDrafts">Close</button></form>
+  </dialog>
+  <dialog id="exportDialog" aria-labelledby="exportTitle">
+    <form id="exportForm">
+      <h2 id="exportTitle">Save subtitles as</h2>
+      <fieldset>
+        <label class="wide">Format<select id="fileFormat"></select></label>
+        <label class="wide">File name<input id="exportName" type="text" required></label>
+        <label>Frame rate (fps)<input type="number" step="any" min="1" max="240" required id="exportFps"></label>
+        <label>Line endings<select id="endings"><option value="lf">Unix (LF)</option><option value="crlf">Windows (CRLF)</option></select></label>
+        <label class="wide"><input type="checkbox" id="bom"> Include UTF-8 byte order mark</label>
+      </fieldset>
+      <p>Timing precision depends on the format. Styles, positioning and metadata may be lost. Keep the original file.</p>
+      <p id="exportError" role="status"></p>
+      <div class="actions"><button type="button" id="cancelSave">Cancel</button><button class="primary">Download</button></div>
+    </form>
+  </dialog>
+  <dialog id="browseDialog" aria-labelledby="browseTitle">
+    <h2 id="browseTitle">Find a subtitle</h2>
+    <input type="text" id="filterText" aria-label="Search subtitles" placeholder="Search text or enter # and a cue number">
+    <label><input type="checkbox" id="onlyIssues"> Only show cues with rule issues</label>
+    <label><input type="checkbox" id="onlyBookmarks"> Bookmarks only</label>
+    <p id="foundCount"></p>
+    <div id="foundList"></div>
+    <form method="dialog" class="actions"><button>Close</button></form>
+  </dialog>
+  <dialog id="statsDialog">
+    <h2>Subtitle statistics</h2>
+    <dl id="stats"></dl>
+    <form method="dialog" class="actions"><button>Close</button></form>
+  </dialog>
+  <dialog id="ocr">
+    <h2>Import Blu-ray SUP</h2>
+    <p>Latin nOCR · Check characters marked with an asterisk after import.</p>
+    <p id="ocrStatus" role="status"></p>
+    <div class="actions"><button id="stopOcr">Cancel</button></div>
+  </dialog>
+  <dialog id="batch" aria-labelledby="batchTitle">
+    <h2 id="batchTitle">Fix common errors</h2>
+    <div id="rangeControls">
+      <label>Apply to<select id="scope">
+        <option value="all">All cues</option><option value="current">Current cue</option>
+        <option value="tail">Current cue to end</option><option value="range">Cue range</option>
+      </select></label>
+      <label hidden>From<input type="number" id="rangeFirst" min="1" required></label>
+      <label hidden>Through<input type="number" id="rangeLast" min="1" required></label>
+    </div>
+    <fieldset id="mergeOptions" hidden><legend>Merge adjacent cues</legend>
+      <label><span id="mergeGapTitle">Maximum gap (ms)</span><input id="mergeGap" type="number" min="0" max="60000" required></label>
+      <label id="mergeLengthLabel">Combined length below<input id="mergeLength" type="number" min="2" max="1000" required></label>
+    </fieldset>
+    <fieldset id="formatOptions" hidden><legend>Replace tags in place</legend>
+      <label>From<select id="formatFrom"><option>Italic</option><option>Bold</option><option>Underline</option><option>Color</option></select></label>
+      <label>To<select id="formatTo"><option>Italic</option><option selected>Bold</option><option>Underline</option><option>Color</option></select></label>
+      <label id="colorLabel" hidden>Text color <input type="color" id="formatColor" value="#ffee00"></label>
+      <p class="wide">Formatting is visible in the preview and supported exports. The editor displays plain text.</p>
+    </fieldset>
+    <fieldset id="unicodeOptions" hidden><legend>Characters above U+00FF</legend>
+      <label>Character and count<select id="symbol"></select></label>
+      <label>Replace with<input type="text" id="symbolReplacement" placeholder="Leave blank to remove"></label>
+      <p class="wide">A cue is skipped if it would become empty.</p>
+    </fieldset>
+    <fieldset id="durationOptions" hidden><legend>Keep start times fixed</legend>
+      <label>Method<select id="durationMethod">
+        <option value="percent">Scale by percentage</option><option value="offset">Add or subtract time</option>
+        <option value="fixed">Set fixed duration</option><option value="reading">Use optimal CPS</option>
+      </select></label>
+      <label><span id="durationUnit">Percentage</span><input id="durationValue" type="number" required></label>
+      <p class="wide">Extensions respect the gap in Rules. Optimal CPS uses your character counting method and duration limits.</p>
+    </fieldset>
+    <fieldset id="syncOptions" hidden><legend>Match the first and last cue starts to the video</legend>
+      <label>First start (seconds)<input id="syncFirst" type="number" min="0" max="86400" step="0.001" required></label>
+      <label>Last start (seconds)<input id="syncLast" type="number" min="0" max="86400" step="0.001" required></label>
+      <p class="wide">All starts and ends move proportionally between the two reference points.</p>
+    </fieldset>
+    <label id="gapOptions" hidden><span id="gapTitle">Maximum gap (ms)</span><input id="gapLimit" type="number" step="1" min="0" max="60000" value="250" required></label>
+    <p id="toolHint"></p>
+    <fieldset id="conversion" hidden><legend>Retiming for a different playback rate</legend>
+      <label>From (fps)<input type="number" min="1" max="240" step="any" id="fromFps" value="25" required></label>
+      <label>To (fps)<input type="number" min="1" max="240" step="any" id="toFps" value="24" required></label>
+      <p class="wide">Scales selected subtitle times. The video stays unchanged.</p>
+    </fieldset>
+    <label id="caseOptions" hidden>Convert text to<select id="caseStyle"><option value="upper">UPPERCASE</option><option value="lower">lowercase</option></select></label>
+    <fieldset id="fixes"><legend>Corrections</legend>
+      <label><input type="checkbox" value="spaces" checked> Remove extra spaces</label>
+      <label><input type="checkbox" value="missing" checked> Add missing spaces</label>
+      <label><input type="checkbox" value="lines" checked> Break long lines</label>
+      <label><input type="checkbox" value="overlap" checked> Fix overlaps</label>
+      <label><input type="checkbox" value="short" checked> Extend short or fast cues</label>
+      <label><input type="checkbox" value="long" checked> Shorten long cues</label>
+      <label><input type="checkbox" value="gaps" checked> Fix short gaps</label>
+      <p class="wide">Uses the active Rules settings. Review the proposed changes before applying them.</p>
+    </fieldset>
+    <fieldset id="shift"><legend>Shift selected cues by the same amount</legend>
+      <label>Direction<select id="direction"><option value="1">Show later</option><option value="-1">Show earlier</option></select></label>
+      <label>Seconds<input id="offset" type="number" step="0.001" min="0.001" max="86400" value="0.500" required></label>
+    </fieldset>
+    <fieldset id="search" hidden><legend>Replace in selected cues</legend>
+      <label id="unknownLabel" class="wide">Unrecognized words (US English)<select id="unknown"></select></label>
+      <label>Find<input type="text" id="query"></label>
+      <label>Replace with<input type="text" id="replacement"></label>
+      <div id="suggestions" class="wide"></div>
+      <label><input id="match" type="checkbox"> Match case</label>
+      <label><input id="whole" type="checkbox"> Whole word</label>
+    </fieldset>
+    <p id="summary" role="status"></p>
+    <ol id="changes"></ol>
+    <button id="more" class="secondary">Show more</button>
+    <div class="actions"><button id="closeBatch">Cancel</button><button id="applyBatch" class="primary">Apply changes</button></div>
+  </dialog>
+  <dialog id="preferences" aria-labelledby="prefTitle">
+    <form id="options">
+      <h2 id="prefTitle">Settings</h2>
+      <label class="theme">Theme<select id="theme"><option value="0">Dark</option><option value="1">Light</option><option value="2">Nord</option><option value="3">Midnight Cinema</option></select></label>
+      <fieldset><legend>Rules</legend>
+        <label class="wide">Profile<select id="profile"></select></label>
+        <label>Characters per line<input type="number" id="chars" min="1" max="500" required></label>
+        <label>Maximum lines<input type="number" id="lines" min="1" max="20" required></label>
+        <label>Optimal CPS<input type="number" id="optimal" min="0.1" max="500" step="0.1" required></label>
+        <label>Maximum CPS<input type="number" id="maxCps" min="0.1" max="500" step="0.1" required></label>
+        <label>Maximum words/min<input type="number" id="wpm" min="1" max="5000" required></label>
+        <label>Minimum gap (ms)<input type="number" id="gap" min="0" max="60000" required></label>
+        <label>Minimum duration (ms)<input type="number" id="minMs" min="100" max="600000" required></label>
+        <label>Maximum duration (ms)<input type="number" id="maxMs" min="100" max="600000" required></label>
+        <label class="wide">Character counting<select id="counter">
+          <option value="0">All characters</option><option value="1">Ignore spaces for CPS</option>
+          <option value="2">Ignore spaces</option><option value="3">CJK</option><option value="4">CJK without spaces</option>
+          <option value="5">Include combining marks</option><option value="6">Combining marks without spaces</option>
+          <option value="7">Ignore spaces and punctuation</option><option value="8">Ignore spaces and punctuation for CPS</option>
+          <option value="9">Ignore Arabic diacritics</option><option value="10">Ignore Arabic diacritics and spaces</option>
+        </select></label>
+        <p class="wide">CPS means characters per second. Highlighted text needs review. Dragging respects the gap and a 100 ms minimum. Other limits flag issues.</p>
+      </fieldset>
+      <fieldset><legend>Subtitle files</legend>
+        <label class="wide">Default subtitle format<select id="defaultFormat" required></select></label>
+        <p class="wide">Used by the Save button and Ctrl/Cmd+S. Choose Save as for a different format.</p>
+        <label>Import frame rate (fps)<input id="fps" type="number" step="any" min="1" max="240" required></label>
+        <label>Text encoding<select id="encoding"><option value="0">Auto (UTF-8 or Windows-1252)</option><option value="1">UTF-8</option><option value="2">Windows-1252</option><option value="3">Windows-1250</option><option value="4">Windows-1251</option><option value="5">Shift JIS</option></select></label>
+      </fieldset>
+      <fieldset><legend>Playback and waveform</legend>
+        <label>Playback speed<select id="speed"><option>0.5</option><option>0.75</option><option>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+        <label>Seek step (seconds)<select id="step"><option>0.1</option><option>0.5</option><option>1</option><option>2</option><option>5</option></select></label>
+        <label>Waveform height gain<select id="amplitude"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></label>
+        <label>Waveform style<select id="style"><option value="0">Classic</option><option value="1">Fancy</option><option value="2">Pens</option><option value="6">Ribbon</option></select></label>
+        <label>Caption size<select id="size"><option value="1">Small</option><option value="1.15">Normal</option><option value="1.5">Large</option><option value="2">Extra large</option></select></label>
+        <label class="wide"><input type="checkbox" id="follow"> Follow playback in list and waveform</label>
+      </fieldset>
+      <div class="actions"><button type="button" id="reset">Reset</button><button type="button" id="cancel">Cancel</button><button class="primary">Apply settings</button></div>
+    </form>
+  </dialog>
+  <dialog id="transcription" aria-labelledby="speechTitle">
+    <h2 id="speechTitle">Speech to text</h2>
+    <p>Whisper Tiny runs on this device. The first run downloads the multilingual model from Hugging Face. Audio stays local.</p>
+    <label>Spoken language<select id="language"><option value="">Detect automatically</option></select></label>
+    <p id="progress" role="status"></p>
+    <textarea id="preview" rows="6" readonly hidden aria-label="Transcription preview"></textarea>
+    <div class="actions"><button id="stop">Close</button><button id="transcribe" class="primary">Transcribe</button><button id="use" class="primary" hidden>Use subtitles</button></div>
+  </dialog>
+</body>
+</html>

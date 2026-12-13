@@ -1,0 +1,17 @@
+{
+  "private": true,
+  "scripts": {
+    "postinstall": "node copy-media.cjs",
+    "test": "node tests/editor.cjs",
+    "test:documents": "node tests/documents.cjs",
+    "package:site": "node package-site.cjs",
+    "test:frames": "node tests/frames.cjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "3.8.1",
+    "mediabunny": "1.66.7"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

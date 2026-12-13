@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WasmBuildNative>true</WasmBuildNative>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageReference Include="SkiaSharp.HarfBuzz" Version="3.119.4" />
+    <ProjectReference Include="../libse/LibSE.csproj" />
+    <ProjectReference Include="../libuilogic/LibUiLogic.csproj" />
+    <Compile Include="../seconv/Core/IOcrEngine.cs" Link="Ocr/IOcrEngine.cs" />
+    <Compile Include="../seconv/Core/NOcrOcrEngine.cs" Link="Ocr/NOcrOcrEngine.cs" />
+    <EmbeddedResource Include="../../Ocr/Latin.nocr" LogicalName="Latin.nocr" />
+    <EmbeddedResource Include="../../Dictionaries/en_US.dic" LogicalName="en_US.dic" />
+    <EmbeddedResource Include="../../Dictionaries/en_US.aff" LogicalName="en_US.aff" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ui/Features/Tools/ChangeFormatting/ChangeFormattingType.cs" Link="Tools/ChangeFormattingType.cs" />
+    <Compile Include="../ui/Features/Tools/ChangeFormatting/FormattingReplacer.cs" Link="Tools/FormattingReplacer.cs" />
+    <Compile Include="../ui/Logic/Config/SeGeneral.Profiles.cs" Link="Rules/SeGeneral.Profiles.cs" />
+    <Compile Include="../ui/Logic/TableViewColumns.cs" Link="List/TableViewColumns.cs" />
+    <Compile Include="../ui/Logic/UiUtil.TableView.cs" Link="List/UiUtil.TableView.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/OriginalTimeCodeDrag.Timing.cs" Link="Waveform/OriginalTimeCodeDrag.Timing.cs" />
+    <Compile Include="../ui/Logic/Media/WavePeak2.cs" Link="Waveform/WavePeak2.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/SkiaWaveformFrame.cs" Link="Waveform/SkiaWaveformFrame.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/SkiaWaveformRenderer.cs" Link="Waveform/SkiaWaveformRenderer.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/SkiaBidiRuns.cs" Link="Waveform/SkiaBidiRuns.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/WaveformBookmark.cs" Link="Waveform/WaveformBookmark.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/PensWaveform.cs" Link="Waveform/PensWaveform.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/RibbonWaveform.cs" Link="Waveform/RibbonWaveform.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/WaveformDisplayMode.cs" Link="Waveform/WaveformDisplayMode.cs" />
+    <Compile Include="../ui/Controls/AudioVisualizerControl/WaveformDrawStyle.cs" Link="Waveform/WaveformDrawStyle.cs" />
+  </ItemGroup>
+  <Target Name="CheckMediaDependency" BeforeTargets="PrepareForBuild" Condition="!Exists('wwwroot/mediabunny.min.mjs') Or !Exists('wwwroot/transformers.min.js')">
+    <Error Text="Run npm ci in src/browser before building the WebAssembly prototype." />
+  </Target>
+</Project>
