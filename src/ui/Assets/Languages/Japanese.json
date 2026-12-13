@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-rc4",
+  "version": "5.5.0-rc5",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -3773,6 +3773,13 @@
   },
   "sync": {
     "visualSync": "視覚同期",
+    "twoPointSync": "2点同期",
+    "subtitleLine": "字幕行",
+    "firstLine": "先頭行",
+    "lastLine": "最終行",
+    "invalidSyncTimes": "どちらの時刻でも、先頭行は最終行より前でなければなりません。",
+    "needTwoLines": "2点同期には、少なくとも2行の字幕が必要です。",
+    "newStart": "新しい開始時刻",
     "startScene": "シーン開始",
     "endScene": "シーン終了",
     "playTwoSecondsAndBack": "2秒間再生して戻る",
