@@ -23,6 +23,9 @@ Reports land in `tests/benchmarks/BenchmarkDotNet.Artifacts/results/` (gitignore
 
 | Benchmark | Hot path it stands in for |
 | --- | --- |
+| `PerfHuntRound37Benchmarks` | Longest-line sort keys, long-line detection, HTML formatting conversion, AI Review tag checks and speech-to-text JSON repair over 2,000 cues. |
+| `PerfHuntRound36Benchmarks` | Color wheel creation at 200×200, transparent cropping on a 1080p frame, and source highlighting for 2,000 JSON, MicroDVD and SCC cues. |
+| `PerfHuntRound35Benchmarks` | Bulk alignment, formatting removal, report clipboard export and ASS source tokenization over 2,000 cues, plus a two-token command palette search over 500 entries. |
 | `IsSelectedHelperBenchmarks` | The waveform's per-pixel "is this sample selected" probe, run on every geometry rebuild (scroll / zoom / resize / selection change). |
 | `WaveformSelectionBenchmarks` | The selected-paragraph hash set that `DrawParagraphs` builds every frame. |
 | `SubtitleLineViewModelBenchmarks` | The row getters the grid re-reads as rows are recycled - text error highlight and CPS. |
