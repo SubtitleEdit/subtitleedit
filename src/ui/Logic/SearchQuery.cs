@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace Nikse.SubtitleEdit.Logic;
 
@@ -10,9 +9,21 @@ internal static class SearchQuery
 
     public static bool Matches(string? text, string[] tokens, bool allowTypos = false)
     {
-        return text != null && tokens.All(token =>
-            text.Contains(token, StringComparison.OrdinalIgnoreCase) ||
-            (allowTypos && token.Length >= 4 && ContainsSimilarWord(text, token)));
+        if (text == null)
+        {
+            return false;
+        }
+
+        foreach (var token in tokens)
+        {
+            if (!text.Contains(token, StringComparison.OrdinalIgnoreCase) &&
+                !(allowTypos && token.Length >= 4 && ContainsSimilarWord(text, token)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool ContainsSimilarWord(string text, string token)
