@@ -56,6 +56,28 @@ async function run(page) {
     await file('toggleCaptions');
     console.log('Recovery and editing passed');
 
+    await page.evaluate(() => localStorage.setItem('subtitleEdit.draft.v1.empty',
+        JSON.stringify({ name: 'empty.srt', sources: [], times: [] })));
+    await page.click('#draftButton');
+    await page.locator('#draftList div').filter({ hasText: 'empty.srt' }).getByText('Restore').click();
+    await wait('#draftMessage', 'Could not restore');
+    await page.click('#closeDrafts');
+    assert.equal(await page.inputValue('#text'), 'First line');
+    await page.click('#undo');
+    await wait('#subname', '3 cues');
+
+    await load('limit.srt', '1\n00:59:58,000 --> 01:00:00,000\nAt the limit\n');
+    await page.click('#tools');
+    await page.click('#convert');
+    await page.fill('#fromFps', '24');
+    await page.fill('#toFps', '1');
+    assert(await page.isEnabled('#applyBatch'));
+    await page.fill('#fromFps', '30');
+    await wait('#summary', '24 hours');
+    assert(await page.isDisabled('#applyBatch'));
+    await page.click('#closeBatch');
+    console.log('Empty draft rejection and frame rate limits passed');
+
     await load('review.srt', `1
 00:00:01,000 --> 00:00:01,400
 Hello
@@ -125,14 +147,23 @@ Hello
     await page.click('#applyBatch');
     assert.deepEqual(await times(), [1.3, 2.9, 4, 6, 8]);
     await page.click('#undo');
+    await page.click('#next');
+    await page.click('#next');
+    await wait('#current', '#3 ');
+    await cue('bookmark');
     await tool('duplicates');
     await page.selectOption('#scope', 'range');
     await page.fill('#rangeFirst', '2');
     await page.fill('#rangeLast', '3');
     await page.click('#applyBatch');
     assert.deepEqual(await times(), [1.4, 4, 6, 8]);
+    await page.click('#cueActions');
+    assert.equal(await page.innerText('#bookmark'), 'Remove bookmark');
+    await page.keyboard.press('Escape');
     await page.click('#undo');
     assert.deepEqual(await times(), [1.4, 3, 4, 6, 8]);
+    await page.keyboard.press('F2');
+    await wait('#current', '#3 ');
     console.log('Cue ranges, duration changes and minimum gaps passed');
     await load('plain.srt', `1
 00:00:01,000 --> 00:00:02,200
