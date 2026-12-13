@@ -259,6 +259,35 @@ public class CrispAsrParakeet : CrispAsrEngineBase
                 ],
             },
 
+            // DeNA’s Japanese dialogue fine-tune uses the same Haas-ja predictor (#17643).
+            new WhisperModel
+            {
+                Name = "haas-ja-v1.0-dialogue-q4_k.gguf",
+                Size = "386 MB",
+                Urls =
+                [
+                    "https://huggingface.co/niksedk/Haas-ja-v1.0-dialogue-GGUF/resolve/main/haas-ja-v1.0-dialogue-q4_k.gguf",
+                ],
+            },
+            new WhisperModel
+            {
+                Name = "haas-ja-v1.0-dialogue-q8_0.gguf",
+                Size = "656 MB",
+                Urls =
+                [
+                    "https://huggingface.co/niksedk/Haas-ja-v1.0-dialogue-GGUF/resolve/main/haas-ja-v1.0-dialogue-q8_0.gguf",
+                ],
+            },
+            new WhisperModel
+            {
+                Name = "haas-ja-v1.0-dialogue-f16.gguf",
+                Size = "1.23 GB",
+                Urls =
+                [
+                    "https://huggingface.co/niksedk/Haas-ja-v1.0-dialogue-GGUF/resolve/main/haas-ja-v1.0-dialogue-f16.gguf",
+                ],
+            },
+
             // Japanese fine-tune of parakeet-ctc-1.1b - CTC head, so it is far less sensitive
             // to quantization than the small ja TDT decoder (which can loop).
             new WhisperModel
