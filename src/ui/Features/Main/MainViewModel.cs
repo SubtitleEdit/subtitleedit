@@ -15318,20 +15318,8 @@ public partial class MainViewModel :
                 }
             }
 
-            var lastDot = nameWithoutExt.LastIndexOf('.');
-            if (lastDot > 0)
-            {
-                var possibleCode = nameWithoutExt.Substring(lastDot + 1);
-                if ((possibleCode.Length == 2 || possibleCode.Length == 3) &&
-                    Iso639Dash2LanguageCode.List.Any(l =>
-                        possibleCode.Equals(l.TwoLetterCode, StringComparison.OrdinalIgnoreCase) ||
-                        possibleCode.Equals(l.ThreeLetterCode, StringComparison.OrdinalIgnoreCase)))
-                {
-                    nameWithoutExt = nameWithoutExt.Substring(0, lastDot);
-                }
-            }
-
-            var translatedFileName = Path.Combine(directory, nameWithoutExt + "." + targetLanguageCode + extension);
+            var name = SubtitleFileNameLanguage.Parse(nameWithoutExt);
+            var translatedFileName = Path.Combine(directory, name.ForTranslation(targetLanguageCode) + extension);
 
             // A source file that already carries the target language code ("movie.nl.srt"
             // translated to Dutch) would keep its name here, and saving writes both the
