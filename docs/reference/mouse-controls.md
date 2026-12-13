@@ -20,9 +20,9 @@ Full screen is toggled with Alt+Enter — see [Keyboard Shortcuts](keyboard-shor
 | Left-click | Set current position |
 | Left-click + drag on subtitle edge | Adjust start/end time of subtitle |
 | Left-click + drag in empty area | Create a new selection |
-| Ctrl + Click (Cmd + Click on macOS) in empty space or on the only selected subtitle | Set the selected subtitle's end time to the clicked position |
-| Ctrl + Click (Cmd + Click or Shift + Click on macOS) on another subtitle or any subtitle in a multi-selection | Add the clicked subtitle to the selection or remove it if already selected |
-| Shift + Click (on macOS, in empty space or on the only selected subtitle) | Set the selected subtitle's start time to the clicked position |
+| Shift + Click | Set the selected subtitle's start time, even when clicking another subtitle |
+| Ctrl + Click (macOS Cmd + Click) | Set the selected subtitle's end time, even when clicking another subtitle |
+| Ctrl + Alt + Click (macOS Cmd + Option + Click) on a subtitle | Add the subtitle to the selection or remove it from a multi-selection |
 | Ctrl (Cmd on macOS) + Shift + Click | Set the selected subtitle's start time and offset all following subtitles by the same amount |
 | Alt + Click | Move the selected subtitle's start to the clicked position, keeping its duration |
 | Right-click | Select the subtitle under the cursor ("Select subtitle on right click", on by default), move the video position there, and open the context menu. On macOS, Ctrl + left-click opens the same menu |

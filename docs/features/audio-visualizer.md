@@ -28,9 +28,9 @@ With **Mouse-wheel sets video position** on (**Options → Settings → Waveform
 
 | Mouse Action | Effect |
 |--------------|--------|
-| **Ctrl+Click** (macOS **Cmd+Click**) in empty space or on the only selected subtitle | Set the selected subtitle’s end time to the clicked position |
-| **Ctrl+Click** (macOS **Cmd+Click** or **Shift+Click**) on another subtitle or any subtitle in a multi-selection | Add the clicked subtitle to the selection or remove it if already selected |
-| **Shift+Click** (on macOS, in empty space or on the only selected subtitle) | Set the selected subtitle’s start time to the clicked position |
+| **Shift+Click** | Set the selected subtitle's start time, even when clicking another subtitle |
+| **Ctrl+Click** (macOS **Cmd+Click**) | Set the selected subtitle's end time, even when clicking another subtitle |
+| **Ctrl+Alt+Click** (macOS **Cmd+Option+Click**) on a subtitle | Add the subtitle to the selection or remove it from a multi-selection |
 | **Ctrl+Shift+Click** (macOS **Cmd+Shift+Click**) | Set the selected subtitle’s start time and shift all following subtitles by the same amount |
 | **Click** on empty area | Set video position |
 | **Click** on subtitle | Select the subtitle |

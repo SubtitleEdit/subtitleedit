@@ -12,10 +12,7 @@ using Nikse.SubtitleEdit.Logic.Media;
 namespace UITests.Controls;
 
 /// <summary>
-/// Multi-select in the waveform (#17119): Ctrl+click (Cmd or Shift+click on macOS) on a line adds it
-/// to / removes it from the selection. Ctrl+click on a line used to set the end of the selected line
-/// at the click instead, and Shift+click on macOS toggled and then also moved a selected line's start.
-/// A modifier click on the one selected line itself still sets its start/end.
+/// Waveform multi-selection (#17119) must leave start and end clicks available over other lines (#17641).
 /// </summary>
 public class AudioVisualizerToggleSelectionTests : IDisposable
 {
@@ -37,13 +34,16 @@ public class AudioVisualizerToggleSelectionTests : IDisposable
     }
 
     [Theory]
-    [InlineData(KeyModifiers.Control, false, true)]
+    [InlineData(KeyModifiers.Control, false, false)]
     [InlineData(KeyModifiers.Control | KeyModifiers.Shift, false, false)]
     [InlineData(KeyModifiers.Shift, false, false)]
-    [InlineData(KeyModifiers.Control | KeyModifiers.Alt, false, false)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Alt, false, true)]
     [InlineData(KeyModifiers.None, false, false)]
-    [InlineData(KeyModifiers.Meta, true, true)]
-    [InlineData(KeyModifiers.Shift, true, true)]
+    [InlineData(KeyModifiers.Meta | KeyModifiers.Alt, true, true)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Alt, true, false)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Shift, false, false)]
+    [InlineData(KeyModifiers.Meta, true, false)]
+    [InlineData(KeyModifiers.Shift, true, false)]
     [InlineData(KeyModifiers.Meta | KeyModifiers.Shift, true, false)]
     [InlineData(KeyModifiers.Control, true, false)]
     [InlineData(KeyModifiers.None, true, false)]
@@ -74,7 +74,7 @@ public class AudioVisualizerToggleSelectionTests : IDisposable
         av.WavePeaks = new WavePeakData2(SampleRate, peaks);
         av.Width = 1000;
         av.Height = 200;
-        av.SetPosition(0, new List<SubtitleLineViewModel>(lines), 0, 0, new List<SubtitleLineViewModel> { selected });
+        av.SetPosition(0, new List<SubtitleLineViewModel>(lines), 0, Array.IndexOf(lines, selected), new List<SubtitleLineViewModel> { selected });
         var toggled = new List<SubtitleLineViewModel>();
         av.OnToggleSelection += (_, e) => toggled.Add(e.Paragraph);
 
@@ -95,7 +95,9 @@ public class AudioVisualizerToggleSelectionTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static RawInputModifiers ToggleModifier => OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+    private static RawInputModifiers EndModifier => OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+
+    private static RawInputModifiers ToggleModifier => EndModifier | RawInputModifiers.Alt;
 
     [AvaloniaTheory]
     [InlineData(false)]
@@ -115,43 +117,50 @@ public class AudioVisualizerToggleSelectionTests : IDisposable
         Assert.Equal(6, second.EndTime.TotalSeconds, 3);
     }
 
-    [AvaloniaFact]
-    public void MacShiftClickOnAnotherLine_OnlyTogglesIt()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShiftClickOnAnotherLine_SetsSelectedStart(bool useSkia)
     {
-        if (!OperatingSystem.IsMacOS())
-        {
-            return;
-        }
-
         var first = Line(1, 3);
         var second = Line(4, 6);
-        var (window, av, toggled) = Open(false, new[] { first, second }, second);
+        var (window, _, toggled) = Open(useSkia, new[] { first, second }, second);
 
         Click(window, 2, RawInputModifiers.Shift);
 
-        Assert.Equal(new[] { first.Id }, toggled.Select(p => p.Id));
-
-        // The Shift+click used to toggle and then also set the start of the (now first) selected
-        // line - the clicked one - at the click.
-        foreach (var line in av.AllSelectedParagraphs.Concat(new[] { first, second }))
-        {
-            Assert.Contains(line.StartTime.TotalSeconds, new[] { 1.0, 4.0 });
-            Assert.Contains(line.EndTime.TotalSeconds, new[] { 3.0, 6.0 });
-        }
+        Assert.Empty(toggled);
+        Assert.Equal(2, second.StartTime.TotalSeconds, 3);
+        Assert.Equal(1, first.StartTime.TotalSeconds, 3);
     }
 
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ToggleClickOnTheOneSelectedLine_StillSetsItsEnd(bool useSkia)
+    public void EndClickOnAnotherLine_SetsSelectedEnd(bool useSkia)
     {
         var first = Line(1, 3);
-        var (window, _, toggled) = Open(useSkia, new[] { first }, first);
+        var second = Line(4, 6);
+        var (window, _, toggled) = Open(useSkia, new[] { first, second }, first);
 
-        Click(window, 2.5, ToggleModifier);
+        Click(window, 5, EndModifier);
+
+        Assert.Empty(toggled);
+        Assert.Equal(5, first.EndTime.TotalSeconds, 3);
+        Assert.Equal(6, second.EndTime.TotalSeconds, 3);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(2.5)]
+    [InlineData(5.0)]
+    public void ToggleClickOnOnlySelectedLineOrEmptySpace_LeavesTimingAlone(double seconds)
+    {
+        var first = Line(1, 3);
+        var (window, _, toggled) = Open(false, new[] { first }, first);
+
+        Click(window, seconds, ToggleModifier);
 
         Assert.Empty(toggled);
         Assert.Equal(1, first.StartTime.TotalSeconds, 3);
-        Assert.Equal(2.5, first.EndTime.TotalSeconds, 2);
+        Assert.Equal(3, first.EndTime.TotalSeconds, 3);
     }
 }
