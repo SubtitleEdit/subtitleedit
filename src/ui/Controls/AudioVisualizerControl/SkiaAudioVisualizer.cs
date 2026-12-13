@@ -8,6 +8,7 @@ using SkiaSharp;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 
@@ -109,7 +110,9 @@ public class SkiaAudioVisualizer : AudioVisualizer
         f.Peaks = peaks is { IsPlaceholder: true } ? null : peaks; // a placeholder only sets the time scale
         f.SampleRate = peaks?.SampleRate ?? 0;
         f.HighestPeak = Math.Max(1, peaks?.HighestPeak ?? 1);
-        f.StartSeconds = StartPositionSeconds;
+        // Sample once on the UI thread so the cursor and all scrolling layers share a timestamp.
+        var playhead = GetRenderTimePlayhead(Stopwatch.GetTimestamp());
+        f.StartSeconds = playhead.StartPositionSeconds;
         f.ZoomFactor = ZoomFactor;
         f.VerticalZoomFactor = VerticalZoomFactor;
         f.EndSeconds = f.PixelsPerSecond > 0 ? f.StartSeconds + width / f.PixelsPerSecond : f.StartSeconds;
@@ -172,7 +175,7 @@ public class SkiaAudioVisualizer : AudioVisualizer
         AddChapters(f);
         AddSpectrogram(f);
 
-        f.CursorSeconds = CurrentVideoPositionSeconds;
+        f.CursorSeconds = playhead.PositionSeconds;
         f.CursorOnShotChange = f.CursorSeconds >= 0 && GetShotChangeIndex(f.CursorSeconds) >= 0;
 
         var newSelection = NewSelectionParagraph;

@@ -95,6 +95,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private readonly SkiaWaveformFrame _layerFrame = new();
     private SKSurface? _layerSurface;
     private SKImage? _layerImage;
+    private SKImage? _selectionImage;
     private SKPicture? _layerPicture;
     private LayerKey _layerKey;
     private object? _layerPeaks;
@@ -218,13 +219,14 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         // Whole device pixels, so the blit lands on the same grid the scenery was built on.
         var offset = devicePixelsPerSecond > 0 ? (float)(Math.Floor(startColumn - anchorColumn) / _scale) : 0;
 
-        PrepareLayerFrame(f, anchorColumn, devicePixelsPerSecond);
+        _layerWidth = f.Width + CachePadDevicePixels / _scale;
+        _layerHeight = f.Height;
 
         canvas.Save();
         canvas.Translate(-offset, 0);
         if (CacheMode == SkiaWaveformCacheMode.None || !EnsureLayer(f, anchorColumn))
         {
-            DrawSceneryInto(canvas, anchorColumn);
+            DrawSceneryInto(canvas, f, anchorColumn);
         }
         else if (CacheMode == SkiaWaveformCacheMode.Picture)
         {
@@ -247,19 +249,20 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         }
     }
 
-    /// <summary>The same view one anchor block to the left and one block wider - what the cache holds.</summary>
-    private void PrepareLayerFrame(SkiaWaveformFrame f, double anchorColumn, double devicePixelsPerSecond)
+    private void DrawSceneryInto(SKCanvas canvas, SkiaWaveformFrame source, double anchorColumn)
     {
-        f.CopyViewStateTo(_layerFrame);
-        _layerWidth = f.Width + CachePadDevicePixels / _scale;
-        _layerHeight = f.Height;
-        _layerFrame.Width = _layerWidth;
-        _layerFrame.StartSeconds = devicePixelsPerSecond > 0 ? anchorColumn / devicePixelsPerSecond : f.StartSeconds;
-    }
+        _selectionImage?.Dispose();
+        _selectionImage = null;
+        _wavePathValid = false;
+        _layerValid = false;
 
-    private void DrawSceneryInto(SKCanvas canvas, double anchorColumn)
-    {
+        // Copy the extended view only when drawing the scenery, never on a cache hit.
         var f = _layerFrame;
+        source.CopyViewStateTo(f);
+        f.Width = _layerWidth;
+        var devicePixelsPerSecond = f.PixelsPerSecond * _scale;
+        f.StartSeconds = devicePixelsPerSecond > 0 ? anchorColumn / devicePixelsPerSecond : source.StartSeconds;
+
         FillRect(canvas, 0, 0, f.Width, f.Height, f.BackgroundColor);
         DrawGridLines(canvas, f);
         if (f.SampleRate > 0)
@@ -291,7 +294,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         {
             using var recorder = new SKPictureRecorder();
             var recording = recorder.BeginRecording(new SKRect(0, 0, _layerWidth, _layerHeight));
-            DrawSceneryInto(recording, anchorColumn);
+            DrawSceneryInto(recording, f, anchorColumn);
             _layerPicture?.Dispose();
             _layerPicture = recorder.EndRecording();
             _layerValid = _layerPicture != null;
@@ -322,7 +325,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         layerCanvas.Clear(SKColors.Transparent);
         layerCanvas.Save();
         layerCanvas.Scale(_scale);
-        DrawSceneryInto(layerCanvas, anchorColumn);
+        DrawSceneryInto(layerCanvas, f, anchorColumn);
         layerCanvas.Restore();
         _layerImage = _layerSurface.Snapshot();
         _layerValid = _layerImage != null;
@@ -437,7 +440,6 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 
     private void DrawWaveform(SKCanvas canvas, SkiaWaveformFrame f, double originColumn)
     {
-        _wavePathValid = false;
         var peakData = f.Peaks;
         if (peakData == null || f.DisplayMode == WaveformDisplayMode.OnlySpectrogram)
         {
@@ -816,7 +818,31 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         canvas.Save();
         canvas.ClipRect(new SKRect(left, 0, right, height));
         canvas.Translate(-offset, 0);
-        canvas.DrawPath(_wavePath, paint);
+        // The highlight follows the same anchored path as the scenery. Rasterize it once
+        // per block on demand, then only change the clip when selecting or dragging lines.
+        // Re-stroking the entire Ribbon path for every visible range is particularly costly.
+        if (CacheMode == SkiaWaveformCacheMode.Image && _layerValid && _selectionImage == null)
+        {
+            using var surface = SKSurface.Create(new SKImageInfo(_layerSurfaceWidth, _layerSurfaceHeight,
+                SKColorType.Bgra8888, SKAlphaType.Premul));
+            if (surface != null)
+            {
+                var overlay = surface.Canvas;
+                overlay.Clear(SKColors.Transparent);
+                overlay.Scale(_scale);
+                overlay.DrawPath(_wavePath, paint);
+                _selectionImage = surface.Snapshot();
+            }
+        }
+
+        if (_selectionImage != null)
+        {
+            canvas.DrawImage(_selectionImage, new SKRect(0, 0, _layerWidth, _layerHeight), NearestSampling);
+        }
+        else
+        {
+            canvas.DrawPath(_wavePath, paint);
+        }
         canvas.Restore();
     }
 
