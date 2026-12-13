@@ -118,7 +118,7 @@ public partial class SupertonicCrispAsrSettingsViewModel : ObservableObject
         // is NOT installed that message would promise a download that can't happen yet.
         if (SupertonicCrispAsr.IsModelInstalled())
         {
-            ModelLabel = "Installed";
+            ModelLabel = Se.Language.General.Installed;
             ModelBrush = TtsSettingsStatus.Green();
         }
         else

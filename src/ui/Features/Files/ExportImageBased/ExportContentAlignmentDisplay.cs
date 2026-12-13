@@ -1,4 +1,5 @@
-﻿using Nikse.SubtitleEdit.UiLogic.Export;
+﻿using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Export;
 using System.Collections.Generic;
 
 namespace Nikse.SubtitleEdit.Features.Files.ExportImageBased;
@@ -23,9 +24,9 @@ public class ExportContentAlignmentDisplay
     {
         return new List<ExportContentAlignmentDisplay>
         {
-            new ExportContentAlignmentDisplay(ExportContentAlignment.Left, "Left"),
-            new ExportContentAlignmentDisplay(ExportContentAlignment.Center, "Center"),
-            new ExportContentAlignmentDisplay(ExportContentAlignment.Right, "Right"),
+            new ExportContentAlignmentDisplay(ExportContentAlignment.Left, Se.Language.General.Left),
+            new ExportContentAlignmentDisplay(ExportContentAlignment.Center, Se.Language.General.Center),
+            new ExportContentAlignmentDisplay(ExportContentAlignment.Right, Se.Language.General.Right),
             new ExportContentAlignmentDisplay(ExportContentAlignment.FromAlignment, "From alignment"),
         };
     }

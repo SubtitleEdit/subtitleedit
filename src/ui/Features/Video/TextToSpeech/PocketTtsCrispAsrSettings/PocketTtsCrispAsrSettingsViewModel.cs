@@ -173,7 +173,7 @@ public partial class PocketTtsCrispAsrSettingsViewModel : ObservableObject
         var path = PocketTtsCrispAsr.GetModelPath(modelKey);
         if (PocketTtsCrispAsr.IsValidLocalModelFile(path, fileName))
         {
-            setLabel("Installed");
+            setLabel(Se.Language.General.Installed);
             setBrush(TtsSettingsStatus.Green());
             return;
         }
