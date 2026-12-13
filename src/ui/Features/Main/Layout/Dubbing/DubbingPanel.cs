@@ -183,7 +183,7 @@ internal static class DubbingPanel
         void RefreshHeader()
         {
             voiceLabel.Text = session.HasVoice
-                ? session.DefaultVoice!.Engine.Name + " · " + session.DefaultVoice.Label + (session.DefaultVoice.Language != null ? " (" + session.DefaultVoice.Language.Name + ")" : string.Empty)
+                ? session.DefaultVoice!.Engine.Name + " · " + session.DefaultVoice.Label + (session.DefaultVoice.Language != null ? " (" + session.DefaultVoice.Language + ")" : string.Empty)
                 : Se.Language.Main.DubbingNoVoice;
             stop.IsVisible = session.IsBusy;
         }

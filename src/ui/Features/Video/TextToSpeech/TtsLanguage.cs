@@ -1,4 +1,6 @@
-﻿namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech;
+﻿using Nikse.SubtitleEdit.Logic.Config;
+
+namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 
 public class TtsLanguage
 {
@@ -13,6 +15,7 @@ public class TtsLanguage
 
     public override string ToString()
     {
-        return Name;
+        // Settings store the original name, even when the automatic choice is translated.
+        return Name == "Auto" ? Se.Language.General.Auto : Name;
     }
 }

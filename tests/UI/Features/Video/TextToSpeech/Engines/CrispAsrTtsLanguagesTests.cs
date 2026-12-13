@@ -16,6 +16,27 @@ namespace UITests.Features.Video.TextToSpeech.Engines;
 public class CrispAsrTtsLanguagesTests
 {
     [Fact]
+    public void Auto_TranslatesOnlyTheDisplayName()
+    {
+        var auto = CosyVoice3Languages.Auto;
+        var general = Se.Language.General;
+        var original = general.Auto;
+        try
+        {
+            general.Auto = "Automatico";
+            Assert.Equal("Automatico", auto.ToString());
+            Assert.Equal("Auto", auto.Name);
+            Assert.Equal(string.Empty, auto.Code);
+            Assert.Equal("Automatico", new TtsLanguage("Auto", "auto").ToString());
+            Assert.Equal("German", new TtsLanguage("German", "de").ToString());
+        }
+        finally
+        {
+            general.Auto = original;
+        }
+    }
+
+    [Fact]
     public void CosyVoice3Languages_LeadWithAutoThenTheNineSupportedLanguages()
     {
         // "Auto" must stay first: the view model falls back to the first entry, and Auto is the

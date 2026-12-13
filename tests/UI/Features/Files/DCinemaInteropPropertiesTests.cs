@@ -1,4 +1,6 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -17,6 +19,28 @@ public class DCinemaInteropPropertiesTests
         services.AddSubtitleEditServices();
         var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<DCinemaInteropPropertiesViewModel>();
+    }
+
+    [AvaloniaFact]
+    public void FontEffects_TranslateLabelsOnly()
+    {
+        var general = Se.Language.General;
+        var original = (general.None, general.Outline, general.Shadow);
+        var vm = MakeViewModel();
+        var window = new DCinemaInteropPropertiesWindow(vm);
+        try
+        {
+            (general.None, general.Outline, general.Shadow) = ("Nessuno", "Contorno", "Ombra");
+            var menu = window.GetLogicalDescendants().OfType<ComboBox>().Single(c => c.ItemsSource == vm.FontEffects);
+            Assert.Equal(new[] { "None", "Border", "Shadow" }, vm.FontEffects);
+            Assert.Equal(new[] { "Nessuno", "Contorno", "Ombra" },
+                vm.FontEffects.Select(effect => Assert.IsType<TextBlock>(menu.ItemTemplate!.Build(effect)).Text));
+        }
+        finally
+        {
+            (general.None, general.Outline, general.Shadow) = original;
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

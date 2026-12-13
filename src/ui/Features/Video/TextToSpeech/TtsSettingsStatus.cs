@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Nikse.SubtitleEdit.Logic.Config;
 using System;
 
 namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech;
@@ -23,7 +24,7 @@ public static class TtsSettingsStatus
     {
         if (fileInstalled)
         {
-            setLabel("Installed");
+            setLabel(Se.Language.General.Installed);
             setBrush(Green());
             return;
         }
@@ -48,7 +49,7 @@ public static class TtsSettingsStatus
     {
         if (installed)
         {
-            setLabel("Installed");
+            setLabel(Se.Language.General.Installed);
             setBrush(Green());
             return;
         }

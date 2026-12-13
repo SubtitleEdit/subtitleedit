@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Globalization;
 
@@ -21,6 +23,19 @@ namespace Nikse.SubtitleEdit.Features.Files.FormatProperties;
 internal static class FormatPropertiesChrome
 {
     private const string LabelGroup = "FormLabel";
+
+    // Keep the D-Cinema effect names intact for import and export.
+    internal static readonly FuncDataTemplate<string> FontEffectTemplate = new((effect, _) =>
+        new TextBlock
+        {
+            Text = effect switch
+            {
+                "None" => Se.Language.General.None,
+                "Border" => Se.Language.General.Outline,
+                "Shadow" => Se.Language.General.Shadow,
+                _ => effect,
+            },
+        });
 
     /// <summary>
     /// The sections on the panel color (scrolling on short screens) above the button bar.
