@@ -122,6 +122,19 @@ public class MultipleTranslateTargetsTest : IDisposable
     }
 
     [Fact]
+    public async Task Overwrite_TargetAliasesCannotClobberEarlierOutput()
+    {
+        var input = Path.Combine(_tempRoot, "movie.en.srt");
+        await File.WriteAllTextAsync(input, SrtContent, TestContext.Current.CancellationToken);
+
+        var result = await new SubtitleConverter().ConvertAsync(MakeOptions(input, _tempRoot, "de,German"));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.True(File.Exists(Path.Combine(_tempRoot, "movie.de.srt")));
+        Assert.True(File.Exists(Path.Combine(_tempRoot, "movie_2.de.srt")));
+    }
+
+    [Fact]
     public async Task SeveralTargets_OneOutputPerLanguage()
     {
         var input = Path.Combine(_tempRoot, "in.srt");

@@ -34,37 +34,69 @@ namespace Nikse.SubtitleEdit.Core.Common
                 code.Equals(l.ThreeLetterCode, StringComparison.OrdinalIgnoreCase) ||
                 code.Equals(l.BibliographicCode, StringComparison.OrdinalIgnoreCase));
 
-        public static SubtitleFileNameLanguage Parse(string stem, bool includeEnglishNames = false)
+        public static SubtitleFileNameLanguage Parse(string stem, bool includeEnglishNames = false) =>
+            Parse(stem, includeEnglishNames, 0);
+
+        /// <summary>Use a known video title length to anchor the tag, or zero to infer it.</summary>
+        public static SubtitleFileNameLanguage Parse(string stem, bool includeEnglishNames, int baseNameLength)
         {
-            var flags = Flags.Match(stem).Value;
+            var flags = Flags.Match(stem, baseNameLength).Value;
             var name = stem.Substring(0, stem.Length - flags.Length);
-            // Try the complete tag before interpreting a region like CA as a language.
-            for (var match = Tag.Match(name); match.Success; match = Tag.Match(name, match.Index + 1))
+            // Save As can produce full names with any separator. Recognize German-HI
+            // before the code parser can interpret its last two letters as Hindi.
+            if (includeEnglishNames)
             {
+                var hasHi = name.EndsWith("-HI", StringComparison.OrdinalIgnoreCase) ||
+                            name.EndsWith("_HI", StringComparison.OrdinalIgnoreCase);
+                var plain = hasHi ? name.Substring(0, name.Length - 3) : name;
+                // A name can itself contain a hyphen (Luba-Katanga).
+                for (var i = plain.Length - 1; i >= Math.Max(1, baseNameLength); i--)
+                {
+                    if (plain[i] != '.' && plain[i] != '-' && plain[i] != '_')
+                    {
+                        continue;
+                    }
+
+                    if ((baseNameLength == 0 || i == baseNameLength) &&
+                        Iso639Dash2LanguageCode.GetTwoLetterCodeFromEnglishName(plain.Substring(i + 1)).Length > 0)
+                    {
+                        return new SubtitleFileNameLanguage(plain.Substring(0, i), plain.Substring(i, 1),
+                            plain.Substring(i + 1), name.Substring(plain.Length) + flags);
+                    }
+
+                    if (plain[i] == '.')
+                    {
+                        break;
+                    }
+                }
+            }
+
+            // Try the complete tag before interpreting a region like CA as a language.
+            for (var match = Tag.Match(name, baseNameLength); match.Success; match = Tag.Match(name, match.Index + 1))
+            {
+                // A video-derived suggestion gives the exact boundary, even for
+                // ambiguous titles and mixed-case tags like This.Is.It-EN or Fr-ca.
+                if (baseNameLength > 0 && match.Index != baseNameLength)
+                {
+                    break;
+                }
+
                 var code = match.Groups["code"].Value;
+                var hi = match.Groups["hi"].Value;
                 var region = match.Groups["region"].Value;
                 // A title word followed by a lowercase language (This.Is.It-en) can look
                 // like a regional tag. Retry at the next separator, keeping fr-CA and fr-ca.
-                if (region.Length == 2 && char.IsUpper(code[0]) && char.IsLower(code[1]) &&
-                    char.IsLower(region[0]) && FindLanguage(region) != null)
+                if (baseNameLength == 0 && char.IsUpper(code[0]) && char.IsLower(code[1]) &&
+                    ((region.Length == 2 && char.IsLower(region[0]) && FindLanguage(region) != null) ||
+                     (region.Length == 0 && (hi == "-hi" || hi == "_hi"))))
                 {
                     continue;
                 }
 
                 if (match.Index > 0 && FindLanguage(code) != null)
                 {
-                    var hi = match.Groups["hi"].Value;
                     return new SubtitleFileNameLanguage(name.Substring(0, match.Index), name.Substring(match.Index, 1),
                         name.Substring(match.Index + 1, match.Length - 1 - hi.Length), hi + flags);
-                }
-            }
-
-            if (includeEnglishNames)
-            {
-                var dot = name.LastIndexOf('.');
-                if (dot > 0 && Iso639Dash2LanguageCode.GetTwoLetterCodeFromEnglishName(name.Substring(dot + 1)).Length > 0)
-                {
-                    return new SubtitleFileNameLanguage(name.Substring(0, dot), ".", name.Substring(dot + 1), flags);
                 }
             }
 

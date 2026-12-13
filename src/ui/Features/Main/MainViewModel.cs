@@ -31340,7 +31340,7 @@ public partial class MainViewModel :
         var suffix = subtitleName.Substring(videoName.Length);
         var nextDot = suffix.IndexOf('.', 1);
         var firstTag = nextDot < 0 ? subtitleName : subtitleName.Substring(0, videoName.Length + nextDot);
-        var parsed = SubtitleFileNameLanguage.Parse(firstTag, includeEnglishNames: true);
+        var parsed = SubtitleFileNameLanguage.Parse(firstTag, includeEnglishNames: true, baseNameLength: videoName.Length);
         return parsed.Language.Length > 0 && parsed.BaseName.Equals(videoName, StringComparison.OrdinalIgnoreCase)
             ? suggestion + suffix
             : suggestion;
@@ -38396,7 +38396,8 @@ public partial class MainViewModel :
         var labelStart = restored.Length > fileName.Length ? restored.IndexOf('.', fileName.Length + 1) : -1;
         var labels = labelStart < 0 ? string.Empty : restored.Substring(labelStart);
         var stem = labelStart < 0 ? restored : restored.Substring(0, labelStart);
-        var name = SubtitleFileNameLanguage.Parse(Path.GetFileName(stem), includeEnglishNames: true);
+        var name = SubtitleFileNameLanguage.Parse(Path.GetFileName(stem), includeEnglishNames: true,
+            baseNameLength: restored.Length > fileName.Length ? Path.GetFileName(fileName).Length : 0);
         return Path.Combine(Path.GetDirectoryName(fileName) ?? string.Empty,
             name.BaseName + name.Separator + token + name.TrailingFlags + labels);
     }

@@ -82,6 +82,17 @@ public class SaveAsKeepLanguageSuffixTests
     }
 
     [Theory]
+    [InlineData("This.Is.It", "This.Is.It-EN", "This.Is.It-fr")]
+    [InlineData("This.Is.It", "This.Is.It-hi", "This.Is.It-fr")]
+    [InlineData("movie", "movie.Fr-ca", "movie.fr")]
+    public void VideoTitle_DeterminesWhereLanguageStarts(string video, string source, string expected)
+    {
+        Assert.Equal(source, MainViewModel.KeepSubtitleLanguageSuffix(video, source));
+        var french = Iso639Dash2LanguageCode.List.First(l => l.TwoLetterCode == "fr");
+        Assert.Equal(expected, MainViewModel.ApplySaveAsLanguage(video, french, "TwoLetterLanguageCode", source));
+    }
+
+    [Theory]
     [InlineData("movie.de.commentary", "movie.fr.commentary")]
     [InlineData("movie_en-US-HI.extra.sdh", "movie_fr-HI.extra.sdh")]
     public void VideoSuggestion_ReplacesOnlyTheLanguageBeforeLabels(string source, string expected)
@@ -98,6 +109,9 @@ public class SaveAsKeepLanguageSuffixTests
     [InlineData("movie-ger.forced", "TwoLetterLanguageCode", "movie-fr.forced")]
     [InlineData("movie_de", "ThreeLEtterLanguageCode", "movie_fra")]
     [InlineData("movie.de.sdh", "ThreeLetterLanguageCodeBibliographic", "movie.fre.sdh")]
+    [InlineData("movie.German-HI.forced", "FullLanguageName", "movie.French-HI.forced")]
+    [InlineData("movie-Luba-Katanga-HI", "FullLanguageName", "movie-French-HI")]
+    [InlineData("movie-German-HI", "FullLanguageName", "movie-French-HI")]
     [InlineData("movie.German", "FullLanguageName", "movie.French")]
     [InlineData("movie.fr-CA", "None", "movie.fr-CA")]
     public void ExplicitFormatReplacesExistingLanguage(string input, string setting, string expected)

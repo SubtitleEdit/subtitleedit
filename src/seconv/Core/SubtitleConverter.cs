@@ -86,6 +86,9 @@ internal class SubtitleConverter
 
     public async Task<ConversionResult> ConvertAsync(ConversionOptions options)
     {
+        // Different target spellings can resolve to the same suffix. Reserve names
+        // across the entire run, including earlier translation passes.
+        _usedOutputFileNames.Clear();
         var targets = SplitTranslateTargets(options.TranslateTo);
         if (targets.Count <= 1)
         {
@@ -142,7 +145,6 @@ internal class SubtitleConverter
     private async Task<ConversionResult> ConvertSingleTargetAsync(ConversionOptions options, List<string>? inputFiles = null)
     {
         var result = new ConversionResult();
-        _usedOutputFileNames.Clear();
         _translateRunner = null;
 
         try
