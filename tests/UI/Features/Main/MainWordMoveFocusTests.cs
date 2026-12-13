@@ -1,8 +1,10 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
@@ -23,7 +25,7 @@ namespace UITests.Features.Main;
 public class MainWordMoveFocusTests
 {
     [AvaloniaFact]
-    public void RtlWordSelection_ShiftLeftShrinksFromTheRight()
+    public void RtlWordSelection_ShiftLeftShrinksFromTheRight_ThenLeftReturnsCaretToWordEnd()
     {
         var (window, vm) = CreateMainViewModel();
         try
@@ -42,6 +44,18 @@ public class MainWordMoveFocusTests
             window.KeyPress(Key.Left, RawInputModifiers.Shift, PhysicalKey.ArrowLeft, null);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("لمسلسل", box.SelectedText);
+
+            window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, box.SelectionLength);
+            Assert.Equal(11, box.CaretIndex);
+            var presenter = box.TextControl.GetVisualDescendants().OfType<TextPresenter>().Single();
+            Assert.Equal(11, presenter.CaretIndex);
+
+            window.KeyTextInput("!");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("هذا المسلسل! وكل ما فيه من أماكن وأحداث", box.Text);
+            Assert.Equal(12, presenter.CaretIndex);
         }
         finally
         {

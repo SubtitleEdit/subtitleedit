@@ -1,6 +1,7 @@
 ﻿using Nikse.SubtitleEdit.UiLogic.Export;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
@@ -35623,6 +35624,15 @@ public partial class MainViewModel :
             var edge = key == Key.Left ? box.SelectionEnd : box.SelectionStart;
             box.ClearSelection();
             box.CaretIndex = Math.Clamp(edge, 0, text.Length);
+            // Shift+Arrow can move only the presenter. Collapsing back to the anchor
+            // leaves CaretIndex unchanged, so its template binding won't refresh (#17559).
+            if (box.TextControl is TextBox textBox &&
+                textBox.FindDescendantOfType<TextPresenter>() is { } presenter &&
+                presenter.CaretIndex != box.CaretIndex)
+            {
+                presenter.SetCurrentValue(TextPresenter.CaretIndexProperty, box.CaretIndex);
+            }
+
             _rtlSelectionAnchor = -1;
             _rtlSelectionCaret = -1;
             e.Handled = true;
