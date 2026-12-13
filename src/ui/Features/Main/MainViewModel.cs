@@ -38606,14 +38606,27 @@ public partial class MainViewModel :
     private Guid _teletextLineCountSubtitleId;
     private int _teletextLineCountLastSeen;
 
-    // Seed the line-count tracker on selection, so the very first edit to a row can already be
-    // recognized as a line-count change.
     partial void OnSelectedSubtitleChanged(SubtitleLineViewModel? value)
     {
         if (value != null)
         {
+            // Scrolling can leave the caret at zero, so resetting the caret alone won't
+            // reveal the start of the new subtitle (#17640).
+            ScrollEditorToTop(EditTextBox);
+            ScrollEditorToTop(EditTextBoxOriginal);
+
+            // Seed the line-count tracker so the first edit can be recognized as a change.
             _teletextLineCountSubtitleId = value.Id;
             _teletextLineCountLastSeen = (value.Text ?? string.Empty).CountLines();
+        }
+    }
+
+    private static void ScrollEditorToTop(ITextBoxWrapper editor)
+    {
+        var viewer = editor.TextControl.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
+        if (viewer != null && viewer.Offset.Y != 0)
+        {
+            viewer.Offset = viewer.Offset.WithY(0);
         }
     }
 
