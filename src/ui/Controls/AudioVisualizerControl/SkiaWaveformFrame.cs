@@ -109,7 +109,10 @@ internal sealed class SkiaWaveformFrame(int bookmarkColorCount = 0)
         target.FrameMode = FrameMode;
         target.FrameRate = FrameRate;
         target.SelectedRanges.Clear();
-        target.SelectedRanges.AddRange(SelectedRanges);
+        if (DrawStyle == WaveformDrawStyle.Fancy)
+        {
+            target.SelectedRanges.AddRange(SelectedRanges);
+        }
     }
 
     public void Clear()

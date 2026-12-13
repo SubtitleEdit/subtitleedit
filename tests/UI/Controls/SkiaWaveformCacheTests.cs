@@ -4,6 +4,7 @@ using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Media;
 using SkiaSharp;
+using System.Diagnostics;
 
 namespace UITests.Controls;
 
@@ -20,6 +21,51 @@ public class SkiaWaveformCacheTests
     private const int Width = 800;
     private const int Height = 200;
     private const int SampleRate = 126;
+
+    [AvaloniaTheory]
+    [InlineData(false, 1.0)]
+    [InlineData(true, 1.0)]
+    [InlineData(true, 0.5)]
+    [InlineData(false, 2.0)]
+    public void RenderAdvancesTheCursorAndOnlyScrollsACenteredView(bool centered, double speed)
+    {
+        var av = new SkiaAudioVisualizer { WavePeaks = MakePeaks(), ZoomFactor = 1 };
+        av.Measure(new Size(Width, Height));
+        av.Arrange(new Rect(0, 0, Width, Height));
+        using var surface = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+
+        byte[] Draw()
+        {
+            using var operation = av.CreateDrawOperation()!;
+            surface.Canvas.Clear(SKColors.Black);
+            operation.RenderTo(surface.Canvas);
+            using var image = surface.Snapshot();
+            using var pixels = image.PeekPixels();
+            return pixels.GetPixelSpan().ToArray();
+        }
+
+        // A tick older than the 34 ms cap gives a deterministic offset without sleeping.
+        av.StartPositionSeconds = 10;
+        av.CurrentVideoPositionSeconds = 13;
+        var stationary = Draw();
+        av.SetPlayheadMotion(Stopwatch.GetTimestamp() - Stopwatch.Frequency, speed, centered);
+        var moving = Draw();
+        Assert.Equal(10, av.StartPositionSeconds);
+        Assert.Equal(13, av.CurrentVideoPositionSeconds);
+        Assert.False(stationary.AsSpan().SequenceEqual(moving));
+
+        var delta = 0.034 * speed;
+        av.StartPositionSeconds = centered ? 10 + delta : 10;
+        av.CurrentVideoPositionSeconds = 13 + delta;
+        av.SetPlayheadMotion(Stopwatch.GetTimestamp(), 0, centered);
+        AssertSamePicture(Draw(), moving, WaveformDrawStyle.Classic, "render-time playhead");
+
+        // A backward seek between ticks cancels the previous motion immediately.
+        av.SetPlayheadMotion(Stopwatch.GetTimestamp() - Stopwatch.Frequency, speed, centered);
+        av.StartPositionSeconds = 10;
+        av.CurrentVideoPositionSeconds = 13;
+        AssertSamePicture(stationary, Draw(), WaveformDrawStyle.Classic, "seek between ticks");
+    }
 
     [AvaloniaTheory]
     [InlineData(WaveformDrawStyle.Classic, 1f)]
@@ -107,6 +153,7 @@ public class SkiaWaveformCacheTests
 
     [AvaloniaTheory]
     [InlineData(WaveformDrawStyle.Classic)]
+    [InlineData(WaveformDrawStyle.Fancy)]
     [InlineData(WaveformDrawStyle.Pens)]
     [InlineData(WaveformDrawStyle.Ribbon)]
     public void HighlightTracksSelectionChangesWithinBlockAndAcrossRebuilds(WaveformDrawStyle style)
