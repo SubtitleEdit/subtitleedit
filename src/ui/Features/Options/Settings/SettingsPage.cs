@@ -1272,9 +1272,9 @@ public class SettingsPage : UserControl
                     UiUtil.MakeLabel(Se.Language.General.RequiresRestart).WithMarginLeft(5).WithOpacity(0.6),
                 }
             }),
-            new SettingsItem(Se.Language.Options.Settings.UiFont, () => UiUtil.MakeComboBox(_vm.FontNames, _vm, nameof(_vm.SelectedFontName))),
+            new SettingsItem(Se.Language.Options.Settings.UiFont, () => MakeFontComboBox(nameof(_vm.SelectedFontName))),
             new SettingsItem(Se.Language.Options.Settings.SubtitleTextBoxAndGridFontName,
-                () => UiUtil.MakeComboBox(_vm.FontNames, _vm, nameof(_vm.SubtitleTextBoxAndGridFontName))),
+                () => MakeFontComboBox(nameof(_vm.SubtitleTextBoxAndGridFontName))),
             MakeNumericSetting(Se.Language.Options.Settings.SubtitleGridFontSize, nameof(_vm.SubtitleGridFontSize)),
             MakeCheckboxSetting(Se.Language.Options.Settings.SubtitleGridTextSingleLine, nameof(_vm.SubtitleGridTextSingleLine)),
             new SettingsItem(Se.Language.Options.Settings.SubtitleGridTextSingleLineSeparator,
@@ -1555,6 +1555,22 @@ public class SettingsPage : UserControl
         AutomationProperties.SetName(button, settingName);
         button.Bind(AutomationProperties.HelpTextProperty, new Binding(statusProperty) { Source = _vm });
         return button;
+    }
+
+    private ComboBox MakeFontComboBox(string selectedFontProperty)
+    {
+        var comboBox = UiUtil.MakeComboBox(_vm.FontNames, _vm, selectedFontProperty);
+        // Localize only the display text so the stored font values stay language-independent.
+        comboBox.ItemTemplate = new FuncDataTemplate<string>((font, _) => new TextBlock
+        {
+            Text = font switch
+            {
+                "Default" => Se.Language.General.Default,
+                "System Font" => Se.Language.General.System,
+                _ => font,
+            },
+        });
+        return comboBox;
     }
 
     private Control MakeMpvPreviewSettings(SettingsViewModel vm)
