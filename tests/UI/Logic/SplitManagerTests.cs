@@ -305,6 +305,37 @@ public class SplitManagerTests : IDisposable
         Assert.Equal("Hi back.", subtitles[1].Text);
     }
 
+    [Theory]
+    [InlineData("- with the pickleball.", "\r\n\r\n", "- Yeah, no, I love this.", "with the pickleball.", "Yeah, no, I love this.")]
+    [InlineData("<i>- Hello.</i>", "\n  \n\n", "- Hi!", "<i>Hello.</i>", "Hi!")]
+    [InlineData("- First.", "\n\n", "Second.", "- First.", "Second.")]
+    public void Split_BlankLinesBetweenSpeakers_UsesDialogRules(string first, string gap, string second, string expectedFirst, string expectedSecond)
+    {
+        foreach (var cursor in new[] { -1, first.Length + gap.IndexOf('\n') + 1 })
+        {
+            var subtitle = MakeSubtitle(first + gap + second, 1, 3);
+            var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+            new SplitManager().Split(subtitles, subtitle, videoPositionSeconds: 2, textIndex: cursor, languageCode: "en");
+
+            Assert.Equal(expectedFirst, subtitles[0].Text);
+            Assert.Equal(expectedSecond, subtitles[1].Text);
+        }
+    }
+
+    [Fact]
+    public void Split_InsideSpeakerBeforeBlankLine_KeepsDialogDashes()
+    {
+        var text = "- Wait! Come back.\n\n- Why?";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        new SplitManager().Split(subtitles, subtitle, videoPositionSeconds: 2, textIndex: "- Wait!".Length, languageCode: "en");
+
+        Assert.Equal("- Wait!", subtitles[0].Text);
+        Assert.Equal("Come back.\n\n- Why?", subtitles[1].Text.ReplaceLineEndings("\n"));
+    }
+
     [Fact]
     public void Split_TwoLineNonDialogText_KeepsBothLinesAsIs()
     {

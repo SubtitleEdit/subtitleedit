@@ -204,9 +204,20 @@ public class SplitManager : ISplitManager
 
         // A caret with no text on one side (e.g. still at the end of the text) would leave one
         // half empty, so it falls back to the line break just like a caret at the start (#14962).
-        if (textIndex > 0 && textIndex <= text.Length &&
+        var splitAtCaret = textIndex > 0 && textIndex <= text.Length &&
             !string.IsNullOrWhiteSpace(text.Substring(0, textIndex)) &&
-            !string.IsNullOrWhiteSpace(text.Substring(textIndex)))
+            !string.IsNullOrWhiteSpace(text.Substring(textIndex));
+
+        // #17642: blank lines between two speakers still form one split boundary.
+        // Keep the original text for caret offsets and leave splits within a speaker alone.
+        if (lines.Count > 2 && !string.IsNullOrWhiteSpace(lines[0]) && !string.IsNullOrWhiteSpace(lines[^1]) &&
+            (!splitAtCaret || (textIndex >= lines[0].Length && textIndex <= text.Length - lines[^1].Length)) &&
+            lines.Skip(1).SkipLast(1).All(string.IsNullOrWhiteSpace))
+        {
+            lines = [lines[0], lines[^1]];
+        }
+
+        if (splitAtCaret)
         {
             first = text.Substring(0, textIndex).Trim();
             second = text.Substring(textIndex).Trim();
