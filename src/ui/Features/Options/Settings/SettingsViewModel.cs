@@ -2931,84 +2931,56 @@ public partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        DeleteWaveformAndSpectrogramFiles();
-        _ = UpdateWaveformSpaceInfoAsync();
+        await Task.Run(DeleteWaveformAndSpectrogramFiles);
+        await UpdateWaveformSpaceInfoAsync();
     }
 
-    public static void DeleteWaveformAndSpectrogramFiles()
+    public static void DeleteWaveformAndSpectrogramFiles() =>
+        DeleteWaveformAndSpectrogramFiles(Se.WaveformsFolder, Se.SpectrogramsFolder);
+
+    internal static void DeleteWaveformAndSpectrogramFiles(string waveformsFolder, string spectrogramsFolder)
     {
-        if (Directory.Exists(Se.WaveformsFolder))
+        foreach (var file in GetWaveformAndSpectrogramFiles(waveformsFolder, spectrogramsFolder))
         {
-            // Cache files are written through a "<name>.tmp" file next to the destination, so a
-            // crashed extraction can leave one behind; sweep those too, or "Delete" would leave
-            // the folder holding files the size info below still counts.
-            foreach (var file in Directory.GetFiles(Se.WaveformsFolder, "*.wav" + WaveCacheFile.TempSuffix).ToList())
+            try
             {
-                try
-                {
-                    File.Delete(file);
-                }
-                catch
-                {
-                    // ignore
-                }
+                File.Delete(file);
             }
-
-            foreach (var file in Directory.GetFiles(Se.WaveformsFolder, "*.wav").ToList())
+            catch (IOException)
             {
-                try
-                {
-                    File.Delete(file);
-                }
-                catch
-                {
-                    // ignore
-                }
+                // A cache file may still be in use.
             }
-        }
-
-        if (Directory.Exists(Se.SpectrogramsFolder))
-        {
-            foreach (var file in Directory.GetFiles(Se.SpectrogramsFolder, "*.spectrogram" + WaveCacheFile.TempSuffix).ToList())
+            catch (UnauthorizedAccessException)
             {
-                try
-                {
-                    File.Delete(file);
-                }
-                catch
-                {
-                    // ignore
-                }
-            }
-
-            foreach (var file in Directory.GetFiles(Se.SpectrogramsFolder, "*.spectrogram").ToList())
-            {
-                try
-                {
-                    File.Delete(file);
-                }
-                catch
-                {
-                    // ignore
-                }
+                // Leave read-only files in the reported size.
             }
         }
     }
 
-    private static List<string> GetWaveformAndSpecgtrogramFiles()
+    private static IEnumerable<string> GetWaveformAndSpectrogramFiles(string waveformsFolder, string spectrogramsFolder)
     {
-        var files = new List<string>();
-        if (Directory.Exists(Se.WaveformsFolder))
+        return CacheFiles(waveformsFolder, "*.wav", false)
+            .Concat(CacheFiles(spectrogramsFolder, "*.spectrogram", true));
+
+        static IEnumerable<string> CacheFiles(string folder, string pattern, bool recursive)
         {
-            files.AddRange(Directory.GetFiles(Se.WaveformsFolder, "*.wav"));
-            files.AddRange(Directory.GetFiles(Se.WaveformsFolder, "*.wav" + WaveCacheFile.TempSuffix));
+            if (!Directory.Exists(folder))
+            {
+                return [];
+            }
+
+            // Never follow directory links out of the cache during recursive cleanup.
+            var options = new EnumerationOptions
+            {
+                RecurseSubdirectories = recursive,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                IgnoreInaccessible = true,
+            };
+
+            // Interrupted cache writes can leave a temporary file next to the destination.
+            return Directory.EnumerateFiles(folder, pattern + WaveCacheFile.TempSuffix, options)
+                .Concat(Directory.EnumerateFiles(folder, pattern, options));
         }
-        if (Directory.Exists(Se.SpectrogramsFolder))
-        {
-            files.AddRange(Directory.GetFiles(Se.SpectrogramsFolder, "*.spectrogram", SearchOption.AllDirectories));
-            files.AddRange(Directory.GetFiles(Se.SpectrogramsFolder, "*.spectrogram" + WaveCacheFile.TempSuffix, SearchOption.AllDirectories));
-        }
-        return files;
     }
 
     private async Task UpdateWaveformSpaceInfoAsync()
@@ -3017,7 +2989,7 @@ public partial class SettingsViewModel : ObservableObject
         long totalBytes = await Task.Run(() =>
         {
             long total = 0;
-            foreach (var file in GetWaveformAndSpecgtrogramFiles())
+            foreach (var file in GetWaveformAndSpectrogramFiles(Se.WaveformsFolder, Se.SpectrogramsFolder))
             {
                 try
                 {

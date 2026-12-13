@@ -152,6 +152,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         return format != null && format.StartsWith("MP4/", StringComparison.Ordinal);
     }
 
+    internal static bool IsMp4Extension(string extension) =>
+        extension.ToLowerInvariant() is ".mp4" or ".m4v" or ".m4s" or ".mov" or ".3gp" or ".m4a" or ".m4b" or ".cmaf";
+
     public async Task Convert(BatchConvertItem item, CancellationToken cancellationToken)
     {
         if (_subtitleFormats.Count == 0)
@@ -369,10 +372,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 imageSubtitle = item.ImageSubtitle as IOcrSubtitle;
             }
         }
-        else if (IsMp4SubtitleFormat(item.Format) &&
-                 (item.FileName.EndsWith(".mp4") || item.FileName.EndsWith(".m4v") || item.FileName.EndsWith(".m4s") ||
-                  item.FileName.EndsWith(".mov") || item.FileName.EndsWith(".3gp") || item.FileName.EndsWith(".m4a") ||
-                  item.FileName.EndsWith(".m4b") || item.FileName.EndsWith(".cmaf")))
+        else if (IsMp4SubtitleFormat(item.Format) && IsMp4Extension(Path.GetExtension(item.FileName)))
         {
             var mp4Files = new List<string>();
             var mp4Parser = new MP4Parser(item.FileName);

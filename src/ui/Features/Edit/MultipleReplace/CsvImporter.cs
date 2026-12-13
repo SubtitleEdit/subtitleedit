@@ -28,7 +28,10 @@ public static class CsvImporter
         }
 
         var header = rows[0];
-        var hasHeader = header.Any(h => string.Equals(h.Trim(), "Find", StringComparison.OrdinalIgnoreCase));
+        // A headerless rule can itself search for the word "Find".
+        var columns = header.Select(h => h.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var hasHeader = columns.Contains("Find") &&
+                        columns.Overlaps(["Category", "ReplaceWith", "Description", "Active", "Type", "WholeWord"]);
 
         int Col(string name, int fallback)
         {
@@ -175,8 +178,12 @@ public static class CsvImporter
                     field.Clear();
                     break;
                 case '\r':
-                    break;
                 case '\n':
+                    if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+                    {
+                        i++;
+                    }
+
                     EndRow();
                     field.Clear();
                     break;

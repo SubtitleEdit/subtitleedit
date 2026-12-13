@@ -32,4 +32,19 @@ public class BatchConverterMp4FormatTests
     {
         Assert.False(BatchConverter.IsMp4SubtitleFormat(format));
     }
+
+    [Theory]
+    [InlineData(".MP4")]
+    [InlineData(".m4V")]
+    [InlineData(".M4S")]
+    [InlineData(".Mov")]
+    [InlineData(".3GP")]
+    [InlineData(".M4A")]
+    [InlineData(".m4b")]
+    [InlineData(".CMAF")]
+    public void IsMp4Extension_AcceptsSupportedContainersRegardlessOfCase(string extension)
+    {
+        Assert.True(BatchConverter.IsMp4Extension(extension));
+        Assert.False(BatchConverter.IsMp4Extension(extension + ".bak"));
+    }
 }
