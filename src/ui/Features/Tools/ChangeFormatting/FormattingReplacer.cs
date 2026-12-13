@@ -47,39 +47,21 @@ public static class FormattingReplacer
 
     private static string ReplaceHtmlTags(string text, ChangeFormattingType from, ChangeFormattingType to, Color color)
     {
-        var result = text;
+        if (!text.Contains('<'))
+        {
+            return text;
+        }
 
-        // Get the tag names for from and to
-        var fromOpenTag = GetHtmlOpenTag(from);
-        var fromCloseTag = GetHtmlCloseTag(from);
         var toOpenTag = GetHtmlOpenTag(to, color);
         var toCloseTag = GetHtmlCloseTag(to);
-
         if (from == ChangeFormattingType.Color)
         {
-            // Replace font color tags
-            result = Regex.Replace(result, @"<font\s+color=[""'][^""']*[""']\s*>", toOpenTag, RegexOptions.IgnoreCase);
-            result = result.Replace("</font>", toCloseTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace("</FONT>", toCloseTag, StringComparison.OrdinalIgnoreCase);
-        }
-        else if (to == ChangeFormattingType.Color)
-        {
-            // Replace tags with color font tags
-            result = result.Replace(fromOpenTag, toOpenTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace(fromOpenTag.ToUpperInvariant(), toOpenTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace(fromCloseTag, toCloseTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace(fromCloseTag.ToUpperInvariant(), toCloseTag, StringComparison.OrdinalIgnoreCase);
-        }
-        else
-        {
-            // Replace simple tags (i, b, u)
-            result = result.Replace(fromOpenTag, toOpenTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace(fromOpenTag.ToUpperInvariant(), toOpenTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace(fromCloseTag, toCloseTag, StringComparison.OrdinalIgnoreCase);
-            result = result.Replace(fromCloseTag.ToUpperInvariant(), toCloseTag, StringComparison.OrdinalIgnoreCase);
+            var result = Regex.Replace(text, @"<font\s+color=[""'][^""']*[""']\s*>", toOpenTag, RegexOptions.IgnoreCase);
+            return result.Replace("</font>", toCloseTag, StringComparison.OrdinalIgnoreCase);
         }
 
-        return result;
+        return text.Replace(GetHtmlOpenTag(from), toOpenTag, StringComparison.OrdinalIgnoreCase)
+            .Replace(GetHtmlCloseTag(from), toCloseTag, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ReplaceAssaTags(string text, ChangeFormattingType from, ChangeFormattingType to, Color color)

@@ -368,4 +368,14 @@ public class SplitBreakLongLinesTests
 
         vm.OnClosingCleanup();
     }
+
+    [Theory]
+    [InlineData("<i>123</i>\r\n456", false)]
+    [InlineData("123\r\r\n456", true)]
+    [InlineData("123\u2028456\u2028", true)]
+    [InlineData("123\n4567", true)]
+    public void LongLineCheckUsesVisibleTextAndCountsEmptyLines(string text, bool expected)
+    {
+        Assert.Equal(expected, SplitBreakLongLinesViewModel.HasLineTooLong(text, 3, 2));
+    }
 }
