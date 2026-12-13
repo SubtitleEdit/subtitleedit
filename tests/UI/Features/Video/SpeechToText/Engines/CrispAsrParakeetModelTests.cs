@@ -18,6 +18,20 @@ public class CrispAsrParakeetModelTests
         Assert.Equal("https://huggingface.co/cstr/phonon2-GGUF/resolve/main/" + name, Assert.Single(model.Urls));
     }
 
+    [Theory]
+    [InlineData("q4_k", "386 MB")]
+    [InlineData("q8_0", "656 MB")]
+    [InlineData("f16", "1.23 GB")]
+    public void Models_IncludeHaasDialogueAlongsideOriginal(string quantization, string size)
+    {
+        var models = new CrispAsrParakeet().Models;
+        Assert.Single(models, m => m.Name == $"haas-ja-v1.0-{quantization}.gguf");
+        var dialogue = Assert.Single(models, m => m.Name == $"haas-ja-v1.0-dialogue-{quantization}.gguf");
+
+        Assert.Equal(size, dialogue.Size);
+        Assert.Equal("https://huggingface.co/niksedk/Haas-ja-v1.0-dialogue-GGUF/resolve/main/" + dialogue.Name, Assert.Single(dialogue.Urls));
+    }
+
     [Fact]
     public void Models_DefaultToParakeetUltraF16()
     {
@@ -87,7 +101,7 @@ public class CrispAsrParakeetModelTests
         var engine = new CrispAsrParakeet();
         var haas = engine.Models.Where(m => m.Name.StartsWith("haas-")).ToList();
 
-        Assert.Equal(3, haas.Count);
+        Assert.Equal(6, haas.Count);
         Assert.All(haas, m => Assert.Equal(new Version(0, 8, 50), engine.GetMinimumCrispAsrVersion(m)));
     }
 

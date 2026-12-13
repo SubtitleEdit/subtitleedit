@@ -169,6 +169,8 @@ These models live under the **Crisp ASR** engine, not under the standalone Qwen3
 |---------|-------|-------|
 | Crisp ASR Qwen3 | `qwen3-asr-1.7b-ja-anime-q8_0.gguf` (or `-q4_k.gguf`) | Fine-tuned on anime / visual novel speech - the best starting point for anime audio |
 | Crisp ASR Cohere | `cohere-transcribe-2-q8_0.gguf` (also q4_k / f16, and Nano) | 2.0% character error rate on FLEURS Japanese, ahead of the old Cohere Japanese fine-tune (2.6%) |
+| Crisp ASR Parakeet | `haas-ja-v1.0-dialogue-q8_0.gguf` (also q4_k / f16) | [DeNA’s Haas-ja Dialogue](https://huggingface.co/dena-ai/Haas-ja-v1.0-dialogue) is tuned for short replies, hesitation sounds and spoken numbers. It also aims to avoid subtitles during background noise alone. Requires Crisp ASR 0.8.50 or later. |
+| Crisp ASR Parakeet | `haas-ja-v1.0-q8_0.gguf` (also q4_k / f16) | Original Haas-ja for general Japanese speech. Requires Crisp ASR 0.8.50 or later. |
 | Crisp ASR Parakeet | `parakeet-tdt-0.6b-ja-q8_0.gguf` (also q4_k / unquantized) | Fast Japanese model |
 | Whisper CPP, Purfview Faster Whisper XXL, Whisper CTranslate2, WhisperX | `anime.ja` | anime-whisper, a kotoba-whisper fine-tune for anime / visual novel dialogue - a Whisper model, so it is under the Whisper engines rather than Crisp ASR |
 
