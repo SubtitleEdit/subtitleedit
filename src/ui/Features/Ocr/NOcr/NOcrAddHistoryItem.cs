@@ -1,4 +1,5 @@
-﻿using Nikse.SubtitleEdit.UiLogic.Ocr;
+﻿using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
 using System;
 
 namespace Nikse.SubtitleEdit.Features.Ocr.NOcr;
@@ -20,6 +21,6 @@ public class NOcrAddHistoryItem
 
     public override string ToString()
     {
-        return $"{NOcrChar.Text} - created at {DateTime.ToShortTimeString()}"; 
+        return string.Format(Se.Language.Ocr.XCreatedAtY, NOcrChar.Text, DateTime.ToShortTimeString());
     }
 }

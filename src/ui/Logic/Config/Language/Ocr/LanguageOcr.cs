@@ -38,6 +38,7 @@ public class LanguageOcr
     public string AddNOcrCharacterTitle { get; set; }
     public string AddBinaryOcrCharacterTitle { get; set; }
     public string InspectNOcrAdditions { get; set; }
+    public string XCreatedAtY { get; set; }
     public string OcrSelectedLines { get; set; }
     public string FillSelectedLinesWithClipboard { get; set; }
     public string ShowImage { get; set; }
@@ -251,6 +252,7 @@ public class LanguageOcr
         AddNOcrCharacterTitle = "Add nOCR character for line {0}, character {1} of {2} using database \"{3}\"";
         AddBinaryOcrCharacterTitle = "Add binary OCR character for line {0}, character {1} of {2} using database \"{3}\"";
         InspectNOcrAdditions = "Inspect new nOCR additions";
+        XCreatedAtY = "{0} - created at {1}";
         OcrSelectedLines = "OCR selected lines";
         FillSelectedLinesWithClipboard = "Fill selected lines with clipboard text";
         ShowImage = "Show image";
