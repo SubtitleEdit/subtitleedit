@@ -70,6 +70,8 @@ public class SaveAsKeepLanguageSuffixTests
     }
 
     [Theory]
+    [InlineData("movie.en-US-HI")]
+    [InlineData("movie.en-US-HI.forced")]
     [InlineData("movie-ger.forced")]
     [InlineData("movie_fr-CA.sdh")]
     [InlineData("movie.English")]
@@ -80,6 +82,19 @@ public class SaveAsKeepLanguageSuffixTests
     }
 
     [Theory]
+    [InlineData("movie.de.commentary", "movie.fr.commentary")]
+    [InlineData("movie_en-US-HI.extra.sdh", "movie_fr-HI.extra.sdh")]
+    public void VideoSuggestion_ReplacesOnlyTheLanguageBeforeLabels(string source, string expected)
+    {
+        var french = Iso639Dash2LanguageCode.List.First(l => l.TwoLetterCode == "fr");
+        Assert.Equal(P("v.de", expected), MainViewModel.ApplySaveAsLanguage(
+            P("v.de", "movie"), french, "TwoLetterLanguageCode", P("s", source)));
+    }
+
+    [Theory]
+    [InlineData("movie.de.commentary", "TwoLetterLanguageCode", "movie.fr.commentary")]
+    [InlineData("movie.de-HI", "TwoLetterLanguageCode", "movie.fr-HI")]
+    [InlineData("movie.en-US-HI", "TwoLetterLanguageCode", "movie.fr-HI")]
     [InlineData("movie-ger.forced", "TwoLetterLanguageCode", "movie-fr.forced")]
     [InlineData("movie_de", "ThreeLEtterLanguageCode", "movie_fra")]
     [InlineData("movie.de.sdh", "ThreeLetterLanguageCodeBibliographic", "movie.fre.sdh")]

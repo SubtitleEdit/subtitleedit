@@ -38372,13 +38372,10 @@ public partial class MainViewModel :
             return newFileName;
         }
 
-        // Restore the source separator and flags when the video supplied the base name.
-        newFileName = KeepSubtitleLanguageSuffix(newFileName, sourceStem);
-
-        return ApplySaveAsLanguage(newFileName, entry, Se.Settings.General.SaveAsAppendLanguageCode);
+        return ApplySaveAsLanguage(newFileName, entry, Se.Settings.General.SaveAsAppendLanguageCode, sourceStem);
     }
 
-    internal static string ApplySaveAsLanguage(string fileName, Iso639Dash2LanguageCode language, string setting)
+    internal static string ApplySaveAsLanguage(string fileName, Iso639Dash2LanguageCode language, string setting, string sourceStem = "")
     {
         var token = setting switch
         {
@@ -38393,9 +38390,15 @@ public partial class MainViewModel :
             return fileName;
         }
 
-        var name = SubtitleFileNameLanguage.Parse(Path.GetFileName(fileName), includeEnglishNames: true);
+        // When the video supplied the base name we know exactly where the tag starts.
+        // Keep any labels following it, including custom labels the parser cannot infer.
+        var restored = KeepSubtitleLanguageSuffix(fileName, sourceStem);
+        var labelStart = restored.Length > fileName.Length ? restored.IndexOf('.', fileName.Length + 1) : -1;
+        var labels = labelStart < 0 ? string.Empty : restored.Substring(labelStart);
+        var stem = labelStart < 0 ? restored : restored.Substring(0, labelStart);
+        var name = SubtitleFileNameLanguage.Parse(Path.GetFileName(stem), includeEnglishNames: true);
         return Path.Combine(Path.GetDirectoryName(fileName) ?? string.Empty,
-            name.BaseName + name.Separator + token + name.TrailingFlags);
+            name.BaseName + name.Separator + token + name.TrailingFlags + labels);
     }
 
     private void UpdateTitleStatus(int mainHash, int originalHash)

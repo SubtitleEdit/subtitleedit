@@ -86,6 +86,42 @@ public class MultipleTranslateTargetsTest : IDisposable
     };
 
     [Fact]
+    public async Task Overwrite_TranslatedNamesCannotReplaceInputsForThisOrLaterTargets()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var first = Path.Combine(_tempRoot, "movie.de.srt");
+        var second = Path.Combine(_tempRoot, "movie.en.srt");
+        var other = SrtContent.Replace("Hello world.", "Second source.");
+        await File.WriteAllTextAsync(first, SrtContent, token);
+        await File.WriteAllTextAsync(second, other, token);
+        var options = MakeOptions(first, Path.Combine(_tempRoot, "."), "en,fr") with
+        {
+            Patterns = [first, second],
+            TranslateFrom = "de",
+        };
+
+        var result = await new SubtitleConverter().ConvertAsync(options);
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal(other, await File.ReadAllTextAsync(second, token));
+        Assert.Contains("[en] Hello world.", await File.ReadAllTextAsync(Path.Combine(_tempRoot, "movie_2.en.srt"), token));
+        Assert.Contains("[en] Second source.", await File.ReadAllTextAsync(Path.Combine(_tempRoot, "movie_3.en.srt"), token));
+        Assert.Contains("[fr] Second source.", await File.ReadAllTextAsync(Path.Combine(_tempRoot, "movie_2.fr.srt"), token));
+    }
+
+    [Fact]
+    public async Task Overwrite_NoLanguageSuffixStillTranslatesInPlace()
+    {
+        var input = Path.Combine(_tempRoot, "movie.en.srt");
+        await File.WriteAllTextAsync(input, SrtContent, TestContext.Current.CancellationToken);
+
+        var result = await new SubtitleConverter().ConvertAsync(MakeOptions(input, _tempRoot, "de", noLanguageSuffix: true));
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Contains("[de] Hello world.", await File.ReadAllTextAsync(input, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task SeveralTargets_OneOutputPerLanguage()
     {
         var input = Path.Combine(_tempRoot, "in.srt");
