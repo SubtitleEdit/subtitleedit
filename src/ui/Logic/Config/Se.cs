@@ -1484,6 +1484,7 @@ public class Se
         ss.WebVttUseXTimestampMap = Settings.Formats.WebVttUseXTimestampMap;
         ss.WebVttUseMultipleXTimestampMap = Settings.Formats.WebVttUseMultipleXTimestampMap;
         ss.WebVttMergeLinesWithSameText = Settings.Formats.WebVttMergeLinesWithSameText;
+        ss.WebVttMergeCuesWithIdenticalTimeCodes = Settings.Formats.WebVttMergeCuesWithIdenticalTimeCodes;
         ss.WebVttDoNoMergeTags = Settings.Formats.WebVttDoNoMergeTags;
         ss.WebVttCueAn1 = Settings.Formats.WebVttCueAn1 ?? string.Empty;
         ss.WebVttCueAn2 = Settings.Formats.WebVttCueAn2 ?? string.Empty;

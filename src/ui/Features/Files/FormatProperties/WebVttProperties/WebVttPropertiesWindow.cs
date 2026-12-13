@@ -68,6 +68,7 @@ public class WebVttPropertiesWindow : Window
         var options = FormatPropertiesChrome.MakeRows(
             EditorChrome.MakeSwitchRow(nameof(vm.UseXTimestampMap), l.UseXTimeStamp),
             EditorChrome.MakeSwitchRow(nameof(vm.MergeLinesWithSameText), l.MergeLines),
+            EditorChrome.MakeSwitchRow(nameof(vm.MergeCuesWithIdenticalTimeCodes), l.MergeCuesWithIdenticalTimeCodes),
             EditorChrome.MakeSwitchRow(nameof(vm.MergeStyleTags), l.MergeStyleTags));
 
         var buttonBar = EditorChrome.MakeDockedCancelOkBar(null, UiUtil.MakeButtonCancel(vm.CancelCommand), UiUtil.MakeButtonOk(vm.OkCommand));

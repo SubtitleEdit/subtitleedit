@@ -447,29 +447,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 subtitle.Paragraphs.AddRange(merged.Paragraphs);
             }
 
-            // Merge consecutive cues with identical time codes (common in WebVTT as alternative to line breaks) -
-            // but only where they sit together on screen: a caption pinned to the top over the dialogue
-            // below it is two subtitles, not two rows of one.
-            for (var i = subtitle.Paragraphs.Count - 2; i >= 0; i--)
-            {
-                var current = subtitle.Paragraphs[i];
-                var nextParagraph = subtitle.Paragraphs[i + 1];
-                if (current.StartTime.TotalMilliseconds == nextParagraph.StartTime.TotalMilliseconds &&
-                    current.EndTime.TotalMilliseconds == nextParagraph.EndTime.TotalMilliseconds &&
-                    current.Region == nextParagraph.Region &&
-                    IsSameVerticalPlacement(current.Style, nextParagraph.Style))
-                {
-                    // An exact repeat (same times, same text - e.g. a concatenated/duplicated
-                    // segment) is a duplicate, not a second line: drop it instead of stacking it.
-                    if (current.Text != nextParagraph.Text)
-                    {
-                        current.Text = current.Text + Environment.NewLine + nextParagraph.Text;
-                    }
-
-                    subtitle.Paragraphs.RemoveAt(i + 1);
-                }
-            }
-
+            MergeCuesWithIdenticalTimeCodesIfEnabled(subtitle, p => p.Style);
             subtitle.Renumber();
 
             if (header.Length > 0)
@@ -574,6 +552,37 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         /// "0 or -16 = top, 16 or -1 = bottom" reading of a line number is built on.
         /// </summary>
         private const double AssumedRowCount = 16.0;
+
+        internal static void MergeCuesWithIdenticalTimeCodesIfEnabled(Subtitle subtitle, Func<Paragraph, string> getCueSettings)
+        {
+            if (!Configuration.Settings.SubtitleSettings.WebVttMergeCuesWithIdenticalTimeCodes)
+            {
+                return;
+            }
+
+            // Merge consecutive cues with identical time codes (common in WebVTT as alternative to line breaks) -
+            // but only where they sit together on screen: a caption pinned to the top over the dialogue
+            // below it is two subtitles, not two rows of one.
+            for (var i = subtitle.Paragraphs.Count - 2; i >= 0; i--)
+            {
+                var current = subtitle.Paragraphs[i];
+                var nextParagraph = subtitle.Paragraphs[i + 1];
+                if (current.StartTime.TotalMilliseconds == nextParagraph.StartTime.TotalMilliseconds &&
+                    current.EndTime.TotalMilliseconds == nextParagraph.EndTime.TotalMilliseconds &&
+                    current.Region == nextParagraph.Region &&
+                    IsSameVerticalPlacement(getCueSettings(current), getCueSettings(nextParagraph)))
+                {
+                    // An exact repeat (same times, same text - e.g. a concatenated/duplicated
+                    // segment) is a duplicate, not a second line: drop it instead of stacking it.
+                    if (current.Text != nextParagraph.Text)
+                    {
+                        current.Text = current.Text + Environment.NewLine + nextParagraph.Text;
+                    }
+
+                    subtitle.Paragraphs.RemoveAt(i + 1);
+                }
+            }
+        }
 
         /// <summary>
         /// How far apart two cues may sit vertically and still be read as two rows of one caption.

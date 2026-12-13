@@ -174,6 +174,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 _errorCount = subtitle.Paragraphs.Count + 1;
             }
 
+            WebVTT.MergeCuesWithIdenticalTimeCodesIfEnabled(subtitle, p => p.Extra);
             subtitle.Renumber();
         }
 

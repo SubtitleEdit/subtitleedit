@@ -19,6 +19,7 @@ public class LanguageWebVtt
     public string CueSettingsHint { get; set; }
     public string UseXTimeStamp { get; set; }
     public string MergeLines { get; set; }
+    public string MergeCuesWithIdenticalTimeCodes { get; set; }
     public string MergeStyleTags { get; set; }
 
     public LanguageWebVtt()
@@ -40,6 +41,7 @@ public class LanguageWebVtt
         CueSettingsHint = "Cue settings written when a line is aligned, e.g. \"line:20%\" for top-center";
         UseXTimeStamp = "Use X-TIMESTAMP-MAP header value";
         MergeLines = "Merge lines with same text on load";
+        MergeCuesWithIdenticalTimeCodes = "Merge cues with identical time codes on load";
         MergeStyleTags = "Merge style tags";
     }
 }

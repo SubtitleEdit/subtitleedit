@@ -5,10 +5,10 @@ namespace LibSETests.SubtitleFormats;
 
 public class WebVttTest
 {
-    private static Subtitle LoadWebVttSubtitle(string vttContent)
+    private static Subtitle LoadWebVttSubtitle(string vttContent, bool numbered = false)
     {
         var subtitle = new Subtitle();
-        var format = new WebVTT();
+        SubtitleFormat format = numbered ? new WebVTTFileWithLineNumber() : new WebVTT();
         var lines = new List<string>(vttContent.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None));
         format.LoadSubtitle(subtitle, lines, null);
         return subtitle;
@@ -21,20 +21,41 @@ public class WebVttTest
         return LoadWebVttSubtitle(content);
     }
 
-    [Fact]
-    public void LoadSubtitleMergesCuesWithIdenticalTimeCodes()
+    private static Subtitle LoadWithTimeCodeMerging(string content, bool numbered = false)
     {
-        var vtt = "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:04.000\r\nHello\r\n\r\n00:00:01.000 --> 00:00:04.000\r\nWorld";
-        var subtitle = LoadWebVttSubtitle(vtt);
-        Assert.Single(subtitle.Paragraphs);
-        Assert.Equal("Hello" + Environment.NewLine + "World", subtitle.Paragraphs[0].Text);
+        var settings = Configuration.Settings.SubtitleSettings;
+        var original = settings.WebVttMergeCuesWithIdenticalTimeCodes;
+        try
+        {
+            settings.WebVttMergeCuesWithIdenticalTimeCodes = true;
+            return LoadWebVttSubtitle(content, numbered);
+        }
+        finally
+        {
+            settings.WebVttMergeCuesWithIdenticalTimeCodes = original;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void IdenticalTimeCodesOnlyMergeWhenEnabled(bool numbered)
+    {
+        var vtt = "WEBVTT FILE\n\n1\n00:00:01.000 --> 00:00:04.000\nHello\n\n2\n00:00:01.000 --> 00:00:04.000\nWorld";
+        var subtitle = LoadWebVttSubtitle(vtt, numbered);
+        Assert.Equal(2, subtitle.Paragraphs.Count);
+        Assert.Equal("Hello", subtitle.Paragraphs[0].Text);
+        Assert.Equal("World", subtitle.Paragraphs[1].Text);
+
+        var merged = LoadWithTimeCodeMerging(vtt, numbered);
+        Assert.Equal("Hello" + Environment.NewLine + "World", Assert.Single(merged.Paragraphs).Text);
     }
 
     [Fact]
     public void LoadSubtitleMergesThreeCuesWithIdenticalTimeCodes()
     {
         var vtt = "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:04.000\r\nLine1\r\n\r\n00:00:01.000 --> 00:00:04.000\r\nLine2\r\n\r\n00:00:01.000 --> 00:00:04.000\r\nLine3";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
         Assert.Single(subtitle.Paragraphs);
         Assert.Equal("Line1" + Environment.NewLine + "Line2" + Environment.NewLine + "Line3", subtitle.Paragraphs[0].Text);
     }
@@ -48,7 +69,7 @@ public class WebVttTest
                   "14\r\n00:12:58.333 --> 00:13:00.125 align:middle line:85%,start position:50%,middle\r\n<c.styledotebebeb>Do not translate this.</c>\r\n\r\n" +
                   "WEBVTT\r\nX-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000\r\n\r\nSTYLE\r\n::cue(.styledotebebeb) { color:#ebebeb }\r\n\r\n" +
                   "14\r\n00:12:58.333 --> 00:13:00.125 align:middle line:85%,start position:50%,middle\r\n<c.styledotebebeb>Do not translate this.</c>";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
         Assert.Single(subtitle.Paragraphs);
         Assert.Equal("<c.styledotebebeb>Do not translate this.</c>", subtitle.Paragraphs[0].Text);
     }
@@ -72,7 +93,7 @@ public class WebVttTest
     public void LoadSubtitleDoesNotMergeCuesWithDifferentTimeCodes()
     {
         var vtt = "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:04.000\r\nHello\r\n\r\n00:00:05.000 --> 00:00:08.000\r\nWorld";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
         Assert.Equal(2, subtitle.Paragraphs.Count);
     }
 
@@ -80,7 +101,7 @@ public class WebVttTest
     public void LoadSubtitleDoesNotMergeCuesWithSameTimeCodesButDifferentRegions()
     {
         var vtt = "WEBVTT\r\n\r\n00:00:01.000 --> 00:00:04.000 region:top\r\nHello\r\n\r\n00:00:01.000 --> 00:00:04.000 region:bottom\r\nWorld";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
         Assert.Equal(2, subtitle.Paragraphs.Count);
         Assert.Equal("Hello", subtitle.Paragraphs[0].Text);
         Assert.Equal("World", subtitle.Paragraphs[1].Text);
@@ -94,7 +115,7 @@ public class WebVttTest
         var vtt = "WEBVTT\r\n\r\n" +
                   "00:00:41.166 --> 00:00:44.461 position:36.67%,start align:start size:36.67% line:79.29%\r\nSo you've come\r\n\r\n" +
                   "00:00:41.166 --> 00:00:44.461 position:23.33%,start align:start size:61.43% line:84.62%\r\nto the master for guidance?";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
 
         // The second half keeps the {\an1} its own position% earns - pre-existing, not what this covers.
         Assert.Single(subtitle.Paragraphs);
@@ -110,7 +131,7 @@ public class WebVttTest
         var vtt = "WEBVTT\r\n\r\n" +
                   "00:09:48.666 --> 00:09:50.600 position:50.00%,middle align:middle size:80.00% line:79.33%\r\nLook at Lori's Snapmatic.\r\n\r\n" +
                   "00:09:48.666 --> 00:09:50.600 position:50.00%,middle align:middle size:80.00% line:10.00%\r\n[INTERACTION PROMPT: HOLD HANDS]";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
 
         Assert.Equal(2, subtitle.Paragraphs.Count);
         Assert.Equal("Look at Lori's Snapmatic.", subtitle.Paragraphs[0].Text);
@@ -126,7 +147,7 @@ public class WebVttTest
                   "00:00:01.000 --> 00:00:04.000 line:74.00%\r\nRow one\r\n\r\n" +
                   "00:00:01.000 --> 00:00:04.000 line:79.33%\r\nRow two\r\n\r\n" +
                   "00:00:01.000 --> 00:00:04.000 line:84.67%\r\nRow three";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
 
         // The top row carries the {\an5} its own line% earns from GetPositionInfo's 75% band -
         // pre-existing, and unchanged by the merge check.
@@ -154,7 +175,7 @@ public class WebVttTest
         var vtt = "WEBVTT\r\n\r\n" +
                   "00:00:01.000 --> 00:00:04.000 " + firstCueSettings + "\r\nHello\r\n\r\n" +
                   "00:00:01.000 --> 00:00:04.000 " + secondCueSettings + "\r\nWorld";
-        var subtitle = LoadWebVttSubtitle(vtt);
+        var subtitle = LoadWithTimeCodeMerging(vtt);
 
         Assert.Equal(expectedCount, subtitle.Paragraphs.Count);
     }

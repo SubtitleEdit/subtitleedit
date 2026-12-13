@@ -5,6 +5,14 @@ Manage the `STYLE` blocks of a WebVTT file — the cue classes referenced from t
 **Toolbar:** the styles button (shown when the current format is WebVTT)
 **Right-click a line:** `Styles`, `Voices`, `Browser preview`
 
+## WebVTT import options
+
+With WebVTT selected, open **File → WebVTT properties** before loading the file. **Merge cues with identical time codes on load** is off by default. Turn it on to combine consecutive cues with matching start and end times in the same region. Cues placed far apart vertically stay separate.
+
+**Merge lines with same text on load** works independently. Leave both options off to keep simultaneous cues separate.
+
+![WebVTT properties with both merge options off](../screenshots/webvtt-properties.png)
+
 ## WebVTT Styles
 
 A WebVTT style is CSS attached to a cue class:
