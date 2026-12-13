@@ -5,26 +5,29 @@ Subtitle Edit Changelog
 
 v5.5.0-rc4 (13th of December 2026)
 
-* Search subtitle backups and preview cues and changes before restoring
-* Add a shortcut for two-point synchronization using typed start times
-* Speed up MKV subtitle extraction, especially on network shares - thx lukastribus
-* Preserve language code formats and separators in file names in Auto-translate, Save As, Batch Convert and seconv - thx l0uev4-lab
-* Speech to text: add Haas-ja Dialogue for Japanese in Crisp ASR Parakeet - thx gojetablade
-* Speech to text: add a Multiple replace settings button to post-processing
-* Fix Speech to text forgetting the input language when switching engines - thx rRobis
-* Waveform: restore Ctrl+Click to set the end time and use Ctrl+Alt+Click for multi-selection - thx kadrimarzouki
-* Protect subtitle files from incomplete saves and keep edits made during a save marked as unsaved
-* Fix binary exports in Split subtitle and report why a part could not be saved
-* Join subtitles: append after the latest end time when cues overlap
-* Fix Bridge gaps losing changes when clicking OK immediately
+* Search backups and preview subtitle changes before restoring
+* Add a shortcut for two-point sync using typed start times
+* Speed up MKV subtitle extraction on network shares - thx lukastribus
+* Preserve language suffix formatting in file names - thx l0uev4-lab
+* Crisp ASR Parakeet adds Haas-ja Dialogue for Japanese - thx gojetablade
+* Add a Multiple replace settings button to Speech to text
+* Remember the input language across speech engines - thx rRobis
+* Restore waveform Ctrl+Click to set the end time - thx kadrimarzouki
+* Use Ctrl+Alt+Click to select multiple subtitles on the waveform
+* Protect subtitle files from incomplete saves
+* Keep edits made during a save marked as unsaved
+* Fix binary exports and show save errors in Split subtitle
+* Join subtitles after the last cue ends, even when cues overlap
+* Fix Bridge gaps losing changes on a quick OK
 * Remove dialogue dashes when splitting across blank lines - thx kadrimarzouki
-* Batch OCR: process VobSub tracks separately and keep their languages
-* Fix OCR losing spelling highlights when toggling bold or italics
-* Avoid splitting English words such as "drugstore" during OCR - thx fraternl
-* Fix right-to-left word selection and inline editing in the subtitle grid - thx OmrSi
-* Keep the grid in place when returning to the main window - thx OmrSi
-* Scroll the Text and Original editors to the top when changing rows - thx OmrSi
-* Restore grid theme colors after error highlighting and preserve minimum gaps in imported rule profiles
+* Batch OCR keeps VobSub tracks and their languages separate
+* Keep OCR spelling highlights when toggling bold or italics
+* Avoid splitting English words like "drugstore" in OCR - thx fraternl
+* Fix right-to-left word selection and inline grid editing - thx OmrSi
+* Stop the grid jumping when the window regains focus - thx OmrSi
+* Scroll Text and Original to the top on row changes - thx OmrSi
+* Restore grid colors after error highlighting
+* Keep minimum gaps when importing rule profiles
 * Update Chinese (Simplified) translation - thx emsb8888-prog
 * Update German translation - thx FunkyKnilch
 * Update Japanese translation - thx hisui3393
