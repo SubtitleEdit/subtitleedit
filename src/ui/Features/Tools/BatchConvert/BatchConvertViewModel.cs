@@ -1585,17 +1585,17 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             batchItem.Status = "-";
         }
 
-        _batchConverter.Initialize(config);
-        var start = DateTime.UtcNow.Ticks;
-
-        IsProgressVisible = true;
-        IsConverting = true;
-        AreControlsEnabled = false;
         // Snapshot the job list: the loop below runs on a background thread while
         // BatchItems stays live in the UI, where header-click sorting (and re-filtering)
         // rebuilds the collection in place - enumerating the live collection there
         // could throw mid-run. Status updates still reach the grid per item.
         var itemsToConvert = BatchItems.ToList();
+        _batchConverter.Initialize(config, itemsToConvert.Select(item => item.FileName));
+        var start = DateTime.UtcNow.Ticks;
+
+        IsProgressVisible = true;
+        IsConverting = true;
+        AreControlsEnabled = false;
         ProgressMaxValue = itemsToConvert.Count;
         var preventSleep = Se.Settings.Tools.BatchConvert.PreventSleep;
         _ = Task.Run(async () =>

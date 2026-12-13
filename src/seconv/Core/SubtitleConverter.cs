@@ -15,9 +15,8 @@ internal class SubtitleConverter
     // configuration fails before the first file is touched.
     private AutoTranslateRunner? _translateRunner;
 
-    // Output names handed out during the current run - --overwrite must only clobber
-    // files from before the run, never output this run just wrote (two "eng" tracks in
-    // one mkv would otherwise silently overwrite each other).
+    // Reserve translation inputs and already assigned outputs, even with --overwrite.
+    // Two tracks with the same language must also get distinct output names.
     private readonly HashSet<string> _usedOutputFileNames = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -87,6 +86,9 @@ internal class SubtitleConverter
 
     public async Task<ConversionResult> ConvertAsync(ConversionOptions options)
     {
+        // Different target spellings can resolve to the same suffix. Reserve names
+        // across the entire run, including earlier translation passes.
+        _usedOutputFileNames.Clear();
         var targets = SplitTranslateTargets(options.TranslateTo);
         if (targets.Count <= 1)
         {
@@ -143,7 +145,6 @@ internal class SubtitleConverter
     private async Task<ConversionResult> ConvertSingleTargetAsync(ConversionOptions options, List<string>? inputFiles = null)
     {
         var result = new ConversionResult();
-        _usedOutputFileNames.Clear();
         _translateRunner = null;
 
         try
@@ -156,8 +157,15 @@ internal class SubtitleConverter
             WarnIfFullFrameIgnored(options, result);
             WarnIf3DIgnored(options, result);
 
-            // Get input files
             inputFiles ??= GetInputFiles(options);
+
+            // Replacing a source tag can turn movie.de.srt into another input, movie.en.srt.
+            // Every target rereads the originals. Explicit in-place conversion remains available.
+            if (_translateRunner != null && !options.NoLanguageSuffix && string.IsNullOrEmpty(options.OutputFilename))
+            {
+                _usedOutputFileNames.UnionWith(inputFiles.Select(Path.GetFullPath));
+            }
+
             result.TotalFiles = inputFiles.Count;
 
             if (inputFiles.Count == 0)
@@ -1337,7 +1345,7 @@ internal class SubtitleConverter
     /// between the stem and extension (<c>movie.eng.srt</c>). On collision: tries
     /// <c>movie.#&lt;track&gt;.eng.srt</c> first when a track number is given, then
     /// rotates to <c>name_2.ext</c>, <c>name_3.ext</c>, ... up to 9999.
-    /// A name in <paramref name="usedNames"/> was handed out earlier in this run (e.g.
+    /// A name in <paramref name="usedNames"/> is a reserved input or an output handed out earlier (e.g.
     /// the first of two "eng" tracks) and always counts as taken - --overwrite only
     /// clobbers files from before the run, never the run's own output.
     /// --no-language-suffix is applied by the callers (<see cref="LanguageToken"/>), so
@@ -1351,6 +1359,8 @@ internal class SubtitleConverter
         int? trackNumber = null,
         ISet<string>? usedNames = null)
     {
+        bool TryReserve(string path) => usedNames == null || usedNames.Add(Path.GetFullPath(path));
+
         string baseName;
         string ext;
         if (!string.IsNullOrEmpty(options.OutputFilename))
@@ -1386,9 +1396,8 @@ internal class SubtitleConverter
             baseName = Path.Combine(outputFolder, fileName + options.OutputFilenameAppend + suffix + ext);
         }
 
-        if ((options.Overwrite || !File.Exists(baseName)) && usedNames?.Contains(baseName) != true)
+        if ((options.Overwrite || !File.Exists(baseName)) && TryReserve(baseName))
         {
-            usedNames?.Add(baseName);
             return baseName;
         }
 
@@ -1403,9 +1412,8 @@ internal class SubtitleConverter
         {
             var fileName = Path.GetFileNameWithoutExtension(inputFile) + options.OutputFilenameAppend;
             var withTrack = Path.Combine(dir, $"{fileName}.#{trackNumber.Value}.{languageSuffix}{ext}");
-            if ((options.Overwrite || !File.Exists(withTrack)) && usedNames?.Contains(withTrack) != true)
+            if ((options.Overwrite || !File.Exists(withTrack)) && TryReserve(withTrack))
             {
-                usedNames?.Add(withTrack);
                 return withTrack;
             }
         }
@@ -1413,9 +1421,8 @@ internal class SubtitleConverter
         for (var i = 2; i < 10_000; i++)
         {
             var candidate = Path.Combine(dir, $"{stem}_{i}{ext}");
-            if (!File.Exists(candidate) && usedNames?.Contains(candidate) != true)
+            if (!File.Exists(candidate) && TryReserve(candidate))
             {
-                usedNames?.Add(candidate);
                 return candidate;
             }
         }

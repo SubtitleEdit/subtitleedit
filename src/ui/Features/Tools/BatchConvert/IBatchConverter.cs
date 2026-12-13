@@ -1,11 +1,12 @@
 ﻿using Nikse.SubtitleEdit.UiLogic.BatchConvert;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Tools.BatchConvert;
 
 public interface IBatchConverter
 {
-    void Initialize(BatchConvertConfig config); 
+    void Initialize(BatchConvertConfig config, IEnumerable<string>? inputFiles = null);
     Task Convert(BatchConvertItem item, System.Threading.CancellationToken cancellationToken);
 
     /// <summary>

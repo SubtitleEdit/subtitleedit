@@ -82,6 +82,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     // "Embed fonts" function does not rescan the font folders for every file.
     private readonly Dictionary<string, List<string>> _fontFilesCache = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly HashSet<string> _translationInputs = new(StringComparer.OrdinalIgnoreCase);
+
     // Output names handed out during the current batch run. A later item must never take
     // one of these - not even in overwrite mode - or two same-language tracks from one
     // file would silently clobber each other's output.
@@ -127,12 +129,17 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         _subtitleFormats = new List<SubtitleFormat>();
     }
 
-    public void Initialize(BatchConvertConfig config)
+    public void Initialize(BatchConvertConfig config, IEnumerable<string>? inputFiles = null)
     {
         _config = config;
         _subtitleFormats = SubtitleFormatHelper.GetSubtitleFormatsWithFavoritesAtTop();
         _fontFilesCache.Clear();
         _handedOutOutputFileNames.Clear();
+        _translationInputs.Clear();
+        if (config.AutoTranslate.IsActive && config.Overwrite && inputFiles != null)
+        {
+            _translationInputs.UnionWith(inputFiles.Select(Path.GetFullPath));
+        }
     }
 
     /// <summary>
@@ -4381,7 +4388,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         // Later tracks still need both source files, even when overwrite is enabled.
         var isVobSubSource = IsVobSub(item) && !string.IsNullOrEmpty(item.TrackNumber) &&
                              Path.GetFullPath(outputFileName).Equals(Path.GetFullPath(item.FileName), StringComparison.OrdinalIgnoreCase);
-        if (!isVobSubSource && !_handedOutOutputFileNames.Contains(outputFileName))
+        // Replacing a language tag can select another input. Keep explicit no-suffix saves in place.
+        var isTranslationInput = languagePart.Length > 0 && _translationInputs.Contains(Path.GetFullPath(outputFileName));
+        if (!isVobSubSource && !isTranslationInput && !_handedOutOutputFileNames.Contains(outputFileName))
         {
             if (targetExtension != string.Empty && !File.Exists(outputFileName) && Directory.Exists(outputFolder))
             {

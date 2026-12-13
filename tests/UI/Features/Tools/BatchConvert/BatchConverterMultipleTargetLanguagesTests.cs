@@ -93,6 +93,30 @@ Hello world.
     }
 
     [Fact]
+    public async Task Overwrite_TranslatedNamesCannotReplaceAnotherBatchInput()
+    {
+        await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>
+        {
+            var config = MakeConfig(new TaggingTranslator(), "en");
+            config.Overwrite = true;
+            config.AutoTranslate.SourceLanguage = new TranslationPair("German", "de");
+            var first = Path.Combine(dir.FullName, "movie.de.srt");
+            var second = Path.Combine(dir.FullName, "movie.en.srt");
+            await File.WriteAllTextAsync(second, InputSrt.Replace("Hello world.", "Second source."), TestContext.Current.CancellationToken);
+            converter.Initialize(config, [first, second]);
+
+            await ConvertFile(converter, dir, "movie.de.srt");
+            Assert.Equal("Second source.", ReadText(dir, "movie.en.srt"));
+            var item = new BatchConvertItem(second, new FileInfo(second).Length, new SubRip().Name, Subtitle.Parse(second));
+            await converter.Convert(item, TestContext.Current.CancellationToken);
+
+            Assert.Equal("Second source.", ReadText(dir, "movie.en.srt"));
+            Assert.Equal("[en] Hello world.", ReadText(dir, "movie_2.en.srt"));
+            Assert.Equal("[en] Second source.", ReadText(dir, "movie_3.en.srt"));
+        });
+    }
+
+    [Fact]
     public async Task TaggedInput_UsesConfiguredCodesAndKeepsFlagsAfterCollision()
     {
         await Run(Se.Language.General.ThreeLetterLanguageCodeBibliographic, async (dir, converter) =>
