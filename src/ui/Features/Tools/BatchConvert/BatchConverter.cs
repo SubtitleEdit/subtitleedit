@@ -2906,7 +2906,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     {
         if (_config.MultipleReplace.IsActive)
         {
-            _multipleReplaceApplier.Apply(subtitle);
+            // Only Batch convert deletes cues emptied by the rules. Preserve existing empty cues (#17693).
+            var alreadyEmpty = subtitle.Paragraphs.Where(p => string.IsNullOrEmpty(p.Text)).ToHashSet();
+            if (_multipleReplaceApplier.Apply(subtitle) > 0 &&
+                subtitle.Paragraphs.RemoveAll(p => string.IsNullOrEmpty(p.Text) && !alreadyEmpty.Contains(p)) > 0)
+            {
+                subtitle.Renumber();
+            }
         }
 
         return subtitle;

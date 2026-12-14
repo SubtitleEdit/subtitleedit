@@ -483,6 +483,13 @@ namespace Nikse.SubtitleEdit.Core.Common
             return string.Join(Environment.NewLine, text.SplitToLines());
         }
 
+        public static bool IsMatchNewLineSafe(Regex regularExpression, string text)
+        {
+            // Match on the same line endings as FixNewLine and ReplaceNewLineSafe (#11956, #17693).
+            var lineFeedText = ContainsNonLineFeedNewLine(text) ? string.Join("\n", text.SplitToLines()) : text;
+            return regularExpression.IsMatch(lineFeedText);
+        }
+
         public static int CountNewLineSafe(Regex regularExpression, string text)
         {
             if (!ContainsNonLineFeedNewLine(text))
