@@ -456,6 +456,13 @@ public static class LlamaCppServerManager
             MmprojUrl: "https://huggingface.co/mradermacher/LightOnOCR-3-4B-GGUF/resolve/main/LightOnOCR-3-4B.mmproj-f16.gguf",
             NoThinking: true,
             OcrPadding: AiOcrPadding.Border),
+        // PaddleOCR-VL (b12675, 2026-12-14, shared prompt and square padding). On 10 fixture
+        // crops and 50 rendered subtitles in eight languages, 1.8 matched 45/60 exactly vs 36/60
+        // for 1.6. It kept 16/29 two-line images on two lines vs 7/29. Both scored 8/10 on fixtures.
+        new LlamaCppModel("PaddleOCR-VL 1.8", "PaddleOCR-VL-1.8-GGUF.gguf", "1.8 GB",
+            "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/main/PaddleOCR-VL-1.8-GGUF.gguf",
+            MmprojFileName: "PaddleOCR-VL-1.8-GGUF-mmproj.gguf",
+            MmprojUrl: "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8-GGUF/resolve/main/PaddleOCR-VL-1.8-GGUF-mmproj.gguf"),
         // PaddlePaddle's official llama.cpp package - 109 languages (NaViT + ERNIE-4.5).
         new LlamaCppModel("PaddleOCR-VL 1.6", "PaddleOCR-VL-1.6-GGUF.gguf", "1.8 GB",
             "https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6-GGUF/resolve/main/PaddleOCR-VL-1.6-GGUF.gguf",
