@@ -221,6 +221,9 @@ public class LibMpvDynamicIoSurfaceControl : Control
             _glContext = MacIoSurfaceInterop.CreateOffscreenContext();
             MacIoSurfaceInterop.CGLSetCurrentContext(_glContext);
 
+            // Let mpv use VideoToolbox for supported streams and fall back to software decoding.
+            player.LoadLib();
+            player.SetOptionString("hwdec", "auto");
             player.InitializeWithOpenGL((_, name) => MacIoSurfaceInterop.GetGlProcAddress(name));
             player.PlayerSubName = "Metal";
             player.RequestRender += OnMpvRequestRender;
