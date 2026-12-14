@@ -150,6 +150,34 @@ public class ItalicTextMergerTests
         Assert.Equal("- On manque de marins sur l'<i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
+    [Fact]
+    public void UprightIdeographicFullStopOnItalicWordStaysOutside()
+    {
+        // Maintainer repro (#16367 follow-up): only the letters are italic;
+        // the upright ideographic full stop must not be swallowed.
+        var chars = Chars("東京。", "ii.");
+
+        Assert.Equal("<i>東京</i>。", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void UprightArabicQuestionMarkOnItalicWordStaysOutside()
+    {
+        var chars = Chars("سلام؟", "iiii.");
+
+        Assert.Equal("<i>سلام</i>؟", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void UprightAsteriskOnItalicWordStaysInside()
+    {
+        // "*" is the unknown-glyph placeholder and is never italic-matched,
+        // so it must keep the word verdict even when flagged upright (#14886).
+        var chars = Chars("Artemis*", "iiiiiii.");
+
+        Assert.Equal("<i>Artemis*</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
     [Theory]
     [InlineData("l'Artemis", "l'")]
     [InlineData("d'Artemis", "d'")]

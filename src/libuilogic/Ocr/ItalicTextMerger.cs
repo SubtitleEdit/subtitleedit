@@ -424,6 +424,7 @@ public class ItalicTextMerger
     /// <summary>
     /// Recognised sentence punctuation/quotes/brackets/dash - not arbitrary symbols: an
     /// unknown glyph is written "*" and never italic, so its flag must not opt it out.
+    /// Unicode punctuation counts too (e.g. "。" and "؟"), with "*" still excluded.
     /// </summary>
     private static bool IsAttachedPunctuation(string text)
     {
@@ -434,7 +435,13 @@ public class ItalicTextMerger
 
         for (var i = 0; i < text.Length; i++)
         {
-            if (".,!?;:…'‘’`\"“”«»()[]{}-–—/".IndexOf(text[i]) < 0)
+            var c = text[i];
+            if (".,!?;:…'‘’`\"“”«»()[]{}-–—/".IndexOf(c) >= 0)
+            {
+                continue;
+            }
+
+            if (c == '*' || !char.IsPunctuation(c))
             {
                 return false;
             }
