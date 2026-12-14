@@ -1,9 +1,10 @@
+import { provideAudio } from './web-audio.js';
 import { indexFrames, updateFrame } from './frames.js';
 import { decode, formats, isSubtitle } from './files.js';
 import { reviewing } from './cue.js';
 import { dotnet } from './_framework/dotnet.js';
 
-import { initEditor, editNewCue, followActive, setCaptions, updateCaption, historyChanged, pickRow, refresh, loadDocument, showName, canReplace } from './editor.js';
+import { initEditor, editNewCue, followActive, setCaptions, updateCaption, historyChanged, pickRow, refresh, loadDocument, showName, canReplace, toolSelection } from './editor.js';
 import { initTools } from './tools.js';
 import { initSettings, settings } from './settings.js';
 import { initTranscription, setSource } from './transcription.js';
@@ -108,7 +109,7 @@ async function openSubtitles(file) {
 }
 
 function format(seconds) {
-    const ms = Math.floor(seconds * 1000);
+    const ms = Math.round(seconds * 1000);
     const pad = n => String(n).padStart(2, '0');
     const hours = Math.floor(ms / 3600000);
     return (hours ? pad(hours) + ':' : '') + pad(Math.floor(ms / 60000) % 60) + ':' +
@@ -163,6 +164,10 @@ function analyze(file) {
     job.onerror = () => finish('Could not load the audio decoder.');
     job.onmessage = ({ data }) => {
         if (worker !== job) return;
+        if (data.webAudio) {
+            status.textContent = 'Decoding with Web Audio…';
+            return provideAudio(job, file, duration, data.channels, () => worker === job);
+        }
         if (data.error) return finish(data.error);
         if (data.done) return finish('Waveform ready');
         app.Peaks(data.offset, data.peaks);
@@ -216,15 +221,42 @@ function bindTimelineGestures() {
         return (x - bounds.left) / bounds.width;
     };
 
-    // Matches OriginalDragEdge.Move in the shared desktop drag logic.
-    const move = 2;
+    // Matches OriginalDragEdge in the shared desktop drag logic.
+    const leftEdge = 0, rightEdge = 1, move = 2;
+    const guide = document.querySelector('#edgeGuide');
+    let hold;
     function targetAt(event) {
         const bounds = timeline.getBoundingClientRect();
         // Keep the ruler available for panning even when cues cover the entire view.
         if (!duration || event.shiftKey || bounds.bottom - event.clientY <= 20) return null;
         const tolerance = event.pointerType === 'touch' ? 14 : 7;
-        const [index, part] = app.DragTarget(start + span * fraction(event.clientX), tolerance * span / bounds.width);
-        return index < 0 ? { create: true } : { index, part };
+        const time = start + span * fraction(event.clientX);
+        const [index, part] = app.DragTarget(time, tolerance * span / bounds.width);
+        if (index < 0) return { create: true };
+        const target = { index, part };
+        if (part === move) return target;
+        const { cues } = toolSelection();
+        const first = part === rightEdge ? index : index - 1;
+        const end = cues[first]?.cue.endTime;
+        const begin = cues[first + 1]?.cue.startTime;
+        const other = part === rightEdge ? begin : end;
+        if (end <= begin && Math.abs(time - other) * bounds.width <= (event.altKey ? 100 : tolerance) * span) {
+            target.boundary = first;
+            target.linked = event.altKey;
+        }
+        return target;
+    }
+    function showEdge(target) {
+        const { cues } = toolSelection();
+        const cue = cues[target.index].cue;
+        const left = target.part === leftEdge;
+        const time = left ? cue.startTime : cue.endTime;
+        const at = (time - start) / span;
+        guide.style.left = Math.max(0, Math.min(1, at)) * 100 + '%';
+        guide.classList.toggle('reverse', at > 0.5);
+        guide.textContent = (target.linked ? 'Both' : left ? 'Start' : 'End') + ' ' + format(time);
+        guide.hidden = false;
+        if (dragging && settings.scrubEdges && video.currentTime !== time) video.currentTime = time;
     }
     function hover(event) {
         if (event.pointerType !== 'mouse') return;
@@ -232,7 +264,13 @@ function bindTimelineGestures() {
         timeline.style.cursor = target?.create ? 'crosshair' : target ? (target.part === move ? 'grab' : 'ew-resize') :
             span < duration ? 'grab' : '';
     }
+    function hideEdge() {
+        clearTimeout(hold);
+        guide.hidden = true;
+        guide.textContent = '';
+    }
     function finishDrag(cancel) {
+        hideEdge();
         timeline.style.cursor = '';
         if (!dragging) return;
         dragging = false;
@@ -246,6 +284,7 @@ function bindTimelineGestures() {
             return;
         }
         app.FinishDrag(cancel);
+        if (cancel && settings.scrubEdges && gesture.target.part !== move) video.currentTime = gesture.originalTime;
         refresh();
     }
     function cancelGesture() {
@@ -265,6 +304,13 @@ function bindTimelineGestures() {
         if (b === undefined) {
             gesture = { x: a, left: start, anchor: start + span * fraction(a), tap: true, target: targetAt(event),
                 threshold: event.pointerType === 'touch' ? 6 : 3 };
+            const target = gesture.target;
+            if (target?.boundary !== undefined && event.pointerType === 'touch') {
+                hold = setTimeout(() => {
+                    target.linked = true;
+                    showEdge(target);
+                }, 400);
+            }
         } else {
             finishDrag(true);
             gesture = {
@@ -287,20 +333,29 @@ function bindTimelineGestures() {
         } else {
             const pixels = a - gesture.x;
             if (gesture.tap && Math.abs(pixels) < gesture.threshold) return;
+            clearTimeout(hold);
             gesture.tap = false;
             const delta = pixels * span / timeline.getBoundingClientRect().width;
             if (gesture.target) {
-                const { index, part } = gesture.target;
+                const target = gesture.target;
                 if (!dragging) {
+                    // Resolve a tight pair once, from the first intentional movement.
+                    if (target.boundary !== undefined && !target.linked) {
+                        target.index = pixels < 0 ? target.boundary : target.boundary + 1;
+                        target.part = pixels < 0 ? rightEdge : leftEdge;
+                    }
                     dragging = true;
+                    gesture.originalTime = video.currentTime;
                     video.pause();
-                    timeline.style.cursor = gesture.target.create ? 'crosshair' : part === move ? 'grabbing' : 'ew-resize';
+                    timeline.style.cursor = target.create ? 'crosshair' : target.part === move ? 'grabbing' : 'ew-resize';
                 }
                 if (gesture.target.create) {
                     gesture.pointer = Math.max(start, Math.min(start + span, gesture.anchor + delta));
                     app.DrawCue(gesture.anchor, gesture.pointer, duration, false);
                 } else {
-                    app.Drag(index, part, delta, duration);
+                    if (target.linked) app.DragBoundary(target.boundary, delta, duration);
+                    else app.Drag(target.index, target.part, delta, duration);
+                    if (target.part !== move) showEdge(target);
                 }
             } else {
                 timeline.style.cursor = 'grabbing';
@@ -310,6 +365,7 @@ function bindTimelineGestures() {
     });
     function finish(event) {
         if (!pointers.delete(event.pointerId)) return;
+        hideEdge();
         if (dragging) {
             finishDrag(event.type !== 'pointerup');
         } else if (pointers.size) {
@@ -359,10 +415,20 @@ function ready() {
     fit.onclick = () => viewport(0, duration);
     pan.oninput = () => viewport(Number(pan.value), span);
     timeline.addEventListener('wheel', event => {
-        if (dragging || !duration || !event.deltaY) return;
+        if (dragging || !duration) return;
+        // Read deltaMode first so Firefox reports line and page deltas consistently.
+        const { deltaMode, deltaX, deltaY } = event;
+        const delta = Math.abs(deltaX) > Math.abs(deltaY) ? deltaX : deltaY;
+        if (!delta) return;
         event.preventDefault();
         const bounds = timeline.getBoundingClientRect();
-        zoom(event.deltaY < 0 ? 0.8 : 1.25, (event.clientX - bounds.left) / bounds.width);
+        if (event.ctrlKey || event.metaKey) {
+            zoom(delta < 0 ? 0.8 : 1.25, (event.clientX - bounds.left) / bounds.width);
+            return;
+        }
+        const unit = deltaMode === WheelEvent.DOM_DELTA_PAGE ? bounds.width :
+            deltaMode === WheelEvent.DOM_DELTA_LINE ? 32 : 1;
+        viewport(start + delta * unit * span / bounds.width, span);
     }, { passive: false });
     status.textContent = 'Choose a video to begin';
     openButton.onclick = () => fileInput.click();

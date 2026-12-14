@@ -1,3 +1,4 @@
+import { provideAudio } from './web-audio.js';
 const el = id => document.getElementById(id);
 const dialog = el('transcription');
 const status = el('progress');
@@ -50,6 +51,10 @@ export function initTranscription(video, useResult) {
         };
         job.onmessage = ({ data }) => {
             if (job !== worker) return;
+            if (data.webAudio) {
+                status.textContent = 'Decoding with Web Audio…';
+                return provideAudio(job, file, video.duration, data.channels, () => worker === job);
+            }
             if (data.status) { status.textContent = data.status; return; }
             stop();
             if (data.error || !data.cues?.length) {
