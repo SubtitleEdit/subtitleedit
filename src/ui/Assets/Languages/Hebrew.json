@@ -3977,7 +3977,7 @@
       "customErrorRulesOn": "כללי שגיאה מותאמים אישית: מופעל",
       "customErrorRulesOff": "כללי שגיאה מותאמים אישית: כבוי",
       "waveformDrawGridLines": "צייר קווי רשת בגל השמע",
-      "waveformUseSkiaRenderer": "השתמש במעבד תצוגה מהיר ניסיוני",
+      "waveformUseSkiaRenderer": "השתמש במעבד התצוגה Skia",
       "waveformShowNumberAndDuration": "הצג # + משך",
       "waveformShowCps": "הצג תווים/שנ'",
       "waveformShowBookmarks": "הצג סימניות",

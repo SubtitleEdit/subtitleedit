@@ -3977,7 +3977,7 @@
       "customErrorRulesOn": "Mukautetut virhesäännöt: päällä",
       "customErrorRulesOff": "Mukautetut virhesäännöt: pois",
       "waveformDrawGridLines": "Piirrä ruudukon viivat",
-      "waveformUseSkiaRenderer": "Käytä kokeellista nopeaa piirtäjää",
+      "waveformUseSkiaRenderer": "Käytä Skia-piirtäjää",
       "waveformShowNumberAndDuration": "Näytä # + kesto",
       "waveformShowCps": "Näytä merkkiä/s",
       "waveformShowBookmarks": "Näytä kirjanmerkit",

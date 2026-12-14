@@ -35,7 +35,7 @@ public class SeWaveform
     public bool DrawGridLines { get; set; }
 
     /// <summary>
-    /// Draw the waveform with the experimental SkiaSharp renderer
+    /// Draw the waveform with the SkiaSharp renderer
     /// (<c>SkiaAudioVisualizer</c>) instead of the Avalonia one.
     /// </summary>
     public bool UseSkiaRenderer { get; set; }
@@ -178,7 +178,7 @@ public class SeWaveform
         RememberZoom = false;
         ZoomFactor = 1.0;
         VerticalZoomFactor = 1.0;
-        UseSkiaRenderer = false;
+        UseSkiaRenderer = true;
         FocusTextBoxAfterInsertNew = true;
         SpectrogramCombinedWaveformHeight = 50;
         WaveformTextFontSize = 10;

@@ -13,7 +13,7 @@ using System.Diagnostics;
 namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 
 /// <summary>
-/// Experimental <see cref="AudioVisualizer"/> that paints with SkiaSharp directly instead of
+/// <see cref="AudioVisualizer"/> that paints with SkiaSharp directly instead of
 /// recording Avalonia geometry and text.
 /// <para>
 /// Everything except drawing is inherited - hit testing, dragging, snapping, events - so it is a
@@ -34,7 +34,7 @@ namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 /// device pixel block, so scrolling inside that block is a blit (see SkiaWaveformRenderer). The
 /// cursor, the paragraphs and the classic style's selection are drawn over it on every frame.
 /// </para>
-/// Turned on by the waveform setting "Use experimental fast renderer"
+/// Turned on by the waveform setting "Use Skia renderer"
 /// (<see cref="SeWaveform.UseSkiaRenderer"/>); the control to build is chosen in InitWaveform.
 /// </summary>
 public class SkiaAudioVisualizer : AudioVisualizer

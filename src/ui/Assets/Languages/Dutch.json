@@ -3978,7 +3978,7 @@
       "CustomErrorRulesOn": "Aangepaste foutregels: aan",
       "CustomErrorRulesOff": "Aangepaste foutregels: uit",
       "WaveformDrawGridLines": "Rasterlijnen tekenen",
-      "WaveformUseSkiaRenderer": "Experimentele snelle renderer gebruiken",
+      "WaveformUseSkiaRenderer": "Skia-renderer gebruiken",
       "WaveformShowNumberAndDuration": "Nr. + duur weergeven",
       "WaveformShowCps": "Tekens/sec weergeven",
       "WaveformShowBookmarks": "Bladwijzers tonen",

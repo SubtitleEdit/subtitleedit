@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Vlastní pravidla chyb: zapnuto",
       "customErrorRulesOff": "Vlastní pravidla chyb: vypnuto",
       "waveformDrawGridLines": "Vykreslit mřížku",
-      "waveformUseSkiaRenderer": "Použít experimentální rychlé vykreslování",
+      "waveformUseSkiaRenderer": "Použít vykreslování Skia",
       "waveformShowNumberAndDuration": "Zobrazit # + trvání",
       "waveformShowCps": "Zobrazit znaky/s",
       "waveformShowBookmarks": "Zobrazit záložky",

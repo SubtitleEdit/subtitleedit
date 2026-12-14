@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "自訂錯誤規則：開啟",
       "customErrorRulesOff": "自訂錯誤規則：關閉",
       "waveformDrawGridLines": "繪製網格線",
-      "waveformUseSkiaRenderer": "使用實驗性的快速繪製器",
+      "waveformUseSkiaRenderer": "使用 Skia 繪製器",
       "waveformShowNumberAndDuration": "顯示 # + 時長",
       "waveformShowCps": "顯示字元/秒",
       "waveformShowBookmarks": "顯示書籤",

@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Prilagođena pravila grešaka: uključeno",
       "customErrorRulesOff": "Prilagođena pravila grešaka: isključeno",
       "waveformDrawGridLines": "Iscrtaj linije mreže",
-      "waveformUseSkiaRenderer": "Koristi eksperimentalni brzi iscrtavač",
+      "waveformUseSkiaRenderer": "Koristi Skia iscrtavač",
       "waveformShowNumberAndDuration": "Prikaži # + trajanje",
       "waveformShowCps": "Prikaži znakova/s",
       "waveformShowBookmarks": "Prikaži oznake",

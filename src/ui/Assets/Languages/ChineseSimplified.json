@@ -4057,7 +4057,7 @@
       "customErrorRulesOn": "自定义错误规则：开",
       "customErrorRulesOff": "自定义错误规则：关",
       "waveformDrawGridLines": "显示网格线",
-      "waveformUseSkiaRenderer": "使用实验性快速渲染器",
+      "waveformUseSkiaRenderer": "使用 Skia 渲染器",
       "waveformShowNumberAndDuration": "显示 # + 时长",
       "waveformShowCps": "显示字符/秒",
       "waveformShowBookmarks": "显示书签",

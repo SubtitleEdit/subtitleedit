@@ -3974,7 +3974,7 @@
       "customErrorRulesOn": "Προσαρμοσμένοι κανόνες σφαλμάτων: ενεργοί",
       "customErrorRulesOff": "Προσαρμοσμένοι κανόνες σφαλμάτων: ανενεργοί",
       "waveformDrawGridLines": "Σχεδίαση γραμμών πλέγματος",
-      "waveformUseSkiaRenderer": "Χρήση πειραματικής γρήγορης απόδοσης",
+      "waveformUseSkiaRenderer": "Χρήση του μηχανισμού απόδοσης Skia",
       "waveformShowNumberAndDuration": "Εμφάνιση # + διάρκειας",
       "waveformShowCps": "Εμφάνιση χαρ./δευτ.",
       "waveformShowBookmarks": "Εμφάνιση σελιδοδεικτών",

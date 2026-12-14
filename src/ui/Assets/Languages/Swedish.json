@@ -3973,7 +3973,7 @@
       "customErrorRulesOn": "Anpassade felregler: på",
       "customErrorRulesOff": "Anpassade felregler: av",
       "waveformDrawGridLines": "Rita rutnätslinjer",
-      "waveformUseSkiaRenderer": "Använd experimentell snabb renderare",
+      "waveformUseSkiaRenderer": "Använd Skia-renderaren",
       "waveformShowNumberAndDuration": "Visa nr + varaktighet",
       "waveformShowCps": "Visa tecken/sek",
       "waveformShowBookmarks": "Visa bokmärken",

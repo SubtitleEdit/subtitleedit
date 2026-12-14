@@ -3941,7 +3941,7 @@
       "customErrorRulesOn": "Власні правила помилок: увімк.",
       "customErrorRulesOff": "Власні правила помилок: вимк.",
       "waveformDrawGridLines": "Малювати лінії сітки",
-      "waveformUseSkiaRenderer": "Використовувати експериментальний швидкий рендерер",
+      "waveformUseSkiaRenderer": "Використовувати рендерер Skia",
       "waveformShowNumberAndDuration": "Показувати № + тривалість",
       "waveformShowCps": "Показувати символів/с",
       "waveformShowBookmarks": "Показувати закладки",

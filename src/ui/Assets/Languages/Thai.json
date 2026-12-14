@@ -3974,7 +3974,7 @@
       "customErrorRulesOn": "กฎข้อผิดพลาดที่กำหนดเอง: เปิด",
       "customErrorRulesOff": "กฎข้อผิดพลาดที่กำหนดเอง: ปิด",
       "waveformDrawGridLines": "วาดเส้นตาราง",
-      "waveformUseSkiaRenderer": "ใช้ตัวเรนเดอร์แบบเร็ว (ทดลอง)",
+      "waveformUseSkiaRenderer": "ใช้ตัวเรนเดอร์ Skia",
       "waveformShowNumberAndDuration": "แสดง # + ระยะเวลา",
       "waveformShowCps": "แสดงตัวอักษร/วินาที",
       "waveformShowBookmarks": "แสดงบุ๊กมาร์ก",

@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Règles d'erreur personnalisées : activées",
       "customErrorRulesOff": "Règles d'erreur personnalisées : désactivées",
       "waveformDrawGridLines": "Dessiner les lignes de la grille",
-      "waveformUseSkiaRenderer": "Utiliser un moteur de rendu rapide expérimental",
+      "waveformUseSkiaRenderer": "Utiliser le moteur de rendu Skia",
       "waveformShowNumberAndDuration": "Afficher n° + durée",
       "waveformShowCps": "Afficher car./s",
       "waveformShowBookmarks": "Afficher les signets",

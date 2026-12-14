@@ -4070,7 +4070,7 @@
       "customErrorRulesOn": "Benutzerdefinierte Fehlerregeln: Ein",
       "customErrorRulesOff": "Benutzerdefinierte Fehlerregeln: Aus",
       "waveformDrawGridLines": "Gitter anzeigen",
-      "waveformUseSkiaRenderer": "Experimentellen schnellen Renderer verwenden",
+      "waveformUseSkiaRenderer": "Skia-Renderer verwenden",
       "waveformShowNumberAndDuration": "# + Dauer anzeigen",
       "waveformShowCps": "Zeichen/Sek. anzeigen",
       "waveformShowBookmarks": "Lesezeichen anzeigen",

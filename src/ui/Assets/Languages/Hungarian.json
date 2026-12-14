@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Egyéni hibaszabályok: be",
       "customErrorRulesOff": "Egyéni hibaszabályok: ki",
       "waveformDrawGridLines": "Rácsvonalak rajzolása",
-      "waveformUseSkiaRenderer": "Kísérleti gyors renderelő használata",
+      "waveformUseSkiaRenderer": "Skia renderelő használata",
       "waveformShowNumberAndDuration": "# + időtartam megjelenítése",
       "waveformShowCps": "Karakter/mp megjelenítése",
       "waveformShowBookmarks": "Könyvjelzők megjelenítése",

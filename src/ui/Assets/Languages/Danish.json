@@ -3968,7 +3968,7 @@
       "customErrorRulesOn": "Brugerdefinerede fejlregler: til",
       "customErrorRulesOff": "Brugerdefinerede fejlregler: fra",
       "waveformDrawGridLines": "Tegn gitterlinjer",
-      "waveformUseSkiaRenderer": "Brug eksperimentel hurtig renderer",
+      "waveformUseSkiaRenderer": "Brug Skia-renderer",
       "waveformShowNumberAndDuration": "Vis nr. + varighed",
       "waveformShowCps": "Vis tegn/sek",
       "waveformShowBookmarks": "Vis bogmærker",

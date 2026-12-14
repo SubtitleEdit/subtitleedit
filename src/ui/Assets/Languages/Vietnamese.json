@@ -3974,7 +3974,7 @@
       "customErrorRulesOn": "Quy tắc lỗi tùy chỉnh: bật",
       "customErrorRulesOff": "Quy tắc lỗi tùy chỉnh: tắt",
       "waveformDrawGridLines": "Vẽ đường kẻ lưới",
-      "waveformUseSkiaRenderer": "Dùng trình kết xuất nhanh thử nghiệm",
+      "waveformUseSkiaRenderer": "Dùng trình kết xuất Skia",
       "waveformShowNumberAndDuration": "Hiện # + thời lượng",
       "waveformShowCps": "Hiện ký tự/giây",
       "waveformShowBookmarks": "Hiện dấu trang",
