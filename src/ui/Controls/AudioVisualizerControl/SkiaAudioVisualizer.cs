@@ -65,14 +65,17 @@ public class SkiaAudioVisualizer : AudioVisualizer
 
     public override void Render(DrawingContext context)
     {
+        // The shared empty view paints the theme tile underneath the grid and hint buttons.
+        if (WavePeaks == null)
+        {
+            base.Render(context);
+            return;
+        }
+
         var drawOperation = CreateDrawOperation();
         if (drawOperation != null)
         {
             context.Custom(drawOperation);
-
-            // The draw operation paints its own opaque background, so the theme art for an
-            // empty waveform goes on top - it is faint and there is no waveform to cover yet.
-            DrawEmptyBackground(context, new Rect(Bounds.Size));
         }
 
         RaiseRendered();
@@ -370,7 +373,7 @@ public class SkiaAudioVisualizer : AudioVisualizer
             i++;
             lastStart = cue.StartSeconds;
             count++;
-            var prepared = GetPreparedParagraphText(cue.Text);
+            var prepared = GetPreparedParagraphText(ShowParagraphText ? cue.Text : string.Empty);
             f.OriginalCues.Add(new SkiaParagraph
             {
                 StartSeconds = cue.StartSeconds,

@@ -282,7 +282,7 @@ public partial class AudioVisualizer : Control
     /// </summary>
     private readonly List<double> _originalSubtitleCueMaxEnds = new();
     private protected const double OriginalSubtitleOpacity = 0.5;
-    private protected bool IsOriginalSubtitleOverlayVisible => (ShowOriginalSubtitleOverlay || EditOriginalTimeCodes) && _originalSubtitleCues.Count > 0;
+    private protected bool IsOriginalSubtitleOverlayVisible => ((ShowParagraphText && ShowOriginalSubtitleOverlay) || EditOriginalTimeCodes) && _originalSubtitleCues.Count > 0;
 
     /// <summary>
     /// The A/B switch of the waveform (#16354): false edits the working subtitle as always; true
@@ -4572,6 +4572,11 @@ public partial class AudioVisualizer : Control
                 context.FillRectangle(_paintParagraphBackground, new Rect(left, top, right - left, height));
                 context.DrawLine(_paintLeft, new Point(left, top), new Point(left, top + height));
                 context.DrawLine(_paintRight, new Point(right - 1, top), new Point(right - 1, top + height));
+            }
+
+            if (!ShowParagraphText)
+            {
+                continue;
             }
 
             using (context.PushClip(new Rect(left + 1, top, right - left - 3, height)))

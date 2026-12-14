@@ -112,14 +112,10 @@ public class SeWaveform
     /// <summary>How the editor-style layout splits the subtitle row into tracks: None, Layer, Actor or Style.</summary>
     public string TimelineTrackGrouping { get; set; }
 
-    /// <summary>Whether the editor-style layout shows its row of video thumbnails.</summary>
+    /// <summary>Whether to show the video filmstrip above the waveform.</summary>
     public bool TimelineShowThumbnails { get; set; }
 
-    /// <summary>
-    /// The video and subtitle track rows above the waveform, in every layout (#16354), so they
-    /// can be had with the panels arranged any way - grid on one monitor, video and waveform on
-    /// another.
-    /// </summary>
+    /// <summary>Whether to show subtitle rows above the waveform, independently of the filmstrip.</summary>
     public bool ShowTimelineTracks { get; set; }
     public bool GuessTimeCodeStartFromBeginning { get; set; }
     public int GuessTimeCodeScanBlockSize { get; set; }

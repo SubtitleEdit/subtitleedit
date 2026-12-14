@@ -34,24 +34,15 @@ public class InitWaveform
         public Control? Control { get; set; }
     }
 
-    public static Grid MakeWaveform(MainViewModel vm)
-    {
-        // Every layout but the editor-style one (which always has them) gets the track rows on
-        // request; the room for them comes from the waveform's own row, which grows to match.
-        var grid = MakeWaveform(vm, Se.Settings.Waveform.ShowTimelineTracks, out var timelineTracks, offerTimelineTracksToggle: true);
-        if (timelineTracks != null)
-        {
-            GrowContainingRowWithTracks(vm, grid, timelineTracks);
-        }
-
-        return grid;
-    }
+    // Layout positions store the waveform height without the optional rows.
+    internal static readonly AttachedProperty<TimelineTracks?> TracksProperty =
+        AvaloniaProperty.RegisterAttached<RowDefinition, TimelineTracks?>("Tracks", typeof(InitWaveform));
 
     /// <summary>
     /// The layouts give the waveform a fixed-height row sized for the waveform alone. With the
     /// track rows on top that row grows by their height, and keeps following them when they are
-    /// regrouped or the thumbnails are switched off, so the waveform keeps its height - like the
-    /// timeline row of layout 14. A waveform in a star-sized row (or an undocked window) has no
+    /// regrouped or the thumbnails are switched off, so the waveform keeps its height.
+    /// A waveform in a star-sized row (or an undocked window) has no
     /// fixed row to grow and simply shares its space.
     /// </summary>
     private static void GrowContainingRowWithTracks(MainViewModel vm, Grid waveformGrid, TimelineTracks tracks)
@@ -70,6 +61,7 @@ public class InitWaveform
                 if (row != null && !grown)
                 {
                     grown = true;
+                    row.SetValue(TracksProperty, tracks);
                     row.Height = new GridLength(row.Height.Value + tracks.Height, GridUnitType.Pixel);
                 }
             });
@@ -80,7 +72,7 @@ public class InitWaveform
         {
             if (row is { Height.IsAbsolute: true })
             {
-                row.Height = new GridLength(Math.Max(TimelineTracks.TotalHeight, row.Height.Value + delta), GridUnitType.Pixel);
+                row.Height = new GridLength(Math.Max(tracks.Height + 40, row.Height.Value + delta), GridUnitType.Pixel);
             }
         };
     }
@@ -109,16 +101,12 @@ public class InitWaveform
         return null;
     }
 
-    /// <summary>
-    /// Builds the waveform panel. With <paramref name="withTimelineTracks"/> the video and
-    /// subtitle rows of the editor-style layout (<see cref="TimelineTracks"/>) sit directly on
-    /// top of the waveform, inside the same margins so the three rows share one time axis.
-    /// </summary>
-    internal static Grid MakeWaveform(MainViewModel vm, bool withTimelineTracks, out TimelineTracks? timelineTracks, bool offerTimelineTracksToggle = false)
+    public static Grid MakeWaveform(MainViewModel vm)
     {
-        timelineTracks = null;
+        TimelineTracks? timelineTracks = null;
         var languageHints = Se.Language.Main.Waveform;
         var settings = Se.Settings.Waveform;
+        var showSubtitleRows = settings.ShowTimelineTracks;
         var shortcuts = ShortcutsMain.GetUsedShortcuts(vm);
 
         // Create main layout grid
@@ -205,7 +193,7 @@ public class InitWaveform
 
         // With the track rows on top, the subtitle text lives in its own row; the control is
         // reused across layouts, so this is set on every build, not only on creation.
-        vm.AudioVisualizer.ShowParagraphText = !withTimelineTracks;
+        vm.AudioVisualizer.ShowParagraphText = !showSubtitleRows;
         vm.AudioVisualizer.BlurText = UiUtil.HideTexts;
 
         // The waveform is a focusable custom control with no text content, so without an
@@ -464,19 +452,35 @@ public class InitWaveform
             }.BindIsVisible(vm, nameof(vm.ShowColumnOriginalText));
             flyout.Items.Add(editOriginalTimingMenuItem);
 
-            // Outside the editor-style layout the track rows are optional; switching them
-            // rebuilds the layout, as the Settings check box does.
-            if (offerTimelineTracksToggle)
+            var showTimelineTracksMenuItem = new MenuItem
             {
-                var showTimelineTracksMenuItem = new MenuItem
+                Header = Se.Language.Waveform.ShowTimelineTracks,
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = settings.ShowTimelineTracks,
+            };
+            showTimelineTracksMenuItem.Click += (_, _) => vm.ToggleWaveformTimelineTracks();
+            flyout.Items.Add(showTimelineTracksMenuItem);
+
+            var thumbnails = new MenuItem
+            {
+                Header = Se.Language.Waveform.TimelineShowThumbnails,
+                ToggleType = MenuItemToggleType.CheckBox,
+                IsChecked = settings.TimelineShowThumbnails,
+            };
+            thumbnails.Click += (_, _) =>
+            {
+                settings.TimelineShowThumbnails = !settings.TimelineShowThumbnails;
+                thumbnails.IsChecked = settings.TimelineShowThumbnails;
+                if (showSubtitleRows && timelineTracks != null)
                 {
-                    Header = Se.Language.Waveform.ShowTimelineTracks,
-                    ToggleType = MenuItemToggleType.CheckBox,
-                    IsChecked = settings.ShowTimelineTracks,
-                };
-                showTimelineTracksMenuItem.Click += (_, _) => vm.ToggleWaveformTimelineTracks();
-                flyout.Items.Add(showTimelineTracksMenuItem);
-            }
+                    timelineTracks.ShowVideoRow = settings.TimelineShowThumbnails;
+                }
+                else
+                {
+                    vm.RebuildLayoutPreservingPositions();
+                }
+            };
+            flyout.Items.Add(thumbnails);
 
             var lockOriginalToTranslationMenuItem = new MenuItem
             {
@@ -542,9 +546,9 @@ public class InitWaveform
             vm.AudioVisualizer.MenuFlyout = flyout;
         }
 
-        if (withTimelineTracks)
+        if (showSubtitleRows || settings.TimelineShowThumbnails)
         {
-            var tracks = new TimelineTracks
+            var tracks = new TimelineTracks(showSubtitleRows)
             {
                 Source = vm.AudioVisualizer,
                 GetVideoFileName = () => vm.CurrentVideoFileName,
@@ -563,6 +567,7 @@ public class InitWaveform
                 ShowVideoRow = settings.TimelineShowThumbnails,
             };
             timelineTracks = tracks;
+            GrowContainingRowWithTracks(vm, mainGrid, tracks);
 
             var timelineGrid = new Grid
             {
@@ -1374,7 +1379,7 @@ public class InitWaveform
         // Row grouping for the editor-style layout: a configurable toolbar item that only
         // exists there, and the same choice in the context menu for when it is switched off.
         Button? buttonTimelineGrouping = null;
-        if (timelineTracks != null)
+        if (showSubtitleRows && timelineTracks != null)
         {
             var groupingItems = new List<(MenuItem Item, TimelineTrackGrouping Grouping)>();
             var settingGrouping = GetToolbarSettingFor(SeWaveformToolbarItemType.TimelineTrackGrouping);
@@ -1405,23 +1410,8 @@ public class InitWaveform
                 contextMenuGrouping.Items.Add(item);
             }
 
-            var tracksForMenu = timelineTracks;
-            var contextMenuThumbnails = new MenuItem
-            {
-                Header = Se.Language.Waveform.TimelineShowThumbnails,
-                ToggleType = MenuItemToggleType.CheckBox,
-                IsChecked = tracksForMenu.ShowVideoRow,
-            };
-            contextMenuThumbnails.Click += (_, _) =>
-            {
-                tracksForMenu.ShowVideoRow = !tracksForMenu.ShowVideoRow;
-                Se.Settings.Waveform.TimelineShowThumbnails = tracksForMenu.ShowVideoRow;
-                contextMenuThumbnails.IsChecked = tracksForMenu.ShowVideoRow;
-            };
-
             vm.AudioVisualizer.MenuFlyout.Items.Add(new Separator());
             vm.AudioVisualizer.MenuFlyout.Items.Add(contextMenuGrouping);
-            vm.AudioVisualizer.MenuFlyout.Items.Add(contextMenuThumbnails);
         }
 
         var sortableButtons = MakeCustomSortableButtons(

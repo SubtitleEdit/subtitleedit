@@ -27,9 +27,8 @@ public enum TimelineTrackGrouping
 }
 
 /// <summary>
-/// The video and subtitle rows of the editor-style layout (layout 14): a filmstrip of video
-/// frames and one block per subtitle, stacked above the waveform like the tracks of a video
-/// editor's timeline. The subtitles can be split over several rows (by layer, actor or style),
+/// The optional video filmstrip and subtitle rows above the waveform can be shown independently.
+/// Subtitles can be split over several rows (by layer, actor or style),
 /// and a loaded original subtitle gets a row of its own.
 /// <para>
 /// The control has no time axis of its own - zoom, scroll position, play-head, paragraphs and
@@ -168,9 +167,17 @@ public class TimelineTracks : Control, IDisposable
     /// </summary>
     public event Action<double>? HeightChangedByUser;
 
-    public TimelineTracks()
+    private readonly bool _showSubtitleRows;
+
+    public TimelineTracks(bool showSubtitleRows = true)
     {
-        Height = TotalHeight;
+        _showSubtitleRows = showSubtitleRows;
+        if (!showSubtitleRows)
+        {
+            _tracks.Clear();
+        }
+
+        Height = GetTotalHeight(_tracks.Count);
         ClipToBounds = true;
         FlowDirection = FlowDirection.LeftToRight;
         _thumbnails.ThumbnailReady += PostInvalidate;
@@ -339,7 +346,11 @@ public class TimelineTracks : Control, IDisposable
         _source.PropertyChanged += OnSourcePropertyChanged;
         _source.Rendered += OnSourceRendered;
         _source.SetTimelineTracksHeight(Bounds.Height);
-        _source.IsSameTrack = (a, b) => _grouping == TimelineTrackGrouping.None || GetGroupTrackIndex(a) == GetGroupTrackIndex(b);
+        if (_showSubtitleRows)
+        {
+            _source.IsSameTrack = (a, b) => _grouping == TimelineTrackGrouping.None || GetGroupTrackIndex(a) == GetGroupTrackIndex(b);
+        }
+
         _hooked = true;
     }
 
@@ -406,6 +417,11 @@ public class TimelineTracks : Control, IDisposable
     /// </summary>
     internal void UpdateTracks()
     {
+        if (!_showSubtitleRows)
+        {
+            return;
+        }
+
         var tracks = new List<Track>();
         if (_grouping == TimelineTrackGrouping.None)
         {
@@ -617,7 +633,11 @@ public class TimelineTracks : Control, IDisposable
                 DrawFilmstrip(context, source, videoRow, startSeconds, endSeconds, pixelsPerSecond);
             }
 
-            DrawSubtitles(context, source, width, startSeconds, pixelsPerSecond);
+            if (_showSubtitleRows)
+            {
+                DrawSubtitles(context, source, width, startSeconds, pixelsPerSecond);
+            }
+
             DrawLabels(context, width);
 
             var cursorX = Math.Round((source.CurrentVideoPositionSeconds - startSeconds) * pixelsPerSecond) + 0.5;
