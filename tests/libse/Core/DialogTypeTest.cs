@@ -346,17 +346,55 @@ public class DialogTypeTest
         Assert.Equal($"I was going,{Environment.NewLine}- To the store", result);
     }
 
-    // #14222 tradeoff (M1): a bullet list in dash form is indistinguishable from
-    // the issue's two-speaker dialog shape, so under DashSecondLine styles its
-    // first dash is stripped like dialog. HEAD already did this when line 0
-    // ended with terminal punctuation; the no-punctuation case is the fix.
+    // Maintainer follow-up (#14222): a dash bullet list must keep both bullets.
+    // The both-dashed rule now requires a capitalized first word on line 0
+    // ("- Bla, ..."), so lowercase bullet items stay untouched.
     [Fact]
-    public void FixDashesAndSpacesBulletListTreatedAsDialogUnderDashSecondLineStyles14222()
+    public void FixDashesAndSpacesBulletListUnchanged14222()
     {
         var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
         var p = new Paragraph($"- apples{Environment.NewLine}- oranges", 0, 3000);
         var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
-        Assert.Equal($"apples{Environment.NewLine}-oranges", result);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesWaitCommaDashSecondLineWithoutSpace14222()
+    {
+        // Maintainer follow-up: FixDashes strips the first dash, so FixSpaces then
+        // sees undashed+dashed - the comma/lowercase guard must not leave the
+        // detached dash's space in place ("- what" is dialog, "-to" is not).
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var result = splitMerge.FixDashesAndSpaces($"- Wait,{Environment.NewLine}- what");
+        Assert.Equal($"Wait,{Environment.NewLine}-what", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesWaitCommaDashSecondLineWithoutSpaceParagraph14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"- Wait,{Environment.NewLine}- what", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal($"Wait,{Environment.NewLine}-what", result);
+    }
+
+    [Fact]
+    public void FixSpacesWaitCommaDetachedDashDashSecondLineWithoutSpace14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var result = splitMerge.FixSpaces($"Wait,{Environment.NewLine}- what");
+        Assert.Equal($"Wait,{Environment.NewLine}-what", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesCommaContinuationAttachedLowercaseUnchanged14222()
+    {
+        // Genuine same-speaker continuation: undashed line 0, comma, and a
+        // dash attached directly to the lowercase continuation word.
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"I was going,{Environment.NewLine}-to the store", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
     }
 
     [Fact]

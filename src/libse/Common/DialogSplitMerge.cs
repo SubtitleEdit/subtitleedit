@@ -479,6 +479,37 @@ namespace Nikse.SubtitleEdit.Core.Common
                    rest.Length > 0 && !char.IsDigit(rest[0]);
         }
 
+        /// <summary>
+        /// First letter of a (tag-stripped) line, after an optional leading dialog dash,
+        /// is uppercase. The both-dashed dialog rule requires this so a dash bullet list
+        /// ("- apples\n- oranges") keeps its bullets, while dialog ("- Bla, ...\n- Yes, ...")
+        /// is still recognized without terminal punctuation. Caseless scripts (no uppercase)
+        /// fall back to the sentence-ending / no-periods clauses, as on HEAD.
+        /// </summary>
+        private static bool StartsWithCapitalizedWord(string line)
+        {
+            var trimmed = line.TrimStart();
+            if (trimmed.Length > 0 && (trimmed[0] == GetDashChar() || trimmed[0] == GetAlternateDashChar()))
+            {
+                trimmed = trimmed.Substring(1).TrimStart();
+            }
+
+            foreach (var c in trimmed)
+            {
+                if (char.IsLetter(c))
+                {
+                    return char.IsUpper(c);
+                }
+
+                if (char.IsDigit(c))
+                {
+                    return false;
+                }
+            }
+
+            return false;
+        }
+
         // NIT2: rewrite a leading alternate dash (U+2010) as '-' so the
         // FixDashes/FixSpaces strip/rewrite paths below, which look for '-',
         // emit a consistent dash instead of mixed alt/plain output.
@@ -513,14 +544,17 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             // M3 (narrow): "I was going,\n-to the store" is a same-speaker comma
-            // continuation, not a new speaker. Only the lowercase continuation
-            // is excluded - uppercase still counts as dialog, and languages
-            // without case (IsLower false for caseless scripts) keep the old
-            // behaviour. The both-dashed rule is intentionally unchanged.
+            // continuation, not a new speaker. Only a lowercase continuation with
+            // the dash attached directly to the word ("-to") is excluded - a
+            // detached dash ("- what", e.g. after FixDashes stripped the first
+            // dash from "- Wait,\n- what") is dialog and must normalize
+            // consistently in FixSpaces too. Uppercase still counts as dialog,
+            // and languages without case (IsLower false for caseless scripts)
+            // keep the old behaviour. The both-dashed rule is intentionally unchanged.
             if (strippedL0.TrimEnd().EndsWith(",", StringComparison.Ordinal))
             {
-                var rest = l1.TrimStart().Substring(1).TrimStart();
-                if (rest.Length > 0 && char.IsLower(rest[0]))
+                var rest = l1.TrimStart().Substring(1);
+                if (rest.Length > 0 && !char.IsWhiteSpace(rest[0]) && char.IsLower(rest[0]))
                 {
                     return false;
                 }
@@ -562,14 +596,13 @@ namespace Nikse.SubtitleEdit.Core.Common
                 // styles the undashed + dashed shape (after FixDashes strips the
                 // first dash) is a dialog too. A single trailing hyphen
                 // ("-I was going-\n-to the store") is a continuation, not a new speaker.
-                // Tradeoff (M1, deliberate): a dash bullet list such as
-                // "- apples\n- oranges" has exactly this shape and is therefore
-                // treated as dialog under DashSecondLine styles (first dash
-                // stripped). HEAD already did that when line 0 ended with
-                // terminal punctuation - extending it to no-punctuation lines
-                // is the #14222 fix; no bullet-detection heuristic is attempted.
+                // Bullet lists keep their dashes: the both-dashed rule requires a
+                // capitalized first word on line 0, so "- apples\n- oranges" is not
+                // dialog, while the reporter's "- Bla, bla, bla\n- Yes, bla, bla" is.
+                // Caseless scripts fall back to the clauses above, as on HEAD.
                 // 3-line shapes are unchanged (NIT3, out of scope for #14222).
-                if ((StartsWithDialogDash(l0) && StartsWithDialogDash(l1) && !EndsWithSingleHyphen(l0)) ||
+                if ((StartsWithDialogDash(l0) && StartsWithDialogDash(l1) && !EndsWithSingleHyphen(l0) &&
+                     StartsWithCapitalizedWord(l0)) ||
                     IsSecondLineDialog(l0, l1))
                 {
                     return true;
@@ -644,14 +677,13 @@ namespace Nikse.SubtitleEdit.Core.Common
                 // styles the undashed + dashed shape (after FixDashes strips the
                 // first dash) is a dialog too. A single trailing hyphen
                 // ("-I was going-\n-to the store") is a continuation, not a new speaker.
-                // Tradeoff (M1, deliberate): a dash bullet list such as
-                // "- apples\n- oranges" has exactly this shape and is therefore
-                // treated as dialog under DashSecondLine styles (first dash
-                // stripped). HEAD already did that when line 0 ended with
-                // terminal punctuation - extending it to no-punctuation lines
-                // is the #14222 fix; no bullet-detection heuristic is attempted.
+                // Bullet lists keep their dashes: the both-dashed rule requires a
+                // capitalized first word on line 0, so "- apples\n- oranges" is not
+                // dialog, while the reporter's "- Bla, bla, bla\n- Yes, bla, bla" is.
+                // Caseless scripts fall back to the clauses above, as on HEAD.
                 // 3-line shapes are unchanged (NIT3, out of scope for #14222).
-                if ((StartsWithDialogDash(l0) && StartsWithDialogDash(l1) && !EndsWithSingleHyphen(l0)) ||
+                if ((StartsWithDialogDash(l0) && StartsWithDialogDash(l1) && !EndsWithSingleHyphen(l0) &&
+                     StartsWithCapitalizedWord(l0)) ||
                     IsSecondLineDialog(l0, l1))
                 {
                     return true;
