@@ -3201,6 +3201,7 @@ public partial class SettingsViewModel : ObservableObject
         if (result.ResetAll)
         {
             Se.Settings = new Se();
+            Se.MigrateMacOsVideoPlayer(Se.Settings.Video, OperatingSystem.IsMacOS());
         }
         else
         {
