@@ -29,7 +29,7 @@ public partial class LlamaCppEngineSettingsViewModel : ObservableObject
     [ObservableProperty] private string _backendLabel = string.Empty;
     [ObservableProperty] private string _statusLabel = string.Empty;
     [ObservableProperty] private IBrush _statusBrush = Brushes.Gray;
-    [ObservableProperty] private string _releaseTag = LlamaCppDownloadService.ReleaseTag;
+    [ObservableProperty] private string _releaseTag = LlamaCppDownloadService.PlatformReleaseTag;
     [ObservableProperty] private string _installFolder = string.Empty;
 
     [ObservableProperty]
