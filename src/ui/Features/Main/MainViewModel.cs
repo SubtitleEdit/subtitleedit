@@ -802,6 +802,7 @@ public partial class MainViewModel :
     private Subtitle _subtitleOriginal;
     private SubtitleFormat? _lastOpenSaveFormat;
     private string? _videoFileName;
+    private RecentFile? _deferredStartupVideo;
 
     /// <summary>The loaded video or audio file, null or empty for none.</summary>
     internal string? CurrentVideoFileName => _videoFileName;
@@ -1739,7 +1740,19 @@ public partial class MainViewModel :
         Dispatcher.UIThread.Post(() => TableViewExtras.FocusRow(SubtitleGrid));
         RefreshSubtitlePreview();
 
-        if (!string.IsNullOrEmpty(_videoFileName))
+        if (_deferredStartupVideo is { } recent && GetVideoPlayerControl() != null)
+        {
+            _deferredStartupVideo = null;
+            Dispatcher.UIThread.PostSafe(async () =>
+            {
+                if (Se.Settings.Video.AutoOpen && recent.SubtitleFileName == _subtitleFileName &&
+                    string.IsNullOrEmpty(_videoFileName) && File.Exists(recent.VideoFileName))
+                {
+                    await AutoOpenVideoFile(recent.VideoFileName, recent.AudioTrack, GetRestoredVideoStartPositionSeconds(idx, 0));
+                }
+            });
+        }
+        else if (!string.IsNullOrEmpty(_videoFileName))
         {
             Dispatcher.UIThread.Post(async () =>
             {
@@ -31867,8 +31880,20 @@ public partial class MainViewModel :
                             return;
                         }
 
-                        bool skipLoadVideo = false;
-                        _videoFileName = first.VideoFileName;
+                        // Layout 15 has no player on cold start (#17708). Keep the association
+                        // in RecentFiles without marking the video as loaded or waiting for it.
+                        var skipLoadVideo = InitLayout.LayoutHasNoVideo(Se.Settings.General.LayoutNumber);
+                        if (skipLoadVideo)
+                        {
+                            if (Se.Settings.Video.AutoOpen && !string.IsNullOrEmpty(first.VideoFileName))
+                            {
+                                _deferredStartupVideo = first;
+                            }
+                        }
+                        else
+                        {
+                            _videoFileName = first.VideoFileName;
+                        }
 
                         if (Se.Settings.General.RememberPositionAndSize)
                         {
@@ -31883,7 +31908,7 @@ public partial class MainViewModel :
                                 var undockMode = GetSavedUndockMode();
                                 var selfOpenUndocked = UndockModeHelper.IsVideoUndocked(undockMode) && !Se.Settings.Video.AutoOpen;
                                 UndockControls(undockMode, openVideoInUndockedWindow: selfOpenUndocked);
-                                skipLoadVideo = selfOpenUndocked;
+                                skipLoadVideo |= selfOpenUndocked;
 
                                 // UndockControls builds the windows in a dispatcher post; let it run
                                 // first, or VideoOpenFile could still find the docked player that
@@ -33494,6 +33519,7 @@ public partial class MainViewModel :
 
     private void VideoCloseFile()
     {
+        _deferredStartupVideo = null;
         _videoOpenTokenSource?.Cancel();
         ClearSubtitleEndPreview();
         GetVideoPlayerControl()?.Close();
