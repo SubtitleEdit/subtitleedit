@@ -11,6 +11,9 @@ on:
       - 'src/**'
       - 'Ocr/Latin.nocr'
       - 'Dictionaries/en_US.*'
+      - 'Dictionaries/en_abbreviations.xml'
+      - 'Dictionaries/en_names.xml'
+      - 'Dictionaries/names.xml'
       - '.github/workflows/build-browser.yml'
   push:
     branches:
@@ -19,6 +22,9 @@ on:
       - 'src/**'
       - 'Ocr/Latin.nocr'
       - 'Dictionaries/en_US.*'
+      - 'Dictionaries/en_abbreviations.xml'
+      - 'Dictionaries/en_names.xml'
+      - 'Dictionaries/names.xml'
       - '.github/workflows/build-browser.yml'
   workflow_dispatch:
 

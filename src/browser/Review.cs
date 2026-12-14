@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Nikse.SubtitleEdit.Core.BluRaySup;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
 using SeConv.Core;
 using WeCantSpell.Hunspell;
 
@@ -72,14 +73,17 @@ public sealed partial class App
     {
         using var stream = new MemoryStream(bytes, writable: false);
         _pictures = BluRaySupParser.ParseBluRaySup(stream, new StringBuilder(), false, new(), new());
-        var path = Path.Combine(Path.GetTempPath(), "Latin.nocr");
-        if (!File.Exists(path))
+        var folder = Path.GetTempPath();
+        foreach (var name in new[] { "Latin.nocr", "en_abbreviations.xml", "en_names.xml", "names.xml" })
         {
-            using var source = Resource("Latin.nocr");
+            var path = Path.Combine(folder, name);
+            if (File.Exists(path)) continue;
+            using var source = Resource(name);
             using var output = File.Create(path);
             source.CopyTo(output);
         }
-        _ocr = new NOcrOcrEngine(path);
+
+        _ocr = new NOcrOcrEngine(Path.Combine(folder, "Latin.nocr"), ItalicTextMerger.LoadAbbreviations(folder, "en"));
         _recognized = new Subtitle();
         return _pictures.Count;
     }
