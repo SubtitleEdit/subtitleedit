@@ -51,11 +51,6 @@ export function initFiles(app, name, sourceFormat, saved) {
         try { download(index, base(), settings.fps, false, false); }
         catch { el('status').textContent = 'Could not save subtitles. Try File → Save as.'; }
     };
-    el('saveVtt').onclick = () => {
-        el('toolMenu').hidePopover();
-        try { download(formats.findIndex(f => f.label === 'WebVTT'), base(), settings.fps, false, false); }
-        catch { el('status').textContent = 'Could not save WebVTT. Try File → Save as.'; }
-    };
     el('saveAs').onclick = () => {
         el('fileMenu').hidePopover();
         select.value = sourceFormat();

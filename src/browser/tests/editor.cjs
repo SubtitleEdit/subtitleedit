@@ -61,6 +61,62 @@ async function run(page, directory) {
     assert.equal(await page.inputValue('#showTime'), '00:00:03.000');
     await page.click('#save');
 
+    const session = await page.context().newCDPSession(page);
+    const touch = (type, ...points) => session.send('Input.dispatchTouchEvent', {
+        type, touchPoints: points.map((point, id) => ({
+            x: box.x + point * box.width, y: box.y + box.height / 2, id
+        }))
+    });
+    await page.setInputFiles('#subs', {
+        name: 'edges.srt', mimeType: 'text/plain',
+        buffer: Buffer.from(`1
+00:00:01,000 --> 00:00:04,000
+Earlier
+
+2
+00:00:04,024 --> 00:00:07,000
+Later
+`)
+    });
+    await waitForText('#subname', 'edges.srt');
+    const borders = () => page.locator('video').evaluate(video =>
+        Array.from(video.textTracks[0].cues, cue => [cue.startTime, cue.endTime]));
+    const original = [[1, 4], [4.024, 7]];
+    // Press the opposite side of the gap. Direction chooses the edge once.
+    await drag(.4, .45);
+    assert.deepEqual(await borders(), [[1, 4], [4.524, 7]]);
+    await page.click('#undo');
+    await drag(.4024, .3524);
+    assert.deepEqual(await borders(), [[1, 3.5], [4.024, 7]]);
+    await page.click('#undo');
+    await page.click('#settings');
+    await page.check('#scrubEdges');
+    await page.click('#options .primary');
+    await page.keyboard.down('Alt');
+    await drag(.4, .5);
+    await page.keyboard.up('Alt');
+    assert.deepEqual(await borders(), [[1, 5], [5.024, 7]]);
+    assert.equal(await page.locator('video').evaluate(video => video.currentTime), 5);
+    await page.click('#undo');
+    assert.deepEqual(await borders(), original);
+    assert(await page.isDisabled('#undo'));
+    await page.click('#redo');
+    assert.deepEqual(await borders(), [[1, 5], [5.024, 7]]);
+    await page.click('#undo');
+    await touch('touchStart', .4);
+    await page.waitForSelector('#edgeGuide');
+    await waitForText('#edgeGuide', 'Both');
+    await touch('touchMove', .85);
+    await page.waitForFunction(() => document.querySelector('video').textTracks[0].cues[1].startTime === 6.9);
+    assert.deepEqual(await borders(), [[1, 6.876], [6.9, 7]]);
+    await touch('touchCancel');
+    await page.waitForSelector('#edgeGuide', { state: 'hidden' });
+    assert.deepEqual(await borders(), original);
+    assert(await page.isDisabled('#undo'));
+    await page.click('#settings');
+    await page.uncheck('#scrubEdges');
+    await page.click('#options .primary');
+
     await page.setInputFiles('#subs', {
         name: 'editor.srt', mimeType: 'text/plain',
         buffer: Buffer.from(`1
@@ -95,12 +151,6 @@ A second wrold.
     assert.equal(await page.inputValue('#duration'), '3.100');
     await page.click('#undo');
 
-    const session = await page.context().newCDPSession(page);
-    const touch = (type, ...points) => session.send('Input.dispatchTouchEvent', {
-        type, touchPoints: points.map((point, id) => ({
-            x: box.x + point * box.width, y: box.y + box.height / 2, id
-        }))
-    });
     await touch('touchStart', .55);
     await touch('touchMove', .6);
     await touch('touchEnd');
@@ -152,6 +202,14 @@ A second wrold.
     await page.locator('#timeline').focus();
     await page.keyboard.press('z');
     assert(await page.isEnabled('#fit'));
+    const wheel = options => page.dispatchEvent('#timeline', 'wheel', options);
+    const factor = await page.innerText('#factor');
+    const initial = Number(await page.inputValue('#pan'));
+    await wheel({ deltaY: 3, deltaMode: 1 });
+    assert(Number(await page.inputValue('#pan')) > initial);
+    await wheel({ deltaX: -96 });
+    assert(Math.abs(Number(await page.inputValue('#pan')) - initial) < 0.001);
+    assert.equal(await page.innerText('#factor'), factor);
     const beforePan = Number(await page.inputValue('#pan'));
     // Zoom exposes the pan slider and shifts the waveform up.
     const zoomed = await page.locator('#timeline').boundingBox();
@@ -217,8 +275,6 @@ A second wrold.
     const [download] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
     const result = readFileSync(await download.path(), 'utf8');
     assert(result.includes('Hello world') && result.includes('A second world.'));
-    const [vtt] = await Promise.all([page.waitForEvent('download'), tool('saveVtt')]);
-    assert.match(readFileSync(await vtt.path(), 'utf8'), /WEBVTT/);
     await page.setInputFiles('#subs', {
         name: 'tools.srt', mimeType: 'text/plain',
         buffer: Buffer.from(`1
@@ -261,6 +317,26 @@ This is a very long line of dialogue that should really be split into two lines.
     await page.setInputFiles('#subs', join(__dirname, '../../../tests/seconv/Fixtures/sample.sup'));
     await waitForText('#subname', 'sample.sup');
     assert.match(await page.inputValue('#text'), /Market Prices/);
+    assert.equal(await page.locator('#saveVtt').count(), 0);
+
+    // Simulate Safari versions without WebCodecs audio in workers. Keep the
+    // actual Web Audio decoder and peak generation in the test.
+    await page.route('**/peaks.js', async route => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: 'self.AudioDecoder = undefined;\n' + await response.text() });
+    });
+    await page.reload();
+    await ready();
+    await page.evaluate(() => {
+        const original = OfflineAudioContext.prototype.decodeAudioData;
+        OfflineAudioContext.prototype.decodeAudioData = function (...args) {
+            window.usedWebAudio = true;
+            return original.apply(this, args);
+        };
+    });
+    await page.setInputFiles('#file', clip);
+    await waitForText('#status', 'Waveform ready');
+    assert(await page.evaluate(() => window.usedWebAudio));
     assert.deepEqual(errors, []);
 }
 

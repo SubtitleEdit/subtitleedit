@@ -39,8 +39,9 @@ These are text variants. Binary EBU STL and VobSub are unsupported. Import uses 
 - Open or drop a video, subtitles, or both. Try H.264 and AAC in MP4. Replacing an existing video clears its subtitles. You can also edit subtitles without video.
 - Blu-ray SUP import runs nOCR with the bundled Latin database. Check the recognized words, especially similar letters. Large SUP files are loaded in memory.
 - Choose List, Split or Video. The browser remembers the layout. Tap a row to seek. Drag the middle of a waveform block to move the subtitle without changing its duration, drag either edge to resize, or edit Show and Duration in seconds. Show uses hours, minutes, seconds and milliseconds. Moving Show preserves duration. Timing edits enforce a 100 ms minimum and protect neighboring gaps.
+- When two borders are close together, drag left to shorten the earlier subtitle or right to shorten the later one. Alt/Option-drag a shared border to move both times while keeping the gap. On touch screens, hold the border until “Both” appears, then drag. Escape cancels the edit. Enable **Preview video while dragging subtitle edges** in Settings to see the frame at the moving edge.
 - Drag across an empty waveform interval in either direction. Release to insert a subtitle and type to replace the selected placeholder. The selection stops at the configured gap. Escape, a second finger or a cancelled drag discards the preview. The selection must be at least 100 ms long.
-- Click or tap the waveform to seek. Pinch or scroll to zoom, drag the bottom time ruler to pan (Shift-drag anywhere with a mouse) and use Fit to reset. With timeline focus, use +/− to zoom or the arrow keys to seek by the configured step.
+- Click or tap the waveform to seek. Pinch or Ctrl/Cmd-scroll to zoom. Scroll or drag the bottom time ruler to pan when zoomed in. Use Fit to reset. With timeline focus, use +/− to zoom or the arrow keys to seek by the configured step.
 - Open Cue to jump to a cue number, play once (P), loop (L), zoom to the selection (Z), set its start or end at the playhead ([ or ]) or move it 100 ms earlier or later. Space toggles playback with timeline focus. Timing commands obey the neighboring gaps. Review playback uses the browser clock.
 - Edit text and leave the field or press Ctrl/Cmd+Enter to commit. Escape cancels. Split uses the caret and playhead when possible. Merge joins the next cue. Undo and redo include batch operations.
 - Settings stores the theme, rule profile, overrides, character counting and playback settings locally. Select the issue count to visit flagged cues.
@@ -49,11 +50,13 @@ These are text variants. Binary EBU STL and VobSub are unsupported. Import uses 
 - Tools includes previews for Fix common errors, Adjust all times, Find and replace and US English Hunspell spell check. Review the proposed changes before applying. Auto-break lines uses the active length rules. Remove line breaks joins lines within each cue. Remove formatting strips markup. Change casing supports uppercase and lowercase. Change frame rate scales subtitle times by the source rate divided by the destination rate. Each batch can be undone in one step.
 - Two-point sync maps the first and last cue starts to new times. Apply duration limits uses Rules, and Bridge short gaps extends cue ends while respecting the minimum gap. Merge identical cues combines adjacent repeats within the chosen gap. Remove bracketed text strips square-bracketed descriptions and removes cues left empty. Review deletions before applying.
 - Speech to text uses a local Transformers.js worker. The first transcription downloads quantized multilingual [Whisper Tiny](https://huggingface.co/onnx-community/whisper-tiny) from Hugging Face. Audio is decoded in 25-second windows. Review the preview before replacing the current subtitles.
-- The toolbar Save button or Tools → Save WebVTT downloads a new file. Video captions and text editing use plain text. Editing or splitting formatted cues can lose markup.
+- Use the toolbar Save button or File → Save as to download subtitles, including WebVTT. Video captions and text editing use plain text. Editing or splitting formatted cues can lose markup.
 
 ## Implementation and limits
 
 The browser plays a local blob URL. Media stays on the device. A Mediabunny worker uses browser codecs to read the primary audio track and collect the minimum and maximum across channels 128 times per second. Decoded samples are released after processing. Playback and audio decoding have separate codec requirements. A playable video can lack a decodable audio track. The prototype supports finite timelines up to 24 hours. Seeking uses the browser clock.
+
+If the browser cannot decode the audio track with WebCodecs, the waveform and speech tools try Web Audio. This loads the entire file into memory, so the fallback accepts files up to 128 MiB with at most 64 MiB of estimated decoded audio at 16 kHz. Streaming WebCodecs decoding does not have these limits.
 
 The Avalonia waveform uses the desktop Skia renderer, frame, draw operation, peak type and timing drag logic. A second Avalonia view uses the desktop TableView column manager and row theme. A browser-specific cue model connects both to the video text track, LibSE parsers and undo history. The Rules panel shares the desktop profile definitions. The waveform uses the bundled Inter font, which has limited script coverage.
 
@@ -66,7 +69,7 @@ npm test -- http://127.0.0.1:5188/
 npm run test:documents -- http://127.0.0.1:5188/
 ```
 
-The document suite covers recovery, batch undo, format downloads and reopening, encodings, frame rates and storage errors. The smoke test generates a silent clip and covers row selection, drawing and retiming cues, pinch cancellation, ruler panning, cue playback, undo and redo, split and merge, batch previews, spelling, SRT and WebVTT export, portrait layout, saved preferences and the repository's SUP fixture. It skips model downloads. Check speech with a spoken clip separately. Test touch dragging, pinch zoom, rotation and the on-screen keyboard on real tablets before distribution.
+The document suite covers recovery, batch undo, format downloads and reopening, encodings, frame rates and storage errors. The smoke test generates a silent clip and covers row selection, drawing and retiming cues, pinch cancellation, ruler panning, cue playback, undo and redo, split and merge, batch previews, spelling, SRT export, portrait layout, saved preferences and the repository's SUP fixture. It skips model downloads. Check speech with a spoken clip separately. Test touch dragging, pinch zoom, rotation and the on-screen keyboard on real tablets before distribution.
 
 ## Frame and cue navigation
 

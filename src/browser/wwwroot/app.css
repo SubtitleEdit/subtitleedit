@@ -85,6 +85,11 @@ textarea { resize:none; line-height:1.3; font-size:16px }
 #warning:empty { display:none }
 #timeline { background:var(--wave-bg); height:clamp(85px,17dvh,210px); position:relative; overflow:hidden; cursor:crosshair; touch-action:none }
 #timeline > * { pointer-events:none }
+#edgeGuide { position:absolute; top:-28px; z-index:2; pointer-events:none; white-space:nowrap;
+  padding:4px 8px; border-radius:5px 5px 5px 0; background:var(--selected); color:var(--active);
+  border-left:2px solid var(--handle); font:600 13px/18px ui-monospace,monospace }
+#edgeGuide.reverse { transform:translateX(-100%); border-radius:5px 5px 0 5px;
+  border-left:none; border-right:2px solid var(--handle) }
 #panel { background:var(--panel); min-width:0 }
 #pan { margin:0 1%; display:block; width:98%; accent-color:var(--accent); cursor:grab }
 .transport { padding-block:6px; gap:14px; justify-content:center }
