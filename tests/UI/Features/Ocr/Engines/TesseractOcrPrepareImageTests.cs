@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Features.Ocr;
+using Nikse.SubtitleEdit.Features.Ocr.OcrSubtitle;
 using SkiaSharp;
 
 namespace UITests.Features.Ocr.Engines;
@@ -24,7 +25,7 @@ public class TesseractOcrPrepareImageTests
     {
         using var bmp = MakeSubtitle(20, 10);
 
-        using var prepared = TesseractOcr.PrepareImage(bmp);
+        using var prepared = new TesseractOcr().PrepareImage(bmp);
 
         Assert.Equal(20 + 2 * TesseractOcr.Margin, prepared.Width);
         Assert.Equal(10 + 2 * TesseractOcr.Margin, prepared.Height);
@@ -38,11 +39,59 @@ public class TesseractOcrPrepareImageTests
     {
         using var bmp = MakeSubtitle(20, 10);
 
-        using var prepared = TesseractOcr.PrepareImage(bmp, 3, 2);
+        using var prepared = new TesseractOcr().PrepareImage(bmp, 3, 2);
 
         Assert.Equal((20 + 2 * TesseractOcr.Margin) * 3, prepared.Width);
         Assert.Equal((10 + 2 * TesseractOcr.Margin) * 2, prepared.Height);
         Assert.Equal(SKColors.White, prepared.GetPixel(0, 0));
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(3, 2)]
+    [InlineData(4, 2)]
+    public void PrepareImage_RawVobSubDropsGreyRingBeforeResizing(int scaleX, int scaleY)
+    {
+        using var bmp = new SKBitmap(12, 4);
+        bmp.Erase(new SKColor(100, 100, 100));
+        for (var y = 0; y < bmp.Height; y++)
+        {
+            bmp.SetPixel(0, y, new SKColor(28, 28, 28));
+            for (var x = 8; x < bmp.Width; x++)
+            {
+                bmp.SetPixel(x, y, new SKColor(236, 236, 236));
+            }
+        }
+
+        var engine = new TesseractOcr(new OcrSubtitleVobSub([]), new PreProcessingSettings());
+        using var prepared = engine.PrepareImage(bmp, scaleX, scaleY);
+
+        const int margin = TesseractOcr.Margin;
+        Assert.Equal(SKColors.White, prepared.GetPixel((margin + 4) * scaleX, (margin + 2) * scaleY));
+        Assert.Equal(SKColors.Black, prepared.GetPixel((margin + 10) * scaleX, (margin + 2) * scaleY));
+    }
+
+    [Fact]
+    public void PrepareImage_OtherSourcesAndExplicitSettingsKeepOriginalThreshold()
+    {
+        using var bmp = new SKBitmap(3, 1);
+        bmp.SetPixel(0, 0, SKColors.Black);
+        bmp.SetPixel(1, 0, new SKColor(100, 100, 100));
+        bmp.SetPixel(2, 0, SKColors.White);
+
+        TesseractOcr[] engines =
+        [
+            new(new OcrSubtitleDummy(new())),
+            new(new OcrSubtitleVobSub([]) { IsolateColors = true }),
+            new(new OcrSubtitleVobSub([]) { UseCustomColors = true }),
+            new(new OcrSubtitleVobSub([]), new PreProcessingSettings { ToOneColor = true }),
+            new(new OcrSubtitleVobSub([]), new PreProcessingSettings { Binarize = true }),
+        ];
+        foreach (var engine in engines)
+        {
+            using var prepared = engine.PrepareImage(bmp);
+            Assert.Equal(SKColors.Black, prepared.GetPixel(TesseractOcr.Margin + 1, TesseractOcr.Margin));
+        }
     }
 
     [Fact]

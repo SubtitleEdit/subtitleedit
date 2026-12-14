@@ -136,6 +136,67 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         /// <summary>
+        /// Separate a DVD palette's bright fill from its outline and darker antialias
+        /// colours. A single strong RGB channel can also belong to the outline (#16663).
+        /// </summary>
+        public void MakeBlackAndWhiteForVobSubOcr()
+        {
+            const int alphaThreshold = 100;
+            // Keep the fractional luminance until after the midpoint comparison.
+            static int Luminance(byte[] bgra, int i) =>
+                299 * bgra[i + 2] + 587 * bgra[i + 1] + 114 * bgra[i];
+
+            var data = _bitmapData;
+            var min = 255000;
+            var max = 0;
+            for (var i = 0; i < data.Length; i += 4)
+            {
+                if (data[i + 3] < alphaThreshold)
+                {
+                    continue;
+                }
+
+                var luminance = Luminance(data, i);
+                min = Math.Min(min, luminance);
+                max = Math.Max(max, luminance);
+            }
+
+            // Blank or nearly uniform frames have no reliable split between fill and outline.
+            if (max - min < 16 * 1000)
+            {
+                MakeBlackAndWhiteForOcr();
+                return;
+            }
+
+            var midpoint = (min + max) / 2;
+            var edgeThreshold = midpoint - (max - min) / 20;
+            var black = PackBgra(0, 0, 0, 255);
+            var white = PackBgra(255, 255, 255, 255);
+            var pixels = MemoryMarshal.Cast<byte, uint>(data.AsSpan());
+            for (var y = 0; y < Height; y++)
+            {
+                var previousWasFill = false;
+                for (var x = 0; x < Width; x++)
+                {
+                    var p = y * Width + x;
+                    var i = p * 4;
+                    var luminance = data[i + 3] >= alphaThreshold ? Luminance(data, i) : -1;
+                    var isFill = luminance > midpoint;
+
+                    // Grey within 5% of the palette range below the midpoint is roughly
+                    // half-covered. Keep just the left edge to strengthen thin strokes
+                    // and accents without closing a one-pixel gap or thickening both sides.
+                    var keepEdge = !isFill && !previousWasFill && luminance >= edgeThreshold &&
+                                   data[i] == data[i + 1] && data[i] == data[i + 2] &&
+                                   x + 1 < Width && data[i + 7] >= alphaThreshold &&
+                                   Luminance(data, i + 4) > midpoint;
+                    pixels[p] = isFill || keepEdge ? black : white;
+                    previousWasFill = isFill;
+                }
+            }
+        }
+
+        /// <summary>
         /// Binarizes the image for OCR: bright, sufficiently opaque pixels (the subtitle text)
         /// become black, everything else becomes white. Keys on overall brightness (the max of the
         /// R/G/B channels) rather than a single channel, so coloured text such as yellow or red is

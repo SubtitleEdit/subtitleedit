@@ -1,4 +1,5 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Features.Ocr.OcrSubtitle;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using SkiaSharp;
@@ -18,8 +19,13 @@ public class TesseractOcr
 {
     public string Error { get; set; }
 
-    public TesseractOcr()
+    private readonly bool _useAdaptiveVobSub;
+
+    public TesseractOcr(IOcrSubtitle? source = null, PreProcessingSettings? settings = null)
     {
+        // Only raw VobSub palettes need this. Respect manual preprocessing and Batch Convert's isolation.
+        _useAdaptiveVobSub = settings?.IsActive != true &&
+            source is OcrSubtitleVobSub { UseCustomColors: false, IsolateColors: false } or OcrSubtitleMp4VobSub;
         Error = string.Empty;
     }
 
@@ -79,11 +85,19 @@ public class TesseractOcr
     /// height, and blank results with 4x / 2x). Keys on brightness so coloured text (e.g. yellow)
     /// is kept rather than blanked the way the blue-only MakeOneColor did.
     /// </summary>
-    internal static SKBitmap PrepareImage(SKBitmap bitmap, int scaleX = 1, int scaleY = 1)
+    internal SKBitmap PrepareImage(SKBitmap bitmap, int scaleX = 1, int scaleY = 1)
     {
         var nbmp = new NikseBitmap(bitmap);
         nbmp.AddMargin(Margin);
-        nbmp.MakeBlackAndWhiteForOcr();
+        if (_useAdaptiveVobSub)
+        {
+            nbmp.MakeBlackAndWhiteForVobSubOcr();
+        }
+        else
+        {
+            nbmp.MakeBlackAndWhiteForOcr();
+        }
+
         var prepared = nbmp.GetBitmap();
         if (scaleX <= 1 && scaleY <= 1)
         {
