@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -76,7 +77,10 @@ public class ManualChosenEncodingWindow : Window
             Header = Se.Language.General.Name,
             CellTheme = UiUtil.TableViewCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
-            Binding = new Binding(nameof(TextEncoding.DisplayName)),
+            Binding = new Binding(nameof(TextEncoding.DisplayName))
+            {
+                Converter = new FuncValueConverter<string?, string?>(EncodingHelper.GetEncodingLabel),
+            },
             Width = new GridLength(1, GridUnitType.Star),
         };
         var columnGroup = new SeTableViewColumn
@@ -105,7 +109,7 @@ public class ManualChosenEncodingWindow : Window
 
         var sorter = new TableViewHeaderSorter(dataGrid);
         sorter.AddSortable<TextEncoding, int>(columnCodePage, x => x.Encoding.CodePage)
-            .AddSortable<TextEncoding, string>(columnName, x => x.DisplayName)
+            .AddSortable<TextEncoding, string>(columnName, x => EncodingHelper.GetEncodingLabel(x.DisplayName) ?? string.Empty)
             .AddSortable<TextEncoding, string>(columnGroup, GetBodyName);
 
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedEncoding)) { Source = vm });

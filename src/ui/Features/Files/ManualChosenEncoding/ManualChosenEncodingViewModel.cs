@@ -77,7 +77,7 @@ public partial class ManualChosenEncodingViewModel : ObservableObject, IClosingC
         _timerSearch.StopAndDispose(TimerSearchElapsed);
     }
 
-    private void UpdateSearchEncodings()
+    internal void UpdateSearchEncodings()
     {
         if (string.IsNullOrWhiteSpace(SearchText) && Encodings.Count == _allEncodings.Count)
         {
@@ -100,7 +100,9 @@ public partial class ManualChosenEncodingViewModel : ObservableObject, IClosingC
 
         foreach (var encoding in _allEncodings)
         {
-            if (encoding.DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase))
+            // Match the translated UTF-8 label shown in the list as well as the stored name.
+            if (encoding.DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase) ||
+                (EncodingHelper.GetEncodingLabel(encoding.DisplayName)?.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase) ?? false))
             {
                 Encodings.Add(encoding);
             }
@@ -184,7 +186,7 @@ public partial class ManualChosenEncodingViewModel : ObservableObject, IClosingC
         }
 
         PreviewText = selected.Encoding.GetString(_fileBuffer).Replace("\0", " ");
-        CurrentEncodingText = selected.DisplayName;
+        CurrentEncodingText = EncodingHelper.GetEncodingLabel(selected.DisplayName) ?? string.Empty;
     }
 
     internal void SearchTextChanged()

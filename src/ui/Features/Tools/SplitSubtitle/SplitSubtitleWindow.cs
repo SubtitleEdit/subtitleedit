@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System.Collections;
 using Nikse.SubtitleEdit.Logic;
@@ -118,6 +119,8 @@ public class SplitSubtitleWindow : Window
             Width = 240,
             [!ComboBox.ItemsSourceProperty] = new Binding(nameof(vm.Encodings)),
             [!ComboBox.SelectedItemProperty] = new Binding(nameof(vm.SelectedEncoding)),
+            ItemTemplate = new FuncDataTemplate<TextEncoding>((encoding, _) =>
+                new TextBlock { Text = EncodingHelper.GetEncodingLabel(encoding?.DisplayName) }),
             DataContext = vm,
         }.WithAccessibleName(Se.Language.General.Encoding);
 
