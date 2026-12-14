@@ -3978,7 +3978,7 @@
       "CustomErrorRulesOn": "Egendefinerte feilregler: på",
       "CustomErrorRulesOff": "Egendefinerte feilregler: av",
       "WaveformDrawGridLines": "Tegn rutenettlinjer",
-      "WaveformUseSkiaRenderer": "Bruk eksperimentell rask gjengivelse",
+      "WaveformUseSkiaRenderer": "Bruk Skia-gjengivelse",
       "WaveformShowNumberAndDuration": "Vis # + varighet",
       "WaveformShowCps": "Vis tegn/sek",
       "WaveformShowBookmarks": "Vis bokmerker",

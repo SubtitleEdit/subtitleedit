@@ -10,7 +10,7 @@ using Nikse.SubtitleEdit.Logic.Media;
 namespace Nikse.SubtitleEdit.Benchmarks;
 
 /// <summary>
-/// Classic <see cref="AudioVisualizer"/> vs the experimental <see cref="SkiaAudioVisualizer"/>
+/// Classic <see cref="AudioVisualizer"/> vs <see cref="SkiaAudioVisualizer"/>
 /// on a "center video position" playback frame (the view scrolls a couple of pixels per frame).
 ///
 ///  - RecordFrame: what Render() costs the UI thread. For the classic renderer that is the

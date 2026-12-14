@@ -10,7 +10,7 @@ using Nikse.SubtitleEdit.Logic.Media;
 namespace UITests.Controls;
 
 /// <summary>
-/// The experimental SkiaSharp renderer draws from a custom draw operation on the render thread
+/// The SkiaSharp renderer draws from a custom draw operation on the render thread
 /// instead of recording Avalonia geometry, so a mistake there shows up as an empty control rather
 /// than as an exception. These check that a frame actually reaches the canvas, and that the things
 /// the ~60 fps timers move (the cursor, the view) still change the picture.

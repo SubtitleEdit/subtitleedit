@@ -3978,7 +3978,7 @@
       "CustomErrorRulesOn": "Reglas de error personalizadas: activadas",
       "CustomErrorRulesOff": "Reglas de error personalizadas: desactivadas",
       "WaveformDrawGridLines": "Dibujar líneas cuadrícula",
-      "WaveformUseSkiaRenderer": "Usar renderizador rápido experimental",
+      "WaveformUseSkiaRenderer": "Usar el renderizador Skia",
       "WaveformShowNumberAndDuration": "Mostrar n.º + duración",
       "WaveformShowCps": "Mostrar caracteres/seg",
       "WaveformShowBookmarks": "Mostrar marcadores",

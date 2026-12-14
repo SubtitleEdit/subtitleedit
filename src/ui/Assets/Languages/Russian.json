@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Пользовательские правила ошибок: вкл.",
       "customErrorRulesOff": "Пользовательские правила ошибок: выкл.",
       "waveformDrawGridLines": "Рисовать линии сетки",
-      "waveformUseSkiaRenderer": "Использовать экспериментальный быстрый рендерер",
+      "waveformUseSkiaRenderer": "Использовать рендерер Skia",
       "waveformShowNumberAndDuration": "Показывать № + длительность",
       "waveformShowCps": "Показывать симв./с",
       "waveformShowBookmarks": "Показывать закладки",

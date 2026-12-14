@@ -3913,7 +3913,7 @@
       "customErrorRulesOn": "Özel hata kuralları: açık",
       "customErrorRulesOff": "Özel hata kuralları: kapalı",
       "waveformDrawGridLines": "Izgara çizgilerini çiz",
-	  "waveformUseSkiaRenderer": "Deneysel hızlı işleyiciyi kullan",
+	  "waveformUseSkiaRenderer": "Skia işleyicisini kullan",
 	  "waveformShowNumberAndDuration": "# + süre göster",
       "waveformShowCps": "Karakter/sn göster",
       "waveformShowBookmarks": "Yer imlerini göster",

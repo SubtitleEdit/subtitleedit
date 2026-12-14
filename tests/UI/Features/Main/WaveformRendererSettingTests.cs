@@ -14,7 +14,7 @@ using UITests;
 namespace Tests.Features.Main;
 
 /// <summary>
-/// "Use experimental fast renderer" picks between <see cref="AudioVisualizer"/> and
+/// "Use Skia renderer" picks between <see cref="AudioVisualizer"/> and
 /// <see cref="SkiaAudioVisualizer"/>, which is a property of the control's type - so applying the
 /// setting has to build a new control, where every other waveform setting is just assigned to the
 /// existing one. The loaded audio has to come along, or the waveform would sit empty until the
@@ -25,6 +25,12 @@ public class WaveformRendererSettingTests : IDisposable
     private readonly bool _originalUseSkiaRenderer = Se.Settings.Waveform.UseSkiaRenderer;
 
     public void Dispose() => Se.Settings.Waveform.UseSkiaRenderer = _originalUseSkiaRenderer;
+
+    [Fact]
+    public void NewWaveformSettingsUseSkiaByDefault()
+    {
+        Assert.True(new SeWaveform().UseSkiaRenderer);
+    }
 
     [Theory]
     [InlineData("Pulse", WaveformDrawStyle.Pens)]

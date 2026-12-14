@@ -4057,7 +4057,7 @@
       "customErrorRulesOn": "사용자 정의 오류 규칙: 켜짐",
       "customErrorRulesOff": "사용자 정의 오류 규칙: 꺼짐",
       "waveformDrawGridLines": "격자선 그리기",
-      "waveformUseSkiaRenderer": "실험적 고속 렌더러 사용",
+      "waveformUseSkiaRenderer": "Skia 렌더러 사용",
       "waveformShowNumberAndDuration": "번호 + 길이 표시",
       "waveformShowCps": "초당 문자 수 표시",
       "waveformShowBookmarks": "북마크 표시",

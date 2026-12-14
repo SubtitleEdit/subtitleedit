@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "قوانین خطای سفارشی: روشن",
       "customErrorRulesOff": "قوانین خطای سفارشی: خاموش",
       "waveformDrawGridLines": "رسم خطوط شبکه",
-      "waveformUseSkiaRenderer": "استفاده از رندرکننده سریع آزمایشی",
+      "waveformUseSkiaRenderer": "استفاده از رندرکنندهٔ Skia",
       "waveformShowNumberAndDuration": "نمایش # + مدت",
       "waveformShowCps": "نمایش نویسه/ثانیه",
       "waveformShowBookmarks": "نمایش نشانک‌ها",

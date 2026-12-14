@@ -595,7 +595,7 @@ public class LanguageSettings
         CustomErrorRulesOn = "Custom error rules: on";
         CustomErrorRulesOff = "Custom error rules: off";
         WaveformDrawGridLines = "Draw grid lines";
-        WaveformUseSkiaRenderer = "Use experimental fast renderer";
+        WaveformUseSkiaRenderer = "Use Skia renderer";
         WaveformShowNumberAndDuration = "Show # + duration";
         WaveformShowCps = "Show chars/sec";
         WaveformShowBookmarks = "Show bookmarks";

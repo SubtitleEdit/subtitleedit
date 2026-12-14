@@ -4072,7 +4072,7 @@
       "customErrorRulesOn": "Custom error rules: on",
       "customErrorRulesOff": "Custom error rules: off",
       "waveformDrawGridLines": "Draw grid lines",
-      "waveformUseSkiaRenderer": "Use experimental fast renderer",
+      "waveformUseSkiaRenderer": "Use Skia renderer",
       "waveformShowNumberAndDuration": "Show # + duration",
       "waveformShowCps": "Show chars/sec",
       "waveformShowBookmarks": "Show bookmarks",

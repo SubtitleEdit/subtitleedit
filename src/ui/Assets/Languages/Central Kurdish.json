@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "یاسا تایبەتەکانی هەڵە: چالاک",
       "customErrorRulesOff": "یاسا تایبەتەکانی هەڵە: ناچالاک",
       "waveformDrawGridLines": "کێشانی هێڵەکانی خشتە",
-      "waveformUseSkiaRenderer": "بەکارهێنانی ڕێندەرەری خێرای تاقیکاری",
+      "waveformUseSkiaRenderer": "بەکارهێنانی ڕێندەرەری Skia",
       "waveformShowNumberAndDuration": "پیشاندانی # + ماوە",
       "waveformShowCps": "پیشاندانی پیت/چرکە",
       "waveformShowBookmarks": "پیشاندانی نیشانەکان",

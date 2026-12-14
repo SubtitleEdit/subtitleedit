@@ -4064,7 +4064,7 @@
       "customErrorRulesOn": "カスタムエラールール：オン",
       "customErrorRulesOff": "カスタムエラールール：オフ",
       "waveformDrawGridLines": "グリッド線を表示",
-      "waveformUseSkiaRenderer": "実験的な高速レンダラーを使用",
+      "waveformUseSkiaRenderer": "Skia レンダラーを使用",
       "waveformShowNumberAndDuration": "番号＋表示時間を表示",
       "waveformShowCps": "文字数/秒を表示",
       "waveformShowBookmarks": "波形にブックマークを表示",

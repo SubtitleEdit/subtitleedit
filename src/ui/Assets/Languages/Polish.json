@@ -4054,7 +4054,7 @@
       "customErrorRulesOn": "Niestandardowe reguły błędów: Wł.",
       "customErrorRulesOff": "Niestandardowe reguły błędów: Wył.",
       "waveformDrawGridLines": "Rysuj linie siatki",
-      "waveformUseSkiaRenderer": "Użyj eksperymentalnego szybkiego renderera",
+      "waveformUseSkiaRenderer": "Użyj renderera Skia",
       "waveformShowNumberAndDuration": "Pokaż # + czas trwania",
       "waveformShowCps": "Pokaż znaki/sek.",
       "waveformShowBookmarks": "Pokaż zakładki",

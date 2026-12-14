@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Потребителски правила за грешки: включени",
       "customErrorRulesOff": "Потребителски правила за грешки: изключени",
       "waveformDrawGridLines": "Начертайте редове на мрежата",
-      "waveformUseSkiaRenderer": "Използване на експериментален бърз рендерер",
+      "waveformUseSkiaRenderer": "Използване на рендерера Skia",
       "waveformShowNumberAndDuration": "Показване на № + продължителност",
       "waveformShowCps": "Показване на символи/сек",
       "waveformShowBookmarks": "Показване на отметките",

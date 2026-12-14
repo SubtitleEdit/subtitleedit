@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Xüsusi xəta qaydaları: aktiv",
       "customErrorRulesOff": "Xüsusi xəta qaydaları: deaktiv",
       "waveformDrawGridLines": "Şəbəkə xətlərini çək",
-      "waveformUseSkiaRenderer": "Eksperimental sürətli renderer istifadə et",
+      "waveformUseSkiaRenderer": "Skia rendereri istifadə et",
       "waveformShowNumberAndDuration": "# + müddəti göstər",
       "waveformShowCps": "Simvol/san göstər",
       "waveformShowBookmarks": "Əlfəcinləri göstər",

@@ -4070,7 +4070,7 @@
       "customErrorRulesOn": "Regole di errore personalizzate: attivate",
       "customErrorRulesOff": "Regole di errore personalizzate: disattivate",
       "waveformDrawGridLines": "Disegna righe griglia",
-      "waveformUseSkiaRenderer": "Usa renderer veloce sperimentale",
+      "waveformUseSkiaRenderer": "Usa il renderer Skia",
       "waveformShowNumberAndDuration": "Visualizza # + durata",
       "waveformShowCps": "Visualizza caratteri/sec",
       "waveformShowBookmarks": "Visualizza segnalibri",

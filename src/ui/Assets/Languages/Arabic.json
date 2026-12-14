@@ -3974,7 +3974,7 @@
       "customErrorRulesOn": "قواعد الأخطاء المخصصة: مفعّلة",
       "customErrorRulesOff": "قواعد الأخطاء المخصصة: معطّلة",
       "waveformDrawGridLines": "رسم خطوط الشبكة",
-      "waveformUseSkiaRenderer": "استخدام العارض السريع التجريبي",
+      "waveformUseSkiaRenderer": "استخدام عارض Skia",
       "waveformShowNumberAndDuration": "إظهار # + المدة",
       "waveformShowCps": "إظهار حرف/ثانية",
       "waveformShowBookmarks": "إظهار العلامات المرجعية",

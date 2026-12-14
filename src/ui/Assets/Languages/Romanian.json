@@ -3936,7 +3936,7 @@
       "customErrorRulesOn": "Reguli de eroare personalizate: activate",
       "customErrorRulesOff": "Reguli de eroare personalizate: dezactivate",
       "waveformDrawGridLines": "Desenează linii de grilă",
-      "waveformUseSkiaRenderer": "Folosește motorul de redare rapidă experimental",
+      "waveformUseSkiaRenderer": "Folosește motorul de redare Skia",
       "waveformShowNumberAndDuration": "Afișează # + durata",
       "waveformShowCps": "Afișează caractere/sec",
       "waveformShowBookmarks": "Afișează marcajele",

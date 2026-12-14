@@ -3937,7 +3937,7 @@
       "customErrorRulesOn": "Regles d'error personalitzades: activades",
       "customErrorRulesOff": "Regles d'error personalitzades: desactivades",
       "waveformDrawGridLines": "Dibuixa les línies de la graella",
-      "waveformUseSkiaRenderer": "Utilitza el renderitzador ràpid experimental",
+      "waveformUseSkiaRenderer": "Utilitza el renderitzador Skia",
       "waveformShowNumberAndDuration": "Mostra # + durada",
       "waveformShowCps": "Mostra car./s",
       "waveformShowBookmarks": "Mostra els marcadors",
