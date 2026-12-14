@@ -8,7 +8,10 @@ export async function audioSamples(input, duration) {
     const channels = await track.getNumberOfChannels();
     const start = await track.getFirstTimestamp();
     // Each worker handles one job. Its next message is the window's Web Audio response.
-    const response = new Promise(resolve => { self.onmessage = event => resolve(event.data); });
+    self.onmessage = null;
+    const response = new Promise(resolve => {
+        self.addEventListener('message', event => resolve(event.data), { once: true });
+    });
     postMessage({ webAudio: true, channels });
     const { data, numberOfChannels, sampleRate, error } = await response;
     if (error) throw new Error(error);

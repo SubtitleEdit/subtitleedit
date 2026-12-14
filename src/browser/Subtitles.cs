@@ -345,7 +345,13 @@ public sealed partial class App
             delta = Math.Min(delta, Rows[index + 1].Start - row.Start);
         var (start, end) = OriginalTimeCodeDrag.Apply(TimeSpan.FromMilliseconds(row.Start),
             TimeSpan.FromMilliseconds(row.End), TimeSpan.FromMilliseconds(delta), edge);
+        // A short imported cue may need more space than the pointer has
+        // travelled to meet the minimum. Wait until it can fit within the gap.
         var next = row with { Start = (int)start.TotalMilliseconds, End = (int)end.TotalMilliseconds };
+        if (row.End - row.Start < OriginalTimeCodeDrag.MinDuration.TotalMilliseconds &&
+            ((edge == OriginalDragEdge.Start && next.Start < row.Start + delta) ||
+             (edge == OriginalDragEdge.End && next.End > row.End + delta)))
+            next = row;
         if (next == _drag.After) return;
         _drag = _drag with { After = next };
         Replace(index, next);
@@ -366,8 +372,13 @@ public sealed partial class App
         var lower = left.Start + minimum - left.End;
         var upper = Math.Min(right.End - minimum, (int)Math.Floor(duration * 1000)) - right.Start;
         if (index + 2 < Rows.Count) upper = Math.Min(upper, Rows[index + 2].Start - right.Start);
-        if (lower > upper) return;
-        var delta = (int)Math.Clamp(Math.Round(deltaSeconds * 1000), lower, upper);
+        // Zero must remain reachable even for imported cues that start outside
+        // the video or are already too short. Never move against the pointer.
+        var delta = (int)Math.Round(deltaSeconds * 1000);
+        if ((lower > 0 && delta < lower) || (upper < 0 && delta > upper) || lower > upper)
+            delta = 0;
+        else
+            delta = Math.Clamp(delta, lower, upper);
         var first = left with { End = left.End + delta };
         if (first == _drag.After) return;
         var second = right with { Start = right.Start + delta };

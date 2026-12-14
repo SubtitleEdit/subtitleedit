@@ -117,6 +117,26 @@ Later
     await page.uncheck('#scrubEdges');
     await page.click('#options .primary');
 
+    // A pre-existing 50 ms cue cannot be shortened further. Dragging left
+    // must not force its end to the right, across the adjacent cue.
+    await page.setInputFiles('#subs', {
+        name: 'short.srt', mimeType: 'text/plain',
+        buffer: Buffer.from('1\n00:00:03,950 --> 00:00:04,000\nShort\n\n2\n00:00:04,024 --> 00:00:07,000\nLater\n')
+    });
+    await waitForText('#subname', 'short.srt');
+    const short = [[3.95, 4], [4.024, 7]];
+    await drag(.4, .35);
+    assert.deepEqual(await borders(), short);
+    await page.keyboard.down('Alt');
+    await drag(.4, .35);
+    assert.deepEqual(await borders(), short);
+    assert(await page.isDisabled('#undo'));
+    await drag(.4, .45);
+    await page.keyboard.up('Alt');
+    assert.deepEqual(await borders(), [[3.95, 4.5], [4.524, 7]]);
+    await page.click('#undo');
+    assert.deepEqual(await borders(), short);
+
     await page.setInputFiles('#subs', {
         name: 'editor.srt', mimeType: 'text/plain',
         buffer: Buffer.from(`1
@@ -337,6 +357,18 @@ This is a very long line of dialogue that should really be split into two lines.
     await page.setInputFiles('#file', clip);
     await waitForText('#status', 'Waveform ready');
     assert(await page.evaluate(() => window.usedWebAudio));
+    const overflow = await page.evaluate(async () => {
+        const { provideAudio } = await import('./web-audio.js');
+        // Simulate an underestimated stereo track without allocating a large buffer.
+        OfflineAudioContext.prototype.decodeAudioData = async () => ({
+            numberOfChannels: 2, length: 8388609, sampleRate: 16000
+        });
+        let response;
+        const job = { postMessage: value => { response = value; } };
+        await provideAudio(job, new File([], 'short.mp4'), 1, 1, () => true);
+        return response.error;
+    });
+    assert.match(overflow, /Too large for Web Audio/);
     assert.deepEqual(errors, []);
 }
 

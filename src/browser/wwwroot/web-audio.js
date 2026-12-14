@@ -1,15 +1,18 @@
 // Web Audio is window-only. Share in-flight decoding when speech starts during analysis.
 const pending = new WeakMap();
+const maxSamples = 64 * 1024 * 1024 / Float32Array.BYTES_PER_ELEMENT;
+const tooLarge = 'Too large for Web Audio. Try a shorter clip or a browser with WebCodecs audio support.';
 
 async function decode(file, duration, channels) {
     // decodeAudioData needs the entire file and returns all PCM at once. Bound both
     // allocations on tablets. These limits do not apply to streaming WebCodecs.
     const rate = 16000;
-    if (file.size > 128 * 1024 * 1024 || duration * channels * rate * 4 > 64 * 1024 * 1024) {
-        throw new Error('Too large for Web Audio. Try a shorter clip or a browser with WebCodecs audio support.');
-    }
+    if (file.size > 128 * 1024 * 1024 || duration * channels * rate > maxSamples) throw new Error(tooLarge);
     const context = new OfflineAudioContext(1, 1, rate);
-    return context.decodeAudioData(await file.arrayBuffer());
+    const buffer = await context.decodeAudioData(await file.arrayBuffer());
+    // Container metadata can underestimate the actual number of decoded samples.
+    if (buffer.length * buffer.numberOfChannels > maxSamples) throw new Error(tooLarge);
+    return buffer;
 }
 
 export async function provideAudio(job, file, duration, channels, isCurrent) {
