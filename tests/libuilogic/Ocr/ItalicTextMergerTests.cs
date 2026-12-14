@@ -151,21 +151,70 @@ public class ItalicTextMergerTests
     }
 
     [Fact]
-    public void UprightIdeographicFullStopOnItalicWordStaysOutside()
+    public void IdeographicFullStopOnStandaloneItalicWordStaysInside()
     {
-        // Maintainer repro (#16367 follow-up): only the letters are italic;
-        // the upright ideographic full stop must not be swallowed.
+        // Per-line rule (#16367 maintainer follow-up): a standalone fully-italic
+        // line keeps all punctuation inside, even when flagged upright.
         var chars = Chars("東京。", "ii.");
 
-        Assert.Equal("<i>東京</i>。", ItalicTextMerger.MergeWithItalicTags(chars));
+        Assert.Equal("<i>東京。</i>", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
     [Fact]
-    public void UprightArabicQuestionMarkOnItalicWordStaysOutside()
+    public void ArabicQuestionMarkOnStandaloneItalicWordStaysInside()
     {
         var chars = Chars("سلام؟", "iiii.");
 
-        Assert.Equal("<i>سلام</i>؟", ItalicTextMerger.MergeWithItalicTags(chars));
+        Assert.Equal("<i>سلام؟</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithUprightPunctuationStaysOneSpan()
+    {
+        var chars = Chars("Hello, world!", "iiiii..iiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineUprightPunctuationStaysOutsideItalicWord()
+    {
+        var chars = Chars("See Artemis.", "....iiiiiii.");
+
+        Assert.Equal("See <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineIdeographicFullStopStaysOutsideItalicWord()
+    {
+        var chars = Chars("See 東京。", "....ii.");
+
+        Assert.Equal("See <i>東京</i>。", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineArabicQuestionMarkStaysOutsideItalicWord()
+    {
+        var chars = Chars("See سلام؟", "....iiii.");
+
+        Assert.Equal("See <i>سلام</i>؟", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineAsteriskStaysInsideItalicWord()
+    {
+        // The "*" unknown-glyph exception also holds on mixed-format lines.
+        var chars = Chars("See Artemis*", "....iiiiiii.");
+
+        Assert.Equal("See <i>Artemis*</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MultilineFullyItalicLineNextToMixedLineHandledPerLine()
+    {
+        var chars = Chars("Hello, world!\nSee Artemis.", "iiiii..iiiii......iiiiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>\nSee <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
     [Fact]
@@ -219,11 +268,12 @@ public class ItalicTextMergerTests
     }
 
     [Fact]
-    public void AttachedUprightDashAndPeriodStayOutsideItalicWord()
+    public void AttachedUprightDashAndPeriodOnFullyItalicLineStayInside()
     {
+        // Single fully-italic line: per-line rule keeps edge punctuation inside.
         var chars = Chars("-Artemis.", ".iiiiiii.");
 
-        Assert.Equal("-<i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+        Assert.Equal("<i>-Artemis.</i>", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
     [Fact]
@@ -239,11 +289,11 @@ public class ItalicTextMergerTests
     [InlineData(",")]
     [InlineData("!")]
     [InlineData("?")]
-    public void TrailingUprightPunctuationOnItalicWordStaysOutside(string punctuation)
+    public void TrailingUprightPunctuationOnFullyItalicLineStaysInside(string punctuation)
     {
         var chars = Chars("Artemis" + punctuation, "iiiiiii.");
 
-        Assert.Equal("<i>Artemis</i>" + punctuation, ItalicTextMerger.MergeWithItalicTags(chars));
+        Assert.Equal("<i>Artemis" + punctuation + "</i>", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
     [Fact]

@@ -183,6 +183,44 @@ public class ItalicTextMerger
             }
         }
 
+        // Per-line rule (#16367 maintainer follow-up): on a line whose letters are
+        // all italic-flagged, punctuation stays inside the italic span even when
+        // flagged upright ("<i>Hello, world!</i>", standalone "<i>東京。</i>").
+        // Edge splitting below only applies on mixed-format lines.
+        var fullyItalicLine = new bool[words.Count];
+        var lineBegin = 0;
+        for (var i = 0; i <= words.Count; i++)
+        {
+            if (i < words.Count && !(slants[i] == WordSlant.Whitespace && ContainsLineBreak(words[i].Chars)))
+            {
+                continue;
+            }
+
+            var allItalic = true;
+            var hasLetter = false;
+            for (var j = lineBegin; j < i; j++)
+            {
+                foreach (var ch in words[j].Chars)
+                {
+                    if (HasLetterOrDigit(ch.Text))
+                    {
+                        hasLetter = true;
+                        if (!ch.Italic)
+                        {
+                            allItalic = false;
+                        }
+                    }
+                }
+            }
+
+            for (var j = lineBegin; j < i; j++)
+            {
+                fullyItalicLine[j] = hasLetter && allItalic;
+            }
+
+            lineBegin = i + 1;
+        }
+
         var segments = new List<TextSegment>(words.Count);
         for (var i = 0; i < words.Count; i++)
         {
@@ -195,9 +233,10 @@ public class ItalicTextMerger
             if (!ContainsItalicTag(words[i].Chars))
             {
                 // A word resolved italic (italic majority, or a tie resolved italic by
-                // context) splits upright edge punctuation/elision off (#16367); every
-                // word resolved upright keeps the whole word at its voted slant (#14886).
-                if (italic[i])
+                // context) splits upright edge punctuation/elision off (#16367) - but
+                // only on mixed-format lines; fully-italic lines keep everything in
+                // one span. Every word resolved upright keeps the whole word (#14886).
+                if (italic[i] && !fullyItalicLine[i])
                 {
                     AddItalicWordSegments(segments, words[i].Chars);
                 }
