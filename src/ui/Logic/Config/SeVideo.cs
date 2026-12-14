@@ -188,7 +188,9 @@ public class SeVideo
         TextToSpeech = new();
         VideoOcr = new();
         BackgroundMusic = new();
-        VideoPlayer = OperatingSystem.IsWindows() ? VideoPlayerName.MpvWid : VideoPlayerName.MpvOpenGl;
+        VideoPlayer = OperatingSystem.IsMacOS() ? VideoPlayerName.MpvMetal
+            : OperatingSystem.IsWindows() ? VideoPlayerName.MpvWid
+            : VideoPlayerName.MpvOpenGl;
         Volume = 60;
         ControlsItems = SeVideoControlsItem.MakeDefaults();
         AutoOpen = true;

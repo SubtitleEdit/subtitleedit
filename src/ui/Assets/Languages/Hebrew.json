@@ -4070,7 +4070,7 @@
       "textBoxAutoWrapWhileTyping": "גלישת שורות אוטומטית בזמן הקלדה",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - עיבוד תוכנתי (איטי)",
-      "mpvMetalRendering": "libmpv - Metal (ניסיוני, דורש הפעלה מחדש)",
+      "mpvMetalRendering": "libmpv - Metal (דורש הפעלה מחדש)",
       "mpvWidRendering": "libmpv - עיבוד חלון מקומי (מהיר יותר ב-Windows/Linux)",
       "waveFormsAndSpectrogramFoldersContainsX": "תיקיות \"גל שמע\" ו-\"ספקטרוגרמה\" מכילות {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "האם למחוק את קובצי \"גל שמע\" ו-\"ספקטרוגרמה\"?",

@@ -227,7 +227,8 @@ public class LibMpvDynamicIoSurfaceControl : Control
 
             while (true)
             {
-                _wake.WaitOne(250);
+                // Poll for disposal even when paused, but only draw on a render or layout request.
+                var renderRequested = _wake.WaitOne(250);
 
                 // The owner disposed the player: free mpv's render context here, where its GL
                 // context is current, and end the thread.
@@ -237,7 +238,7 @@ public class LibMpvDynamicIoSurfaceControl : Control
                     break;
                 }
 
-                if (_presenting)
+                if (renderRequested && _presenting)
                 {
                     RenderFrame(player);
                 }

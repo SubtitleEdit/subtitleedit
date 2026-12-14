@@ -4070,7 +4070,7 @@
       "textBoxAutoWrapWhileTyping": "Tự động ngắt dòng khi gõ",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Kết xuất phần mềm (chậm)",
-      "mpvMetalRendering": "libmpv - Metal (thử nghiệm, cần khởi động lại)",
+      "mpvMetalRendering": "libmpv - Metal (cần khởi động lại)",
       "mpvWidRendering": "libmpv - Kết xuất Window ID gốc",
       "waveFormsAndSpectrogramFoldersContainsX": "Thư mục \"Waveforms\" và \"spectrogram\" chứa {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Xóa các tệp \"Waveforms\" và \"Spectrogram\"?",

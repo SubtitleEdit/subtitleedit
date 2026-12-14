@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Yazarkən avtomatik sətir keçidi",
       "mpvOpenGl": "libmpv: OpenGL",
       "mpvSoftwareRendering": "libmpv: proqram vasitəsilə görüntüləmə (yavaş)",
-      "mpvMetalRendering": "libmpv - Metal (eksperimental, yenidən başlatma tələb olunur)",
+      "mpvMetalRendering": "libmpv - Metal (yenidən başlatma tələb olunur)",
       "mpvWidRendering": "libmpv: sistem pəncərəsinin ID dəyəri vasitəsilə görüntüləmə",
       "waveFormsAndSpectrogramFoldersContainsX": "Səs dalğası və spektroqram qovluqlarında {0} var",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Səs dalğası və spektroqram faylları silinsin?",

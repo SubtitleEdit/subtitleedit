@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Автоперенос при вводе",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv — Программная отрисовка (медленная)",
-      "mpvMetalRendering": "libmpv - Metal (экспериментально, требуется перезапуск)",
+      "mpvMetalRendering": "libmpv - Metal (требуется перезапуск)",
       "mpvWidRendering": "libmpv - отрисовка в нативное окно (Window ID)",
       "waveFormsAndSpectrogramFoldersContainsX": "Папки \"Waveforms\" и \"spectrogram\" содержат {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Удалить файлы \"Waveforms\" и \"Spectrogram\"?",

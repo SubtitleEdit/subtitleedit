@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Quebra automática ao digitar",
       "mpvOpenGl": "libmpv-OpenGL",
       "mpvSoftwareRendering": "libmpv - Renderização de software (lenta)",
-      "mpvMetalRendering": "libmpv - Metal (experimental, precisa ser reiniciado)",
+      "mpvMetalRendering": "libmpv - Metal (precisa ser reiniciado)",
       "mpvWidRendering": "libmpv - Renderização de ID de janela nativa",
       "waveFormsAndSpectrogramFoldersContainsX": "As pastas \"Waveforms\" e \"spectrogram\" contêm {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Excluir arquivos \"Waveforms\" e \"Spectrogram\"?",

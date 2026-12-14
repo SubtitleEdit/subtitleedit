@@ -729,7 +729,7 @@ public class LanguageSettings
         MpvOpenGl = "libmpv - OpenGL";
         MpvWidRendering = "libmpv - Native Window ID rendering";
         MpvSoftwareRendering = "libmpv - Software rendering (slow)";
-        MpvMetalRendering = "libmpv - Metal (experimental, needs restart)";
+        MpvMetalRendering = "libmpv - Metal (needs restart)";
         VlcWidRendering = "libVLC - Native Window ID rendering";
         FfmpegSoftwareRendering = "FFmpeg";
         DownloadFfmpegLibs = "Download FFmpeg libraries (for the FFmpeg video player)";

@@ -4059,7 +4059,7 @@
       "textBoxAutoWrapWhileTyping": "Încadrare automată în timpul tastării",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Redare software (lentă)",
-      "mpvMetalRendering": "libmpv - Metal (experimental, necesită repornire)",
+      "mpvMetalRendering": "libmpv - Metal (necesită repornire)",
       "mpvWidRendering": "libmpv - Redare nativă a ID-ului ferestrei",
       "waveFormsAndSpectrogramFoldersContainsX": "Dosarele „Waveforms” și „spectrogram” conțin {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Să ștergeți fișierele „Waveforms” și „Spectrogram”?",

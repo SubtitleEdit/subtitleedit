@@ -1738,7 +1738,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         }
     }
 
-    public void RenderToFramebuffer(int fbo, int width, int height, bool flipY = true)
+    public unsafe void RenderToFramebuffer(int fbo, int width, int height, bool flipY = true)
     {
         if (_renderContext == IntPtr.Zero || _mpvRenderContextRender == null)
         {
@@ -1753,54 +1753,19 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
             internal_format = 0 // 0 = auto-detect
         };
 
-        var fboPtr = Marshal.AllocHGlobal(Marshal.SizeOf<MpvOpenGLFBO>());
-        Marshal.StructureToPtr(fboData, fboPtr, false);
-
-        try
+        // mpv consumes these parameters synchronously, so they can live on the stack.
+        var flipYValue = flipY ? 1 : 0;
+        MpvRenderParam* renderParams = stackalloc MpvRenderParam[]
         {
-            var flipYValue = flipY ? 1 : 0;
-            var flipYPtr = Marshal.AllocHGlobal(sizeof(int));
-            Marshal.WriteInt32(flipYPtr, flipYValue);
+            new() { type = MPV_RENDER_PARAM_OPENGL_FBO, data = (IntPtr)(&fboData) },
+            new() { type = MPV_RENDER_PARAM_FLIP_Y, data = (IntPtr)(&flipYValue) },
+            new() { type = MPV_RENDER_PARAM_INVALID, data = IntPtr.Zero }
+        };
 
-            try
-            {
-                var renderParams = new[]
-                {
-                    new MpvRenderParam { type = MPV_RENDER_PARAM_OPENGL_FBO, data = fboPtr },
-                    new MpvRenderParam { type = MPV_RENDER_PARAM_FLIP_Y, data = flipYPtr },
-                    new MpvRenderParam { type = MPV_RENDER_PARAM_INVALID, data = IntPtr.Zero }
-                };
-
-                var renderParamsSize = Marshal.SizeOf<MpvRenderParam>() * renderParams.Length;
-                var renderParamsPtr = Marshal.AllocHGlobal(renderParamsSize);
-
-                try
-                {
-                    for (var i = 0; i < renderParams.Length; i++)
-                    {
-                        var offset = renderParamsPtr + (i * Marshal.SizeOf<MpvRenderParam>());
-                        Marshal.StructureToPtr(renderParams[i], offset, false);
-                    }
-
-                    var err = _mpvRenderContextRender(_renderContext, renderParamsPtr);
-                    if (err < 0 && err != -2) // -2 = nothing to render
-                    {
-                        Se.LogError(new InvalidOperationException(GetErrorString(err)), "LibMpvDynamicPlayer RenderToFramebuffer mpv_render_context_render");
-                    }
-                }
-                finally
-                {
-                    Marshal.FreeHGlobal(renderParamsPtr);
-                }
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(flipYPtr);
-            }
-        }
-        finally
+        var err = _mpvRenderContextRender(_renderContext, (IntPtr)renderParams);
+        if (err < 0 && err != -2) // -2 = nothing to render
         {
-            Marshal.FreeHGlobal(fboPtr);
+            Se.LogError(new InvalidOperationException(GetErrorString(err)), "LibMpvDynamicPlayer RenderToFramebuffer mpv_render_context_render");
         }
     }
 

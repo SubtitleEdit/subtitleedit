@@ -91,12 +91,12 @@ Use [Embedded Subtitles](embedded-subtitles.md) to add, remove, preview, and edi
 ## Supported Video Players
 
 Configure the video player backend in **Options → Settings → Video player**:
-- **libmpv - OpenGL** — default on Linux and macOS
+- **libmpv - OpenGL** — default on Linux
 - **libmpv - Native Window ID rendering** — default on Windows (not available on macOS)
 - **libmpv - Software rendering (slow)**
 - **libVLC - Native Window ID rendering** — alternative backend (Windows and Linux only)
 - **FFmpeg** — plays video through FFmpeg, no libmpv/libVLC needed (all platforms)
-- **libmpv - Metal (experimental, needs restart)** — macOS only
+- **libmpv - Metal (needs restart)** — default on macOS
 
 The same settings page also has:
 - **Video controls** — see [Video Controls](#video-controls)

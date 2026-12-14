@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "شکست خودکار خط هنگام تایپ",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - رندر نرم‌افزاری (کند)",
-      "mpvMetalRendering": "libmpv - Metal (آزمایشی، نیازمند راه‌اندازی مجدد)",
+      "mpvMetalRendering": "libmpv - Metal (نیازمند راه‌اندازی مجدد)",
       "mpvWidRendering": "libmpv - رندر با شناسه بومی پنجره",
       "waveFormsAndSpectrogramFoldersContainsX": "پوشه‌های «Waveforms» و «spectrogram» شامل {0} هستند",
       "deleteWaveformAndSpectrogramFoldersQuestion": "فایل‌های «Waveforms» و «Spectrogram» حذف شوند؟",

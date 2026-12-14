@@ -4070,7 +4070,7 @@
       "textBoxAutoWrapWhileTyping": "Αυτόματη αναδίπλωση κατά την πληκτρολόγηση",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Απόδοση λογισμικού (αργή)",
-      "mpvMetalRendering": "libmpv - Metal (πειραματικό, απαιτεί επανεκκίνηση)",
+      "mpvMetalRendering": "libmpv - Metal (απαιτεί επανεκκίνηση)",
       "mpvWidRendering": "libmpv - Εγγενής απόδοση Window ID",
       "waveFormsAndSpectrogramFoldersContainsX": "Οι φάκελοι \"Waveforms\" και \"spectrogram\" περιέχουν {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Διαγραφή αρχείων \"Waveforms\" και \"Spectrogram\";",

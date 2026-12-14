@@ -4070,7 +4070,7 @@
       "textBoxAutoWrapWhileTyping": "Bungkus otomatis saat mengetik",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Rendering perangkat lunak (lambat)",
-      "mpvMetalRendering": "libmpv - Metal (eksperimental, perlu mulai ulang)",
+      "mpvMetalRendering": "libmpv - Metal (perlu mulai ulang)",
       "mpvWidRendering": "libmpv - Rendering ID Jendela asli",
       "waveFormsAndSpectrogramFoldersContainsX": "Folder \"Waveforms\" dan \"spectrogram\" berisi {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Hapus file \"Waveforms\" dan \"Spectrogram\"?",

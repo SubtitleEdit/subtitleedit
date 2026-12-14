@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Ajust automàtic de línia mentre s'escriu",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Renderització per programari (lenta)",
-      "mpvMetalRendering": "libmpv - Metal (experimental, cal reiniciar)",
+      "mpvMetalRendering": "libmpv - Metal (cal reiniciar)",
       "mpvWidRendering": "libmpv - Renderització amb ID de finestra natiu",
       "waveFormsAndSpectrogramFoldersContainsX": "Les carpetes «Waveforms» i «spectrogram» contenen {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Voleu suprimir els fitxers de «Waveforms» i «Spectrogram»?",

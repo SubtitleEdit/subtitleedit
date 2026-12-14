@@ -4189,7 +4189,7 @@
       "textBoxAutoWrapWhileTyping": "入力中に自動で折り返す",
       "mpvOpenGl": "GPU (OpenGL):高速,滑らか",
       "mpvSoftwareRendering": "CPUのみ:互換性重視(低速)",
-      "mpvMetalRendering": "libmpv - Metal（試験的機能、再起動が必要）",
+      "mpvMetalRendering": "libmpv - Metal（再起動が必要）",
       "mpvWidRendering": "OS処理 (環境によっては非対応)",
       "waveFormsAndSpectrogramFoldersContainsX": "Waveformsフォルダとspectrogramフォルダに{0}が含まれています",
       "deleteWaveformAndSpectrogramFoldersQuestion": "WaveformsファイルとSpectrogramファイルを削除しますか?",
