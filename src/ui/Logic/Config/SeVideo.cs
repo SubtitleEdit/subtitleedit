@@ -15,6 +15,7 @@ public class SeVideo
     public SeVideoOcr VideoOcr { get; set; }
     public SeVideoBackgroundMusic BackgroundMusic { get; set; }
     public string VideoPlayer { get; set; }
+    public bool MacOsMetalMigrationApplied { get; set; }
     public double Volume { get; set; }
     /// <summary>
     /// Order and visibility of the controls under the video player (#15286).
