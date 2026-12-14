@@ -31,6 +31,8 @@ public static partial class InitLayout
         public List<GridUnitType> NestedColumnUnitTypes { get; set; } = new();
     }
 
+    private static double TrackHeight(RowDefinition row) => row.GetValue(InitWaveform.TracksProperty)?.Height ?? 0;
+
     public static LayoutPositions SaveLayoutPositions(Grid? contentGrid)
     {
         if (contentGrid == null || contentGrid.Children.Count == 0)
@@ -43,7 +45,7 @@ public static partial class InitLayout
         // Save main grid row heights + unit types
         foreach (var rowDef in contentGrid.RowDefinitions)
         {
-            positions.RowHeights.Add(rowDef.ActualHeight);
+            positions.RowHeights.Add(rowDef.ActualHeight - TrackHeight(rowDef));
             positions.RowUnitTypes.Add(rowDef.Height.GridUnitType);
         }
 
@@ -62,7 +64,7 @@ public static partial class InitLayout
                 // Save nested grid row heights + unit types
                 foreach (var rowDef in nestedGrid.RowDefinitions)
                 {
-                    positions.NestedRowHeights.Add(rowDef.ActualHeight);
+                    positions.NestedRowHeights.Add(rowDef.ActualHeight - TrackHeight(rowDef));
                     positions.NestedRowUnitTypes.Add(rowDef.Height.GridUnitType);
                 }
 
@@ -101,7 +103,7 @@ public static partial class InitLayout
 
             if (unitType == GridUnitType.Pixel)
             {
-                contentGrid.RowDefinitions[i].Height = new GridLength(savedHeight, GridUnitType.Pixel);
+                contentGrid.RowDefinitions[i].Height = new GridLength(savedHeight + TrackHeight(contentGrid.RowDefinitions[i]), GridUnitType.Pixel);
             }
             else if (unitType == GridUnitType.Star)
             {
@@ -148,7 +150,7 @@ public static partial class InitLayout
 
                     if (unitType == GridUnitType.Pixel)
                     {
-                        nestedGrid.RowDefinitions[i].Height = new GridLength(savedHeight, GridUnitType.Pixel);
+                        nestedGrid.RowDefinitions[i].Height = new GridLength(savedHeight + TrackHeight(nestedGrid.RowDefinitions[i]), GridUnitType.Pixel);
                     }
                     else if (unitType == GridUnitType.Star)
                     {

@@ -1683,7 +1683,7 @@ public partial class MainViewModel :
     }
 
     /// <summary>
-    /// Switches the video and subtitle track rows above the waveform on or off (#16354) and
+    /// Switches the subtitle track rows above the waveform on or off (#16354) and
     /// rebuilds the layout to show it. Posted, as the menu item that calls this
     /// lives in the waveform the rebuild replaces.
     /// </summary>
@@ -1692,6 +1692,11 @@ public partial class MainViewModel :
     {
         _shortcutManager.ClearKeys();
         Se.Settings.Waveform.ShowTimelineTracks = !Se.Settings.Waveform.ShowTimelineTracks;
+        RebuildWaveformLayout();
+    }
+
+    internal void RebuildWaveformLayout()
+    {
         Dispatcher.UIThread.Post(() =>
         {
             if (AreVideoControlsUndocked)
@@ -1699,7 +1704,9 @@ public partial class MainViewModel :
                 VideoRedockControls();
             }
 
+            var positions = InitLayout.SaveLayoutPositions(ContentGrid.Children.FirstOrDefault() as Grid);
             SetLayout(Se.Settings.General.LayoutNumber);
+            InitLayout.RestoreLayoutPositions(positions, ContentGrid.Children.FirstOrDefault() as Grid);
         });
     }
 

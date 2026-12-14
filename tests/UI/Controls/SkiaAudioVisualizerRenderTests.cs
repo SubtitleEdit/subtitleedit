@@ -22,6 +22,80 @@ public class SkiaAudioVisualizerRenderTests
     private const double HeightPx = 200;
 
     [AvaloniaFact]
+    public void EmptyWaveformDrawsGridAndBothButtonsOverOpaqueThemeArt()
+    {
+        using var tile = new RenderTargetBitmap(new Avalonia.PixelSize(100, 100));
+        using (var context = tile.CreateDrawingContext())
+        {
+            context.FillRectangle(Avalonia.Media.Brushes.Black, new Avalonia.Rect(0, 0, 100, 100));
+        }
+
+        var av = new SkiaAudioVisualizer
+        {
+            EmptyBackgroundTile = tile,
+            WaveformGridColor = Avalonia.Media.Colors.White,
+            DrawGridLines = false,
+            ClickToGenerateText = "Generate waveform",
+        };
+        var window = new Window { Width = WidthPx, Height = HeightPx, Content = av };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var plain = Capture(window);
+            av.DrawGridLines = true;
+            av.InvalidateVisual();
+            var grid = Capture(window);
+            Assert.NotEqual(plain, grid);
+            av.ShowClickToGenerateHint = true;
+            av.InvalidateVisual();
+            var generate = Capture(window);
+            Assert.NotEqual(grid, generate);
+            av.UseEmptyWaveformText = "Use empty waveform";
+            av.InvalidateVisual();
+            Assert.NotEqual(generate, Capture(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SubtitleRowsSuppressOriginalTextButKeepTimingEditsVisible(bool skia)
+    {
+        AudioVisualizer av = skia ? new SkiaAudioVisualizer() : new AudioVisualizer();
+        av.WavePeaks = MakePeaks(60);
+        av.ShowOriginalSubtitleOverlay = true;
+        av.ShowParagraphText = false;
+        var window = new Window { Width = WidthPx, Height = HeightPx, Content = av };
+        window.Show();
+        try
+        {
+            window.UpdateLayout();
+            var plain = Capture(window);
+            av.SetOriginalSubtitleCues([new WaveformOriginalSubtitleCue(1, 3, "Original")]);
+            Assert.Equal(plain, Capture(window));
+            av.EditOriginalTimeCodes = true;
+            av.InvalidateVisual();
+            var editing = Capture(window);
+            Assert.NotEqual(plain, editing);
+            av.SetOriginalSubtitleCues([new WaveformOriginalSubtitleCue(1, 3, "Different text")]);
+            Assert.Equal(editing, Capture(window));
+            av.EditOriginalTimeCodes = false;
+            av.ShowParagraphText = true;
+            av.InvalidateVisual();
+            Assert.NotEqual(plain, Capture(window));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void DrawsTheWaveformAndFollowsTheCursorAndTheView()
     {
         var av = new SkiaAudioVisualizer
