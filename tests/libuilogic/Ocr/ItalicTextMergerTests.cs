@@ -453,6 +453,7 @@ public class ItalicTextMergerTests
     [InlineData("「東京。」 Hello!", "......iiiii.", "「東京。」 <i>Hello!</i>")]
     [InlineData("-Dr. Jones.", ".....iiiii.", "-Dr. <i>Jones</i>.")]
     [InlineData("Hi. Jones.", "....iiiii.", "Hi. <i>Jones.</i>")]
+    [InlineData("See St. Louis.", "........iiiii.", "See St. <i>Louis</i>.")]
     [InlineData("See Dr. Jones.", "........iiiii.", "See Dr. <i>Jones</i>.")]
     [InlineData("東京。大阪。", "...ii.", "東京。<i>大阪。</i>")]
     [InlineData("「東京！」大阪。", ".ii.....", "<i>「東京！」</i>大阪。")]
@@ -461,6 +462,47 @@ public class ItalicTextMergerTests
     public void SentenceBoundariesRespectPunctuationAndTitles(string text, string mask, string expected)
     {
         Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(Chars(text, mask)));
+    }
+
+    [Theory]
+    [InlineData("nl", "Dhr. <i>Jones</i>.")]
+    [InlineData("nld", "Dhr. <i>Jones</i>.")]
+    [InlineData("nl-NL", "Dhr. <i>Jones</i>.")]
+    [InlineData("en", "Dhr. <i>Jones.</i>")]
+    public void UsesAbbreviationsForTheOcrLanguage(string language, string expected)
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "Dictionaries");
+        var abbreviations = ItalicTextMerger.LoadAbbreviations(folder, language);
+        var chars = Chars("Dhr. Jones.", ".....iiiii.");
+        var binary = chars.ConvertAll(ch => new BinaryOcrMatcher.CompareMatch(ch.Text, ch.Italic, 0, null));
+
+        Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(chars, abbreviations));
+        Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(binary, abbreviations));
+    }
+
+    [Fact]
+    public void RegionalAbbreviationsSupplementBaseListAndReloadOnNextRun()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(folder.FullName, "en_abbreviations.xml"), "<Abbreviations><Item>Dr.</Item></Abbreviations>");
+            var regional = Path.Combine(folder.FullName, "en_GB_abbreviations.xml");
+            File.WriteAllText(regional, "<Abbreviations><Item>Abc.</Item></Abbreviations>");
+            var abbreviations = ItalicTextMerger.LoadAbbreviations(folder.FullName, "en-gb");
+            var chars = Chars("Abc. Jones.", ".....iiiii.");
+
+            Assert.Contains("Dr.", abbreviations);
+            Assert.Equal("Abc. <i>Jones</i>.", ItalicTextMerger.MergeWithItalicTags(chars, abbreviations));
+            File.Delete(regional);
+            var reloaded = ItalicTextMerger.LoadAbbreviations(folder.FullName, "en_GB");
+            Assert.Equal("Abc. <i>Jones.</i>", ItalicTextMerger.MergeWithItalicTags(chars, reloaded));
+            Assert.Contains("Dr.", ItalicTextMerger.LoadAbbreviations(folder.FullName, "nl"));
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
     }
 
     [Fact]

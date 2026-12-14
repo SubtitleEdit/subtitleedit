@@ -241,6 +241,7 @@ public partial class OcrViewModel : ObservableObject
     private readonly IFolderHelper _folderHelper;
     private readonly ISpellCheckManager _spellCheckManager;
     private readonly IOcrFixEngine _ocrFixEngine;
+    private IReadOnlySet<string>? _ocrAbbreviations;
     private readonly IBinaryOcrMatcher _binaryOcrMatcher;
     private readonly IOcrImageSourceHolder _ocrImageSourceHolder;
     private PreProcessingSettings? _preProcessingSettings;
@@ -2695,6 +2696,13 @@ public partial class OcrViewModel : ObservableObject
             return;
         }
 
+        if (ocrEngine.EngineType is OcrEngineType.nOcr or OcrEngineType.BinaryImageCompare)
+        {
+            var language = SelectedDictionary?.GetFiveLetterLanguageName() ??
+                           SpellCheckDictionaryDisplay.GetTwoLetterLanguageCode(SelectedDictionary);
+            _ocrAbbreviations = ItalicTextMerger.LoadAbbreviations(Se.DictionariesFolder, language);
+        }
+
         if (SelectedDictionary != null && DoFixOcrErrors && SelectedDictionary.Name != GetDictionaryNameNone())
         {
             var threeLetterCode = SelectedDictionary.GetThreeLetterCode();
@@ -3538,12 +3546,12 @@ public partial class OcrViewModel : ObservableObject
 
             matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
 
-            item.Text = ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+            item.Text = ItalicTextMerger.MergeWithItalicTags(matches, _ocrAbbreviations).Trim();
             var ocrFixResultTemp = OcrFixLine(i, item);
             if (ocrFixResultTemp.UnknownWords.Count > 0 && item.Text.Contains("<i>", StringComparison.Ordinal))
             {
                 var unItalicFactor = 0.33;
-                var text = ItalicSpaceFixer.GetTextWithMoreSpacesInItalic(matches, letters, parentBitmap, unItalicFactor, pixelsAreSpace);
+                var text = ItalicSpaceFixer.GetTextWithMoreSpacesInItalic(matches, letters, parentBitmap, unItalicFactor, pixelsAreSpace, _ocrAbbreviations);
                 var unItalicItem = new OcrSubtitleItem(item, text);
                 var unItalicResultTemp = OcrFixLine(i, unItalicItem);
                 if (ocrFixResultTemp.UnknownWords.Count > unItalicResultTemp.UnknownWords.Count)
@@ -3780,7 +3788,7 @@ public partial class OcrViewModel : ObservableObject
                 index++;
             }
 
-            item.Text = ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+            item.Text = ItalicTextMerger.MergeWithItalicTags(matches, _ocrAbbreviations).Trim();
             var ocrFixResultTemp = OcrFixLine(i, item);
             if (ocrFixResultTemp.UnknownWords.Count > 0 && item.Text.Contains("<i>", StringComparison.Ordinal))
             {
@@ -3788,7 +3796,7 @@ public partial class OcrViewModel : ObservableObject
                 // detection undercounts them - re-measure along the italic slant and
                 // keep the extra spaces only if the dictionary likes the result better.
                 var unItalicFactor = 0.33;
-                var text = ItalicSpaceFixer.GetTextWithMoreSpacesInItalic(matches, letters, parentBitmap, unItalicFactor, SelectedBinaryOcrPixelsAreSpace);
+                var text = ItalicSpaceFixer.GetTextWithMoreSpacesInItalic(matches, letters, parentBitmap, unItalicFactor, SelectedBinaryOcrPixelsAreSpace, _ocrAbbreviations);
                 var unItalicItem = new OcrSubtitleItem(item, text);
                 var unItalicResultTemp = OcrFixLine(i, unItalicItem);
                 if (ocrFixResultTemp.UnknownWords.Count > unItalicResultTemp.UnknownWords.Count)

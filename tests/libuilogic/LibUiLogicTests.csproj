@@ -37,6 +37,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="../../Dictionaries/names.xml;../../Dictionaries/en_abbreviations.xml;../../Dictionaries/nl_abbreviations.xml"
+             Link="Dictionaries/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\xunit.runner.json" Link="xunit.runner.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
