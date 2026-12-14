@@ -88,7 +88,7 @@ public class MultipleReplaceApplier
 
                     try
                     {
-                        if (r.IsMatch(newText))
+                        if (RegexUtils.IsMatchNewLineSafe(r, newText))
                         {
                             var replaced = RegexUtils.ReplaceNewLineSafe(r, newText, item.ReplaceWith);
                             hit = true;

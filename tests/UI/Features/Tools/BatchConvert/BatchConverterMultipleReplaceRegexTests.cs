@@ -43,6 +43,13 @@ public class BatchConverterMultipleReplaceRegexTests : IDisposable
 
     private static async Task<string> ConvertAsync(string inputText, SeEditMultipleReplace.MultipleReplaceCategory category)
     {
+        var output = await ConvertSrtAsync("1\r\n00:00:01,000 --> 00:00:03,000\r\n" + inputText + "\r\n\r\n", category);
+        return Subtitle.Parse(output.SplitToLines(), ".srt").Paragraphs[0].Text;
+    }
+
+    private static async Task<string> ConvertSrtAsync(string input, SeEditMultipleReplace.MultipleReplaceCategory category)
+    {
+        var saved = Se.Settings.Edit.MultipleReplace.Categories.ToList();
         Se.Settings.Edit.MultipleReplace.Categories.Clear();
         Se.Settings.Edit.MultipleReplace.Categories.Add(category);
 
@@ -52,7 +59,7 @@ public class BatchConverterMultipleReplaceRegexTests : IDisposable
             var inputFile = Path.Combine(dir.FullName, "input.srt");
             await File.WriteAllTextAsync(
                 inputFile,
-                "1\r\n00:00:01,000 --> 00:00:03,000\r\n" + inputText + "\r\n\r\n",
+                input,
                 TestContext.Current.CancellationToken);
 
             var outputFolder = Path.Combine(dir.FullName, "out");
@@ -77,13 +84,41 @@ public class BatchConverterMultipleReplaceRegexTests : IDisposable
             var outputFile = Path.Combine(outputFolder, "input.srt");
             Assert.True(File.Exists(outputFile), "converted file was not written - status: " + item.Status);
 
-            return Subtitle.Parse(outputFile).Paragraphs[0].Text;
+            return await File.ReadAllTextAsync(outputFile, TestContext.Current.CancellationToken);
         }
         finally
         {
             Se.Settings.Edit.MultipleReplace.Categories.Clear();
+            Se.Settings.Edit.MultipleReplace.Categories.AddRange(saved);
             dir.Delete(recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task MultipleReplace_RemovesEmptiedCueAndRenumbersPartialMatch()
+    {
+        var output = await ConvertSrtAsync(
+            "1\r\n00:00:01,000 --> 00:00:03,000\r\nSubtitles from\r\nexample.com\r\n\r\n" +
+            "2\r\n00:00:04,000 --> 00:00:05,000\r\n[tag]Hello!\r\n\r\n",
+            Category(
+                Rule(@"Subtitles from\r\n.*", string.Empty, MultipleReplaceType.RegularExpression),
+                Rule("[tag]", string.Empty, MultipleReplaceType.CaseSensitive)));
+
+        Assert.Equal("1\n00:00:04,000 --> 00:00:05,000\nHello!", output.Trim().ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task MultipleReplace_KeepsPreviouslyEmptyCue()
+    {
+        var output = await ConvertSrtAsync(
+            "1\r\n00:00:01,000 --> 00:00:03,000\r\n\r\n" +
+            "2\r\n00:00:04,000 --> 00:00:05,000\r\n[tag]\r\n\r\n" +
+            "3\r\n00:00:06,000 --> 00:00:07,000\r\nHello!\r\n\r\n",
+            Category(Rule("[tag]", string.Empty, MultipleReplaceType.CaseSensitive)));
+
+        Assert.Contains("00:00:01,000 --> 00:00:03,000", output);
+        Assert.DoesNotContain("00:00:04,000 --> 00:00:05,000", output);
+        Assert.Contains("2\n00:00:06,000 --> 00:00:07,000\nHello!", output.ReplaceLineEndings("\n"));
     }
 
     [Fact]
