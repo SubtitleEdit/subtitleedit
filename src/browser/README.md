@@ -93,7 +93,13 @@ npm run package:site
 
 The archive at `bin/subtitle-edit-web.zip` contains a clean Release site with index.html at the root. Extract it into an HTTPS static directory. Serve the directory URL with a trailing slash and preserve the _framework and _content directories. Keep JavaScript modules and workers on the same origin. Serve .wasm as application/wasm and .js and .mjs as JavaScript. When serving precompressed .br or .gz files, set the corresponding Content-Encoding and keep the original content type. The plain assets work without precompression. Revalidate index.html and unversioned scripts on updates. Speech recognition needs outbound access to Hugging Face for the model download.
 
-For a separate editor subdomain, point its document root at the extracted files. For the existing documentation site, a maintainer can extract the archive to `_site/editor/` **after** the Jekyll build and **before** the Pages artifact upload in the same deployment. Publishing the editor alone as the repository's Pages artifact would replace the documentation. This project does not modify the deployment workflow.
+### GitHub Pages
+
+To publish from `main`, open [Manual Docs Deploy](https://github.com/SubtitleEdit/subtitleedit/actions/workflows/deploy-docs.yml) in GitHub Actions, choose **Run workflow**, select `main` and run it. Merging a PR does not deploy the site.
+
+The workflow builds the editor archive, runs Jekyll, then extracts the editor into `_site/editor/`. It publishes the [documentation](https://subtitleedit.github.io/subtitleedit/) and [browser editor](https://subtitleedit.github.io/subtitleedit/editor/) together. Keep both in the same Pages artifact because each deployment replaces the entire site.
+
+### Local preview
 
 To test a subdirectory locally, extract the archive to a fresh directory and serve its parent.
 
