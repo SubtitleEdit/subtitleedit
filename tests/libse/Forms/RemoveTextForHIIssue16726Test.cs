@@ -11,7 +11,7 @@ public class RemoveTextForHIIssue16726Test
 {
     private static string Run(string text)
     {
-        text = text.Replace("\n", Environment.NewLine);
+        text = text.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", Environment.NewLine);
         var s = new Subtitle();
         s.Paragraphs.Add(new Paragraph("Before.", 0, 1000));
         s.Paragraphs.Add(new Paragraph(text, 2000, 3000));
@@ -41,7 +41,7 @@ public class RemoveTextForHIIssue16726Test
     [InlineData("- Maltese.\n- ALL: Justice!", "- Maltese.\n- Justice!")]
     public void Dialog_KeepsDashStyle(string input, string expected)
     {
-        Assert.Equal(expected.Replace("\n", Environment.NewLine), Run(input));
+        Assert.Equal(expected.Replace("\r\n", "\n").Replace("\r", "\n").Replace("\n", Environment.NewLine), Run(input));
     }
 
     [Fact]
