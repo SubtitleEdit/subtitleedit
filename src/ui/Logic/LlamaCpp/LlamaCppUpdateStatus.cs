@@ -20,27 +20,65 @@ public static class LlamaCppUpdateStatus
     private static string? _cachedFileIdentity;
     private static DownloadHashManager.UpdateStatus _cachedStatus;
 
-    /// <summary>
-    /// Returns the update status of the installed llama-server binary relative to the version
-    /// pinned in <see cref="LlamaCppDownloadService"/>. The check hashes the executable on disk
-    /// directly (no install-time sidecar needed) because <see cref="DownloadHashManager.LlamaCpp"/>
-    /// tracks SHA-256s of the unpacked llama-server binary per OS/arch. Returns
-    /// <see cref="DownloadHashManager.UpdateStatus.Unknown"/> when nothing is installed, the
-    /// platform key cannot be resolved, or the on-disk hash does not match any known release —
-    /// so callers do not false-positive an update prompt.
-    /// </summary>
+    internal static (string key, string hash)? TryReadSidecarHash(string folder)
+    {
+        try
+        {
+            var sidecar = Path.Combine(folder, ".installed.sha256");
+            if (!File.Exists(sidecar))
+            {
+                return null;
+            }
+
+            var lines = File.ReadAllLines(sidecar);
+            if (lines.Length < 2)
+            {
+                return null;
+            }
+
+            var key = lines[0].Trim();
+            var hash = lines[1].Trim();
+            return key.Length == 0 || hash.Length == 0 ? null : (key, hash);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public static DownloadHashManager.UpdateStatus GetEngineUpdateStatus()
     {
-        var exe = LlamaCppServerManager.GetExecutable();
+        return GetEngineUpdateStatus(LlamaCppServerManager.GetExecutable(), DownloadHashManager.ResolveLlamaCppExecutableKey());
+    }
+
+    internal static DownloadHashManager.UpdateStatus GetEngineUpdateStatus(string exe, string? key)
+    {
         if (!File.Exists(exe))
         {
             return DownloadHashManager.UpdateStatus.Unknown;
         }
 
-        var key = DownloadHashManager.ResolveLlamaCppExecutableKey();
         if (string.IsNullOrEmpty(key))
         {
             return DownloadHashManager.UpdateStatus.Unknown;
+        }
+
+        // macOS releases can share a launcher even when the server library changes.
+        // Check the installed archive before consulting the executable cache.
+        var archiveKey = key switch
+        {
+            DownloadHashManager.LlamaCpp.MacOsArm64Executable => DownloadHashManager.LlamaCpp.MacOsArm64,
+            DownloadHashManager.LlamaCpp.MacOsX64Executable => DownloadHashManager.LlamaCpp.MacOsX64,
+            _ => null,
+        };
+        if (archiveKey != null && Path.GetDirectoryName(exe) is { } folder &&
+            TryReadSidecarHash(folder) is { } installed && installed.key == archiveKey)
+        {
+            var archiveStatus = DownloadHashManager.GetStatus(archiveKey, installed.hash);
+            if (archiveStatus != DownloadHashManager.UpdateStatus.Unknown)
+            {
+                return archiveStatus;
+            }
         }
 
         try
