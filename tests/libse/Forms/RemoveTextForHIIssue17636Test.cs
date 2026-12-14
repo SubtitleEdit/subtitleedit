@@ -255,4 +255,18 @@ public class RemoveTextForHIIssue17636Test
         Assert.Equal("A<font color='red' KEEP MEB",
             Run("A<font color='red' KEEP ME<font color='blue'></font>B"));
     }
+
+    [Theory]
+    [InlineData("A<font title='</font>'></font>B", "AB")]
+    [InlineData("A<font title='<font></font>'>keep</font>B", "A<font title='<font></font>'>keep</font>B")]
+    [InlineData("A<font>one<font>\t</font>two</font>B", "A<font>one\ttwo</font>B")]
+    [InlineData("A<font><font></font>\t<font></font></font>B", "A\tB")]
+    [InlineData("A<fontastic></font>B", "A<fontastic></font>B")]
+    [InlineData("A<font title='oops>KEEP</font><font color='red'></font>B", "A<font title='oops>KEEP</font>B")]
+    [InlineData("A<font title=don't>KEEP</font><font title=dogs'></font>B", "A<font title=don't>KEEP</font><font title=dogs'></font>B")]
+    [InlineData("A <font> </font> <font> </font> B", "A B")]
+    public void RemoveOnlyEmptyFontWrappers(string input, string expected)
+    {
+        Assert.Equal(expected, Run(input));
+    }
 }
