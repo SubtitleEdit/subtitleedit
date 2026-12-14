@@ -36089,10 +36089,41 @@ public partial class MainViewModel :
             }
 
             // While the menu bar owns keyboard focus, let it handle its own arrow/Enter navigation
-            // instead of consuming those keys as shortcuts.
+            // instead of consuming those keys as shortcuts. A bound modified arrow chord (the
+            // default Alt+Left/Right = seek 500 ms, #15720) is not menu navigation though: when
+            // no menu is genuinely open - focus merely stranded on a top-level item, e.g. when
+            // startup focus lands on the menu bar - let it fall through to the shortcut dispatch
+            // below instead of swallowing it. The chord is probed with CheckShortcuts (the same
+            // probe the dispatch below uses), so rebinding the action moves the exemption with
+            // the binding and AltGr (Ctrl+Alt) never matches a plain Alt binding.
+            // "Genuinely open" means a drop-down is showing, judged by the top-level items'
+            // IsSubMenuOpen (the same test the Escape handling above uses): Menu.IsOpen alone is
+            // also true for a bare-Alt/F10-activated bar with no drop-down, and that state must
+            // not block a bound chord either - bare arrows still return at this guard below.
             if (IsMainMenuFocused())
             {
-                return;
+                var menuGenuinelyOpen = Menu.Items.OfType<MenuItem>().Any(mi => mi.IsSubMenuOpen);
+                var boundArrowChord = !menuGenuinelyOpen
+                    && (k == Key.Left || k == Key.Right)
+                    && keyEventArgs.KeyModifiers != KeyModifiers.None;
+                if (boundArrowChord)
+                {
+                    // Register the key press so CheckShortcuts can probe it, exactly as the
+                    // dispatch below does after this guard; a miss clears it again so menu
+                    // navigation leaves no active key behind.
+                    _shortcutManager.OnKeyPressed(this, keyEventArgs);
+                    boundArrowChord = _shortcutManager.ActiveKeyCount > 0
+                        && _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower) != null;
+                    if (!boundArrowChord)
+                    {
+                        _shortcutManager.ClearKeys();
+                    }
+                }
+
+                if (!boundArrowChord)
+                {
+                    return;
+                }
             }
 
             if (k == Key.Escape && keyEventArgs.KeyModifiers == KeyModifiers.None && _speakFromLineCts != null)
@@ -36125,11 +36156,22 @@ public partial class MainViewModel :
                 // But when the opt-in setting hands modified arrow chords to shortcuts and one
                 // is actually bound, the shortcut wins - otherwise Ctrl+Left/Right stayed word
                 // navigation in Arabic/Hebrew text even with the setting on (#14867).
-                var arrowChordGoesToShortcut = allowTextNavigationShortcuts
-                    && (keyEventArgs.Key == Key.Left || keyEventArgs.Key == Key.Right)
+                var arrowChordBound = (keyEventArgs.Key == Key.Left || keyEventArgs.Key == Key.Right)
                     && keyEventArgs.KeyModifiers != KeyModifiers.None
                     && IsTextBoxChordBoundToShortcut(keyEventArgs);
-                if (!arrowChordGoesToShortcut && TryHandleRightToLeftCaretNavigation(keyEventArgs))
+                var arrowChordGoesToShortcut = allowTextNavigationShortcuts && arrowChordBound;
+
+                // A bound Alt+arrow chord (the default Alt+Left/Right = seek 500 ms, #15720)
+                // also wins over caret navigation even with the setting above off: Alt+arrow
+                // is word navigation only on macOS, so on Windows/Linux this changes nothing,
+                // while on macOS the guard below used to swallow the shipped seek binding
+                // whenever focus was in a text box. Probed via CheckShortcuts above, so
+                // rebinding the action to another chord moves this exemption with it, and
+                // AltGr never matches a plain Alt binding.
+                var boundAltArrowChord = !arrowChordGoesToShortcut
+                    && arrowChordBound
+                    && keyEventArgs.KeyModifiers.HasFlag(KeyModifiers.Alt);
+                if (!arrowChordGoesToShortcut && !boundAltArrowChord && TryHandleRightToLeftCaretNavigation(keyEventArgs))
                 {
                     return;
                 }
@@ -36141,7 +36183,7 @@ public partial class MainViewModel :
                     return;
                 }
 
-                if (!allowTextNavigationShortcuts
+                if (!allowTextNavigationShortcuts && !boundAltArrowChord
                     && (keyEventArgs.Key == Key.Left || keyEventArgs.Key == Key.Right)
                     && (keyEventArgs.KeyModifiers == KeyModifiers.Control
                         || (OperatingSystem.IsMacOS()
@@ -36498,9 +36540,18 @@ public partial class MainViewModel :
         // the bar was already active before the release, so an Alt+<access key> that opened it on
         // the key *down* (Alt+F) is left alone and only a release-triggered activation is undone -
         // and which control held focus, since that is the last moment before Avalonia takes it.
+        // Capture IsOpen alone, not IsMainMenuFocused(): this flag's only reader is the chord undo
+        // below, and focus stranded on a top-level item while the bar is closed is not an active
+        // bar. Counting it as active suppressed that undo exactly in the stale-focus state the
+        // Alt+arrow exemption now lets chords through from, so the release re-opened the menu and
+        // trapped every following shortcut (#15720). An already-active bar still reads true here:
+        // bare-Alt/F10 activation sets IsOpen (Menu.Open/MainMenu.Open), a showing drop-down has
+        // IsOpen true, and an Alt+access-key opened on the key down is open by release time.
+        // The stranded-focus cleanup below (focused but closed) does not read this flag and is
+        // unaffected - for a bare Alt release _altChordCancelsMainMenuActivation is false anyway.
         if (e.Key is Key.LeftAlt or Key.RightAlt && e.Route == RoutingStrategies.Tunnel)
         {
-            _mainMenuActiveBeforeAltRelease = Menu is { IsOpen: true } || IsMainMenuFocused();
+            _mainMenuActiveBeforeAltRelease = Menu is { IsOpen: true };
             _focusBeforeAltChord = Window?.FocusManager?.GetFocusedElement() as Control;
         }
 
