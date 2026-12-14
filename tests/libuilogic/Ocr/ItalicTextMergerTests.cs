@@ -448,6 +448,57 @@ public class ItalicTextMergerTests
         Assert.Equal("<i>***Artemis</i>", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
+    [Theory]
+    [InlineData("Hi… Hello!", "....iiiii.", "Hi… <i>Hello!</i>")]
+    [InlineData("「東京。」 Hello!", "......iiiii.", "「東京。」 <i>Hello!</i>")]
+    [InlineData("-Dr. Jones.", ".....iiiii.", "-Dr. <i>Jones</i>.")]
+    [InlineData("Hi. Jones.", "....iiiii.", "Hi. <i>Jones.</i>")]
+    [InlineData("See Dr. Jones.", "........iiiii.", "See Dr. <i>Jones</i>.")]
+    [InlineData("東京。大阪。", "...ii.", "東京。<i>大阪。</i>")]
+    [InlineData("「東京！」大阪。", ".ii.....", "<i>「東京！」</i>大阪。")]
+    [InlineData("東京。「大阪？」", "....ii..", "東京。<i>「大阪？」</i>")]
+    [InlineData("See 3.14.", "....i.ii.", "See <i>3.14</i>.")]
+    public void SentenceBoundariesRespectPunctuationAndTitles(string text, string mask, string expected)
+    {
+        Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(Chars(text, mask)));
+    }
+
+    [Fact]
+    public void TaggedGlyphDoesNotDisableEdgeSplitting()
+    {
+        var chars = Chars("See Armis.", "....iiiii.");
+        chars.Insert(6, new NOcrChar { Text = "<i>te</i>", Italic = true });
+
+        Assert.Equal("See <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ExplicitUprightRunMakesSentenceMixed()
+    {
+        var chars = Chars("Go home.", "ii.iiii.");
+        chars.Insert(2, new NOcrChar { Text = "<i>o</i>d" });
+
+        Assert.Equal("<i>Goo</i>d <i>home</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void SentenceEndingInsideTaggedGlyphStartsNewSentence()
+    {
+        var chars = Chars("See  Hello!", ".....iiiii.");
+        chars.Insert(4, new NOcrChar { Text = "<i>it.</i>" });
+
+        Assert.Equal("See <i>it. Hello!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyTaggedWordKeepsClosingPunctuation()
+    {
+        var chars = Chars("!", ".");
+        chars.Insert(0, new NOcrChar { Text = "<i>Hello</i>" });
+
+        Assert.Equal("<i>Hello!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
     [Fact]
     public void BinaryOcrMatchesUseSameRules()
     {
