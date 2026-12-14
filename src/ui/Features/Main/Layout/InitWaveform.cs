@@ -477,7 +477,7 @@ public class InitWaveform
                 }
                 else
                 {
-                    vm.RebuildWaveformLayout();
+                    vm.RebuildLayoutPreservingPositions();
                 }
             };
             flyout.Items.Add(thumbnails);

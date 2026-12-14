@@ -1692,22 +1692,7 @@ public partial class MainViewModel :
     {
         _shortcutManager.ClearKeys();
         Se.Settings.Waveform.ShowTimelineTracks = !Se.Settings.Waveform.ShowTimelineTracks;
-        RebuildWaveformLayout();
-    }
-
-    internal void RebuildWaveformLayout()
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (AreVideoControlsUndocked)
-            {
-                VideoRedockControls();
-            }
-
-            var positions = InitLayout.SaveLayoutPositions(ContentGrid.Children.FirstOrDefault() as Grid);
-            SetLayout(Se.Settings.General.LayoutNumber);
-            InitLayout.RestoreLayoutPositions(positions, ContentGrid.Children.FirstOrDefault() as Grid);
-        });
+        RebuildLayoutPreservingPositions();
     }
 
     /// <summary>
@@ -1719,6 +1704,11 @@ public partial class MainViewModel :
     {
         _shortcutManager.ClearKeys();
         Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = !Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
+        RebuildLayoutPreservingPositions();
+    }
+
+    internal void RebuildLayoutPreservingPositions()
+    {
         Dispatcher.UIThread.Post(() =>
         {
             if (AreVideoControlsUndocked)
