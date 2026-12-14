@@ -3,6 +3,32 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc5 (14th of December 2026)
+
+* Use the Skia waveform renderer by default
+* Smooth waveform scrolling and playhead movement during playback
+* Keep narrow waveform peaks at full height when zoomed out
+* On macOS, use mpv Metal with automatic hardware decoding by default
+* Add OpenAI-compatible vision models to OCR and Video OCR
+* Add PaddleOCR-VL 1.8 to llama.cpp OCR
+* Reduce thick lettering when preparing VobSub images for Tesseract
+* Keep WebVTT cues with identical time codes separate unless merging is enabled
+* Prevent batch translation from overwriting input files or earlier translations
+* Preserve subtitle titles and language labels in translated file names
+* Speed up editing, searching and syntax highlighting
+* Fix caret position after collapsing a right-to-left selection
+* Fix Batch Convert handling of mixed-case MP4 extensions
+* Keep the Batch Convert format list width stable while scrolling
+* Fix CSV import in Multiple replace and waveform cache cleanup in Settings
+* Translate more labels in Settings, OCR, export and speech dialogs
+* Add a standalone browser editor prototype
+* Update German translation - thx FunkyKnilch
+* Update Italian translation - thx bovirus
+* Update Japanese translation - thx hisui3393
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc4 (13th of December 2026)
 
 * Search backups and preview subtitle changes before restoring
