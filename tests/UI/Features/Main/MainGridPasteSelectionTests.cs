@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -232,6 +233,254 @@ public class MainGridPasteSelectionTests
         {
             CloseWindow(window, vm);
         }
+    }
+
+    // #15647: returning from another app can leave focus off the grid (hover-focus
+    // moved it to the waveform, or focus was dropped entirely) while several rows
+    // stay selected. Ctrl+V must still paste over the selection.
+    [AvaloniaFact]
+    public void Paste_CtrlVWithFocusDropped_PastesOverSelectedLines()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Keep before", 1000, 2000);
+            AddLine(vm, "Original one", 3000, 4000);
+            AddLine(vm, "Original two", 5000, 6000);
+            SelectRows(vm, 1, 2);
+            window.FocusManager!.Focus(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(window.FocusManager.GetFocusedElement());
+
+            PasteViaKey(window, vm, "Translated one" + Environment.NewLine + "Translated two");
+
+            Assert.Equal(new[] { "Keep before", "Translated one", "Translated two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Paste_CtrlVWithWaveformFocused_PastesOverSelectedLines()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Keep before", 1000, 2000);
+            AddLine(vm, "Original one", 3000, 4000);
+            AddLine(vm, "Original two", 5000, 6000);
+            SelectRows(vm, 1, 2);
+            FocusWaveform(window, vm);
+
+            PasteViaKey(window, vm, "Translated one" + Environment.NewLine + "Translated two");
+
+            Assert.Equal(new[] { "Keep before", "Translated one", "Translated two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+            Assert.Equal(3000, vm.Subtitles[1].StartTime.TotalMilliseconds);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Paste_WmPasteWithWaveformFocused_PastesOverSelectedLines()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Keep before", 1000, 2000);
+            AddLine(vm, "Original one", 3000, 4000);
+            AddLine(vm, "Original two", 5000, 6000);
+            SelectRows(vm, 1, 2);
+            FocusWaveform(window, vm);
+
+            ClipboardHelper.SetTextAsync(window, "Translated one" + Environment.NewLine + "Translated two").GetAwaiter().GetResult();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(vm.PasteViaWindowMessage());
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(new[] { "Keep before", "Translated one", "Translated two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    // Guard: with the edit text box itself focused, Ctrl+V stays native text paste -
+    // the grid selection must not be pasted over from here.
+    [AvaloniaFact]
+    public void Paste_CtrlVWithTextBoxFocused_DoesNotPasteOverSelectedLines()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Original one", 1000, 2000);
+            AddLine(vm, "Original two", 3000, 4000);
+            SelectRows(vm, 0, 1);
+            vm.EditTextBox.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            var e = CtrlV();
+            vm.OnKeyDownHandler(window, e);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(new[] { "Original one", "Original two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    // Guard: a single selected row keeps the existing insert behavior (no paste-over
+    // semantics kick in), also from the waveform.
+    [AvaloniaFact]
+    public void Paste_CtrlVWithWaveformFocusedAndOneRowSelected_KeepsSelectedRowText()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Original one", 1000, 2000);
+            AddLine(vm, "Original two", 3000, 4000);
+            SelectRow(vm, 0);
+            FocusWaveform(window, vm);
+
+            PasteViaKey(window, vm, "Inserted text");
+
+            Assert.Equal(new[] { "Inserted text", "Original one", "Original two" }, vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    // #15647 audit gap: only the chord actually bound to grid paste may hijack
+    // the waveform dispatch - other Ctrl chords must fall through untouched.
+    [AvaloniaTheory]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Shift)]
+    [InlineData(KeyModifiers.Control | KeyModifiers.Alt)]
+    public void Paste_OtherChordsWithWaveformFocused_DoNotPasteOverSelectedLines(KeyModifiers modifiers)
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Keep before", 1000, 2000);
+            AddLine(vm, "Original one", 3000, 4000);
+            AddLine(vm, "Original two", 5000, 6000);
+            SelectRows(vm, 1, 2);
+            FocusWaveform(window, vm);
+
+            ClipboardHelper.SetTextAsync(window, "Translated one" + Environment.NewLine + "Translated two").GetAwaiter().GetResult();
+            Dispatcher.UIThread.RunJobs();
+
+            var e = new KeyEventArgs { Key = Key.V, KeyModifiers = modifiers, RoutedEvent = InputElement.KeyDownEvent };
+            vm.OnKeyDownHandler(window, e);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(e.Handled);
+            Assert.Equal(new[] { "Keep before", "Original one", "Original two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    // #15647 audit gap: empty clipboard from the waveform must not change anything.
+    [AvaloniaFact]
+    public void Paste_CtrlVWithWaveformFocusedAndEmptyClipboard_LeavesSubtitlesUnchanged()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Keep before", 1000, 2000);
+            AddLine(vm, "Original one", 3000, 4000);
+            AddLine(vm, "Original two", 5000, 6000);
+            SelectRows(vm, 1, 2);
+            FocusWaveform(window, vm);
+
+            PasteViaKey(window, vm, string.Empty);
+
+            Assert.Equal(new[] { "Keep before", "Original one", "Original two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    // #15647 audit guard: WM_PASTE with the edit text box focused keeps native
+    // text-box paste and must not paste over the grid selection.
+    [AvaloniaFact]
+    public void Paste_WmPasteWithTextBoxFocused_DoesNotPasteOverSelectedLines()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Original one", 1000, 2000);
+            AddLine(vm, "Original two", 3000, 4000);
+            SelectRows(vm, 0, 1);
+            vm.EditTextBox.Focus();
+            Dispatcher.UIThread.RunJobs();
+
+            ClipboardHelper.SetTextAsync(window, "Translated one" + Environment.NewLine + "Translated two").GetAwaiter().GetResult();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(vm.PasteViaWindowMessage());
+            Dispatcher.UIThread.RunJobs();
+
+            // Native text-box paste: the pasted text lands in the edit box (bound
+            // to the first selected row) - no rows added/removed, second row intact.
+            Assert.Equal(2, vm.Subtitles.Count);
+            Assert.Equal("Original two", vm.Subtitles[1].Text);
+            Assert.StartsWith("Translated one" + Environment.NewLine + "Translated two", vm.Subtitles[0].Text);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    private static KeyEventArgs CtrlV() => new()
+    {
+        Key = Key.V,
+        KeyModifiers = KeyModifiers.Control,
+        RoutedEvent = InputElement.KeyDownEvent,
+    };
+
+    private static void PasteViaKey(Window window, MainViewModel vm, string clipboardText)
+    {
+        ClipboardHelper.SetTextAsync(window, clipboardText).GetAwaiter().GetResult();
+        Dispatcher.UIThread.RunJobs();
+
+        vm.OnKeyDownHandler(window, CtrlV());
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void FocusWaveform(Window window, MainViewModel vm)
+    {
+        if (vm.AudioVisualizer == null)
+        {
+            Nikse.SubtitleEdit.Features.Main.Layout.InitLayout.MakeLayout(vm.MainView!, vm, 12);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        vm.AudioVisualizer!.Focus();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(vm.AudioVisualizer.IsFocused);
+        _ = window;
     }
 
     private static void Paste(Window window, MainViewModel vm, string clipboardText)

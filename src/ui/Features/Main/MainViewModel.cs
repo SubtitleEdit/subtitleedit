@@ -25240,6 +25240,17 @@ public partial class MainViewModel :
             return true;
         }
 
+        // #15647: with several rows selected, a window paste pastes over the
+        // selection even when hover-focus has moved to the waveform (or focus
+        // was dropped on returning from another app) - same rule as Ctrl+V.
+        // A focused text input keeps its native paste (the TextBox branch above
+        // handles plain text boxes; this covers the remaining input types).
+        if (SubtitleGridSelectedItems.Count > 1 && !IsTextInputFocused())
+        {
+            SubtitleGridPasteCommand.Execute(null);
+            return true;
+        }
+
         if (AudioVisualizer is { IsFocused: true })
         {
             WaveformPasteFromClipboardCommand.Execute(null);
@@ -36304,6 +36315,17 @@ public partial class MainViewModel :
             var isWaveformFocused = AudioVisualizer != null && AudioVisualizer.IsFocused;
             if (isWaveformFocused)
             {
+                // #15647: with several rows selected, Ctrl+V pastes over the selection
+                // even when hover-focus moved to the waveform - the grid-paste chord
+                // wins over the waveform paste here. Single-row waveform paste and
+                // native text-box paste (below) are unchanged.
+                if (IsPasteOverSelectedLinesChord(keyEventArgs))
+                {
+                    keyEventArgs.Handled = true;
+                    SubtitleGridPasteCommand.Execute(null);
+                    return;
+                }
+
                 var relayCommand = _shortcutManager.CheckShortcuts(keyEventArgs, CategoryWaveform);
                 if (relayCommand != null)
                 {
@@ -36354,6 +36376,16 @@ public partial class MainViewModel :
                 }
             }
 
+            // #15647: focus dropped (e.g. returning from another app) or on the video
+            // player - with several rows selected the grid-paste chord still pastes
+            // over the selection. A focused text input keeps its native paste.
+            if (IsPasteOverSelectedLinesChord(keyEventArgs))
+            {
+                keyEventArgs.Handled = true;
+                SubtitleGridPasteCommand.Execute(null);
+                return;
+            }
+
             var rc = _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower);
             if (rc != null)
             {
@@ -36362,6 +36394,17 @@ public partial class MainViewModel :
             }
         }
     }
+
+    /// <summary>
+    /// True when the chord is bound to the grid paste command, several subtitle rows
+    /// are selected, and no text input is focused - the state in which Ctrl+V must
+    /// paste over the selection (#15647) rather than pasting at the waveform cursor
+    /// or doing nothing because the grid itself is not focused.
+    /// </summary>
+    private bool IsPasteOverSelectedLinesChord(KeyEventArgs keyEventArgs) =>
+        SubtitleGridSelectedItems.Count > 1 &&
+        !IsTextInputFocused() &&
+        ReferenceEquals(_shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGrid), SubtitleGridPasteCommand);
 
     // True when the current chord would reach a shortcut from a focused edit box - the same
     // three categories the text-box dispatch at the end of OnKeyDownHandler consults.
