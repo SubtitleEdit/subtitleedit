@@ -9,6 +9,7 @@ using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using System.Text.Json;
 using UITests;
 
 namespace Tests.Features.Main;
@@ -30,6 +31,21 @@ public class WaveformRendererSettingTests : IDisposable
     public void NewWaveformSettingsUseSkiaByDefault()
     {
         Assert.True(new SeWaveform().UseSkiaRenderer);
+    }
+
+    [Theory]
+    [InlineData("""{"Waveform":{}}""")]
+    [InlineData("""{"Waveform":{"UseSkiaRenderer":false}}""")]
+    [InlineData("""{"Waveform":{"UseSkiaRenderer":true}}""")]
+    public void UpgradesStartWithSkiaAndKeepLaterOptOuts(string json)
+    {
+        var settings = JsonSerializer.Deserialize(json, SeJsonContext.Default.Se)!;
+        Assert.True(settings.Waveform.UseSkiaRenderer);
+
+        settings.Waveform.UseSkiaRenderer = false;
+        var saved = JsonSerializer.Serialize(settings, SeJsonContext.Default.Se);
+        var reloaded = JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!;
+        Assert.False(reloaded.Waveform.UseSkiaRenderer);
     }
 
     [Theory]

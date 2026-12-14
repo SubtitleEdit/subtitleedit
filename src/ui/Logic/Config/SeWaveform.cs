@@ -2,6 +2,7 @@
 using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
 
@@ -38,6 +39,9 @@ public class SeWaveform
     /// Draw the waveform with the SkiaSharp renderer
     /// (<c>SkiaAudioVisualizer</c>) instead of the Avalonia one.
     /// </summary>
+    // Older files saved UseSkiaRenderer=false by default. A new key lets upgrades
+    // start with Skia and keeps any later choice of the classic renderer.
+    [JsonPropertyName("UseSkiaWaveformRenderer")]
     public bool UseSkiaRenderer { get; set; }
 
     public bool FocusTextBoxAfterInsertNew { get; set; }
