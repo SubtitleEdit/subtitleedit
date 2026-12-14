@@ -341,7 +341,7 @@ This is a very long line of dialogue that should really be split into two lines.
 
     // Simulate Safari versions without WebCodecs audio in workers. Keep the
     // actual Web Audio decoder and peak generation in the test.
-    await page.route('**/peaks.js', async route => {
+    await page.route(/\/peaks\.js(\?.*)?$/, async route => {
         const response = await route.fetch();
         await route.fulfill({ response, body: 'self.AudioDecoder = undefined;\n' + await response.text() });
     });
