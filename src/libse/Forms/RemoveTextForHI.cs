@@ -1583,31 +1583,134 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private static string RemoveEmptyFontTag(string text)
         {
-            var indexOfStartFont = text.IndexOf("<font ", StringComparison.OrdinalIgnoreCase);
-            if (indexOfStartFont >= 0)
+            // Remove every <font ...>whitespace</font> wrapper (#17636), keeping the
+            // whitespace content verbatim (spaces, tabs, line breaks) so removing a
+            // wrapper never joins words or lines. Single quote-aware scan: the start
+            // tag ends at the first unquoted '>', nested <font> starts are handled
+            // inner-first, and every branch advances or shrinks the text, so even
+            // malformed input terminates.
+            var searchStart = 0;
+            while (searchStart < text.Length)
             {
-                var indexOfEndFont = text.IndexOf("</font>", StringComparison.OrdinalIgnoreCase);
-                if (indexOfEndFont > indexOfStartFont)
+                var start = IndexOfFontStartTag(text, searchStart);
+                if (start < 0)
                 {
-                    var startTagBefore = text.Substring(0, indexOfEndFont).LastIndexOf('<');
-                    if (startTagBefore == indexOfStartFont)
-                    {
-                        var lastTwo = text.Substring(indexOfEndFont - 2, 2);
-                        if (lastTwo.TrimEnd().EndsWith('>'))
-                        {
-                            text = text.Remove(indexOfStartFont, indexOfEndFont + "</font>".Length - indexOfStartFont);
-                            if (lastTwo.EndsWith(' '))
-                            {
-                                text = text.Insert(indexOfStartFont, " ");
-                            }
-
-                            text = text.Replace("  ", " ");
-                        }
-                    }
+                    break;
                 }
+
+                var end = text.IndexOf("</font>", start + 1, StringComparison.OrdinalIgnoreCase);
+                if (end < 0)
+                {
+                    break;
+                }
+
+                // Bound the scan by that closing tag: an unclosed quote must not
+                // pair with a quote in a later tag and invent a closing '>'.
+                var startTagClose = IndexOfFontStartTagClose(text, start, end);
+                if (startTagClose < 0)
+                {
+                    // Unclosed start tag or quote: not a removable pair.
+                    searchStart = start + 1;
+                    continue;
+                }
+
+                var nested = IndexOfFontStartTag(text, startTagClose + 1);
+                if (nested >= 0 && nested < end)
+                {
+                    // Inner pair first; the outer pair is re-evaluated afterwards
+                    // (and removed too if the inner removal empties it).
+                    searchStart = nested;
+                    continue;
+                }
+
+                var content = text.Substring(startTagClose + 1, end - startTagClose - 1);
+                if (!string.IsNullOrWhiteSpace(content))
+                {
+                    // Real content: keep the pair untouched, continue after it.
+                    searchStart = end + "</font>".Length;
+                    continue;
+                }
+
+                text = text.Remove(start, end + "</font>".Length - start).Insert(start, content);
+                text = text.Replace("  ", " ");
+
+                // Restart: removing an inner pair can leave an outer pair empty.
+                searchStart = 0;
             }
 
             return text;
+        }
+
+        /// <summary>
+        /// Index of the '&gt;' closing the font start tag at <paramref name="start"/>,
+        /// respecting single and double quotes (a '&lt;' or '&gt;' inside a quoted
+        /// attribute value does not count), or -1 when the tag or a quote is unclosed.
+        /// An unquoted '&lt;' before the '&gt;' means this start tag never closed
+        /// (malformed): reject it so scanning continues at that '&lt;' instead of
+        /// borrowing the next tag's '&gt;' and deleting the text in between.
+        /// </summary>
+        private static int IndexOfFontStartTagClose(string text, int start, int endBound)
+        {
+            var quote = '\0';
+            for (var i = start + "<font".Length; i < endBound; i++)
+            {
+                var c = text[i];
+                if (quote != '\0')
+                {
+                    if (c == quote)
+                    {
+                        quote = '\0';
+                    }
+                }
+                else if (c == '"' || c == '\'')
+                {
+                    quote = c;
+                }
+                else if (c == '<')
+                {
+                    return -1;
+                }
+                else if (c == '>')
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// Index of the next font start tag at or after <paramref name="startPosition"/>:
+        /// "&lt;font" followed by whitespace or '&gt;' (attributed or bare "&lt;font&gt;"),
+        /// so similar tag names such as "&lt;foobar&gt;" are never matched.
+        /// </summary>
+        private static int IndexOfFontStartTag(string text, int startPosition)
+        {
+            var i = startPosition;
+            while (i < text.Length)
+            {
+                var idx = text.IndexOf("<font", i, StringComparison.OrdinalIgnoreCase);
+                if (idx < 0)
+                {
+                    return -1;
+                }
+
+                var after = idx + "<font".Length;
+                if (after >= text.Length)
+                {
+                    return -1;
+                }
+
+                var c = text[after];
+                if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '>')
+                {
+                    return idx;
+                }
+
+                i = idx + 1;
+            }
+
+            return -1;
         }
 
         private void AddWarning()
