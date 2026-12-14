@@ -183,10 +183,13 @@ public class ItalicTextMerger
             }
         }
 
-        // Per-line rule (#16367 maintainer follow-up): on a line whose letters are
-        // all italic-flagged, punctuation stays inside the italic span even when
-        // flagged upright ("<i>Hello, world!</i>", standalone "<i>東京。</i>").
-        // Edge splitting below only applies on mixed-format lines.
+        // Per-line rule (#16367 maintainer follow-up): punctuation stays inside the
+        // italic span on a line whose words all resolve italic ("<i>Hello, world!</i>",
+        // standalone "<i>東京。</i>") - decided by the resolved word formatting, not the
+        // raw glyph flags, so a single misclassified letter ("Hello" with an upright
+        // H) does not fragment the line. A genuine upright run - an elision prefix
+        // ("l'<i>Artemis</i>") - still makes its line mixed, as does any word
+        // resolving upright. Edge splitting below only applies on mixed lines.
         var fullyItalicLine = new bool[words.Count];
         var lineBegin = 0;
         for (var i = 0; i <= words.Count; i++)
@@ -196,26 +199,34 @@ public class ItalicTextMerger
                 continue;
             }
 
-            var allItalic = true;
-            var hasLetter = false;
+            var allResolvedItalic = true;
+            var hasItalicWord = false;
             for (var j = lineBegin; j < i; j++)
             {
-                foreach (var ch in words[j].Chars)
+                if (slants[j] == WordSlant.Whitespace)
                 {
-                    if (HasLetterOrDigit(ch.Text))
-                    {
-                        hasLetter = true;
-                        if (!ch.Italic)
-                        {
-                            allItalic = false;
-                        }
-                    }
+                    continue;
+                }
+
+                if (!italic[j])
+                {
+                    allResolvedItalic = false;
+                    continue;
+                }
+
+                hasItalicWord = true;
+                var firstItalicLetterOrDigit = words[j].Chars.FindIndex(ch => ch.Italic && HasLetterOrDigit(ch.Text));
+                if (firstItalicLetterOrDigit > 0 &&
+                    GetElisionPrefixEnd(words[j].Chars, firstItalicLetterOrDigit) > 0)
+                {
+                    // Genuinely upright elision prefix run: the line is mixed.
+                    allResolvedItalic = false;
                 }
             }
 
             for (var j = lineBegin; j < i; j++)
             {
-                fullyItalicLine[j] = hasLetter && allItalic;
+                fullyItalicLine[j] = hasItalicWord && allResolvedItalic;
             }
 
             lineBegin = i + 1;

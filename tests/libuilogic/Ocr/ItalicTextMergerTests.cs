@@ -218,6 +218,61 @@ public class ItalicTextMergerTests
     }
 
     [Fact]
+    public void FullyItalicLineWithFirstLetterMisclassifiedStaysOneSpan()
+    {
+        // Maintainer follow-up: only "H" is misclassified among the letters; both
+        // words resolve italic, so the resolved formatting keeps the whole line
+        // in one span instead of trusting the raw glyph flags.
+        var chars = Chars("Hello, world!", ".iiii..iiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithLastLettersMisclassifiedStaysOneSpan()
+    {
+        var chars = Chars("Hello, world!", "iiii...iiii..");
+
+        Assert.Equal("<i>Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void SingleWordWithMisclassifiedLetterAndUnicodePunctuationStaysInside()
+    {
+        var chars = Chars("Artemis。", ".iiiiii.");
+
+        Assert.Equal("<i>Artemis。</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+
+        var arabic = Chars("سلام؟", "i.ii.");
+
+        Assert.Equal("<i>سلام؟</i>", ItalicTextMerger.MergeWithItalicTags(arabic));
+    }
+
+    [Fact]
+    public void MultilineMisclassifiedFullyItalicLineNextToMixedLineHandledPerLine()
+    {
+        var chars = Chars("Hello, world!\nSee Artemis.", ".iiii..iiiii......iiiiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>\nSee <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithNeutralDashBetweenWordsStaysOneSpan()
+    {
+        var chars = Chars("Hello — world!", "iiiii...iiiii.");
+
+        Assert.Equal("<i>Hello — world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithDialogueDashStaysOneSpan()
+    {
+        var chars = Chars("- Hello, world!", "..iiiii..iiiii.");
+
+        Assert.Equal("<i>- Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
     public void UprightAsteriskOnItalicWordStaysInside()
     {
         // "*" is the unknown-glyph placeholder and is never italic-matched,
