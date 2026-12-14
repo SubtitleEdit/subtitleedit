@@ -24,9 +24,13 @@ subtitle text box (or, for **Cycle casing**, on the selected lines when the subt
 - **Cycle casing** — Cycles the selection: ALL CAPS → all lowercase → Title Case (`Ctrl+Shift+F3`)
 - **Selection to UPPERCASE** (`Ctrl+Shift+U`)
 - **Selection to lowercase** (`Ctrl+U`)
-- **Selection to Sentence case** — Same as **Normal casing** above, but only for the selection
+- **Selection to Sentence case** — Applies **Normal casing** to the selection. It uses the text before the selection to decide whether the first word starts a sentence.
 
-All four can be given your own shortcut in Options → Settings → Shortcuts → Text box.
+For example, select only `EDIT` in `Please EDIT this line.` and **Selection to Sentence case** changes it to `edit`. In `Ready? EDIT this line.`, the same command changes it to `Edit`.
+
+To capitalize a single lowercase word anywhere in a sentence, select it and use **Cycle casing** once (`Ctrl+Shift+F3` or `Cmd+Shift+F3` on macOS).
+
+You can assign shortcuts to all four commands in Options → Shortcuts → Text box.
 
 ## Fix Names
 
