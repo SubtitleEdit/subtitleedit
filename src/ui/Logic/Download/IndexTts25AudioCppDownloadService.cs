@@ -37,13 +37,10 @@ public class IndexTts25AudioCppDownloadService : IIndexTts25AudioCppDownloadServ
 {
     private readonly HttpClient _httpClient;
 
-    // 2026-12-09: upstream v0.9.8 @ 423d43fc with the same nine families as 2026-11-30
-    // (index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon
-    // + breeze_tts + voxtral_tts). The bump makes Fish Audio S2 generation independent of earlier
-    // requests (#1498), chunks Fish text tag-aware by default so [bracket] directions stay whole
-    // (#1547), waits for HTTP workers before server shutdown (#1480) and reads more English
-    // ordinals and dates in text normalization (#1485, #1512, #1524).
-    private const string ReleaseTag = "audiocpp-indextts25-2026-12-09";
+    // 2026-12-14: upstream v0.9.8-mr3-acemusic @ d6b1e19f with the same nine families as 2026-12-09.
+    // IndexTTS now fades the final 20 ms of offline speech to reduce clicks (#1668).
+    // CUDA waits for graph captures to finish before trimming memory pools (#1598).
+    private const string ReleaseTag = "audiocpp-indextts25-2026-12-14";
     private const string ReleaseBase =
         "https://github.com/SubtitleEdit/support-files/releases/download/" + ReleaseTag + "/";
 
