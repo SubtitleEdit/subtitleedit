@@ -13,6 +13,17 @@ public static class EncodingHelper
     // Stored verbatim in settings, so kept English (matches "UTF-8 with BOM" et al.).
     public const string TryToUseSourceEncoding = "Try to use source encoding";
 
+    // Settings store the original encoding names, including the two UTF-8 variants.
+    public static string? GetEncodingLabel(string? name)
+    {
+        if (name == TextEncoding.Utf8WithBom)
+        {
+            return Se.Language.Options.Settings.Utf8WithBom;
+        }
+
+        return name == TextEncoding.Utf8WithoutBom ? Se.Language.Options.Settings.Utf8WithoutBom : name;
+    }
+
     public static List<TextEncoding> GetEncodings()
     {
         var encodingList = new List<TextEncoding>();
