@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Features.Ocr.Engines;
+using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
 using System;
 using System.Collections.Generic;
 
@@ -56,6 +57,7 @@ public class VideoOcrEngineItem
 
         list.Add(new("llama.cpp", OcrEngineType.LlamaCpp, "Local vision model via llama.cpp (downloaded automatically)"));
         list.Add(new("Ollama vision", OcrEngineType.Ollama, "Local vision model via Ollama - e.g. glm-ocr"));
+        list.Add(new(OpenAiCompatibleTranslate.StaticName, OcrEngineType.OpenAiCompatible, "OpenAI-compatible vision model via chat/completions"));
         list.Add(new("GLM API", OcrEngineType.Glm, "GLM vision model via Z.ai / bigmodel.cn API (requires API key)"));
 
         return list;

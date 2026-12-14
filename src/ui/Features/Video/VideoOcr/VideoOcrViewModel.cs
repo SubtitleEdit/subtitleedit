@@ -43,6 +43,7 @@ public partial class VideoOcrViewModel : ObservableObject
     [ObservableProperty] private VideoOcrEngineItem _selectedEngine;
     [ObservableProperty] private bool _isPaddleEngine;
     [ObservableProperty] private bool _isOllamaEngine;
+    [ObservableProperty] private bool _isOpenAiCompatibleEngine;
     [ObservableProperty] private bool _isGlmEngine;
     [ObservableProperty] private bool _isLlamaCppEngine;
     [ObservableProperty] private bool _isCrispEmbedEngine;
@@ -283,6 +284,7 @@ public partial class VideoOcrViewModel : ObservableObject
     {
         IsPaddleEngine = value.EngineType is OcrEngineType.PaddleOcrStandalone or OcrEngineType.PaddleOcrPython;
         IsOllamaEngine = value.EngineType == OcrEngineType.Ollama;
+        IsOpenAiCompatibleEngine = value.EngineType == OcrEngineType.OpenAiCompatible;
         IsGlmEngine = value.EngineType == OcrEngineType.Glm;
         IsLlamaCppEngine = value.EngineType == OcrEngineType.LlamaCpp;
         UpdateLlamaCppModeVisibility();
@@ -362,6 +364,10 @@ public partial class VideoOcrViewModel : ObservableObject
                 // CPU/Vulkan/CUDA, the only way to change hardware build after the first install (#13400).
                 await _windowService.ShowDialogAsync<CrispEmbedSettingsWindow, CrispEmbedSettingsViewModel>(
                     Window, vm => vm.Initialize());
+                break;
+
+            case OcrEngineType.OpenAiCompatible:
+                await _windowService.ShowDialogAsync<OpenAiCompatibleOcrSettingsWindow, OpenAiCompatibleOcrSettingsViewModel>(Window);
                 break;
 
             case OcrEngineType.LlamaCpp:
@@ -1304,6 +1310,22 @@ public partial class VideoOcrViewModel : ObservableObject
                     ollamaOcr.Ocr(bitmap, OllamaUrl, OllamaModel, OllamaLanguage, cancellationToken)),
                 () => ollamaOcr.Error, reportProgress, addPreviewLine, cancellationToken, CountUnknownWords);
         }
+        else if (engineType == OcrEngineType.OpenAiCompatible)
+        {
+            var settings = Se.Settings.Ocr.OpenAiCompatible;
+            using var engine = LlamaCppOcr.CreateCompatible(settings);
+            await RunLlmOcr(ocrGroups, group => OcrWithBitmap(group, async bitmap =>
+            {
+                var text = await engine.Ocr(bitmap, settings, LlamaCppLanguage, cancellationToken);
+                if (engine.Error.Length > 0)
+                {
+                    // A rejected request is not a blank frame. Don't retry it on alternate frames.
+                    throw new InvalidOperationException(engine.Error);
+                }
+
+                return text;
+            }), () => engine.Error, reportProgress, addPreviewLine, cancellationToken, CountUnknownWords);
+        }
         else if (engineType == OcrEngineType.Glm)
         {
             var glmOcr = new GlmOcr(GlmApiKey);
@@ -1543,6 +1565,18 @@ public partial class VideoOcrViewModel : ObservableObject
     private async Task<bool> EnsureEngineIsAvailable()
     {
         var engineType = SelectedEngine.EngineType;
+
+        if (engineType == OcrEngineType.OpenAiCompatible)
+        {
+            var settings = Se.Settings.Ocr.OpenAiCompatible;
+            if (LlamaCppOcr.IsValidEndpoint(settings.Url, settings.Model))
+            {
+                return true;
+            }
+
+            var result = await _windowService.ShowDialogAsync<OpenAiCompatibleOcrSettingsWindow, OpenAiCompatibleOcrSettingsViewModel>(Window!);
+            return result.OkPressed;
+        }
 
         if (engineType == OcrEngineType.Glm && string.IsNullOrWhiteSpace(GlmApiKey))
         {

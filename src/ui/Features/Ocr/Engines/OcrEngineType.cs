@@ -18,4 +18,5 @@ public enum OcrEngineType
     Glm,
     CrispEmbed,
     AppleVision,
+    OpenAiCompatible,
 }

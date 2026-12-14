@@ -326,6 +326,11 @@ public class VideoOcrWindow : Window
         ollamaPanel.Bind(StackPanel.IsVisibleProperty, new Binding(nameof(vm.IsOllamaEngine)) { Source = vm });
         engineRows.Children.Add(ollamaPanel);
 
+        var compatiblePanel = new StackPanel { Spacing = 4 };
+        AddLabeledSetting(compatiblePanel, Se.Language.General.Language, TextField(vm, nameof(vm.LlamaCppLanguage)));
+        compatiblePanel.Bind(StackPanel.IsVisibleProperty, new Binding(nameof(vm.IsOpenAiCompatibleEngine)) { Source = vm });
+        engineRows.Children.Add(compatiblePanel);
+
         // GLM settings
         var glmPanel = new StackPanel { Orientation = Orientation.Vertical, Spacing = 4 };
         AddLabeledSetting(glmPanel, Se.Language.General.Url, TextField(vm, nameof(vm.GlmUrl)));

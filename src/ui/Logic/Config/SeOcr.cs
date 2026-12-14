@@ -27,6 +27,7 @@ public class SeOcr
     public string OllamaUrl { get; set; }
     public string OllamaLanguage { get; set; }
     public int OllamaOcrTimeoutMinutes { get; set; }
+    public SeOpenAiCompatibleOcr OpenAiCompatible { get; set; } = new();
     public string LlamaCppUrl { get; set; }
 
     /// <summary>
