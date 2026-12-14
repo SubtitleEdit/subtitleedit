@@ -94,6 +94,10 @@ public class ShortcutsGoToFirstLastLineTests
     [InlineData("NumPadEnd", "End")]
     [InlineData("NumPadDelete", "Delete")]
     [InlineData("NumPadInsert", "Insert")]
+    // #11655: macOS centre numpad key dispatches as "NumPadClear"; it collapses
+    // onto the physical key's digit identity "NumPad5" (not "Clear", which
+    // CheckShortcuts keeps only as a further fallback for legacy bindings).
+    [InlineData("NumPadClear", "NumPad5")]
     // Digits, Decimal and Enter stay fully distinct across NumLock states.
     [InlineData("NumPad7", "NumPad7")]
     [InlineData("NumPadDecimal", "NumPadDecimal")]

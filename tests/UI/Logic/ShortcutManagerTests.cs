@@ -49,7 +49,12 @@ public class ShortcutManagerTests
     [InlineData(Key.PageUp, PhysicalKey.NumPad9, "NumPadPageUp")]
     // NumLock-on numpad keys (Key.ToString() already starts with "NumPad")
     [InlineData(Key.NumPad0, PhysicalKey.NumPad0, "NumPad0")]
+    [InlineData(Key.NumPad5, PhysicalKey.NumPad5, "NumPad5")]
     [InlineData(Key.NumPad9, PhysicalKey.NumPad9, "NumPad9")]
+    // macOS reports the centre numpad key as Key.Clear (#11655); the dispatch
+    // token stays "NumPadClear" - CheckShortcuts maps it onto "NumPad5" at
+    // the collapse stage so dropdown/NumLock-on "NumPad5" bindings fire.
+    [InlineData(Key.Clear, PhysicalKey.NumPad5, "NumPadClear")]
     [InlineData(Key.Decimal, PhysicalKey.NumPadDecimal, "NumPadDecimal")]
     // Numpad arithmetic operators (+ - * /) intentionally keep their bare Key names:
     // they're unaffected by NumLock and have no main-keyboard equivalent, and prefixing

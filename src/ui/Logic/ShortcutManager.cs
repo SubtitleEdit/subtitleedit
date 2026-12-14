@@ -550,6 +550,32 @@ public class ShortcutManager : IShortcutManager
             }
         }
 
+        // 4. Legacy "Clear" alias for the macOS centre numpad key (#11655):
+        // stage 3 maps its "NumPadClear" token onto "NumPad5", but a binding
+        // stored as bare "Clear" (the Key.Clear dropdown entry) used to fire
+        // from that key via the old collapse target. Keep it as the final
+        // fallback so such bindings don't silently stop working; "NumPad5"
+        // (stage 3) and a captured "NumPadClear" (stage 1) take precedence,
+        // and HasShortcut("Clear") semantics are untouched.
+        List<string>? clearKeys = null;
+        for (var keyIndex = 0; keyIndex < lookupKeys.Count; keyIndex++)
+        {
+            if (lookupKeys[keyIndex] == "NumPadClear")
+            {
+                clearKeys ??= new List<string>(lookupKeys);
+                clearKeys[keyIndex] = "Clear";
+            }
+        }
+
+        if (clearKeys != null)
+        {
+            var clearHash = ShortCut.CalculateHash(clearKeys, activeControl);
+            if (clearHash != inputHash && _lookupTable!.TryGetValue(clearHash, out shortcut))
+            {
+                return shortcut.Action;
+            }
+        }
+
         return null;
     }
 
@@ -572,7 +598,7 @@ public class ShortcutManager : IShortcutManager
 
     /// <summary>
     /// Maps the NumLock-off numpad navigation tokens ("NumPadHome", ...) onto their
-    /// main-keyboard counterparts. Used ONLY as the last lookup stage in
+    /// main-keyboard counterparts. Used ONLY at the collapse lookup stage in
     /// <see cref="CheckShortcuts"/> - never in binding hashes - so a numpad-specific
     /// binding keeps its distinct identity and always wins (#10934), while a plain
     /// "Ctrl+Home" binding also fires from the numpad Home key (#13194). Both alias
@@ -595,7 +621,14 @@ public class ShortcutManager : IShortcutManager
             "NumPadRight" => "Right",
             "NumPadInsert" => "Insert",
             "NumPadDelete" => "Delete",
-            "NumPadClear" => "Clear",
+            // #11655: macOS reports the centre numpad key as Key.Clear, so it
+            // dispatches as "NumPadClear" - but its physical identity is
+            // NumPad5, and that is how a binding stores it when picked from
+            // the dropdown or captured with NumLock on. Unlike the navigation
+            // keys above it has no main-keyboard counterpart to collapse onto,
+            // so map it to the digit token instead. CheckShortcuts keeps the
+            // old "Clear" target as a further fallback for legacy bindings.
+            "NumPadClear" => "NumPad5",
             _ => key
         };
     }
