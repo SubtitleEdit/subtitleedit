@@ -467,6 +467,8 @@ public class ItalicTextMergerTests
     [Theory]
     [InlineData("nl", "Dhr. <i>Jones</i>.")]
     [InlineData("nld", "Dhr. <i>Jones</i>.")]
+    [InlineData("nld_latn", "Dhr. <i>Jones</i>.")]
+    [InlineData("nl-Latn-NL", "Dhr. <i>Jones</i>.")]
     [InlineData("nl-NL", "Dhr. <i>Jones</i>.")]
     [InlineData("en", "Dhr. <i>Jones.</i>")]
     public void UsesAbbreviationsForTheOcrLanguage(string language, string expected)
@@ -478,6 +480,15 @@ public class ItalicTextMergerTests
 
         Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(chars, abbreviations));
         Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(binary, abbreviations));
+    }
+
+    [Fact]
+    public void TaggedAbbreviationDoesNotStartANewSentence()
+    {
+        var chars = Chars("See  Jones.", ".....iiiii.");
+        chars.Insert(4, new NOcrChar { Text = "<i>Dr.</i>" });
+
+        Assert.Equal("See <i>Dr. Jones</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
     [Fact]

@@ -434,23 +434,18 @@ public class ItalicTextMerger
     // Load once per OCR run, before processing images in parallel.
     public static IReadOnlySet<string> LoadAbbreviations(string folder, string? language)
     {
-        var code = language?.Trim().Replace('-', '_') ?? string.Empty;
-        if (code.Length == 3)
-        {
-            code = Iso639Dash2LanguageCode.GetTwoLetterCodeFromThreeLetterCode(code);
-        }
-
-        if (code.Length == 5 && code[2] == '_' && code[..2].All(char.IsAsciiLetter) && code[3..].All(char.IsAsciiLetter))
-        {
-            code = code[..2].ToLowerInvariant() + "_" + code[3..].ToUpperInvariant();
-        }
-        else if (code.Length == 2 && code.All(char.IsAsciiLetter))
-        {
-            code = code.ToLowerInvariant();
-        }
-        else
+        // CLI callers can supply ISO 639-2 codes or script subtags such as srp_latn.
+        var parts = (language ?? string.Empty).Trim().Split('-', '_');
+        var code = parts[0].Length == 3
+            ? Iso639Dash2LanguageCode.GetTwoLetterCodeFromThreeLetterCode(parts[0])
+            : parts[0].ToLowerInvariant();
+        if (code.Length != 2 || !code.All(char.IsAsciiLetter))
         {
             code = "en";
+        }
+        else if (parts.Length > 1 && parts[^1].Length == 2 && parts[^1].All(char.IsAsciiLetter))
+        {
+            code += "_" + parts[^1].ToUpperInvariant();
         }
 
         var list = AbbreviationList.Load(folder, code);
@@ -469,9 +464,15 @@ public class ItalicTextMerger
         return list;
     }
 
+    private static string VisibleText(string text) =>
+        text.Contains('<')
+            ? text.Replace("<i>", "", StringComparison.OrdinalIgnoreCase)
+                  .Replace("</i>", "", StringComparison.OrdinalIgnoreCase)
+            : text;
+
     private static bool IsAbbreviation(List<NOcrChar> chars, IReadOnlySet<string> abbreviations)
     {
-        var text = ConcatCharTexts(chars);
+        var text = VisibleText(ConcatCharTexts(chars));
         var start = 0;
         while (start < text.Length && char.IsPunctuation(text[start]))
         {
@@ -498,14 +499,8 @@ public class ItalicTextMerger
         {
             // Inspect visible text for boundaries, but retain the original tagged
             // glyph for AddTaggedRuns and exclude it from the word vote.
-            var text = ch.Text;
-            if (!string.IsNullOrEmpty(text) && text.Contains('<'))
-            {
-                text = text.Replace("<i>", "", StringComparison.OrdinalIgnoreCase)
-                           .Replace("</i>", "", StringComparison.OrdinalIgnoreCase);
-            }
-
-            var whitespace = IsWhitespace(ch.Text);
+            var text = VisibleText(ch.Text ?? string.Empty);
+            var whitespace = IsWhitespace(ch.Text ?? string.Empty);
             // CJK sentences often have no space between them. Keep repeated
             // punctuation and closing quotes with the preceding sentence.
             var split = terminal != '\0' && terminal != '.' && !whitespace && text.Length > 0 &&

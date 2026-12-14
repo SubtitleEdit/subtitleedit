@@ -649,6 +649,16 @@ public partial class OcrViewModel : ObservableObject
         AutoSelectDictionaryForOcrLanguage(iso.TwoLetterCode);
     }
 
+    internal static string? GetAbbreviationLanguage(SpellCheckDictionaryDisplay? dictionary, string? sourceLanguage)
+    {
+        if (dictionary == null || string.IsNullOrEmpty(dictionary.DictionaryFileName))
+        {
+            return sourceLanguage;
+        }
+
+        return dictionary.GetFiveLetterLanguageName() ?? SpellCheckDictionaryDisplay.GetTwoLetterLanguageCode(dictionary);
+    }
+
     internal static Iso639Dash2LanguageCode? ResolveIsoLanguage(string? languageCode)
     {
         if (string.IsNullOrWhiteSpace(languageCode))
@@ -2698,8 +2708,7 @@ public partial class OcrViewModel : ObservableObject
 
         if (ocrEngine.EngineType is OcrEngineType.nOcr or OcrEngineType.BinaryImageCompare)
         {
-            var language = SelectedDictionary?.GetFiveLetterLanguageName() ??
-                           SpellCheckDictionaryDisplay.GetTwoLetterLanguageCode(SelectedDictionary);
+            var language = GetAbbreviationLanguage(SelectedDictionary, _sourceLanguageIso?.TwoLetterCode);
             _ocrAbbreviations = ItalicTextMerger.LoadAbbreviations(Se.DictionariesFolder, language);
         }
 
