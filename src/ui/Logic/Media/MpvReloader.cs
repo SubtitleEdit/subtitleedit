@@ -69,7 +69,7 @@ public class MpvReloader : IMpvReloader
                     Se.LogError(exception);
                 }
 
-                DeleteTempMpvFileName();
+                DeleteTempMpvFile(_mpvTextFileName);
                 _mpvTextFileName = null;
                 _mpvTextOld = string.Empty;
                 _mpvSubOldHash = -1;
@@ -132,7 +132,7 @@ public class MpvReloader : IMpvReloader
                 var reAdd = _retryCount >= 0 || string.IsNullOrEmpty(_mpvTextFileName) || _subtitlePrev == null || _subtitlePrev.FileName != subtitle.FileName || _mpvTextFileExtension != format.Extension;
                 if (reAdd)
                 {
-                    DeleteTempMpvFileName();
+                    DeleteTempMpvFile(_mpvTextFileName);
                     _mpvTextFileName = FileUtil.GetTempFileName(format.Extension);
                     _mpvTextFileExtension = format.Extension;
                 }
@@ -143,6 +143,13 @@ public class MpvReloader : IMpvReloader
                 await _writePreview(path, text);
                 if (version != _refreshVersion)
                 {
+                    // Windows may have denied deletion while the file was open for writing.
+                    // A newer refresh can still be using the same path for sub-reload.
+                    if (path != _mpvTextFileName)
+                    {
+                        DeleteTempMpvFile(path);
+                    }
+
                     return true;
                 }
 
@@ -351,14 +358,13 @@ public class MpvReloader : IMpvReloader
         };
     }
 
-    private void DeleteTempMpvFileName()
+    private static void DeleteTempMpvFile(string? path)
     {
         try
         {
-            if (File.Exists(_mpvTextFileName))
+            if (File.Exists(path))
             {
-                File.Delete(_mpvTextFileName);
-                _mpvTextFileName = null;
+                File.Delete(path);
             }
         }
         catch
@@ -370,7 +376,7 @@ public class MpvReloader : IMpvReloader
     public void Reset()
     {
         _refreshVersion++; // discard any in-flight background serialize
-        DeleteTempMpvFileName();
+        DeleteTempMpvFile(_mpvTextFileName);
         _mpvTextFileName = null;
         _mpvTextFileExtension = null;
         _mpvTextOld = string.Empty;
