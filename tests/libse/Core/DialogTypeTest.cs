@@ -209,4 +209,170 @@ public class DialogTypeTest
         var result = splitMerge.FixDashesAndSpaces(p.Text, p, prev);
         Assert.Equal($"- you can't talk either.{Environment.NewLine}That's what I said.", result);
     }
+
+    [Fact]
+    public void FixDashesAndSpacesDashSecondLineWithoutSpaceNoTerminalPunctuation14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"- Bla, bla, bla{Environment.NewLine}- Yes, bla, bla", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal($"Bla, bla, bla{Environment.NewLine}-Yes, bla, bla", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesDashSecondLineWithoutSpaceNoTerminalPunctuationString14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var result = splitMerge.FixDashesAndSpaces($"- Bla, bla, bla{Environment.NewLine}- Yes, bla, bla");
+        Assert.Equal($"Bla, bla, bla{Environment.NewLine}-Yes, bla, bla", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesDashSecondLineWithSpaceNoTerminalPunctuation14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithSpace };
+        var result = splitMerge.FixDashesAndSpaces($"- Bla, bla, bla{Environment.NewLine}-Yes, bla, bla");
+        Assert.Equal($"Bla, bla, bla{Environment.NewLine}- Yes, bla, bla", result);
+    }
+
+    [Fact]
+    public void FixSpacesDashBothLinesWithoutSpaceNoTerminalPunctuation14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashBothLinesWithoutSpace };
+        var result = splitMerge.FixSpaces($"- Bla, bla{Environment.NewLine}- Yes, bla");
+        Assert.Equal($"-Bla, bla{Environment.NewLine}-Yes, bla", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesDashSecondLineWithoutSpaceWithQuestionMark14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"- Bla, bla, bla?{Environment.NewLine}- Yes, bla, bla", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal($"Bla, bla, bla?{Environment.NewLine}-Yes, bla, bla", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesInterruptedContinuationUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"-I was going-{Environment.NewLine}to the store", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesHyphenContinuationUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"-I was going-{Environment.NewLine}-to the store", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void AddSpacesDashSecondLineWithSpaceNoTerminalPunctuation14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithSpace };
+        var result = splitMerge.AddSpaces($"Bla, bla, bla{Environment.NewLine}-Yes, bla, bla");
+        Assert.Equal($"Bla, bla, bla{Environment.NewLine}- Yes, bla, bla", result);
+    }
+
+    [Fact]
+    public void RemoveSpacesDashSecondLineWithoutSpaceNoTerminalPunctuation14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var result = splitMerge.RemoveSpaces($"Bla, bla, bla{Environment.NewLine}- Yes, bla, bla");
+        Assert.Equal($"Bla, bla, bla{Environment.NewLine}-Yes, bla, bla", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesNegativeNumbersUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"-5 degrees{Environment.NewLine}-3 degrees", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesSpacedNegativeNumbersUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"- 5 degrees{Environment.NewLine}- 3 degrees", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesNarrationSpacedNegativeNumberUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"It dropped to{Environment.NewLine}- 5 degrees", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void FixSpacesAssTagsBothLinesNoTerminalPunctuation14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashBothLinesWithoutSpace };
+        var result = splitMerge.FixSpaces($"{{\\an8}}- Bla{Environment.NewLine}{{\\an8}}- Yes");
+        Assert.Equal($"{{\\an8}}-Bla{Environment.NewLine}{{\\an8}}-Yes", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesHyphenContinuationWithTrailingAssTagUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"{{\\an8}}-I was going-{{\\i0}}{Environment.NewLine}-to the store", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal(p.Text, result);
+    }
+
+    [Fact]
+    public void FixSpacesDashSecondLineWithSpaceCommaContinuationLowercaseUnchanged14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithSpace };
+        var result = splitMerge.FixSpaces($"I was going,{Environment.NewLine}-to the store");
+        Assert.Equal($"I was going,{Environment.NewLine}-to the store", result);
+    }
+
+    [Fact]
+    public void FixSpacesDashSecondLineWithSpaceCommaContinuationUppercaseStillDialog14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithSpace };
+        var result = splitMerge.FixSpaces($"I was going,{Environment.NewLine}-To the store");
+        Assert.Equal($"I was going,{Environment.NewLine}- To the store", result);
+    }
+
+    // #14222 tradeoff (M1): a bullet list in dash form is indistinguishable from
+    // the issue's two-speaker dialog shape, so under DashSecondLine styles its
+    // first dash is stripped like dialog. HEAD already did this when line 0
+    // ended with terminal punctuation; the no-punctuation case is the fix.
+    [Fact]
+    public void FixDashesAndSpacesBulletListTreatedAsDialogUnderDashSecondLineStyles14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"- apples{Environment.NewLine}- oranges", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal($"apples{Environment.NewLine}-oranges", result);
+    }
+
+    [Fact]
+    public void FixSpacesAlternateDashBothLinesWithoutSpace14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashBothLinesWithoutSpace };
+        var result = splitMerge.FixSpaces($"\u2010Bla{Environment.NewLine}- Yes");
+        Assert.Equal($"-Bla{Environment.NewLine}-Yes", result);
+    }
+
+    [Fact]
+    public void FixDashesAndSpacesAlternateDashSecondLineWithoutSpace14222()
+    {
+        var splitMerge = new DialogSplitMerge { DialogStyle = DialogType.DashSecondLineWithoutSpace };
+        var p = new Paragraph($"\u2010Bla{Environment.NewLine}- Yes", 0, 3000);
+        var result = splitMerge.FixDashesAndSpaces(p.Text, p, null);
+        Assert.Equal($"Bla{Environment.NewLine}-Yes", result);
+    }
 }

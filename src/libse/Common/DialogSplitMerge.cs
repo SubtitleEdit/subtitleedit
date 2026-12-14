@@ -50,7 +50,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             {
                 var l = lines[i];
                 var pre = GetStartTags(l);
-                l = l.Remove(0, pre.Length);
+                l = NormalizeLeadingAlternateDash(l.Remove(0, pre.Length));
                 switch (DialogStyle)
                 {
                     case DialogType.DashBothLinesWithSpace:
@@ -231,6 +231,14 @@ namespace Nikse.SubtitleEdit.Core.Common
                 var l = lines[i];
                 var pre = GetStartTags(l);
                 l = l.Remove(0, pre.Length);
+                // NIT2 strip path: only DashSecondLine first lines are stripped
+                // below; normalize a leading U+2010 there so it is stripped
+                // like '-'. Other styles already rewrite alt dashes to '-'.
+                if (i == 0 && (DialogStyle == DialogType.DashSecondLineWithSpace || DialogStyle == DialogType.DashSecondLineWithoutSpace))
+                {
+                    l = NormalizeLeadingAlternateDash(l);
+                }
+
                 switch (DialogStyle)
                 {
                     case DialogType.DashBothLinesWithSpace:
@@ -332,6 +340,14 @@ namespace Nikse.SubtitleEdit.Core.Common
                 var l = lines[i];
                 var pre = GetStartTags(l);
                 l = l.Remove(0, pre.Length);
+                // NIT2 strip path: only DashSecondLine first lines are stripped
+                // below; normalize a leading U+2010 there so it is stripped
+                // like '-'. Other styles already rewrite alt dashes to '-'.
+                if (i == 0 && (DialogStyle == DialogType.DashSecondLineWithSpace || DialogStyle == DialogType.DashSecondLineWithoutSpace))
+                {
+                    l = NormalizeLeadingAlternateDash(l);
+                }
+
                 switch (DialogStyle)
                 {
                     case DialogType.DashBothLinesWithSpace:
@@ -445,6 +461,83 @@ namespace Nikse.SubtitleEdit.Core.Common
             return pre.ToString();
         }
 
+        /// <summary>
+        /// A line starting with a dialog dash: "-text" or "- text", but not a negative
+        /// number ("-5" or "- 5") or a doubled dash ("--text").
+        /// </summary>
+        private static bool StartsWithDialogDash(string line)
+        {
+            var trimmed = line.TrimStart();
+            if (trimmed.Length < 2 || (trimmed[0] != GetDashChar() && trimmed[0] != GetAlternateDashChar()))
+            {
+                return false;
+            }
+
+            var next = trimmed[1];
+            var rest = trimmed.Substring(1).TrimStart();
+            return !char.IsDigit(next) && next != GetDashChar() && next != GetAlternateDashChar() &&
+                   rest.Length > 0 && !char.IsDigit(rest[0]);
+        }
+
+        // NIT2: rewrite a leading alternate dash (U+2010) as '-' so the
+        // FixDashes/FixSpaces strip/rewrite paths below, which look for '-',
+        // emit a consistent dash instead of mixed alt/plain output.
+        private static string NormalizeLeadingAlternateDash(string line)
+        {
+            var i = 0;
+            while (i < line.Length && char.IsWhiteSpace(line[i]))
+            {
+                i++;
+            }
+
+            return i < line.Length && line[i] == GetAlternateDashChar()
+                ? line.Substring(0, i) + GetDashChar() + line.Substring(i + 1)
+                : line;
+        }
+
+        // DashSecondLine styles write the first line without a dash, so after
+        // FixDashes strips it the dialog shape is undashed + dashed.
+        private bool IsSecondLineDialog(string l0, string l1)
+        {
+            if (DialogStyle != DialogType.DashSecondLineWithSpace && DialogStyle != DialogType.DashSecondLineWithoutSpace)
+            {
+                return false;
+            }
+
+            var strippedL0 = HtmlUtil.RemoveHtmlTags(l0, true);
+            var first = strippedL0.TrimStart();
+            if (first.Length == 0 || first[0] == GetDashChar() || first[0] == GetAlternateDashChar() ||
+                !StartsWithDialogDash(l1) || EndsWithSingleHyphen(strippedL0))
+            {
+                return false;
+            }
+
+            // M3 (narrow): "I was going,\n-to the store" is a same-speaker comma
+            // continuation, not a new speaker. Only the lowercase continuation
+            // is excluded - uppercase still counts as dialog, and languages
+            // without case (IsLower false for caseless scripts) keep the old
+            // behaviour. The both-dashed rule is intentionally unchanged.
+            if (strippedL0.TrimEnd().EndsWith(",", StringComparison.Ordinal))
+            {
+                var rest = l1.TrimStart().Substring(1).TrimStart();
+                if (rest.Length > 0 && char.IsLower(rest[0]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool EndsWithSingleHyphen(string line)
+        {
+            // Strip tags (incl. SSA/ASS) first so "-I was going-{\i0}" still
+            // counts as a hyphen continuation - see N1.
+            var trimmed = HtmlUtil.RemoveHtmlTags(line, true).TrimEnd();
+            return trimmed.Length > 1 && trimmed[trimmed.Length - 1] == GetDashChar() &&
+                   trimmed[trimmed.Length - 2] != GetDashChar() && char.IsLetterOrDigit(trimmed[trimmed.Length - 2]);
+        }
+
         public bool IsDialog(List<string> lines)
         {
             if (lines.Count < 2 || lines.Count > 3)
@@ -452,7 +545,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return false;
             }
 
-            var l0 = HtmlUtil.RemoveHtmlTags(lines[0]);
+            var l0 = HtmlUtil.RemoveHtmlTags(lines[0], true);
             var l1 = HtmlUtil.RemoveHtmlTags(lines[1], true);
             var noLineEnding = SkipLineEndingCheck || LanguageAutoDetect.IsLanguageWithoutPeriods(TwoLetterLanguageCode);
 
@@ -460,6 +553,24 @@ namespace Nikse.SubtitleEdit.Core.Common
             {
                 if ((l0.HasSentenceEnding(TwoLetterLanguageCode) || noLineEnding) &&
                     (l1.TrimStart().StartsWith(GetDashChar()) || l1.TrimStart().StartsWith(GetAlternateDashChar())))
+                {
+                    return true;
+                }
+
+                // #14222: a dash at the start of both lines is a dialog even when the
+                // first line has no sentence-ending punctuation. In DashSecondLine
+                // styles the undashed + dashed shape (after FixDashes strips the
+                // first dash) is a dialog too. A single trailing hyphen
+                // ("-I was going-\n-to the store") is a continuation, not a new speaker.
+                // Tradeoff (M1, deliberate): a dash bullet list such as
+                // "- apples\n- oranges" has exactly this shape and is therefore
+                // treated as dialog under DashSecondLine styles (first dash
+                // stripped). HEAD already did that when line 0 ended with
+                // terminal punctuation - extending it to no-punctuation lines
+                // is the #14222 fix; no bullet-detection heuristic is attempted.
+                // 3-line shapes are unchanged (NIT3, out of scope for #14222).
+                if ((StartsWithDialogDash(l0) && StartsWithDialogDash(l1) && !EndsWithSingleHyphen(l0)) ||
+                    IsSecondLineDialog(l0, l1))
                 {
                     return true;
                 }
@@ -516,7 +627,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return false;
             }
 
-            var l0 = HtmlUtil.RemoveHtmlTags(lines[0]);
+            var l0 = HtmlUtil.RemoveHtmlTags(lines[0], true);
             var l1 = HtmlUtil.RemoveHtmlTags(lines[1], true);
             var noLineEnding = SkipLineEndingCheck || LanguageAutoDetect.IsLanguageWithoutPeriods(TwoLetterLanguageCode);
 
@@ -524,6 +635,24 @@ namespace Nikse.SubtitleEdit.Core.Common
             {
                 if ((l0.HasSentenceEnding(TwoLetterLanguageCode) || noLineEnding) &&
                     (l1.TrimStart().StartsWith(GetDashChar()) || l1.TrimStart().StartsWith(GetAlternateDashChar())))
+                {
+                    return true;
+                }
+
+                // #14222: a dash at the start of both lines is a dialog even when the
+                // first line has no sentence-ending punctuation. In DashSecondLine
+                // styles the undashed + dashed shape (after FixDashes strips the
+                // first dash) is a dialog too. A single trailing hyphen
+                // ("-I was going-\n-to the store") is a continuation, not a new speaker.
+                // Tradeoff (M1, deliberate): a dash bullet list such as
+                // "- apples\n- oranges" has exactly this shape and is therefore
+                // treated as dialog under DashSecondLine styles (first dash
+                // stripped). HEAD already did that when line 0 ended with
+                // terminal punctuation - extending it to no-punctuation lines
+                // is the #14222 fix; no bullet-detection heuristic is attempted.
+                // 3-line shapes are unchanged (NIT3, out of scope for #14222).
+                if ((StartsWithDialogDash(l0) && StartsWithDialogDash(l1) && !EndsWithSingleHyphen(l0)) ||
+                    IsSecondLineDialog(l0, l1))
                 {
                     return true;
                 }
