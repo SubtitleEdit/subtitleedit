@@ -4,6 +4,8 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Logic.Config;
 using System.Reflection;
 
 namespace UITests.Features.Main;
@@ -96,6 +98,54 @@ public class RestoredVideoStartPositionTests : IDisposable
 
         Assert.Equal(3, vm.Subtitles.Count);
         return vm;
+    }
+
+    [AvaloniaFact]
+    public async Task StartupWithoutPlayer_RestoresSubtitleAndKeepsVideoAssociation()
+    {
+        using var settings = new SettingsScope("General.LayoutNumber",
+            "File.OpenLastFileOnStart", "File.ShowRecentFiles", "File.RecentFiles", "Video.AutoOpen");
+        var video = Path.Combine(_tempDirectory, "restore.mkv");
+        File.WriteAllBytes(video, []);
+        var recent = new RecentFile
+        {
+            SubtitleFileName = WriteSrt("restore.srt"),
+            VideoFileName = video,
+            VideoOffsetInMs = 250,
+            AudioTrack = 2,
+        };
+        Se.Settings.General.LayoutNumber = InitLayout.LayoutWithoutVideo;
+        var previousOffset = Se.Settings.General.CurrentVideoOffsetInMs;
+        Se.Settings.File.OpenLastFileOnStart = true;
+        Se.Settings.File.ShowRecentFiles = true;
+        Se.Settings.File.RecentFiles = [recent];
+        Se.Settings.Video.AutoOpen = true;
+
+        var (window, vm) = ShowEmptyMainWindow();
+        try
+        {
+            // The offset is applied only once SubtitleOpen has returned. A missing player
+            // used to hold that up for five seconds (#17708).
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            while (vm.Subtitles.Count == 0 || Se.Settings.General.CurrentVideoOffsetInMs != 250)
+            {
+                await Task.Delay(20, timeout.Token);
+            }
+
+            Assert.Equal(3, vm.Subtitles.Count);
+            Assert.Null(vm.GetVideoPlayerControl());
+            Assert.True(string.IsNullOrEmpty(vm.CurrentVideoFileName));
+        }
+        finally
+        {
+            window.Close();
+            _windows.Remove(window);
+            Se.Settings.General.CurrentVideoOffsetInMs = previousOffset;
+        }
+
+        var saved = Assert.Single(Se.Settings.File.RecentFiles);
+        Assert.Equal(video, saved.VideoFileName);
+        Assert.Equal(2, saved.AudioTrack);
     }
 
     [AvaloniaFact]
