@@ -183,25 +183,47 @@ public class ItalicTextMerger
             }
         }
 
-        // Per-line rule (#16367 maintainer follow-up): punctuation stays inside the
-        // italic span on a line whose words all resolve italic ("<i>Hello, world!</i>",
-        // standalone "<i>東京。</i>") - decided by the resolved word formatting, not the
-        // raw glyph flags, so a single misclassified letter ("Hello" with an upright
-        // H) does not fragment the line. A genuine upright run - an elision prefix
-        // ("l'<i>Artemis</i>") - still makes its line mixed, as does any word
-        // resolving upright. Edge splitting below only applies on mixed lines.
-        var fullyItalicLine = new bool[words.Count];
-        var lineBegin = 0;
+        // Per-sentence rule (#16367 maintainer follow-ups): punctuation stays inside
+        // the italic span when the whole sentence - the words since the last line or
+        // sentence-terminal boundary (. ! ? 。 ？ ！) - resolves italic
+        // ("<i>Hello, world!</i>", standalone "<i>東京。</i>", or an italic sentence
+        // midway through an upright line: "Hi Jane. <i>How are you doing?</i>").
+        // Decided by the resolved word formatting, not the raw glyph flags, so a
+        // single misclassified letter ("Hello" with an upright H) does not fragment
+        // the sentence. A genuine upright run - an elision prefix
+        // ("l'<i>Artemis</i>") - still makes its sentence mixed, as does any word
+        // resolving upright. Edge splitting below only applies on mixed sentences.
+        var fullyItalicSentence = new bool[words.Count];
+        var segmentBegin = 0;
         for (var i = 0; i <= words.Count; i++)
         {
-            if (i < words.Count && !(slants[i] == WordSlant.Whitespace && ContainsLineBreak(words[i].Chars)))
+            var atSegmentEnd = false;
+            var segmentEnd = segmentBegin;
+            if (i == words.Count)
+            {
+                atSegmentEnd = true;
+                segmentEnd = words.Count;
+            }
+            else if (slants[i] == WordSlant.Whitespace && ContainsLineBreak(words[i].Chars))
+            {
+                atSegmentEnd = true;
+                segmentEnd = i;
+            }
+            else if (slants[i] != WordSlant.Whitespace &&
+                     EndsWithSentenceTerminalPunctuation(ConcatCharTexts(words[i].Chars)))
+            {
+                atSegmentEnd = true;
+                segmentEnd = i + 1;
+            }
+
+            if (!atSegmentEnd)
             {
                 continue;
             }
 
             var allResolvedItalic = true;
             var hasItalicWord = false;
-            for (var j = lineBegin; j < i; j++)
+            for (var j = segmentBegin; j < segmentEnd; j++)
             {
                 if (slants[j] == WordSlant.Whitespace)
                 {
@@ -219,17 +241,17 @@ public class ItalicTextMerger
                 if (firstItalicLetterOrDigit > 0 &&
                     GetElisionPrefixEnd(words[j].Chars, firstItalicLetterOrDigit) > 0)
                 {
-                    // Genuinely upright elision prefix run: the line is mixed.
+                    // Genuinely upright elision prefix run: the sentence is mixed.
                     allResolvedItalic = false;
                 }
             }
 
-            for (var j = lineBegin; j < i; j++)
+            for (var j = segmentBegin; j < segmentEnd; j++)
             {
-                fullyItalicLine[j] = hasItalicWord && allResolvedItalic;
+                fullyItalicSentence[j] = hasItalicWord && allResolvedItalic;
             }
 
-            lineBegin = i + 1;
+            segmentBegin = segmentEnd;
         }
 
         var segments = new List<TextSegment>(words.Count);
@@ -245,9 +267,10 @@ public class ItalicTextMerger
             {
                 // A word resolved italic (italic majority, or a tie resolved italic by
                 // context) splits upright edge punctuation/elision off (#16367) - but
-                // only on mixed-format lines; fully-italic lines keep everything in
-                // one span. Every word resolved upright keeps the whole word (#14886).
-                if (italic[i] && !fullyItalicLine[i])
+                // only in mixed-format sentences; fully-italic sentences keep
+                // everything in one span. Every word resolved upright keeps the
+                // whole word (#14886).
+                if (italic[i] && !fullyItalicSentence[i])
                 {
                     AddItalicWordSegments(segments, words[i].Chars);
                 }
@@ -617,6 +640,27 @@ public class ItalicTextMerger
         }
 
         return any;
+    }
+
+    /// <summary>
+    /// The word's last meaningful character (skipping closing quotes/brackets) is a
+    /// sentence-terminal punctuation mark: . ! ? or the Unicode equivalents
+    /// 。 ？ ！. Marks a sentence boundary for the per-sentence italic rule.
+    /// </summary>
+    private static bool EndsWithSentenceTerminalPunctuation(string text)
+    {
+        for (var i = text.Length - 1; i >= 0; i--)
+        {
+            var c = text[i];
+            if (c is '"' or '\'' or '’' or '”' or '»' or ')' or ']' or '}')
+            {
+                continue;
+            }
+
+            return c is '.' or '!' or '?' or '。' or '؟' or '！' or '？';
+        }
+
+        return false;
     }
 
     private static bool ContainsLineBreak(List<NOcrChar> chars)

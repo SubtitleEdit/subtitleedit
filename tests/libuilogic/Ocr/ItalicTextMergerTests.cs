@@ -273,6 +273,56 @@ public class ItalicTextMergerTests
     }
 
     [Fact]
+    public void ItalicSentenceMidLine_KeepsClosingQuestionMarkInside()
+    {
+        // Maintainer repro (#16367 follow-up): the italic sentence after an
+        // upright sentence keeps its closing punctuation inside.
+        var chars = Chars("Hi Jane. How are you doing?", ".........iii.iii.iii.iiiii.");
+
+        Assert.Equal("Hi Jane. <i>How are you doing?</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceFirst_KeepsClosingQuestionMarkInside()
+    {
+        var chars = Chars("How are you doing? Fine, thanks.", "iii.iii.iii.iiiii...............");
+
+        Assert.Equal("<i>How are you doing?</i> Fine, thanks.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceMidLineWithUnicodePunctuation_KeepsClosingMarkInside()
+    {
+        var chars = Chars("Hi Jane。 How are you doing？", ".........iii.iii.iii.iiiii.");
+
+        Assert.Equal("Hi Jane。 <i>How are you doing？</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceWithMisclassifiedLetter_KeepsClosingMarkInside()
+    {
+        var chars = Chars("Hi Jane. How are you doing?", "..........ii.iii.iii.iiiii.");
+
+        Assert.Equal("Hi Jane. <i>How are you doing?</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void TwoItalicSentencesOnOneLine_BothKeepClosingPunctuationInside()
+    {
+        var chars = Chars("How are you? I am fine.", "iii.iii.iii..i.ii.iiii.");
+
+        Assert.Equal("<i>How are you? I am fine.</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MultilineItalicSentenceThenMixedLine_HandledPerSentenceAndLine()
+    {
+        var chars = Chars("How are you doing? Fine.\nSee Artemis.", "iii.iii.iii.iiiii............iiiiiii.");
+
+        Assert.Equal("<i>How are you doing?</i> Fine.\nSee <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
     public void UprightAsteriskOnItalicWordStaysInside()
     {
         // "*" is the unknown-glyph placeholder and is never italic-matched,
