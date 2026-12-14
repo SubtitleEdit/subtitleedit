@@ -1174,7 +1174,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             text = text.Replace("<b> </b>", " ");
             text = text.Replace("<u></u>", string.Empty);
             text = text.Replace("<u> </u>", " ");
-            text = RemoveEmptyFontTag(text);
+            text = RemoveEmptyFontTags(text);
             text = text.Replace("  ", " ").Trim();
             text = RemoveColon(text);
             text = RemoveLineIfAllUppercase(text);
@@ -1581,133 +1581,107 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
         }
 
-        private static string RemoveEmptyFontTag(string text)
+        private static string RemoveEmptyFontTags(string text)
         {
-            // Remove every <font ...>whitespace</font> wrapper (#17636), keeping the
-            // whitespace content verbatim (spaces, tabs, line breaks) so removing a
-            // wrapper never joins words or lines. Single quote-aware scan: the start
-            // tag ends at the first unquoted '>', nested <font> starts are handled
-            // inner-first, and every branch advances or shrinks the text, so even
-            // malformed input terminates.
-            var searchStart = 0;
-            while (searchStart < text.Length)
+            const string opening = "<font";
+            const string closing = "</font>";
+            var first = text.IndexOf(opening, StringComparison.OrdinalIgnoreCase);
+            if (first < 0)
             {
-                var start = IndexOfFontStartTag(text, searchStart);
-                if (start < 0)
+                return text;
+            }
+
+            var result = new StringBuilder(text.Length);
+            result.Append(text, 0, first);
+            var pending = new Stack<(int Start, int Length)>();
+            var removed = 0;
+            for (var i = first; i < text.Length; i++)
+            {
+                if (text[i] == '<')
                 {
-                    break;
+                    var rest = text.AsSpan(i);
+                    if (pending.Count > 0 && rest.StartsWith(closing, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Remove only the opening tag. Its whitespace is already in the output.
+                        var tag = pending.Pop();
+                        result.Remove(tag.Start, tag.Length);
+                        removed++;
+                        i += closing.Length - 1;
+                        continue;
+                    }
+
+                    if (rest.StartsWith(opening, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var end = FindFontTagEnd(text, i + opening.Length);
+                        if (end >= 0)
+                        {
+                            var length = end - i + 1;
+                            pending.Push((result.Length, length));
+                            result.Append(text, i, length);
+                            i = end;
+                            continue;
+                        }
+                    }
                 }
 
-                var end = text.IndexOf("</font>", start + 1, StringComparison.OrdinalIgnoreCase);
-                if (end < 0)
+                // Any real content makes every enclosing font tag non-empty.
+                if (!char.IsWhiteSpace(text[i]))
                 {
-                    break;
+                    pending.Clear();
                 }
 
-                // Bound the scan by that closing tag: an unclosed quote must not
-                // pair with a quote in a later tag and invent a closing '>'.
-                var startTagClose = IndexOfFontStartTagClose(text, start, end);
-                if (startTagClose < 0)
-                {
-                    // Unclosed start tag or quote: not a removable pair.
-                    searchStart = start + 1;
-                    continue;
-                }
+                result.Append(text[i]);
+            }
 
-                var nested = IndexOfFontStartTag(text, startTagClose + 1);
-                if (nested >= 0 && nested < end)
-                {
-                    // Inner pair first; the outer pair is re-evaluated afterwards
-                    // (and removed too if the inner removal empties it).
-                    searchStart = nested;
-                    continue;
-                }
+            if (removed == 0)
+            {
+                return text;
+            }
 
-                var content = text.Substring(startTagClose + 1, end - startTagClose - 1);
-                if (!string.IsNullOrWhiteSpace(content))
-                {
-                    // Real content: keep the pair untouched, continue after it.
-                    searchStart = end + "</font>".Length;
-                    continue;
-                }
-
-                text = text.Remove(start, end + "</font>".Length - start).Insert(start, content);
+            // Adjacent empty tags can leave a run of spaces. Keep the existing
+            // limit of one space-reduction pass per removal.
+            text = result.ToString();
+            while (removed-- > 0 && text.Contains("  "))
+            {
                 text = text.Replace("  ", " ");
-
-                // Restart: removing an inner pair can leave an outer pair empty.
-                searchStart = 0;
             }
 
             return text;
         }
 
-        /// <summary>
-        /// Index of the '&gt;' closing the font start tag at <paramref name="start"/>,
-        /// respecting single and double quotes (a '&lt;' or '&gt;' inside a quoted
-        /// attribute value does not count), or -1 when the tag or a quote is unclosed.
-        /// An unquoted '&lt;' before the '&gt;' means this start tag never closed
-        /// (malformed): reject it so scanning continues at that '&lt;' instead of
-        /// borrowing the next tag's '&gt;' and deleting the text in between.
-        /// </summary>
-        private static int IndexOfFontStartTagClose(string text, int start, int endBound)
+        private static int FindFontTagEnd(string text, int start)
         {
-            var quote = '\0';
-            for (var i = start + "<font".Length; i < endBound; i++)
+            bool IsBoundary(int index) => index < text.Length && (text[index] == '>' || char.IsWhiteSpace(text[index]));
+
+            if (!IsBoundary(start))
             {
-                var c = text[i];
-                if (quote != '\0')
-                {
-                    if (c == quote)
-                    {
-                        quote = '\0';
-                    }
-                }
-                else if (c == '"' || c == '\'')
-                {
-                    quote = c;
-                }
-                else if (c == '<')
-                {
-                    return -1;
-                }
-                else if (c == '>')
-                {
-                    return i;
-                }
+                return -1;
             }
 
-            return -1;
-        }
-
-        /// <summary>
-        /// Index of the next font start tag at or after <paramref name="startPosition"/>:
-        /// "&lt;font" followed by whitespace or '&gt;' (attributed or bare "&lt;font&gt;"),
-        /// so similar tag names such as "&lt;foobar&gt;" are never matched.
-        /// </summary>
-        private static int IndexOfFontStartTag(string text, int startPosition)
-        {
-            var i = startPosition;
-            while (i < text.Length)
+            for (var i = start; i < text.Length; i++)
             {
-                var idx = text.IndexOf("<font", i, StringComparison.OrdinalIgnoreCase);
-                if (idx < 0)
+                switch (text[i])
                 {
-                    return -1;
-                }
+                    case '>':
+                        return i;
+                    case '<':
+                        return -1; // A new tag starts before this one closes.
+                    case '"':
+                    case '\'':
+                        // An apostrophe in an unquoted value must not pair with a later tag.
+                        if (!text.AsSpan(start, i - start).TrimEnd().EndsWith("=".AsSpan()))
+                        {
+                            return -1;
+                        }
 
-                var after = idx + "<font".Length;
-                if (after >= text.Length)
-                {
-                    return -1;
+                        // Skip quoted attribute values, including literal '<' and '>'.
+                        i = text.IndexOf(text[i], i + 1);
+                        if (i < 0 || !IsBoundary(i + 1))
+                        {
+                            return -1;
+                        }
+                        break;
                 }
-
-                var c = text[after];
-                if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '>')
-                {
-                    return idx;
-                }
-
-                i = idx + 1;
             }
 
             return -1;
