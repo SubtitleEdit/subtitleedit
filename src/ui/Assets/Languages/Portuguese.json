@@ -4067,7 +4067,7 @@
       "textBoxAutoWrapWhileTyping": "Quebra automática ao escrever",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Software (lento)",
-      "mpvMetalRendering": "libmpv - Metal (experimental, requer reinício)",
+      "mpvMetalRendering": "libmpv - Metal (requer reinício)",
       "mpvWidRendering": "libmpv - ID de janela nativa",
       "waveFormsAndSpectrogramFoldersContainsX": "Os ficheiros de formas de onda e espetrogramas ocupam {0}.",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Eliminar os ficheiros de formas de onda e espetrogramas em cache?",

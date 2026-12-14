@@ -4195,7 +4195,7 @@
       "textBoxAutoWrapWhileTyping": "Automatischer Zeilenumbruch beim Tippen",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv – Software-Rendering (langsam)",
-      "mpvMetalRendering": "libmpv - Metal (experimentell, Neustart erforderlich)",
+      "mpvMetalRendering": "libmpv - Metal (Neustart erforderlich)",
       "mpvWidRendering": "libmpv – Natives Fenster-ID-Rendering",
       "waveFormsAndSpectrogramFoldersContainsX": "Die Wellenform und Spektrogramm-Ordner enthalten {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "\"Wellenform\"- und \"Spektrogramm\"-Dateien löschen?",

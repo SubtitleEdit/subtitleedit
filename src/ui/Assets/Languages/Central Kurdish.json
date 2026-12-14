@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "پێچانەوەی خۆکار لە کاتی نووسیندا",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - ڕەندەرکردنی سۆفتوێر (هێواش)",
-      "mpvMetalRendering": "libmpv - Metal (تاقیکاری، پێویستی بە دووبارە دەستپێکردنەوە هەیە)",
+      "mpvMetalRendering": "libmpv - Metal (پێویستی بە دووبارە دەستپێکردنەوە هەیە)",
       "mpvWidRendering": "libmpv - ڕەندەرکردنی Window ID ی سروشتی",
       "waveFormsAndSpectrogramFoldersContainsX": "فۆڵدەرەکانی \"Waveforms\" و \"spectrogram\" لەخۆ دەگرن {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "سڕینەوەی فایلەکانی \"Waveforms\" و \"Spectrogram\"؟",

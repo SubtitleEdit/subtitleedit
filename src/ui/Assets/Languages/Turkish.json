@@ -4035,7 +4035,7 @@
 	  "textBoxAutoWrapWhileTyping": "Yazarken otomatik satır sar",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Yazılımsal oluşturma (yavaş)",
-	  "mpvMetalRendering": "libmpv - Metal (deneysel, yeniden başlatma gerekir)",
+	  "mpvMetalRendering": "libmpv - Metal (yeniden başlatma gerekir)",
       "mpvWidRendering": "libmpv - Yerel Pencere ID oluşturma (Windows/Linux'ta daha hızlı)",
       "waveFormsAndSpectrogramFoldersContainsX": "\"Ses dalgaları\" ve \"spektrogram\" klasörleri {0} içeriyor",
       "deleteWaveformAndSpectrogramFoldersQuestion": "\"Ses dalgaları\" ve \"Spektrogram\" dosyaları silinsin mi?",

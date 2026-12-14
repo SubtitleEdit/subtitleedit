@@ -266,10 +266,8 @@ namespace Nikse.SubtitleEdit
                     })
                     .With(new AvaloniaNativePlatformOptions
                     {
-                        // OpenGL first, because the default mpv player (LibMpvDynamicOpenGlControl)
-                        // needs an OpenGL compositor. The experimental mpv Metal player renders mpv
-                        // into IOSurfaces instead and needs the Metal compositor, so it gets Metal
-                        // first (choosing it takes a restart).
+                        // The macOS default renders mpv into IOSurfaces and needs the Metal compositor.
+                        // Switching between Metal and OpenGL requires a restart.
                         RenderingMode = Se.Settings.Video.VideoPlayer.Equals(VideoPlayerName.MpvMetal, StringComparison.OrdinalIgnoreCase)
                             ?
                             [

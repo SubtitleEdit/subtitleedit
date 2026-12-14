@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Retour à la ligne automatique pendant la saisie",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Rendu logiciel (lent)",
-      "mpvMetalRendering": "libmpv - Metal (expérimental, doit être redémarré)",
+      "mpvMetalRendering": "libmpv - Metal (doit être redémarré)",
       "mpvWidRendering": "libmpv - Rendu par ID de fenêtre natif",
       "waveFormsAndSpectrogramFoldersContainsX": "Les dossiers « Waveforms » et « Spectrogram » contiennent {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Supprimer les fichiers « Waveforms » et « Spectrogram » ?",

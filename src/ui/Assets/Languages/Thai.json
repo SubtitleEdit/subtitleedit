@@ -4070,7 +4070,7 @@
       "textBoxAutoWrapWhileTyping": "ตัดบรรทัดอัตโนมัติขณะพิมพ์",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - การเรนเดอร์ด้วยซอฟต์แวร์ (ช้า)",
-      "mpvMetalRendering": "libmpv - Metal (ทดลอง, ต้องเริ่มใหม่)",
+      "mpvMetalRendering": "libmpv - Metal (ต้องเริ่มใหม่)",
       "mpvWidRendering": "libmpv - การเรนเดอร์ Native Window ID",
       "waveFormsAndSpectrogramFoldersContainsX": "โฟลเดอร์ \"Waveforms\" และ \"spectrogram\" มีขนาด {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "ลบไฟล์ \"Waveforms\" และ \"Spectrogram\" หรือไม่?",

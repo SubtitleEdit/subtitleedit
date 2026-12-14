@@ -4070,7 +4070,7 @@
       "textBoxAutoWrapWhileTyping": "التفاف تلقائي أثناء الكتابة",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - العرض البرمجي (بطيء)",
-      "mpvMetalRendering": "libmpv - Metal (تجريبي، يتطلب إعادة التشغيل)",
+      "mpvMetalRendering": "libmpv - Metal (يتطلب إعادة التشغيل)",
       "mpvWidRendering": "libmpv - عرض بمعرّف النافذة الأصلي",
       "waveFormsAndSpectrogramFoldersContainsX": "مجلدا \"Waveforms\" و\"spectrogram\" يحتويان على {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "حذف ملفات \"Waveforms\" و\"Spectrogram\"؟",

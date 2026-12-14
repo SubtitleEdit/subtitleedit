@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "輸入時自動換行",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - 軟體彩現（慢）",
-      "mpvMetalRendering": "libmpv - Metal (實驗性，需用重新啟動)",
+      "mpvMetalRendering": "libmpv - Metal (需用重新啟動)",
       "mpvWidRendering": "libmpv - 原始 視窗ID 彩現",
       "waveFormsAndSpectrogramFoldersContainsX": "波形「Waveforms」與頻譜圖「spectrogram」資料夾內含量 {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "要刪除「Waveforms」與「Spectrogram」內檔案嗎？",

@@ -4182,7 +4182,7 @@
       "textBoxAutoWrapWhileTyping": "输入时自动换行",
       "mpvOpenGl": "libmpv - OpenGL 渲染",
       "mpvSoftwareRendering": "libmpv - 软件渲染（慢）",
-      "mpvMetalRendering": "libmpv - Metal（实验性，需要重启）",
+      "mpvMetalRendering": "libmpv - Metal（需要重启）",
       "mpvWidRendering": "libmpv - 原生窗口 ID 渲染",
       "waveFormsAndSpectrogramFoldersContainsX": "“Waveforms” 和 “Spectrogram” 文件夹包含 {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "清空 “频谱图” 和 “波形” 文件夹",

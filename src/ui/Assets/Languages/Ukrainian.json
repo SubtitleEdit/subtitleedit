@@ -4064,7 +4064,7 @@
       "textBoxAutoWrapWhileTyping": "Автоматичне перенесення під час введення",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Програмне відображення (повільно)",
-      "mpvMetalRendering": "libmpv - Metal (експериментально, потрібен перезапуск)",
+      "mpvMetalRendering": "libmpv - Metal (потрібен перезапуск)",
       "mpvWidRendering": "libmpv - Відображення ID вікна",
       "waveFormsAndSpectrogramFoldersContainsX": "Теки \"Хвильові форми\" і \"Спектрограми\" містять {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Видалити файли \"Хвильових форм\" і \"Спектрограм\"?",

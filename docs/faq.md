@@ -46,7 +46,7 @@ You can use **File → Import → Image-based subtitle for edit...** to work/exp
 
 ### What video players are supported?
 Subtitle Edit supports:
-- **libmpv** — High-quality, wide format support (default). Several rendering modes: OpenGL, Native Window ID (not macOS), Software rendering, and on macOS **libmpv - Metal (experimental, needs restart)**
+- **libmpv** — High-quality, wide format support (default). Several rendering modes: OpenGL, Native Window ID (not macOS), Software rendering, and **libmpv - Metal (needs restart)** (default on macOS)
 - **libVLC** — Popular player, limited support in SE (Windows and Linux only)
 - **FFmpeg** — Plays video through FFmpeg (all platforms)
 
@@ -187,7 +187,7 @@ With the native `.tar.gz` builds, Subtitle Edit uses the system libmpv. If it is
 - As a fallback, switch to **FFmpeg** under **Options → Settings → Video player**
 
 ### Video does not play on macOS
-The `.dmg` bundles libmpv and FFmpeg, so nothing needs to be installed. If video still does not show, try another player under **Options → Settings → Video player** (e.g. **FFmpeg**, or **libmpv - Metal (experimental, needs restart)** - restart Subtitle Edit after switching to it).
+The `.dmg` bundles libmpv and FFmpeg, so nothing needs to be installed. If video still does not show, try another player under **Options → Settings → Video player** (e.g. **FFmpeg**, or **libmpv - OpenGL** - restart Subtitle Edit after switching from Metal).
 
 ### Waveform is not showing
 - Ensure FFmpeg is installed and the path is set in settings

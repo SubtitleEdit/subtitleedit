@@ -4195,7 +4195,7 @@
       "textBoxAutoWrapWhileTyping": "A capo automatico durante la digitazione",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - rendering software (lento)",
-      "mpvMetalRendering": "libmpv - Metal (sperimentale, necessita di riavvio)",
+      "mpvMetalRendering": "libmpv - Metal (necessita di riavvio)",
       "mpvWidRendering": "libmpv - rendering ID finestra nativa",
       "waveFormsAndSpectrogramFoldersContainsX": "Le cartelle 'Forme d'onda' e 'Spettrogramma' contengono {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Vuoi eliminare i file 'Forme d'onda' e 'Spettrogramma'?",

@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Automatikus sorba tördelés gépelés közben",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Software rendering (slow)",
-      "mpvMetalRendering": "libmpv - Metal (kísérleti, újraindítást igényel)",
+      "mpvMetalRendering": "libmpv - Metal (újraindítást igényel)",
       "mpvWidRendering": "libmpv - Native Window ID rendering",
       "waveFormsAndSpectrogramFoldersContainsX": "A \"Waveforms\" és \"Spectrogram\" mappák tartalma: {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Törli a \"Waveforms\" és \"Spectrogram\" fájlokat?",

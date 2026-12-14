@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Prelamaj tijekom tipkanja",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - softversko iscrtavanje (sporo)",
-      "mpvMetalRendering": "libmpv - Metal (eksperimentalno, potrebno ponovno pokretanje)",
+      "mpvMetalRendering": "libmpv - Metal (potrebno ponovno pokretanje)",
       "mpvWidRendering": "libmpv - iscrtavanje preko Native Window ID",
       "waveFormsAndSpectrogramFoldersContainsX": "Mape \"Waveforms\" i \"spectrogram\" sadrže {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Izbrisati datoteke \"Waveforms\" i \"Spectrogram\"?",

@@ -4056,7 +4056,7 @@
       "textBoxAutoWrapWhileTyping": "Automatisk linjeombrydning under skrivning",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Softwaregengivelse (langsom)",
-      "mpvMetalRendering": "libmpv - Metal (eksperimentel, kræver genstart)",
+      "mpvMetalRendering": "libmpv - Metal (kræver genstart)",
       "mpvWidRendering": "libmpv - Native Window ID-gengivelse",
       "waveFormsAndSpectrogramFoldersContainsX": "'Bølgeformer' og 'spektrogram'-mapper indeholder {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Slet 'Waveforms' og 'Spectrogram' filer?",

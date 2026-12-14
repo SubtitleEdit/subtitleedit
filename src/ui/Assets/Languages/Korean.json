@@ -4182,7 +4182,7 @@
       "textBoxAutoWrapWhileTyping": "입력 중 자동 줄 바꿈",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - 소프트웨어 렌더링(느림)",
-      "mpvMetalRendering": "libmpv - Metal (실험적, 재시작 필요)",
+      "mpvMetalRendering": "libmpv - Metal (재시작 필요)",
       "mpvWidRendering": "libmpv - 네이티브 창 ID 렌더링",
       "waveFormsAndSpectrogramFoldersContainsX": "\"Waveforms\" 및 \"Spectrograms\" 폴더에 {0}의 캐시 파일이 있음",
       "deleteWaveformAndSpectrogramFoldersQuestion": "\"Waveforms\" 및 \"Spectrograms\" 폴더의 캐시 파일을 삭제하시겠습니까?",

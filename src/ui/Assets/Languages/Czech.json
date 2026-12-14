@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Automaticky zalamovat při psaní",
       "mpvOpenGl": "libmpv – OpenGL",
       "mpvSoftwareRendering": "libmpv – softwarové vykreslování (pomalé)",
-      "mpvMetalRendering": "libmpv – Metal (experimentální, vyžaduje restart)",
+      "mpvMetalRendering": "libmpv – Metal (vyžaduje restart)",
       "mpvWidRendering": "libmpv – nativní vykreslování pomocí ID okna",
       "waveFormsAndSpectrogramFoldersContainsX": "Složky \"Vlny\" a \"Spektrogram\" obsahují {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Mám smazat soubory ve složkách \"Vlny\" a \"Spektrogram\"?",

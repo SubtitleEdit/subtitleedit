@@ -4179,7 +4179,7 @@
       "textBoxAutoWrapWhileTyping": "Automatycznie zawijaj tekst podczas pisania",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - renderowanie programowe (wolno)",
-      "mpvMetalRendering": "libmpv - Metal (eksperymentalne, wymaga ponownego uruchomienia)",
+      "mpvMetalRendering": "libmpv - Metal (wymaga ponownego uruchomienia)",
       "mpvWidRendering": "libmpv - renderowanie Native Window ID",
       "waveFormsAndSpectrogramFoldersContainsX": "Foldery \"Waveforms\" i \"Spectrogram\" zawierają {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Usunąć pliki \"Waveforms\" i \"Spectrogram\"?",

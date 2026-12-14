@@ -4061,7 +4061,7 @@
       "textBoxAutoWrapWhileTyping": "Automatisk radbrytning medan du skriver",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Programvarurendering (långsam)",
-      "mpvMetalRendering": "libmpv - Metal (experimentell, kräver omstart)",
+      "mpvMetalRendering": "libmpv - Metal (kräver omstart)",
       "mpvWidRendering": "libmpv - Inbyggd Window ID-rendering (snabbare på Windows/Linux)",
       "waveFormsAndSpectrogramFoldersContainsX": "Mapparna \"Vågformer\" och \"Spektrogram\" innehåller {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Ta bort filer i \"Vågformer\" och \"Spektrogram\"?",

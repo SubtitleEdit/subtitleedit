@@ -4060,7 +4060,7 @@
       "textBoxAutoWrapWhileTyping": "Автоматично пренасяне при писане",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Софтуерно рендиране (бавно)",
-      "mpvMetalRendering": "libmpv - Metal (експериментално, изисква рестартиране)",
+      "mpvMetalRendering": "libmpv - Metal (изисква рестартиране)",
       "mpvWidRendering": "libmpv - Native Window ID рендиране (по-бързо на Windows/Linux)",
       "waveFormsAndSpectrogramFoldersContainsX": "Папките \"Waveforms\" и \"spectrogram\" съдържат {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Да се изтрият ли файловете \"Вълнови форми\" и \"Спектрограма\"?",

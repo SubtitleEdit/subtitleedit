@@ -4066,7 +4066,7 @@
       "textBoxAutoWrapWhileTyping": "Автоматско преломување при пишување",
       "mpvOpenGl": "libmpv - OpenGL",
       "mpvSoftwareRendering": "libmpv - Софтверско рендерирање (бавно)",
-      "mpvMetalRendering": "libmpv - Metal (експериментално, бара рестартирање)",
+      "mpvMetalRendering": "libmpv - Metal (бара рестартирање)",
       "mpvWidRendering": "libmpv - Приказ со Native Window ID (побрзо на Windows/Linux)",
       "waveFormsAndSpectrogramFoldersContainsX": "\"Waveforms\" и \"spectrogram\" папките содржат {0}",
       "deleteWaveformAndSpectrogramFoldersQuestion": "Избриши датотеки од \"Waveforms\" и \"Spectrogram\"?",
