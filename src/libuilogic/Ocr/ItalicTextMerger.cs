@@ -1,28 +1,30 @@
 ﻿using System.Globalization;
 using System.Text;
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.Dictionaries;
 
 namespace Nikse.SubtitleEdit.UiLogic.Ocr;
 
 public class ItalicTextMerger
 {
-    public static string MergeWithItalicTags(List<BinaryOcrMatcher.CompareMatch> chars)
+    public static string MergeWithItalicTags(List<BinaryOcrMatcher.CompareMatch> chars, IReadOnlySet<string>? abbreviations = null)
     {
         if (chars == null || chars.Count == 0)
         {
             return string.Empty;
         }
 
-        return MergeWithItalicTags(chars.ConvertAll(ch => new NOcrChar { Text = ch.Text ?? string.Empty, Italic = ch.Italic }));
+        return MergeWithItalicTags(chars.ConvertAll(ch => new NOcrChar { Text = ch.Text ?? string.Empty, Italic = ch.Italic }), abbreviations);
     }
 
-    public static string MergeWithItalicTags(List<NOcrChar> chars)
+    public static string MergeWithItalicTags(List<NOcrChar> chars, IReadOnlySet<string>? abbreviations = null)
     {
         if (chars == null || chars.Count == 0)
         {
             return string.Empty;
         }
 
-        var segments = BuildSegments(GroupIntoWords(chars));
+        var segments = BuildSegments(GroupIntoWords(chars, abbreviations ?? DefaultAbbreviations.Value));
         var result = new StringBuilder();
         bool currentlyInItalic = false;
 
@@ -426,24 +428,58 @@ public class ItalicTextMerger
         return any;
     }
 
-    // No language dictionary is available here. Recognize common titles as in
-    // DialogueMarkers, without treating every short word ("Hi.") as a title.
-    private static readonly HashSet<string> Titles = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "Dr.", "Mr.", "Mrs.", "Ms.", "Mme.", "Mlle.", "Prof.", "St.", "Sr.", "Jr.",
-        "Sgt.", "Lt.", "Capt.", "Col.", "Gen.", "Rev.", "Fr.", "Hr.",
-    };
+    private static readonly Lazy<IReadOnlySet<string>> DefaultAbbreviations =
+        new(() => LoadAbbreviations(Configuration.DictionariesDirectory, null));
 
-    private static bool IsTitle(List<NOcrChar> chars)
+    // Load once per OCR run, before processing images in parallel.
+    public static IReadOnlySet<string> LoadAbbreviations(string folder, string? language)
     {
-        var text = ConcatCharTexts(chars);
+        // CLI callers can supply ISO 639-2 codes or script subtags such as srp_latn.
+        var parts = (language ?? string.Empty).Trim().Split('-', '_');
+        var code = parts[0].Length == 3
+            ? Iso639Dash2LanguageCode.GetTwoLetterCodeFromThreeLetterCode(parts[0])
+            : parts[0].ToLowerInvariant();
+        if (code.Length != 2 || !code.All(char.IsAsciiLetter))
+        {
+            code = "en";
+        }
+        else if (parts.Length > 1 && parts[^1].Length == 2 && parts[^1].All(char.IsAsciiLetter))
+        {
+            code += "_" + parts[^1].ToUpperInvariant();
+        }
+
+        var list = AbbreviationList.Load(folder, code);
+        if (list.Count == 0 && code != "en")
+        {
+            list = AbbreviationList.Load(folder, "en");
+        }
+
+        // Match SeNamesList: single-word names ending in a period also count.
+        if (!string.IsNullOrEmpty(folder))
+        {
+            var names = new NameList(folder, code, false, string.Empty);
+            list.UnionWith(names.GetNames().Where(name => name.EndsWith('.')));
+        }
+
+        return list;
+    }
+
+    private static string VisibleText(string text) =>
+        text.Contains('<')
+            ? text.Replace("<i>", "", StringComparison.OrdinalIgnoreCase)
+                  .Replace("</i>", "", StringComparison.OrdinalIgnoreCase)
+            : text;
+
+    private static bool IsAbbreviation(List<NOcrChar> chars, IReadOnlySet<string> abbreviations)
+    {
+        var text = VisibleText(ConcatCharTexts(chars));
         var start = 0;
         while (start < text.Length && char.IsPunctuation(text[start]))
         {
             start++;
         }
 
-        return Titles.Contains(text[start..]);
+        return abbreviations.Contains(text[start..]);
     }
 
     private static bool IsCloser(char c) =>
@@ -454,7 +490,7 @@ public class ItalicTextMerger
     private static bool ContainsLineBreak(List<NOcrChar> chars) =>
         chars.Exists(ch => ch.Text.Contains('\n') || ch.Text.Contains('\r'));
 
-    private static List<WordGroup> GroupIntoWords(List<NOcrChar> chars)
+    private static List<WordGroup> GroupIntoWords(List<NOcrChar> chars, IReadOnlySet<string> abbreviations)
     {
         var words = new List<WordGroup>();
         WordGroup? word = null;
@@ -463,14 +499,8 @@ public class ItalicTextMerger
         {
             // Inspect visible text for boundaries, but retain the original tagged
             // glyph for AddTaggedRuns and exclude it from the word vote.
-            var text = ch.Text;
-            if (!string.IsNullOrEmpty(text) && text.Contains('<'))
-            {
-                text = text.Replace("<i>", "", StringComparison.OrdinalIgnoreCase)
-                           .Replace("</i>", "", StringComparison.OrdinalIgnoreCase);
-            }
-
-            var whitespace = IsWhitespace(ch.Text);
+            var text = VisibleText(ch.Text ?? string.Empty);
+            var whitespace = IsWhitespace(ch.Text ?? string.Empty);
             // CJK sentences often have no space between them. Keep repeated
             // punctuation and closing quotes with the preceding sentence.
             var split = terminal != '\0' && terminal != '.' && !whitespace && text.Length > 0 &&
@@ -480,7 +510,7 @@ public class ItalicTextMerger
                 if (word != null)
                 {
                     word.EndsSentence = word.IsWhitespace ? ContainsLineBreak(word.Chars) :
-                        terminal != '\0' && (terminal != '.' || !IsTitle(word.Chars));
+                        terminal != '\0' && (terminal != '.' || !IsAbbreviation(word.Chars, abbreviations));
                 }
 
                 word = new WordGroup { IsWhitespace = whitespace };

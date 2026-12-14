@@ -10,6 +10,7 @@ namespace SeConv.Core;
 /// </summary>
 internal sealed class NOcrOcrEngine : IOcrEngine
 {
+    private readonly IReadOnlySet<string> _abbreviations;
     private readonly OcrLineHeightTracker _lineHeightTracker = new();
     public string Name => "nocr";
     private readonly NOcrDb _db;
@@ -17,8 +18,9 @@ internal sealed class NOcrOcrEngine : IOcrEngine
     private const int MaxWrongPixels = 25;
     private readonly NOcrSpaceDetector _spaceDetector = new();
 
-    public NOcrOcrEngine(string nOcrDbPath)
+    public NOcrOcrEngine(string nOcrDbPath, IReadOnlySet<string> abbreviations)
     {
+        _abbreviations = abbreviations;
         if (!File.Exists(nOcrDbPath))
         {
             throw new FileNotFoundException(
@@ -86,7 +88,7 @@ internal sealed class NOcrOcrEngine : IOcrEngine
         }
 
         matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
-        return ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+        return ItalicTextMerger.MergeWithItalicTags(matches, _abbreviations).Trim();
     }
 
     public void Dispose() { /* no-op */ }

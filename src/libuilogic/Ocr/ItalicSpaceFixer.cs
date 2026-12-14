@@ -13,7 +13,8 @@ public static class ItalicSpaceFixer
         List<ImageSplitterItem2> letters,
         NikseBitmap2 parentBitmap,
         double unItalicFactor,
-        int pixelsIsSpace)
+        int pixelsIsSpace,
+        IReadOnlySet<string>? abbreviations = null)
     {
         // Clear all CouldBeSpaceBefore flags
         foreach (var letter in letters)
@@ -64,7 +65,7 @@ public static class ItalicSpaceFixer
             j++;
         }
 
-        return ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+        return ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
     }
 
     public static string GetTextWithMoreSpacesInItalic(
@@ -72,7 +73,8 @@ public static class ItalicSpaceFixer
         List<ImageSplitterItem2> letters,
         NikseBitmap2 parentBitmap,
         double unItalicFactor,
-        int pixelsIsSpace)
+        int pixelsIsSpace,
+        IReadOnlySet<string>? abbreviations = null)
     {
         // Clear all CouldBeSpaceBefore flags
         foreach (var letter in letters)
@@ -125,7 +127,7 @@ public static class ItalicSpaceFixer
             j++;
         }
 
-        return ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+        return ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
     }
 
     /// <summary>
