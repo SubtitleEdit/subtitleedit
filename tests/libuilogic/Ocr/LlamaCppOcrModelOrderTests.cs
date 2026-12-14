@@ -56,6 +56,20 @@ public class LlamaCppOcrModelOrderTests
         Assert.Equal("Qari-OCR-0.2.2.1-VL-2B-Instruct-merged.Q8_0.gguf", LlamaCppServerManager.OcrModels[^2].FileName);
     }
 
+    [Theory]
+    [InlineData("1.6")]
+    [InlineData("1.8")]
+    public void PaddleOcrVl_UsesMatchingModelAndProjector(string version)
+    {
+        var model = LlamaCppServerManager.OcrModels.Single(m => m.DisplayName == $"PaddleOCR-VL {version}");
+        var stem = $"PaddleOCR-VL-{version}-GGUF";
+        var root = $"https://huggingface.co/PaddlePaddle/{stem}/resolve/main/";
+        Assert.Equal($"{stem}.gguf", model.FileName);
+        Assert.Equal($"{stem}-mmproj.gguf", model.MmprojFileName);
+        Assert.Equal(root + model.FileName, model.Url);
+        Assert.Equal(root + model.MmprojFileName, model.MmprojUrl);
+    }
+
     [Fact]
     public void EveryCuratedOcrModel_ShipsAVisionProjector()
     {
