@@ -1583,28 +1583,94 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private static string RemoveEmptyFontTag(string text)
         {
-            var indexOfStartFont = text.IndexOf("<font ", StringComparison.OrdinalIgnoreCase);
-            if (indexOfStartFont >= 0)
+            // Remove every empty pair, not just the first (#17636). Skipped start tags
+            // advance the search, and every removal shrinks the text (a pair is far
+            // longer than the space possibly inserted for it), so the loop terminates
+            // even on nested or unclosed tags.
+            var searchStart = 0;
+            while (searchStart < text.Length)
             {
-                var indexOfEndFont = text.IndexOf("</font>", StringComparison.OrdinalIgnoreCase);
-                if (indexOfEndFont > indexOfStartFont)
+                var indexOfStartFont = text.IndexOf("<font ", searchStart, StringComparison.OrdinalIgnoreCase);
+                if (indexOfStartFont < 0)
                 {
-                    var startTagBefore = text.Substring(0, indexOfEndFont).LastIndexOf('<');
-                    if (startTagBefore == indexOfStartFont)
-                    {
-                        var lastTwo = text.Substring(indexOfEndFont - 2, 2);
-                        if (lastTwo.TrimEnd().EndsWith('>'))
-                        {
-                            text = text.Remove(indexOfStartFont, indexOfEndFont + "</font>".Length - indexOfStartFont);
-                            if (lastTwo.EndsWith(' '))
-                            {
-                                text = text.Insert(indexOfStartFont, " ");
-                            }
+                    break;
+                }
 
-                            text = text.Replace("  ", " ");
+                var indexOfEndFont = text.IndexOf("</font>", indexOfStartFont, StringComparison.OrdinalIgnoreCase);
+                if (indexOfEndFont < 0)
+                {
+                    break;
+                }
+
+                var startTagBefore = text.Substring(0, indexOfEndFont).LastIndexOf('<');
+                if (startTagBefore != indexOfStartFont)
+                {
+                    // Another tag starts before this closing tag (nested or malformed):
+                    // skip this start tag so the inner pair can still be considered.
+                    searchStart = indexOfStartFont + 1;
+                    continue;
+                }
+
+                // Find the start tag's closing '>' (quote-aware, so a '>' inside
+                // an attribute value does not end the tag). Empty iff the content
+                // between it and </font> is "" or a single whitespace char (" "
+                // or "\t" in practice): this preserves the old last-two-chars
+                // TrimEnd semantics for those cases (incl. inserting a space
+                // only for " "), but real content ending in a literal '>' is
+                // no longer mistaken for empty. Multi-char whitespace (e.g.
+                // "  ") remains non-empty, as before.
+                var indexOfStartTagClose = -1;
+                var quote = '\0';
+                for (var i = indexOfStartFont + "<font ".Length; i < indexOfEndFont; i++)
+                {
+                    var c = text[i];
+                    if (quote != '\0')
+                    {
+                        if (c == quote)
+                        {
+                            quote = '\0';
                         }
                     }
+                    else if (c == '"' || c == '\'')
+                    {
+                        quote = c;
+                    }
+                    else if (c == '>')
+                    {
+                        indexOfStartTagClose = i;
+                        break;
+                    }
                 }
+
+                if (indexOfStartTagClose < 0)
+                {
+                    // Start tag does not close before </font> (unclosed/malformed):
+                    // not an empty pair. Keep it and advance.
+                    searchStart = indexOfStartFont + "<font ".Length;
+                    continue;
+                }
+
+                var contentLength = indexOfEndFont - indexOfStartTagClose - 1;
+                var isEmpty = contentLength == 0 ||
+                              (contentLength == 1 && char.IsWhiteSpace(text[indexOfStartTagClose + 1]));
+                if (!isEmpty)
+                {
+                    // Non-empty pair: keep it and look for an empty pair after it.
+                    searchStart = indexOfStartFont + "<font ".Length;
+                    continue;
+                }
+
+                var insertSpace = contentLength == 1 && text[indexOfStartTagClose + 1] == ' ';
+                text = text.Remove(indexOfStartFont, indexOfEndFont + "</font>".Length - indexOfStartFont);
+                if (insertSpace)
+                {
+                    text = text.Insert(indexOfStartFont, " ");
+                }
+
+                text = text.Replace("  ", " ");
+
+                // Restart: removing an inner pair can leave an outer pair empty.
+                searchStart = 0;
             }
 
             return text;
