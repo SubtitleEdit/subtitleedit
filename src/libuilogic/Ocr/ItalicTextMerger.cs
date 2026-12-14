@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 
 namespace Nikse.SubtitleEdit.UiLogic.Ocr;
 
@@ -11,80 +12,8 @@ public class ItalicTextMerger
             return string.Empty;
         }
 
-        var segments = GroupIntoSegments(chars);
-        var result = new StringBuilder();
-        bool currentlyInItalic = false;
-
-        foreach (var segment in segments)
-        {
-            if (segment.ShouldBeItalic && !currentlyInItalic)
-            {
-                result.Append("<i>");
-                currentlyInItalic = true;
-            }
-            else if (!segment.ShouldBeItalic && currentlyInItalic)
-            {
-                result.Append("</i>");
-                currentlyInItalic = false;
-            }
-
-            result.Append(segment.Text);
-        }
-
-        // Close italic tag if still open
-        if (currentlyInItalic)
-        {
-            result.Append("</i>");
-        }
-
-        return OcrDigitLetterFixer.Fix(result.ToString());
+        return MergeWithItalicTags(chars.ConvertAll(ch => new NOcrChar { Text = ch.Text ?? string.Empty, Italic = ch.Italic }));
     }
-
-    private static List<TextSegment> GroupIntoSegments(List<BinaryOcrMatcher.CompareMatch> chars)
-    {
-        return BuildSegments(GroupIntoWords(chars));
-    }
-
-    private static List<WordGroup> GroupIntoWords(List<BinaryOcrMatcher.CompareMatch> chars)
-    {
-        var words = new List<WordGroup>();
-        var currentWord = new List<NOcrChar>();
-        bool inWhitespace = false;
-
-        foreach (var ch in chars)
-        {
-            bool isWhitespace = IsWhitespace(ch.Text ?? string.Empty);
-
-            if (isWhitespace != inWhitespace)
-            {
-                if (currentWord.Count > 0)
-                {
-                    words.Add(new WordGroup
-                    {
-                        Chars = new List<NOcrChar>(currentWord),
-                        IsWhitespace = inWhitespace
-                    });
-                    currentWord.Clear();
-                }
-                inWhitespace = isWhitespace;
-            }
-
-            currentWord.Add(new NOcrChar() { Text = ch.Text ?? string.Empty , Italic = ch.Italic });
-        }
-
-        if (currentWord.Count > 0)
-        {
-            words.Add(new WordGroup
-            {
-                Chars = currentWord,
-                IsWhitespace = inWhitespace
-            });
-        }
-
-        return words;
-    }
-
-    //----------------------------
 
     public static string MergeWithItalicTags(List<NOcrChar> chars)
     {
@@ -93,7 +22,7 @@ public class ItalicTextMerger
             return string.Empty;
         }
 
-        var segments = GroupIntoSegments(chars);
+        var segments = BuildSegments(GroupIntoWords(chars));
         var result = new StringBuilder();
         bool currentlyInItalic = false;
 
@@ -120,11 +49,6 @@ public class ItalicTextMerger
         }
 
         return OcrDigitLetterFixer.Fix(result.ToString());
-    }
-
-    private static List<TextSegment> GroupIntoSegments(List<NOcrChar> chars)
-    {
-        return BuildSegments(GroupIntoWords(chars));
     }
 
     private enum WordSlant
@@ -172,6 +96,14 @@ public class ItalicTextMerger
         {
             if (slants[i] == WordSlant.Neutral)
             {
+                // A word made entirely of explicitly italic letters has no
+                // votes. Its punctuation can still belong to an italic sentence.
+                if (ContainsItalicTag(words[i].Chars))
+                {
+                    italic[i] = true;
+                    continue;
+                }
+
                 // Leading punctuation ("- Hello") belongs to the word after it, trailing
                 // punctuation ("Hello . . .") to the word before it. Closing punctuation always
                 // looks back first: a spaced colon after an upright speaker name ("MAN 1 : Hey")
@@ -184,35 +116,27 @@ public class ItalicTextMerger
         }
 
         var segments = new List<TextSegment>(words.Count);
+        var sentenceStart = 0;
         for (var i = 0; i < words.Count; i++)
         {
-            if (slants[i] == WordSlant.Whitespace)
+            var word = words[i];
+            if (word.IsWhitespace)
             {
-                segments.Add(new TextSegment { Text = ConcatCharTexts(words[i].Chars), IsWhitespace = true });
-                continue;
+                segments.Add(new TextSegment { Text = ConcatCharTexts(word.Chars), IsWhitespace = true });
+            }
+            else
+            {
+                AddWordSegments(segments, word.Chars, italic[i]);
             }
 
-            if (!ContainsItalicTag(words[i].Chars))
+            if (i == words.Count - 1 || word.EndsSentence)
             {
-                segments.Add(new TextSegment { Text = ConcatCharTexts(words[i].Chars), ShouldBeItalic = italic[i] });
-                continue;
-            }
-
-            foreach (var ch in words[i].Chars)
-            {
-                if (HasItalicTag(ch.Text))
-                {
-                    AddTaggedRuns(segments, ch.Text);
-                }
-                else
-                {
-                    segments.Add(new TextSegment { Text = ch.Text, ShouldBeItalic = italic[i] });
-                }
+                ResolveSentenceEdges(segments, sentenceStart);
+                sentenceStart = segments.Count;
             }
         }
 
-        // Words and whitespace alternate, so whitespace is inside italic only when the text on
-        // both sides of it is italic.
+        // Keep whitespace inside the tag only when both adjacent runs are italic.
         for (var i = 0; i < segments.Count; i++)
         {
             if (segments[i].IsWhitespace)
@@ -222,8 +146,7 @@ public class ItalicTextMerger
             }
         }
 
-        // Post-process to merge consecutive segments with same formatting
-        return MergeConsecutiveSegments(segments);
+        return segments;
     }
 
     /// <summary>
@@ -264,24 +187,144 @@ public class ItalicTextMerger
         }
     }
 
+    // Defer upright edge punctuation until we know the actual formatting of the
+    // sentence, including explicit tagged runs and elisions (#16367).
+    private static void ResolveSentenceEdges(List<TextSegment> segments, int start)
+    {
+        for (var i = start; i < segments.Count; i++)
+        {
+            var segment = segments[i];
+            if (!segment.IsWhitespace && !segment.ShouldBeItalic && !segment.IsUprightEdge)
+            {
+                return;
+            }
+        }
+
+        for (var i = start; i < segments.Count; i++)
+        {
+            if (segments[i].IsUprightEdge)
+            {
+                segments[i].ShouldBeItalic = true;
+            }
+        }
+    }
+
+    private static void AddWordSegments(List<TextSegment> segments, List<NOcrChar> chars, bool italic)
+    {
+        var first = chars.FindIndex(ch => HasLetterOrDigit(ch.Text));
+        var last = chars.FindLastIndex(ch => HasLetterOrDigit(ch.Text));
+        var elisionEnd = italic ? GetElisionPrefixEnd(chars) : 0;
+        if (!ContainsItalicTag(chars) && (!italic || first < 0 ||
+            (first == 0 && last == chars.Count - 1 && elisionEnd == 0)))
+        {
+            segments.Add(new TextSegment { Text = ConcatCharTexts(chars), ShouldBeItalic = italic });
+            return;
+        }
+
+        for (var i = 0; i < chars.Count; i++)
+        {
+            var ch = chars[i];
+            if (HasItalicTag(ch.Text))
+            {
+                AddTaggedRuns(segments, ch.Text);
+                continue;
+            }
+
+            var edge = italic && !ch.Italic && (i < first || i > last) && IsAttachedPunctuation(ch.Text);
+            segments.Add(new TextSegment
+            {
+                Text = ch.Text,
+                ShouldBeItalic = italic && i >= elisionEnd && !edge,
+                IsUprightEdge = edge,
+            });
+        }
+    }
+
+    // Only a uniformly upright prefix ending in an apostrophe can override
+    // the word vote. An isolated misclassified initial stays italic.
+    private static int GetElisionPrefixEnd(List<NOcrChar> chars)
+    {
+        var hasLetter = false;
+        var end = 0;
+        for (var i = 0; i < chars.Count; i++)
+        {
+            var ch = chars[i];
+            if (ch.Italic || HasItalicTag(ch.Text))
+            {
+                return HasLetterOrDigit(ch.Text) ? end : 0;
+            }
+
+            if ((hasLetter && IsApostrophe(ch.Text)) || IsCombinedElisionGlyph(ch.Text))
+            {
+                end = i + 1;
+            }
+
+            hasLetter |= HasLetterOrDigit(ch.Text);
+        }
+
+        return 0;
+    }
+
+    private static bool IsCombinedElisionGlyph(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.Length < 2 || !IsApostropheChar(text[text.Length - 1]))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < text.Length - 1; i++)
+        {
+            if (!char.IsLetterOrDigit(text[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsApostrophe(string text)
+    {
+        return !string.IsNullOrEmpty(text) && text.Length == 1 && IsApostropheChar(text[0]);
+    }
+
+    private static bool IsApostropheChar(char c)
+    {
+        return c == '\'' || c == '’' || c == '‘' || c == 'ʼ';
+    }
+
+    /// <summary>
+    /// Recognised sentence punctuation/quotes/brackets/dash - not arbitrary symbols: an
+    /// unknown glyph is written "*" and never italic, so its flag must not opt it out.
+    /// Unicode punctuation counts too (e.g. "。" and "؟"), with "*" still excluded.
+    /// </summary>
+    private static bool IsAttachedPunctuation(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c == '*' || (c != '`' && !char.IsPunctuation(c)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static bool HasItalicTag(string text)
     {
         return text.Contains("<i>", StringComparison.OrdinalIgnoreCase) ||
                text.Contains("</i>", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool ContainsItalicTag(List<NOcrChar> chars)
-    {
-        for (var i = 0; i < chars.Count; i++)
-        {
-            if (HasItalicTag(chars[i].Text))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool ContainsItalicTag(List<NOcrChar> chars) =>
+        chars.Exists(ch => HasItalicTag(ch.Text));
 
     /// <summary>
     /// Italic state of the nearest word with letters in <paramref name="direction"/> (ties only
@@ -371,7 +414,7 @@ public class ItalicTextMerger
         {
             foreach (var c in chars[i].Text)
             {
-                if (".,:;!?…)]}".IndexOf(c) < 0)
+                if (!IsTerminal(c) && !IsCloser(c) && c is not (',' or ':' or ';'))
                 {
                     return false;
                 }
@@ -383,97 +426,82 @@ public class ItalicTextMerger
         return any;
     }
 
-    private static bool ContainsLineBreak(List<NOcrChar> chars)
+    // No language dictionary is available here. Recognize common titles as in
+    // DialogueMarkers, without treating every short word ("Hi.") as a title.
+    private static readonly HashSet<string> Titles = new(StringComparer.OrdinalIgnoreCase)
     {
-        for (var i = 0; i < chars.Count; i++)
+        "Dr.", "Mr.", "Mrs.", "Ms.", "Mme.", "Mlle.", "Prof.", "St.", "Sr.", "Jr.",
+        "Sgt.", "Lt.", "Capt.", "Col.", "Gen.", "Rev.", "Fr.", "Hr.",
+    };
+
+    private static bool IsTitle(List<NOcrChar> chars)
+    {
+        var text = ConcatCharTexts(chars);
+        var start = 0;
+        while (start < text.Length && char.IsPunctuation(text[start]))
         {
-            if (chars[i].Text.Contains('\n'))
-            {
-                return true;
-            }
+            start++;
         }
 
-        return false;
+        return Titles.Contains(text[start..]);
     }
+
+    private static bool IsCloser(char c) =>
+        c is '"' or '\'' || char.GetUnicodeCategory(c) is UnicodeCategory.ClosePunctuation or UnicodeCategory.FinalQuotePunctuation;
+
+    private static bool IsTerminal(char c) => c is '.' or '!' or '?' or '…' or '。' or '؟' or '！' or '？';
+
+    private static bool ContainsLineBreak(List<NOcrChar> chars) =>
+        chars.Exists(ch => ch.Text.Contains('\n') || ch.Text.Contains('\r'));
 
     private static List<WordGroup> GroupIntoWords(List<NOcrChar> chars)
     {
         var words = new List<WordGroup>();
-        var currentWord = new List<NOcrChar>();
-        bool inWhitespace = false;
-
+        WordGroup? word = null;
+        var terminal = '\0';
         foreach (var ch in chars)
         {
-            bool isWhitespace = IsWhitespace(ch.Text);
-
-            if (isWhitespace != inWhitespace)
+            // Inspect visible text for boundaries, but retain the original tagged
+            // glyph for AddTaggedRuns and exclude it from the word vote.
+            var text = ch.Text;
+            if (!string.IsNullOrEmpty(text) && text.Contains('<'))
             {
-                if (currentWord.Count > 0)
-                {
-                    words.Add(new WordGroup
-                    {
-                        Chars = new List<NOcrChar>(currentWord),
-                        IsWhitespace = inWhitespace
-                    });
-                    currentWord.Clear();
-                }
-                inWhitespace = isWhitespace;
+                text = text.Replace("<i>", "", StringComparison.OrdinalIgnoreCase)
+                           .Replace("</i>", "", StringComparison.OrdinalIgnoreCase);
             }
 
-            currentWord.Add(ch);
-        }
-
-        if (currentWord.Count > 0)
-        {
-            words.Add(new WordGroup
+            var whitespace = IsWhitespace(ch.Text);
+            // CJK sentences often have no space between them. Keep repeated
+            // punctuation and closing quotes with the preceding sentence.
+            var split = terminal != '\0' && terminal != '.' && !whitespace && text.Length > 0 &&
+                        !IsCloser(text[0]) && !IsTerminal(text[0]);
+            if (word == null || whitespace != word.IsWhitespace || split)
             {
-                Chars = currentWord,
-                IsWhitespace = inWhitespace
-            });
+                if (word != null)
+                {
+                    word.EndsSentence = word.IsWhitespace ? ContainsLineBreak(word.Chars) :
+                        terminal != '\0' && (terminal != '.' || !IsTitle(word.Chars));
+                }
+
+                word = new WordGroup { IsWhitespace = whitespace };
+                words.Add(word);
+                terminal = '\0';
+            }
+
+            word.Chars.Add(ch);
+            if (!whitespace)
+            {
+                foreach (var c in text)
+                {
+                    if (!IsCloser(c))
+                    {
+                        terminal = IsTerminal(c) ? c : '\0';
+                    }
+                }
+            }
         }
 
         return words;
-    }
-
-    private static List<TextSegment> MergeConsecutiveSegments(List<TextSegment> segments)
-    {
-        if (segments.Count <= 1) return segments;
-
-        var merged = new List<TextSegment>();
-        var currentSegment = segments[0];
-        StringBuilder? mergedText = null; // string concat per merged segment was quadratic
-
-        for (int i = 1; i < segments.Count; i++)
-        {
-            var nextSegment = segments[i];
-
-            // Merge if both have same italic formatting
-            if (currentSegment.ShouldBeItalic == nextSegment.ShouldBeItalic)
-            {
-                mergedText ??= new StringBuilder(currentSegment.Text);
-                mergedText.Append(nextSegment.Text);
-                currentSegment.IsWhitespace = currentSegment.IsWhitespace && nextSegment.IsWhitespace;
-            }
-            else
-            {
-                if (mergedText != null)
-                {
-                    currentSegment.Text = mergedText.ToString();
-                    mergedText = null;
-                }
-
-                merged.Add(currentSegment);
-                currentSegment = nextSegment;
-            }
-        }
-
-        if (mergedText != null)
-        {
-            currentSegment.Text = mergedText.ToString();
-        }
-
-        merged.Add(currentSegment);
-        return merged;
     }
 
     private static bool IsWhitespace(string text)
@@ -512,13 +540,15 @@ public class ItalicTextMerger
 
     private class WordGroup
     {
-        public List<NOcrChar> Chars { get; set; } = new List<NOcrChar>();
+        public List<NOcrChar> Chars { get; } = new();
+        public bool EndsSentence { get; set; }
         public bool IsWhitespace { get; set; }
     }
 
     private class TextSegment
     {
         public string Text { get; set; } = string.Empty;
+        public bool IsUprightEdge { get; set; }
         public bool ShouldBeItalic { get; set; }
         public bool IsWhitespace { get; set; }
     }

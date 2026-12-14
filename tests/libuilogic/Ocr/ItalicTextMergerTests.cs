@@ -114,11 +114,389 @@ public class ItalicTextMergerTests
     }
 
     [Fact]
+    public void TiedElisionWordResolvedItalicSplitsUprightEdges()
+    {
+        // "l'Artemis." ties (4 italic / 4 upright letters) and follows italic "Go":
+        // like a majority-italic word, its upright elision and period stay outside.
+        var chars = Chars("Go l'Artemis.", "ii...ii..ii..");
+
+        Assert.Equal("<i>Go</i> l'<i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void TiedElisionWordResolvedUprightStaysWhole()
+    {
+        // Same tie, but the preceding word is upright: no edge split, no tags at all.
+        var chars = Chars("Go l'Artemis.", ".....ii..ii..");
+
+        Assert.Equal("Go l'Artemis.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
     public void MixedLineKeepsItalicWord()
     {
         var chars = Chars("Hello world", "......iiiii");
 
         Assert.Equal("Hello <i>world</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void RomanElisionAndPeriodStayOutsideItalicName()
+    {
+        // #16367: only "Artemis" is italic; the roman elision "l'" and sentence period
+        // attached to it must not be swallowed by its italic tag.
+        var chars = Chars("- On manque de marins sur l'Artemis.", new string('.', 28) + "iiiiiii" + ".");
+
+        Assert.Equal("- On manque de marins sur l'<i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void IdeographicFullStopOnStandaloneItalicWordStaysInside()
+    {
+        // Per-line rule (#16367 maintainer follow-up): a standalone fully-italic
+        // line keeps all punctuation inside, even when flagged upright.
+        var chars = Chars("東京。", "ii.");
+
+        Assert.Equal("<i>東京。</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ArabicQuestionMarkOnStandaloneItalicWordStaysInside()
+    {
+        var chars = Chars("سلام؟", "iiii.");
+
+        Assert.Equal("<i>سلام؟</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithUprightPunctuationStaysOneSpan()
+    {
+        var chars = Chars("Hello, world!", "iiiii..iiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineUprightPunctuationStaysOutsideItalicWord()
+    {
+        var chars = Chars("See Artemis.", "....iiiiiii.");
+
+        Assert.Equal("See <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineIdeographicFullStopStaysOutsideItalicWord()
+    {
+        var chars = Chars("See 東京。", "....ii.");
+
+        Assert.Equal("See <i>東京</i>。", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineArabicQuestionMarkStaysOutsideItalicWord()
+    {
+        var chars = Chars("See سلام؟", "....iiii.");
+
+        Assert.Equal("See <i>سلام</i>؟", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MixedLineAsteriskStaysInsideItalicWord()
+    {
+        // The "*" unknown-glyph exception also holds on mixed-format lines.
+        var chars = Chars("See Artemis*", "....iiiiiii.");
+
+        Assert.Equal("See <i>Artemis*</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MultilineFullyItalicLineNextToMixedLineHandledPerLine()
+    {
+        var chars = Chars("Hello, world!\nSee Artemis.", "iiiii..iiiii......iiiiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>\nSee <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithFirstLetterMisclassifiedStaysOneSpan()
+    {
+        // Maintainer follow-up: only "H" is misclassified among the letters; both
+        // words resolve italic, so the resolved formatting keeps the whole line
+        // in one span instead of trusting the raw glyph flags.
+        var chars = Chars("Hello, world!", ".iiii..iiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithLastLettersMisclassifiedStaysOneSpan()
+    {
+        var chars = Chars("Hello, world!", "iiii...iiii..");
+
+        Assert.Equal("<i>Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void SingleWordWithMisclassifiedLetterAndUnicodePunctuationStaysInside()
+    {
+        var chars = Chars("Artemis。", ".iiiiii.");
+
+        Assert.Equal("<i>Artemis。</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+
+        var arabic = Chars("سلام؟", "i.ii.");
+
+        Assert.Equal("<i>سلام؟</i>", ItalicTextMerger.MergeWithItalicTags(arabic));
+    }
+
+    [Fact]
+    public void MultilineMisclassifiedFullyItalicLineNextToMixedLineHandledPerLine()
+    {
+        var chars = Chars("Hello, world!\nSee Artemis.", ".iiii..iiiii......iiiiiii.");
+
+        Assert.Equal("<i>Hello, world!</i>\nSee <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithNeutralDashBetweenWordsStaysOneSpan()
+    {
+        var chars = Chars("Hello — world!", "iiiii...iiiii.");
+
+        Assert.Equal("<i>Hello — world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyItalicLineWithDialogueDashStaysOneSpan()
+    {
+        var chars = Chars("- Hello, world!", "..iiiii..iiiii.");
+
+        Assert.Equal("<i>- Hello, world!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceMidLine_KeepsClosingQuestionMarkInside()
+    {
+        // Maintainer repro (#16367 follow-up): the italic sentence after an
+        // upright sentence keeps its closing punctuation inside.
+        var chars = Chars("Hi Jane. How are you doing?", ".........iii.iii.iii.iiiii.");
+
+        Assert.Equal("Hi Jane. <i>How are you doing?</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceFirst_KeepsClosingQuestionMarkInside()
+    {
+        var chars = Chars("How are you doing? Fine, thanks.", "iii.iii.iii.iiiii...............");
+
+        Assert.Equal("<i>How are you doing?</i> Fine, thanks.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceMidLineWithUnicodePunctuation_KeepsClosingMarkInside()
+    {
+        var chars = Chars("Hi Jane。 How are you doing？", ".........iii.iii.iii.iiiii.");
+
+        Assert.Equal("Hi Jane。 <i>How are you doing？</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicSentenceWithMisclassifiedLetter_KeepsClosingMarkInside()
+    {
+        var chars = Chars("Hi Jane. How are you doing?", "..........ii.iii.iii.iiiii.");
+
+        Assert.Equal("Hi Jane. <i>How are you doing?</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void TwoItalicSentencesOnOneLine_BothKeepClosingPunctuationInside()
+    {
+        var chars = Chars("How are you? I am fine.", "iii.iii.iii..i.ii.iiii.");
+
+        Assert.Equal("<i>How are you? I am fine.</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void MultilineItalicSentenceThenMixedLine_HandledPerSentenceAndLine()
+    {
+        var chars = Chars("How are you doing? Fine.\nSee Artemis.", "iii.iii.iii.iiiii............iiiiiii.");
+
+        Assert.Equal("<i>How are you doing?</i> Fine.\nSee <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void UprightAsteriskOnItalicWordStaysInside()
+    {
+        // "*" is the unknown-glyph placeholder and is never italic-matched,
+        // so it must keep the word verdict even when flagged upright (#14886).
+        var chars = Chars("Artemis*", "iiiiiii.");
+
+        Assert.Equal("<i>Artemis*</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Theory]
+    [InlineData("l'Artemis", "l'")]
+    [InlineData("d'Artemis", "d'")]
+    [InlineData("qu'Artemis", "qu'")]
+    [InlineData("l’Artemis", "l’")]
+    public void UprightElisionPrefixOnItalicWordStaysOutside(string text, string elision)
+    {
+        var chars = Chars(text, new string('.', elision.Length) + "iiiiiii");
+
+        Assert.Equal(elision + "<i>Artemis</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Theory]
+    [InlineData("l'")]
+    [InlineData("qu'")]
+    [InlineData("l’")]
+    public void CombinedElisionGlyphStaysOutsideItalicWord(string elisionGlyph)
+    {
+        // One upright glyph holding the whole elision opts out as a unit.
+        var chars = new List<NOcrChar> { new NOcrChar { Text = elisionGlyph, Italic = false } };
+        foreach (var c in "Artemis")
+        {
+            chars.Add(new NOcrChar { Text = c.ToString(), Italic = true });
+        }
+
+        Assert.Equal(elisionGlyph + "<i>Artemis</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void CombinedElisionGlyphFlaggedItalicStaysInsideItalicWord()
+    {
+        var chars = new List<NOcrChar> { new NOcrChar { Text = "l'", Italic = true } };
+        foreach (var c in "Artemis")
+        {
+            chars.Add(new NOcrChar { Text = c.ToString(), Italic = true });
+        }
+
+        Assert.Equal("<i>l'Artemis</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void AttachedUprightDashAndPeriodOnFullyItalicLineStayInside()
+    {
+        // Single fully-italic line: per-line rule keeps edge punctuation inside.
+        var chars = Chars("-Artemis.", ".iiiiiii.");
+
+        Assert.Equal("<i>-Artemis.</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicFlaggedLeadingDashStaysInsideItalicWord()
+    {
+        var chars = Chars("-Artemis", "iiiiiiii");
+
+        Assert.Equal("<i>-Artemis</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Theory]
+    [InlineData(".")]
+    [InlineData(",")]
+    [InlineData("!")]
+    [InlineData("?")]
+    public void TrailingUprightPunctuationOnFullyItalicLineStaysInside(string punctuation)
+    {
+        var chars = Chars("Artemis" + punctuation, "iiiiiii.");
+
+        Assert.Equal("<i>Artemis" + punctuation + "</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void TrailingItalicFlaggedPunctuationStaysInsideItalicWord()
+    {
+        var chars = Chars("Artemis.", "iiiiiiii");
+
+        Assert.Equal("<i>Artemis.</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ItalicPunctuationOnUprightWordDoesNotStartTag()
+    {
+        // Symmetric #14886 case: punctuation never votes and never gets a tag of its own.
+        var chars = Chars("Hi.", "..i");
+
+        Assert.Equal("Hi.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ApostropheBetweenItalicLettersStaysInsideItalicWord()
+    {
+        var chars = Chars("don't", "iii.i");
+
+        Assert.Equal("<i>don't</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Theory]
+    [InlineData(".iiii")]
+    [InlineData("iiii.")]
+    public void MisflaggedEdgeLetterKeepsItalicWordVerdict(string italicMask)
+    {
+        // A single upright letter at a word edge is smoothing territory for the vote,
+        // unlike punctuation or an elision prefix: the word stays wholly italic.
+        var chars = Chars("Hello", italicMask);
+
+        Assert.Equal("<i>Hello</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void UnknownGlyphsBeforeItalicWordStayInsideTag()
+    {
+        // "*" is an unmatched glyph (never italic), so it inherits the word verdict
+        // instead of following its own flag like real punctuation (#14886).
+        var chars = Chars("***Artemis", "...iiiiiii");
+
+        Assert.Equal("<i>***Artemis</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Theory]
+    [InlineData("Hi… Hello!", "....iiiii.", "Hi… <i>Hello!</i>")]
+    [InlineData("「東京。」 Hello!", "......iiiii.", "「東京。」 <i>Hello!</i>")]
+    [InlineData("-Dr. Jones.", ".....iiiii.", "-Dr. <i>Jones</i>.")]
+    [InlineData("Hi. Jones.", "....iiiii.", "Hi. <i>Jones.</i>")]
+    [InlineData("See Dr. Jones.", "........iiiii.", "See Dr. <i>Jones</i>.")]
+    [InlineData("東京。大阪。", "...ii.", "東京。<i>大阪。</i>")]
+    [InlineData("「東京！」大阪。", ".ii.....", "<i>「東京！」</i>大阪。")]
+    [InlineData("東京。「大阪？」", "....ii..", "東京。<i>「大阪？」</i>")]
+    [InlineData("See 3.14.", "....i.ii.", "See <i>3.14</i>.")]
+    public void SentenceBoundariesRespectPunctuationAndTitles(string text, string mask, string expected)
+    {
+        Assert.Equal(expected, ItalicTextMerger.MergeWithItalicTags(Chars(text, mask)));
+    }
+
+    [Fact]
+    public void TaggedGlyphDoesNotDisableEdgeSplitting()
+    {
+        var chars = Chars("See Armis.", "....iiiii.");
+        chars.Insert(6, new NOcrChar { Text = "<i>te</i>", Italic = true });
+
+        Assert.Equal("See <i>Artemis</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void ExplicitUprightRunMakesSentenceMixed()
+    {
+        var chars = Chars("Go home.", "ii.iiii.");
+        chars.Insert(2, new NOcrChar { Text = "<i>o</i>d" });
+
+        Assert.Equal("<i>Goo</i>d <i>home</i>.", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void SentenceEndingInsideTaggedGlyphStartsNewSentence()
+    {
+        var chars = Chars("See  Hello!", ".....iiiii.");
+        chars.Insert(4, new NOcrChar { Text = "<i>it.</i>" });
+
+        Assert.Equal("See <i>it. Hello!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
+    public void FullyTaggedWordKeepsClosingPunctuation()
+    {
+        var chars = Chars("!", ".");
+        chars.Insert(0, new NOcrChar { Text = "<i>Hello</i>" });
+
+        Assert.Equal("<i>Hello!</i>", ItalicTextMerger.MergeWithItalicTags(chars));
     }
 
     [Fact]
