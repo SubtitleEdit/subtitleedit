@@ -535,15 +535,55 @@ public class SplitManager : ISplitManager
         string? underline = null;
         string? fontName = null;
         string? color = null;
+        string? alignment = null;
+        // \pos and \move are mutually exclusive (the last one wins), so they share one tracker.
+        string? position = null;
 
         foreach (var block in GetAssaBlocks(text1))
         {
+            // Reset per block: a \t(...) transform is contained in one override
+            // block, and resetting contains any unbalanced paren to its block.
+            var parenDepth = 0;
             foreach (var tag in SplitAssaBlock(block))
             {
+                // SplitAssaBlock splits naively on '\', so tags inside a \t(...)
+                // transform appear as ordinary segments: in a multi-tag transform
+                // such as \t(0,1000,\pos(100,200)\fs20) the "pos(100,200)" segment
+                // looks top-level (the same-segment ')' guard on \pos/\move below
+                // only catches the canonical \t(200,\pos(...)) form). Track
+                // parenthesis depth across segments: the segment starting a
+                // transform and every segment while the depth is still open are
+                // animation targets, not the first half's static state, so none
+                // of the tracked branches below may see them - this applies to
+                // all of them (\r, \b, \i, \u, \fn, \c, \an, \pos/\move), not
+                // just the alignment/position ones. Their parens adjust the
+                // depth, clamped at zero. Counting every segment's parens is
+                // harmless for balanced tags (\pos(...), \move(...), \fn(...));
+                // an unbalanced '(' in a pathological \fn font name can swallow
+                // the rest of that block, but the per-block reset contains it
+                // and nothing crashes.
+                var insideTransform = parenDepth > 0 || tag.StartsWith("t(", StringComparison.Ordinal);
+                foreach (var c in tag)
+                {
+                    if (c == '(')
+                    {
+                        parenDepth++;
+                    }
+                    else if (c == ')' && parenDepth > 0)
+                    {
+                        parenDepth--;
+                    }
+                }
+
+                if (insideTransform)
+                {
+                    continue;
+                }
+
                 if (tag == "r" || tag.StartsWith("r", StringComparison.Ordinal) && !tag.StartsWith("rnd", StringComparison.Ordinal))
                 {
                     // {\r} / {\rStyle} resets every override
-                    bold = italic = underline = fontName = color = null;
+                    bold = italic = underline = fontName = color = alignment = position = null;
                 }
                 else if (tag == "b1")
                 {
@@ -581,6 +621,19 @@ public class SplitManager : ISplitManager
                 {
                     color = "{\\" + tag + "}";
                 }
+                else if (tag.Length == 3 && tag[0] == 'a' && tag[1] == 'n' && tag[2] >= '1' && tag[2] <= '9')
+                {
+                    alignment = "{\\" + tag + "}";
+                }
+                else if ((tag.StartsWith("pos(", StringComparison.Ordinal) || tag.StartsWith("move(", StringComparison.Ordinal)) &&
+                         tag.EndsWith(")", StringComparison.Ordinal) && tag.IndexOf(')') == tag.Length - 1)
+                {
+                    // Full tag including "(...)" - SplitAssaBlock splits on '\', so the
+                    // parenthesised, comma-separated arguments stay intact in one tag.
+                    // Re-opened verbatim below: \move times are relative to the event start,
+                    // so a copied \move replays from its t1/t2 within text2 (#14204).
+                    position = "{\\" + tag + "}";
+                }
             }
         }
 
@@ -604,6 +657,14 @@ public class SplitManager : ISplitManager
         if (color != null)
         {
             tagsToAdd.Add(color);
+        }
+        if (alignment != null)
+        {
+            tagsToAdd.Add(alignment);
+        }
+        if (position != null)
+        {
+            tagsToAdd.Add(position);
         }
 
         if (tagsToAdd.Count == 0)

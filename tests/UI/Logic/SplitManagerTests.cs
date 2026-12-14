@@ -566,6 +566,234 @@ public class SplitManagerTests : IDisposable
     }
 
     [Fact]
+    public void Split_AssaAlignmentTagActiveInFirstHalf_PropagatedToSecondHalf()
+    {
+        // #14204: an active \an alignment was dropped from the second half of a caret split.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\an8}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\an8}Line one", subtitles[0].Text);
+        Assert.Equal(@"{\an8}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaPosTagActiveInFirstHalf_PropagatedToSecondHalf()
+    {
+        // #14204: an active \pos was dropped from the second half of a caret split.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\pos(100,200)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\pos(100,200)}Line one", subtitles[0].Text);
+        Assert.Equal(@"{\pos(100,200)}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaMoveTagActiveInFirstHalf_PropagatedToSecondHalf()
+    {
+        // #14204: an active \move was dropped from the second half of a caret split.
+        // The tag (commas and times included) is propagated verbatim, like \b/\i.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\move(10,20,300,400,0,1000)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\move(10,20,300,400,0,1000)}Line one", subtitles[0].Text);
+        Assert.Equal(@"{\move(10,20,300,400,0,1000)}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaCombinedAlignmentAndPosBlock_BothPropagatedToSecondHalf()
+    {
+        // #14204: \an and \pos in a single block both reach the second half, as
+        // separate complete blocks (the existing PropagateAssaTags convention).
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\an8\pos(100,200)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\an8\pos(100,200)}Line one", subtitles[0].Text);
+        Assert.Equal(@"{\an8}{\pos(100,200)}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaResetInFirstHalf_NothingPropagatedToSecondHalf()
+    {
+        // #14204: {\r} resets every override, so neither \an nor \pos may be
+        // propagated past it.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\an8\pos(100,200)}Line one {\r}part two";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" two", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\an8\pos(100,200)}Line one {\r}part", subtitles[0].Text);
+        Assert.Equal("two", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaLaterAlignmentOverridesEarlier_OnlyLaterPropagatedToSecondHalf()
+    {
+        // #14204: the last \an before the caret wins; the earlier one must not leak through.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\an8}Line {\an2}one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\an8}Line {\an2}one", subtitles[0].Text);
+        Assert.Equal(@"{\an2}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaLaterMoveOverridesEarlierPos_OnlyMovePropagatedToSecondHalf()
+    {
+        // #14204: \pos and \move are mutually exclusive; the later tag wins.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\pos(100,200)}Line {\move(10,20,300,400)}one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\pos(100,200)}Line {\move(10,20,300,400)}one", subtitles[0].Text);
+        Assert.Equal(@"{\move(10,20,300,400)}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaPosInsideTransform_NotPropagatedToSecondHalf()
+    {
+        // #14204: \pos inside a multi-tag \t(...) is an animation target, not the
+        // line's static position, so it must not be re-opened on the second half.
+        // SplitAssaBlock splits naively on '\', giving a clean "pos(100,200)"
+        // segment here, which the old same-segment ')' guard let through.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\t(0,1000,\pos(100,200)\fs20)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\t(0,1000,\pos(100,200)\fs20)}Line one", subtitles[0].Text);
+        Assert.Equal("part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaAlignmentInsideTransform_NotPropagatedToSecondHalf()
+    {
+        // #14204: same leak for \an inside a multi-tag \t(...): only the
+        // animation target, not an active alignment of the first half.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\t(0,1000,\an8\fs20)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\t(0,1000,\an8\fs20)}Line one", subtitles[0].Text);
+        Assert.Equal("part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaPosInsideCanonicalTransform_NotPropagatedToSecondHalf()
+    {
+        // #14204: the canonical {\t(200,\pos(...))} form, where the transform's
+        // closing paren is glued to the \pos segment. Already rejected by the
+        // same-segment ')' guard before the depth fix; must keep passing.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\t(200,\pos(100,200))}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\t(200,\pos(100,200))}Line one", subtitles[0].Text);
+        Assert.Equal("part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaTopLevelPosAfterTransform_PropagatedToSecondHalf()
+    {
+        // #14204: depth must return to zero at the transform's closing paren, so a
+        // real top-level \pos after the \t block still propagates - and only it.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\t(0,1000,\pos(100,200)\fs20)\pos(50,60)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\t(0,1000,\pos(100,200)\fs20)\pos(50,60)}Line one", subtitles[0].Text);
+        Assert.Equal(@"{\pos(50,60)}part", subtitles[1].Text);
+    }
+
+    [Fact]
+    public void Split_AssaBoldAndColorInsideTransform_NotPropagatedToSecondHalf()
+    {
+        // #14204: the naive split also leaked \b1/\c from inside a multi-tag
+        // \t(...). Tags inside \t animate towards a value and are not the
+        // first half's static state, whatever the tracked tag.
+        Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
+        var manager = new SplitManager();
+        var text = @"{\t(0,1000,\b1\c&H00ff00&\fs20)}Line one part";
+        var subtitle = MakeSubtitle(text, 1, 3);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+        var cursor = text.IndexOf(" part", StringComparison.Ordinal);
+
+        manager.Split(subtitles, subtitle, textIndex: cursor, languageCode: "en");
+
+        Assert.Equal(2, subtitles.Count);
+        Assert.Equal(@"{\t(0,1000,\b1\c&H00ff00&\fs20)}Line one", subtitles[0].Text);
+        Assert.Equal("part", subtitles[1].Text);
+    }
+
+    [Fact]
     public void Split_MultipleMixedTagsOpenInFirstLine_AllClosedAndReopened()
     {
         Se.Settings.General.MinimumBetweenLines.Milliseconds = 0;
