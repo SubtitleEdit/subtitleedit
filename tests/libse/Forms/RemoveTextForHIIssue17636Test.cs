@@ -146,4 +146,97 @@ public class RemoveTextForHIIssue17636Test
         // "<foobar>" is not a font tag and must not be matched.
         Assert.Equal("A<foobar></foobar>B", Run("A<foobar></foobar>B"));
     }
+
+    [Fact]
+    public void EmptyFontTagWithTab_PreservesTab()
+    {
+        Assert.Equal("A\tB", Run("A<font>\t</font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagWithNonBreakingSpace_PreservesNonBreakingSpace()
+    {
+        Assert.Equal("A\u00A0B", Run("A<font>\u00A0</font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagWithDoubleLineBreak_PreservesBothBreaks()
+    {
+        Assert.Equal("A" + Environment.NewLine + Environment.NewLine + "B",
+            Run("A<font>\n\n</font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagWithSpaceBreakSpace_PreservesFullContent()
+    {
+        Assert.Equal("A " + Environment.NewLine + " B",
+            Run("A<font> \n </font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagWithQuotedLessThan_Removed()
+    {
+        Assert.Equal("AB", Run("A<font title='a<b'></font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagWithQuotedGreaterThan_Removed()
+    {
+        Assert.Equal("AB", Run("A<font title=\"a>b\"></font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagWithMixedQuotesInAttribute_Removed()
+    {
+        Assert.Equal("AB", Run("A<font title=\"a'b<c>d\"></font>B"));
+        Assert.Equal("AB", Run("A<font title='a\"b<c>d'></font>B"));
+    }
+
+    [Fact]
+    public void UnclosedQuoteInStartTag_Unchanged()
+    {
+        Assert.Equal("A<font title=\"abc></font>B", Run("A<font title=\"abc></font>B"));
+    }
+
+    [Fact]
+    public void UnclosedStartTag_Unchanged()
+    {
+        Assert.Equal("A<font color=\"red\"", Run("A<font color=\"red\""));
+    }
+
+    [Fact]
+    public void StrayClosingFontTag_BarePairStillRemoved()
+    {
+        Assert.Equal("A</font>BC", Run("A</font>B<font></font>C"));
+    }
+
+    [Fact]
+    public void NestedEmptyFontTagWithTab_PreservesTab()
+    {
+        Assert.Equal("A\tB", Run("A<font><font color=\"red\">\t</font></font>B"));
+    }
+
+    [Fact]
+    public void UppercaseFontTagWithQuotedLessThanAndDoubleBreak_RemovedPreservingBreaks()
+    {
+        Assert.Equal("A" + Environment.NewLine + Environment.NewLine + "B",
+            Run("A<FONT title='a<b'>\n\n</FONT>B"));
+    }
+
+    [Fact]
+    public void ConsecutiveEmptyFontTagsWithMixedWhitespace_AllPreservedVerbatim()
+    {
+        Assert.Equal("A\t\u00A0" + Environment.NewLine + Environment.NewLine + "B",
+            Run("A<font>\t</font><font>\u00A0</font><font>\n\n</font>B"));
+    }
+
+    [Fact]
+    public void ApostropheInUnquotedAttribute_InnerEmptyPairStillRemoved()
+    {
+        // The unquoted apostrophe in title=don't opens a quote that never closes
+        // before the next </font>; the scan must not pair it with a later tag's
+        // apostrophe and skip the well-formed empty pair in between.
+        Assert.Equal("A<font title=don't><font title=don't>B",
+            Run("A<font title=don't><font color=\"red\"></font><font title=don't>B"));
+    }
 }

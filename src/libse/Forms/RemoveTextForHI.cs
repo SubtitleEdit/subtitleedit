@@ -1583,106 +1583,55 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private static string RemoveEmptyFontTag(string text)
         {
-            // Remove every empty pair, not just the first (#17636). Skipped start tags
-            // advance the search, and every removal shrinks the text (a pair is far
-            // longer than the space possibly inserted for it), so the loop terminates
-            // even on nested or unclosed tags.
+            // Remove every <font ...>whitespace</font> wrapper (#17636), keeping the
+            // whitespace content verbatim (spaces, tabs, line breaks) so removing a
+            // wrapper never joins words or lines. Single quote-aware scan: the start
+            // tag ends at the first unquoted '>', nested <font> starts are handled
+            // inner-first, and every branch advances or shrinks the text, so even
+            // malformed input terminates.
             var searchStart = 0;
             while (searchStart < text.Length)
             {
-                var indexOfStartFont = IndexOfFontStartTag(text, searchStart);
-                if (indexOfStartFont < 0)
+                var start = IndexOfFontStartTag(text, searchStart);
+                if (start < 0)
                 {
                     break;
                 }
 
-                var indexOfEndFont = text.IndexOf("</font>", indexOfStartFont, StringComparison.OrdinalIgnoreCase);
-                if (indexOfEndFont < 0)
+                var end = text.IndexOf("</font>", start + 1, StringComparison.OrdinalIgnoreCase);
+                if (end < 0)
                 {
                     break;
                 }
 
-                var startTagBefore = text.Substring(0, indexOfEndFont).LastIndexOf('<');
-                if (startTagBefore != indexOfStartFont)
+                // Bound the scan by that closing tag: an unclosed quote must not
+                // pair with a quote in a later tag and invent a closing '>'.
+                var startTagClose = IndexOfFontStartTagClose(text, start, end);
+                if (startTagClose < 0)
                 {
-                    // Another tag starts before this closing tag (nested or malformed):
-                    // skip this start tag so the inner pair can still be considered.
-                    searchStart = indexOfStartFont + 1;
+                    // Unclosed start tag or quote: not a removable pair.
+                    searchStart = start + 1;
                     continue;
                 }
 
-                // Find the start tag's closing '>' (quote-aware, so a '>' inside
-                // an attribute value does not end the tag). Empty iff the content
-                // between it and </font> is "" or a single whitespace char (" "
-                // or "\t" in practice), or consists only of line breaks: this
-                // preserves the old last-two-chars TrimEnd semantics for those
-                // cases (incl. inserting a space only for " "), but real content
-                // ending in a literal '>' is no longer mistaken for empty.
-                // Multi-char whitespace (e.g. "  ") remains non-empty, as before.
-                // A content line break is reinserted verbatim on removal, so
-                // "A<font>\n</font>B" keeps A and B on separate lines.
-                var indexOfStartTagClose = -1;
-                var quote = '\0';
-                for (var i = indexOfStartFont + "<font".Length; i < indexOfEndFont; i++)
+                var nested = IndexOfFontStartTag(text, startTagClose + 1);
+                if (nested >= 0 && nested < end)
                 {
-                    var c = text[i];
-                    if (quote != '\0')
-                    {
-                        if (c == quote)
-                        {
-                            quote = '\0';
-                        }
-                    }
-                    else if (c == '"' || c == '\'')
-                    {
-                        quote = c;
-                    }
-                    else if (c == '>')
-                    {
-                        indexOfStartTagClose = i;
-                        break;
-                    }
-                }
-
-                if (indexOfStartTagClose < 0)
-                {
-                    // Start tag does not close before </font> (unclosed/malformed):
-                    // not an empty pair. Keep it and advance.
-                    searchStart = indexOfStartFont + "<font".Length;
+                    // Inner pair first; the outer pair is re-evaluated afterwards
+                    // (and removed too if the inner removal empties it).
+                    searchStart = nested;
                     continue;
                 }
 
-                var content = text.Substring(indexOfStartTagClose + 1, indexOfEndFont - indexOfStartTagClose - 1);
-                string preserved = null;
-                var isEmpty = false;
-                if (content.Length == 0)
+                var content = text.Substring(startTagClose + 1, end - startTagClose - 1);
+                if (!string.IsNullOrWhiteSpace(content))
                 {
-                    isEmpty = true;
-                }
-                else if (content.Length == 1 && char.IsWhiteSpace(content[0]))
-                {
-                    isEmpty = true;
-                    preserved = content == " " ? " " : content == "\n" ? "\n" : content == "\r" ? "\r" : null;
-                }
-                else if (IsOnlyLineBreaks(content))
-                {
-                    isEmpty = true;
-                    preserved = content.Contains("\r\n") ? "\r\n" : content.Contains("\n") ? "\n" : "\r";
-                }
-
-                if (!isEmpty)
-                {
-                    // Non-empty pair: keep it and look for an empty pair after it.
-                    searchStart = indexOfStartFont + "<font".Length;
+                    // Real content: keep the pair untouched, continue after it.
+                    searchStart = end + "</font>".Length;
                     continue;
                 }
 
-                text = text.Remove(indexOfStartFont, indexOfEndFont + "</font>".Length - indexOfStartFont);
-                if (preserved != null)
-                {
-                    text = text.Insert(indexOfStartFont, preserved);
-                }
-
+                text = text.Remove(start, end + "</font>".Length - start).Insert(start, content);
                 text = text.Replace("  ", " ");
 
                 // Restart: removing an inner pair can leave an outer pair empty.
@@ -1690,6 +1639,37 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             return text;
+        }
+
+        /// <summary>
+        /// Index of the '&gt;' closing the font start tag at <paramref name="start"/>,
+        /// respecting single and double quotes (a '&lt;' or '&gt;' inside a quoted
+        /// attribute value does not count), or -1 when the tag or a quote is unclosed.
+        /// </summary>
+        private static int IndexOfFontStartTagClose(string text, int start, int endBound)
+        {
+            var quote = '\0';
+            for (var i = start + "<font".Length; i < endBound; i++)
+            {
+                var c = text[i];
+                if (quote != '\0')
+                {
+                    if (c == quote)
+                    {
+                        quote = '\0';
+                    }
+                }
+                else if (c == '"' || c == '\'')
+                {
+                    quote = c;
+                }
+                else if (c == '>')
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>
@@ -1724,19 +1704,6 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             return -1;
-        }
-
-        private static bool IsOnlyLineBreaks(string content)
-        {
-            foreach (var c in content)
-            {
-                if (c != '\r' && c != '\n')
-                {
-                    return false;
-                }
-            }
-
-            return content.Length > 0;
         }
 
         private void AddWarning()
