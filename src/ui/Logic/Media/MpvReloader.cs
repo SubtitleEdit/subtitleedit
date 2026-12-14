@@ -27,10 +27,21 @@ public class MpvReloader : IMpvReloader
     private int _retryCount = 3;
     private string? _mpvPreviewStyleHeader;
 
-    // Bumped whenever newer state supersedes an in-flight background serialize (a newer
+    private readonly Func<string, string, Task> _writePreview;
+
+    // Bumped whenever newer state supersedes an in-flight refresh (a newer
     // refresh, a reset, or a subtitle removal), so the stale result is discarded instead
     // of pushing old text over new. Only touched on the UI thread.
     private int _refreshVersion;
+
+    public MpvReloader() : this((path, text) => File.WriteAllTextAsync(path, text))
+    {
+    }
+
+    internal MpvReloader(Func<string, string, Task> writePreview)
+    {
+        _writePreview = writePreview;
+    }
 
     /// <returns>
     /// False when the subtitle could not be handed to mpv and the caller should try again - the
@@ -115,29 +126,34 @@ public class MpvReloader : IMpvReloader
 
             subtitle = built.Subtitle;
             var text = built.Text;
-            if (built.HashValid)
-            {
-                _mpvSubOldHash = built.Hash;
-            }
-
             var format = _assFormat;
             if (text != _mpvTextOld || _mpvTextFileName == null || _retryCount > 0)
             {
                 var reAdd = _retryCount >= 0 || string.IsNullOrEmpty(_mpvTextFileName) || _subtitlePrev == null || _subtitlePrev.FileName != subtitle.FileName || _mpvTextFileExtension != format.Extension;
-                int mpvResult;
                 if (reAdd)
                 {
                     DeleteTempMpvFileName();
                     _mpvTextFileName = FileUtil.GetTempFileName(format.Extension);
                     _mpvTextFileExtension = format.Extension;
-                    await File.WriteAllTextAsync(_mpvTextFileName, text);
+                }
+
+                // Reset or removal can clear the path while the write is pending (#17706).
+                // A superseded refresh must leave the current player and its memo alone.
+                var path = _mpvTextFileName!;
+                await _writePreview(path, text);
+                if (version != _refreshVersion)
+                {
+                    return true;
+                }
+
+                int mpvResult;
+                if (reAdd)
+                {
                     mpvContext.SubRemove(); // nothing to remove yet on a new player - its result says nothing
-                    mpvResult = mpvContext.SubAdd(_mpvTextFileName);
+                    mpvResult = mpvContext.SubAdd(path);
                 }
                 else
                 {
-                    // Not re-adding means the checks above found an existing temp file to rewrite.
-                    await File.WriteAllTextAsync(_mpvTextFileName!, text);
                     mpvResult = mpvContext.SubReload();
                 }
 
@@ -166,6 +182,11 @@ public class MpvReloader : IMpvReloader
                 }
 
                 _mpvTextOld = text;
+            }
+
+            if (built.HashValid)
+            {
+                _mpvSubOldHash = built.Hash;
             }
 
             // Re-assert visibility so a hidden preview stays hidden on a freshly

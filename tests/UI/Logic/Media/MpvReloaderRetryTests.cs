@@ -79,6 +79,29 @@ public class MpvReloaderRetryTests
     }
 
     [Fact]
+    public async Task ResetDuringWrite_DiscardsThePendingPush()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reloader = new MpvReloader((_, _) =>
+        {
+            started.SetResult();
+            return finish.Task;
+        });
+        using var player = new LibMpvDynamicPlayer();
+
+        var refresh = reloader.RefreshMpv(player, MakeSubtitle(), null, new SubRip());
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        reloader.Reset();
+        finish.SetResult();
+
+        // A push to this uninitialized player would return false and trigger a retry.
+        Assert.True(await refresh);
+        Assert.Null(GetPrivateField<string?>(reloader, "_mpvTextFileName"));
+        Assert.Null(GetPrivateField<Subtitle?>(reloader, "_subtitlePrev"));
+    }
+
+    [Fact]
     public void SubtitleCommands_ReportNotInitialized_WhenThereIsNoCore()
     {
         using var player = new LibMpvDynamicPlayer();
