@@ -994,6 +994,15 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             isWordCorrect = true;
         }
 
+        // Try one missing mark only after the existing dictionary, name and OCR fixes.
+        if (!isWordCorrect && result == s && IsStandaloneWord(splitLine, index) &&
+            TryRestoreMissingAccent(result, out var restored))
+        {
+            result = restored;
+            word.GuessUsed = true;
+            isWordCorrect = true;
+        }
+
         word.FixedWord = result;
         word.IsSpellCheckedOk = isWordCorrect;
     }
