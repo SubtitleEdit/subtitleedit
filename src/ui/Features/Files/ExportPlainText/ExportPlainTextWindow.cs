@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -33,6 +35,8 @@ public class ExportPlainTextWindow : Window
         var comboBoxEncoding = UiUtil.MakeComboBox(vm.Encodings, vm, nameof(vm.SelectedEncoding))
             .WithMinWidth(180)
             .WithAccessibleName(Se.Language.General.Encoding);
+        comboBoxEncoding.ItemTemplate = new FuncDataTemplate<TextEncoding>((encoding, _) =>
+            new TextBlock { Text = EncodingHelper.GetEncodingLabel(encoding?.DisplayName) });
         var panelEncoding = new StackPanel
         {
             Orientation = Orientation.Horizontal,
