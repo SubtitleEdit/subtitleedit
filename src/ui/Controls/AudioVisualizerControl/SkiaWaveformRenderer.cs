@@ -461,7 +461,10 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 
         var fancy = f.DrawStyle == WaveformDrawStyle.Fancy;
         var columns = (int)Math.Ceiling(f.Width * _scale) + 1;
-        EnsureStripCapacity(columns * 2, fancy);
+        // Classic keeps one [top, bottom] pair per column and steps them in BuildEnvelopePath;
+        // fancy needs both edges of each column in its strips (see below).
+        var verticesPerColumn = fancy ? 4 : 2;
+        EnsureStripCapacity(columns * verticesPerColumn, fancy);
 
         var halfHeight = f.WaveformHeight / 2;
         var yScale = f.VerticalZoomFactor / f.HighestPeak * halfHeight;
@@ -545,7 +548,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
             }
 
             var x = (column - columnOffset) * inverseScale;
-            var v = column * 2;
+            var v = column * verticesPerColumn;
 
             if (!fancy)
             {
@@ -588,25 +591,35 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 
             var edge = full.WithAlpha((byte)(full.Alpha * 0.3f));
             var middle = Math.Clamp(halfHeight, top, bottom);
-            _upperPoints[v] = new SKPoint(x, top);
-            _upperPoints[v + 1] = new SKPoint(x, middle);
-            _upperColors[v] = edge;
-            _upperColors[v + 1] = full;
-            _lowerPoints[v] = new SKPoint(x, middle);
-            _lowerPoints[v + 1] = new SKPoint(x, bottom);
-            _lowerColors[v] = full;
-            _lowerColors[v + 1] = edge;
-
             var glow = full.WithAlpha(glowAlpha);
             var clear = full.WithAlpha(0);
-            _upperGlowPoints[v] = new SKPoint(x, top - glowPixels);
-            _upperGlowPoints[v + 1] = new SKPoint(x, top);
-            _upperGlowColors[v] = clear;
-            _upperGlowColors[v + 1] = glow;
-            _lowerGlowPoints[v] = new SKPoint(x, bottom);
-            _lowerGlowPoints[v + 1] = new SKPoint(x, bottom + glowPixels);
-            _lowerGlowColors[v] = glow;
-            _lowerGlowColors[v + 1] = clear;
+
+            // A vertex pair on both edges of the column, so the column is a flat step one device
+            // pixel wide. With one pair per column the strip interpolated between neighbours and a
+            // one-column peak (a click, zoomed out) lost about half its height.
+            for (var side = 0; side < 2; side++)
+            {
+                var sx = side == 0 ? x : x + inverseScale;
+                var sv = v + side * 2;
+                _upperPoints[sv] = new SKPoint(sx, top);
+                _upperPoints[sv + 1] = new SKPoint(sx, middle);
+                _upperColors[sv] = edge;
+                _upperColors[sv + 1] = full;
+                _lowerPoints[sv] = new SKPoint(sx, middle);
+                _lowerPoints[sv + 1] = new SKPoint(sx, bottom);
+                _lowerColors[sv] = full;
+                _lowerColors[sv + 1] = edge;
+
+                _upperGlowPoints[sv] = new SKPoint(sx, top - glowPixels);
+                _upperGlowPoints[sv + 1] = new SKPoint(sx, top);
+                _upperGlowColors[sv] = clear;
+                _upperGlowColors[sv + 1] = glow;
+                _lowerGlowPoints[sv] = new SKPoint(sx, bottom);
+                _lowerGlowPoints[sv + 1] = new SKPoint(sx, bottom + glowPixels);
+                _lowerGlowColors[sv] = glow;
+                _lowerGlowColors[sv + 1] = clear;
+            }
+
             drawn = column + 1;
         }
 
@@ -620,22 +633,21 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         if (!fancy)
         {
             // A filled envelope polygon: measured ~2.5x faster than the same columns as a
-            // Gouraud-shaded triangle strip on the CPU rasterizer, and with one column per device
-            // pixel the two are visually identical.
-            BuildEnvelopePath(drawn);
+            // Gouraud-shaded triangle strip on the CPU rasterizer.
+            BuildEnvelopePath(drawn, inverseScale);
             _wavePathValid = true;
             _fill.Color = waveformColor;
             canvas.DrawPath(_wavePath, _fill);
             return;
         }
 
-        CollapseTail(_upperPoints, drawn * 2);
-        CollapseTail(_lowerPoints, drawn * 2);
+        CollapseTail(_upperPoints, drawn * 4);
+        CollapseTail(_lowerPoints, drawn * 4);
         HorizontalLine(canvas, halfHeight, f.Width, CenterLineColor);
         if (anyGlow)
         {
-            CollapseTail(_upperGlowPoints, drawn * 2);
-            CollapseTail(_lowerGlowPoints, drawn * 2);
+            CollapseTail(_upperGlowPoints, drawn * 4);
+            CollapseTail(_lowerGlowPoints, drawn * 4);
             canvas.DrawVertices(SKVertexMode.TriangleStrip, _upperGlowPoints, _upperGlowColors, _vertices);
             canvas.DrawVertices(SKVertexMode.TriangleStrip, _lowerGlowPoints, _lowerGlowColors, _vertices);
         }
@@ -740,19 +752,30 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         _fill.Shader = null;
     }
 
-    /// <summary>Top edge left to right, bottom edge back again - the filled waveform envelope.</summary>
-    private void BuildEnvelopePath(int columns)
+    /// <summary>
+    /// Top edge left to right, bottom edge back again - the filled waveform envelope. Each column is
+    /// a flat step <paramref name="columnWidth"/> wide, so every device pixel shows exactly its own
+    /// column's min/max: a polyline through the column edges averaged neighbours at the pixel
+    /// centres, and a one-column peak (a click, zoomed out) lost about half its height.
+    /// </summary>
+    private void BuildEnvelopePath(int columns, float columnWidth)
     {
         _wavePath.Rewind();
-        _wavePath.MoveTo(_upperPoints[0]);
+        var first = _upperPoints[0];
+        _wavePath.MoveTo(first);
+        _wavePath.LineTo(first.X + columnWidth, first.Y);
         for (var i = 1; i < columns; i++)
         {
-            _wavePath.LineTo(_upperPoints[i * 2]);
+            var top = _upperPoints[i * 2];
+            _wavePath.LineTo(top);
+            _wavePath.LineTo(top.X + columnWidth, top.Y);
         }
 
         for (var i = columns - 1; i >= 0; i--)
         {
-            _wavePath.LineTo(_upperPoints[i * 2 + 1]);
+            var bottom = _upperPoints[i * 2 + 1];
+            _wavePath.LineTo(bottom.X + columnWidth, bottom.Y);
+            _wavePath.LineTo(bottom);
         }
 
         _wavePath.Close();
