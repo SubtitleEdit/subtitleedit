@@ -51,6 +51,36 @@ public class OpenAiCompatibleOcrTests
         }
     }
 
+    [Theory]
+    [InlineData("api.example.org/v1", "https://api.example.org/v1/chat/completions")]
+    [InlineData("127.0.0.1:8000", "http://127.0.0.1:8000/v1/chat/completions")]
+    [InlineData("http://server:8080/custom", "http://server:8080/custom")]
+    [InlineData("ftp://example.org", null)]
+    [InlineData("https://user:password@example.org", null)]
+    [InlineData("", null)]
+    public void NormalizesCompatibleEndpoints(string input, string? expected)
+    {
+        Assert.Equal(expected, LlamaCppOcr.CompatibleEndpoint(input));
+    }
+
+    [AvaloniaFact]
+    public void SharedSettingsRoundTripThroughTheApplicationSerializer()
+    {
+        var settings = JsonSerializer.Deserialize("""{"Ocr":{}}""", SeJsonContext.Default.Se)!;
+        Assert.Empty(settings.Ocr.OpenAiCompatible.Url);
+        settings.Ocr.OpenAiCompatible = new SeOpenAiCompatibleOcr
+        {
+            Url = "https://example.org/v1",
+            Model = "vision",
+            ApiKey = "sample",
+            Prompt = "Read {language}",
+            TimeoutMinutes = 8,
+        };
+        var json = JsonSerializer.Serialize(settings, SeJsonContext.Default.Se);
+        var loaded = JsonSerializer.Deserialize(json, SeJsonContext.Default.Se)!;
+        Assert.Equal(settings.Ocr.OpenAiCompatible, loaded.Ocr.OpenAiCompatible);
+    }
+
     private sealed class Handler : HttpMessageHandler
     {
         public string? Authorization;
@@ -67,7 +97,7 @@ public class OpenAiCompatibleOcrTests
             {
                 Content = new StringContent(Status == HttpStatusCode.OK
                     ? """{"choices":[{"message":{"content":"Hello\nworld"}}],"content":"ignore"}"""
-                    : "Invalid credentials"),
+                    : "Invalid credentials: secret"),
             };
         }
     }
@@ -102,6 +132,7 @@ public class OpenAiCompatibleOcrTests
         handler.Status = HttpStatusCode.Unauthorized;
         Assert.Empty(await engine.Ocr(image, settings, "English", CancellationToken.None));
         Assert.Contains("401", engine.Error);
+        Assert.DoesNotContain(settings.ApiKey, engine.Error);
         handler.Status = HttpStatusCode.OK;
         await engine.Ocr(image, "http://localhost:8080/v1/chat/completions", "glmocr", "English", "", CancellationToken.None);
         Assert.Null(handler.Authorization);

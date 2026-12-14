@@ -1,8 +1,8 @@
 using Nikse.SubtitleEdit.Core.Common;
-using Nikse.SubtitleEdit.Logic.Config;
-using Nikse.SubtitleEdit.UiLogic.Http;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
 using Nikse.SubtitleEdit.UiLogic.Ocr;
 using SkiaSharp;
@@ -43,16 +43,35 @@ public class LlamaCppOcr : IDisposable
         return AutoTranslateUrl.Complete(url, LlamaCppTranslate.DefaultUrl);
     }
 
+    // A bare hosted URL must not inherit llama-server's plain HTTP default.
+    // Keep host:port convenient for loopback servers and honor explicit schemes.
+    internal static string? CompatibleEndpoint(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) ||
+            !Uri.TryCreate(AutoTranslateUrl.Complete(url, OpenAiCompatibleTranslate.DefaultUrl), UriKind.Absolute, out var uri) ||
+            uri.Scheme is not ("http" or "https") || uri.Host.Length == 0 || uri.UserInfo.Length != 0)
+        {
+            return null;
+        }
+
+        if (!uri.IsLoopback && !url.Contains("://", StringComparison.Ordinal))
+        {
+            return AutoTranslateUrl.Complete("https://" + url.Trim(), OpenAiCompatibleTranslate.DefaultUrl);
+        }
+
+        return uri.AbsoluteUri;
+    }
+
     public static bool IsValidEndpoint(string url, string model) =>
-        !string.IsNullOrWhiteSpace(url) && !string.IsNullOrWhiteSpace(model) &&
-        Uri.TryCreate(CompleteRemoteUrl(url), UriKind.Absolute, out var uri) &&
-        uri.Scheme is "http" or "https" && uri.Host.Length > 0 && uri.UserInfo.Length == 0;
+        !string.IsNullOrWhiteSpace(model) && CompatibleEndpoint(url) != null;
 
     public static LlamaCppOcr CreateCompatible(SeOpenAiCompatibleOcr settings) =>
         new(HttpClientFactoryWithProxy.CreateHttpClientWithProxy(), settings.TimeoutMinutes);
 
     public Task<string> Ocr(SKBitmap bitmap, SeOpenAiCompatibleOcr settings, string language, CancellationToken cancellationToken) =>
-        Recognize(bitmap, CompleteRemoteUrl(settings.Url), settings.Model, language, settings.Prompt, settings.ApiKey, cancellationToken);
+        Recognize(bitmap, CompatibleEndpoint(settings.Url) ?? throw new ArgumentException(
+            string.Format(Se.Language.General.XRequiresAValidUrl, OpenAiCompatibleTranslate.StaticName)),
+            settings.Model, language, settings.Prompt, settings.ApiKey, cancellationToken);
 
     public Task<string> Ocr(SKBitmap bitmap, string url, string model, string language, string promptTemplate, CancellationToken cancellationToken) =>
         Recognize(bitmap, url, model, language, promptTemplate, null, cancellationToken);
@@ -100,6 +119,12 @@ public class LlamaCppOcr : IDisposable
             var json = await result.Content.ReadAsStringAsync(cancellationToken);
             if (!result.IsSuccessStatusCode)
             {
+                // Errors are shown to users and can reach the Video OCR log.
+                if (!string.IsNullOrWhiteSpace(apiKey))
+                {
+                    json = json.Replace(apiKey.Trim(), "***", StringComparison.Ordinal);
+                }
+
                 Error = $"{(int)result.StatusCode} {result.StatusCode}\n{json}".Trim();
                 return string.Empty;
             }
@@ -129,13 +154,8 @@ public class LlamaCppOcr : IDisposable
         catch (Exception ex)
         {
             // Record it so the caller can tell a real failure apart from a textless image: the
-            // OCR loops fail fast on a non-empty Error and otherwise grind through the whole job
-            // only to report "no text found". A non-success HTTP status has already stored the
-            // (more informative) response body in Error.
-            if (string.IsNullOrEmpty(Error))
-            {
-                Error = ex.Message;
-            }
+            // OCR loops fail fast on a non-empty Error.
+            Error = ex.Message;
 
             SeLogger.Error(ex, "Error calling chat completions for OCR");
             return string.Empty;
