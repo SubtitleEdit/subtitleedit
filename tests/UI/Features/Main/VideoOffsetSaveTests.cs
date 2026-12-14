@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -36,8 +37,19 @@ public class VideoOffsetSaveTests : IDisposable
         // Global setting - never leave an offset behind for the next test.
         Se.Settings.General.CurrentVideoOffsetInMs = 0;
 
+        // Remove this test's recent entries (the a.srt/b.srt files above) so a remembered
+        // offset for a deleted temp file cannot leak into a later test or a real session.
+        Se.Settings.File.RecentFiles.RemoveAll(r =>
+            r.SubtitleFileName != null &&
+            r.SubtitleFileName.StartsWith(_tempDirectory, StringComparison.OrdinalIgnoreCase));
+
         foreach (var window in _windows)
         {
+            foreach (var ownedWindow in window.OwnedWindows.ToArray())
+            {
+                ownedWindow.Close();
+            }
+
             window.Close();
         }
 
@@ -163,6 +175,59 @@ public class VideoOffsetSaveTests : IDisposable
 
     private static RecentFile? RecentEntryFor(string fileName) =>
         Se.Settings.File.RecentFiles.FirstOrDefault(r => r.SubtitleFileName == fileName);
+
+    private static string? CurrentSubtitleFileName(MainViewModel vm) =>
+        (string?)typeof(MainViewModel)
+            .GetField("_subtitleFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .GetValue(vm);
+
+    private static void SetSubtitleFileName(MainViewModel vm, string value) =>
+        typeof(MainViewModel)
+            .GetField("_subtitleFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+            .SetValue(vm, value);
+
+    private static void Pump(Window window, int times = 5)
+    {
+        for (var pump = 0; pump < times; pump++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+    }
+
+    // Bounded wait for a recent-file reopen: the file name is set by the open itself, but the
+    // remembered offset is only applied afterwards (SetRecentFileProperties), so waiting for
+    // the name alone could read the offset before it landed.
+    private static async Task WaitForCurrentFileWithOffsetAsync(MainViewModel vm, string fileName, long expectedOffsetMs)
+    {
+        for (var i = 0; i < 200 &&
+             !(string.Equals(CurrentSubtitleFileName(vm), fileName, StringComparison.OrdinalIgnoreCase) &&
+               Se.Settings.General.CurrentVideoOffsetInMs == expectedOffsetMs); i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task<MessageBox?> WaitForSaveChangesPromptAsync(Window window)
+    {
+        for (var i = 0; i < 200; i++)
+        {
+            var prompt = window.OwnedWindows.OfType<MessageBox>()
+                .FirstOrDefault(p => p.Title == Se.Language.General.SaveChangesTitle);
+            if (prompt != null)
+            {
+                return prompt;
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(10);
+        }
+
+        return null;
+    }
 
     private static TimeSpan FirstRowStart(MainViewModel vm) => vm.Subtitles[0].StartTime;
 
@@ -357,5 +422,234 @@ public class VideoOffsetSaveTests : IDisposable
         // The restored line is passed explicitly - the selection is applied through a dispatcher
         // post, so reading it back off the view model could persist 0 instead.
         Assert.Equal(1, entry.SelectedLine);
+    }
+
+    [AvaloniaFact]
+    public async Task Offset_SurvivesSwitchingFiles_AndIsRestoredOnRecentReopen()
+    {
+        // #16597: setting a video offset only changed the global setting, so opening another
+        // file (ResetSubtitle zeroes it) and reopening the first from the recent list in the
+        // same session lost the offset - it was only remembered after a restart, via the
+        // recent entry written on save/close.
+        var (window, vm) = ShowEmptyMainWindow();
+        var fileA = WriteSrt("a.srt", "01:00:01,000", "01:00:02,000");
+        await vm.SubtitleOpen(fileA, skipLoadVideo: true);
+        for (var pump = 0; pump < 5; pump++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        Assert.Equal(2, vm.Subtitles.Count);
+
+        // The open's own recent-file write no-ops while still loading (startup finishes it a
+        // second later); mirror that finished-loading state and create the entry as the real
+        // open leaves it behind - with the offset still zero.
+        SetLoading(vm, false);
+        Invoke(vm, "AddToRecentFiles", false, (int?)0);
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        // The file's time codes already carry the offset; "keep existing time codes" moves the
+        // rows to video-relative time and leaves the file (and the dirty state) alone.
+        ApplyOffset(vm, OneHour, keepTimeCodes: true);
+        Assert.Equal((long)OneHour.TotalMilliseconds, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(OneSecond, FirstRowStart(vm));
+        Assert.False(vm.HasChanges());
+
+        // Setting the offset must reach this file's recent entry immediately.
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        // Switch to another file in the same session: ResetSubtitle zeroes the global offset
+        // for the new file, but must not lose the first file's remembered offset.
+        var fileB = WriteSrt("b.srt", "00:00:05,000", "00:00:06,000");
+        await vm.SubtitleOpen(fileB, skipLoadVideo: true);
+        for (var pump = 0; pump < 5; pump++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        Assert.Equal(fileB, CurrentSubtitleFileName(vm));
+        Assert.Equal(0, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        // Reopen the first file through the recent-files mechanism (the File > Recent menu).
+        var entryA = RecentEntryFor(fileA);
+        Assert.NotNull(entryA);
+        Invoke(vm, "CommandFileReopen", entryA);
+        await WaitForCurrentFileWithOffsetAsync(vm, fileA, (long)OneHour.TotalMilliseconds);
+
+        Assert.Equal(fileA, CurrentSubtitleFileName(vm));
+        Assert.Equal((long)OneHour.TotalMilliseconds, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(OneSecond, FirstRowStart(vm));
+        Assert.Equal((OneHour + OneSecond).TotalMilliseconds, FirstSavedStartMs(vm));
+        Assert.False(vm.HasChanges());
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+    }
+
+    [AvaloniaFact]
+    public async Task UndoOfSetVideoOffset_PersistsZeroToRecentEntry_AndReopenStaysZero()
+    {
+        // Undoing a SetVideoOffset restores the global offset (RestoreUndoRedoState) but, before
+        // the fix, never wrote it back to the recent entry: the entry kept the stale 1h. A later
+        // switch through an import flow - those clear _subtitleFileName before ResetSubtitle, so
+        // ResetSubtitle's own persist cannot find the entry either - then resurrected the 1h on
+        // reopening this file (#16597 follow-up).
+        var (window, vm) = ShowEmptyMainWindow();
+        var fileA = WriteSrt("a.srt", "01:00:01,000", "01:00:02,000");
+        await vm.SubtitleOpen(fileA, skipLoadVideo: true);
+        Pump(window);
+        Assert.Equal(2, vm.Subtitles.Count);
+
+        SetLoading(vm, false);
+        Invoke(vm, "AddToRecentFiles", false, (int?)0);
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        // Set the offset through the same UI path the dialog uses, then undo it with the same
+        // command other MainViewModel undo tests use.
+        ApplyOffset(vm, OneHour, keepTimeCodes: true);
+        Assert.Equal((long)OneHour.TotalMilliseconds, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+        Assert.True(vm.UndoCommand.CanExecute(null));
+
+        vm.UndoCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(OneHour + OneSecond, FirstRowStart(vm));
+        // The undo must reach the recent entry, not just the global setting.
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        // Switch away the way the import flows do (they clear _subtitleFileName before
+        // ResetSubtitle, so that persist site cannot rescue a stale entry), then reopen A.
+        SetSubtitleFileName(vm, string.Empty);
+        var fileB = WriteSrt("b.srt", "00:00:05,000", "00:00:06,000");
+        await vm.SubtitleOpen(fileB, skipLoadVideo: true);
+        Pump(window);
+
+        Assert.Equal(fileB, CurrentSubtitleFileName(vm));
+        Assert.Equal(0, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        var entryA = RecentEntryFor(fileA);
+        Assert.NotNull(entryA);
+        Invoke(vm, "CommandFileReopen", entryA);
+        await WaitForCurrentFileWithOffsetAsync(vm, fileA, 0);
+
+        Assert.Equal(fileA, CurrentSubtitleFileName(vm));
+        Assert.Equal(0, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(OneHour + OneSecond, FirstRowStart(vm));
+        Assert.Equal((OneHour + OneSecond).TotalMilliseconds, FirstSavedStartMs(vm));
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+    }
+
+    [AvaloniaFact]
+    public async Task ResetSubtitle_PersistsOffsetChangedWithoutSetVideoOffset_OnSwitch()
+    {
+        // Isolates the ResetSubtitle persist site (#16597): the global offset is changed by a
+        // direct assignment - simulating an external restore - with SetVideoOffset deliberately
+        // untouched, so nothing has written the entry yet. Only ResetSubtitle zeroing the global
+        // on the switch to B can carry the value onto A's entry; removing that persist makes
+        // this fail (the entry stays 0 and the reopen below applies nothing).
+        var (window, vm) = ShowEmptyMainWindow();
+        var fileA = WriteSrt("a.srt", "01:00:01,000", "01:00:02,000");
+        await vm.SubtitleOpen(fileA, skipLoadVideo: true);
+        Pump(window);
+        Assert.Equal(2, vm.Subtitles.Count);
+
+        SetLoading(vm, false);
+        Invoke(vm, "AddToRecentFiles", false, (int?)0);
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        Se.Settings.General.CurrentVideoOffsetInMs = (long)OneHour.TotalMilliseconds;
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        var fileB = WriteSrt("b.srt", "00:00:05,000", "00:00:06,000");
+        await vm.SubtitleOpen(fileB, skipLoadVideo: true);
+        Pump(window);
+
+        Assert.Equal(fileB, CurrentSubtitleFileName(vm));
+        Assert.Equal(0, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        var entryA = RecentEntryFor(fileA);
+        Assert.NotNull(entryA);
+        Invoke(vm, "CommandFileReopen", entryA);
+        await WaitForCurrentFileWithOffsetAsync(vm, fileA, (long)OneHour.TotalMilliseconds);
+
+        Assert.Equal(fileA, CurrentSubtitleFileName(vm));
+        Assert.Equal((long)OneHour.TotalMilliseconds, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(OneSecond, FirstRowStart(vm));
+        Assert.Equal((OneHour + OneSecond).TotalMilliseconds, FirstSavedStartMs(vm));
+        Assert.False(vm.HasChanges());
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+    }
+
+    [AvaloniaFact]
+    public async Task DiscardingUnsavedOffsetChange_KeepsOffsetOnRecentEntry_AndReopenAppliesIt()
+    {
+        // Documented discard semantics (#16597): the video offset is per-file sync/view state,
+        // not subtitle content, so it is persisted to the recent entry immediately when set -
+        // discarding the unsaved subtitle change on a file switch does not roll it back (the
+        // same is already true on close, where OnClosing writes the entry before the
+        // save-changes prompt). This drives the real prompt headlessly: CommandFileReopen(B)
+        // asks, and the MessageBox is answered No, exactly as MainReadOnlyOriginalTests do.
+        var (window, vm) = ShowEmptyMainWindow();
+        var fileA = WriteSrt("a.srt", "02:00:01,000", "02:00:02,000");
+        var fileB = WriteSrt("b.srt", "00:00:05,000", "00:00:06,000");
+
+        // Create B's recent entry first, so switching to it goes through File > Recent - the
+        // path that prompts about unsaved changes - rather than a bare SubtitleOpen.
+        await vm.SubtitleOpen(fileB, skipLoadVideo: true);
+        Pump(window);
+        SetLoading(vm, false);
+        Invoke(vm, "AddToRecentFiles", false, (int?)0);
+        Assert.NotNull(RecentEntryFor(fileB));
+
+        await vm.SubtitleOpen(fileA, skipLoadVideo: true);
+        Pump(window);
+        Assert.Equal(2, vm.Subtitles.Count);
+        SetLoading(vm, false);
+        Invoke(vm, "AddToRecentFiles", false, (int?)0);
+        Assert.Equal(0, RecentEntryFor(fileA)!.VideoOffsetInMs);
+
+        // keepTimeCodes:false makes the offset a modification of the file, but nothing is saved.
+        ApplyOffset(vm, OneHour, keepTimeCodes: false);
+        Assert.Equal((long)OneHour.TotalMilliseconds, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(2 * OneHour + OneSecond, FirstRowStart(vm));
+        Assert.Equal((3 * OneHour + OneSecond).TotalMilliseconds, FirstSavedStartMs(vm));
+        Assert.True(vm.HasChanges());
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+        Assert.Contains("02:00:01,000", await File.ReadAllTextAsync(fileA));
+
+        // Switch to B and answer No: the subtitle change is discarded, the file is not saved.
+        var entryB = RecentEntryFor(fileB);
+        Assert.NotNull(entryB);
+        Invoke(vm, "CommandFileReopen", entryB);
+
+        var prompt = await WaitForSaveChangesPromptAsync(window);
+        Assert.NotNull(prompt);
+        prompt!.Close(MessageBoxResult.No);
+        Dispatcher.UIThread.RunJobs();
+
+        await WaitForCurrentFileWithOffsetAsync(vm, fileB, 0);
+        Assert.Equal(fileB, CurrentSubtitleFileName(vm));
+        Assert.Equal(0, Se.Settings.General.CurrentVideoOffsetInMs);
+        // ...but the offset stays on A's entry, and A's file on disk is untouched.
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
+        Assert.Contains("02:00:01,000", await File.ReadAllTextAsync(fileA));
+
+        // Reopening A therefore applies the remembered offset again.
+        var entryA = RecentEntryFor(fileA);
+        Assert.NotNull(entryA);
+        Invoke(vm, "CommandFileReopen", entryA);
+        await WaitForCurrentFileWithOffsetAsync(vm, fileA, (long)OneHour.TotalMilliseconds);
+
+        Assert.Equal(fileA, CurrentSubtitleFileName(vm));
+        Assert.Equal((long)OneHour.TotalMilliseconds, Se.Settings.General.CurrentVideoOffsetInMs);
+        Assert.Equal(OneHour + OneSecond, FirstRowStart(vm));
+        Assert.Equal((2 * OneHour + OneSecond).TotalMilliseconds, FirstSavedStartMs(vm));
+        Assert.False(vm.HasChanges());
+        Assert.Equal((long)OneHour.TotalMilliseconds, RecentEntryFor(fileA)!.VideoOffsetInMs);
     }
 }

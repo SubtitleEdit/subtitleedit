@@ -3563,6 +3563,9 @@ public partial class MainViewModel :
         _subtitle.Paragraphs.Clear();
         Subtitles.Clear();
         Se.Settings.General.CurrentVideoIsSmpte = false;
+        // Remember the outgoing file's offset on its recent entry before zeroing the global
+        // one for the incoming file (#16597).
+        PersistVideoOffsetToRecentFile();
         Se.Settings.General.CurrentVideoOffsetInMs = 0;
         UpdateVideoOffsetStatus();
         _currentSpellCheckDictionary = null;
@@ -13014,6 +13017,10 @@ public partial class MainViewModel :
         });
 
         _undoRedoManager.Do(MakeUndoRedoObject(Se.Language.General.SetVideoOffset));
+
+        // Keep the current file's recent entry in step, so the offset survives switching files
+        // in this session and is there when the file is reopened from the recent list (#16597).
+        PersistVideoOffsetToRecentFile();
 
         if (IsSubtitleSecondaryVisible)
         {
@@ -26618,6 +26625,14 @@ public partial class MainViewModel :
         // and the next Undo() clears the redo timeline as "unrecorded changes" (#12952).
         var previousOriginalFileName = _subtitleFileNameOriginal ?? string.Empty;
         _subtitleFileNameOriginal = undoRedoObject.SubtitleFileNameOriginal;
+
+        // Both file-name fields and the offset are restored by now, so write the offset back to
+        // this file's recent entry as restored. Without this, undoing a SetVideoOffset left the
+        // entry holding the undone value, and a later switch through an import flow - those
+        // clear _subtitleFileName before ResetSubtitle, so its persist cannot find the entry -
+        // resurrected it on reopen (#16597).
+        PersistVideoOffsetToRecentFile();
+
         RestoreOriginalState(undoRedoObject);
 
         // The baseline says what the original's file holds. Undoing an edit to the original keeps
@@ -31519,6 +31534,35 @@ public partial class MainViewModel :
     {
         _originalMismatchChoice = choice;
         _originalMismatchChoiceFileName = fileName;
+    }
+
+    // The video offset is per file, so it also belongs on the current file's recent entry - not
+    // only in the global setting, which ResetSubtitle zeroes on every file switch. Syncing the
+    // entry here (and before that zeroing) keeps the offset available when the file is reopened
+    // from the recent list in the same session (#16597). The entry is serialized by the next
+    // AddToRecentFiles/SaveSettings, as on the save and close paths.
+    //
+    // Discard semantics (deliberate): the offset is per-file sync/view state, not subtitle
+    // content, so persisting it immediately (at SetVideoOffset, on undo/redo restore, and
+    // before ResetSubtitle zeroes it) means discarding unsaved subtitle changes on a file
+    // switch does not roll the offset back - reopening the file applies it again even though
+    // the content change was thrown away. That matches the pre-existing close path, where
+    // OnClosing already writes the recent entry (offset included) before the save-changes
+    // prompt is shown.
+    private void PersistVideoOffsetToRecentFile()
+    {
+        if (string.IsNullOrEmpty(_subtitleFileName))
+        {
+            return;
+        }
+
+        var entry = Se.Settings.File.RecentFiles.FirstOrDefault(rf =>
+            rf.SubtitleFileName == _subtitleFileName &&
+            rf.SubtitleFileNameOriginal == (_subtitleFileNameOriginal ?? string.Empty));
+        if (entry != null)
+        {
+            entry.VideoOffsetInMs = Se.Settings.General.CurrentVideoOffsetInMs;
+        }
     }
 
     private void AddToRecentFiles(bool updateMenu, int? selectedLine = null)
