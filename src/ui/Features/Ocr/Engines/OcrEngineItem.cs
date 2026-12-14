@@ -1,4 +1,5 @@
 ﻿using Nikse.SubtitleEdit.Features.Ocr.Engines;
+using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
 using System;
 using System.Collections.Generic;
 
@@ -56,6 +57,7 @@ public class OcrEngineItem
             list.Add(new(CrispEmbedEngine.StaticName, OcrEngineType.CrispEmbed, "CrispEmbed is a local OCR engine with multiple model backends (free/open source)", "", ""));
         }
 
+        list.Add(new(OpenAiCompatibleTranslate.StaticName, OcrEngineType.OpenAiCompatible, "OpenAI-compatible vision model via chat/completions", "", ""));
         list.Add(new("Google Vision", OcrEngineType.GoogleVision, "Google Vision is a cloud-based OCR engine by Google", "", ""));
 
         //list.Add(new("Azure Vision", OcrEngineType.AzureVision, "Azure Vision is a cloud-based OCR engine by Microsoft", "", ""));

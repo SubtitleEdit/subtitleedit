@@ -319,6 +319,13 @@ public class OcrWindow : Window
                 MakeEngineLabel(vm, Se.Language.General.Url, nameof(vm.IsOllamaVisible)),
                 MakeEngineTextBox(220, vm, nameof(vm.OllamaUrl), nameof(vm.IsOllamaVisible)),
 
+                // OpenAI Compatible API
+                MakeEngineLabel(vm, Se.Language.General.Language, nameof(vm.IsOpenAiCompatibleVisible)),
+                UiUtil.MakeComboBox(vm.OllamaLanguages, vm, nameof(vm.SelectedOllamaLanguage), nameof(vm.IsOpenAiCompatibleVisible))
+                    .WithWidth(100)
+                    .BindIsEnabled(vm, nameof(OcrViewModel.IsOcrRunning), InverseBooleanConverter.Instance),
+                MakeEngineToolButton(vm, IconNames.Settings, Se.Language.General.Settings, vm.ShowOpenAiCompatibleSettingsCommand, nameof(vm.IsOpenAiCompatibleVisible)),
+
                 // llama.cpp settings
                 MakeEngineLabel(vm, Se.Language.General.Language, nameof(vm.IsLlamaCppVisible)),
                 UiUtil.MakeComboBox(vm.OllamaLanguages, vm, nameof(vm.SelectedOllamaLanguage),

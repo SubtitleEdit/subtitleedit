@@ -1,6 +1,8 @@
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
+using Nikse.SubtitleEdit.UiLogic.Http;
 using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
 using Nikse.SubtitleEdit.UiLogic.Ocr;
 using SkiaSharp;
@@ -8,6 +10,7 @@ using System;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -19,11 +22,14 @@ public class LlamaCppOcr : IDisposable
 
     public string Error { get; set; }
 
-    public LlamaCppOcr(int timeoutMinutes = 5)
+    public LlamaCppOcr(int timeoutMinutes = 5) : this(new HttpClient(), timeoutMinutes)
+    {
+    }
+
+    internal LlamaCppOcr(HttpClient client, int timeoutMinutes)
     {
         Error = string.Empty;
-        _httpClient = new HttpClient();
-        _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Content-Type", "application/json");
+        _httpClient = client;
         _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("accept", "application/json");
         _httpClient.Timeout = TimeSpan.FromMinutes(Math.Max(1, timeoutMinutes));
     }
@@ -37,49 +43,95 @@ public class LlamaCppOcr : IDisposable
         return AutoTranslateUrl.Complete(url, LlamaCppTranslate.DefaultUrl);
     }
 
-    public async Task<string> Ocr(SKBitmap bitmap, string url, string model, string language, string promptTemplate, CancellationToken cancellationToken)
+    // A bare hosted URL must not inherit llama-server's plain HTTP default.
+    // Keep host:port convenient for loopback servers and honor explicit schemes.
+    internal static string? CompatibleEndpoint(string? url)
     {
+        if (string.IsNullOrWhiteSpace(url) ||
+            !Uri.TryCreate(AutoTranslateUrl.Complete(url, OpenAiCompatibleTranslate.DefaultUrl), UriKind.Absolute, out var uri) ||
+            uri.Scheme is not ("http" or "https") || uri.Host.Length == 0 || uri.UserInfo.Length != 0)
+        {
+            return null;
+        }
+
+        if (!uri.IsLoopback && !url.Contains("://", StringComparison.Ordinal))
+        {
+            return AutoTranslateUrl.Complete("https://" + url.Trim(), OpenAiCompatibleTranslate.DefaultUrl);
+        }
+
+        return uri.AbsoluteUri;
+    }
+
+    public static bool IsValidEndpoint(string url, string model) =>
+        !string.IsNullOrWhiteSpace(model) && CompatibleEndpoint(url) != null;
+
+    public static LlamaCppOcr CreateCompatible(SeOpenAiCompatibleOcr settings) =>
+        new(HttpClientFactoryWithProxy.CreateHttpClientWithProxy(), settings.TimeoutMinutes);
+
+    public Task<string> Ocr(SKBitmap bitmap, SeOpenAiCompatibleOcr settings, string language, CancellationToken cancellationToken) =>
+        Recognize(bitmap, CompatibleEndpoint(settings.Url) ?? throw new ArgumentException(
+            string.Format(Se.Language.General.XRequiresAValidUrl, OpenAiCompatibleTranslate.StaticName)),
+            settings.Model, language, settings.Prompt, settings.ApiKey, cancellationToken);
+
+    public Task<string> Ocr(SKBitmap bitmap, string url, string model, string language, string promptTemplate, CancellationToken cancellationToken) =>
+        Recognize(bitmap, url, model, language, promptTemplate, null, cancellationToken);
+
+    private async Task<string> Recognize(SKBitmap bitmap, string url, string model, string language, string promptTemplate,
+        string? apiKey, CancellationToken cancellationToken)
+    {
+        Error = string.Empty;
         try
         {
             // Square for GLM-OCR and unknown models, a thin border for models that read wide strips better
             using var paddedBitmap = AiOcrImagePadding.Pad(bitmap, LlamaCppServerManager.GetOcrPadding(model));
             string base64Image = paddedBitmap.ToBase64String();
 
-            //var pngBytes = paddedBitmap.ToPngArray();
-            //System.IO.File.WriteAllBytes("c:\\temp\\ollama-ocr-image.png", pngBytes);
-
-            var template = string.IsNullOrWhiteSpace(promptTemplate)
-                ? SeOcrDefaults.LlamaCppOcrPrompt
-                : promptTemplate;
-            var prompt = template
-                .Replace("{language}", language)
-                .Replace("\"", "\\\"")
-                .Replace("\r", " ")
-                .Replace("\n", " ");
-            var modelName = string.IsNullOrEmpty(model) ? "glmocr" : model;
-
-            var input =
-                "{ \"model\": \"" + modelName + "\", \"temperature\": 0, \"messages\": [ { \"role\": \"user\", \"content\": [ " +
-                "{ \"type\": \"text\", \"text\": \"" + prompt + "\" }, " +
-                "{ \"type\": \"image_url\", \"image_url\": { \"url\": \"data:image/png;base64," + base64Image + "\" } } " +
-                "] } ] }";
-
-            var content = new StringContent(input, Encoding.UTF8);
-            content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
-            var result = await _httpClient.PostAsync(url, content, cancellationToken);
-            var bytes = await result.Content.ReadAsByteArrayAsync(cancellationToken);
-            var json = Encoding.UTF8.GetString(bytes).Trim();
-            if (!result.IsSuccessStatusCode)
+            var template = string.IsNullOrWhiteSpace(promptTemplate) ? SeOcrDefaults.LlamaCppOcrPrompt : promptTemplate;
+            var prompt = template.Replace("{language}", language).Replace("\r", " ").Replace("\n", " ");
+            var input = JsonSerializer.Serialize(new
             {
-                Error = json;
-                SeLogger.Error("Error calling llama.cpp for OCR: Status code=" + result.StatusCode + Environment.NewLine + json);
+                model = string.IsNullOrEmpty(model) ? "glmocr" : model,
+                temperature = 0,
+                messages = new[]
+                {
+                    new
+                    {
+                        role = "user",
+                        content = new object[]
+                        {
+                            new { type = "text", text = prompt },
+                            new { type = "image_url", image_url = new { url = "data:image/png;base64," + base64Image } },
+                        },
+                    },
+                },
+            });
+
+            using var request = new HttpRequestMessage(HttpMethod.Post, url)
+            {
+                Content = new StringContent(input, Encoding.UTF8, "application/json"),
+            };
+            if (!string.IsNullOrWhiteSpace(apiKey))
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
             }
 
-            result.EnsureSuccessStatusCode();
+            using var result = await _httpClient.SendAsync(request, cancellationToken);
+            var json = await result.Content.ReadAsStringAsync(cancellationToken);
+            if (!result.IsSuccessStatusCode)
+            {
+                // Errors are shown to users and can reach the Video OCR log.
+                if (!string.IsNullOrWhiteSpace(apiKey))
+                {
+                    json = json.Replace(apiKey.Trim(), "***", StringComparison.Ordinal);
+                }
 
-            var parser = new SeJsonParser();
-            var outputTexts = parser.GetAllTagsByNameAsStrings(json, "content");
-            var resultText = string.Join(string.Empty, outputTexts).Trim();
+                Error = $"{(int)result.StatusCode} {result.StatusCode}\n{json}".Trim();
+                return string.Empty;
+            }
+
+            using var response = JsonDocument.Parse(json);
+            var resultText = response.RootElement.GetProperty("choices")[0].GetProperty("message")
+                .GetProperty("content").GetString() ?? string.Empty;
 
             // sanitize
             resultText = resultText.Trim();
@@ -96,21 +148,16 @@ public class LlamaCppOcr : IDisposable
         catch (OperationCanceledException ex)
         {
             Error = "Request timed out";
-            SeLogger.Error(ex, "llama.cpp OCR request timed out");
+            SeLogger.Error(ex, "Chat completions OCR request timed out");
             return string.Empty;
         }
         catch (Exception ex)
         {
             // Record it so the caller can tell a real failure apart from a textless image: the
-            // OCR loops fail fast on a non-empty Error and otherwise grind through the whole job
-            // only to report "no text found". A non-success HTTP status has already stored the
-            // (more informative) response body in Error.
-            if (string.IsNullOrEmpty(Error))
-            {
-                Error = ex.Message;
-            }
+            // OCR loops fail fast on a non-empty Error.
+            Error = ex.Message;
 
-            SeLogger.Error(ex, "Error calling llama.cpp for OCR");
+            SeLogger.Error(ex, "Error calling chat completions for OCR");
             return string.Empty;
         }
     }

@@ -154,6 +154,7 @@ public partial class OcrViewModel : ObservableObject
     [ObservableProperty] private bool _showOnlyForced;
     [ObservableProperty] private bool _isNOcrVisible;
     [ObservableProperty] private bool _isOllamaVisible;
+    [ObservableProperty] private bool _isOpenAiCompatibleVisible;
     [ObservableProperty] private bool _isLlamaCppVisible;
     [ObservableProperty] private bool _isLlamaCppLocalVisible;
     [ObservableProperty] private bool _isLlamaCppRemoteVisible;
@@ -1548,6 +1549,15 @@ public partial class OcrViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task ShowOpenAiCompatibleSettings()
+    {
+        if (Window != null)
+        {
+            await _windowService.ShowDialogAsync<OpenAiCompatibleOcrSettingsWindow, OpenAiCompatibleOcrSettingsViewModel>(Window);
+        }
+    }
+
+    [RelayCommand]
     private async Task ShowLlamaCppOcrSettings()
     {
         if (Window == null)
@@ -2667,6 +2677,19 @@ public partial class OcrViewModel : ObservableObject
             }
         }
 
+        if (ocrEngine.EngineType == OcrEngineType.OpenAiCompatible)
+        {
+            var settings = Se.Settings.Ocr.OpenAiCompatible;
+            if (!LlamaCppOcr.IsValidEndpoint(settings.Url, settings.Model))
+            {
+                var result = await _windowService.ShowDialogAsync<OpenAiCompatibleOcrSettingsWindow, OpenAiCompatibleOcrSettingsViewModel>(Window);
+                if (!result.OkPressed)
+                {
+                    return;
+                }
+            }
+        }
+
         if (ocrEngine.EngineType == OcrEngineType.LlamaCpp && Se.Settings.Ocr.LlamaCppUseRemoteServer && string.IsNullOrWhiteSpace(LlamaCppUrl))
         {
             await MessageBox.Show(
@@ -2862,9 +2885,10 @@ public partial class OcrViewModel : ObservableObject
         {
             RunOllamaOcr(selectedIndices, _cancellationTokenSource.Token);
         }
-        else if (ocrEngine.EngineType == OcrEngineType.LlamaCpp)
+        else if (ocrEngine.EngineType is OcrEngineType.LlamaCpp or OcrEngineType.OpenAiCompatible)
         {
-            RunLlamaCppOcr(selectedIndices, _cancellationTokenSource.Token);
+            RunChatOcr(selectedIndices, _cancellationTokenSource.Token,
+                ocrEngine.EngineType == OcrEngineType.OpenAiCompatible ? Se.Settings.Ocr.OpenAiCompatible : null);
         }
         else if (ocrEngine.EngineType == OcrEngineType.CrispEmbed)
         {
@@ -4670,16 +4694,19 @@ public partial class OcrViewModel : ObservableObject
                 MessageBoxIcon.Error));
     }
 
-    private void RunLlamaCppOcr(List<int> selectedIndices, CancellationToken cancellationToken)
+    private void RunChatOcr(List<int> selectedIndices, CancellationToken cancellationToken, SeOpenAiCompatibleOcr? compatible)
     {
         // The engine belongs to the background task below, not to this method: a "using" here
         // disposes the HttpClient the moment the task is started, so every request fails and the
         // grid fills with blank lines (#13633).
-        var engine = new LlamaCppOcr(Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes);
+        var engine = compatible == null
+            ? new LlamaCppOcr(Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes)
+            : LlamaCppOcr.CreateCompatible(compatible);
+        var language = SelectedOllamaLanguage ?? "English";
 
         // Remote mode: the user's own llama-server at LlamaCppUrl, so no download or local server.
         // Its model is unknown, so the generic prompt applies instead of a curated model's (#15854).
-        var selectedModel = Se.Settings.Ocr.LlamaCppUseRemoteServer ? null : SelectedLlamaCppOcrModel?.Model;
+        var selectedModel = compatible != null || Se.Settings.Ocr.LlamaCppUseRemoteServer ? null : SelectedLlamaCppOcrModel?.Model;
         var prompt = LlamaCppServerManager.ResolveOcrPrompt(selectedModel, Se.Settings.Ocr.LlamaCppOcrPrompt);
 
         _ = Task.Run(async () =>
@@ -4716,13 +4743,15 @@ public partial class OcrViewModel : ObservableObject
 
                     OcrUiUpdates.EnqueueSelect(i);
 
-                    var text = await engine.Ocr(bitmap, url, modelName, SelectedOllamaLanguage ?? "English", prompt, cancellationToken);
+                    var text = compatible == null
+                        ? await engine.Ocr(bitmap, url, modelName, language, prompt, cancellationToken)
+                        : await engine.Ocr(bitmap, compatible, language, cancellationToken);
 
                     // Surface a real failure (server gone, model not loaded, out of memory) instead
                     // of silently filling the grid with blank lines.
                     if (string.IsNullOrEmpty(text) && !string.IsNullOrEmpty(engine.Error))
                     {
-                        await ShowLlamaCppErrorAsync(engine.Error, url, modelName);
+                        await ShowChatOcrErrorAsync(compatible, engine.Error, url, modelName);
                         return;
                     }
 
@@ -4747,8 +4776,8 @@ public partial class OcrViewModel : ObservableObject
             }
             catch (Exception ex)
             {
-                SeLogger.Error(ex, "Error running llama.cpp OCR");
-                await ShowLlamaCppErrorAsync(engine.Error is { Length: > 0 } e ? e : ex.Message, url, modelName);
+                SeLogger.Error(ex, "Error running chat completions OCR");
+                await ShowChatOcrErrorAsync(compatible, engine.Error is { Length: > 0 } e ? e : ex.Message, url, modelName);
             }
             finally
             {
@@ -4758,13 +4787,13 @@ public partial class OcrViewModel : ObservableObject
         });
     }
 
-    private async Task ShowLlamaCppErrorAsync(string error, string url, string model)
+    private async Task ShowChatOcrErrorAsync(SeOpenAiCompatibleOcr? compatible, string error, string url, string model)
     {
         if (Window == null || _isWindowClosed)
         {
             // No window to parent the dialog - MessageBox.Show would throw inside the
             // fire-and-forget OCR task. Keep the failure visible in the log instead.
-            SeLogger.Error("llama.cpp OCR failed (model \"" + model + "\" at " + url + "): " + error);
+            SeLogger.Error("Chat completions OCR failed: " + error);
             return;
         }
 
@@ -4772,7 +4801,9 @@ public partial class OcrViewModel : ObservableObject
             await MessageBox.Show(
                 Window!,
                 Se.Language.General.Error,
-                string.Format(Se.Language.Ocr.LlamaCppOcrFailedXYZ, model, url, error),
+                compatible == null
+                    ? string.Format(Se.Language.Ocr.LlamaCppOcrFailedXYZ, model, url, error)
+                    : $"{compatible.Model}\n\n{error}",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error));
     }
@@ -5582,6 +5613,7 @@ public partial class OcrViewModel : ObservableObject
         IsNOcrVisible = et == OcrEngineType.nOcr;
         IsInspectLineVisible = et == OcrEngineType.nOcr || et == OcrEngineType.BinaryImageCompare;
         IsOllamaVisible = et == OcrEngineType.Ollama;
+        IsOpenAiCompatibleVisible = et == OcrEngineType.OpenAiCompatible;
         IsLlamaCppVisible = et == OcrEngineType.LlamaCpp;
         UpdateLlamaCppModeVisibility();
         IsCrispEmbedVisible = et == OcrEngineType.CrispEmbed;
