@@ -108,6 +108,21 @@ public class SkiaWaveformCacheTests
             "scrolled through");
     }
 
+    [AvaloniaTheory]
+    [InlineData(1f)]
+    [InlineData(1.25f)]
+    [InlineData(2f)]
+    public void ClassicDoesNotReuseColumnsBeyondTheEndOfTheAudio(float scale)
+    {
+        // Only one second of the 700-second signal remains. A previously full buffer
+        // must render the same empty tail as a fresh buffer after seeking here.
+        const WaveformDrawStyle style = WaveformDrawStyle.Classic;
+        AssertSamePicture(
+            Render(style, SkiaWaveformCacheMode.Image, scale, [699.0]),
+            Render(style, SkiaWaveformCacheMode.Image, scale, [10.0, 699.0]),
+            style, "seek to final second");
+    }
+
     /// <summary>
     /// Classic is pixel exact. Compositing through the offscreen layer can round translucent
     /// gradients in Fancy and Pens by a couple of channel levels.
