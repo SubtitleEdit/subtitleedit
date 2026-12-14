@@ -194,7 +194,18 @@ public class ItalicTextMerger
 
             if (!ContainsItalicTag(words[i].Chars))
             {
-                segments.Add(new TextSegment { Text = ConcatCharTexts(words[i].Chars), ShouldBeItalic = italic[i] });
+                // A word resolved italic (italic majority, or a tie resolved italic by
+                // context) splits upright edge punctuation/elision off (#16367); every
+                // word resolved upright keeps the whole word at its voted slant (#14886).
+                if (italic[i])
+                {
+                    AddItalicWordSegments(segments, words[i].Chars);
+                }
+                else
+                {
+                    segments.Add(new TextSegment { Text = ConcatCharTexts(words[i].Chars), ShouldBeItalic = italic[i] });
+                }
+
                 continue;
             }
 
@@ -262,6 +273,174 @@ public class ItalicTextMerger
         {
             segments.Add(new TextSegment { Text = text.Substring(start), ShouldBeItalic = inItalic });
         }
+    }
+
+    /// <summary>
+    /// Segments for a word resolved italic. The word stays italic except for
+    /// upright-flagged edge characters: punctuation before the first or after the last
+    /// letter/digit, and a uniformly upright elision prefix up to its apostrophe,
+    /// whether the elision is separate glyphs or one combined glyph ("l'")
+    /// ("l'&lt;i&gt;Artemis&lt;/i&gt;.", #16367). Only an opt-out - punctuation on an upright word
+    /// never starts a tag (#14886) - and only recognised punctuation opts out, so letters
+    /// (a misflagged edge letter is smoothed by the vote) and unknown "*" glyphs (never
+    /// italic, so their flag says nothing) keep the word's verdict.
+    /// </summary>
+    private static void AddItalicWordSegments(List<TextSegment> segments, List<NOcrChar> chars)
+    {
+        var firstLetterOrDigit = -1;
+        var lastLetterOrDigit = -1;
+        var firstItalicLetterOrDigit = -1;
+        for (var i = 0; i < chars.Count; i++)
+        {
+            if (!HasLetterOrDigit(chars[i].Text))
+            {
+                continue;
+            }
+
+            if (firstLetterOrDigit < 0)
+            {
+                firstLetterOrDigit = i;
+            }
+
+            lastLetterOrDigit = i;
+            if (firstItalicLetterOrDigit < 0 && chars[i].Italic)
+            {
+                firstItalicLetterOrDigit = i;
+            }
+        }
+
+        if (firstLetterOrDigit < 0)
+        {
+            segments.Add(new TextSegment { Text = ConcatCharTexts(chars), ShouldBeItalic = true });
+            return;
+        }
+
+        var elisionEnd = GetElisionPrefixEnd(chars, firstItalicLetterOrDigit);
+        var splitsOffEdge = false;
+        for (var i = 0; i < chars.Count; i++)
+        {
+            if (!chars[i].Italic && IsEdgeChar(chars, i, firstLetterOrDigit, lastLetterOrDigit, elisionEnd))
+            {
+                splitsOffEdge = true;
+                break;
+            }
+        }
+
+        if (!splitsOffEdge)
+        {
+            segments.Add(new TextSegment { Text = ConcatCharTexts(chars), ShouldBeItalic = true });
+            return;
+        }
+
+        for (var i = 0; i < chars.Count; i++)
+        {
+            var shouldBeItalic = chars[i].Italic || !IsEdgeChar(chars, i, firstLetterOrDigit, lastLetterOrDigit, elisionEnd);
+            segments.Add(new TextSegment { Text = chars[i].Text, ShouldBeItalic = shouldBeItalic });
+        }
+    }
+
+    private static bool IsEdgeChar(List<NOcrChar> chars, int index, int firstLetterOrDigit, int lastLetterOrDigit, int elisionEnd)
+    {
+        if (index < elisionEnd)
+        {
+            return true;
+        }
+
+        return IsAttachedPunctuation(chars[index].Text) &&
+               (index < firstLetterOrDigit || index > lastLetterOrDigit);
+    }
+
+    /// <summary>
+    /// Exclusive end of a uniformly upright elision prefix ("l'", "qu'") before the first
+    /// italic letter/digit, or 0 when there is none. The apostrophe is the boundary: without
+    /// one, upright letters before the first italic letter are smoothed by the vote.
+    /// A single combined glyph holding the whole elision ("l'") qualifies as a unit when
+    /// upright and entirely before the first italic letter/digit; trailing multi-char
+    /// glyphs are never split here.
+    /// </summary>
+    private static int GetElisionPrefixEnd(List<NOcrChar> chars, int firstItalicLetterOrDigit)
+    {
+        if (firstItalicLetterOrDigit <= 0)
+        {
+            return 0;
+        }
+
+        var elisionEnd = 0;
+        for (var i = 0; i < firstItalicLetterOrDigit; i++)
+        {
+            if (chars[i].Italic)
+            {
+                return 0;
+            }
+
+            if (IsApostrophe(chars[i].Text))
+            {
+                for (var j = 0; j < i; j++)
+                {
+                    if (HasLetterOrDigit(chars[j].Text))
+                    {
+                        elisionEnd = i + 1;
+                        break;
+                    }
+                }
+            }
+            else if (!chars[i].Italic && IsCombinedElisionGlyph(chars[i].Text))
+            {
+                elisionEnd = i + 1;
+            }
+        }
+
+        return elisionEnd;
+    }
+
+    private static bool IsCombinedElisionGlyph(string text)
+    {
+        if (string.IsNullOrEmpty(text) || text.Length < 2 || !IsApostropheChar(text[text.Length - 1]))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < text.Length - 1; i++)
+        {
+            if (!char.IsLetterOrDigit(text[i]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsApostrophe(string text)
+    {
+        return !string.IsNullOrEmpty(text) && text.Length == 1 && IsApostropheChar(text[0]);
+    }
+
+    private static bool IsApostropheChar(char c)
+    {
+        return c == '\'' || c == '’' || c == '‘' || c == 'ʼ';
+    }
+
+    /// <summary>
+    /// Recognised sentence punctuation/quotes/brackets/dash - not arbitrary symbols: an
+    /// unknown glyph is written "*" and never italic, so its flag must not opt it out.
+    /// </summary>
+    private static bool IsAttachedPunctuation(string text)
+    {
+        if (string.IsNullOrEmpty(text) || HasLetterOrDigit(text))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (".,!?;:…'‘’`\"“”«»()[]{}-–—/".IndexOf(text[i]) < 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static bool HasItalicTag(string text)
