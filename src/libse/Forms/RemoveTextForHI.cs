@@ -1590,7 +1590,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var searchStart = 0;
             while (searchStart < text.Length)
             {
-                var indexOfStartFont = text.IndexOf("<font ", searchStart, StringComparison.OrdinalIgnoreCase);
+                var indexOfStartFont = IndexOfFontStartTag(text, searchStart);
                 if (indexOfStartFont < 0)
                 {
                     break;
@@ -1614,14 +1614,16 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 // Find the start tag's closing '>' (quote-aware, so a '>' inside
                 // an attribute value does not end the tag). Empty iff the content
                 // between it and </font> is "" or a single whitespace char (" "
-                // or "\t" in practice): this preserves the old last-two-chars
-                // TrimEnd semantics for those cases (incl. inserting a space
-                // only for " "), but real content ending in a literal '>' is
-                // no longer mistaken for empty. Multi-char whitespace (e.g.
-                // "  ") remains non-empty, as before.
+                // or "\t" in practice), or consists only of line breaks: this
+                // preserves the old last-two-chars TrimEnd semantics for those
+                // cases (incl. inserting a space only for " "), but real content
+                // ending in a literal '>' is no longer mistaken for empty.
+                // Multi-char whitespace (e.g. "  ") remains non-empty, as before.
+                // A content line break is reinserted verbatim on removal, so
+                // "A<font>\n</font>B" keeps A and B on separate lines.
                 var indexOfStartTagClose = -1;
                 var quote = '\0';
-                for (var i = indexOfStartFont + "<font ".Length; i < indexOfEndFont; i++)
+                for (var i = indexOfStartFont + "<font".Length; i < indexOfEndFont; i++)
                 {
                     var c = text[i];
                     if (quote != '\0')
@@ -1646,25 +1648,39 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 {
                     // Start tag does not close before </font> (unclosed/malformed):
                     // not an empty pair. Keep it and advance.
-                    searchStart = indexOfStartFont + "<font ".Length;
+                    searchStart = indexOfStartFont + "<font".Length;
                     continue;
                 }
 
-                var contentLength = indexOfEndFont - indexOfStartTagClose - 1;
-                var isEmpty = contentLength == 0 ||
-                              (contentLength == 1 && char.IsWhiteSpace(text[indexOfStartTagClose + 1]));
+                var content = text.Substring(indexOfStartTagClose + 1, indexOfEndFont - indexOfStartTagClose - 1);
+                string preserved = null;
+                var isEmpty = false;
+                if (content.Length == 0)
+                {
+                    isEmpty = true;
+                }
+                else if (content.Length == 1 && char.IsWhiteSpace(content[0]))
+                {
+                    isEmpty = true;
+                    preserved = content == " " ? " " : content == "\n" ? "\n" : content == "\r" ? "\r" : null;
+                }
+                else if (IsOnlyLineBreaks(content))
+                {
+                    isEmpty = true;
+                    preserved = content.Contains("\r\n") ? "\r\n" : content.Contains("\n") ? "\n" : "\r";
+                }
+
                 if (!isEmpty)
                 {
                     // Non-empty pair: keep it and look for an empty pair after it.
-                    searchStart = indexOfStartFont + "<font ".Length;
+                    searchStart = indexOfStartFont + "<font".Length;
                     continue;
                 }
 
-                var insertSpace = contentLength == 1 && text[indexOfStartTagClose + 1] == ' ';
                 text = text.Remove(indexOfStartFont, indexOfEndFont + "</font>".Length - indexOfStartFont);
-                if (insertSpace)
+                if (preserved != null)
                 {
-                    text = text.Insert(indexOfStartFont, " ");
+                    text = text.Insert(indexOfStartFont, preserved);
                 }
 
                 text = text.Replace("  ", " ");
@@ -1674,6 +1690,53 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             return text;
+        }
+
+        /// <summary>
+        /// Index of the next font start tag at or after <paramref name="startPosition"/>:
+        /// "&lt;font" followed by whitespace or '&gt;' (attributed or bare "&lt;font&gt;"),
+        /// so similar tag names such as "&lt;foobar&gt;" are never matched.
+        /// </summary>
+        private static int IndexOfFontStartTag(string text, int startPosition)
+        {
+            var i = startPosition;
+            while (i < text.Length)
+            {
+                var idx = text.IndexOf("<font", i, StringComparison.OrdinalIgnoreCase);
+                if (idx < 0)
+                {
+                    return -1;
+                }
+
+                var after = idx + "<font".Length;
+                if (after >= text.Length)
+                {
+                    return -1;
+                }
+
+                var c = text[after];
+                if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '>')
+                {
+                    return idx;
+                }
+
+                i = idx + 1;
+            }
+
+            return -1;
+        }
+
+        private static bool IsOnlyLineBreaks(string content)
+        {
+            foreach (var c in content)
+            {
+                if (c != '\r' && c != '\n')
+                {
+                    return false;
+                }
+            }
+
+            return content.Length > 0;
         }
 
         private void AddWarning()

@@ -112,4 +112,38 @@ public class RemoveTextForHIIssue17636Test
         Assert.Equal("Hello <font color=\"a\"><font color=\"b\">></font></font> world",
             Run("Hello <font color=\"a\"><font color=\"b\">></font></font> world"));
     }
+
+    [Fact]
+    public void EmptyFontTagContainingLfLineBreak_PreservesLineBreak()
+    {
+        // Maintainer follow-up: removing the empty pair must not join the lines.
+        Assert.Equal("<font color='red'>Hi</font> A" + Environment.NewLine + "B",
+            Run("<font color='red'>Hi</font> A<font color='blue'>\n</font>B"));
+    }
+
+    [Fact]
+    public void EmptyFontTagContainingCrLfLineBreak_PreservesLineBreak()
+    {
+        Assert.Equal("<font color='red'>Hi</font> A" + Environment.NewLine + "B",
+            Run("<font color='red'>Hi</font> A<font color='blue'>\r\n</font>B"));
+    }
+
+    [Fact]
+    public void AttributeFreeEmptyFontTag_Removed()
+    {
+        Assert.Equal("AB", Run("A<font></font>B"));
+    }
+
+    [Fact]
+    public void MixedAttributedAndAttributeFreeEmptyFontTags_BothRemoved()
+    {
+        Assert.Equal("ABC", Run("A<font color='red'></font>B<font></font>C"));
+    }
+
+    [Fact]
+    public void SimilarTagName_Untouched()
+    {
+        // "<foobar>" is not a font tag and must not be matched.
+        Assert.Equal("A<foobar></foobar>B", Run("A<foobar></foobar>B"));
+    }
 }
