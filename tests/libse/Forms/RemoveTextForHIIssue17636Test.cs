@@ -239,4 +239,20 @@ public class RemoveTextForHIIssue17636Test
         Assert.Equal("A<font title=don't><font title=don't>B",
             Run("A<font title=don't><font color=\"red\"></font><font title=don't>B"));
     }
+
+    [Fact]
+    public void UnquotedLessThanBeforeClose_MalformedStartKeptLaterEmptyPairRemoved()
+    {
+        // The first <font is missing its '>'; the scan must reject it at the
+        // unquoted '<' of the next tag instead of deleting "KEEP ME".
+        Assert.Equal("A<font color='red' KEEP MEB",
+            Run("A<font color='red' KEEP ME<font></font>B"));
+    }
+
+    [Fact]
+    public void UnquotedLessThanBeforeCloseWithAttributedNextTag_MalformedStartKeptLaterEmptyPairRemoved()
+    {
+        Assert.Equal("A<font color='red' KEEP MEB",
+            Run("A<font color='red' KEEP ME<font color='blue'></font>B"));
+    }
 }

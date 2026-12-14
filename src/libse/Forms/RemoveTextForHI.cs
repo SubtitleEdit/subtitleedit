@@ -1645,6 +1645,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
         /// Index of the '&gt;' closing the font start tag at <paramref name="start"/>,
         /// respecting single and double quotes (a '&lt;' or '&gt;' inside a quoted
         /// attribute value does not count), or -1 when the tag or a quote is unclosed.
+        /// An unquoted '&lt;' before the '&gt;' means this start tag never closed
+        /// (malformed): reject it so scanning continues at that '&lt;' instead of
+        /// borrowing the next tag's '&gt;' and deleting the text in between.
         /// </summary>
         private static int IndexOfFontStartTagClose(string text, int start, int endBound)
         {
@@ -1662,6 +1665,10 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 else if (c == '"' || c == '\'')
                 {
                     quote = c;
+                }
+                else if (c == '<')
+                {
+                    return -1;
                 }
                 else if (c == '>')
                 {
