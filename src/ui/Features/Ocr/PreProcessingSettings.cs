@@ -18,6 +18,8 @@ public class PreProcessingSettings
     public bool ToOneColor { get; set; }
     public int OneColorDarknessThreshold { get; set; } = 128; // 0-255, pixels darker than this become transparent
 
+    internal bool IsActive => CropTransparentColors || InverseColors || Binarize || RemoveBorders || ToOneColor;
+
     public SKBitmap PreProcess(SKBitmap bitmap)
     {
         var bmp = bitmap;

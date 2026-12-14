@@ -2203,12 +2203,6 @@ public partial class OcrViewModel : ObservableObject
         };
     }
 
-    private static bool IsPreProcessingActive(PreProcessingSettings settings)
-    {
-        return settings.CropTransparentColors || settings.InverseColors || settings.Binarize ||
-               settings.RemoveBorders || settings.ToOneColor;
-    }
-
     private static void SavePreProcessingSettings(PreProcessingSettings settings)
     {
         var ocr = Se.Settings.Ocr;
@@ -2232,7 +2226,7 @@ public partial class OcrViewModel : ObservableObject
                 return;
             }
 
-            HasPreProcessingSettings = IsPreProcessingActive(_preProcessingSettings);
+            HasPreProcessingSettings = _preProcessingSettings.IsActive;
         });
     }
 
@@ -4394,7 +4388,7 @@ public partial class OcrViewModel : ObservableObject
 
     private void RunTesseractOcr(List<int> selectedIndices, CancellationToken cancellationToken)
     {
-        var tesseractOcr = new TesseractOcr();
+        var tesseractOcr = new TesseractOcr(_ocrSubtitle, _preProcessingSettings);
         var language = SelectedTesseractDictionaryItem?.Code ?? "eng";
         var tessDataFolder = Se.TesseractModelFolder;
         var engineMode = SelectedTesseractEngineMode?.Oem ?? 3;
@@ -5414,7 +5408,7 @@ public partial class OcrViewModel : ObservableObject
         if (_preProcessingSettings == null)
         {
             var saved = LoadPreProcessingSettings();
-            if (IsPreProcessingActive(saved))
+            if (saved.IsActive)
             {
                 _preProcessingSettings = saved;
             }
