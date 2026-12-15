@@ -803,16 +803,26 @@ public static class TableViewExtras
 
     public static void AcceptOnRowDoubleTap(this SelectingItemsControl list, System.Windows.Input.ICommand command)
     {
+        list.OnRowDoubleTap(() =>
+        {
+            if (command.CanExecute(null))
+            {
+                command.Execute(null);
+            }
+        });
+    }
+
+    public static void OnRowDoubleTap(this SelectingItemsControl list, Action activate)
+    {
         list.DoubleTapped += (_, e) =>
         {
             if (e.Source is Visual source &&
                 source.FindAncestorOfType<Button>(includeSelf: true) == null &&
                 list.SelectedIndex >= 0 && list.ContainerFromIndex(list.SelectedIndex) is { } row &&
-                (source == row || row.IsVisualAncestorOf(source)) &&
-                command.CanExecute(null))
+                (source == row || row.IsVisualAncestorOf(source)))
             {
                 e.Handled = true;
-                command.Execute(null);
+                activate();
             }
         };
     }

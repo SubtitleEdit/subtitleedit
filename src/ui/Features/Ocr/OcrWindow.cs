@@ -770,7 +770,7 @@ public class OcrWindow : Window
         TableViewExtras.AttachListNavigation(dataGridSubtitle);
         dataGridSubtitle.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedOcrSubtitleItem)) { Source = vm });
         dataGridSubtitle.KeyDown += vm.SubtitleGridKeyDown;
-        dataGridSubtitle.DoubleTapped += (s, e) => vm.SubtitleGridDoubleTapped();
+        dataGridSubtitle.OnRowDoubleTap(vm.SubtitleGridDoubleTapped);
         dataGridSubtitle.AddHandler(InputElement.PointerPressedEvent, vm.DataGridSubtitleMacPointerPressed, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         dataGridSubtitle.AddHandler(InputElement.PointerReleasedEvent, vm.DataGridSubtitleMacPointerReleased, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         dataGridSubtitle.AddHandler(InputElement.PointerWheelChangedEvent, vm.SubtitleGridPointerWheelChanged, Avalonia.Interactivity.RoutingStrategies.Tunnel);

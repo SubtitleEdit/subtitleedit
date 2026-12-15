@@ -55,7 +55,7 @@ public class CustomShortcutEditWindow : Window
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
         };
-        listBoxSteps.DoubleTapped += (_, _) => vm.EditStepCommand.Execute(null);
+        listBoxSteps.AcceptOnRowDoubleTapOrEnter(vm.EditStepCommand);
         AutomationProperties.SetName(listBoxSteps, language.CustomShortcutSteps);
         var listBorder = EditorChrome.MakeListFrame(listBoxSteps);
 

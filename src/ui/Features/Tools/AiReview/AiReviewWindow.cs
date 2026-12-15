@@ -385,7 +385,7 @@ public class AiReviewWindow : Window
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedSuggestion)));
         TableViewExtras.AddSpaceToggle<ReviewSuggestionItem>(dataGrid,
             item => item.IsSelected, (item, v) => item.IsSelected = v);
-        dataGrid.DoubleTapped += (_, _) => vm.OnSuggestionsGridDoubleTapped();
+        dataGrid.OnRowDoubleTap(vm.OnSuggestionsGridDoubleTapped);
 
         var borderGrid = EditorChrome.MakeListFrame(dataGrid);
 
