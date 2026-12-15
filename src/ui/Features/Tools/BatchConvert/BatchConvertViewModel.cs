@@ -66,7 +66,8 @@ namespace Nikse.SubtitleEdit.Features.Tools.BatchConvert;
 
 public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
 {
-    [ObservableProperty] private ObservableCollection<BatchConvertItem> _batchItems;
+    private readonly BatchFileCollection _batchItems = new();
+    public ObservableCollection<BatchConvertItem> BatchItems => _batchItems;
     [ObservableProperty] private BatchConvertItem? _selectedBatchItem;
     [ObservableProperty] private string _batchItemsInfo;
     [ObservableProperty] private ObservableCollection<string> _targetFormats;
@@ -405,7 +406,6 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         _pluginRunner = pluginRunner;
         LoadBatchPlugins();
 
-        BatchItems = new ObservableCollection<BatchConvertItem>();
         _allBatchItems = new List<BatchConvertItem>();
         BatchFunctions = new ObservableCollection<BatchConvertFunction>();
         VisibleBatchFunctions = new ObservableCollection<BatchConvertFunction>();
@@ -3530,23 +3530,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             }
         }
 
-        var idx = selectedItems.Min(item => BatchItems.IndexOf(item));
-        foreach (var item in selectedItems)
-        {
-            BatchItems.Remove(item);
-            _allBatchItems.Remove(item);
-        }
-
-        if (BatchItems.Count > 0)
-        {
-            if (idx >= BatchItems.Count)
-            {
-                idx = BatchItems.Count - 1;
-            }
-
-            SelectedBatchItem = BatchItems[idx];
-        }
-
+        SelectedBatchItem = _batchItems.RemoveSelection(_allBatchItems, selectedItems);
         MakeBatchItemsInfo();
     }
 
