@@ -15,7 +15,13 @@
         <SolidColorBrush x:Key="ListBoxItemSelectedUnfocusedBackgroundBrush"
                          Color="{DynamicResource SystemAccentColor}"
                          Opacity="0.2"/>
+        <SolidColorBrush x:Key="SubtitleGridSelectedUnfocusedBackgroundBrush"
+                         Color="{DynamicResource SystemAccentColor}"
+                         Opacity="0.3"/>
     </Styles.Resources>
+    <Style Selector="TableView.subtitle-grid:not(:focus-within) TableViewRow:selected:not(:pointerover):not(:pressed):not(:disabled) /template/ Border#RootBorder">
+        <Setter Property="Background" Value="{DynamicResource SubtitleGridSelectedUnfocusedBackgroundBrush}"/>
+    </Style>
     <Style Selector="ListBoxItem:not(:selected):pointerover /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent"/>
     </Style>
