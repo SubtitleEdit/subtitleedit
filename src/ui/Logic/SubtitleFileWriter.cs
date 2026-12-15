@@ -137,9 +137,13 @@ internal sealed class SubtitleFileWriter(
         }
     }
 
-    private static bool CanRetryCommit(Exception ex) =>
-        ex is FileNotFoundException or NotSupportedException ||
-        ex is IOException { HResult: unchecked((int)0x80070001) or unchecked((int)0x80070032) }; // ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED
+    private static bool CanRetryCommit(Exception ex)
+    {
+        const int invalidFunction = unchecked((int)0x80070001);
+        const int notSupported = unchecked((int)0x80070032);
+        return ex is FileNotFoundException or NotSupportedException ||
+               ex is IOException { HResult: invalidFunction or notSupported };
+    }
 
     private static void TryDelete(string temp)
     {

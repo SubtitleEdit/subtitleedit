@@ -70,6 +70,35 @@ public class SubtitleFileWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task DestinationDisappears_DoesNotRecreateIt()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(replace: (_, destination, _) =>
+        {
+            File.Delete(destination);
+            throw new FileNotFoundException();
+        });
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Empty(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task ReplaceAndRenameUnsupported_PreservesOriginal()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(
+            replace: (_, _, _) => throw new FileNotFoundException(),
+            move: (_, _, _) => throw new NotSupportedException());
+
+        await Assert.ThrowsAsync<NotSupportedException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Equal("original", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
     public async Task ReplaceFailsWithUnrelatedError_PreservesOriginal()
     {
         var path = Path.Combine(_folder.FullName, "movie.srt");
