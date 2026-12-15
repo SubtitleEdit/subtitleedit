@@ -95,7 +95,7 @@ public class ShotChangeListWindow : Window
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
         });
         TableViewExtras.BindSelectedItem(tableView, vm, nameof(vm.SelectedShotChange));
-        tableView.DoubleTapped += (s, e) => vm.GoToCommand.Execute(null);
+        tableView.AcceptOnRowDoubleTapOrEnter(vm.GoToCommand);
         tableView.KeyDown += (s, e) => vm.GridKeyDown(e);
         tableView.KeyDown += async (s, e) =>
         {

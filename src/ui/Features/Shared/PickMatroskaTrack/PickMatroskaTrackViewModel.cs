@@ -310,7 +310,6 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsFileFree))]
     private void Ok()
     {
-        // Enter and double-click call this directly, past the disabled button.
         if (!IsFileFree())
         {
             return;
@@ -332,11 +331,6 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         if (e.Key == Key.Escape)
         {
             Cancel();
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && TracksGrid.IsKeyboardFocusWithin)
-        {
-            Ok();
             e.Handled = true;
         }
     }

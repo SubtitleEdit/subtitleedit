@@ -124,12 +124,12 @@ public class PickMatroskaTrackWindow : Window
 
         dataGridTracks.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedTrack)));
         dataGridTracks.SelectionChanged += vm.TracksGridSelectionChanged;
-        dataGridTracks.DoubleTapped += (_, _) => vm.OkCommand.Execute(null);
+        dataGridTracks.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         vm.TracksGrid = dataGridTracks;
 
         // Track order is presentation-only (OK uses the selected item), so the
         // in-place header sorter is safe.
-        new TableViewHeaderSorter(dataGridTracks)
+        new TableViewHeaderSorter(dataGridTracks, ignoreDoubleTap: true)
             .AddSortable<MatroskaTrackInfoDisplay, int>(numberColumn, x => x.TrackNumber)
             .AddSortable<MatroskaTrackInfoDisplay, string>(nameColumn, x => x.Name)
             .AddSortable<MatroskaTrackInfoDisplay, string>(languageColumn, x => x.Language)

@@ -180,13 +180,5 @@ public partial class CustomShortcutStepViewModel : ObservableObject
         Window?.Close();
     }
 
-    internal void CommandListDoubleTapped()
-    {
-        if (SelectedCommand != null)
-        {
-            OkCommand.Execute(null);
-        }
-    }
-
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/shortcuts");
 }

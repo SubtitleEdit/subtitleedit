@@ -113,12 +113,12 @@ public class PickTsTrackWindow : Window
 
         dataGridTracks.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedTrack)));
         dataGridTracks.SelectionChanged += vm.TracksGridSelectionChanged;
-        dataGridTracks.DoubleTapped += (s, e) => vm.OkCommand.Execute(null);
+        dataGridTracks.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         vm.TracksGrid = dataGridTracks;
 
         // Track order is presentation-only (OK uses the selected item), so the
         // in-place header sorter is safe.
-        new TableViewHeaderSorter(dataGridTracks)
+        new TableViewHeaderSorter(dataGridTracks, ignoreDoubleTap: true)
             .AddSortable<TsTrackInfoDisplay, int>(numberColumn, x => x.TrackNumber)
             .AddSortable<TsTrackInfoDisplay, string>(nameColumn, x => x.Name)
             .AddSortable<TsTrackInfoDisplay, string>(languageColumn, x => x.Language)

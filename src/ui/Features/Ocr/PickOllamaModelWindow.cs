@@ -40,6 +40,8 @@ public class PickOllamaModelWindow : Window
             Height = double.NaN,
         };
 
+        listBox.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
+
         // Only the OCR callers filter to vision-capable models, so only they get the "show all" escape
         // hatch; for the text callers the list is unfiltered already and the checkbox would be a no-op.
         var switchShowAll = EditorChrome.MakeSwitchRow(EditorChrome.MakeSwitch(nameof(vm.ShowAllModels), Se.Language.Ocr.ShowAllOllamaModels), Se.Language.Ocr.ShowAllOllamaModels);

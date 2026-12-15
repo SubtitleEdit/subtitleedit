@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Nikse.SubtitleEdit.Logic;
 using Avalonia.Input;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
@@ -125,19 +124,5 @@ public partial class FindDoubleWordsViewModel : ObservableObject
         }
 
         return true;
-    }
-
-    internal void OnBookmarksGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        Dispatcher.UIThread.Invoke(GoTo);
-    }
-
-    internal void GridKeyDown(KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            GoTo();
-        }
     }
 }

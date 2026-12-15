@@ -1,5 +1,10 @@
-﻿using Avalonia.Headless.XUnit;
+﻿using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
@@ -25,6 +30,52 @@ namespace UITests.Features.Shared;
 /// </summary>
 public class PickTrackWindowSelectionTests
 {
+    [AvaloniaFact]
+    public void PickMp4TrackWindow_EnterAcceptsFocusedTrack()
+    {
+        var vm = MakeMp4ViewModel(2);
+        PressEnterOnSecondRow(new PickMp4TrackWindow(vm), vm.TracksGrid);
+        Assert.True(vm.OkPressed);
+        Assert.Same(vm.Tracks[1], vm.SelectedTrack);
+    }
+
+    [AvaloniaFact]
+    public void PickTsTrackWindow_EnterAcceptsFocusedTrack()
+    {
+        var vm = MakeTsViewModel(2);
+        PressEnterOnSecondRow(new PickTsTrackWindow(vm), vm.TracksGrid);
+        Assert.True(vm.OkPressed);
+        Assert.Same(vm.Tracks[1], vm.SelectedTrack);
+    }
+
+    [AvaloniaFact]
+    public void PickMatroskaTrackWindow_EnterAcceptsFocusedTrack()
+    {
+        var vm = MakeMatroskaViewModel(2);
+        PressEnterOnSecondRow(new PickMatroskaTrackWindow(vm), vm.TracksGrid);
+        Assert.True(vm.OkPressed);
+        Assert.Same(vm.Tracks[1], vm.SelectedTrack);
+    }
+
+    private static void PressEnterOnSecondRow(Window window, TableView grid)
+    {
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            grid.SelectedIndex = 1;
+            grid.ContainerFromIndex(1)!.Focus();
+            Assert.True(grid.IsKeyboardFocusWithin);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
+            Dispatcher.UIThread.RunJobs();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static PickMatroskaTrackViewModel MakeMatroskaViewModel(int trackCount)
     {
         var services = new ServiceCollection();
@@ -128,6 +179,71 @@ public class PickTrackWindowSelectionTests
 
             Assert.Same(vm.Tracks[0], vm.SelectedTrack);
             Assert.Equal(0, vm.TracksGrid.SelectedIndex);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task PickMp4TrackWindow_HeaderDoubleClickDoesNotSortOrAccept()
+    {
+        var vm = MakeMp4ViewModel(2);
+        var window = new PickMp4TrackWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var header = vm.TracksGrid.GetVisualDescendants().OfType<TableViewColumnHeader>().First(h => h.Column != null);
+            var title = header.Column!.Header;
+            var point = header.TranslatePoint(new Point(20, header.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            var delay = Application.Current!.PlatformSettings!.GetDoubleTapTime(PointerType.Mouse);
+            await Task.Delay(delay + TimeSpan.FromMilliseconds(100));
+
+            Assert.False(vm.OkPressed);
+            Assert.Equal(title, header.Column.Header);
+            Assert.Same(vm.Tracks[0], vm.SelectedTrack);
+
+            // The same header still sorts on a single click.
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            await Task.Delay(delay + TimeSpan.FromMilliseconds(100));
+            Assert.NotEqual(title, header.Column.Header);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void PickMp4TrackWindow_DoubleClickAcceptsClickedTrack()
+    {
+        var vm = MakeMp4ViewModel(2);
+        var window = new PickMp4TrackWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var row = vm.TracksGrid.ContainerFromIndex(1)!;
+            var point = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Assert.False(vm.OkPressed);
+            window.MouseDown(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(vm.OkPressed);
+            Assert.Same(vm.Tracks[1], vm.SelectedMatroskaTrack);
         }
         finally
         {

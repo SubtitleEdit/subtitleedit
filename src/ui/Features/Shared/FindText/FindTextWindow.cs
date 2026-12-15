@@ -129,8 +129,7 @@ public class FindTextWindow : Window
         });
 
         vm.SubtitleGrid.SelectionChanged += vm.SubtitleGridSelectionChanged;
-        vm.SubtitleGrid.DoubleTapped += vm.OnSubtitleGridDoubleTapped;
-        vm.SubtitleGrid.KeyDown += vm.SubtitleGridKeyDown;
+        vm.SubtitleGrid.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
 
         return EditorChrome.MakeListFrame(vm.SubtitleGrid, clearListBackground: true);
     }

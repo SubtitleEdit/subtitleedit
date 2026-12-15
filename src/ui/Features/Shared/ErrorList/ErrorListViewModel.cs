@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
@@ -204,19 +203,5 @@ public partial class ErrorListViewModel : ObservableObject
     partial void OnSelectedSubtitleChanged(ErrorListItem? value)
     {
         HasErrors = value != null;
-    }
-
-    internal void OnGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        Dispatcher.UIThread.Invoke(GoTo);
-    }
-
-    internal void GridKeyDown(KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            e.Handled = true;
-            GoTo();
-        }
     }
 }
