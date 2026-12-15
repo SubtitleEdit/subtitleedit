@@ -1173,6 +1173,11 @@ public static partial class InitListViewAndEditBox
         insertAfterMenuItem.Command = vm.InsertLineAfterCommand;
         flyout.Items.Add(insertAfterMenuItem);
 
+        var duplicateMenuItem = new MenuItem { Header = Se.Language.Options.Shortcuts.DuplicateSelectedLines, DataContext = vm };
+        duplicateMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsSubtitleGridDataMenuVisible)));
+        duplicateMenuItem.Command = vm.DuplicateSelectedLinesCommand;
+        flyout.Items.Add(duplicateMenuItem);
+
         var insertLineMenuItem = new MenuItem { Header = Se.Language.General.InsertLine, DataContext = vm };
         insertLineMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsInsertLineNoSelectionVisible)));
         insertLineMenuItem.Command = vm.InsertLineAtEndCommand;
