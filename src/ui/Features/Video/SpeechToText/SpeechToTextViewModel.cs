@@ -2775,7 +2775,13 @@ public partial class SpeechToTextViewModel : ObservableObject
                         .Replace(" </u>", "</u> "),
                 })).ToList();
 
-                filesToDelete?.Add(jsonFileName);
+                // Only SE's own temp output is queued for cleanup: a JSON written
+                // next to a user-supplied WAV belongs to the user (#14323).
+                if (IsPathUnderDirectory(jsonFileName, _sttTempFolder))
+                {
+                    filesToDelete?.Add(jsonFileName);
+                }
+
                 return true;
             }
         }
@@ -2797,7 +2803,18 @@ public partial class SpeechToTextViewModel : ObservableObject
 
         var sub = new Subtitle();
 
-        if (File.Exists(srtFileName))
+        // #14323: when the engine announced exactly one output format in its log
+        // (e.g. Purfview's "output_vtt: saving output to ..."), load that format
+        // instead of always preferring SRT. No announcement (or both) keeps the
+        // SRT-first default, and a missing announced file falls back as before
+        // (TryFindFilePathInOutput only returns paths that exist).
+        var announcedVtt = TryFindFilePathInOutput("vtt", outputText);
+        var announcedSrt = TryFindFilePathInOutput("srt", outputText);
+        var preferVtt = !string.IsNullOrEmpty(vttFileName)
+                        && announcedVtt != null && announcedVtt.EndsWith(".vtt", StringComparison.OrdinalIgnoreCase)
+                        && !(announcedSrt != null && announcedSrt.EndsWith(".srt", StringComparison.OrdinalIgnoreCase));
+
+        if (!preferVtt && File.Exists(srtFileName))
         {
             var rawText = FileUtil.ReadAllLinesShared(srtFileName, Encoding.UTF8);
             new SubRip().LoadSubtitle(sub, rawText, srtFileName);
@@ -2826,20 +2843,35 @@ public partial class SpeechToTextViewModel : ObservableObject
             resultTexts = CrispAsrHighlightWords.Build(resultTexts, SpeechToTextPostProcessor.GetParagraphMaxChars());
         }
 
-        if (!string.IsNullOrEmpty(srtFileName))
+        // Only SE-owned temp outputs are queued for cleanup. Results the engine
+        // wrote into the announced user output directory (or next to the user's
+        // own WAV/video) are the user's files and must survive (#14323) - the
+        // per-run temp folder tree is swept by DeleteTempFiles either way.
+        foreach (var resultFileName in new[] { srtFileName, vttFileName, assaFileName })
         {
-            filesToDelete?.Add(srtFileName);
-        }
-        if (!string.IsNullOrEmpty(vttFileName))
-        {
-            filesToDelete?.Add(vttFileName);
-        }
-        if (!string.IsNullOrEmpty(assaFileName))
-        {
-            filesToDelete?.Add(assaFileName);
+            if (!string.IsNullOrEmpty(resultFileName) && IsSeOwnedTempFile(resultFileName, whisperFolder))
+            {
+                filesToDelete?.Add(resultFileName);
+            }
         }
 
         return true;
+    }
+
+    private bool IsSeOwnedTempFile(string fileName, string? whisperFolder) =>
+        IsPathUnderDirectory(fileName, _sttTempFolder) || IsPathUnderDirectory(fileName, whisperFolder);
+
+    private static bool IsPathUnderDirectory(string fileName, string? directory)
+    {
+        if (string.IsNullOrEmpty(directory))
+        {
+            return false;
+        }
+
+        var fullDirectory = Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                            + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return Path.GetFullPath(fileName).StartsWith(fullDirectory, comparison);
     }
 
     internal static List<string> GetResultFileCandidates(string ext, string waveFileName, string videoFileName, string whisperFolder, ConcurrentQueue<string> outputText, string? sttTempFolder = null)
