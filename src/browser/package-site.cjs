@@ -33,7 +33,7 @@ try {
     const index = readFileSync(join(root, 'index.html'), 'utf8');
     const runtime = index.match(/href="(_framework\/dotnet[^"]*\.js)"/)?.[1];
     if (!runtime) throw new Error('Missing WebAssembly runtime in index.html');
-    for (const asset of [runtime, 'frame-index.js', 'mediabunny.min.mjs',
+    for (const asset of [runtime, 'NotoSansCJKtc-Regular.otf', 'noto-cjk-license.txt', 'frame-index.js', 'mediabunny.min.mjs',
         'transformers.min.js', 'ort-wasm-simd-threaded.jsep.wasm']) {
         if (!existsSync(join(root, asset))) throw new Error('Missing published asset ' + asset);
     }

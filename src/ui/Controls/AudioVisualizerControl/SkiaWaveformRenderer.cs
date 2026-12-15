@@ -32,7 +32,7 @@ internal enum SkiaWaveformCacheMode
 /// one tight loop over the peaks, independent of how loud the audio is.
 /// </para>
 /// </summary>
-internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
+internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypeface? fallbackTypeface = null)
 {
     private const float ChapterFlagHeight = 15;
     private const float ChapterFlagMaxWidth = 170;
@@ -69,7 +69,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private readonly SKPath _wavePath = new();
     private readonly SKPathEffect _dashShotChange = SKPathEffect.CreateDash(new[] { 4f, 4f }, 0);
     private readonly SKPathEffect _dashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
-    private readonly SkiaTextCache _textCache = new(typeface);
+    private readonly SkiaTextCache _textCache = new(typeface, fallbackTypeface);
 
     // Classic uses _upperPoints for its envelope polygon. Fancy uses two vertex pairs
     // per column in each gradient and glow strip.
@@ -1362,7 +1362,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 /// visual order; characters the UI font cannot show are shaped in runs with a system font that
 /// has them. (Mixed-direction bidi reordering is not done.)
 /// </summary>
-internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null)
+internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null, SKTypeface? fallbackTypeface = null)
 {
     internal sealed class ShapedText
     {
@@ -1612,6 +1612,11 @@ internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null)
         if (current != _typeface && current.ContainsGlyph(rune.Value))
         {
             return current;
+        }
+
+        if (fallbackTypeface != null && fallbackTypeface.ContainsGlyph(rune.Value))
+        {
+            return fallbackTypeface;
         }
 
         if (!_fallbacks.TryGetValue(rune.Value, out var fallback))

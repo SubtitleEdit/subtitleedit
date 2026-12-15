@@ -58,7 +58,7 @@ The browser plays a local blob URL. Media stays on the device. A Mediabunny work
 
 If the browser cannot decode the audio track with WebCodecs, the waveform and speech tools try Web Audio. This loads the entire file into memory, so the fallback accepts files up to 128 MiB with at most 64 MiB of estimated decoded audio at 16 kHz. Streaming WebCodecs decoding does not have these limits.
 
-The Avalonia waveform uses the desktop Skia renderer, frame, draw operation, peak type and timing drag logic. A second Avalonia view uses the desktop TableView column manager and row theme. A browser-specific cue model connects both to the video text track, LibSE parsers and undo history. The Rules panel shares the desktop profile definitions. The waveform uses the bundled Inter font, which has limited script coverage.
+The Avalonia waveform uses the desktop Skia renderer, frame, draw operation, peak type and timing drag logic. A second Avalonia view uses the desktop TableView column manager and row theme. A browser-specific cue model connects both to the video text track, LibSE parsers and undo history. The Rules panel shares the desktop profile definitions. The grid and waveform use Inter with Noto Sans CJK TC as a fallback for Traditional and Simplified Chinese. The browser requests the 15.7 MiB font from the editor's own host only when CJK text appears. No subtitle text is sent. During setup, `npm ci` downloads and verifies the pinned font and its [license](https://github.com/notofonts/noto-cjk/blob/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/LICENSE).
 
 ## Checks
 
