@@ -277,6 +277,8 @@ public class OcrFixAccentMisreadTests : IDisposable
     [InlineData("swe", "År du redo?", "Är du redo?")]
     [InlineData("swe", "Vilket år du föddes?", "Vilket år du föddes?")]
     [InlineData("swe", "År du minns", "År du minns")]
+    [InlineData("swe", "År du minns. Vilka då?", "År du minns. Vilka då?")]
+    [InlineData("swe", "År du minns!\nVilka då?", "År du minns!\nVilka då?")]
     [InlineData("dan", "Vi modes.dk", "Vi modes.dk")]
     [InlineData("dan", "Alle modes er aktive.", "Alle modes er aktive.")]
     [InlineData("nor", "Vi modes ved søen.", "Vi modes ved søen.")]
@@ -295,6 +297,14 @@ public class OcrFixAccentMisreadTests : IDisposable
         engine = CreateEngine("dan", "vi", "modes", "mødes");
         engine.SkipAll("modes");
         Assert.Equal("Vi modes.", engine.FixOcrErrors(0, "Vi modes.", false).GetText());
+    }
+
+    [Fact]
+    public void NordicPhrase_IgnoresPreviousWordReplacedByUser()
+    {
+        var engine = CreateEngine("dan", "vi", "alle", "modes", "mødes");
+        engine.ChangeAll("Vi", "Alle");
+        Assert.Equal("Alle modes.", engine.FixOcrErrors(0, "Vi modes.", false).GetText());
     }
 
     [Fact]

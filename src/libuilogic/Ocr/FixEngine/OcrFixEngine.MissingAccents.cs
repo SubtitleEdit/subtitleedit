@@ -29,12 +29,9 @@ public partial class OcrFixEngine
         var word = parts[index].Word;
         corrected = (_twoLetterIsoLanguageName, word) switch
         {
-            ("da", "modes") when index >= 2 && parts[index - 1].Word == " " &&
-                parts[index - 2].Word is "Vi" or "vi" => "mødes",
-            ("da", "gor") when index >= 2 && parts[index - 1].Word == " " &&
-                parts[index - 2].Word is "Det" or "det" => "gør",
-            ("sv", "År") when index == 0 && parts.Count >= 6 && parts[1].Word == " " &&
-                parts[2].Word == "du" && parts[3].Word == " " && parts[^1].Word == "?" => "Är",
+            ("da", "modes") when PreviousWord() is "Vi" or "vi" => "mødes",
+            ("da", "gor") when PreviousWord() is "Det" or "det" => "gør",
+            ("sv", "År") when index == 0 && IsSwedishQuestion() => "Är",
             _ => string.Empty,
         };
 
@@ -42,6 +39,37 @@ public partial class OcrFixEngine
                !_wordSkipList.Contains(word) && !_spellCheckWordLists.HasUserWord(word) &&
                !_spellCheckWordLists.HasName(word) && !_spellCheckWordLists.HasNameExtended(word, line.GetText()) &&
                _spellCheckManager.IsWordCorrect(corrected);
+
+        string PreviousWord()
+        {
+            if (index < 2 || parts[index - 1].Word != " ")
+            {
+                return string.Empty;
+            }
+
+            var previous = parts[index - 2];
+            return string.IsNullOrEmpty(previous.FixedWord) ? previous.Word : previous.FixedWord;
+        }
+
+        bool IsSwedishQuestion()
+        {
+            if (parts.Count < 6 || parts[1].Word != " " || parts[2].Word != "du" ||
+                parts[3].Word != " " || parts[^1].Word != "?")
+            {
+                return false;
+            }
+
+            // A question mark in a later sentence says nothing about the initial "År".
+            for (var i = 4; i < parts.Count - 1; i++)
+            {
+                if (parts[i].Word.AsSpan().ContainsAny(".!?…"))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
     }
 
     private static bool IsPartOfDottedName(OcrFixLineResult line, int index)
