@@ -237,6 +237,25 @@ public class SkiaWaveformCacheTests
     }
 
     [AvaloniaFact]
+    public void ReleasedLayerCacheCanBeRebuiltForTheSameFrame()
+    {
+        var renderer = new SkiaWaveformRenderer();
+        var frame = new SkiaWaveformFrame { Width = Width, Height = Height, BackgroundColor = SKColors.Red };
+        using var surface = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        renderer.Render(surface.Canvas, frame);
+        renderer.ReleaseLayerCache();
+        renderer.ReleaseLayerCache();
+        Assert.Null(renderer.CachedLayerColorType);
+
+        surface.Canvas.Clear(SKColors.Black);
+        renderer.Render(surface.Canvas, frame);
+        Assert.Equal(SKColorType.Rgba8888, renderer.CachedLayerColorType);
+        using var pixels = surface.PeekPixels();
+        Assert.Equal(SKColors.Red, pixels.GetPixelColor(Width / 2, Height / 2));
+        renderer.ReleaseLayerCache();
+    }
+
+    [AvaloniaFact]
     public void ClassicRgbaCacheMatchesDirectDrawingAfterScrolling()
     {
         const WaveformDrawStyle style = WaveformDrawStyle.Classic;

@@ -93,7 +93,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     internal static SkiaWaveformCacheMode CacheMode = SkiaWaveformCacheMode.Image;
 
     private readonly SkiaWaveformFrame _layerFrame = new();
-    private readonly SKPixmap _targetPixels = new();
+    private SKPixmap? _targetPixels;
     private SKColorType _layerColorType = SKColorType.Bgra8888;
     private SKSurface? _layerSurface;
     internal SKColorType? CachedLayerColorType => _layerImage?.ColorType;
@@ -118,6 +118,29 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private readonly SKPaint _halfLayerPaint = new() { Color = SKColors.White.WithAlpha(128) };
 
     private static SKColor ToSk(Avalonia.Media.Color c) => new(c.R, c.G, c.B, c.A);
+
+    // Detachment runs on the UI thread. A queued draw or reattachment can rebuild
+    // these resources, so serialize cleanup with Render and clear disposed references.
+    internal void ReleaseLayerCache()
+    {
+        lock (_lock)
+        {
+            _layerValid = false;
+            _wavePathValid = false;
+            _layerPeaks = null;
+            _layerFrame.Peaks = null;
+            _targetPixels?.Dispose();
+            _targetPixels = null;
+            _selectionImage?.Dispose();
+            _selectionImage = null;
+            _layerImage?.Dispose();
+            _layerImage = null;
+            _layerSurface?.Dispose();
+            _layerSurface = null;
+            _layerPicture?.Dispose();
+            _layerPicture = null;
+        }
+    }
 
     public void Render(SKCanvas canvas, SkiaWaveformFrame f)
     {
@@ -280,7 +303,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         // A different canvas can have the same size but a different channel order.
         // Reuse the pixmap wrapper and drop its borrowed pixel pointer immediately.
         var colorType = SKColorType.Bgra8888;
-        if (CacheMode == SkiaWaveformCacheMode.Image && target.Surface?.PeekPixels(_targetPixels) == true)
+        if (CacheMode == SkiaWaveformCacheMode.Image && target.Surface?.PeekPixels(_targetPixels ??= new SKPixmap()) == true)
         {
             if (_targetPixels.ColorType == SKColorType.Rgba8888)
             {
