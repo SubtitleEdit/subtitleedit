@@ -73,8 +73,6 @@ public class ExportCustomTextFormatWindow : Window
         dataGrid.ItemsSource = vm.CustomFormats;
         dataGrid.DataContext = vm;
 
-        dataGrid.DoubleTapped += vm.OnCustomFormatGridDoubleTapped;
-
         // Columns
         // The DataGrid sized the name column to content (Auto); TableView treats Auto
         // as star, so use a fixed width that fits typical format names.
@@ -100,7 +98,7 @@ public class ExportCustomTextFormatWindow : Window
             Mode = BindingMode.TwoWay
         });
         dataGrid.SelectionChanged += vm.GridSelectionChanged;
-        dataGrid.DoubleTapped += (s, e) => vm.FormatEditCommand.Execute(null);
+        dataGrid.AcceptOnRowDoubleTapOrEnter(vm.FormatEditCommand);
         dataGrid.KeyDown += (s, e) =>
         {
             var _ = vm.GridKeyDown(e);

@@ -357,7 +357,7 @@ public class ChaptersWindow : Window
         });
 
         TableViewExtras.BindSelectedItem(tableView, vm, nameof(vm.SelectedChapter));
-        tableView.DoubleTapped += vm.OnChapterGridDoubleTapped;
+        tableView.AcceptOnRowDoubleTapOrEnter(vm.GoToSelectedChapterCommand);
         tableView.KeyDown += (s, e) => vm.GridKeyDown(e);
         tableView.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {

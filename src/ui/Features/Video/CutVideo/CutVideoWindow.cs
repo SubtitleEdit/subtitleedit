@@ -379,7 +379,7 @@ public class CutVideoWindow : Window
         });
         dataGridSubtitle.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedSegment)) { Source = vm });
         dataGridSubtitle.SelectionChanged += vm.SegmentsGridChanged;
-        dataGridSubtitle.DoubleTapped += vm.SegmentsGridDoubleTapped;
+        dataGridSubtitle.OnRowDoubleTap(vm.SegmentsGridDoubleTapped);
         vm.SegmentGrid = dataGridSubtitle;
         ListInput.RunOnDeleteKey(dataGridSubtitle, vm.DeleteCommand);
 

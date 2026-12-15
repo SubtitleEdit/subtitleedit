@@ -472,7 +472,7 @@ public class ImproveTimeCodesWindow : Window
         AutomationProperties.SetName(tableView, Se.Language.General.Lines);
 
         vm.ScrollRowIntoView = row => tableView.ScrollIntoView(row);
-        tableView.DoubleTapped += (_, _) => vm.PlaySelectedAlignedCommand.Execute(null);
+        tableView.AcceptOnRowDoubleTap(vm.PlaySelectedAlignedCommand);
 
         var applyColumn = new SeTableViewColumn
         {

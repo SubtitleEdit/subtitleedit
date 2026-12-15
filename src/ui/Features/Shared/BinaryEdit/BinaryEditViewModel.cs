@@ -3587,7 +3587,7 @@ public partial class BinaryEditViewModel : ObservableObject
         IsInsertBeforeVisible = selectedCount == 1;
     }
 
-    internal void OnSubtitleGridDoubleTapped(TappedEventArgs e)
+    internal void OnSubtitleGridDoubleTapped()
     {
         var vp = VideoPlayerControl;
         var item = SubtitleGrid?.SelectedItem as BinarySubtitleItem;

@@ -222,12 +222,6 @@ public partial class ExportCustomTextFormatViewModel : ObservableObject
         }
     }
 
-    internal void OnCustomFormatGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        e.Handled = true;
-        var _ = FormatEdit();
-    }
-
     internal void GridSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         var selected = SelectedCustomFormat;

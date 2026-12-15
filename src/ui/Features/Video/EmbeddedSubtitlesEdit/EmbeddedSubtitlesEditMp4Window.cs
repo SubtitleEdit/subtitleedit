@@ -146,7 +146,7 @@ public class EmbeddedSubtitlesEditMp4Window : Window
             Width = new GridLength(1, GridUnitType.Star),
         });
         dataGridTracks.Bind(TableView.ItemsSourceProperty, new Binding(nameof(vm.Tracks)) { Source = vm });
-        dataGridTracks.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedTrack)) { Source = vm });
+        TableViewExtras.BindSelectedItem(dataGridTracks, vm, nameof(vm.SelectedTrack));
         dataGridTracks.KeyDown += (s, e) => vm.OnTracksGridKeyDown(e);
         dataGridTracks.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
@@ -169,7 +169,7 @@ public class EmbeddedSubtitlesEditMp4Window : Window
                 e.Handled = true;
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        dataGridTracks.DoubleTapped += (s, e) => vm.EditCommand.Execute(null);
+        dataGridTracks.AcceptOnRowDoubleTapOrEnter(vm.EditCommand);
         vm.TracksGrid = dataGridTracks;
 
         var commands = new EmbeddedTracksUi.Commands(

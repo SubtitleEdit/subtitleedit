@@ -753,13 +753,13 @@ public class VideoOcrWindow : Window
         UiUtil.AttachMacContextFlyoutHandler(tableView);
 
         // Double-click a line to see the frame it came from in the preview.
-        tableView.DoubleTapped += (s, e) =>
+        tableView.OnRowDoubleTap(() =>
         {
             if (tableView.SelectedItem is VideoOcrLineItem item)
             {
                 vm.SeekPreview(item);
             }
-        };
+        });
 
         // Delete removes the selected lines (unless a cell edit is in progress).
         tableView.KeyDown += (s, e) =>
