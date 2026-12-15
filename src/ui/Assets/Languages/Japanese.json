@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-rc6",
+  "version": "5.5.0-rc7",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -1787,6 +1787,7 @@
       "cueSettingsHint": "字幕を位置合わせした際に書き込むCue設定（例: 上中央なら「line:20%」）",
       "useXTimeStamp": "X-TIMESTAMP-MAPヘッダーの値を使用",
       "mergeLines": "読み込み時に同じテキストの行を結合",
+      "mergeCuesWithIdenticalTimeCodes": "読み込み時にタイムコードが同一の字幕を統合する",
       "mergeStyleTags": "スタイルタグを結合"
     },
     "ytt": {
