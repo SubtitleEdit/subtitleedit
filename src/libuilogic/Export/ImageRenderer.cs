@@ -365,6 +365,7 @@ public static class ImageRenderer
     private sealed class FontSet : IDisposable
     {
         private readonly Dictionary<(string Face, float Size, bool Bold, bool Italic), SKFont> _fonts = new();
+        private readonly Dictionary<(string Text, SKFont Font), (float Width, SKTextBlob? Blob)> _shaped = new();
         private readonly List<SKTypeface> _typefaces = new();
         private readonly string _defaultFace;
         private readonly float _defaultSize;
@@ -429,8 +430,27 @@ public static class ImageRenderer
             return font;
         }
 
+        // Keep the measured glyph positions for the shadow and foreground of this cue.
+        public (float Width, SKTextBlob? Blob) Shape(string text, SKFont font)
+        {
+            if (!_shaped.TryGetValue((text, font), out var shaped))
+            {
+                using var builder = new SKTextBlobBuilder();
+                var width = MeasureTextWithShaping(text, font, builder);
+                shaped = (width, builder.Build());
+                _shaped.Add((text, font), shaped);
+            }
+
+            return shaped;
+        }
+
         public void Dispose()
         {
+            foreach (var shaped in _shaped.Values)
+            {
+                shaped.Blob?.Dispose();
+            }
+
             foreach (var font in _fonts.Values)
             {
                 font.Dispose();
@@ -609,7 +629,7 @@ public static class ImageRenderer
             {
                 var seg = line[j];
                 var font = fonts.Get(seg);
-                lineWidths[li] += MeasureTextWithShaping(seg.Text, font);
+                lineWidths[li] += fonts.Shape(seg.Text, font).Width;
                 lineWidths[li] += GetStyledSegmentGap(line, j, font, ip.IsRightToLeft);
             }
         }
@@ -645,7 +665,7 @@ public static class ImageRenderer
                 // drawn on top covers the inner half, so the visible outline matches the
                 // requested width. Stroking through the glyph rasterizer instead loses thin
                 // horizontal outline edges entirely (issue #12206).
-                var segmentWidth = MeasureTextWithShaping(segment.Text, currentFont);
+                var (segmentWidth, blob) = fonts.Shape(segment.Text, currentFont);
                 var gap = GetStyledSegmentGap(segmentsToRender, i, currentFont, ip.IsRightToLeft);
                 using var decorationPath = GetDecorationPath(segment, currentFont, currentX, textStartY + currentY, segmentWidth + gap);
                 using var textPath = outlineWidth > 0
@@ -656,27 +676,36 @@ public static class ImageRenderer
                     textPath.AddPath(decorationPath);
                 }
 
-                // Draw shadow first (if shadow width > 0)
+                using var outlinePaint = textPath == null ? null : new SKPaint
+                {
+                    IsAntialias = true,
+                    Style = SKPaintStyle.Stroke,
+                    StrokeWidth = (float)outlineWidth * 2,
+                    StrokeJoin = SKStrokeJoin.Round,
+                    StrokeCap = SKStrokeCap.Round,
+                };
+
+                // Both passes need the same stroke geometry. Expand it once before translating
+                // the shadow, retaining the original stroke path if Skia cannot expand it.
+                using var stroke = textPath != null && shadowWidth > 0 ? new SKPath() : null;
+                var outline = textPath;
+                if (stroke != null && outlinePaint!.GetFillPath(textPath!, stroke))
+                {
+                    outline = stroke;
+                    outlinePaint.Style = SKPaintStyle.Fill;
+                }
+
                 if (shadowWidth > 0)
                 {
                     var shadowOffsetX = currentX + (float)shadowWidth;
                     var shadowOffsetY = textStartY + currentY + (float)shadowWidth;
 
-                    if (textPath != null)
+                    if (outline != null)
                     {
-                        using var shadowOutlinePaint = new SKPaint
-                        {
-                            Color = shadowColor,
-                            IsAntialias = true,
-                            Style = SKPaintStyle.Stroke,
-                            StrokeWidth = (float)outlineWidth * 2,
-                            StrokeJoin = SKStrokeJoin.Round,
-                            StrokeCap = SKStrokeCap.Round,
-                        };
-
-                        using var shadowPath = new SKPath(textPath);
+                        outlinePaint!.Color = shadowColor;
+                        using var shadowPath = new SKPath(outline);
                         shadowPath.Offset((float)shadowWidth, (float)shadowWidth);
-                        canvas.DrawPath(shadowPath, shadowOutlinePaint);
+                        canvas.DrawPath(shadowPath, outlinePaint);
                     }
 
                     using var shadowTextPaint = new SKPaint
@@ -686,7 +715,11 @@ public static class ImageRenderer
                         Style = SKPaintStyle.Fill,
                     };
 
-                    DrawShapedText(canvas, segment.Text, shadowOffsetX, shadowOffsetY, currentFont, shadowTextPaint);
+                    if (blob != null)
+                    {
+                        canvas.DrawText(blob, shadowOffsetX, shadowOffsetY, shadowTextPaint);
+                    }
+
                     if (decorationPath != null)
                     {
                         using var shadowDecorationPath = new SKPath(decorationPath);
@@ -695,20 +728,10 @@ public static class ImageRenderer
                     }
                 }
 
-                // Draw outline second (if outline width > 0)
-                if (textPath != null)
+                if (outline != null)
                 {
-                    using var outlinePaint = new SKPaint
-                    {
-                        Color = outlineColor,
-                        IsAntialias = true,
-                        Style = SKPaintStyle.Stroke,
-                        StrokeWidth = (float)outlineWidth * 2,
-                        StrokeJoin = SKStrokeJoin.Round,
-                        StrokeCap = SKStrokeCap.Round,
-                    };
-
-                    canvas.DrawPath(textPath, outlinePaint);
+                    outlinePaint!.Color = outlineColor;
+                    canvas.DrawPath(outline, outlinePaint);
                 }
 
                 // Draw the main text on top
@@ -719,7 +742,11 @@ public static class ImageRenderer
                     Style = SKPaintStyle.Fill,
                 };
 
-                DrawShapedText(canvas, segment.Text, currentX, textStartY + currentY, currentFont, textPaint);
+                if (blob != null)
+                {
+                    canvas.DrawText(blob, currentX, textStartY + currentY, textPaint);
+                }
+
                 if (decorationPath != null)
                 {
                     canvas.DrawPath(decorationPath, textPaint);
@@ -1458,7 +1485,7 @@ public static class ImageRenderer
     }
 
     // Helper method to measure text with HarfBuzz shaping via SKShaper
-    private static float MeasureTextWithShaping(string text, SKFont font)
+    private static float MeasureTextWithShaping(string text, SKFont font, SKTextBlobBuilder? builder = null)
     {
         var advance = 0f;
         var visualRight = 0f;
@@ -1477,6 +1504,17 @@ public static class ImageRenderer
                 for (var i = 0; i < glyphs.Length; i++)
                 {
                     glyphs[i] = (ushort)result.Codepoints[i];
+                }
+
+                if (builder != null)
+                {
+                    var run = builder.AllocatePositionedRun(runFont, glyphs.Length);
+                    glyphs.AsSpan().CopyTo(run.Glyphs);
+                    var positions = run.Positions;
+                    for (var i = 0; i < glyphs.Length; i++)
+                    {
+                        positions[i] = new SKPoint(advance + result.Points[i].X, result.Points[i].Y);
+                    }
                 }
 
                 runFont.GetGlyphWidths(glyphs, out var glyphBounds);

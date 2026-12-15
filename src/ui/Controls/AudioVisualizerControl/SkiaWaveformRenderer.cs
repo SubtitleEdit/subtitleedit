@@ -224,7 +224,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 
         canvas.Save();
         canvas.Translate(-offset, 0);
-        if (CacheMode == SkiaWaveformCacheMode.None || !EnsureLayer(f, anchorColumn))
+        if (CacheMode == SkiaWaveformCacheMode.None || !EnsureLayer(canvas, f, anchorColumn))
         {
             DrawSceneryInto(canvas, f, anchorColumn);
         }
@@ -272,7 +272,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     }
 
     /// <summary>Returns false when the scenery has to be drawn straight onto the canvas instead.</summary>
-    private bool EnsureLayer(SkiaWaveformFrame f, double anchorColumn)
+    private bool EnsureLayer(SKCanvas target, SkiaWaveformFrame f, double anchorColumn)
     {
         var key = new LayerKey(
             _layerWidth, _layerHeight, f.WaveformHeight, _scale, anchorColumn, f.ZoomFactor,
@@ -306,7 +306,10 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         if (_layerSurface == null || _layerSurfaceWidth != width || _layerSurfaceHeight != height)
         {
             _layerSurface?.Dispose();
-            _layerSurface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
+            // Match the CPU target so a cache hit can copy rows without swapping red and blue.
+            using var pixels = target.Surface?.PeekPixels();
+            var colorType = pixels?.ColorType == SKColorType.Rgba8888 ? SKColorType.Rgba8888 : SKColorType.Bgra8888;
+            _layerSurface = SKSurface.Create(new SKImageInfo(width, height, colorType, SKAlphaType.Premul));
             _layerSurfaceWidth = width;
             _layerSurfaceHeight = height;
         }

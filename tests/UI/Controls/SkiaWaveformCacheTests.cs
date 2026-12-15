@@ -22,6 +22,40 @@ public class SkiaWaveformCacheTests
     private const int Height = 200;
     private const int SampleRate = 126;
 
+    [AvaloniaFact]
+    public void RgbaParagraphFillsFollowColorChangesOnACachedFrame()
+    {
+        var lines = MakeLines();
+        var av = new SkiaAudioVisualizer { WavePeaks = MakePeaks(), ZoomFactor = 1 };
+        av.Measure(new Size(Width, Height));
+        av.Arrange(new Rect(0, 0, Width, Height));
+        av.SetPosition(0, lines, 0.5, 0, [lines[0]]);
+        using var surface = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+
+        byte[] Draw()
+        {
+            using var operation = av.CreateDrawOperation()!;
+            surface.Canvas.Clear(SKColors.Black);
+            operation.RenderTo(surface.Canvas);
+            using var image = surface.Snapshot();
+            using var pixels = image.PeekPixels();
+            return pixels.GetPixelSpan().ToArray();
+        }
+
+        var red = Avalonia.Media.Color.FromArgb(120, 255, 0, 0);
+        var blue = Avalonia.Media.Color.FromArgb(120, 0, 0, 255);
+        av.ParagraphBackground = red;
+        av.ParagraphSelectedBackground = blue;
+        var original = Draw();
+        av.ParagraphBackground = blue;
+        Assert.False(original.AsSpan().SequenceEqual(Draw()));
+        av.ParagraphBackground = red;
+        av.ParagraphSelectedBackground = red;
+        Assert.False(original.AsSpan().SequenceEqual(Draw()));
+        av.ParagraphSelectedBackground = blue;
+        Assert.Equal(original, Draw());
+    }
+
     [AvaloniaTheory]
     [InlineData(false, 1.0)]
     [InlineData(true, 1.0)]
