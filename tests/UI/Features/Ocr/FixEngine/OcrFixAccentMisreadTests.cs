@@ -218,6 +218,58 @@ public class OcrFixAccentMisreadTests : IDisposable
         Assert.Equal("Zoë is", engine.FixOcrErrors(0, "Zoë is", doTryToGuessUnknownWords: false).GetText());
     }
 
+    [Theory]
+    [InlineData("dan", "Abn", "Åbn")]
+    [InlineData("dan", "Aeblet", "Æblet")]
+    [InlineData("nor", "skjonner", "skjønner")]
+    [InlineData("swe", "oppna", "öppna")]
+    [InlineData("deu", "strasse", "straße")]
+    [InlineData("fra", "diner", "dîner")]
+    [InlineData("spa", "manana", "mañana")]
+    [InlineData("pol", "Lódź", "Łódź")]
+    [InlineData("ces", "prosim", "prosím")]
+    [InlineData("slk", "dakujem", "ďakujem")]
+    [InlineData("ron", "multumesc", "mulțumesc")]
+    [InlineData("tur", "teşekkur", "teşekkür")]
+    public void MissingMark_OneDictionaryReading_PreservesFormatting(string language, string input, string expected)
+    {
+        var engine = CreateEngine(language, expected);
+        var line = engine.FixOcrErrors(0, $"<i>{input}.</i>", false);
+
+        Assert.Equal($"<i>{expected}.</i>", line.GetText());
+        Assert.Contains(line.Words, w => w.GuessUsed && w.IsSpellCheckedOk == true);
+    }
+
+    [Fact]
+    public void MissingMark_DanishInternalO_NeedsCorroborationForCompounds()
+    {
+        File.WriteAllText(Path.Combine(_tempDictionariesFolder, "dan_WordSplitList.txt"), "hører");
+        var engine = CreateEngine("dan", "hører", "løgfiler");
+
+        Assert.Equal("hører logfiler", engine.FixOcrErrors(0, "horer logfiler", false).GetText());
+    }
+
+    [Theory]
+    [InlineData("dan", "modes", new[] { "modes", "mødes" })]
+    [InlineData("nor", "modes", new[] { "modes", "mødes" })]
+    [InlineData("spa", "manana.es", new[] { "mañana", "es" })]
+    [InlineData("spa", "video.manana", new[] { "video", "mañana" })]
+    [InlineData("spa", "manana", new[] { "mañana", "mananá" })]
+    [InlineData("fra", "beta", new[] { "bêta" })]
+    [InlineData("swe", "saker", new[] { "säker", "såker" })]
+    [InlineData("fra", "eleve", new[] { "élève" })]
+    [InlineData("fra", "Subtitle Edit", new[] { "subtitle", "édit" })]
+    [InlineData("ces", "Vulkan", new[] { "vulkán" })]
+    [InlineData("swe", "ASSA", new[] { "asså" })]
+    [InlineData("eng", "manana", new[] { "mañana" })]
+    [InlineData("por", "bilingue", new[] { "bilíngue" })]
+    [InlineData("nor", "skjonner*", new[] { "skjønner" })]
+    public void MissingMark_UnsafeOrUnsupportedReading_IsUnchanged(string language, string input, string[] words)
+    {
+        var engine = CreateEngine(language, words);
+        Assert.Equal(input, engine.FixOcrErrors(0, input, false).GetText());
+    }
+
     private static IOcrFixEngine CreateEngine(string language, params string[] words)
     {
         IOcrFixEngine engine = new OcrFixEngine(new FakeSpellChecker(words));
