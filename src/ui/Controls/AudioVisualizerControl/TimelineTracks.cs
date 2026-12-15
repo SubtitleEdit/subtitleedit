@@ -159,13 +159,15 @@ public class TimelineTracks : Control, IDisposable
     public string NoneLabel { get; set; } = "-";
 
     /// <summary>
-    /// Raised with the difference when the user changed the rows - regrouped them through
-    /// <see cref="Grouping"/> or switched the video row through <see cref="ShowVideoRow"/> - so
+    /// Raised when the waveform appears or disappears, or the user regroups rows through
+    /// <see cref="Grouping"/> or switches the video row through <see cref="ShowVideoRow"/> - so
     /// the layout can give the timeline that much more (or less) room. Rows that come and go
     /// with the data (a new actor, an original being loaded) do not raise it: a splitter the
     /// user has placed is not moved behind their back.
     /// </summary>
-    public event Action<double>? HeightChangedByUser;
+    public event Action<double>? LayoutHeightChanged;
+
+    internal double VisibleHeight => IsVisible ? Height : 0;
 
     private readonly bool _showSubtitleRows;
 
@@ -254,9 +256,9 @@ public class TimelineTracks : Control, IDisposable
             _grouping = value;
             var before = Height;
             UpdateTracks();
-            if (Math.Abs(Height - before) > 0.5)
+            if (IsVisible && Math.Abs(Height - before) > 0.5)
             {
-                HeightChangedByUser?.Invoke(Height - before);
+                LayoutHeightChanged?.Invoke(Height - before);
             }
         }
     }
@@ -279,9 +281,9 @@ public class TimelineTracks : Control, IDisposable
             var before = Height;
             Height = GetTotalHeight(_tracks.Count, _showVideoRow);
             InvalidateVisual();
-            if (Math.Abs(Height - before) > 0.5)
+            if (IsVisible && Math.Abs(Height - before) > 0.5)
             {
-                HeightChangedByUser?.Invoke(Height - before);
+                LayoutHeightChanged?.Invoke(Height - before);
             }
         }
     }
@@ -325,7 +327,7 @@ public class TimelineTracks : Control, IDisposable
         base.OnSizeChanged(e);
         if (_hooked)
         {
-            _source?.SetTimelineTracksHeight(e.NewSize.Height);
+            _source?.SetTimelineTracksHeight(IsVisible ? e.NewSize.Height : 0);
         }
     }
 
@@ -345,7 +347,8 @@ public class TimelineTracks : Control, IDisposable
 
         _source.PropertyChanged += OnSourcePropertyChanged;
         _source.Rendered += OnSourceRendered;
-        _source.SetTimelineTracksHeight(Bounds.Height);
+        IsVisible = _source.WavePeaks != null;
+        _source.SetTimelineTracksHeight(VisibleHeight);
         if (_showSubtitleRows)
         {
             _source.IsSameTrack = (a, b) => _grouping == TimelineTrackGrouping.None || GetGroupTrackIndex(a) == GetGroupTrackIndex(b);
@@ -371,6 +374,18 @@ public class TimelineTracks : Control, IDisposable
 
     private void OnSourcePropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
+        if (e.Property == AudioVisualizer.WavePeaksProperty)
+        {
+            // Placeholder peaks also provide an editable time axis.
+            var before = VisibleHeight;
+            IsVisible = _source?.WavePeaks != null;
+            _source?.SetTimelineTracksHeight(VisibleHeight);
+            if (VisibleHeight != before)
+            {
+                LayoutHeightChanged?.Invoke(VisibleHeight - before);
+            }
+        }
+
         if (e.Property == BoundsProperty ||
             e.Property == AudioVisualizer.StartPositionSecondsProperty ||
             e.Property == AudioVisualizer.ZoomFactorProperty ||

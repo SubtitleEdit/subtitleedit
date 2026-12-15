@@ -99,7 +99,7 @@ public partial class MainViewModel
             // The normal waveform was never made (auto-generate off) or its cache was cleared.
             // Leaving the speech-only one up would be the option ignoring being switched off.
             AudioVisualizer.WavePeaks = null;
-            ShowClickToGenerateWaveformHint();
+            ShowClickToGenerateWaveformHint(videoFileName);
         }
     }
 

@@ -32164,8 +32164,12 @@ public partial class MainViewModel :
         if (IsValidUrl(videoFileName))
         {
             _videoFileName = videoFileName;
-            await AddEmptyWaveform();
-            IsVideoLoaded = true;
+            await AddEmptyWaveform(videoFileName);
+            if (_videoFileName == videoFileName)
+            {
+                IsVideoLoaded = true;
+            }
+
             return;
         }
 
@@ -32322,7 +32326,7 @@ public partial class MainViewModel :
             }
             else
             {
-                ShowClickToGenerateWaveformHint();
+                ShowClickToGenerateWaveformHint(videoFileName);
 
                 // "Use empty waveform" was picked for this subtitle and video before: go straight
                 // to it instead of asking again.
@@ -32405,7 +32409,7 @@ public partial class MainViewModel :
             ShotChangesHelper.FromDisk(videoFileName, trackNumber));
     }
 
-    private void ShowClickToGenerateWaveformHint()
+    private void ShowClickToGenerateWaveformHint(string videoFileName)
     {
         var audioVisualizer = AudioVisualizer;
         if (audioVisualizer == null)
@@ -32415,6 +32419,11 @@ public partial class MainViewModel :
 
         Dispatcher.UIThread.Post(() =>
         {
+            if (_videoFileName != videoFileName)
+            {
+                return;
+            }
+
             audioVisualizer.ShowClickToGenerateHint = true;
             audioVisualizer.InvalidateVisual();
         });
@@ -32563,7 +32572,7 @@ public partial class MainViewModel :
             // The auto-on-open path must not pop a modal (session restore, drag/drop, CLI opens),
             // so show the click-to-generate hint instead - clicking it runs RequireFfmpegOk,
             // which offers the download (or explains how to install ffmpeg on Linux).
-            ShowClickToGenerateWaveformHint();
+            ShowClickToGenerateWaveformHint(videoFileName);
             ShowStatus(Se.Language.Main.WaveformFfmpegNotFoundClickToSetUp);
             return;
         }
@@ -33021,16 +33030,16 @@ public partial class MainViewModel :
         }
     }
 
-    private async Task AddEmptyWaveform()
+    private async Task AddEmptyWaveform(string videoFileName)
     {
         var vp = GetVideoPlayerControl();
-        if (vp == null || AudioVisualizer == null)
+        if (vp == null || AudioVisualizer == null || _videoFileName != videoFileName)
         {
             return;
         }
 
         await vp.WaitForPlayersReadyAsync(10_000);
-        if (vp.VideoPlayer.Duration > 0)
+        if (_videoFileName == videoFileName && vp.VideoPlayer.Duration > 0)
         {
             var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(_videoFileName ?? string.Empty, _audioTrack?.FfIndex ?? -1);
             if (!Se.Settings.Waveform.RememberZoom)
@@ -33169,7 +33178,7 @@ public partial class MainViewModel :
                 ShowStatus(Se.Language.General.Cancelled);
                 Dispatcher.UIThread.Post(() =>
                 {
-                    if (AudioVisualizer != null)
+                    if (AudioVisualizer != null && _videoFileName == videoFileName)
                     {
                         // Back to how it was before: the empty waveform stays if it was in use.
                         if (!AudioVisualizer.HasPlaceholderPeaks)
@@ -33177,7 +33186,7 @@ public partial class MainViewModel :
                             AudioVisualizer.WavePeaks = null;
                         }
 
-                        ShowClickToGenerateWaveformHint();
+                        ShowClickToGenerateWaveformHint(videoFileName);
                     }
                 });
             }
@@ -33193,7 +33202,7 @@ public partial class MainViewModel :
                 ShowStatus(Se.Language.Main.FailedToExtractWaveInfo);
                 Dispatcher.UIThread.Post(async () =>
                 {
-                    await AddEmptyWaveform();
+                    await AddEmptyWaveform(videoFileName);
                 });
                 return;
             }
@@ -33225,7 +33234,17 @@ public partial class MainViewModel :
                     // On the UI thread: SetSpectrogram synchronously disposes the SKBitmaps
                     // DrawSpectrogram is handing to Skia, and this method runs on the
                     // extraction worker (everything else here marshals the same way).
-                    Dispatcher.UIThread.Post(() => AudioVisualizer?.SetSpectrogram(spectrogram));
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (_videoFileName == videoFileName && AudioVisualizer != null)
+                        {
+                            AudioVisualizer.SetSpectrogram(spectrogram);
+                        }
+                        else
+                        {
+                            spectrogram.Dispose();
+                        }
+                    });
 
                     if (WasCancelled())
                     {
@@ -33236,6 +33255,11 @@ public partial class MainViewModel :
 
                 Dispatcher.UIThread.Post(() =>
                 {
+                    if (_videoFileName != videoFileName)
+                    {
+                        return;
+                    }
+
                     ShowWaveformOnlyWaveform = false;
                     ShowWaveformOnlySpectrogram = false;
                     ShowWaveformWaveformAndSpectrogram = false;
@@ -33532,7 +33556,9 @@ public partial class MainViewModel :
 
         if (AudioVisualizer != null)
         {
+            AudioVisualizer.ShowClickToGenerateHint = false;
             AudioVisualizer.WavePeaks = null;
+            AudioVisualizer.InvalidateVisual();
             // Disposes the previous video's SKBitmap tiles - otherwise they stay resident (and get
             // drawn against the next timeline) until a video that has its own spectrogram loads.
             AudioVisualizer.SetSpectrogram(null);
