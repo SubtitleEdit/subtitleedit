@@ -67,6 +67,60 @@ public class SubtitleTimingRefreshTests
     }
 
     [AvaloniaFact]
+    public void Mark_NewTailBeforeCollectionInvalidation_RebuildsUndersizedBitmap()
+    {
+        var rows = Rows(64);
+        var tracker = new SubtitleTimingRefresh();
+        void Refresh() => tracker.Refresh(rows, null, false, false, null);
+        Refresh();
+
+        // Simulate an edit arriving before the collection change handler.
+        var tail = Rows(65)[^1];
+        rows.Add(tail);
+        tracker.Mark(rows, tail);
+        Refresh();
+        AssertGaps(rows);
+
+        tail.StartTime -= TimeSpan.FromMilliseconds(300);
+        tracker.Mark(rows, tail);
+        Refresh();
+        AssertGaps(rows);
+    }
+
+    [AvaloniaFact]
+    public void InterleavedReferences_KeepWorkingAndReferenceEditsSparseAfterMoves()
+    {
+        var rows = Rows(160);
+        var working = rows[100];
+        var reference = new SubtitleLineViewModel { IsReferenceOnly = true };
+        rows.Insert(20, reference);
+        rows.Insert(64, new SubtitleLineViewModel { IsReferenceOnly = true });
+        var tracker = new SubtitleTimingRefresh();
+        void Refresh() => tracker.Refresh(rows, null, false, false, null);
+        Refresh();
+
+        void Edit(SubtitleLineViewModel row)
+        {
+            var gap = rows[3].Gap;
+            rows[3].Gap = -123; // A full refresh would overwrite this unrelated gap.
+            row.SetTimes(row.StartTime + TimeSpan.FromMilliseconds(30), row.EndTime + TimeSpan.FromMilliseconds(45));
+            tracker.Mark(rows, row);
+            Refresh();
+            Assert.Equal(-123, rows[3].Gap);
+            rows[3].Gap = gap;
+            AssertGaps(rows);
+        }
+
+        Edit(working);
+        Edit(reference);
+        rows.Move(20, 140);
+        tracker.Invalidate();
+        Refresh();
+        Edit(working);
+        Edit(reference);
+    }
+
+    [AvaloniaFact]
     public void SparseUpdates_CoalesceEditsAcrossWordsAndLeaveUnrelatedRowsAlone()
     {
         var rows = Rows(193);

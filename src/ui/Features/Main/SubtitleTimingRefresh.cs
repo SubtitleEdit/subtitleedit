@@ -19,24 +19,56 @@ internal sealed class SubtitleTimingRefresh
     private bool _refreshing;
     private Inputs _previous;
 
-    public void Invalidate() => _full = true;
+    private Dictionary<SubtitleLineViewModel, int>? _gridIndexes;
+
+    public void Invalidate()
+    {
+        _gridIndexes = null;
+        _full = true;
+    }
+
+    private static Dictionary<SubtitleLineViewModel, int> BuildGridIndexes(ObservableCollection<SubtitleLineViewModel> rows)
+    {
+        var indexes = new Dictionary<SubtitleLineViewModel, int>(rows.Count, ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < rows.Count; i++)
+        {
+            indexes[rows[i]] = i;
+        }
+
+        return indexes;
+    }
 
     public void Mark(ObservableCollection<SubtitleLineViewModel> rows, SubtitleLineViewModel row)
     {
-        if (_full)
+        if (_full || _refreshing)
         {
+            _full = true;
             return;
         }
 
-        // Reference-only rows, for example, have no working line number.
+        // Renumber skips reference-only rows, shifting every working line after
+        // them. Build the identity map only on a mismatch and reuse it until
+        // the collection changes. Ordinary numbered files need no dictionary.
         var index = row.Number - 1;
-        if (_refreshing || (uint)index >= rows.Count || !ReferenceEquals(row, rows[index]))
+        if ((uint)index >= rows.Count || !ReferenceEquals(row, rows[index]))
+        {
+            _gridIndexes ??= BuildGridIndexes(rows);
+            if (!_gridIndexes.TryGetValue(row, out index) ||
+                (uint)index >= rows.Count || !ReferenceEquals(row, rows[index]))
+            {
+                Invalidate();
+                return;
+            }
+        }
+
+        var word = index >> 6;
+        // An edit can precede the collection notification that resizes the bitmap.
+        if ((uint)word >= (uint)_dirty.Length)
         {
             Invalidate();
             return;
         }
 
-        var word = index >> 6;
         var mask = 1UL << (index & 63);
         if ((_dirty[word] & mask) != 0)
         {
@@ -50,7 +82,7 @@ internal sealed class SubtitleTimingRefresh
         // with updating neighbours and searching for cuts separately for each edit.
         if (++_count >= rows.Count / 6)
         {
-            Invalidate();
+            _full = true;
         }
     }
 
