@@ -126,6 +126,13 @@ public partial class SpeechToTextViewModel : ObservableObject
     [ObservableProperty] private int _openRouterSttTimeoutSeconds;
 
     [ObservableProperty] private bool _isDashScopeSttVisible;
+    [ObservableProperty] private bool _isFonadaSttVisible;
+    [ObservableProperty] private string? _fonadaSttApiKey;
+    [ObservableProperty] private string? _fonadaSttLanguage;
+    [ObservableProperty] private string? _fonadaSttMode;
+    [ObservableProperty] private string? _fonadaSttHotwords;
+    [ObservableProperty] private decimal _fonadaSttHotwordBoost;
+    [ObservableProperty] private string? _fonadaSttFallbackLanguage;
     [ObservableProperty] private string? _dashScopeSttApiKey;
     [ObservableProperty] private string? _dashScopeSttModel;
     [ObservableProperty] private string? _dashScopeSttLanguage;
@@ -325,6 +332,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         // Online STT services reachable on all platforms
         Engines.Add(new OpenRouterSttEngine());
         Engines.Add(new DashScopeQwen3SttEngine());
+        Engines.Add(new FonadaSttEngine());
         Engines.Add(new GoogleCloudSttEngine());
         Engines.Add(new AzureSttEngine());
 
@@ -421,6 +429,12 @@ public partial class SpeechToTextViewModel : ObservableObject
         OpenRouterSttTimeoutSeconds = Se.Settings.Tools.OpenRouterSttTimeoutSeconds;
 
         DashScopeSttApiKey = Se.Settings.Tools.DashScopeSttApiKey;
+        FonadaSttApiKey = Se.Settings.Tools.FonadaSttApiKey;
+        FonadaSttLanguage = Se.Settings.Tools.FonadaSttLanguage;
+        FonadaSttMode = Se.Settings.Tools.FonadaSttMode;
+        FonadaSttHotwords = Se.Settings.Tools.FonadaSttHotwords;
+        FonadaSttHotwordBoost = Se.Settings.Tools.FonadaSttHotwordBoost;
+        FonadaSttFallbackLanguage = Se.Settings.Tools.FonadaSttFallbackLanguage;
         DashScopeSttModel = Se.Settings.Tools.DashScopeSttModel;
         DashScopeSttLanguage = Se.Settings.Tools.DashScopeSttLanguage;
         var savedRegion = Se.Settings.Tools.DashScopeSttRegion;
@@ -538,6 +552,12 @@ public partial class SpeechToTextViewModel : ObservableObject
         Se.Settings.Tools.OpenRouterSttTimeoutSeconds = OpenRouterSttTimeoutSeconds;
 
         Se.Settings.Tools.DashScopeSttApiKey = DashScopeSttApiKey ?? string.Empty;
+        Se.Settings.Tools.FonadaSttApiKey = FonadaSttApiKey?.Trim() ?? string.Empty;
+        Se.Settings.Tools.FonadaSttLanguage = FonadaSttLanguage?.Trim() ?? "auto";
+        Se.Settings.Tools.FonadaSttMode = FonadaSttMode?.Trim() ?? "native";
+        Se.Settings.Tools.FonadaSttHotwords = FonadaSttHotwords?.Trim() ?? string.Empty;
+        Se.Settings.Tools.FonadaSttHotwordBoost = FonadaSttHotwordBoost;
+        Se.Settings.Tools.FonadaSttFallbackLanguage = FonadaSttFallbackLanguage?.Trim() ?? string.Empty;
         Se.Settings.Tools.DashScopeSttModel = DashScopeSttModel ?? string.Empty;
         Se.Settings.Tools.DashScopeSttLanguage = DashScopeSttLanguage ?? string.Empty;
         Se.Settings.Tools.DashScopeSttRegion = DashScopeSttRegion ?? "international";
@@ -2019,13 +2039,21 @@ public partial class SpeechToTextViewModel : ObservableObject
             ffmpegPath = "ffmpeg";
         }
 
-        LogToConsole($"Running silencedetect on audio file...");
-        var silences = await OpenAiSttChunker.DetectSilenceIntervalsAsync(
-            ffmpegPath, audioFileName, cancellationToken: cancellationToken);
-        LogToConsole($"  Found {silences.Count} silence interval(s); computing {chunkCount} chunk boundaries");
+        IReadOnlyList<OpenAiSttChunker.SilenceInterval> silences = Array.Empty<OpenAiSttChunker.SilenceInterval>();
+        if (engine is not FonadaSttEngine)
+        {
+            LogToConsole("Running silencedetect on audio file...");
+            silences = await OpenAiSttChunker.DetectSilenceIntervalsAsync(
+                ffmpegPath, audioFileName, cancellationToken: cancellationToken);
+            LogToConsole($"  Found {silences.Count} silence interval(s); computing {chunkCount} chunk boundaries");
+        }
+        else
+        {
+            LogToConsole($"Computing {chunkCount} FonadaLabs batches without a full-file silence scan");
+        }
 
-        var boundaries = OpenAiSttChunker.ComputeAdjustedBoundaries(totalSeconds, chunkCount, silences);
-        var extension = Path.GetExtension(audioFileName);
+        var boundaries = OpenAiSttChunker.ComputeAdjustedBoundaries(totalSeconds, chunkCount, silences).ToList();
+        var extension = engine is FonadaSttEngine ? ".wav" : Path.GetExtension(audioFileName);
 
         for (var i = 0; i < boundaries.Count; i++)
         {
@@ -2043,15 +2071,33 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             try
             {
-                var extractOk = await OpenAiSttChunker.ExtractChunkAsync(
-                    ffmpegPath, audioFileName, chunkPath,
-                    boundary.StartSeconds, boundary.DurationSeconds, cancellationToken);
+                var extractOk = engine is FonadaSttEngine
+                    ? await OpenAiSttChunker.ExtractPcmWavChunkAsync(ffmpegPath, audioFileName, chunkPath,
+                        boundary.StartSeconds, boundary.DurationSeconds, cancellationToken)
+                    : await OpenAiSttChunker.ExtractChunkAsync(ffmpegPath, audioFileName, chunkPath,
+                        boundary.StartSeconds, boundary.DurationSeconds, cancellationToken);
                 if (!extractOk)
                 {
                     throw new InvalidOperationException(
                         $"ffmpeg failed to extract chunk {i + 1}/{boundaries.Count} " +
                         $"({boundary.StartSeconds:0.##}s → {boundary.EndSeconds:0.##}s) from {audioFileName}");
                 }
+
+                var chunkBytes = new FileInfo(chunkPath).Length;
+                if (engine is FonadaSttEngine && chunkBytes > engine.ChunkSizeBytes && boundary.DurationSeconds > 60)
+                {
+                    var midpoint = (boundary.StartSeconds + boundary.EndSeconds) / 2;
+                    boundaries[i] = new OpenAiSttChunker.ChunkBoundary(boundary.StartSeconds, midpoint);
+                    boundaries.Insert(i + 1, new OpenAiSttChunker.ChunkBoundary(midpoint, boundary.EndSeconds));
+                    LogToConsole("Export exceeds 19 MB; splitting this batch before uploading.");
+                    i--;
+                    continue;
+                }
+                if (engine is FonadaSttEngine && chunkBytes > engine.ChunkSizeBytes)
+                {
+                    throw new InvalidOperationException($"Extracted FonadaLabs chunk is {chunkBytes:N0} bytes, exceeding the {engine.ChunkSizeBytes:N0}-byte upload target. Refusing to upload an oversized chunk.");
+                }
+                LogToConsole($"  Chunk audio size: {chunkBytes:N0} bytes");
 
                 // Wrap the caller's segment progress so streaming segments coming
                 // from this chunk get offset back to absolute time before the UI
@@ -2074,8 +2120,23 @@ public partial class SpeechToTextViewModel : ObservableObject
                     paragraphsBeforeChunk = subtitle.Paragraphs.Count;
                 }
 
-                var chunkResponse = await service.TranscribeAsync(
-                    chunkPath, language, statusProgress, offsettingProgress, cancellationToken);
+                OpenAiCompatibleSttResponse chunkResponse;
+                try
+                {
+                    chunkResponse = await service.TranscribeAsync(
+                        chunkPath, language, statusProgress, offsettingProgress, cancellationToken);
+                }
+                catch (HttpRequestException ex) when (engine is FonadaSttEngine &&
+                    boundary.DurationSeconds > 60 &&
+                    ex.StatusCode is System.Net.HttpStatusCode.BadGateway or System.Net.HttpStatusCode.GatewayTimeout)
+                {
+                    var midpoint = (boundary.StartSeconds + boundary.EndSeconds) / 2;
+                    boundaries[i] = new OpenAiSttChunker.ChunkBoundary(boundary.StartSeconds, midpoint);
+                    boundaries.Insert(i + 1, new OpenAiSttChunker.ChunkBoundary(midpoint, boundary.EndSeconds));
+                    LogToConsole("Provider could not process this batch; splitting only this batch. Earlier results are retained.");
+                    i--;
+                    continue;
+                }
 
                 RememberDetectedLanguage(chunkResponse);
                 IngestTranscriptionResponse(
@@ -2607,6 +2668,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         {
             OpenRouterSttEngine => Se.Settings.Tools.OpenRouterSttLanguage,
             DashScopeQwen3SttEngine => Se.Settings.Tools.DashScopeSttLanguage,
+            FonadaSttEngine => Se.Settings.Tools.FonadaSttLanguage,
             GoogleCloudSttEngine => Se.Settings.Tools.GoogleCloudSttLanguage,
             AzureSttEngine => Se.Settings.Tools.AzureSttLanguage,
             OpenAiCompatibleSttEngine => Se.Settings.Tools.OpenAiCompatibleSttLanguage,
@@ -5824,6 +5886,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         IsOpenAiCompatibleSttVisible = engine is OpenAiCompatibleSttEngine;
         IsOpenRouterSttVisible = engine is OpenRouterSttEngine;
         IsDashScopeSttVisible = engine is DashScopeQwen3SttEngine;
+        IsFonadaSttVisible = engine is FonadaSttEngine;
         IsGoogleCloudSttVisible = engine is GoogleCloudSttEngine;
         IsAzureSttVisible = engine is AzureSttEngine;
         IsAdvancedSettingsVisible = !isOnlineSttEngine;

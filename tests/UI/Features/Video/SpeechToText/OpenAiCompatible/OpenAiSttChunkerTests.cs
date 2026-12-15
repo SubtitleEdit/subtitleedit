@@ -5,6 +5,29 @@ namespace UITests.Features.Video.SpeechToText.OpenAiCompatible;
 public class OpenAiSttChunkerTests
 {
     [Theory]
+    [InlineData(2880)]
+    [InlineData(11400)]
+    public void FonadaBatchBoundaries_PreserveCoverageAndFitPcmBudget(double duration)
+    {
+        var engine = new Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines.FonadaSttEngine();
+        var count = (int)Math.Ceiling(duration / engine.MaxChunkSeconds);
+        var silences = Enumerable.Range(1, count - 1)
+            .Select(i => new SilenceInterval(i * duration / count - 9, i * duration / count - 7))
+            .ToArray();
+        var boundaries = ComputeAdjustedBoundaries(duration, count, silences);
+
+        Assert.Equal(0, boundaries[0].StartSeconds);
+        Assert.Equal(duration, boundaries[^1].EndSeconds);
+        Assert.True(count < Math.Ceiling(duration / 60));
+        for (var i = 0; i < boundaries.Count; i++)
+        {
+            Assert.True(boundaries[i].DurationSeconds * 32000 + 4096 < engine.ChunkSizeBytes);
+            if (i > 0)
+                Assert.Equal(boundaries[i - 1].EndSeconds, boundaries[i].StartSeconds);
+        }
+    }
+
+    [Theory]
     [InlineData(0L, 1)]
     [InlineData(1L, 1)]
     [InlineData(23L * 1024 * 1024, 1)]

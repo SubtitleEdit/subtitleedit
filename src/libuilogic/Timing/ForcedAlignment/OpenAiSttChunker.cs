@@ -294,6 +294,34 @@ public static class OpenAiSttChunker
         return process.ExitCode == 0 && File.Exists(outputPath) && new FileInfo(outputPath).Length > 0;
     }
 
+    /// <summary>Precisely decode and re-encode a Fonada chunk as 16 kHz mono PCM WAV.</summary>
+    public static async Task<bool> ExtractPcmWavChunkAsync(
+        string ffmpegPath, string inputPath, string outputPath, double startSeconds,
+        double durationSeconds, CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(inputPath)) throw new FileNotFoundException("Input audio file not found", inputPath);
+        if (durationSeconds <= 0) throw new ArgumentOutOfRangeException(nameof(durationSeconds));
+        var start = Math.Max(0, startSeconds).ToString("0.###", CultureInfo.InvariantCulture);
+        var duration = durationSeconds.ToString("0.###", CultureInfo.InvariantCulture);
+        // Seek before opening the input. This avoids decoding the entire source
+        // again for every batch, which is significant for long videos.
+        var args = $"-hide_banner -nostats -ss {start} -i \"{inputPath}\" -t {duration} -vn -ar 16000 -ac 1 -c:a pcm_s16le -f wav -y \"{outputPath}\"";
+        using var process = new Process
+        {
+            StartInfo = new ProcessStartInfo(ffmpegPath, args)
+            {
+                RedirectStandardError = true, RedirectStandardOutput = true,
+                UseShellExecute = false, CreateNoWindow = true,
+            },
+        };
+        try { process.Start(); }
+        catch (Win32Exception) { return false; }
+        process.BeginErrorReadLine();
+        process.BeginOutputReadLine();
+        await process.WaitForExitAsync(cancellationToken);
+        return process.ExitCode == 0 && File.Exists(outputPath) && new FileInfo(outputPath).Length > 44;
+    }
+
     /// <summary>
     /// Run ffmpeg's `silencedetect` filter against the given audio file and
     /// return the parsed silence intervals. Defaults to -30 dB noise floor

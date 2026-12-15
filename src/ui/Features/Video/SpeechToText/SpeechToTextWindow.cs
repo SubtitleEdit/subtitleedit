@@ -316,6 +316,7 @@ public class SpeechToTextWindow : Window
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsOpenAiCompatibleSttVisible), MakeOpenAiCompatibleSttRows(vm)));
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsOpenRouterSttVisible), MakeOpenRouterSttRows(vm)));
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsDashScopeSttVisible), MakeDashScopeSttRows(vm)));
+        groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsFonadaSttVisible), MakeFonadaSttRows(vm)));
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsGoogleCloudSttVisible), MakeGoogleCloudSttRows(vm)));
         groups.Children.Add(MakeOnlineGroup(vm, nameof(vm.IsAzureSttVisible), MakeAzureSttRows(vm)));
 
@@ -328,6 +329,7 @@ public class SpeechToTextWindow : Window
                 new Binding(nameof(vm.IsOpenAiCompatibleSttVisible)) { Source = vm },
                 new Binding(nameof(vm.IsOpenRouterSttVisible)) { Source = vm },
                 new Binding(nameof(vm.IsDashScopeSttVisible)) { Source = vm },
+                new Binding(nameof(vm.IsFonadaSttVisible)) { Source = vm },
                 new Binding(nameof(vm.IsGoogleCloudSttVisible)) { Source = vm },
                 new Binding(nameof(vm.IsAzureSttVisible)) { Source = vm },
             },
@@ -457,6 +459,12 @@ public class SpeechToTextWindow : Window
             OnlineRow(Se.Language.General.Prompt, OnlineText(vm, nameof(vm.OpenRouterSttPrompt))),
         };
     }
+
+    private static Control[] MakeFonadaSttRows(SpeechToTextViewModel vm) =>
+    [
+        OnlineRow("FonadaLabs API key", OnlineApiKey(vm, nameof(vm.FonadaSttApiKey))),
+        OnlineRow("Language (auto, hi, en, ...)", OnlineText(vm, nameof(vm.FonadaSttLanguage))),
+    ];
 
     private static Control[] MakeDashScopeSttRows(SpeechToTextViewModel vm)
     {

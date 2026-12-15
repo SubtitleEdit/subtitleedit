@@ -164,6 +164,12 @@ public class SeTools
     public int OpenRouterSttTimeoutSeconds { get; set; } = 300;
 
     public string DashScopeSttApiKey { get; set; } = string.Empty;
+    public string FonadaSttApiKey { get; set; } = string.Empty;
+    public string FonadaSttLanguage { get; set; } = "auto";
+    public string FonadaSttMode { get; set; } = "native";
+    public string FonadaSttHotwords { get; set; } = string.Empty;
+    public decimal FonadaSttHotwordBoost { get; set; } = 3;
+    public string FonadaSttFallbackLanguage { get; set; } = string.Empty;
     public string DashScopeSttModel { get; set; } = "qwen3-asr-flash-filetrans";
     public string DashScopeSttLanguage { get; set; } = string.Empty;
     public string DashScopeSttRegion { get; set; } = "international";
