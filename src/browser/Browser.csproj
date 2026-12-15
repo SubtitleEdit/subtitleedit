@@ -8,9 +8,9 @@
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia.Browser" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.1" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Browser" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent2" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
     <PackageReference Include="SkiaSharp.HarfBuzz" Version="3.119.4" />
     <ProjectReference Include="../libse/LibSE.csproj" />
     <ProjectReference Include="../libuilogic/LibUiLogic.csproj" />
