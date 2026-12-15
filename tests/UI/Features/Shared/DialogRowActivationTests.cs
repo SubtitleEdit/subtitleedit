@@ -14,6 +14,7 @@ using Nikse.SubtitleEdit.Features.Shared.PickRuleProfile;
 using Nikse.SubtitleEdit.Features.Shared.PickVobSubLanguage;
 using Nikse.SubtitleEdit.Features.SpellCheck.FindDoubleLines;
 using Nikse.SubtitleEdit.Features.SpellCheck.FindDoubleWords;
+using Nikse.SubtitleEdit.Features.Video.OpenFromUrl.PickOnlineSubtitle;
 using Nikse.SubtitleEdit.Features.Video.ShotChanges;
 
 namespace UITests.Features.Shared;
@@ -98,6 +99,63 @@ public class DialogRowActivationTests
         var vm = services.GetRequiredService<ShotChangeListViewModel>();
         vm.ShotChanges = [new(1, 1), new(2, 2)];
         await CheckActivation(enter, new ShotChangeListWindow(vm), vm.ShotChanges, () => vm.GoToPressed ? vm.SelectedShotChange : null);
+    }
+
+    [AvaloniaFact]
+    public void Bookmarks_EnterOnDeleteButtonDoesNotNavigate()
+    {
+        using var services = MakeServices();
+        var vm = services.GetRequiredService<BookmarksListViewModel>();
+        vm.Subtitles = [new(), new()];
+        var window = new BookmarksListWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var grid = window.GetVisualDescendants().OfType<TableView>().Single();
+            grid.SelectedIndex = 1;
+            var button = grid.ContainerFromIndex(1)!.GetVisualDescendants().OfType<Button>().Single();
+            button.Command = null;
+            var clicked = false;
+            button.Click += (_, _) => clicked = true;
+            Assert.True(button.Focus());
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, "\r");
+            Assert.True(clicked);
+            Assert.False(vm.GoToPressed);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void OnlineSubtitles_DoubleClickBelowRowsDoesNotAccept()
+    {
+        using var services = MakeServices();
+        var vm = services.GetRequiredService<PickOnlineSubtitleViewModel>();
+        vm.Tracks = [new() { FilePath = "example.vtt" }];
+        vm.SelectedTrack = vm.Tracks[0];
+        var window = new PickOnlineSubtitleWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(vm.IsOkEnabled);
+            var grid = vm.TracksGrid;
+            Assert.True(grid.Bounds.Height > 150);
+            DoubleClick(window, grid);
+            Assert.False(vm.OkPressed);
+            Assert.True(window.IsVisible);
+            DoubleClick(window, grid.ContainerFromIndex(0)!);
+            Assert.True(vm.OkPressed);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static ServiceProvider MakeServices()

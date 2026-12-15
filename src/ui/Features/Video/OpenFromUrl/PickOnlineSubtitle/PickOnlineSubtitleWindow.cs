@@ -112,14 +112,7 @@ public class PickOnlineSubtitleWindow : Window
               .AddSortable<OnlineSubtitleTrackDisplay, string>(columnFormat, x => x.Format);
 
         dataGridTracks.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedTrack)) { Mode = BindingMode.TwoWay });
-        dataGridTracks.DoubleTapped += (_, e) =>
-        {
-            // A double click on a column header (sorting) must not count as "pick".
-            if (vm.IsOkEnabled && !TableViewExtras.IsInColumnHeader(e.Source as Avalonia.Visual))
-            {
-                vm.OkCommand.Execute(null);
-            }
-        };
+        dataGridTracks.AcceptOnRowDoubleTap(vm.OkCommand);
         vm.TracksGrid = dataGridTracks;
 
         return EditorChrome.MakeListFrame(dataGridTracks);

@@ -785,10 +785,12 @@ public static class TableViewExtras
 
     public static void AcceptOnRowDoubleTapOrEnter(this SelectingItemsControl list, System.Windows.Input.ICommand command)
     {
-        // TableView consumes Enter before the default OK button sees it.
+        // Handle Enter before the list consumes it, but let buttons inside a row
+        // (such as Delete in Bookmarks) handle their own keyboard activation.
         list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
             if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None &&
+                e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) == null &&
                 list.SelectedItem != null && command.CanExecute(null))
             {
                 e.Handled = true;
@@ -804,6 +806,7 @@ public static class TableViewExtras
         list.DoubleTapped += (_, e) =>
         {
             if (e.Source is Visual source &&
+                source.FindAncestorOfType<Button>(includeSelf: true) == null &&
                 list.SelectedIndex >= 0 && list.ContainerFromIndex(list.SelectedIndex) is { } row &&
                 (source == row || row.IsVisualAncestorOf(source)) &&
                 command.CanExecute(null))
