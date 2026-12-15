@@ -220,8 +220,19 @@ public class SkiaWaveformCacheTests
         }
     }
 
+    [AvaloniaFact]
+    public void ClassicRgbaCacheMatchesDirectDrawingAfterScrolling()
+    {
+        const WaveformDrawStyle style = WaveformDrawStyle.Classic;
+        const SKColorType rgba = SKColorType.Rgba8888;
+        var direct = Render(style, SkiaWaveformCacheMode.None, 1, [10.051], colorType: rgba);
+        var cached = Render(style, SkiaWaveformCacheMode.Image, 1, [10, 10.017, 10.051], colorType: rgba);
+        AssertSamePicture(direct, cached, style, "RGBA scroll");
+    }
+
     /// <summary>Renders each start position in order - so a cache sees a real scroll - and returns the last frame.</summary>
-    private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts, bool changeSelection = false)
+    private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts,
+        bool changeSelection = false, SKColorType colorType = SKColorType.Bgra8888)
     {
         var previousMode = SkiaWaveformRenderer.CacheMode;
         SkiaWaveformRenderer.CacheMode = mode;
@@ -242,7 +253,7 @@ public class SkiaWaveformCacheTests
 
             var lines = MakeLines();
             var selection = new List<SubtitleLineViewModel> { lines[4] };
-            using var surface = SKSurface.Create(new SKImageInfo((int)(Width * scale), (int)(Height * scale), SKColorType.Bgra8888, SKAlphaType.Premul));
+            using var surface = SKSurface.Create(new SKImageInfo((int)(Width * scale), (int)(Height * scale), colorType, SKAlphaType.Premul));
             var canvas = surface.Canvas;
             foreach (var start in starts)
             {
@@ -260,7 +271,8 @@ public class SkiaWaveformCacheTests
             }
 
             using var image = surface.Snapshot();
-            return image.PeekPixels().GetPixelSpan().ToArray();
+            using var pixels = image.PeekPixels();
+            return pixels.GetPixelSpan().ToArray();
         }
         finally
         {

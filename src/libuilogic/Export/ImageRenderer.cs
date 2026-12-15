@@ -685,25 +685,17 @@ public static class ImageRenderer
                     StrokeCap = SKStrokeCap.Round,
                 };
 
-                // Both passes need the same stroke geometry. Expand it once before translating
-                // the shadow, retaining the original stroke path if Skia cannot expand it.
-                using var stroke = textPath != null && shadowWidth > 0 ? new SKPath() : null;
-                var outline = textPath;
-                if (stroke != null && outlinePaint!.GetFillPath(textPath!, stroke))
-                {
-                    outline = stroke;
-                    outlinePaint.Style = SKPaintStyle.Fill;
-                }
-
+                // Offset the source path before stroking. Translating an already expanded
+                // outline changes antialias coverage at the edges of some glyphs.
                 if (shadowWidth > 0)
                 {
                     var shadowOffsetX = currentX + (float)shadowWidth;
                     var shadowOffsetY = textStartY + currentY + (float)shadowWidth;
 
-                    if (outline != null)
+                    if (textPath != null && outlinePaint != null)
                     {
-                        outlinePaint!.Color = shadowColor;
-                        using var shadowPath = new SKPath(outline);
+                        outlinePaint.Color = shadowColor;
+                        using var shadowPath = new SKPath(textPath);
                         shadowPath.Offset((float)shadowWidth, (float)shadowWidth);
                         canvas.DrawPath(shadowPath, outlinePaint);
                     }
@@ -728,10 +720,10 @@ public static class ImageRenderer
                     }
                 }
 
-                if (outline != null)
+                if (textPath != null && outlinePaint != null)
                 {
-                    outlinePaint!.Color = outlineColor;
-                    canvas.DrawPath(outline, outlinePaint);
+                    outlinePaint.Color = outlineColor;
+                    canvas.DrawPath(textPath, outlinePaint);
                 }
 
                 // Draw the main text on top
