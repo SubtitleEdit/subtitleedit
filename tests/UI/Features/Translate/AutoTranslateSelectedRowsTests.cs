@@ -315,6 +315,32 @@ public class AutoTranslateSelectedRowsTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TranslateRow_PreservesSelectionWhenLaterRowIsAlreadyTranslated(bool multiSelect)
+    {
+        var (vm, window, grid, _) = OpenWindow("One.", "Two.", "Three.", "Four.");
+        try
+        {
+            vm.Rows[3].TranslatedText = "Fire.";
+            Select(vm, grid, multiSelect ? new[] { 1, 2 } : new[] { 1 });
+            var selected = grid.SelectedItems!.OfType<object>().ToArray();
+            var current = grid.SelectedItem;
+
+            await vm.TranslateRowCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+
+            Assert.True(vm.IsOkEnabled);
+            Assert.Same(current, grid.SelectedItem);
+            Assert.Equal(selected, grid.SelectedItems!.OfType<object>());
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task Selection_SurvivesTheTranslation()
     {

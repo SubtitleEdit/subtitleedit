@@ -1818,9 +1818,9 @@ public partial class AutoTranslateViewModel : ObservableObject
                     StatusText = Se.Language.Translate.TranslationComplete;
                 }
 
-                // "Translate rows" leaves the selection as it was.
-                var lastTranslatedRow = Rows.LastOrDefault(p => !string.IsNullOrEmpty(p.TranslatedText));
-                if (lastTranslatedRow != null && _onlyRowIndices.Count == 0)
+                // Only a full translation follows the translated rows in the grid.
+                if (!_onlyCurrentLine && _onlyRowIndices.Count == 0 &&
+                    Rows.LastOrDefault(p => !string.IsNullOrEmpty(p.TranslatedText)) is { } lastTranslatedRow)
                 {
                     SelectAndScrollToRow(Rows.IndexOf(lastTranslatedRow));
                 }
@@ -2092,7 +2092,10 @@ public partial class AutoTranslateViewModel : ObservableObject
         var progressValue = (double)translatedIndex * 100 / Rows.Count;
         TranslateUiUpdates.EnqueueProgress(progressValue, $"{(int)progressValue} %");
         TranslateUiUpdates.EnqueueUpdate(() => HasTranslatedSomething = true);
-        TranslateUiUpdates.EnqueueSelect(translatedIndex - 1);
+        if (!_onlyCurrentLine)
+        {
+            TranslateUiUpdates.EnqueueSelect(translatedIndex - 1);
+        }
     }
 
     /// <summary>
