@@ -9,7 +9,9 @@ using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Logic;
 
-internal sealed class SubtitleFileWriter
+internal sealed class SubtitleFileWriter(
+    Action<string, string, string?>? replace = null,
+    Action<string, string, bool>? move = null)
 {
     // A manual save can follow an auto-save while the first write is still in flight.
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -65,7 +67,7 @@ internal sealed class SubtitleFileWriter
         }
     }
 
-    private static void Write(string path, Action<Stream> write)
+    private void Write(string path, Action<Stream> write)
     {
         var target = new FileInfo(path);
         if (target.LinkTarget != null)
@@ -102,17 +104,45 @@ internal sealed class SubtitleFileWriter
                     File.SetUnixFileMode(temp, target.UnixFileMode);
                 }
 
-                File.Replace(temp, target.FullName, null);
+                try
+                {
+                    (replace ?? File.Replace)(temp, target.FullName, null);
+                }
+                catch (Exception ex) when (CanRetryCommit(ex) && File.Exists(temp) && File.Exists(target.FullName))
+                {
+                    // Some WebDAV drives report "file not found" for ReplaceFile even when
+                    // both files exist (#17725). Rename without truncating the original.
+                    (move ?? File.Move)(temp, target.FullName, true);
+                }
             }
             else
             {
-                File.Move(temp, target.FullName);
+                try
+                {
+                    (move ?? File.Move)(temp, target.FullName, false);
+                }
+                catch (Exception ex) when (CanRetryCommit(ex))
+                {
+                    // A provider without rename support can still create a new file.
+                    // Never overwrite a destination that appeared during Save As.
+                    File.Copy(temp, target.FullName, overwrite: false);
+                    TryDelete(temp);
+                }
             }
         }
         catch
         {
-            try { File.Delete(temp); } catch { /* Preserve the original save error. */ }
+            TryDelete(temp);
             throw;
         }
+    }
+
+    private static bool CanRetryCommit(Exception ex) =>
+        ex is FileNotFoundException or NotSupportedException ||
+        ex is IOException { HResult: unchecked((int)0x80070001) or unchecked((int)0x80070032) }; // ERROR_INVALID_FUNCTION, ERROR_NOT_SUPPORTED
+
+    private static void TryDelete(string temp)
+    {
+        try { File.Delete(temp); } catch { /* Preserve the save result. */ }
     }
 }

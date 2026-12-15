@@ -55,4 +55,57 @@ public class SubtitleFileWriterTests : IDisposable
         Assert.Equal("after", File.ReadAllText(path));
         Assert.Equal(mode, File.GetUnixFileMode(path));
     }
+
+    [Fact]
+    public async Task ReplaceReportsMissingFile_WhenBothExist_RenamesCompletedFile()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(replace: (_, _, _) => throw new FileNotFoundException());
+
+        await writer.WriteTextAsync(path, "字幕", Encoding.Unicode);
+
+        Assert.Equal("字幕", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task ReplaceFailsWithUnrelatedError_PreservesOriginal()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var error = new IOException("Disk failure");
+        var writer = new SubtitleFileWriter(replace: (_, _, _) => throw error);
+
+        Assert.Same(error, await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8)));
+        Assert.Equal("original", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task SaveAsWithoutRename_CopiesCompletedFile()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.stl");
+        var writer = new SubtitleFileWriter(move: (_, _, _) => throw new IOException("Unsupported", unchecked((int)0x80070032)));
+
+        await writer.WriteAsync(path, stream => stream.WriteByte(42));
+
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task SaveAsWithoutRename_DoesNotOverwriteNewArrival()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        var writer = new SubtitleFileWriter(move: (_, destination, _) =>
+        {
+            File.WriteAllText(destination, "other");
+            throw new FileNotFoundException();
+        });
+
+        await Assert.ThrowsAnyAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Equal("other", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
 }
