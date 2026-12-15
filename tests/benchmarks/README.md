@@ -24,7 +24,7 @@ Reports land in `tests/benchmarks/BenchmarkDotNet.Artifacts/results/` (gitignore
 Run the same scrolling frames and export cues on each revision from the repo root.
 
 ```bash
-dotnet build tests/benchmarks -c Release
+dotnet build tests/benchmarks -c Release -p:RunAnalyzers=false
 DOTNET_TieredCompilation=0 dotnet tests/benchmarks/bin/Release/net10.0/UiBenchmarks.dll --compare-skia
 ```
 

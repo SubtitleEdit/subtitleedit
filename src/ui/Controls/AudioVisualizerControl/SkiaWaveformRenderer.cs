@@ -93,7 +93,10 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     internal static SkiaWaveformCacheMode CacheMode = SkiaWaveformCacheMode.Image;
 
     private readonly SkiaWaveformFrame _layerFrame = new();
+    private WeakReference<SKCanvas>? _layerTarget;
+    private SKColorType _layerColorType = SKColorType.Bgra8888;
     private SKSurface? _layerSurface;
+    internal SKColorType? CachedLayerColorType => _layerImage?.ColorType;
     private SKImage? _layerImage;
     private SKImage? _selectionImage;
     private SKPicture? _layerPicture;
@@ -274,6 +277,25 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     /// <summary>Returns false when the scenery has to be drawn straight onto the canvas instead.</summary>
     private bool EnsureLayer(SKCanvas target, SkiaWaveformFrame f, double anchorColumn)
     {
+        // A different canvas can have the same size but a different channel order.
+        // Probe only when the target changes and never keep a leased canvas alive.
+        if (CacheMode == SkiaWaveformCacheMode.Image &&
+            (_layerTarget == null || !_layerTarget.TryGetTarget(out var previous) || !ReferenceEquals(target, previous)))
+        {
+            using var pixels = target.Surface?.PeekPixels();
+            var colorType = pixels?.ColorType == SKColorType.Rgba8888 ? SKColorType.Rgba8888 : SKColorType.Bgra8888;
+            if (colorType != _layerColorType)
+            {
+                _layerColorType = colorType;
+                _layerValid = false;
+                _layerSurface?.Dispose();
+                _layerSurface = null;
+            }
+
+            _layerTarget ??= new WeakReference<SKCanvas>(target);
+            _layerTarget.SetTarget(target);
+        }
+
         var key = new LayerKey(
             _layerWidth, _layerHeight, f.WaveformHeight, _scale, anchorColumn, f.ZoomFactor,
             f.VerticalZoomFactor, f.SampleRate, f.HighestPeak, (int)f.DisplayMode, (int)f.DrawStyle,
@@ -306,10 +328,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         if (_layerSurface == null || _layerSurfaceWidth != width || _layerSurfaceHeight != height)
         {
             _layerSurface?.Dispose();
-            // Match the CPU target so a cache hit can copy rows without swapping red and blue.
-            using var pixels = target.Surface?.PeekPixels();
-            var colorType = pixels?.ColorType == SKColorType.Rgba8888 ? SKColorType.Rgba8888 : SKColorType.Bgra8888;
-            _layerSurface = SKSurface.Create(new SKImageInfo(width, height, colorType, SKAlphaType.Premul));
+            _layerSurface = SKSurface.Create(new SKImageInfo(width, height, _layerColorType, SKAlphaType.Premul));
             _layerSurfaceWidth = width;
             _layerSurfaceHeight = height;
         }
@@ -821,7 +840,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         if (CacheMode == SkiaWaveformCacheMode.Image && _layerValid && _selectionImage == null)
         {
             using var surface = SKSurface.Create(new SKImageInfo(_layerSurfaceWidth, _layerSurfaceHeight,
-                SKColorType.Bgra8888, SKAlphaType.Premul));
+                _layerColorType, SKAlphaType.Premul));
             if (surface != null)
             {
                 var overlay = surface.Canvas;

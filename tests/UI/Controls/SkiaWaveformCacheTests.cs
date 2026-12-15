@@ -221,6 +221,22 @@ public class SkiaWaveformCacheTests
     }
 
     [AvaloniaFact]
+    public void CachedLayerTracksTheTargetFormatWithoutAResize()
+    {
+        var renderer = new SkiaWaveformRenderer();
+        var frame = new SkiaWaveformFrame { Width = Width, Height = Height, BackgroundColor = SKColors.Black };
+        using var bgra = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var rgba = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+
+        renderer.Render(bgra.Canvas, frame);
+        Assert.Equal(SKColorType.Bgra8888, renderer.CachedLayerColorType);
+        renderer.Render(rgba.Canvas, frame);
+        Assert.Equal(SKColorType.Rgba8888, renderer.CachedLayerColorType);
+        renderer.Render(bgra.Canvas, frame);
+        Assert.Equal(SKColorType.Bgra8888, renderer.CachedLayerColorType);
+    }
+
+    [AvaloniaFact]
     public void ClassicRgbaCacheMatchesDirectDrawingAfterScrolling()
     {
         const WaveformDrawStyle style = WaveformDrawStyle.Classic;

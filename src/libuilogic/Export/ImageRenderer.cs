@@ -430,6 +430,10 @@ public static class ImageRenderer
             return font;
         }
 
+        // Per-line boxes can reuse the classic pass. Effects may only need a width.
+        public float Measure(string text, SKFont font) =>
+            _shaped.TryGetValue((text, font), out var shaped) ? shaped.Width : MeasureTextWithShaping(text, font);
+
         // Keep the measured glyph positions for the shadow and foreground of this cue.
         public (float Width, SKTextBlob? Blob) Shape(string text, SKFont font)
         {
@@ -567,7 +571,7 @@ public static class ImageRenderer
                 {
                     var seg = line[j];
                     var font = fonts.Get(seg);
-                    lineWidths[li] += MeasureTextWithShaping(seg.Text, font);
+                    lineWidths[li] += fonts.Measure(seg.Text, font);
                     lineWidths[li] += GetStyledSegmentGap(line, j, font, ip.IsRightToLeft);
                 }
             }
