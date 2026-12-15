@@ -750,6 +750,7 @@ public partial class MainViewModel :
     Control? _findPreviousFocus;
     Control? _focusBeforeMainMenu;
     Control? _focusBeforeWindowDeactivated;
+    Control? _gridFocusBeforeWaveformHover;
     bool _altClosesMainMenuOnKeyUp;
     bool _altChordCancelsMainMenuActivation;
     bool _mainMenuActiveBeforeAltRelease;
@@ -802,6 +803,7 @@ public partial class MainViewModel :
     private Subtitle _subtitleOriginal;
     private SubtitleFormat? _lastOpenSaveFormat;
     private string? _videoFileName;
+    private RecentFile? _deferredStartupVideo;
 
     /// <summary>The loaded video or audio file, null or empty for none.</summary>
     internal string? CurrentVideoFileName => _videoFileName;
@@ -1683,7 +1685,7 @@ public partial class MainViewModel :
     }
 
     /// <summary>
-    /// Switches the video and subtitle track rows above the waveform on or off (#16354) and
+    /// Switches the subtitle track rows above the waveform on or off (#16354) and
     /// rebuilds the layout to show it. Posted, as the menu item that calls this
     /// lives in the waveform the rebuild replaces.
     /// </summary>
@@ -1692,15 +1694,7 @@ public partial class MainViewModel :
     {
         _shortcutManager.ClearKeys();
         Se.Settings.Waveform.ShowTimelineTracks = !Se.Settings.Waveform.ShowTimelineTracks;
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (AreVideoControlsUndocked)
-            {
-                VideoRedockControls();
-            }
-
-            SetLayout(Se.Settings.General.LayoutNumber);
-        });
+        RebuildLayoutPreservingPositions();
     }
 
     /// <summary>
@@ -1712,6 +1706,11 @@ public partial class MainViewModel :
     {
         _shortcutManager.ClearKeys();
         Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = !Se.Settings.Appearance.ShowErrorsAndBookmarksPanel;
+        RebuildLayoutPreservingPositions();
+    }
+
+    internal void RebuildLayoutPreservingPositions()
+    {
         Dispatcher.UIThread.Post(() =>
         {
             if (AreVideoControlsUndocked)
@@ -1742,7 +1741,19 @@ public partial class MainViewModel :
         Dispatcher.UIThread.Post(() => TableViewExtras.FocusRow(SubtitleGrid));
         RefreshSubtitlePreview();
 
-        if (!string.IsNullOrEmpty(_videoFileName))
+        if (_deferredStartupVideo is { } recent && GetVideoPlayerControl() != null)
+        {
+            _deferredStartupVideo = null;
+            Dispatcher.UIThread.PostSafe(async () =>
+            {
+                if (Se.Settings.Video.AutoOpen && recent.SubtitleFileName == _subtitleFileName &&
+                    string.IsNullOrEmpty(_videoFileName) && File.Exists(recent.VideoFileName))
+                {
+                    await AutoOpenVideoFile(recent.VideoFileName, recent.AudioTrack, GetRestoredVideoStartPositionSeconds(idx, 0));
+                }
+            });
+        }
+        else if (!string.IsNullOrEmpty(_videoFileName))
         {
             Dispatcher.UIThread.Post(async () =>
             {
@@ -31870,8 +31881,20 @@ public partial class MainViewModel :
                             return;
                         }
 
-                        bool skipLoadVideo = false;
-                        _videoFileName = first.VideoFileName;
+                        // Layout 15 has no player on cold start (#17708). Keep the association
+                        // in RecentFiles without marking the video as loaded or waiting for it.
+                        var skipLoadVideo = InitLayout.LayoutHasNoVideo(Se.Settings.General.LayoutNumber);
+                        if (skipLoadVideo)
+                        {
+                            if (Se.Settings.Video.AutoOpen && !string.IsNullOrEmpty(first.VideoFileName))
+                            {
+                                _deferredStartupVideo = first;
+                            }
+                        }
+                        else
+                        {
+                            _videoFileName = first.VideoFileName;
+                        }
 
                         if (Se.Settings.General.RememberPositionAndSize)
                         {
@@ -31886,7 +31909,7 @@ public partial class MainViewModel :
                                 var undockMode = GetSavedUndockMode();
                                 var selfOpenUndocked = UndockModeHelper.IsVideoUndocked(undockMode) && !Se.Settings.Video.AutoOpen;
                                 UndockControls(undockMode, openVideoInUndockedWindow: selfOpenUndocked);
-                                skipLoadVideo = selfOpenUndocked;
+                                skipLoadVideo |= selfOpenUndocked;
 
                                 // UndockControls builds the windows in a dispatcher post; let it run
                                 // first, or VideoOpenFile could still find the docked player that
@@ -33497,6 +33520,7 @@ public partial class MainViewModel :
 
     private void VideoCloseFile()
     {
+        _deferredStartupVideo = null;
         _videoOpenTokenSource?.Cancel();
         ClearSubtitleEndPreview();
         GetVideoPlayerControl()?.Close();
@@ -35374,6 +35398,12 @@ public partial class MainViewModel :
         // Captured before the cleanup below, which can move focus itself.
         _focusBeforeWindowDeactivated = GetRestorableFocusedControl();
 
+        // Hover can take focus *before* deactivation, while the pointer is travelling to
+        // another window. Remember the grid row across the waveform's LostFocus (#15647).
+        _gridFocusBeforeWaveformHover = _focusBeforeWindowDeactivated is AudioVisualizer
+            { IsPointerOver: false, FocusBeforeHover: { } origin } &&
+            (origin == SubtitleGrid || SubtitleGrid.IsVisualAncestorOf(origin)) ? origin : null;
+
         // The user may be off to edit the subtitle file in another program (#15828).
         EnsureSubtitleFileStamp();
 
@@ -35436,6 +35466,8 @@ public partial class MainViewModel :
     {
         var previous = _focusBeforeWindowDeactivated;
         _focusBeforeWindowDeactivated = null;
+        var gridOrigin = _gridFocusBeforeWaveformHover;
+        _gridFocusBeforeWaveformHover = null;
 
         // The user is in the main window, so that is where the SE foreground belongs until an
         // activation aimed at a tool window says otherwise (#14168).
@@ -35457,7 +35489,21 @@ public partial class MainViewModel :
                 return;
             }
 
-            if (GetRestorableFocusedControl() != null)
+            var current = GetRestorableFocusedControl();
+            if (gridOrigin != null && previous is AudioVisualizer { IsPointerOver: false } &&
+                (current == null || current == previous))
+            {
+                // Avalonia can already have restored the waveform. Leave clicks on it
+                // or any other control alone. Virtualization may have detached the row.
+                if (TopLevel.GetTopLevel(gridOrigin) != Window || !gridOrigin.Focus())
+                {
+                    SubtitleGrid.Focus();
+                }
+
+                return;
+            }
+
+            if (current != null)
             {
                 return; // focus landed somewhere real (e.g. the user clicked a control) - leave it
             }
@@ -35893,6 +35939,13 @@ public partial class MainViewModel :
 
         lock (_onKeyDownHandlerLock)
         {
+            // The window handles waveform shortcuts before they reach the control.
+            if (AudioVisualizer is { FocusBeforeHover: not null } waveform &&
+                keyEventArgs.Key is not (Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin))
+            {
+                waveform.FocusBeforeHover = null;
+            }
+
             AudioVisualizer?.SetKeyModifiers(keyEventArgs);
             var ms = Environment.TickCount64;
             var msDiff = ms - _lastKeyPressedMs;

@@ -1,3 +1,5 @@
+using Nikse.SubtitleEdit.UiLogic.Ocr;
+
 namespace SeConv.Core;
 
 /// <summary>
@@ -9,12 +11,16 @@ internal static class OcrEngineFactory
 {
     public static IOcrEngine Create(ConversionOptions options)
     {
+        IReadOnlySet<string> LoadAbbreviations() => ItalicTextMerger.LoadAbbreviations(
+            string.IsNullOrEmpty(options.DictionaryFolder) ? BundledDictionaries.GetFolder() : options.DictionaryFolder,
+            options.OcrLanguage);
+
         var engine = (options.OcrEngine ?? "tesseract").Trim().ToLowerInvariant();
         return engine switch
         {
             "tesseract" or "" => TesseractOcrEngine.Create(options.OcrLanguage ?? "eng"),
-            "nocr" => new NOcrOcrEngine(ResolveOcrDbPath(options, "nocr", ".nocr")),
-            "binaryocr" or "binary" => new BinaryOcrOcrEngine(ResolveOcrDbPath(options, "binaryocr", ".db")),
+            "nocr" => new NOcrOcrEngine(ResolveOcrDbPath(options, "nocr", ".nocr"), LoadAbbreviations()),
+            "binaryocr" or "binary" => new BinaryOcrOcrEngine(ResolveOcrDbPath(options, "binaryocr", ".db"), LoadAbbreviations()),
             "ollama" => new OllamaOcrEngine(options.OllamaUrl, options.OllamaModel, options.OcrLanguage, options.OcrPrompt, OcrRetry.From(options)),
             "llamacpp" or "llama.cpp" or "llama" => LlamaCppOcrEngine.Create(options),
             "paddle" or "paddleocr" => PaddleOcrEngine.Create(options.OcrLanguage ?? "en"),

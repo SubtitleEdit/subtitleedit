@@ -1174,7 +1174,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             text = text.Replace("<b> </b>", " ");
             text = text.Replace("<u></u>", string.Empty);
             text = text.Replace("<u> </u>", " ");
-            text = RemoveEmptyFontTag(text);
+            text = RemoveEmptyFontTags(text);
             text = text.Replace("  ", " ").Trim();
             text = RemoveColon(text);
             text = RemoveLineIfAllUppercase(text);
@@ -1581,33 +1581,110 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
         }
 
-        private static string RemoveEmptyFontTag(string text)
+        private static string RemoveEmptyFontTags(string text)
         {
-            var indexOfStartFont = text.IndexOf("<font ", StringComparison.OrdinalIgnoreCase);
-            if (indexOfStartFont >= 0)
+            const string opening = "<font";
+            const string closing = "</font>";
+            var first = text.IndexOf(opening, StringComparison.OrdinalIgnoreCase);
+            if (first < 0)
             {
-                var indexOfEndFont = text.IndexOf("</font>", StringComparison.OrdinalIgnoreCase);
-                if (indexOfEndFont > indexOfStartFont)
-                {
-                    var startTagBefore = text.Substring(0, indexOfEndFont).LastIndexOf('<');
-                    if (startTagBefore == indexOfStartFont)
-                    {
-                        var lastTwo = text.Substring(indexOfEndFont - 2, 2);
-                        if (lastTwo.TrimEnd().EndsWith('>'))
-                        {
-                            text = text.Remove(indexOfStartFont, indexOfEndFont + "</font>".Length - indexOfStartFont);
-                            if (lastTwo.EndsWith(' '))
-                            {
-                                text = text.Insert(indexOfStartFont, " ");
-                            }
+                return text;
+            }
 
-                            text = text.Replace("  ", " ");
+            var result = new StringBuilder(text.Length);
+            result.Append(text, 0, first);
+            var pending = new Stack<(int Start, int Length)>();
+            var removed = 0;
+            for (var i = first; i < text.Length; i++)
+            {
+                if (text[i] == '<')
+                {
+                    var rest = text.AsSpan(i);
+                    if (pending.Count > 0 && rest.StartsWith(closing, StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Remove only the opening tag. Its whitespace is already in the output.
+                        var tag = pending.Pop();
+                        result.Remove(tag.Start, tag.Length);
+                        removed++;
+                        i += closing.Length - 1;
+                        continue;
+                    }
+
+                    if (rest.StartsWith(opening, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var end = FindFontTagEnd(text, i + opening.Length);
+                        if (end >= 0)
+                        {
+                            var length = end - i + 1;
+                            pending.Push((result.Length, length));
+                            result.Append(text, i, length);
+                            i = end;
+                            continue;
                         }
                     }
                 }
+
+                // Any real content makes every enclosing font tag non-empty.
+                if (!char.IsWhiteSpace(text[i]))
+                {
+                    pending.Clear();
+                }
+
+                result.Append(text[i]);
+            }
+
+            if (removed == 0)
+            {
+                return text;
+            }
+
+            // Adjacent empty tags can leave a run of spaces. Keep the existing
+            // limit of one space-reduction pass per removal.
+            text = result.ToString();
+            while (removed-- > 0 && text.Contains("  "))
+            {
+                text = text.Replace("  ", " ");
             }
 
             return text;
+        }
+
+        private static int FindFontTagEnd(string text, int start)
+        {
+            bool IsBoundary(int index) => index < text.Length && (text[index] == '>' || char.IsWhiteSpace(text[index]));
+
+            if (!IsBoundary(start))
+            {
+                return -1;
+            }
+
+            for (var i = start; i < text.Length; i++)
+            {
+                switch (text[i])
+                {
+                    case '>':
+                        return i;
+                    case '<':
+                        return -1; // A new tag starts before this one closes.
+                    case '"':
+                    case '\'':
+                        // An apostrophe in an unquoted value must not pair with a later tag.
+                        if (!text.AsSpan(start, i - start).TrimEnd().EndsWith("=".AsSpan()))
+                        {
+                            return -1;
+                        }
+
+                        // Skip quoted attribute values, including literal '<' and '>'.
+                        i = text.IndexOf(text[i], i + 1);
+                        if (i < 0 || !IsBoundary(i + 1))
+                        {
+                            return -1;
+                        }
+                        break;
+                }
+            }
+
+            return -1;
         }
 
         private void AddWarning()

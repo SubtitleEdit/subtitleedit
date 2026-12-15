@@ -16,7 +16,7 @@
     <header>
       <img src="./SE.png" width="32" height="32" alt="">
       <h1>Subtitle Edit</h1>
-      <input type="file" id="subs" accept=".srt,.vtt,.sup" hidden>
+      <input type="file" id="subs" hidden>
       <button id="load" aria-label="Open subtitles" title="Open subtitles (Text subtitles or Blu-ray SUP)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19V5h7l2 3h10v3M2 19l3-8h17l-3 8Z"/></svg><span>Open subtitles</span></button>
       <input type="file" id="file" accept="video/*,.mkv" hidden>
       <button id="open" aria-label="Open video" title="Open video" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM6 4v16M18 4v16M2 9h4M2 15h4M18 9h4M18 15h4M10 9l4 3-4 3z"/></svg><span>Open video</span></button>
@@ -51,7 +51,6 @@
         <button id="casing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 8 4l6 15M4 14h8m4-3q5-2 5 2v6m0-5q-7-1-5 4 2 2 5-1"/></svg> Change casing</button>
         <button id="convert"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a9 9 0 0 1 16-1l1 2m0-5v5h-5m4 7a9 9 0 0 1-16 1l-1-2m0 5v-5h5"/></svg> Change frame rate</button>
         <hr>
-        <button id="saveVtt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg> Save WebVTT</button>
       </div>
       <button id="speech" aria-label="Speech to text" title="Speech to text" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg><span>Speech to text</span></button>
       <button id="settings" aria-label="Settings" title="Settings" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4l.6 3 2 .9 3-1 2 3.6-2.4 2v3l2.4 2-2 3.6-3-1-2 .9-.6 3h-4l-.6-3-2-.9-3 1-2-3.6 2.4-2v-3l-2.4-2 2-3.6 3 1 2-.9zM12 8.5a3.5 3.5 0 1 0 .01 0"/></svg><span>Settings</span></button>
@@ -147,7 +146,8 @@
       </section>
     </div>
     <section id="panel" aria-label="Audio waveform">
-      <div id="timeline" title="Drag in a gap to create a subtitle. Drag a subtitle to move it, an edge to resize, or the time ruler to pan. Tap to seek." tabindex="0" role="slider" aria-label="Video position in seconds" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <div id="timeline" title="Drag in a gap to create a subtitle. Drag a subtitle to move it, an edge to resize, Alt-drag or hold a shared edge to move both sides, or the time ruler to pan. Tap to seek." tabindex="0" role="slider" aria-label="Video position in seconds" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></div>
+      <div id="edgeGuide" hidden></div>
       <div id="waveHint">Open a video to see its waveform</div>
       <input id="pan" type="range" min="0" max="0" step="any" value="0" aria-label="Waveform start time" hidden>
       <div class="row transport">
@@ -334,6 +334,7 @@
         <label>Waveform style<select id="style"><option value="0">Classic</option><option value="1">Fancy</option><option value="2">Pens</option><option value="6">Ribbon</option></select></label>
         <label>Caption size<select id="size"><option value="1">Small</option><option value="1.15">Normal</option><option value="1.5">Large</option><option value="2">Extra large</option></select></label>
         <label class="wide"><input type="checkbox" id="follow"> Follow playback in list and waveform</label>
+        <label class="wide"><input type="checkbox" id="scrubEdges"> Preview video while dragging subtitle edges</label>
       </fieldset>
       <div class="actions"><button type="button" id="reset">Reset</button><button type="button" id="cancel">Cancel</button><button class="primary">Apply settings</button></div>
     </form>

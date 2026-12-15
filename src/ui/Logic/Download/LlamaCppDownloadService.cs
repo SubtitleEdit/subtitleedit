@@ -17,13 +17,16 @@ public interface ILlamaCppDownloadService
 
 public class LlamaCppDownloadService(HttpClient httpClient) : ILlamaCppDownloadService
 {
-    /// <summary>
-    /// The pinned llama.cpp release tag. Public so the engine settings dialog can show which build
-    /// SE downloads; index 0 of every <see cref="DownloadHashManager.LlamaCpp"/> hash list must match it.
-    /// </summary>
-    public const string ReleaseTag = "b12977";
+    public const string ReleaseTag = "b13269";
 
-    private const string BaseUrl = "https://github.com/ggml-org/llama.cpp/releases/download/" + ReleaseTag + "/";
+    // b13171 is the last release with an Intel Mac archive.
+    public static readonly string PlatformReleaseTag =
+        OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.X64
+            ? "b13171"
+            : ReleaseTag;
+
+    private static readonly string BaseUrl = "https://github.com/ggml-org/llama.cpp/releases/download/" + PlatformReleaseTag + "/";
+    private static readonly string EngineUrlPrefix = BaseUrl + "llama-" + PlatformReleaseTag;
 
     public const string VariantCpu = "cpu";
     public const string VariantVulkan = "vulkan";
@@ -125,10 +128,10 @@ public class LlamaCppDownloadService(HttpClient httpClient) : ILlamaCppDownloadS
         {
             return variant switch
             {
-                VariantCuda => BaseUrl + "llama-" + ReleaseTag + "-bin-win-cuda-12.4-x64.zip",
-                VariantCuda13 => BaseUrl + "llama-" + ReleaseTag + "-bin-win-cuda-13.5-x64.zip",
-                VariantVulkan => BaseUrl + "llama-" + ReleaseTag + "-bin-win-vulkan-x64.zip",
-                _ => BaseUrl + "llama-" + ReleaseTag + "-bin-win-cpu-x64.zip",
+                VariantCuda => EngineUrlPrefix + "-bin-win-cuda-12.4-x64.zip",
+                VariantCuda13 => EngineUrlPrefix + "-bin-win-cuda-13.5-x64.zip",
+                VariantVulkan => EngineUrlPrefix + "-bin-win-vulkan-x64.zip",
+                _ => EngineUrlPrefix + "-bin-win-cpu-x64.zip",
             };
         }
 
@@ -142,20 +145,20 @@ public class LlamaCppDownloadService(HttpClient httpClient) : ILlamaCppDownloadS
                 }
 
                 return variant == VariantVulkan
-                    ? BaseUrl + "llama-" + ReleaseTag + "-bin-ubuntu-vulkan-arm64.tar.gz"
-                    : BaseUrl + "llama-" + ReleaseTag + "-bin-ubuntu-arm64.tar.gz";
+                    ? EngineUrlPrefix + "-bin-ubuntu-vulkan-arm64.tar.gz"
+                    : EngineUrlPrefix + "-bin-ubuntu-arm64.tar.gz";
             }
 
             return variant == VariantVulkan
-                ? BaseUrl + "llama-" + ReleaseTag + "-bin-ubuntu-vulkan-x64.tar.gz"
-                : BaseUrl + "llama-" + ReleaseTag + "-bin-ubuntu-x64.tar.gz";
+                ? EngineUrlPrefix + "-bin-ubuntu-vulkan-x64.tar.gz"
+                : EngineUrlPrefix + "-bin-ubuntu-x64.tar.gz";
         }
 
         if (OperatingSystem.IsMacOS())
         {
             return RuntimeInformation.ProcessArchitecture == Architecture.Arm64
-                ? BaseUrl + "llama-" + ReleaseTag + "-bin-macos-arm64.tar.gz"
-                : BaseUrl + "llama-" + ReleaseTag + "-bin-macos-x64.tar.gz";
+                ? EngineUrlPrefix + "-bin-macos-arm64.tar.gz"
+                : EngineUrlPrefix + "-bin-macos-x64.tar.gz";
         }
 
         throw new PlatformNotSupportedException("llama.cpp download is not supported on this platform.");

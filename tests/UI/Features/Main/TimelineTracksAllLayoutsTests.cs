@@ -19,6 +19,51 @@ namespace UITests.Features.Main;
 public class TimelineTracksAllLayoutsTests
 {
     [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void RowsAreIndependentAndRepeatedSettingsRestoresKeepTheWaveformHeight(bool subtitles, bool video)
+    {
+        using var scope = new SettingsScope("General.LayoutNumber", "Waveform.ShowTimelineTracks", "Waveform.TimelineShowThumbnails");
+        Se.Settings.General.LayoutNumber = 1;
+        Se.Settings.Waveform.ShowTimelineTracks = subtitles;
+        Se.Settings.Waveform.TimelineShowThumbnails = video;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var extra = TimelineTracks.GetTotalHeight(subtitles ? 1 : 0, video);
+            FindWaveformRow(vm)!.Height = new GridLength(200 + extra);
+            Settle(window);
+            for (var i = 0; i < 2; i++)
+            {
+                var positions = InitLayout.SaveLayoutPositions((Grid)vm.ContentGrid.Children[0]);
+                InitLayout.MakeLayout(vm.MainView!, vm, 1);
+                InitLayout.RestoreLayoutPositions(positions, (Grid)vm.ContentGrid.Children[0]);
+                Settle(window);
+
+                var tracks = window.GetVisualDescendants().OfType<TimelineTracks>().SingleOrDefault();
+                Assert.Equal(subtitles || video, tracks != null);
+                Assert.Equal(video, tracks?.ShowVideoRow ?? false);
+                Assert.Equal(subtitles ? 1 : 0, tracks?.TrackCount ?? 0);
+                Assert.Equal(!subtitles, vm.AudioVisualizer!.ShowParagraphText);
+                Assert.Equal(200 + extra, FindWaveformRow(vm)!.Height.Value, 1);
+            }
+
+            var toggle = Assert.Single(vm.AudioVisualizer!.MenuFlyout.Items.OfType<MenuItem>(),
+                m => Equals(m.Header, Se.Language.Waveform.TimelineShowThumbnails));
+            toggle.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            Settle(window);
+            Assert.Equal(!video, window.GetVisualDescendants().OfType<TimelineTracks>().SingleOrDefault()?.ShowVideoRow ?? false);
+            Assert.Equal(200 + TimelineTracks.GetTotalHeight(subtitles ? 1 : 0, !video), FindWaveformRow(vm)!.Height.Value, 1);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaTheory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(12)]

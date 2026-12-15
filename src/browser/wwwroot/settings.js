@@ -10,7 +10,7 @@ export function initSettings(app, video, refresh, formats) {
     const names = app.ProfileNames();
     for (const name of names) el('profile').add(new Option(name, name));
     el('profile').add(new Option('Custom', 'custom'));
-    const defaults = { defaultFormat: formats[0].label, profile: names[0], rules: app.ProfileValues(0), counter: 0, speed: 1, step: 1, fps: 25, encoding: 0, amplitude: 1, style: 0, theme: 0, size: 1.15, follow: true };
+    const defaults = { defaultFormat: formats[0].label, profile: names[0], rules: app.ProfileValues(0), counter: 0, speed: 1, step: 1, fps: 25, encoding: 0, amplitude: 1, style: 0, theme: 0, size: 1.15, follow: true, scrubEdges: false };
     const choices = ['counter', 'speed', 'step', 'style', 'size', 'theme', 'fps', 'encoding', 'amplitude'];
 
     function fill(config) {
@@ -20,6 +20,7 @@ export function initSettings(app, video, refresh, formats) {
         ruleFields.forEach((id, i) => el(id).value = config.rules[i]);
         for (const id of choices) el(id).value = config[id];
         el('follow').checked = config.follow;
+        el('scrubEdges').checked = config.scrubEdges;
     }
 
     function apply(config) {
@@ -44,7 +45,7 @@ export function initSettings(app, video, refresh, formats) {
     }
 
     function read() {
-        const config = { defaultFormat: format.value, profile: el('profile').value, rules: ruleFields.map(id => el(id).valueAsNumber), follow: el('follow').checked };
+        const config = { defaultFormat: format.value, profile: el('profile').value, rules: ruleFields.map(id => el(id).valueAsNumber), follow: el('follow').checked, scrubEdges: el('scrubEdges').checked };
         for (const id of choices) config[id] = Number(el(id).value);
         return config;
     }

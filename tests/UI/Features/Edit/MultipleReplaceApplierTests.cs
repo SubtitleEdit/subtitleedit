@@ -40,6 +40,24 @@ public class MultipleReplaceApplierTests
         }
     }
 
+    [Theory]
+    [InlineData("Subtitles from\r\nexample.com")]
+    [InlineData("Subtitles from\nexample.com")]
+    public void MultilineRegex_ClearsTextButKeepsCueForSpeechToText(string text)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000));
+
+        var changed = Apply(subtitle, Category("stt", true,
+            Rule(@"Subtitles from\r\n.*", string.Empty, MultipleReplaceType.RegularExpression)));
+
+        Assert.Equal(1, changed);
+        var cue = Assert.Single(subtitle.Paragraphs);
+        Assert.Equal(string.Empty, cue.Text);
+        Assert.Equal(1000, cue.StartTime.TotalMilliseconds);
+        Assert.Equal(3000, cue.EndTime.TotalMilliseconds);
+    }
+
     [Fact]
     public void AppliesSavedRules_KeepsTimings_CountsChangedLines()
     {

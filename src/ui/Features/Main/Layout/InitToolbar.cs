@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -630,6 +631,8 @@ public static class InitToolbar
                 [AutomationProperties.NameProperty] = Se.Language.General.Encoding,
                 [!ComboBox.ItemsSourceProperty] = new Binding(nameof(vm.Encodings)),
                 [!ComboBox.SelectedItemProperty] = new Binding(nameof(vm.SelectedEncoding)),
+                ItemTemplate = new FuncDataTemplate<TextEncoding>((encoding, _) =>
+                    new TextBlock { Text = EncodingHelper.GetEncodingLabel(encoding?.DisplayName) }),
                 DataContext = vm,
             };
             WindowService.SuspendUndockedTopmostWhileOpen(comboBoxEncoding);

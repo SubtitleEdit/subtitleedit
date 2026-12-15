@@ -104,6 +104,13 @@ public class SkiaAudioVisualizerBenchmarks
         _bitmap.Render(_audioVisualizer);
     }
 
+    internal byte[] CaptureFrame()
+    {
+        using var buffer = new MemoryStream();
+        _bitmap.Save(buffer);
+        return buffer.ToArray();
+    }
+
     private void AdvanceCenterModeFrame()
     {
         _positionSeconds += FrameSeconds;

@@ -1424,7 +1424,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         }
 
         OutputEncodingLabel = string.Format(Se.Language.Tools.BatchConvert.EncodingXOverwriteY,
-            Se.Settings.Tools.BatchConvert.TargetEncoding,
+            EncodingHelper.GetEncodingLabel(Se.Settings.Tools.BatchConvert.TargetEncoding),
             Se.Settings.Tools.BatchConvert.Overwrite);
     }
 

@@ -27,10 +27,21 @@ public class MpvReloader : IMpvReloader
     private int _retryCount = 3;
     private string? _mpvPreviewStyleHeader;
 
-    // Bumped whenever newer state supersedes an in-flight background serialize (a newer
+    private readonly Func<string, string, Task> _writePreview;
+
+    // Bumped whenever newer state supersedes an in-flight refresh (a newer
     // refresh, a reset, or a subtitle removal), so the stale result is discarded instead
     // of pushing old text over new. Only touched on the UI thread.
     private int _refreshVersion;
+
+    public MpvReloader() : this((path, text) => File.WriteAllTextAsync(path, text))
+    {
+    }
+
+    internal MpvReloader(Func<string, string, Task> writePreview)
+    {
+        _writePreview = writePreview;
+    }
 
     /// <returns>
     /// False when the subtitle could not be handed to mpv and the caller should try again - the
@@ -58,7 +69,7 @@ public class MpvReloader : IMpvReloader
                     Se.LogError(exception);
                 }
 
-                DeleteTempMpvFileName();
+                DeleteTempMpvFile(_mpvTextFileName);
                 _mpvTextFileName = null;
                 _mpvTextOld = string.Empty;
                 _mpvSubOldHash = -1;
@@ -115,29 +126,41 @@ public class MpvReloader : IMpvReloader
 
             subtitle = built.Subtitle;
             var text = built.Text;
-            if (built.HashValid)
-            {
-                _mpvSubOldHash = built.Hash;
-            }
-
             var format = _assFormat;
             if (text != _mpvTextOld || _mpvTextFileName == null || _retryCount > 0)
             {
                 var reAdd = _retryCount >= 0 || string.IsNullOrEmpty(_mpvTextFileName) || _subtitlePrev == null || _subtitlePrev.FileName != subtitle.FileName || _mpvTextFileExtension != format.Extension;
+                if (reAdd)
+                {
+                    DeleteTempMpvFile(_mpvTextFileName);
+                    _mpvTextFileName = FileUtil.GetTempFileName(format.Extension);
+                    _mpvTextFileExtension = format.Extension;
+                }
+
+                // Reset or removal can clear the path while the write is pending (#17706).
+                // A superseded refresh must leave the current player and its memo alone.
+                var path = _mpvTextFileName!;
+                await _writePreview(path, text);
+                if (version != _refreshVersion)
+                {
+                    // Windows may have denied deletion while the file was open for writing.
+                    // A newer refresh can still be using the same path for sub-reload.
+                    if (path != _mpvTextFileName)
+                    {
+                        DeleteTempMpvFile(path);
+                    }
+
+                    return true;
+                }
+
                 int mpvResult;
                 if (reAdd)
                 {
-                    DeleteTempMpvFileName();
-                    _mpvTextFileName = FileUtil.GetTempFileName(format.Extension);
-                    _mpvTextFileExtension = format.Extension;
-                    await File.WriteAllTextAsync(_mpvTextFileName, text);
                     mpvContext.SubRemove(); // nothing to remove yet on a new player - its result says nothing
-                    mpvResult = mpvContext.SubAdd(_mpvTextFileName);
+                    mpvResult = mpvContext.SubAdd(path);
                 }
                 else
                 {
-                    // Not re-adding means the checks above found an existing temp file to rewrite.
-                    await File.WriteAllTextAsync(_mpvTextFileName!, text);
                     mpvResult = mpvContext.SubReload();
                 }
 
@@ -166,6 +189,11 @@ public class MpvReloader : IMpvReloader
                 }
 
                 _mpvTextOld = text;
+            }
+
+            if (built.HashValid)
+            {
+                _mpvSubOldHash = built.Hash;
             }
 
             // Re-assert visibility so a hidden preview stays hidden on a freshly
@@ -330,14 +358,13 @@ public class MpvReloader : IMpvReloader
         };
     }
 
-    private void DeleteTempMpvFileName()
+    private static void DeleteTempMpvFile(string? path)
     {
         try
         {
-            if (File.Exists(_mpvTextFileName))
+            if (File.Exists(path))
             {
-                File.Delete(_mpvTextFileName);
-                _mpvTextFileName = null;
+                File.Delete(path);
             }
         }
         catch
@@ -349,7 +376,7 @@ public class MpvReloader : IMpvReloader
     public void Reset()
     {
         _refreshVersion++; // discard any in-flight background serialize
-        DeleteTempMpvFileName();
+        DeleteTempMpvFile(_mpvTextFileName);
         _mpvTextFileName = null;
         _mpvTextFileExtension = null;
         _mpvTextOld = string.Empty;

@@ -19,6 +19,7 @@ using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Download;
+using Nikse.SubtitleEdit.Logic.LlamaCpp;
 using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.UiLogic;
 using Nikse.SubtitleEdit.UiLogic.Http;
@@ -1439,7 +1440,7 @@ public partial class AutoTranslateViewModel : ObservableObject
         }
 
         var folder = LlamaCppServerManager.GetAndCreateFolder();
-        var lookup = TryReadLlamaCppSidecarHash(folder) ?? TryHashInstalledLlamaCppExecutable();
+        var lookup = LlamaCppUpdateStatus.TryReadSidecarHash(folder) ?? TryHashInstalledLlamaCppExecutable();
         if (lookup is not var (key, hash))
         {
             return null;
@@ -1489,32 +1490,6 @@ public partial class AutoTranslateViewModel : ObservableObject
         }
 
         return OperatingSystem.IsLinux() ? DownloadHashManager.DetectLlamaCppLinuxVariant(folder) : null;
-    }
-
-    private static (string key, string hash)? TryReadLlamaCppSidecarHash(string folder)
-    {
-        try
-        {
-            var sidecar = Path.Combine(folder, ".installed.sha256");
-            if (!File.Exists(sidecar))
-            {
-                return null;
-            }
-
-            var lines = File.ReadAllLines(sidecar);
-            if (lines.Length < 2)
-            {
-                return null;
-            }
-
-            var key = lines[0].Trim();
-            var hash = lines[1].Trim();
-            return key.Length == 0 || hash.Length == 0 ? null : (key, hash);
-        }
-        catch
-        {
-            return null;
-        }
     }
 
     private static (string key, string hash)? TryHashInstalledLlamaCppExecutable()

@@ -282,7 +282,7 @@ public partial class AudioVisualizer : Control
     /// </summary>
     private readonly List<double> _originalSubtitleCueMaxEnds = new();
     private protected const double OriginalSubtitleOpacity = 0.5;
-    private protected bool IsOriginalSubtitleOverlayVisible => (ShowOriginalSubtitleOverlay || EditOriginalTimeCodes) && _originalSubtitleCues.Count > 0;
+    private protected bool IsOriginalSubtitleOverlayVisible => ((ShowParagraphText && ShowOriginalSubtitleOverlay) || EditOriginalTimeCodes) && _originalSubtitleCues.Count > 0;
 
     /// <summary>
     /// The A/B switch of the waveform (#16354): false edits the working subtitle as always; true
@@ -1006,7 +1006,11 @@ public partial class AudioVisualizer : Control
         };
         KeyDown += OnKeyDown;
         KeyUp += OnKeyUp;
-        LostFocus += (sender, e) => { InvalidateVisual(); };
+        LostFocus += (_, _) =>
+        {
+            FocusBeforeHover = null;
+            InvalidateVisual();
+        };
     }
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
@@ -1213,6 +1217,7 @@ public partial class AudioVisualizer : Control
 
     private void OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
+        FocusBeforeHover = null;
         _lastMouseWheelScroll = Environment.TickCount64;
 
         // Resync from the wheel event itself, like every other pointer handler here. The
@@ -1597,6 +1602,7 @@ public partial class AudioVisualizer : Control
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        FocusBeforeHover = null;
         _isCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         _isShiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         _isAltDown = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
@@ -1904,6 +1910,10 @@ public partial class AudioVisualizer : Control
         InvalidateVisual();
     }
 
+    // A pointer crossing the waveform can take focus on the way to another app (#15647).
+    // Only keep the previous target until the user actually interacts with the waveform.
+    internal Control? FocusBeforeHover { get; set; }
+
     public bool SkipNextPointerEntered { get; set; }
 
     private void OnPointerEntered(object? sender, PointerEventArgs e)
@@ -1919,7 +1929,8 @@ public partial class AudioVisualizer : Control
         // waveform on the way to it). Focusing then silently moved the window's focus off the
         // subtitle grid, so after switching back Ctrl+V pasted at the waveform position instead
         // of over the still-highlighted selected lines (#15436).
-        if (TopLevel.GetTopLevel(this) is WindowBase { IsActive: false })
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is WindowBase { IsActive: false })
         {
             return;
         }
@@ -1932,7 +1943,11 @@ public partial class AudioVisualizer : Control
                 return;
             }
 
-            Focus();
+            var previous = topLevel?.FocusManager?.GetFocusedElement() as Control;
+            if (Focus())
+            {
+                FocusBeforeHover = previous;
+            }
         }
 
         InvalidateVisual();
@@ -4572,6 +4587,11 @@ public partial class AudioVisualizer : Control
                 context.FillRectangle(_paintParagraphBackground, new Rect(left, top, right - left, height));
                 context.DrawLine(_paintLeft, new Point(left, top), new Point(left, top + height));
                 context.DrawLine(_paintRight, new Point(right - 1, top), new Point(right - 1, top + height));
+            }
+
+            if (!ShowParagraphText)
+            {
+                continue;
             }
 
             using (context.PushClip(new Rect(left + 1, top, right - left - 3, height)))

@@ -19,6 +19,14 @@ public class OcrDictionaryPerLanguageTests
 
     private static List<SpellCheckDictionaryDisplay> English() => new() { EnAu, EnGb, EnUs };
 
+    [Fact]
+    public void AbbreviationsUseSourceLanguageUnlessADictionaryIsSelected()
+    {
+        Assert.Equal("nl", OcrViewModel.GetAbbreviationLanguage(null, "nl"));
+        Assert.Equal("nl", OcrViewModel.GetAbbreviationLanguage(new SpellCheckDictionaryDisplay(), "nl"));
+        Assert.Equal("en_GB", OcrViewModel.GetAbbreviationLanguage(EnGb, "nl"));
+    }
+
     [AvaloniaFact]
     public void OcrLanguageChange_RestoresTheDictionaryLastUsedForThatLanguage()
     {

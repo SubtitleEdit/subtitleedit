@@ -798,6 +798,16 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 word.ReplacementUsed = new ReplacementUsedItem(word.Word, result, splitLine.LineIndex);
             }
 
+            if (result == s && _twoLetterIsoLanguageName is "da" or "sv" &&
+                Configuration.Settings.Tools.OcrFixUseHardcodedRules &&
+                TryFixNordicPhrase(splitLine, index, out var corrected))
+            {
+                word.FixedWord = corrected;
+                word.GuessUsed = true;
+                word.IsSpellCheckedOk = true;
+                return;
+            }
+
             isWordCorrect = _spellCheckManager.IsWordCorrect(result);
             if (result.Contains(' '))  // we trust replacements
             {
@@ -889,6 +899,14 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             // Dutch capitalizes "één" as "Eén" (the capital drops its accent), which the spell checker
             // lowercases to the non-word "eén" - so the accent fix below turned it into "Een" (#16031).
             if (!isWordCorrect && IsDutchCapitalizedAccentedWord(result))
+            {
+                isWordCorrect = true;
+            }
+
+            // Danish imperatives can mark the stressed ending ("registrér") even
+            // when the dictionary lists only "registrer". Still fix short misreads like "ér".
+            if (!isWordCorrect && _twoLetterIsoLanguageName == "da" && result.Length >= 5 &&
+                result.EndsWith("ér", StringComparison.Ordinal) && IsSpelledCorrect(result[..^2] + "er"))
             {
                 isWordCorrect = true;
             }
@@ -990,6 +1008,15 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         if (!isWordCorrect && FixImageMatcherMisreads && TrySplitAtOverhang(result, out var splitAtOverhang))
         {
             result = splitAtOverhang;
+            word.GuessUsed = true;
+            isWordCorrect = true;
+        }
+
+        // Try one missing mark only after the existing dictionary, name and OCR fixes.
+        if (!isWordCorrect && result == s && IsStandaloneWord(splitLine, index) &&
+            !IsPartOfDottedName(splitLine, index) && TryRestoreMissingAccent(result, out var restored))
+        {
+            result = restored;
             word.GuessUsed = true;
             isWordCorrect = true;
         }

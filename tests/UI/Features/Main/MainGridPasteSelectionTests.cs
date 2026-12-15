@@ -1,10 +1,14 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Main.Layout;
 using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Features.Main;
@@ -232,6 +236,181 @@ public class MainGridPasteSelectionTests
         {
             CloseWindow(window, vm);
         }
+    }
+
+    public enum WaveformInteraction
+    {
+        AltTab,
+        CrossBeforeSwitch,
+        CrossBeforeAltTab,
+        CrossWhileInactive,
+        ExplicitFocus,
+        Hover,
+        Click,
+        Wheel,
+        Copy,
+        ClickOnReturn,
+        EditOnReturn
+    }
+
+    // #15647: the same two lines stay selected in every case. The control that gets
+    // keyboard focus back determines whether paste replaces them or inserts at the cursor.
+    [AvaloniaTheory]
+    [InlineData(WaveformInteraction.AltTab)]
+    [InlineData(WaveformInteraction.CrossBeforeSwitch)]
+    [InlineData(WaveformInteraction.CrossBeforeAltTab)]
+    [InlineData(WaveformInteraction.CrossWhileInactive)]
+    [InlineData(WaveformInteraction.ExplicitFocus)]
+    [InlineData(WaveformInteraction.Hover)]
+    [InlineData(WaveformInteraction.Click)]
+    [InlineData(WaveformInteraction.Wheel)]
+    [InlineData(WaveformInteraction.Copy)]
+    [InlineData(WaveformInteraction.ClickOnReturn)]
+    [InlineData(WaveformInteraction.EditOnReturn)]
+    public void PasteAfterSwitch_RespectsFocus(WaveformInteraction interaction)
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            if (vm.AudioVisualizer == null)
+            {
+                InitLayout.MakeLayout(vm.MainView!, vm, 12);
+            }
+
+            AddLine(vm, "Original one", 1000, 2000);
+            AddLine(vm, "Original two", 3000, 4000);
+            SelectRows(vm, 0, 1);
+            window.Activate();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            var wave = vm.AudioVisualizer!;
+            wave.FocusOnMouseOver = true;
+            var point = wave.TranslatePoint(new Point(wave.Bounds.Width / 2, wave.Bounds.Height / 2), window)!.Value;
+            var outside = new Point(2, 2);
+            window.MouseMove(outside);
+            TableViewExtras.FocusRow(vm.SubtitleGrid);
+            PressCommand(window, Key.C, PhysicalKey.C);
+            Assert.True(vm.SubtitleGrid.IsKeyboardFocusWithin);
+            Assert.Equal(2, vm.SubtitleGridSelectedCount);
+
+            if (interaction == WaveformInteraction.ExplicitFocus)
+            {
+                Assert.True(wave.Focus());
+            }
+            else if (interaction is not (WaveformInteraction.CrossWhileInactive or WaveformInteraction.AltTab))
+            {
+                window.MouseMove(point);
+                Assert.True(wave.IsFocused);
+                switch (interaction)
+                {
+                    case WaveformInteraction.Click:
+                        Click(window, point);
+                        break;
+                    case WaveformInteraction.Wheel:
+                        window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.None);
+                        break;
+                    case WaveformInteraction.Copy:
+                        PressCommand(window, Key.C, PhysicalKey.C);
+                        break;
+                }
+
+                if (interaction != WaveformInteraction.Hover)
+                {
+                    window.MouseMove(outside);
+                }
+
+                Assert.True(wave.IsFocused);
+            }
+
+            if (interaction is WaveformInteraction.AltTab or WaveformInteraction.CrossBeforeAltTab)
+            {
+                // The OS consumes Tab and the Alt release when switching away.
+                window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+            }
+
+            DeactivateWindow(window);
+            var other = new Window { Content = new TextBox() };
+            try
+            {
+                other.Show();
+                other.Activate();
+                ((TextBox)other.Content).Focus();
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(window.IsActive);
+                if (interaction == WaveformInteraction.CrossWhileInactive)
+                {
+                    window.MouseMove(point);
+                    window.MouseMove(outside);
+                }
+
+                ClipboardHelper.SetTextAsync(other, "Translated").GetAwaiter().GetResult();
+                window.Activate();
+                if (interaction == WaveformInteraction.CrossBeforeSwitch)
+                {
+                    Click(window, outside);
+                }
+                else if (interaction == WaveformInteraction.ClickOnReturn)
+                {
+                    Click(window, point);
+                }
+                else if (interaction == WaveformInteraction.EditOnReturn)
+                {
+                    Click(window, vm.EditTextBox.TextControl.TranslatePoint(new Point(10, 10), window)!.Value);
+                }
+
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                other.Close();
+            }
+
+            Assert.True(window.IsActive);
+            Assert.Equal(2, vm.SubtitleGridSelectedCount);
+            if (interaction == WaveformInteraction.EditOnReturn)
+            {
+                Assert.True(vm.EditTextBox.IsFocused);
+                return;
+            }
+
+            var gridPaste = interaction is WaveformInteraction.AltTab or WaveformInteraction.CrossBeforeSwitch
+                or WaveformInteraction.CrossBeforeAltTab or WaveformInteraction.CrossWhileInactive;
+            Assert.True(gridPaste ? vm.SubtitleGrid.IsKeyboardFocusWithin : wave.IsFocused);
+            PressCommand(window, Key.V, PhysicalKey.V);
+            Assert.Equal(gridPaste ? new[] { "Translated", "Original two" } : new[] { "Translated", "Original one", "Original two" },
+                vm.Subtitles.Select(p => p.Text).ToArray());
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    private static void PressCommand(Window window, Key key, PhysicalKey physicalKey)
+    {
+        var modifier = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+        window.KeyPress(key, modifier, physicalKey, null);
+        window.KeyRelease(key, modifier, physicalKey, null);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Click(Window window, Point point)
+    {
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+    }
+
+    // Headless Activate() does not deactivate the previous window. Raise the same
+    // platform callback as the OS, as in ModalForegroundEnforcementTests.
+    private static void DeactivateWindow(Window window)
+    {
+        var impl = window.PlatformImpl!;
+        var property = impl.GetType().GetProperties(System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+            .Single(p => p.Name == "Deactivated" || p.Name.EndsWith(".Deactivated"));
+        ((Action)property.GetValue(impl)!)();
     }
 
     private static void Paste(Window window, MainViewModel vm, string clipboardText)

@@ -11,6 +11,7 @@ namespace SeConv.Core;
 /// </summary>
 internal sealed class BinaryOcrOcrEngine : IOcrEngine
 {
+    private readonly IReadOnlySet<string> _abbreviations;
     private readonly OcrLineHeightTracker _lineHeightTracker = new();
     public string Name => "binaryocr";
 
@@ -19,8 +20,9 @@ internal sealed class BinaryOcrOcrEngine : IOcrEngine
     private const int PixelsAreSpaceDefault = 12;
     private const double MaxErrorPercent = 0.5;
 
-    public BinaryOcrOcrEngine(string dbPath)
+    public BinaryOcrOcrEngine(string dbPath, IReadOnlySet<string> abbreviations)
     {
+        _abbreviations = abbreviations;
         if (!File.Exists(dbPath))
         {
             throw new FileNotFoundException(
@@ -85,7 +87,7 @@ internal sealed class BinaryOcrOcrEngine : IOcrEngine
             i++;
         }
 
-        return ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+        return ItalicTextMerger.MergeWithItalicTags(matches, _abbreviations).Trim();
     }
 
     public void Dispose() { /* no-op */ }

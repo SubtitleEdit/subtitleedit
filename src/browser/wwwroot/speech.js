@@ -1,4 +1,5 @@
-import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from './mediabunny.min.mjs';
+import { audioSamples } from './audio-samples.js';
+import { ALL_FORMATS, BlobSource, Input } from './mediabunny.min.mjs';
 import { env, pipeline } from './transformers.min.js';
 
 env.allowLocalModels = false;
@@ -9,11 +10,11 @@ const rate = 16000;
 const seconds = 25;
 
 // Decode only one window at a time. Audio timestamps include track offsets and gaps.
-async function* windows(track, duration) {
+async function* windows(samples, duration) {
     let origin = 0;
     let audio = new Float32Array(seconds * rate);
     let plane = new Float32Array(0);
-    for await (const sample of new AudioSampleSink(track).samples()) {
+    for await (const sample of samples) {
         try {
             const { numberOfChannels, numberOfFrames, sampleRate, timestamp } = sample;
             if (plane.length < numberOfFrames) plane = new Float32Array(numberOfFrames);
@@ -61,8 +62,7 @@ async function* windows(track, duration) {
 self.onmessage = async ({ data: { file, duration, language } }) => {
     const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
     try {
-        const track = await input.getPrimaryAudioTrack();
-        if (!track || !await track.canDecode()) throw new Error('No decodable audio track.');
+        const samples = await audioSamples(input, duration);
         const transcribe = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny', {
             device: 'wasm', dtype: 'q8',
             progress_callback: event => {
@@ -73,7 +73,7 @@ self.onmessage = async ({ data: { file, duration, language } }) => {
             }
         });
         const cues = [];
-        for await (const { audio, start } of windows(track, duration)) {
+        for await (const { audio, start } of windows(samples, duration)) {
             postMessage({ status: 'Transcribing · ' + Math.floor(start / duration * 100) + '%' });
             if (!audio.some(value => Math.abs(value) > 0.002)) continue;
             const result = await transcribe(audio, {

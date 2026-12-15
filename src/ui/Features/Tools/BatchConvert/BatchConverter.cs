@@ -431,11 +431,11 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             var ocrSourceLanguage = BatchOcrLanguage.ResolveSourceLanguage(item, idxLanguageCodes);
             if (Se.Settings.Tools.BatchConvert.OcrEngine.Equals("nOcr", StringComparison.OrdinalIgnoreCase))
             {
-                RunNOcr(imageSubtitle, item, cancellationToken);
+                RunNOcr(imageSubtitle, item, ocrSourceLanguage, cancellationToken);
             }
             else if (Se.Settings.Tools.BatchConvert.OcrEngine.Equals("BinaryOcr", StringComparison.OrdinalIgnoreCase))
             {
-                RunBinaryOcr(imageSubtitle, item, cancellationToken);
+                RunBinaryOcr(imageSubtitle, item, ocrSourceLanguage, cancellationToken);
             }
             else if (Se.Settings.Tools.BatchConvert.OcrEngine.Equals("PaddleOCR", StringComparison.OrdinalIgnoreCase))
             {
@@ -1097,8 +1097,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                !engine.Equals("BinaryOcr", StringComparison.OrdinalIgnoreCase);
     }
 
-    private void RunNOcr(IOcrSubtitle imageSubtitles, BatchConvertItem item, CancellationToken cancellationToken)
+    private void RunNOcr(IOcrSubtitle imageSubtitles, BatchConvertItem item, Iso639Dash2LanguageCode? sourceLanguage, CancellationToken cancellationToken)
     {
+        var abbreviations = ItalicTextMerger.LoadAbbreviations(Se.DictionariesFolder, sourceLanguage?.TwoLetterCode);
         _lineHeightTracker = new OcrLineHeightTracker { FallbackMinLineHeight = item.Format == FormatBluRaySup ? 25 : 12 };
         _nOcrSpaceDetector = new NOcrSpaceDetector();
         var fileName = Path.Combine(Se.OcrFolder, Se.Settings.Ocr.NOcrDatabase + ".nocr");
@@ -1154,7 +1155,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             MaxDegreeOfParallelism = Environment.ProcessorCount
         }, i =>
         {
-            results[i] = OcrSingleNOcrImage(imageSubtitles, i, nOcrDb, pixelsAreSpace, maxWrongPixels, binaryOcrFallbackDb, binaryOcrFallbackMatcher);
+            results[i] = OcrSingleNOcrImage(imageSubtitles, i, nOcrDb, pixelsAreSpace, maxWrongPixels, binaryOcrFallbackDb, binaryOcrFallbackMatcher, abbreviations);
 
             lock (lockObj)
             {
@@ -1192,7 +1193,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
     }
 
-    private Paragraph OcrSingleNOcrImage(IOcrSubtitle imageSubtitles, int i, NOcrDb nOcrDb, int pixelsAreSpace, int maxWrongPixels, BinaryOcrDb? binaryOcrFallbackDb, BinaryOcrMatcher? binaryOcrFallbackMatcher)
+    private Paragraph OcrSingleNOcrImage(IOcrSubtitle imageSubtitles, int i, NOcrDb nOcrDb, int pixelsAreSpace, int maxWrongPixels, BinaryOcrDb? binaryOcrFallbackDb, BinaryOcrMatcher? binaryOcrFallbackMatcher, IReadOnlySet<string>? abbreviations)
     {
         var bitmap = imageSubtitles.GetBitmap(i);
         var parentBitmap = new NikseBitmap2(bitmap);
@@ -1272,15 +1273,16 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
 
-        var text = ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+        var text = ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
         return new Paragraph(text, imageSubtitles.GetStartTime(i).TotalMilliseconds, imageSubtitles.GetEndTime(i).TotalMilliseconds);
     }
 
 
     private const int OcrPreflightSampleSize = 50;
 
-    private void RunBinaryOcr(IOcrSubtitle imageSubtitles, BatchConvertItem item, CancellationToken cancellationToken)
+    private void RunBinaryOcr(IOcrSubtitle imageSubtitles, BatchConvertItem item, Iso639Dash2LanguageCode? sourceLanguage, CancellationToken cancellationToken)
     {
+        var abbreviations = ItalicTextMerger.LoadAbbreviations(Se.DictionariesFolder, sourceLanguage?.TwoLetterCode);
         _lineHeightTracker = new OcrLineHeightTracker { FallbackMinLineHeight = item.Format == FormatBluRaySup ? 25 : 12 };
         var dbName = string.IsNullOrEmpty(Se.Settings.Tools.BatchConvert.BinaryOcrDatabase)
             ? "Latin"
@@ -1346,7 +1348,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             },
             cancellationToken,
             nOcrFallbackDb,
-            nOcrMaxWrongPixels);
+            nOcrMaxWrongPixels,
+            abbreviations);
 
         if (cancellationToken.IsCancellationRequested)
         {
@@ -1384,7 +1387,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         Action<int>? onProgress,
         CancellationToken cancellationToken,
         NOcrDb? nOcrFallbackDb = null,
-        int nOcrMaxWrongPixels = 25)
+        int nOcrMaxWrongPixels = 25,
+        IReadOnlySet<string>? abbreviations = null)
     {
         var totalCount = imageSubtitles.Count;
         var results = new Paragraph[totalCount];
@@ -1402,7 +1406,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             () => new BinaryOcrDb(sharedBinaryOcrDb),
             (i, _, threadDb) =>
             {
-                results[i] = OcrSingleBinaryImage(imageSubtitles, i, threadDb, pixelsAreSpace, maxErrorPercent, nOcrFallbackDb, nOcrMaxWrongPixels);
+                results[i] = OcrSingleBinaryImage(imageSubtitles, i, threadDb, pixelsAreSpace, maxErrorPercent, nOcrFallbackDb, nOcrMaxWrongPixels, abbreviations);
 
                 lock (lockObj)
                 {
@@ -1417,7 +1421,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         return results;
     }
 
-    private Paragraph OcrSingleBinaryImage(IOcrSubtitle imageSubtitles, int i, BinaryOcrDb binaryOcrDb, int pixelsAreSpace, double maxErrorPercent, NOcrDb? nOcrFallbackDb, int nOcrMaxWrongPixels)
+    private Paragraph OcrSingleBinaryImage(IOcrSubtitle imageSubtitles, int i, BinaryOcrDb binaryOcrDb, int pixelsAreSpace, double maxErrorPercent, NOcrDb? nOcrFallbackDb, int nOcrMaxWrongPixels, IReadOnlySet<string>? abbreviations)
     {
         var bitmap = imageSubtitles.GetBitmap(i);
         var parentBitmap = new NikseBitmap2(bitmap);
@@ -1475,7 +1479,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             index++;
         }
 
-        var text2 = ItalicTextMerger.MergeWithItalicTags(matches).Trim();
+        var text2 = ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
         return new Paragraph(text2, imageSubtitles.GetStartTime(i).TotalMilliseconds, imageSubtitles.GetEndTime(i).TotalMilliseconds);
     }
 
@@ -2906,7 +2910,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     {
         if (_config.MultipleReplace.IsActive)
         {
-            _multipleReplaceApplier.Apply(subtitle);
+            // Only Batch convert deletes cues emptied by the rules. Preserve existing empty cues (#17693).
+            var alreadyEmpty = subtitle.Paragraphs.Where(p => string.IsNullOrEmpty(p.Text)).ToHashSet();
+            if (_multipleReplaceApplier.Apply(subtitle) > 0 &&
+                subtitle.Paragraphs.RemoveAll(p => string.IsNullOrEmpty(p.Text) && !alreadyEmpty.Contains(p)) > 0)
+            {
+                subtitle.Renumber();
+            }
         }
 
         return subtitle;

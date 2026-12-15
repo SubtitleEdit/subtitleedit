@@ -31,6 +31,9 @@ public class BatchConvertSettingsWindow : Window
         DataContext = vm;
 
         var comboBoxTargetEncoding = Combo(vm.TargetEncodings, vm, nameof(vm.SelectedTargetEncoding), Se.Language.General.TargetEncoding);
+        // The list holds the stored English names; only the UTF-8 labels are translated.
+        comboBoxTargetEncoding.ItemTemplate = new FuncDataTemplate<string>((name, _) =>
+            new TextBlock { Text = EncodingHelper.GetEncodingLabel(name) });
 
         var radioUseSourceFolder = new RadioButton
         {

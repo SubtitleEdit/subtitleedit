@@ -1,12 +1,10 @@
-import { ALL_FORMATS, AudioSampleSink, BlobSource, Input } from './mediabunny.min.mjs';
+import { audioSamples } from './audio-samples.js';
+import { ALL_FORMATS, BlobSource, Input } from './mediabunny.min.mjs';
 
 self.onmessage = async ({ data: { file, rate, duration } }) => {
     const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
     try {
-        const track = await input.getPrimaryAudioTrack();
-        if (!track) throw new Error('No audio track in this video.');
-        if (!await track.canDecode()) throw new Error('Audio codec unavailable in this browser.');
-        const sink = new AudioSampleSink(track);
+        const samples = await audioSamples(input, duration);
         const length = Math.ceil(duration * rate);
         let offset = 0;
         let peaks = [];
@@ -21,7 +19,7 @@ self.onmessage = async ({ data: { file, rate, duration } }) => {
             lastUpdate = performance.now();
         }
 
-        for await (const sample of sink.samples()) {
+        for await (const sample of samples) {
             try {
                 const { numberOfFrames, numberOfChannels, timestamp, sampleRate } = sample;
                 if (plane.length < numberOfFrames) plane = new Float32Array(numberOfFrames);

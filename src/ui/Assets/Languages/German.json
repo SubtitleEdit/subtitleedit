@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc4",
+  "version": "v5.5.0-rc5",
   "translatedBy": "Übersetzt von Christoph Kitsche. Überarbeitet von Netspark, Stephan Lenhart und FunkyKnilch.",
   "cultureName": "de-DE",
   "general": {
@@ -2701,6 +2701,8 @@
     "imageBasedEdit": {
       "editImagedBaseSubtitle": "Bildbasierten Untertitel bearbeiten",
       "editImagedBaseSubtitleX": "Bildbasierten Untertitel bearbeiten: {0}",
+      "unexportedChanges": "Nicht exportierte Änderungen",
+      "discardUnexportedChanges": "Sie haben nicht exportierte Änderungen. Schließen und verwerfen?",
       "resizeImagesDotDotDot": "Bildgröße ändern...",
       "adjustBrightnessDotDotDot": "Helligkeit anpassen...",
       "adjustAlphaDotDotDot": "Alpha anpassen...",
@@ -3379,7 +3381,7 @@
       "abortOcrTitle": "OCR abbrechen?",
       "abortOcrMessage": "Möchten Sie die laufende OCR abbrechen?",
       "testOcr": "Aktuellen Frame testen",
-      "testOcrRunning": "Teste OCR auf aktuellem Frame...",
+      "testOcrRunning": "Teste OCR für aktuellen Frame...",
       "testOcrResultX": "Testergebnis: {0}",
       "testOcrNoTextFound": "Test: kein Text im Scanbereich gefunden",
       "engineSettings": "OCR-Engine-Einstellungen",
@@ -4870,7 +4872,8 @@
     "addNOcrCharacterTitle": "nOCR-Zeichen für Zeile {0} hinzufügen, Zeichen {1} von {2}, mit Datenbank \"{3}\"",
     "addBinaryOcrCharacterTitle": "Binary-OCR-Zeichen für Zeile {0} hinzufügen, Zeichen {1} von {2}, mit Datenbank \"{3}\"",
     "inspectNOcrAdditions": "nOCR-Ergänzungen prüfen",
-    "ocrSelectedLines": "OCR auf ausgewählte Zeilen",
+    "xCreatedAtY": "{0} - erstellt um {1}",
+    "ocrSelectedLines": "OCR für ausgewählte Zeilen",
     "fillSelectedLinesWithClipboard": "Ausgewählte Zeilen mit Text aus Zwischenablage füllen",
     "showImage": "Bild anzeigen",
     "promptForUknownWords": "Frage nach unbekannten Wörtern",

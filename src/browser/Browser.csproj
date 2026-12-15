@@ -17,6 +17,9 @@
     <Compile Include="../seconv/Core/IOcrEngine.cs" Link="Ocr/IOcrEngine.cs" />
     <Compile Include="../seconv/Core/NOcrOcrEngine.cs" Link="Ocr/NOcrOcrEngine.cs" />
     <EmbeddedResource Include="../../Ocr/Latin.nocr" LogicalName="Latin.nocr" />
+    <EmbeddedResource Include="../../Dictionaries/en_abbreviations.xml" LogicalName="en_abbreviations.xml" />
+    <EmbeddedResource Include="../../Dictionaries/en_names.xml" LogicalName="en_names.xml" />
+    <EmbeddedResource Include="../../Dictionaries/names.xml" LogicalName="names.xml" />
     <EmbeddedResource Include="../../Dictionaries/en_US.dic" LogicalName="en_US.dic" />
     <EmbeddedResource Include="../../Dictionaries/en_US.aff" LogicalName="en_US.aff" />
   </ItemGroup>

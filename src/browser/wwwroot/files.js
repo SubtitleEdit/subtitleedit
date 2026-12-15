@@ -3,7 +3,8 @@ import { settings } from './settings.js';
 const el = id => document.getElementById(id);
 export const formats = [];
 export const defaultFormatIndex = () => Math.max(0, formats.findIndex(f => f.label === settings.defaultFormat));
-export const isSubtitle = file => el('subs').accept.split(',').some(ext => file.name.toLowerCase().endsWith(ext));
+const extensions = new Set(['.sup']);
+export const isSubtitle = file => extensions.has(file.name.slice(file.name.lastIndexOf('.')).toLowerCase());
 
 export async function decode(file) {
     const bytes = new Uint8Array(await file.arrayBuffer());
@@ -20,7 +21,6 @@ export function initFiles(app, name, sourceFormat, saved) {
     const select = el('fileFormat');
     const dialog = el('exportDialog');
     const filename = el('exportName');
-    const extensions = new Set(['.sup']);
     for (let i = 0; i < data.length; i += 2) {
         const label = data[i];
         const suffixes = data[i + 1].split(' ').map(ext => '.' + ext);
@@ -29,7 +29,11 @@ export function initFiles(app, name, sourceFormat, saved) {
         formats.push({ label, ext });
         for (const suffix of suffixes) extensions.add(suffix);
     }
-    el('subs').accept = [...extensions].join(',');
+    // Files can disable .srt even when explicitly listed in accept. iPadOS
+    // also presents a desktop Mac user agent when requesting desktop sites.
+    const appleMobile = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!appleMobile) el('subs').accept = [...extensions].join(',');
     const base = () => name().replace(/\.[^.]*$/, '') + '.edited';
     function download(index, basename, fps, crlf, bom) {
         app.SetFps(fps);
@@ -50,11 +54,6 @@ export function initFiles(app, name, sourceFormat, saved) {
         const index = defaultFormatIndex();
         try { download(index, base(), settings.fps, false, false); }
         catch { el('status').textContent = 'Could not save subtitles. Try File → Save as.'; }
-    };
-    el('saveVtt').onclick = () => {
-        el('toolMenu').hidePopover();
-        try { download(formats.findIndex(f => f.label === 'WebVTT'), base(), settings.fps, false, false); }
-        catch { el('status').textContent = 'Could not save WebVTT. Try File → Save as.'; }
     };
     el('saveAs').onclick = () => {
         el('fileMenu').hidePopover();
