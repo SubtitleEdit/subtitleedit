@@ -8,14 +8,15 @@ namespace Nikse.SubtitleEdit.Benchmarks;
 /// <summary>
 /// Image-based export (Blu-ray SUP, VobSub, BDN-XML, "export as images") calls
 /// <see cref="ImageRenderer.GenerateBitmap"/> once per subtitle line, so a feature-length file runs
-/// it 1500-2500 times. Each call rasterises into an oversized 4000x2000 scratch canvas and then has
-/// to find the drawn pixels in it.
+/// it 1500-2500 times. The separate trim benchmark measures the fallback 4000x2000 canvas.
 /// </summary>
 [MemoryDiagnoser]
 public class ImageRendererBenchmarks
 {
     private ImageParameter _parameter = new();
-    private SKBitmap _scratch = new(1, 1);
+    private SKBitmap _scratch = null!;
+
+    internal string? CueText { get; set; }
 
     /// <summary>Extra transparent margin around the exported bitmap (an export setting).</summary>
     [Params(0, 10)]
@@ -26,7 +27,7 @@ public class ImageRendererBenchmarks
     {
         _parameter = new ImageParameter
         {
-            Text = "It was the best of times," + Environment.NewLine + "it was the worst of times.",
+            Text = CueText ?? "It was the best of times," + Environment.NewLine + "it was the worst of times.",
             FontName = "Arial",
             FontSize = 60,
             FontColor = SKColors.White,
@@ -65,6 +66,22 @@ public class ImageRendererBenchmarks
     {
         using var bitmap = ImageRenderer.GenerateBitmap(_parameter);
         return bitmap.Height;
+    }
+
+    [Benchmark]
+    public byte[] ExportPng()
+    {
+        using var bitmap = ImageRenderer.GenerateBitmap(_parameter);
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+
+    [Benchmark]
+    public byte[] ExportIndexedPng()
+    {
+        using var bitmap = ImageRenderer.GenerateBitmap(_parameter);
+        return Png8BitEncoder.Encode(bitmap);
     }
 
     [Benchmark]
