@@ -93,7 +93,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     internal static SkiaWaveformCacheMode CacheMode = SkiaWaveformCacheMode.Image;
 
     private readonly SkiaWaveformFrame _layerFrame = new();
-    private WeakReference<SKCanvas>? _layerTarget;
+    private readonly SKPixmap _targetPixels = new();
     private SKColorType _layerColorType = SKColorType.Bgra8888;
     private SKSurface? _layerSurface;
     internal SKColorType? CachedLayerColorType => _layerImage?.ColorType;
@@ -278,22 +278,24 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private bool EnsureLayer(SKCanvas target, SkiaWaveformFrame f, double anchorColumn)
     {
         // A different canvas can have the same size but a different channel order.
-        // Probe only when the target changes and never keep a leased canvas alive.
-        if (CacheMode == SkiaWaveformCacheMode.Image &&
-            (_layerTarget == null || !_layerTarget.TryGetTarget(out var previous) || !ReferenceEquals(target, previous)))
+        // Reuse the pixmap wrapper and drop its borrowed pixel pointer immediately.
+        var colorType = SKColorType.Bgra8888;
+        if (CacheMode == SkiaWaveformCacheMode.Image && target.Surface?.PeekPixels(_targetPixels) == true)
         {
-            using var pixels = target.Surface?.PeekPixels();
-            var colorType = pixels?.ColorType == SKColorType.Rgba8888 ? SKColorType.Rgba8888 : SKColorType.Bgra8888;
-            if (colorType != _layerColorType)
+            if (_targetPixels.ColorType == SKColorType.Rgba8888)
             {
-                _layerColorType = colorType;
-                _layerValid = false;
-                _layerSurface?.Dispose();
-                _layerSurface = null;
+                colorType = SKColorType.Rgba8888;
             }
 
-            _layerTarget ??= new WeakReference<SKCanvas>(target);
-            _layerTarget.SetTarget(target);
+            _targetPixels.Reset();
+        }
+
+        if (colorType != _layerColorType)
+        {
+            _layerColorType = colorType;
+            _layerValid = false;
+            _layerSurface?.Dispose();
+            _layerSurface = null;
         }
 
         var key = new LayerKey(
