@@ -4,7 +4,6 @@ using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Settings;
 using Nikse.SubtitleEdit.Features.Main;
-using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
 using System.Collections.ObjectModel;
@@ -108,8 +107,10 @@ public class SubtitleTimingRefreshTests
             general.CurrentFrameRate = 25;
             Configuration.Settings.BeautifyTimeCodes.Profile = new BeautifyTimeCodesSettings.BeautifyTimeCodesProfile
             {
-                InCuesLeftRedZone = 7, InCuesRightGreenZone = 32, InCuesGap = 2,
-                OutCuesLeftGreenZone = 9, OutCuesRightRedZone = 6, OutCuesGap = 3,
+                InCuesGap = 2, InCuesLeftGreenZone = 0, InCuesLeftRedZone = 7,
+                InCuesRightRedZone = 0, InCuesRightGreenZone = 32,
+                OutCuesGap = 3, OutCuesLeftGreenZone = 9, OutCuesLeftRedZone = 0,
+                OutCuesRightRedZone = 6, OutCuesRightGreenZone = 0,
             };
             for (var round = 0; round < 20; round++)
             {
@@ -133,13 +134,15 @@ public class SubtitleTimingRefreshTests
                     var inWarning = input && ShotChangesHelper.IsCueInShotChangeZone(inFrames, 2, 0, 7, 0, 32);
                     var outWarning = output && ShotChangesHelper.IsCueInShotChangeZone(outFrames, -3, 9, 0, 6, 0);
                     // An identical offset (including frames) and warning raises no changes.
-                    var changed = false;
+                    var before = (row.ShotInDisplay, row.ShotOutDisplay);
+                    string? changed = null;
                     row.PropertyChanged += Record;
                     row.SetShotChangeOffsets(input ? inMs : double.NaN, inFrames, inWarning,
                         output ? outMs : double.NaN, outFrames, outWarning);
                     row.PropertyChanged -= Record;
-                    Assert.False(changed);
-                    void Record(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => changed = true;
+                    Assert.True(changed == null,
+                        $"Round {round}, row {row.Number}, {changed}: {before} vs {(row.ShotInDisplay, row.ShotOutDisplay)}");
+                    void Record(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => changed ??= args.PropertyName;
                 }
             }
         }
@@ -174,5 +177,59 @@ public class SubtitleTimingRefreshTests
         Assert.False(rows[1].IsHidden);
         tracker.Refresh(rows, null, false, true, null);
         Assert.Empty(rows[0].ShotOutDisplay);
+    }
+
+    [AvaloniaFact]
+    public void MutableProfileAndFrameRate_InvalidateCachedOffsets()
+    {
+        using var scope = new SettingsScope("General.CurrentFrameRate", "General.UseFrameMode");
+        Se.Settings.General.UseFrameMode = true;
+        var settings = Configuration.Settings;
+        settings.General.CurrentFrameRate = 25;
+        var profile = settings.BeautifyTimeCodes.Profile;
+        var oldZone = profile.InCuesLeftGreenZone;
+        var rows = Rows(1);
+        List<double> cuts = [2.4];
+        var tracker = new SubtitleTimingRefresh();
+        void Refresh() => tracker.Refresh(rows, cuts, true, false, null);
+        try
+        {
+            profile.InCuesLeftGreenZone = 40;
+            Refresh();
+            Assert.Equal("-35", rows[0].ShotInDisplay);
+            profile.InCuesLeftGreenZone = 50;
+            settings.General.CurrentFrameRate = 30;
+            Refresh();
+            Assert.Equal("-42", rows[0].ShotInDisplay);
+            profile.InCuesLeftGreenZone = 10;
+            Refresh();
+            Assert.Empty(rows[0].ShotInDisplay);
+        }
+        finally
+        {
+            profile.InCuesLeftGreenZone = oldZone;
+        }
+    }
+
+    [AvaloniaFact]
+    public void EditDuringRefresh_IsAppliedOnNextTick()
+    {
+        var rows = Rows(130);
+        var tracker = new SubtitleTimingRefresh();
+        void Refresh() => tracker.Refresh(rows, null, false, false, null);
+        Refresh();
+        rows[^1].PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SubtitleLineViewModel.PreviousGap))
+            {
+                rows[0].EndTime += TimeSpan.FromSeconds(1);
+                tracker.Mark(rows, rows[0]);
+            }
+        };
+        rows[^1].StartTime += TimeSpan.FromMilliseconds(10);
+        tracker.Mark(rows, rows[^1]);
+        Refresh();
+        Refresh();
+        AssertGaps(rows);
     }
 }

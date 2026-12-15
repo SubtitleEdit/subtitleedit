@@ -37169,9 +37169,8 @@ public partial class MainViewModel :
 
     private void OnSubtitleItemChangedForMpv(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-
-        if (sender is SubtitleLineViewModel row && e.PropertyName is nameof(SubtitleLineViewModel.StartTime)
-            or nameof(SubtitleLineViewModel.EndTime) or nameof(SubtitleLineViewModel.Layer))
+        if (sender is SubtitleLineViewModel row && e.PropertyName is
+            nameof(SubtitleLineViewModel.StartTime) or nameof(SubtitleLineViewModel.EndTime) or nameof(SubtitleLineViewModel.Layer))
         {
             _timingRefresh.Mark(Subtitles, row);
         }

@@ -122,11 +122,6 @@ internal sealed class SubtitleTimingRefresh
             _lastWord = -1;
             _count = 0;
         }
-        catch
-        {
-            Invalidate();
-            throw;
-        }
         finally
         {
             _refreshing = false;
@@ -145,21 +140,23 @@ internal sealed class SubtitleTimingRefresh
     // The main window replaces the sorted cut list and layer set wholesale. The
     // profile is mutable, so capture its values, including the signed out gap.
     private readonly record struct Inputs(List<double>? Cuts, int CutCount, HashSet<int>? Layers,
-        double FrameRate, bool Smpte, Zone? In, Zone? Out)
+        bool Smpte, Zone? In, Zone? Out)
     {
         public static Inputs Capture(List<double>? cuts, bool showIn, bool showOut, HashSet<int>? layers)
         {
             if (!showIn && !showOut)
             {
-                return new(null, 0, layers, 0, false, null, null);
+                return new(null, 0, layers, false, null, null);
             }
 
             var settings = Configuration.Settings;
             var p = settings.BeautifyTimeCodes.Profile;
-            return new(cuts, cuts?.Count ?? 0, layers, settings.General.CurrentFrameRate,
-                settings.General.CurrentVideoIsSmpte,
-                showIn ? new Zone(p.InCuesGap, p.InCuesLeftGreenZone, p.InCuesLeftRedZone, p.InCuesRightRedZone, p.InCuesRightGreenZone) : null,
-                showOut ? new Zone(-p.OutCuesGap, p.OutCuesLeftGreenZone, p.OutCuesLeftRedZone, p.OutCuesRightRedZone, p.OutCuesRightGreenZone) : null);
+            var fps = settings.General.CurrentFrameRate;
+            return new(cuts, cuts?.Count ?? 0, layers, settings.General.CurrentVideoIsSmpte,
+                showIn ? new Zone(fps, p.InCuesGap, p.InCuesLeftGreenZone, p.InCuesLeftRedZone,
+                    p.InCuesRightRedZone, p.InCuesRightGreenZone) : null,
+                showOut ? new Zone(fps, -p.OutCuesGap, p.OutCuesLeftGreenZone, p.OutCuesLeftRedZone,
+                    p.OutCuesRightRedZone, p.OutCuesRightGreenZone) : null);
         }
 
         public void Update(SubtitleLineViewModel row, ref CutCursor starts, ref CutCursor ends)
@@ -170,13 +167,18 @@ internal sealed class SubtitleTimingRefresh
                 return;
             }
 
-            var input = starts.Lookup(row.StartTime.TotalMilliseconds, FrameRate, In);
-            var output = ends.Lookup(row.EndTime.TotalMilliseconds, FrameRate, Out);
+            var input = starts.Lookup(row.StartTime.TotalMilliseconds, In);
+            var output = ends.Lookup(row.EndTime.TotalMilliseconds, Out);
             row.SetShotChangeOffsets(input.Ms, input.Frames, input.Warning, output.Ms, output.Frames, output.Warning);
         }
     }
 
-    private readonly record struct Zone(int Gap, int LeftGreen, int LeftRed, int RightRed, int RightGreen);
+    private readonly record struct Zone(double Fps, int Gap, int LeftGreen, int LeftRed, int RightRed, int RightGreen)
+    {
+        // Display at least one second either side, even for narrow warning zones.
+        public int MaxFrames { get; } = Math.Max((int)Math.Ceiling(Fps), Math.Max(
+            Math.Max(LeftGreen, LeftRed), Math.Max(RightRed, RightGreen)));
+    }
 
     // Advance independently for starts and ends: overlapping cues can end out of
     // order. Bound the scan for sparse edits and fall back on jumps or reversals.
@@ -185,7 +187,7 @@ internal sealed class SubtitleTimingRefresh
         private readonly ReadOnlySpan<double> _cuts = source;
         private int _next;
 
-        public (double Ms, int Frames, bool Warning) Lookup(double ms, double fps, Zone? zone)
+        public (double Ms, int Frames, bool Warning) Lookup(double ms, Zone? zone)
         {
             if (_cuts.IsEmpty || zone is not { } z)
             {
@@ -211,9 +213,7 @@ internal sealed class SubtitleTimingRefresh
                 i--;
             }
 
-            var maxFrames = Math.Max((int)Math.Ceiling(fps), Math.Max(
-                Math.Max(z.LeftGreen, z.LeftRed), Math.Max(z.RightRed, z.RightGreen)));
-            if (!ShotChangesHelper.TryGetOffsetFromCut(_cuts[i], ms, fps, maxFrames, out var offset, out var frames))
+            if (!ShotChangesHelper.TryGetOffsetFromCut(_cuts[i], ms, z.Fps, z.MaxFrames, out var offset, out var frames))
             {
                 return (double.NaN, 0, false);
             }
