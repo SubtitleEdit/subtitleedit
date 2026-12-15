@@ -49,7 +49,7 @@ public abstract class CrispAsrEngineBase : ICrispAsrEngine
             }
             if (OperatingSystem.IsMacOS())
             {
-                return "~18 MB";
+                return "~18 MB – 19 MB";
             }
             return string.Empty;
         }
