@@ -291,6 +291,8 @@ public partial class AutoTranslateViewModel
 
     private void RefreshDictionaryRows()
     {
+        // Find/replace and dictionary edits can resolve an unchanged translation.
+        RefreshUnchangedTranslations();
         foreach (var row in _dictionaryMatches.Keys)
         {
             SyncDictionaryMarker(row);

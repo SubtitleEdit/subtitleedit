@@ -85,6 +85,11 @@ public class AutoTranslateWindow : Window
         grid.Add(rows, 3, 0);
         grid.Add(BuildDictionaryReview(vm), 4, 0);
         grid.Add(progress, 5, 0);
+        var review = Group(nameof(vm.ShowUnchangedTranslations),
+            MakePill("fa-solid fa-triangle-exclamation", nameof(vm.UnchangedTranslationsText), EditorChrome.WarningTextBrush),
+            EditorChrome.MakeTextToolButton("fa-solid fa-forward-step", Se.Language.Translate.NextUnchangedTranslation, vm.SelectNextUnchangedTranslationCommand));
+        review.Margin = new Thickness(14, 6, 14, 0);
+        grid.Add(review, 5, 0);
         grid.Add(buttonBar, 6, 0);
 
         Content = grid;
