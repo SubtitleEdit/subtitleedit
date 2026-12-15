@@ -493,7 +493,7 @@ public static partial class InitListViewAndEditBox
             {
                 var border = MakeErrorCell(nameof(SubtitleLineViewModel.TextBackgroundBrush), SubtitleGridErrorCell.Text);
 
-                var textBlock = new TextBlock
+                var textBlock = new SubtitleGridTextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -543,7 +543,7 @@ public static partial class InitListViewAndEditBox
                     Padding = new Thickness(4, 2),
                 };
 
-                var textBlock = new TextBlock
+                var textBlock = new SubtitleGridTextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     TextAlignment = gridTextAlignment,
