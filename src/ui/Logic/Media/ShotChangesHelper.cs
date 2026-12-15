@@ -598,7 +598,15 @@ public class ShotChangesHelper
             return false;
         }
 
-        var shotChangeMs = shotChanges.ClosestTo(cueMs / 1000.0) * 1000.0;
+        return TryGetOffsetFromCut(shotChanges.ClosestTo(cueMs / 1000.0), cueMs, frameRate, maxDistanceFrames, out offsetMs, out offsetFrames);
+    }
+
+    internal static bool TryGetOffsetFromCut(double cutSeconds, double cueMs, double frameRate,
+        int maxDistanceFrames, out double offsetMs, out int offsetFrames)
+    {
+        offsetMs = 0;
+        offsetFrames = 0;
+        var shotChangeMs = cutSeconds * 1000.0;
         var frames = SubtitleFormat.MillisecondsToFrames(cueMs, frameRate) -
                      SubtitleFormat.MillisecondsToFrames(shotChangeMs, frameRate);
         if (Math.Abs(frames) > maxDistanceFrames)
