@@ -21,6 +21,13 @@ public partial class OcrFixEngine
         ["tr"] = ["cç", "gğ", "iı", "oö", "sş", "uü"],
     };
 
+    private static bool IsPartOfDottedName(OcrFixLineResult line, int index)
+    {
+        var parts = line.Words;
+        return (index >= 2 && parts[index - 1].Word == "." && parts[index - 2].LinePartType == OcrFixLinePartType.Word) ||
+               (index + 2 < parts.Count && parts[index + 1].Word == "." && parts[index + 2].LinePartType == OcrFixLinePartType.Word);
+    }
+
     private bool TryRestoreMissingAccent(string word, out string restored)
     {
         restored = word;

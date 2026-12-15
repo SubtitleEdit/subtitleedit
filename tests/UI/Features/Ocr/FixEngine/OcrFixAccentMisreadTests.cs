@@ -252,6 +252,8 @@ public class OcrFixAccentMisreadTests : IDisposable
     [Theory]
     [InlineData("dan", "modes", new[] { "modes", "mødes" })]
     [InlineData("nor", "modes", new[] { "modes", "mødes" })]
+    [InlineData("spa", "manana.es", new[] { "mañana", "es" })]
+    [InlineData("spa", "video.manana", new[] { "video", "mañana" })]
     [InlineData("spa", "manana", new[] { "mañana", "mananá" })]
     [InlineData("fra", "beta", new[] { "bêta" })]
     [InlineData("swe", "saker", new[] { "säker", "såker" })]
