@@ -1,0 +1,225 @@
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Logic.Media;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Numerics;
+using System.Runtime.InteropServices;
+
+namespace Nikse.SubtitleEdit.Features.Main;
+
+/// <summary>Coalesces timing edits between grid refreshes on the UI thread.</summary>
+internal sealed class SubtitleTimingRefresh
+{
+    private ulong[] _dirty = [];
+    private int _firstWord = int.MaxValue;
+    private int _lastWord = -1;
+    private int _count;
+    private bool _full = true;
+    private bool _refreshing;
+    private Inputs _previous;
+
+    public void Invalidate() => _full = true;
+
+    public void Mark(ObservableCollection<SubtitleLineViewModel> rows, SubtitleLineViewModel row)
+    {
+        if (_full)
+        {
+            return;
+        }
+
+        // Reference-only rows, for example, have no working line number.
+        var index = row.Number - 1;
+        if (_refreshing || (uint)index >= rows.Count || !ReferenceEquals(row, rows[index]))
+        {
+            Invalidate();
+            return;
+        }
+
+        var word = index >> 6;
+        var mask = 1UL << (index & 63);
+        if ((_dirty[word] & mask) != 0)
+        {
+            return;
+        }
+
+        _dirty[word] |= mask;
+        _firstWord = Math.Min(_firstWord, word);
+        _lastWord = Math.Max(_lastWord, word);
+        // Beyond roughly a sixth of the file, a single forward pass is competitive
+        // with updating neighbours and searching for cuts separately for each edit.
+        if (++_count >= rows.Count / 6)
+        {
+            Invalidate();
+        }
+    }
+
+    public void Refresh(ObservableCollection<SubtitleLineViewModel> rows, List<double>? cuts,
+        bool showIn, bool showOut, HashSet<int>? layers)
+    {
+        if (_refreshing)
+        {
+            Invalidate();
+            return;
+        }
+
+        var inputs = Inputs.Capture(cuts, showIn, showOut, layers);
+        var full = _full || inputs != _previous;
+        if (!full && _count == 0)
+        {
+            return;
+        }
+
+        _refreshing = true;
+        _full = false;
+        try
+        {
+            var starts = new CutCursor(CollectionsMarshal.AsSpan(inputs.Cuts));
+            var ends = new CutCursor(CollectionsMarshal.AsSpan(inputs.Cuts));
+            if (full)
+            {
+                var words = (rows.Count + 63) / 64;
+                if (_dirty.Length != words)
+                {
+                    _dirty = new ulong[words];
+                }
+                else
+                {
+                    Array.Clear(_dirty);
+                }
+
+                SubtitleLineViewModel? previous = null;
+                for (var i = 0; i < rows.Count; i++)
+                {
+                    var row = rows[i];
+                    SetGap(previous, row);
+                    inputs.Update(row, ref starts, ref ends);
+                    previous = row;
+                }
+
+                SetGap(previous, null);
+            }
+            else
+            {
+                for (var word = _firstWord; word <= _lastWord; word++)
+                {
+                    var bits = _dirty[word];
+                    _dirty[word] = 0;
+                    while (bits != 0)
+                    {
+                        var i = word * 64 + BitOperations.TrailingZeroCount(bits);
+                        bits &= bits - 1;
+                        var row = rows[i];
+                        SetGap(i == 0 ? null : rows[i - 1], row);
+                        SetGap(row, i + 1 == rows.Count ? null : rows[i + 1]);
+                        inputs.Update(row, ref starts, ref ends);
+                    }
+                }
+            }
+
+            _previous = inputs;
+            _firstWord = int.MaxValue;
+            _lastWord = -1;
+            _count = 0;
+        }
+        catch
+        {
+            Invalidate();
+            throw;
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+    }
+
+    private static void SetGap(SubtitleLineViewModel? left, SubtitleLineViewModel? right)
+    {
+        var gap = left == null || right == null
+            ? double.MaxValue
+            : right.StartTime.TotalMilliseconds - left.EndTime.TotalMilliseconds;
+        if (left != null) left.Gap = gap;
+        if (right != null) right.PreviousGap = gap;
+    }
+
+    // The main window replaces the sorted cut list and layer set wholesale. The
+    // profile is mutable, so capture its values, including the signed out gap.
+    private readonly record struct Inputs(List<double>? Cuts, int CutCount, HashSet<int>? Layers,
+        double FrameRate, bool Smpte, Zone? In, Zone? Out)
+    {
+        public static Inputs Capture(List<double>? cuts, bool showIn, bool showOut, HashSet<int>? layers)
+        {
+            if (!showIn && !showOut)
+            {
+                return new(null, 0, layers, 0, false, null, null);
+            }
+
+            var settings = Configuration.Settings;
+            var p = settings.BeautifyTimeCodes.Profile;
+            return new(cuts, cuts?.Count ?? 0, layers, settings.General.CurrentFrameRate,
+                settings.General.CurrentVideoIsSmpte,
+                showIn ? new Zone(p.InCuesGap, p.InCuesLeftGreenZone, p.InCuesLeftRedZone, p.InCuesRightRedZone, p.InCuesRightGreenZone) : null,
+                showOut ? new Zone(-p.OutCuesGap, p.OutCuesLeftGreenZone, p.OutCuesLeftRedZone, p.OutCuesRightRedZone, p.OutCuesRightGreenZone) : null);
+        }
+
+        public void Update(SubtitleLineViewModel row, ref CutCursor starts, ref CutCursor ends)
+        {
+            row.IsHidden = Layers != null && !Layers.Contains(row.Layer);
+            if (In == null && Out == null)
+            {
+                return;
+            }
+
+            var input = starts.Lookup(row.StartTime.TotalMilliseconds, FrameRate, In);
+            var output = ends.Lookup(row.EndTime.TotalMilliseconds, FrameRate, Out);
+            row.SetShotChangeOffsets(input.Ms, input.Frames, input.Warning, output.Ms, output.Frames, output.Warning);
+        }
+    }
+
+    private readonly record struct Zone(int Gap, int LeftGreen, int LeftRed, int RightRed, int RightGreen);
+
+    // Advance independently for starts and ends: overlapping cues can end out of
+    // order. Bound the scan for sparse edits and fall back on jumps or reversals.
+    private ref struct CutCursor(ReadOnlySpan<double> source)
+    {
+        private readonly ReadOnlySpan<double> _cuts = source;
+        private int _next;
+
+        public (double Ms, int Frames, bool Warning) Lookup(double ms, double fps, Zone? zone)
+        {
+            if (_cuts.IsEmpty || zone is not { } z)
+            {
+                return (double.NaN, 0, false);
+            }
+
+            var seconds = ms / 1000;
+            var i = _next;
+            if ((i > 0 && _cuts[i - 1] > seconds) || (i + 8 < _cuts.Length && _cuts[i + 8] < seconds))
+            {
+                i = _cuts.BinarySearch(seconds);
+                if (i < 0) i = ~i;
+            }
+            else
+            {
+                while (i < _cuts.Length && _cuts[i] < seconds) i++;
+            }
+
+            _next = i;
+            // As in ClosestIndexTo, the later cut wins an exact tie.
+            if (i == _cuts.Length || (i > 0 && Math.Abs(_cuts[i - 1] - seconds) < Math.Abs(_cuts[i] - seconds)))
+            {
+                i--;
+            }
+
+            var maxFrames = Math.Max((int)Math.Ceiling(fps), Math.Max(
+                Math.Max(z.LeftGreen, z.LeftRed), Math.Max(z.RightRed, z.RightGreen)));
+            if (!ShotChangesHelper.TryGetOffsetFromCut(_cuts[i], ms, fps, maxFrames, out var offset, out var frames))
+            {
+                return (double.NaN, 0, false);
+            }
+
+            return (offset, frames, ShotChangesHelper.IsCueInShotChangeZone(frames,
+                z.Gap, z.LeftGreen, z.LeftRed, z.RightRed, z.RightGreen));
+        }
+    }
+}

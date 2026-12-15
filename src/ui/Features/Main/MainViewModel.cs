@@ -17429,7 +17429,7 @@ public partial class MainViewModel :
     {
         Se.Settings.General.ShowColumnShotIn = !Se.Settings.General.ShowColumnShotIn;
         ShowColumnShotIn = Se.Settings.General.ShowColumnShotIn;
-        UpdateShotChangeOffsets();
+        UpdateGaps();
         AutoFitColumns();
     }
 
@@ -17438,7 +17438,7 @@ public partial class MainViewModel :
     {
         Se.Settings.General.ShowColumnShotOut = !Se.Settings.General.ShowColumnShotOut;
         ShowColumnShotOut = Se.Settings.General.ShowColumnShotOut;
-        UpdateShotChangeOffsets();
+        UpdateGaps();
         AutoFitColumns();
     }
 
@@ -17701,12 +17701,12 @@ public partial class MainViewModel :
             case InitListViewAndEditBox.SubtitleGridColumnKeys.ShotIn:
                 Se.Settings.General.ShowColumnShotIn = isVisible;
                 ShowColumnShotIn = isVisible;
-                UpdateShotChangeOffsets();
+                UpdateGaps();
                 break;
             case InitListViewAndEditBox.SubtitleGridColumnKeys.ShotOut:
                 Se.Settings.General.ShowColumnShotOut = isVisible;
                 ShowColumnShotOut = isVisible;
-                UpdateShotChangeOffsets();
+                UpdateGaps();
                 break;
             case InitListViewAndEditBox.SubtitleGridColumnKeys.Actor:
                 Se.Settings.General.ShowColumnActor = isVisible;
@@ -37136,6 +37136,7 @@ public partial class MainViewModel :
 
     private void OnSubtitlesCollectionChangedForMpv(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
+        _timingRefresh.Invalidate();
         _mpvPreviewDirty = true;
         _waveformSubtitleBufferDirty = true;
         if (IsShowingOriginalNonMatchingLines && !_reapplyingReadOnlyReference)
@@ -37168,6 +37169,12 @@ public partial class MainViewModel :
 
     private void OnSubtitleItemChangedForMpv(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+
+        if (sender is SubtitleLineViewModel row && e.PropertyName is nameof(SubtitleLineViewModel.StartTime)
+            or nameof(SubtitleLineViewModel.EndTime) or nameof(SubtitleLineViewModel.Layer))
+        {
+            _timingRefresh.Mark(Subtitles, row);
+        }
 
         if (e.PropertyName is nameof(SubtitleLineViewModel.StartTime))
         {
@@ -38592,85 +38599,19 @@ public partial class MainViewModel :
     // the first position-timer tick always sets an explicit icon.
     private bool? _waveformPlayIconIsPause;
 
-    private void UpdateGaps()
+    private readonly SubtitleTimingRefresh _timingRefresh = new();
+
+    internal void UpdateGaps()
     {
         try
         {
-            SubtitleTextInfoHelper.UpdateGaps(Subtitles);
-            UpdateShotChangeOffsets();
-
-            var hasLayers = _visibleLayers != null && Se.Settings.Assa.HideLayersFromSubtitleGrid;
-            if (!hasLayers) return;
-            foreach (var p in Subtitles)
-                p.IsHidden = !_visibleLayers!.Contains(p.Layer);
+            _timingRefresh.Refresh(Subtitles, string.IsNullOrEmpty(_videoFileName) ? null : AudioVisualizer?.ShotChanges,
+                ShowColumnShotIn, ShowColumnShotOut, Se.Settings.Assa.HideLayersFromSubtitleGrid ? _visibleLayers : null);
         }
         catch
         {
-            // ignore
-        }
-    }
-
-    // Fills the "Shot in"/"Shot out" columns: each cue's signed distance to its nearest shot change,
-    // flagged when Beautify time codes would move it (inside a zone of the current profile, but not
-    // on the profile's gap). Runs with UpdateGaps on the slow timer, so a retime, a new shot change
-    // list or a profile change shows up within a tick; skipped entirely while both columns are hidden.
-    private void UpdateShotChangeOffsets()
-    {
-        if (!ShowColumnShotIn && !ShowColumnShotOut)
-        {
-            return;
-        }
-
-        var shotChanges = AudioVisualizer?.ShotChanges;
-        if (shotChanges == null || shotChanges.Count == 0 || string.IsNullOrEmpty(_videoFileName))
-        {
-            foreach (var row in Subtitles)
-            {
-                row.SetShotChangeOffsets(double.NaN, 0, false, double.NaN, 0, false);
-            }
-
-            return;
-        }
-
-        var profile = Configuration.Settings.BeautifyTimeCodes.Profile;
-        var frameRate = Configuration.Settings.General.CurrentFrameRate;
-
-        // Show a cue's offset while it is within the profile's zones, and never less than a
-        // second away, so a cut just outside a small zone is still visible.
-        var oneSecondFrames = (int)Math.Ceiling(frameRate);
-        var inMaxFrames = Math.Max(oneSecondFrames, Math.Max(
-            Math.Max(profile.InCuesLeftGreenZone, profile.InCuesLeftRedZone),
-            Math.Max(profile.InCuesRightGreenZone, profile.InCuesRightRedZone)));
-        var outMaxFrames = Math.Max(oneSecondFrames, Math.Max(
-            Math.Max(profile.OutCuesLeftGreenZone, profile.OutCuesLeftRedZone),
-            Math.Max(profile.OutCuesRightGreenZone, profile.OutCuesRightRedZone)));
-
-        foreach (var row in Subtitles)
-        {
-            var inMs = double.NaN;
-            var outMs = double.NaN;
-            var inFrames = 0;
-            var outFrames = 0;
-            var inWarning = false;
-            var outWarning = false;
-
-            if (ShowColumnShotIn &&
-                ShotChangesHelper.TryGetShotChangeOffset(shotChanges, row.StartTime.TotalMilliseconds, frameRate, inMaxFrames, out var startOffsetMs, out inFrames))
-            {
-                inMs = startOffsetMs;
-                inWarning = ShotChangesHelper.IsCueInShotChangeZone(inFrames, profile.InCuesGap,
-                    profile.InCuesLeftGreenZone, profile.InCuesLeftRedZone, profile.InCuesRightRedZone, profile.InCuesRightGreenZone);
-            }
-
-            if (ShowColumnShotOut &&
-                ShotChangesHelper.TryGetShotChangeOffset(shotChanges, row.EndTime.TotalMilliseconds, frameRate, outMaxFrames, out var endOffsetMs, out outFrames))
-            {
-                outMs = endOffsetMs;
-                outWarning = ShotChangesHelper.IsCueInShotChangeZone(outFrames, -profile.OutCuesGap,
-                    profile.OutCuesLeftGreenZone, profile.OutCuesLeftRedZone, profile.OutCuesRightRedZone, profile.OutCuesRightGreenZone);
-            }
-
-            row.SetShotChangeOffsets(inMs, inFrames, inWarning, outMs, outFrames, outWarning);
+            // Retry the full refresh on the next slow tick.
+            _timingRefresh.Invalidate();
         }
     }
 
