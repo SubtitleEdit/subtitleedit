@@ -1,3 +1,8 @@
+using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Nikse.SubtitleEdit;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Features.Tools.BatchConvert;
 using Nikse.SubtitleEdit.UiLogic.BatchConvert;
 using System.Collections.Specialized;
@@ -38,5 +43,41 @@ public class BatchFileCollectionTests
         Assert.Same(expected.LastOrDefault(), next);
         Assert.Equal(expected, visible);
         Assert.Equal(expected, all);
+    }
+
+    [AvaloniaFact]
+    public async Task RemoveSelectedFiles_GridSelectsOnlyTheFirstGapAfterReset()
+    {
+        var services = new ServiceCollection();
+        services.AddSubtitleEditServices();
+        using var provider = services.BuildServiceProvider();
+        var vm = provider.GetRequiredService<BatchConvertViewModel>();
+        var window = new BatchConvertWindow(vm);
+        var prompt = Se.Settings.General.PromptBeforeDelete;
+        try
+        {
+            Se.Settings.General.PromptBeforeDelete = false;
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var items = Enumerable.Range(0, 5).Select(i => new BatchConvertItem { FileName = $"{i}.srt" }).ToArray();
+            foreach (var item in items)
+            {
+                vm.BatchItems.Add(item);
+            }
+
+            vm.FileGrid.SelectedItem = items[3];
+            vm.FileGrid.SelectedItems!.Add(items[1]);
+            await vm.RemoveSelectedFilesCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(3, vm.BatchItems.Count);
+            Assert.Same(items[2], vm.SelectedBatchItem);
+            Assert.Same(items[2], Assert.Single(vm.FileGrid.SelectedItems!.Cast<BatchConvertItem>()));
+        }
+        finally
+        {
+            Se.Settings.General.PromptBeforeDelete = prompt;
+            window.Close();
+        }
     }
 }
