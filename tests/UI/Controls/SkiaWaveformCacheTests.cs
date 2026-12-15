@@ -22,6 +22,40 @@ public class SkiaWaveformCacheTests
     private const int Height = 200;
     private const int SampleRate = 126;
 
+    [AvaloniaFact]
+    public void RgbaParagraphFillsFollowColorChangesOnACachedFrame()
+    {
+        var lines = MakeLines();
+        var av = new SkiaAudioVisualizer { WavePeaks = MakePeaks(), ZoomFactor = 1 };
+        av.Measure(new Size(Width, Height));
+        av.Arrange(new Rect(0, 0, Width, Height));
+        av.SetPosition(0, lines, 0.5, 0, [lines[0]]);
+        using var surface = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+
+        byte[] Draw()
+        {
+            using var operation = av.CreateDrawOperation()!;
+            surface.Canvas.Clear(SKColors.Black);
+            operation.RenderTo(surface.Canvas);
+            using var image = surface.Snapshot();
+            using var pixels = image.PeekPixels();
+            return pixels.GetPixelSpan().ToArray();
+        }
+
+        var red = Avalonia.Media.Color.FromArgb(120, 255, 0, 0);
+        var blue = Avalonia.Media.Color.FromArgb(120, 0, 0, 255);
+        av.ParagraphBackground = red;
+        av.ParagraphSelectedBackground = blue;
+        var original = Draw();
+        av.ParagraphBackground = blue;
+        Assert.False(original.AsSpan().SequenceEqual(Draw()));
+        av.ParagraphBackground = red;
+        av.ParagraphSelectedBackground = red;
+        Assert.False(original.AsSpan().SequenceEqual(Draw()));
+        av.ParagraphSelectedBackground = blue;
+        Assert.Equal(original, Draw());
+    }
+
     [AvaloniaTheory]
     [InlineData(false, 1.0)]
     [InlineData(true, 1.0)]
@@ -186,8 +220,54 @@ public class SkiaWaveformCacheTests
         }
     }
 
+    [AvaloniaFact]
+    public void CachedLayerTracksTheTargetFormatWithoutAResize()
+    {
+        var renderer = new SkiaWaveformRenderer();
+        var frame = new SkiaWaveformFrame { Width = Width, Height = Height, BackgroundColor = SKColors.Black };
+        using var bgra = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var rgba = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+
+        renderer.Render(bgra.Canvas, frame);
+        Assert.Equal(SKColorType.Bgra8888, renderer.CachedLayerColorType);
+        renderer.Render(rgba.Canvas, frame);
+        Assert.Equal(SKColorType.Rgba8888, renderer.CachedLayerColorType);
+        renderer.Render(bgra.Canvas, frame);
+        Assert.Equal(SKColorType.Bgra8888, renderer.CachedLayerColorType);
+    }
+
+    [AvaloniaFact]
+    public void ReleasedLayerCacheCanBeRebuiltForTheSameFrame()
+    {
+        var renderer = new SkiaWaveformRenderer();
+        var frame = new SkiaWaveformFrame { Width = Width, Height = Height, BackgroundColor = SKColors.Red };
+        using var surface = SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        renderer.Render(surface.Canvas, frame);
+        renderer.ReleaseLayerCache();
+        renderer.ReleaseLayerCache();
+        Assert.Null(renderer.CachedLayerColorType);
+
+        surface.Canvas.Clear(SKColors.Black);
+        renderer.Render(surface.Canvas, frame);
+        Assert.Equal(SKColorType.Rgba8888, renderer.CachedLayerColorType);
+        using var pixels = surface.PeekPixels();
+        Assert.Equal(SKColors.Red, pixels.GetPixelColor(Width / 2, Height / 2));
+        renderer.ReleaseLayerCache();
+    }
+
+    [AvaloniaFact]
+    public void ClassicRgbaCacheMatchesDirectDrawingAfterScrolling()
+    {
+        const WaveformDrawStyle style = WaveformDrawStyle.Classic;
+        const SKColorType rgba = SKColorType.Rgba8888;
+        var direct = Render(style, SkiaWaveformCacheMode.None, 1, [10.051], colorType: rgba);
+        var cached = Render(style, SkiaWaveformCacheMode.Image, 1, [10, 10.017, 10.051], colorType: rgba);
+        AssertSamePicture(direct, cached, style, "RGBA scroll");
+    }
+
     /// <summary>Renders each start position in order - so a cache sees a real scroll - and returns the last frame.</summary>
-    private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts, bool changeSelection = false)
+    private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts,
+        bool changeSelection = false, SKColorType colorType = SKColorType.Bgra8888)
     {
         var previousMode = SkiaWaveformRenderer.CacheMode;
         SkiaWaveformRenderer.CacheMode = mode;
@@ -208,7 +288,7 @@ public class SkiaWaveformCacheTests
 
             var lines = MakeLines();
             var selection = new List<SubtitleLineViewModel> { lines[4] };
-            using var surface = SKSurface.Create(new SKImageInfo((int)(Width * scale), (int)(Height * scale), SKColorType.Bgra8888, SKAlphaType.Premul));
+            using var surface = SKSurface.Create(new SKImageInfo((int)(Width * scale), (int)(Height * scale), colorType, SKAlphaType.Premul));
             var canvas = surface.Canvas;
             foreach (var start in starts)
             {
@@ -226,7 +306,8 @@ public class SkiaWaveformCacheTests
             }
 
             using var image = surface.Snapshot();
-            return image.PeekPixels().GetPixelSpan().ToArray();
+            using var pixels = image.PeekPixels();
+            return pixels.GetPixelSpan().ToArray();
         }
         finally
         {

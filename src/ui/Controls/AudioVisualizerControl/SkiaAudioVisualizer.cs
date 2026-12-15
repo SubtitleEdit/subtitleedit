@@ -63,6 +63,12 @@ public class SkiaAudioVisualizer : AudioVisualizer
     private SpectrogramData2? _spectrogramSource;
     private readonly Dictionary<int, SKImage> _spectrogramImages = new();
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _renderer.ReleaseLayerCache();
+    }
+
     public override void Render(DrawingContext context)
     {
         // The shared empty view paints the theme tile underneath the grid and hint buttons.

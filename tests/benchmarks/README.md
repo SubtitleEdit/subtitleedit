@@ -19,6 +19,22 @@ dotnet run -c Release --project tests/benchmarks/UiBenchmarks.csproj -- --filter
 Reports land in `tests/benchmarks/BenchmarkDotNet.Artifacts/results/` (gitignored). Pass
 `--artifacts <dir>` to put them somewhere else.
 
+## Compare rendering across revisions
+
+Run the same scrolling frames and export cues on each revision from the repo root.
+
+```bash
+dotnet build tests/benchmarks -c Release -p:RunAnalyzers=false
+DOTNET_TieredCompilation=0 dotnet tests/benchmarks/bin/Release/net10.0/UiBenchmarks.dll --compare-skia
+```
+
+This fixed-count run uses the benchmark fixtures directly. After two warmup batches,
+each row gives the case, batch index, microseconds per operation and managed bytes
+allocated per operation on the calling thread. Compare the median of nine batches.
+Waveform batches draw 240 frames and export batches render 80 cues. Pixel checks
+print dimensions and SHA-256 of decoded pixels outside the timed sections. Compare
+them on the same machine with the same fonts.
+
 ## What is covered
 
 | Benchmark | Hot path it stands in for |
