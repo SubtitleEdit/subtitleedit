@@ -152,11 +152,21 @@ internal sealed class Waveform : Control
         InvalidateVisual();
     }
 
+    private SKTypeface? _fallback;
+
+    public void SetFallback(SKTypeface typeface)
+    {
+        _fallback = typeface;
+        // The previous renderer cached shaped text with missing glyphs.
+        _renderer = null;
+        InvalidateVisual();
+    }
+
     public override void Render(DrawingContext context)
     {
         if (_end <= _start || Bounds.Width <= 0 || Bounds.Height <= 0) return;
         _renderer ??= new SkiaWaveformRenderer(SKTypeface.FromStream(
-            AssetLoader.Open(new Uri("avares://Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf"))));
+            AssetLoader.Open(new Uri("avares://Avalonia.Fonts.Inter/Assets/Inter-Regular.ttf"))), _fallback);
         if (!_pool.TryDequeue(out var frame)) frame = new SkiaWaveformFrame();
 
         frame.Width = (float)Bounds.Width;

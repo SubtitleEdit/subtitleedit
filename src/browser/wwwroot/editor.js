@@ -13,7 +13,24 @@ let revision = 0, saved = 0, drafts, captions = true;
 const pendingText = () => document.activeElement === text && cues[selected] && text.value.trim() && text.value.trim() !== cues[selected].value;
 const dirty = () => revision !== saved || pendingText();
 
+let cjkFont;
+function ensureFont(value) {
+    if (cjkFont || !/[\p{Script=Han}\p{Script=Bopomofo}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff01-\uff60]/u.test(value)) return;
+    cjkFont = fetch('./NotoSansCJKtc-Regular.otf')
+        .then(response => {
+            if (!response.ok) throw new Error('Font download failed: ' + response.status);
+            return response.arrayBuffer();
+        })
+        .then(bytes => app.InstallCjkFont(new Uint8Array(bytes)))
+        .catch(error => {
+            cjkFont = null;
+            console.warn(error);
+            el('status').textContent = 'Could not load the CJK font. Check your connection and reopen the subtitles.';
+        });
+}
+
 function escapeCue(value) {
+    ensureFont(value);
     return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
 
