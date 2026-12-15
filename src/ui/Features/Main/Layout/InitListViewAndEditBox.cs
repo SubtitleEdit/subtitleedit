@@ -119,6 +119,7 @@ public static partial class InitListViewAndEditBox
         // reader (issue #13015). Grid lines come from the TableView cell themes; sorting
         // was already disabled on the DataGrid and TableView has none.
         var subtitleGrid = TableViewExtras.MakeTableView();
+        subtitleGrid.Classes.Add("subtitle-grid");
 
         // TableView itself is not focusable by default, and with no rows there is no focusable
         // row container either - so an empty grid left the window without any focusable content.
