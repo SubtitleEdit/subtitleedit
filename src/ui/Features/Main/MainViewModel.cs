@@ -32164,8 +32164,12 @@ public partial class MainViewModel :
         if (IsValidUrl(videoFileName))
         {
             _videoFileName = videoFileName;
-            await AddEmptyWaveform();
-            IsVideoLoaded = true;
+            await AddEmptyWaveform(videoFileName);
+            if (_videoFileName == videoFileName)
+            {
+                IsVideoLoaded = true;
+            }
+
             return;
         }
 
@@ -33026,16 +33030,16 @@ public partial class MainViewModel :
         }
     }
 
-    private async Task AddEmptyWaveform()
+    private async Task AddEmptyWaveform(string videoFileName)
     {
         var vp = GetVideoPlayerControl();
-        if (vp == null || AudioVisualizer == null)
+        if (vp == null || AudioVisualizer == null || _videoFileName != videoFileName)
         {
             return;
         }
 
         await vp.WaitForPlayersReadyAsync(10_000);
-        if (vp.VideoPlayer.Duration > 0)
+        if (_videoFileName == videoFileName && vp.VideoPlayer.Duration > 0)
         {
             var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(_videoFileName ?? string.Empty, _audioTrack?.FfIndex ?? -1);
             if (!Se.Settings.Waveform.RememberZoom)
@@ -33198,7 +33202,7 @@ public partial class MainViewModel :
                 ShowStatus(Se.Language.Main.FailedToExtractWaveInfo);
                 Dispatcher.UIThread.Post(async () =>
                 {
-                    await AddEmptyWaveform();
+                    await AddEmptyWaveform(videoFileName);
                 });
                 return;
             }
@@ -33230,7 +33234,17 @@ public partial class MainViewModel :
                     // On the UI thread: SetSpectrogram synchronously disposes the SKBitmaps
                     // DrawSpectrogram is handing to Skia, and this method runs on the
                     // extraction worker (everything else here marshals the same way).
-                    Dispatcher.UIThread.Post(() => AudioVisualizer?.SetSpectrogram(spectrogram));
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        if (_videoFileName == videoFileName && AudioVisualizer != null)
+                        {
+                            AudioVisualizer.SetSpectrogram(spectrogram);
+                        }
+                        else
+                        {
+                            spectrogram.Dispose();
+                        }
+                    });
 
                     if (WasCancelled())
                     {

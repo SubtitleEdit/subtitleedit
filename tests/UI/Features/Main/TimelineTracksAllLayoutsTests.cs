@@ -65,6 +65,23 @@ public class TimelineTracksAllLayoutsTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task NewFileClearsWaveformActionsWhenNoPeaksWereLoaded()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.AudioVisualizer!.ShowClickToGenerateHint = true;
+            await vm.CommandFileNewCommand.ExecuteAsync(null);
+            Settle(window);
+            Assert.False(vm.AudioVisualizer.ShowClickToGenerateHint);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(1)]
     [InlineData(2)]
