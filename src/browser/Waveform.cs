@@ -158,6 +158,7 @@ internal sealed class Waveform : Control
     {
         _fallback = typeface;
         // The previous renderer cached shaped text with missing glyphs.
+        _renderer?.ReleaseLayerCache();
         _renderer = null;
         InvalidateVisual();
     }
