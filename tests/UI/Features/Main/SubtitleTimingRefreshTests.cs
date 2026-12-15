@@ -177,6 +177,12 @@ public class SubtitleTimingRefreshTests
         Assert.False(rows[1].IsHidden);
         tracker.Refresh(rows, null, false, true, null);
         Assert.Empty(rows[0].ShotOutDisplay);
+
+        // A gaps-only refresh still needs to clear the last active layer filter.
+        tracker.Refresh(rows, null, false, false, layers);
+        Assert.True(rows[1].IsHidden);
+        tracker.Refresh(rows, null, false, false, null);
+        Assert.False(rows[1].IsHidden);
     }
 
     [AvaloniaFact]

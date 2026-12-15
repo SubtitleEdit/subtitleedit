@@ -88,16 +88,24 @@ internal sealed class SubtitleTimingRefresh
                     Array.Clear(_dirty);
                 }
 
-                SubtitleLineViewModel? previous = null;
-                for (var i = 0; i < rows.Count; i++)
+                // Most files have neither shot columns nor a layer filter. Avoid
+                // touching those properties per row, except to clear an old filter.
+                var updateDisplay = showIn || showOut || layers != null || _previous.Layers != null;
+                if (rows.Count > 0)
                 {
-                    var row = rows[i];
-                    SetGap(previous, row);
-                    inputs.Update(row, ref starts, ref ends);
-                    previous = row;
-                }
+                    var previous = rows[0];
+                    previous.PreviousGap = double.MaxValue;
+                    if (updateDisplay) inputs.Update(previous, ref starts, ref ends);
+                    for (var i = 1; i < rows.Count; i++)
+                    {
+                        var row = rows[i];
+                        SetGap(previous, row);
+                        if (updateDisplay) inputs.Update(row, ref starts, ref ends);
+                        previous = row;
+                    }
 
-                SetGap(previous, null);
+                    previous.Gap = double.MaxValue;
+                }
             }
             else
             {
@@ -110,8 +118,9 @@ internal sealed class SubtitleTimingRefresh
                         var i = word * 64 + BitOperations.TrailingZeroCount(bits);
                         bits &= bits - 1;
                         var row = rows[i];
-                        SetGap(i == 0 ? null : rows[i - 1], row);
-                        SetGap(row, i + 1 == rows.Count ? null : rows[i + 1]);
+                        // The boundary sentinels only change on structural edits.
+                        if (i > 0) SetGap(rows[i - 1], row);
+                        if (i + 1 < rows.Count) SetGap(row, rows[i + 1]);
                         inputs.Update(row, ref starts, ref ends);
                     }
                 }
@@ -128,13 +137,11 @@ internal sealed class SubtitleTimingRefresh
         }
     }
 
-    private static void SetGap(SubtitleLineViewModel? left, SubtitleLineViewModel? right)
+    private static void SetGap(SubtitleLineViewModel left, SubtitleLineViewModel right)
     {
-        var gap = left == null || right == null
-            ? double.MaxValue
-            : right.StartTime.TotalMilliseconds - left.EndTime.TotalMilliseconds;
-        if (left != null) left.Gap = gap;
-        if (right != null) right.PreviousGap = gap;
+        var gap = right.StartTime.TotalMilliseconds - left.EndTime.TotalMilliseconds;
+        left.Gap = gap;
+        right.PreviousGap = gap;
     }
 
     // The main window replaces the sorted cut list and layer set wholesale. The
