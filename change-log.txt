@@ -17,9 +17,6 @@ v5.5.0-rc6 (15th of December 2026)
 * Detect fully italic sentences in OCR and handle punctuation and abbreviations more accurately
 * Restore missing accents in OCR when the correction is unambiguous
 * Improve Danish and Swedish OCR corrections
-* Add Web Audio fallback for iPad Safari and improve waveform editing in the browser
-* Display Chinese subtitles in the browser grid and waveform
-* Allow SRT selection in the iPad Files picker
 * Localize UTF-8 labels in encoding menus
 * Update CrispASR to 0.8.60 where available and yt-dlp to 2026.12.12
 * Update llama.cpp to b13269 and use b13171 on Intel Macs
