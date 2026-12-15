@@ -227,15 +227,16 @@ public class VideoPlayerControlEmptyBackgroundTests
         Assert.Equal(0, dark[MotionWidth * 90 + MotionWidth / 2].Alpha);
         Assert.Equal(0, dark[0].Alpha);
         Assert.Contains(dark.Skip(MotionWidth * 88).Take(MotionWidth * 5), pixel => pixel.Alpha > 0);
-        Assert.All(dark, pixel => Assert.True(pixel.Alpha <= 36));
+        Assert.All(dark, pixel => Assert.True(pixel.Alpha <= 8));
 
         // Light's diagonal reflection reaches both the top and bottom of the pane.
         Assert.Contains(light.Take(MotionWidth), pixel => pixel.Alpha > 20);
         Assert.Contains(light.TakeLast(MotionWidth), pixel => pixel.Alpha > 20);
 
         // Pastel has separate circular highlights across the pane, not a centered ripple.
-        Assert.Contains(pastel.Take(MotionWidth * 60), pixel => pixel.Alpha > 55);
-        Assert.Contains(pastel.Skip(MotionWidth * 120), pixel => pixel.Alpha > 55);
+        Assert.Contains(pastel.Take(MotionWidth * 60), pixel => pixel.Alpha > 15);
+        Assert.Contains(pastel.Skip(MotionWidth * 120), pixel => pixel.Alpha > 15);
+        Assert.All(pastel, pixel => Assert.True(pixel.Alpha <= 80));
         Assert.False(pastel.SequenceEqual(dark));
 
         // Classic's projection has a warm center and leaves the artwork at the bottom edge clear.
@@ -262,30 +263,39 @@ public class VideoPlayerControlEmptyBackgroundTests
     [Theory]
     [InlineData(320, 78, 241)]
     [InlineData(260, 48, 211)]
-    public void MidnightCinemaFilmMovesOnBothRailsEvenWhenTheBackdropIsCropped(int width, int leftRail, int rightRail)
+    public void MidnightCinemaStarsStayBetweenTheFilmRails(int width, int leftRail, int rightRail)
     {
-        var first = RenderMotion(2, UiTheme.ThemeNameMidnightCinema, width);
-        var second = RenderMotion(2.36f, UiTheme.ThemeNameMidnightCinema, width);
-        var rows = Enumerable.Range(55, 70);
-        foreach (var rail in new[] { leftRail, rightRail })
+        foreach (var time in new[] { 0.16f, 9f, 26f })
         {
-            Assert.Contains(rows, y => first[y * width + rail].Alpha > 90);
-            Assert.True(rows.Count(y => Math.Abs(first[y * width + rail].Alpha - second[y * width + rail].Alpha) > 40) > 20);
+            var pixels = RenderMotion(time, UiTheme.ThemeNameMidnightCinema, width);
+            Assert.Contains(pixels, pixel => pixel.Alpha > 0);
+            for (var i = 0; i < pixels.Length; i++)
+            {
+                var x = i % width;
+                if (x <= leftRail || x >= rightRail)
+                {
+                    Assert.Equal(0, pixels[i].Alpha);
+                }
+            }
         }
-
-        Assert.All(rows, y => Assert.Equal(0, first[y * width].Alpha));
     }
 
     [Fact]
-    public void MidnightCinemaFilmCrawlsAboutThreePixelsInOneFifthOfASecond()
+    public void MidnightCinemaStarsTwinkleIndependentlyAndLeaveTheCenterClear()
     {
-        const int rail = 78;
-        var first = RenderMotion(2, UiTheme.ThemeNameMidnightCinema);
-        var second = RenderMotion(2.2f, UiTheme.ThemeNameMidnightCinema);
-        var bestShift = Enumerable.Range(0, 7).MinBy(shift => Enumerable.Range(60, 58).Sum(y =>
-            Math.Abs(first[(y + shift) * MotionWidth + rail].Alpha - second[y * MotionWidth + rail].Alpha)));
+        var first = RenderMotion(0, UiTheme.ThemeNameMidnightCinema);
+        var next = RenderMotion(1, UiTheme.ThemeNameMidnightCinema);
+        Assert.Contains(first.Zip(next), pair => pair.First.Alpha > pair.Second.Alpha + 10);
+        Assert.Contains(first.Zip(next), pair => pair.Second.Alpha > pair.First.Alpha + 10);
 
-        Assert.Equal(3, bestShift);
+        foreach (var pixels in new[] { first, next })
+        {
+            Assert.All(pixels, pixel => Assert.True(pixel.Alpha <= 105));
+            for (var y = 65; y < 115; y++)
+            {
+                Assert.All(pixels.Skip(y * MotionWidth + 135).Take(50), pixel => Assert.Equal(0, pixel.Alpha));
+            }
+        }
     }
 
     private const int MotionWidth = 320;

@@ -38,7 +38,7 @@ internal sealed class EmptyVideoBackdrop : Control
     private static readonly MotionPalette Classic = new(MotionEffect.Film, 0xffffe7ad, 0xff76674e);
     private static readonly MotionPalette Pastel = new(MotionEffect.Bubbles, 0xffbda4ee, 0xff9f73ce);
     private static readonly MotionPalette Nord = new(MotionEffect.Aurora, 0xff84d8cf, 0xffb6d5f3);
-    private static readonly MotionPalette Cinema = new(MotionEffect.Projection, 0xffffc477, 0xffe7ac64);
+    private static readonly MotionPalette Cinema = new(MotionEffect.Stars, 0xffffc477, 0xffe7ac64);
     private static readonly MotionPalette Sakura = new(0xffefb7cd, 0xffcb628f, 22, 14, 0.78f, Particle.Petal);
     private static readonly MotionPalette Forest = new(0xffd5bd91, 0xfffadea4, 29, 11, 1);
 
@@ -176,7 +176,7 @@ internal sealed class EmptyVideoBackdrop : Control
     };
 
     private enum Particle { Glow, Petal }
-    private enum MotionEffect { Atmosphere, Sheen, Pulse, Film, Bubbles, Aurora, Projection }
+    private enum MotionEffect { Atmosphere, Sheen, Pulse, Film, Bubbles, Aurora, Stars }
 
     private sealed class MotionPalette(uint mist, uint highlight, byte mistOpacity, int count, float speed,
         Particle shape = Particle.Glow, MotionEffect effect = MotionEffect.Atmosphere)
@@ -282,8 +282,8 @@ internal sealed class EmptyVideoBackdrop : Control
             case MotionEffect.Aurora:
                 DrawAurora(canvas, paint, width, height, scale, seconds, palette.Highlight);
                 break;
-            case MotionEffect.Projection:
-                DrawProjection(canvas, paint, width, height, seconds, palette);
+            case MotionEffect.Stars:
+                DrawStars(canvas, paint, width, height, seconds);
                 break;
             default:
                 DrawAtmosphere(canvas, paint, width, height, scale, seconds, palette);
@@ -347,9 +347,9 @@ internal sealed class EmptyVideoBackdrop : Control
         paint.StrokeWidth = Math.Max(0.6f, scale * 0.65f);
         for (var i = 0; i < 3; i++)
         {
-            var phase = UnitPhase(seconds / 7f + i / 3f);
+            var phase = UnitPhase(seconds / 16f + i / 3f);
             var alpha = MathF.Sin(MathF.PI * phase) * (1 - 0.6f * phase);
-            paint.Color = tint.WithAlpha((byte)(46 * alpha));
+            paint.Color = tint.WithAlpha((byte)(10 * alpha));
             canvas.DrawCircle(width * 0.5f, height * 0.5f, shortSide * (0.105f + 0.35f * phase), paint);
         }
 
@@ -404,78 +404,47 @@ internal sealed class EmptyVideoBackdrop : Control
         paint.Color = palette.Highlight.WithAlpha(110);
         canvas.DrawArc(dial, UnitPhase(seconds / 9) * 360 - 90, 62, false, paint);
         paint.Style = SKPaintStyle.Fill;
-
-        for (var i = 0; i < 13; i++)
-        {
-            var drift = UnitPhase(seconds * (0.052f + i % 3 * 0.012f) + i * 0.618034f);
-            var x = width * (0.12f + (i * 43 % 70) / 100f) + 4 * scale * MathF.Sin(drift * MathF.Tau + i);
-            var y = height * (0.83f - 0.69f * drift);
-            paint.Color = palette.Highlight.WithAlpha((byte)(66 * MathF.Sin(MathF.PI * drift)));
-            canvas.DrawCircle(x, y, (0.65f + i % 3 * 0.3f) * scale, paint);
-        }
     }
 
-    private static void DrawProjection(SKCanvas canvas, SKPaint paint, float width, float height, float seconds,
-        MotionPalette palette)
-    {
-        // Use the same centered cover fit as the 16:9 backdrop so the moving frames stay
-        // between the rails in the artwork, even when the sides are cropped.
-        const float artWidth = 320, artHeight = 180, pitch = 62;
-        const float leftRail = 78.5f, rightRail = artWidth - leftRail;
-        var cover = Math.Max(width / artWidth, height / artHeight);
-        canvas.Save();
-        canvas.Translate((width - artWidth * cover) * 0.5f, (height - artHeight * cover) * 0.5f);
-        canvas.Scale(cover);
+    private static readonly Lazy<SKPath> CinemaStar = new(() => SKPath.ParseSvgPathData(
+        "M0,-5 C0.32,-0.9 0.6,-0.4 3.6,0 C0.6,0.4 0.32,0.9 0,5 " +
+        "C-0.32,0.9 -0.6,0.4 -3.6,0 C-0.6,-0.4 -0.32,-0.9 0,-5 Z"));
 
-        var projectionTime = seconds * 0.55f;
-        var travel = projectionTime * 25;
-        var frameAtTop = (int)MathF.Floor(travel / pitch);
-        var firstTop = -(travel - frameAtTop * pitch);
-        for (var i = 0; firstTop + i * pitch < artHeight; i++)
+    private static void DrawStars(SKCanvas canvas, SKPaint paint, float width, float height, float seconds)
+    {
+        // Frame the play symbol and keep the stars inside the film rails when cropped.
+        var cover = Math.Max(width / 320, height / 180);
+        var spread = Math.Min(64 * cover, width * 0.4f);
+        ReadOnlySpan<(float X, float Y, float Size)> stars =
+        [
+            (-0.84f, 0.19f, 0.74f), (0.08f, 0.25f, 1.05f), (0.72f, 0.12f, 0.55f),
+            (0.93f, 0.43f, 0.83f), (-0.95f, 0.58f, 1f),
+            (-0.38f, 0.83f, 0.62f), (0.65f, 0.76f, 0.95f)
+        ];
+        for (var i = 0; i < stars.Length; i++)
         {
-            var top = firstTop + i * pitch;
-            var light = ProjectorLight(top + pitch * 0.5f);
-            var aperture = new SKRect(88, top + 3, 232, top + pitch - 8);
+            var star = stars[i];
+            var pulse = 0.5f + 0.5f * MathF.Sin(seconds * (0.9f + i * 0.12f) + i * 2.4f);
+            var glow = pulse * pulse;
+            var size = cover * star.Size * (0.7f + 0.3f * glow);
+            canvas.Save();
+            canvas.Translate(width / 2 + spread * star.X, height * star.Y);
+            canvas.Scale(size, size);
 
-            paint.Color = palette.Highlight.WithAlpha((byte)(29 * light));
-            canvas.DrawRoundRect(aperture, 2, 2, paint);
-            paint.Style = SKPaintStyle.Stroke;
-            paint.StrokeWidth = 0.8f;
-            paint.Color = palette.Highlight.WithAlpha((byte)(137 * light));
-            canvas.DrawRoundRect(aperture, 2, 2, paint);
-            paint.Style = SKPaintStyle.Fill;
+            canvas.Save();
+            canvas.Scale(7, 7);
+            paint.Shader = Cinema.Mist;
+            paint.Color = SKColors.White.WithAlpha((byte)(3 + 12 * glow));
+            canvas.DrawCircle(0, 0, 1, paint);
+            paint.Shader = null;
+            canvas.Restore();
 
-            // A pair of reel-change cues appears on every fourth frame.
-            if ((frameAtTop + i) % 4 == 0)
-            {
-                paint.Color = palette.Highlight.WithAlpha((byte)(162 * light));
-                canvas.DrawCircle(aperture.Right - 9, aperture.Top + 8, 1.8f, paint);
-                canvas.DrawCircle(aperture.Right - 14, aperture.Top + 8, 0.9f, paint);
-            }
-
-            for (var hole = 0; hole < 6; hole++)
-            {
-                var y = top + (hole + 0.5f) * pitch / 6;
-                paint.Color = palette.Highlight.WithAlpha((byte)(146 * ProjectorLight(y)));
-                canvas.DrawRoundRect(new SKRect(leftRail - 2.7f, y - 2, leftRail + 2.7f, y + 2), 0.7f, 0.7f, paint);
-                canvas.DrawRoundRect(new SKRect(rightRail - 2.7f, y - 2, rightRail + 2.7f, y + 2), 0.7f, 0.7f, paint);
-            }
+            paint.Color = Cinema.Highlight.WithAlpha((byte)(12 + 44 * glow));
+            canvas.DrawPath(CinemaStar.Value, paint);
+            paint.Color = new SKColor(255, 242, 207, (byte)(10 + 35 * glow));
+            canvas.DrawCircle(0, 0, 0.75f, paint);
+            canvas.Restore();
         }
-
-        // A soft horizontal flare follows the light in the projector gate, not the film feed.
-        canvas.Translate(160 + 15 * MathF.Sin(projectionTime * 0.67f), 90 + 5 * MathF.Sin(projectionTime * 0.46f));
-        canvas.Scale(88, 8);
-        paint.Shader = palette.Mist;
-        paint.Color = SKColors.White.WithAlpha((byte)(48 + 19 * MathF.Sin(projectionTime * 0.83f)));
-        canvas.DrawCircle(0, 0, 1, paint);
-        paint.Shader = null;
-        canvas.Restore();
-    }
-
-    private static float ProjectorLight(float y)
-    {
-        var offset = (y - 90) / 57;
-        return MathF.Exp(-offset * offset);
     }
 
     private static readonly Lazy<SKShader> AuroraCyan = new(() => MakeAuroraShader(new(103, 226, 205), 0.08f, 0.41f));
@@ -540,20 +509,20 @@ internal sealed class EmptyVideoBackdrop : Control
     {
         for (var i = 0; i < 12; i++)
         {
-            var phase = UnitPhase(seconds * (0.039f + i % 4 * 0.008f) + i * 0.618034f);
+            var phase = UnitPhase(seconds * (0.015f + i % 4 * 0.003f) + i * 0.618034f);
             var fade = MathF.Sin(MathF.PI * phase);
             var x = width * (0.06f + (i * 41 % 88) / 100f) + 10 * scale * MathF.Sin(phase * MathF.Tau + i);
             var y = height * (1.04f - 1.13f * phase);
             var radius = (4 + i * 7 % 13) * scale;
             var tint = BubbleColors[i % BubbleColors.Length];
-            paint.Color = tint.WithAlpha((byte)(24 * fade));
+            paint.Color = tint.WithAlpha((byte)(10 * fade));
             canvas.DrawCircle(x, y, radius, paint);
             paint.Style = SKPaintStyle.Stroke;
             paint.StrokeWidth = Math.Max(0.75f, scale * 0.9f);
-            paint.Color = tint.WithAlpha((byte)(92 * fade));
+            paint.Color = tint.WithAlpha((byte)(38 * fade));
             canvas.DrawCircle(x, y, radius, paint);
             paint.Style = SKPaintStyle.Fill;
-            paint.Color = SKColors.White.WithAlpha((byte)(170 * fade));
+            paint.Color = SKColors.White.WithAlpha((byte)(64 * fade));
             canvas.DrawCircle(x - radius * 0.36f, y - radius * 0.43f, Math.Max(0.7f, radius * 0.16f), paint);
         }
     }
