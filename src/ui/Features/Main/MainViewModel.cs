@@ -750,6 +750,7 @@ public partial class MainViewModel :
     Control? _findPreviousFocus;
     Control? _focusBeforeMainMenu;
     Control? _focusBeforeWindowDeactivated;
+    Control? _gridFocusBeforeWaveformHover;
     bool _altClosesMainMenuOnKeyUp;
     bool _altChordCancelsMainMenuActivation;
     bool _mainMenuActiveBeforeAltRelease;
@@ -35397,6 +35398,12 @@ public partial class MainViewModel :
         // Captured before the cleanup below, which can move focus itself.
         _focusBeforeWindowDeactivated = GetRestorableFocusedControl();
 
+        // Hover can take focus *before* deactivation, while the pointer is travelling to
+        // another window. Remember the grid row across the waveform's LostFocus (#15647).
+        _gridFocusBeforeWaveformHover = _focusBeforeWindowDeactivated is AudioVisualizer
+            { IsPointerOver: false, FocusBeforeHover: { } origin } &&
+            (origin == SubtitleGrid || SubtitleGrid.IsVisualAncestorOf(origin)) ? origin : null;
+
         // The user may be off to edit the subtitle file in another program (#15828).
         EnsureSubtitleFileStamp();
 
@@ -35459,6 +35466,8 @@ public partial class MainViewModel :
     {
         var previous = _focusBeforeWindowDeactivated;
         _focusBeforeWindowDeactivated = null;
+        var gridOrigin = _gridFocusBeforeWaveformHover;
+        _gridFocusBeforeWaveformHover = null;
 
         // The user is in the main window, so that is where the SE foreground belongs until an
         // activation aimed at a tool window says otherwise (#14168).
@@ -35480,7 +35489,21 @@ public partial class MainViewModel :
                 return;
             }
 
-            if (GetRestorableFocusedControl() != null)
+            var current = GetRestorableFocusedControl();
+            if (gridOrigin != null && previous is AudioVisualizer { IsPointerOver: false } &&
+                (current == null || current == previous))
+            {
+                // Avalonia can already have restored the waveform. Leave clicks on it
+                // or any other control alone. Virtualization may have detached the row.
+                if (TopLevel.GetTopLevel(gridOrigin) != Window || !gridOrigin.Focus())
+                {
+                    SubtitleGrid.Focus();
+                }
+
+                return;
+            }
+
+            if (current != null)
             {
                 return; // focus landed somewhere real (e.g. the user clicked a control) - leave it
             }
@@ -35916,6 +35939,13 @@ public partial class MainViewModel :
 
         lock (_onKeyDownHandlerLock)
         {
+            // The window handles waveform shortcuts before they reach the control.
+            if (AudioVisualizer is { FocusBeforeHover: not null } waveform &&
+                keyEventArgs.Key is not (Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin))
+            {
+                waveform.FocusBeforeHover = null;
+            }
+
             AudioVisualizer?.SetKeyModifiers(keyEventArgs);
             var ms = Environment.TickCount64;
             var msDiff = ms - _lastKeyPressedMs;
