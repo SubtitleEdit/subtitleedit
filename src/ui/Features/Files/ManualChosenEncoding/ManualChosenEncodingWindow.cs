@@ -107,12 +107,13 @@ public class ManualChosenEncodingWindow : Window
             }
         }
 
-        var sorter = new TableViewHeaderSorter(dataGrid);
+        var sorter = new TableViewHeaderSorter(dataGrid, ignoreDoubleTap: true);
         sorter.AddSortable<TextEncoding, int>(columnCodePage, x => x.Encoding.CodePage)
             .AddSortable<TextEncoding, string>(columnName, x => EncodingHelper.GetEncodingLabel(x.DisplayName) ?? string.Empty)
             .AddSortable<TextEncoding, string>(columnGroup, GetBodyName);
 
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedEncoding)) { Source = vm });
+        dataGrid.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         dataGrid.SelectionChanged += vm.EncodingChanged;
 
         return dataGrid;

@@ -55,8 +55,6 @@ public class FindDoubleWordsWindow : Window
         tableView.DataContext = vm.Subtitles;
         AutomationProperties.SetName(tableView, Se.Language.General.DoubleWords);
 
-        tableView.DoubleTapped += vm.OnBookmarksGridDoubleTapped;
-
         // Columns (the DataGrid sized the number column to content; TableView treats
         // Auto as star, so it gets a fixed width instead)
         tableView.Columns.Add(new SeTableViewColumn
@@ -85,8 +83,7 @@ public class FindDoubleWordsWindow : Window
         });
 
         TableViewExtras.BindSelectedItem(tableView, vm, nameof(vm.SelectedSubtitle));
-        tableView.DoubleTapped += (s, e) => vm.GoToCommand.Execute(null);
-        tableView.KeyDown += (s, e) => vm.GridKeyDown(e);
+        tableView.AcceptOnRowDoubleTapOrEnter(vm.GoToCommand);
         tableView.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key is Key.Home or Key.End && tableView.ItemsSource is IList items && items.Count > 0)

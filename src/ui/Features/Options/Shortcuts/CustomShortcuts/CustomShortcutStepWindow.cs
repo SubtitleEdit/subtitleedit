@@ -81,7 +81,7 @@ public class CustomShortcutStepWindow : Window
                 return new StackPanel { Children = { name, group } };
             }),
         };
-        listBoxCommands.DoubleTapped += (_, _) => vm.CommandListDoubleTapped();
+        listBoxCommands.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         AutomationProperties.SetName(listBoxCommands, language.CustomShortcutStepRunCommand);
         var labelSearch = MakeLabel(Se.Language.General.Search);
         var panelRunCommand = MakeFormGrid(

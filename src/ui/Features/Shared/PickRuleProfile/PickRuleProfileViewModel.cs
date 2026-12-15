@@ -70,13 +70,4 @@ public partial class PickRuleProfileViewModel : ObservableObject
             Ok();
         }
     }
-
-    public void ProfileGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (SelectedProfile != null)
-        {
-            e.Handled = true;
-            Ok();
-        }
-    }
 }

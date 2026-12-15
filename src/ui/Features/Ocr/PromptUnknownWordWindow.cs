@@ -256,7 +256,7 @@ public class PromptUnknownWordWindow : Window
                 new Setter(Layoutable.MinHeightProperty, 0.0),
             },
         });
-        listBoxSuggestions.DoubleTapped += vm.ListBoxSuggestionsDoubleTapped;
+        listBoxSuggestions.AcceptOnRowDoubleTapOrEnter(vm.SuggestionUseCommand);
         listBoxSuggestions.SelectionChanged += vm.ListBoxSuggestionsSelectionChanged;
 
         var panel = new StackPanel { Spacing = 8 };

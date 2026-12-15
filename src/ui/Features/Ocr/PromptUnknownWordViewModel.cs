@@ -280,11 +280,6 @@ public partial class PromptUnknownWordViewModel : ObservableObject
         UiUtil.SaveWindowPosition(Window);
     }
 
-    internal void ListBoxSuggestionsDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        SuggestionUse();
-    }
-
     internal void OnEditWholeTextClicked()
     {
         Dispatcher.UIThread.Post(async () =>

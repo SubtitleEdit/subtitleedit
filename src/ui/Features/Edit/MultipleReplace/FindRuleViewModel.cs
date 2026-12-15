@@ -97,9 +97,4 @@ public partial class FindRuleViewModel : ObservableObject
             OkCommand.Execute(null);
         }
     }
-
-    internal void DataGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        OkCommand.Execute(null);
-    }
 }
