@@ -21,6 +21,29 @@ public partial class OcrFixEngine
         ["tr"] = ["cç", "gğ", "iı", "oö", "sş", "uü"],
     };
 
+    // Both readings can pass spell check. Require the surrounding phrase before
+    // overriding a dictionary word, and leave explicit user choices alone.
+    private bool TryFixNordicPhrase(OcrFixLineResult line, int index, out string corrected)
+    {
+        var parts = line.Words;
+        var word = parts[index].Word;
+        corrected = (_twoLetterIsoLanguageName, word) switch
+        {
+            ("da", "modes") when index >= 2 && parts[index - 1].Word == " " &&
+                parts[index - 2].Word is "Vi" or "vi" => "mødes",
+            ("da", "gor") when index >= 2 && parts[index - 1].Word == " " &&
+                parts[index - 2].Word is "Det" or "det" => "gør",
+            ("sv", "År") when index == 0 && parts.Count >= 6 && parts[1].Word == " " &&
+                parts[2].Word == "du" && parts[3].Word == " " && parts[^1].Word == "?" => "Är",
+            _ => string.Empty,
+        };
+
+        return corrected.Length > 0 && IsStandaloneWord(line, index) && !IsPartOfDottedName(line, index) &&
+               !_wordSkipList.Contains(word) && !_spellCheckWordLists.HasUserWord(word) &&
+               !_spellCheckWordLists.HasName(word) && !_spellCheckWordLists.HasNameExtended(word, line.GetText()) &&
+               _spellCheckManager.IsWordCorrect(corrected);
+    }
+
     private static bool IsPartOfDottedName(OcrFixLineResult line, int index)
     {
         var parts = line.Words;
