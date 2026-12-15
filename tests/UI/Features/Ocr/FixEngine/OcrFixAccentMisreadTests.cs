@@ -270,6 +270,68 @@ public class OcrFixAccentMisreadTests : IDisposable
         Assert.Equal(input, engine.FixOcrErrors(0, input, false).GetText());
     }
 
+    [Theory]
+    [InlineData("dan", "Vi modes ved søen.", "Vi mødes ved søen.")]
+    [InlineData("dan", "Hvis vi modes igen.", "Hvis vi mødes igen.")]
+    [InlineData("dan", "Det gor jeg.", "Det gør jeg.")]
+    [InlineData("swe", "År du redo?", "Är du redo?")]
+    [InlineData("swe", "Vilket år du föddes?", "Vilket år du föddes?")]
+    [InlineData("swe", "År du minns", "År du minns")]
+    [InlineData("swe", "År du minns. Vilka då?", "År du minns. Vilka då?")]
+    [InlineData("swe", "År du minns!\nVilka då?", "År du minns!\nVilka då?")]
+    [InlineData("dan", "Vi modes.dk", "Vi modes.dk")]
+    [InlineData("dan", "Alle modes er aktive.", "Alle modes er aktive.")]
+    [InlineData("nor", "Vi modes ved søen.", "Vi modes ved søen.")]
+    public void NordicPhrase_RequiresMatchingContext(string language, string input, string expected)
+    {
+        var engine = CreateEngine(language, "vi", "modes", "mødes", "år", "är", "du", "gor", "gør");
+        Assert.Equal(expected, engine.FixOcrErrors(0, input, false).GetText());
+    }
+
+    [Fact]
+    public void NordicPhrase_RespectsDictionaryAndUserChoices()
+    {
+        var engine = CreateEngine("dan", "vi", "modes");
+        Assert.Equal("Vi modes.", engine.FixOcrErrors(0, "Vi modes.", false).GetText());
+
+        engine = CreateEngine("dan", "vi", "modes", "mødes");
+        engine.SkipAll("modes");
+        Assert.Equal("Vi modes.", engine.FixOcrErrors(0, "Vi modes.", false).GetText());
+    }
+
+    [Fact]
+    public void NordicPhrase_IgnoresPreviousWordReplacedByUser()
+    {
+        var engine = CreateEngine("dan", "vi", "alle", "modes", "mødes");
+        engine.ChangeAll("Vi", "Alle");
+        Assert.Equal("Alle modes.", engine.FixOcrErrors(0, "Vi modes.", false).GetText());
+    }
+
+    [Fact]
+    public void NordicPhrase_RespectsDisabledHardcodedRules()
+    {
+        var settings = Configuration.Settings.Tools;
+        var previous = settings.OcrFixUseHardcodedRules;
+        try
+        {
+            settings.OcrFixUseHardcodedRules = false;
+            var engine = CreateEngine("dan", "vi", "modes", "mødes");
+            Assert.Equal("Vi modes.", engine.FixOcrErrors(0, "Vi modes.", false).GetText());
+        }
+        finally
+        {
+            settings.OcrFixUseHardcodedRules = previous;
+        }
+    }
+
+    [Fact]
+    public void Danish_KeepStressedImperativeEnding()
+    {
+        var engine = CreateEngine("dan", "registrer", "generer", "godt", "er");
+        Assert.Equal("Registrér og generér.", engine.FixOcrErrors(0, "Registrér og generér.", false).GetText());
+        Assert.Equal("er godt", engine.FixOcrErrors(0, "ér gødt", false).GetText());
+    }
+
     private static IOcrFixEngine CreateEngine(string language, params string[] words)
     {
         IOcrFixEngine engine = new OcrFixEngine(new FakeSpellChecker(words));
