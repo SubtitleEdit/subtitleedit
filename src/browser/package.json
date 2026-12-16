@@ -8,8 +8,8 @@
     "test:frames": "node tests/frames.cjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "3.8.1",
-    "mediabunny": "1.66.7"
+    "@huggingface/transformers": "4.3.2",
+    "mediabunny": "1.66.8"
   },
   "devDependencies": {
     "playwright-core": "1.66.0"
