@@ -150,9 +150,9 @@
       },
       "SharpCompress": {
         "type": "Direct",
-        "requested": "[0.50.12, )",
-        "resolved": "0.50.12",
-        "contentHash": "mWQN8nU4VTF0LMJSQsKLpMScgWzVuF9OE17r9y/kiXb6ssW2JIgWaCjWeNmD1Jt6N5u6Hs1aksJoRdLbb7jTcw=="
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "bdBq9V2epw7KBX3TeA+lxnKU8dD61tsqVuyuo5cAXj4d+9+fcIQObTr0705oTWnPDRhjRx3TpgOFbYYAMObpaw=="
       },
       "SkiaSharp.HarfBuzz": {
         "type": "Direct",
