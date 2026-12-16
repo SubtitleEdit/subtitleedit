@@ -3,6 +3,30 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc7 (16th of December 2026)
+
+* Keep the start of long right-to-left lines visible in the subtitle grid - thx theAbdoSabbagh
+* Dim the subtitle grid selection when the grid loses focus
+* Speed up gap and shot change updates when editing subtitle timings
+* Keep the selection and scroll position when translating a row in Auto-translate
+* Use Enter or double-click to activate rows in more dialogs and ignore double-clicks on headers
+* Speed up removal of multiple files in Batch Convert
+* Hide timeline rows when no waveform is available and reset hints when closing a video
+* Prevent outdated waveforms and spectrograms from appearing after switching videos or audio tracks
+* Fix dropdown and submenu colors in the Fluent2 theme
+* Soften empty video backgrounds and add twinkling stars to the Midnight Cinema theme
+* Update CrispASR to 0.8.60 on Intel Macs
+* Update Avalonia to 12.2.2 and SharpCompress to 1.0.0
+* Update Tesseract, 7-Zip, Leptonica and libass in Flatpak
+* Update Croatian translation and abbreviation dictionaries - thx neck0l
+* Update German translation - thx FunkyKnilch
+* Update Japanese translation - thx hisui3393
+* Update Korean translation - thx 12si27
+* Update Polish translation - thx potplayer-fanpack
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc6 (15th of December 2026)
 
 * Add "Duplicate selected lines" to the subtitle grid context menu
