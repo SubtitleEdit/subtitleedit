@@ -15,12 +15,25 @@ public class UnpackerTests : IDisposable
         Directory.CreateDirectory(_tempFolder);
     }
 
-    [Fact]
-    public void Extract7ZipSlow_StripsWrapperWithoutRepeatingOriginalEntryPath()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Extract7ZipSlow_StripsWrapperWithoutRepeatingOriginalEntryPath(bool split)
     {
         var archiveFileName = Path.Combine(_tempFolder, "fixture.7z");
         var outputFolder = Path.Combine(_tempFolder, "output");
-        File.WriteAllBytes(archiveFileName, Convert.FromBase64String(ArchiveBase64));
+        var archive = Convert.FromBase64String(ArchiveBase64);
+        if (split)
+        {
+            var midpoint = archive.Length / 2;
+            File.WriteAllBytes(archiveFileName + ".001", archive[..midpoint]);
+            File.WriteAllBytes(archiveFileName + ".002", archive[midpoint..]);
+            archiveFileName += ".001";
+        }
+        else
+        {
+            File.WriteAllBytes(archiveFileName, archive);
+        }
 
         Unpacker.Extract7ZipSlow(
             archiveFileName,

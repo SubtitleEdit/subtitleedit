@@ -799,10 +799,10 @@
     },
     {
         "type": "file",
-        "url": "https://api.nuget.org/v3-flatcontainer/sharpcompress/0.47.4/sharpcompress.0.47.4.nupkg",
-        "sha512": "3ada5b9b2882baf2afb7df90671b80a331820f9518ac3ab6123193badbcb8c749a4e8191799a8aec6abbeffcf4a64bba8960ea24a2c507dacfd4eae7b5c1e363",
+        "url": "https://api.nuget.org/v3-flatcontainer/sharpcompress/1.0.0/sharpcompress.1.0.0.nupkg",
+        "sha512": "eb2a57d371ad9914a583df416f7b463cab12e535e2510c44e119a3ee6e4f0781776cc9a6e2cbf99dbc35d60dde95ab63927e2d87d757246bea41d814b8066d74",
         "dest": "nuget-sources",
-        "dest-filename": "sharpcompress.0.47.4.nupkg"
+        "dest-filename": "sharpcompress.1.0.0.nupkg"
     },
     {
         "type": "file",
