@@ -31,7 +31,7 @@ public partial class OcrFixEngine
         {
             ("da", "modes") when PreviousWord() is "Vi" or "vi" => "mødes",
             ("da", "gor") when PreviousWord() is "Det" or "det" => "gør",
-            ("sv", "År") when index == 0 && IsSwedishQuestion() => "Är",
+            ("sv", "År") when IsSwedishQuestion() => "Är",
             _ => string.Empty,
         };
 
@@ -53,22 +53,86 @@ public partial class OcrFixEngine
 
         bool IsSwedishQuestion()
         {
-            if (parts.Count < 6 || parts[1].Word != " " || parts[2].Word != "du" ||
-                parts[3].Word != " " || parts[^1].Word != "?")
+            // Only a cue opening or a new speaker can start the question.
+            var dash = false;
+            for (var i = index - 1; i >= 0; i--)
             {
-                return false;
-            }
+                var part = parts[i];
+                if (part.LinePartType == OcrFixLinePartType.Tag)
+                {
+                    continue;
+                }
 
-            // A question mark in a later sentence says nothing about the initial "År".
-            for (var i = 4; i < parts.Count - 1; i++)
-            {
-                if (parts[i].Word.AsSpan().ContainsAny(".!?…"))
+                if (part.LinePartType == OcrFixLinePartType.Whitespace)
+                {
+                    if (part.Word.AsSpan().ContainsAny('\r', '\n'))
+                    {
+                        if (!dash)
+                        {
+                            return false;
+                        }
+
+                        break;
+                    }
+
+                    continue;
+                }
+
+                if (dash || part.Word is not ("-" or "–" or "—"))
                 {
                     return false;
                 }
+
+                dash = true;
             }
 
-            return true;
+            // Ignore formatting without changing the original tokens. A wrapped
+            // question can continue on the next line, but not across speakers.
+            var words = 0;
+            var separated = false;
+            for (var i = index + 1; i < parts.Count; i++)
+            {
+                var part = parts[i];
+                if (part.LinePartType == OcrFixLinePartType.Tag)
+                {
+                    continue;
+                }
+
+                if (part.LinePartType == OcrFixLinePartType.Whitespace)
+                {
+                    separated = true;
+                    continue;
+                }
+
+                if (part.LinePartType == OcrFixLinePartType.Word)
+                {
+                    if ((words < 2 && !separated) || (words == 0 && part.Word != "du"))
+                    {
+                        return false;
+                    }
+
+                    words++;
+                }
+                else
+                {
+                    // The tokenizer groups adjacent punctuation, including
+                    // a speaker dash immediately followed by an opening quote.
+                    var punctuation = part.Word.AsSpan();
+                    if (words < 2 || punctuation.ContainsAny("-–—.…"))
+                    {
+                        return false;
+                    }
+
+                    if (punctuation.ContainsAny('!', '?'))
+                    {
+                        return punctuation.Contains('?');
+                    }
+                }
+
+                separated = false;
+            }
+
+            return false;
         }
     }
 

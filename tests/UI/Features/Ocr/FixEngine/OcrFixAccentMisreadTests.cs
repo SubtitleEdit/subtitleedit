@@ -288,6 +288,34 @@ public class OcrFixAccentMisreadTests : IDisposable
         Assert.Equal(expected, engine.FixOcrErrors(0, input, false).GetText());
     }
 
+    [Theory]
+    [InlineData("- År du redo?", "- Är du redo?")]
+    [InlineData("<i>År du redo?</i>", "<i>Är du redo?</i>")]
+    [InlineData("År du redo?!", "Är du redo?!")]
+    [InlineData("– <i>År du redo?!</i>", "– <i>Är du redo?!</i>")]
+    [InlineData("- Hej.\r\n—År du redo?", "- Hej.\r\n—Är du redo?")]
+    [InlineData("År du minns\n- Vilka då?", "År du minns\n- Vilka då?")]
+    [InlineData("År du minns\r\n<i>– Vilka då?</i>", "År du minns\r\n<i>– Vilka då?</i>")]
+    [InlineData("År du minns\n–“Vilka då?”", "År du minns\n–“Vilka då?”")]
+    [InlineData("År du verkligen\nredo?", "Är du verkligen\nredo?")]
+    [InlineData("Vilket <i>År du minns?</i>", "Vilket <i>År du minns?</i>")]
+    public void SwedishQuestion_UsesOnlyTheCurrentDialogue(string input, string expected)
+    {
+        var engine = CreateEngine("swe", "år", "är", "du", "redo", "verkligen", "hej", "vilket", "minns", "vilka", "då");
+        Assert.Equal(expected.ReplaceLineEndings(), engine.FixOcrErrors(0, input, false).GetText().ReplaceLineEndings());
+    }
+
+    [Theory]
+    [InlineData("Han kommér hjem.", "Han kommer hjem.")]
+    [InlineData("De har to bilér.", "De har to biler.")]
+    [InlineData("Han dansér.", "Han danser.")]
+    [InlineData("Acceptér det.", "Acceptér det.")]
+    public void Danish_OnlyProtectStressedVerbEndings(string input, string expected)
+    {
+        var engine = CreateEngine("dan", "han", "kommer", "hjem", "de", "har", "to", "biler", "accepter", "acceptere", "accepterer", "det", "danser", "dansere", "danse");
+        Assert.Equal(expected, engine.FixOcrErrors(0, input, false).GetText());
+    }
+
     [Fact]
     public void NordicPhrase_RespectsDictionaryAndUserChoices()
     {
