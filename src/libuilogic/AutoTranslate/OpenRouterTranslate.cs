@@ -90,6 +90,23 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// </summary>
         public const string DefaultUrl = "https://openrouter.ai/api/v1/chat/completions";
 
+        public static string ResolveModel(string? model, string? url)
+        {
+            if (string.IsNullOrWhiteSpace(model))
+            {
+                return Models[0];
+            }
+
+            // The remaining ERNIE route is paid. Keep saved free selections on a free route.
+            if (model.Equals("baidu/ernie-5.5-flash-preview:free", StringComparison.OrdinalIgnoreCase) &&
+                AutoTranslateUrl.UsesDefaultHost(url, DefaultUrl))
+            {
+                return "google/gemma-4-31b-it:free";
+            }
+
+            return model;
+        }
+
         public void Initialize()
         {
             _httpClient?.Dispose();
@@ -117,12 +134,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
         public async Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
         {
-            var model = Configuration.Settings.Tools.OpenRouterModel;
-            if (string.IsNullOrEmpty(model))
-            {
-                model = Models[0];
-                Configuration.Settings.Tools.OpenRouterModel = model;
-            }
+            var model = ResolveModel(Configuration.Settings.Tools.OpenRouterModel, Configuration.Settings.Tools.OpenRouterUrl);
 
             if (string.IsNullOrEmpty(Configuration.Settings.Tools.OpenRouterPrompt))
             {

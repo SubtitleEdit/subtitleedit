@@ -259,7 +259,6 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             CancellationToken cancellationToken, string? batchInstructions = null)
         {
             var model = ResolveModel(Configuration.Settings.Tools.ChatGptModel, Configuration.Settings.Tools.ChatGptUrl);
-            Configuration.Settings.Tools.ChatGptModel = model;
 
             if (string.IsNullOrEmpty(Configuration.Settings.Tools.ChatGptPrompt))
             {

@@ -2719,7 +2719,8 @@ public partial class AutoTranslateViewModel : ObservableObject
 
             _apiModels = OpenRouterTranslate.Models.ToList();
             ModelIsVisible = true;
-            ModelText = string.IsNullOrEmpty(Configuration.Settings.Tools.OpenRouterModel) ? _apiModels[0] : Configuration.Settings.Tools.OpenRouterModel;
+            ModelText = OpenRouterTranslate.ResolveModel(
+                Configuration.Settings.Tools.OpenRouterModel, Configuration.Settings.Tools.OpenRouterUrl);
 
             return;
         }
