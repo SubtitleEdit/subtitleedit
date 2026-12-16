@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Reflection;
+using Nikse.SubtitleEdit.Logic.Media;
+using SkiaSharp;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -65,6 +68,80 @@ public class MainWaveformLoadTests
             window.SuppressSaveChangesPromptOnClose(vm);
             window.Close();
             Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void QueuedWaveform_OnlyCurrentLoadCanPublish(bool cached, bool changeTrack)
+    {
+        var (window, vm) = CreateMainViewModel();
+        using var tile = new SKBitmap(1, 1);
+        using var stale = new SpectrogramData2(2, 1, 1, [tile]);
+        try
+        {
+            var video = typeof(MainViewModel).GetField("_videoFileName", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            video.SetValue(vm, "a.mkv");
+            var first = vm.BeginWaveformLoad("a.mkv", 1);
+            var oldPeaks = new WavePeakData2(1, [new WavePeak2(10, -10)]);
+            if (cached)
+            {
+                vm.PostCachedWaveform(first, new("a.wav", "a.spec", oldPeaks, stale, [1]));
+            }
+            else
+            {
+                vm.PostExtractedWaveform(first, "a.wav", oldPeaks, stale);
+            }
+
+            // Switch after the worker posted its result but before the dispatcher runs.
+            if (changeTrack)
+            {
+                vm.BeginWaveformLoad("a.mkv", 2);
+            }
+            else
+            {
+                video.SetValue(vm, "b.mkv");
+            }
+
+            var current = new WavePeakData2(1, [new WavePeak2(20, -20)]);
+            var av = vm.AudioVisualizer!;
+            av.WavePeaks = current;
+            av.ShotChanges = [2];
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(current, av.WavePeaks);
+            Assert.Equal(2, Assert.Single(av.ShotChanges));
+            Assert.Null(av.GetSpectrogram());
+            Assert.Empty(stale.Images);
+        }
+        finally
+        {
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ClearDuringTileGeneration_DiscardsCompletedSpectrogram()
+    {
+        var (window, vm) = CreateMainViewModel();
+        using var pending = new SpectrogramData2(256, 8, 0.01, new float[256 * 8]);
+        try
+        {
+            var av = vm.AudioVisualizer!;
+            var loading = av.SetSpectrogramAsync(pending);
+            av.SetSpectrogram(null);
+            await loading;
+            Assert.Null(av.GetSpectrogram());
+            Assert.Empty(pending.Images);
+        }
+        finally
+        {
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
         }
     }
 
