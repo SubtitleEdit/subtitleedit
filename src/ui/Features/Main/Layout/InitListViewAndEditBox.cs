@@ -137,6 +137,7 @@ public static partial class InitListViewAndEditBox
         subtitleGrid.Height = double.NaN;
         subtitleGrid.Margin = new Thickness(Se.Settings.Appearance.GridCompactMode ? 0 : 2);
         subtitleGrid.ItemsSource = vm.Subtitles;
+        SubtitleGridBackdrop.Attach(subtitleGrid);
         subtitleGrid.DataContext = vm.Subtitles;
         subtitleGrid.FontSize = Se.Settings.Appearance.SubtitleGridFontSize;
 

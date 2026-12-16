@@ -16306,7 +16306,7 @@ public partial class MainViewModel :
     private void OnSystemThemeChanged()
     {
         RebuildToolbar();
-        UpdateAlternatingRowBrush();
+        UpdateSubtitleGridTheme();
 
         // The syntax highlighting scheme is theme-dependent. The edit box re-colors itself
         // (its presenter keys its caches on the theme), but the grid rows hold converted
@@ -16329,8 +16329,10 @@ public partial class MainViewModel :
         }
     }
 
-    private void UpdateAlternatingRowBrush()
+    private void UpdateSubtitleGridTheme()
     {
+        SubtitleGridBackdrop.Refresh(SubtitleGrid);
+
         // The rows keep a shared brush, rather than a theme-resource binding. Updating its
         // Color notifies every realized row without rebuilding the grid (and losing its state).
         if (SubtitleGridAlternatingRowBrush != null)
@@ -16372,7 +16374,7 @@ public partial class MainViewModel :
         Se.Settings.Appearance.Theme = UiTheme.GetNextTheme(Se.Settings.Appearance.Theme);
         UiTheme.SetCurrentTheme();
         RebuildToolbar();
-        UpdateAlternatingRowBrush();
+        UpdateSubtitleGridTheme();
         foreach (var subtitle in Subtitles)
         {
             subtitle.RefreshTextRendering();
@@ -16437,7 +16439,7 @@ public partial class MainViewModel :
 
         // Dark and Nord share the dark variant, so a switch between them does not rebuild
         // anything theme-keyed - the row stripes follow the theme here.
-        UpdateAlternatingRowBrush();
+        UpdateSubtitleGridTheme();
 
         MenuPlugins.IsVisible = Se.Settings.Appearance.ShowPluginsMenu;
         if (OperatingSystem.IsMacOS())

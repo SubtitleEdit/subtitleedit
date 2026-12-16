@@ -70,6 +70,7 @@
 		<AvaloniaResource Include="Assets\*.ico" />
 		<AvaloniaResource Include="Assets\*.json" />
 		<AvaloniaResource Include="Assets\*.png" />
+		<AvaloniaResource Include="Assets\SubtitleGrid\*.webp" />
 		<AvaloniaResource Include="Assets\*.svg" />
 		<AvaloniaResource Include="Assets\*.zip" />
 		<AvaloniaResource Include="Assets\FileTypes\*.ico" />
