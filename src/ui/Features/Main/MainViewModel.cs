@@ -10822,11 +10822,9 @@ public partial class MainViewModel :
 
         if (AudioVisualizer != null)
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                AudioVisualizer.WavePeaks = null;
-                AudioVisualizer.ShotChanges = new List<double>();
-            });
+            AudioVisualizer.WavePeaks = null;
+            AudioVisualizer.SetSpectrogram(null);
+            AudioVisualizer.ShotChanges = [];
         }
 
         _updateAudioVisualizer = true;
@@ -13177,7 +13175,7 @@ public partial class MainViewModel :
             UpdateShotChangesListMenuItem();
             if (AudioVisualizer.ShotChanges.Count == 0)
             {
-                ExtractShotChanges(_videoFileName, _audioTrack?.FfIndex ?? -1);
+                ExtractShotChanges(new(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence));
             }
 
             LoadChapters();
@@ -16497,20 +16495,9 @@ public partial class MainViewModel :
 
                     var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
                     var spectrogramFileName = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
-                    if (!File.Exists(peakWaveFileName))
+                    if (!File.Exists(peakWaveFileName) && FfmpegHelper.IsFfmpegInstalled())
                     {
-                        if (FfmpegHelper.IsFfmpegInstalled())
-                        {
-                            var tempWaveFileName = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.wav");
-                            var process = WaveFileExtractor.GetCommandLineProcess(_videoFileName, _audioTrack?.FfIndex ?? -1, tempWaveFileName,
-                                "acodec=s16l", out _);
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                            Task.Run(async () =>
-                            {
-                                await ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName, peakWaveFileName, spectrogramFileName, _videoFileName);
-                            });
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                        }
+                        StartWaveformExtraction(_videoFileName, _audioTrack?.FfIndex ?? -1, peakWaveFileName, spectrogramFileName);
                     }
 
                     if (_oldGenerateSpectrogram == false && Se.Settings.Waveform.GenerateSpectrogram)
@@ -32153,6 +32140,7 @@ public partial class MainViewModel :
         }
 
         _videoOpenTokenSource?.Cancel();
+        Interlocked.Increment(ref _waveformLoadSequence);
         _audioTrack = null;
         ApplyFrontCenterAudio(); // off while loading - the new file may be stereo (#17233)
         ClearSubtitleEndPreview();
@@ -32236,9 +32224,9 @@ public partial class MainViewModel :
             Se.SaveSettings();
         }
 
+        _ = LoadWaveformAndSpectrogram(videoFileName);
         _ = Task.Run(() =>
         {
-            Dispatcher.UIThread.Post(() => _ = LoadWaveformAndSpectrogram(videoFileName));
             GetMediaInformation(videoFileName);
             LoadAudioTrackMenuItems();
         });
@@ -32272,7 +32260,31 @@ public partial class MainViewModel :
     // over the newer one.
     private int _waveformLoadSequence;
 
-    private sealed record CachedWaveform(
+    internal readonly record struct WaveformRequest(string Video, int Track, int Sequence);
+
+    internal WaveformRequest BeginWaveformLoad(string video, int track) =>
+        new(video, track, Interlocked.Increment(ref _waveformLoadSequence));
+
+    private bool IsCurrent(WaveformRequest request) =>
+        request.Sequence == Volatile.Read(ref _waveformLoadSequence) && request.Video == _videoFileName;
+
+    // Check ownership on the UI thread, after any intervening track switch or video close.
+    private void PostWaveformUpdate(WaveformRequest request, Action apply,
+        SpectrogramData2? spectrogram = null, DispatcherPriority? priority = null)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!IsCurrent(request) || AudioVisualizer == null)
+            {
+                spectrogram?.Dispose();
+                return;
+            }
+
+            apply();
+        }, priority ?? DispatcherPriority.Normal);
+    }
+
+    internal sealed record CachedWaveform(
         string PeakWaveFileName,
         string SpectrogramFileName,
         WavePeakData2? WavePeaks,
@@ -32289,7 +32301,7 @@ public partial class MainViewModel :
         var trackNumber = _audioTrack?.FfIndex ?? -1;
         var autoGenerate = Se.Settings.Waveform.WaveformAutoGenerate;
         var generateSpectrogram = Se.Settings.Waveform.GenerateSpectrogram;
-        var sequence = ++_waveformLoadSequence;
+        var request = BeginWaveformLoad(videoFileName, trackNumber);
 
         if (AudioVisualizer != null)
         {
@@ -32308,7 +32320,7 @@ public partial class MainViewModel :
             return;
         }
 
-        if (sequence != _waveformLoadSequence || _videoFileName != videoFileName)
+        if (!IsCurrent(request))
         {
             cached.Spectrogram?.Dispose();
             return;
@@ -32322,6 +32334,23 @@ public partial class MainViewModel :
             // the click-to-generate hint lets the user start extraction explicitly.
             if (autoGenerate)
             {
+                // Returning to a track while its previous extraction is running must not
+                // lose the result. That worker can populate the cache but no longer owns the UI.
+                if (IsWaveformBeingGenerated(cached.PeakWaveFileName))
+                {
+                    while (IsCurrent(request) && IsWaveformBeingGenerated(cached.PeakWaveFileName))
+                    {
+                        await Task.Delay(100);
+                    }
+
+                    if (IsCurrent(request))
+                    {
+                        await LoadWaveformAndSpectrogram(videoFileName);
+                    }
+
+                    return;
+                }
+
                 StartWaveformExtraction(videoFileName, trackNumber, cached.PeakWaveFileName, cached.SpectrogramFileName);
             }
             else
@@ -32333,24 +32362,23 @@ public partial class MainViewModel :
                 if (IsEmptyWaveformChosen(videoFileName) || IsEmptyWaveformRemembered(videoFileName))
                 {
                     _emptyWaveformVideoFileName = videoFileName;
-                    Dispatcher.UIThread.Post(() => _ = ShowPlaceholderWaveformAsync());
+                    PostWaveformUpdate(request, () => _ = ShowPlaceholderWaveformAsync());
                 }
             }
 
             return;
         }
 
-        if (AudioVisualizer == null)
-        {
-            cached.Spectrogram?.Dispose();
-            return;
-        }
+        PostCachedWaveform(request, cached);
+    }
 
-        Dispatcher.UIThread.Post(() =>
+    internal void PostCachedWaveform(WaveformRequest request, CachedWaveform cached)
+    {
+        PostWaveformUpdate(request, () =>
         {
-            AudioVisualizer.WavePeaks = cached.WavePeaks;
+            AudioVisualizer!.WavePeaks = cached.WavePeaks;
             AudioVisualizer.ShowClickToGenerateHint = false;
-            ApplySpeechOnlyWaveformIfEnabled(videoFileName, trackNumber, cached.PeakWaveFileName);
+            ApplySpeechOnlyWaveformIfEnabled(request.Video, request.Track, cached.PeakWaveFileName);
 
             if (IsSmpteTimingEnabled)
             {
@@ -32367,7 +32395,7 @@ public partial class MainViewModel :
             UpdateShotChangesListMenuItem();
             if (AudioVisualizer.ShotChanges.Count == 0)
             {
-                ExtractShotChanges(videoFileName, trackNumber);
+                ExtractShotChanges(request);
             }
 
             // Session-restore on startup sets the video position to the last-edited
@@ -32377,7 +32405,7 @@ public partial class MainViewModel :
             CenterAudioVisualizerOnCurrentVideoPosition();
 
             _updateAudioVisualizer = true;
-        });
+        }, cached.Spectrogram);
     }
 
     // The part of LoadWaveformAndSpectrogram that reads files - the video included - so it must
@@ -32417,13 +32445,8 @@ public partial class MainViewModel :
             return;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        PostWaveformUpdate(new(videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence), () =>
         {
-            if (_videoFileName != videoFileName)
-            {
-                return;
-            }
-
             audioVisualizer.ShowClickToGenerateHint = true;
             audioVisualizer.InvalidateVisual();
         });
@@ -32469,6 +32492,7 @@ public partial class MainViewModel :
     /// </summary>
     private async Task ShowPlaceholderWaveformAsync()
     {
+        var sequence = _waveformLoadSequence;
         var videoFileName = _videoFileName;
         var vp = GetVideoPlayerControl();
         if (AudioVisualizer == null || vp == null || string.IsNullOrEmpty(videoFileName) || AudioPeaks != null)
@@ -32488,7 +32512,7 @@ public partial class MainViewModel :
 
         var duration = vp.VideoPlayer.Duration;
         var av = AudioVisualizer;
-        if (av == null || AudioPeaks != null || _videoFileName != videoFileName || !av.ShowClickToGenerateHint || duration <= 0)
+        if (sequence != _waveformLoadSequence || av == null || AudioPeaks != null || _videoFileName != videoFileName || !av.ShowClickToGenerateHint || duration <= 0)
         {
             return;
         }
@@ -32608,9 +32632,9 @@ public partial class MainViewModel :
             }
         }
 
-#pragma warning disable CS4014 // fire-and-forget; extraction posts results back to the UI thread
-        Task.Run(async () => { await ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName, peakWaveFileName, spectrogramFileName, videoFileName, totalDurationSeconds); });
-#pragma warning restore CS4014
+        var request = new WaveformRequest(videoFileName, trackNumber, _waveformLoadSequence);
+        _ = Task.Run(() => ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName,
+            peakWaveFileName, spectrogramFileName, request, totalDurationSeconds));
     }
 
     // Handler for clicking the empty waveform (auto-generate off, or ffmpeg was missing when
@@ -33038,8 +33062,9 @@ public partial class MainViewModel :
             return;
         }
 
+        var sequence = _waveformLoadSequence;
         await vp.WaitForPlayersReadyAsync(10_000);
-        if (_videoFileName == videoFileName && vp.VideoPlayer.Duration > 0)
+        if (sequence == _waveformLoadSequence && _videoFileName == videoFileName && vp.VideoPlayer.Duration > 0)
         {
             var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(_videoFileName ?? string.Empty, _audioTrack?.FfIndex ?? -1);
             if (!Se.Settings.Waveform.RememberZoom)
@@ -33107,19 +33132,56 @@ public partial class MainViewModel :
         }
     }
 
+    internal void PostExtractedWaveform(WaveformRequest request, string peakWaveFileName,
+        WavePeakData2 wavePeaks, SpectrogramData2? spectrogram)
+    {
+        // Publish the peaks and their tiles together. SetSpectrogram disposes the
+        // previous tiles, which may still be in use by the UI until this runs.
+        PostWaveformUpdate(request, () =>
+        {
+            ShowWaveformOnlyWaveform = false;
+            ShowWaveformOnlySpectrogram = false;
+            ShowWaveformWaveformAndSpectrogram = false;
+            AudioVisualizer!.SetSpectrogram(spectrogram);
+            AudioVisualizer.WavePeaks = wavePeaks;
+            ApplySpeechOnlyWaveformIfEnabled(request.Video, request.Track, peakWaveFileName);
+            if (IsSmpteTimingEnabled)
+            {
+                AudioVisualizer.UseSmpteDropFrameTime();
+            }
+
+            InitializeWaveformDisplayMode();
+            CenterAudioVisualizerOnCurrentVideoPosition();
+            _updateAudioVisualizer = true;
+        }, spectrogram, DispatcherPriority.Background);
+    }
+
     private async Task ExtractWaveformAndSpectrogramAndShotChanges(
         Process process,
         string tempWaveFileName,
         string peakWaveFileName,
         string spectrogramFolderName,
-        string videoFileName,
+        WaveformRequest request,
         double totalDurationSeconds = 0)
     {
-        var extractionId = System.Threading.Interlocked.Increment(ref _waveExtractionSequence);
+        var videoFileName = request.Video;
+        // Task.Run can start workers in reverse order. A delayed worker must
+        // never claim the newer extraction's process and kill it.
+        int extractionId;
+        Process? previousProcess;
+        lock (_waveformsBeingGeneratedLock)
+        {
+            if (!IsCurrent(request))
+            {
+                _waveformsBeingGenerated.Remove(peakWaveFileName);
+                process.Dispose();
+                return;
+            }
 
-        // Supersede any still-running earlier extraction: kill its ffmpeg so we don't run two heavy
-        // decodes at once. The superseded run detects the newer id below and bails without touching UI.
-        var previousProcess = System.Threading.Interlocked.Exchange(ref _currentWaveExtractionProcess, process);
+            extractionId = Interlocked.Increment(ref _waveExtractionSequence);
+            previousProcess = Interlocked.Exchange(ref _currentWaveExtractionProcess, process);
+        }
+
         if (previousProcess != null)
         {
             try
@@ -33176,9 +33238,9 @@ public partial class MainViewModel :
             {
                 DeleteTempFile(tempWaveFileName);
                 ShowStatus(Se.Language.General.Cancelled);
-                Dispatcher.UIThread.Post(() =>
+                PostWaveformUpdate(request, () =>
                 {
-                    if (AudioVisualizer != null && _videoFileName == videoFileName)
+                    if (AudioVisualizer != null)
                     {
                         // Back to how it was before: the empty waveform stays if it was in use.
                         if (!AudioVisualizer.HasPlaceholderPeaks)
@@ -33200,10 +33262,7 @@ public partial class MainViewModel :
             if (process.ExitCode != 0)
             {
                 ShowStatus(Se.Language.Main.FailedToExtractWaveInfo);
-                Dispatcher.UIThread.Post(async () =>
-                {
-                    await AddEmptyWaveform(videoFileName);
-                });
+                PostWaveformUpdate(request, () => _ = AddEmptyWaveform(videoFileName));
                 return;
             }
 
@@ -33227,64 +33286,20 @@ public partial class MainViewModel :
                     return;
                 }
 
+                SpectrogramData2? spectrogram = null;
                 if (Se.Settings.Waveform.GenerateSpectrogram)
                 {
                     WaveformGeneratingText = Se.Language.Main.GeneratingSpectrogramDotDotDot;
-                    var spectrogram = waveFile.GenerateSpectrogram(delayMilliseconds, spectrogramFolderName, _videoOpenTokenSource.Token);
-                    // On the UI thread: SetSpectrogram synchronously disposes the SKBitmaps
-                    // DrawSpectrogram is handing to Skia, and this method runs on the
-                    // extraction worker (everything else here marshals the same way).
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        if (_videoFileName == videoFileName && AudioVisualizer != null)
-                        {
-                            AudioVisualizer.SetSpectrogram(spectrogram);
-                        }
-                        else
-                        {
-                            spectrogram.Dispose();
-                        }
-                    });
-
+                    spectrogram = waveFile.GenerateSpectrogram(delayMilliseconds, spectrogramFolderName, _videoOpenTokenSource.Token);
                     if (WasCancelled())
                     {
+                        spectrogram.Dispose();
                         FinishCancelled();
                         return;
                     }
                 }
 
-                Dispatcher.UIThread.Post(() =>
-                {
-                    if (_videoFileName != videoFileName)
-                    {
-                        return;
-                    }
-
-                    ShowWaveformOnlyWaveform = false;
-                    ShowWaveformOnlySpectrogram = false;
-                    ShowWaveformWaveformAndSpectrogram = false;
-
-                    if (AudioVisualizer != null)
-                    {
-                        AudioVisualizer.WavePeaks = wavePeaks;
-                        ApplySpeechOnlyWaveformIfEnabled(videoFileName, _audioTrack?.FfIndex ?? -1, peakWaveFileName);
-                        if (IsSmpteTimingEnabled)
-                        {
-                            AudioVisualizer.UseSmpteDropFrameTime();
-                        }
-
-                        InitializeWaveformDisplayMode();
-
-                        // Same rationale as the cached-peaks path in LoadWaveformAndSpectrogram:
-                        // by the time FFmpeg has produced the peak data, the video position
-                        // may already be set (session-restore / user click). Bring the
-                        // waveform window in line.
-                        CenterAudioVisualizerOnCurrentVideoPosition();
-                    }
-
-                    _updateAudioVisualizer = true;
-                }, DispatcherPriority.Background);
-
+                PostExtractedWaveform(request, peakWaveFileName, wavePeaks, spectrogram);
 
                 if (_videoOpenTokenSource.IsCancellationRequested)
                 {
@@ -33293,7 +33308,10 @@ public partial class MainViewModel :
                 }
             }
 
-            ExtractShotChanges(videoFileName, _audioTrack?.FfIndex ?? -1);
+            if (IsCurrent(request))
+            {
+                ExtractShotChanges(request);
+            }
         }
         finally
         {
@@ -33363,8 +33381,9 @@ public partial class MainViewModel :
         });
     }
 
-    private void ExtractShotChanges(string videoFileName, int audioTrackNumber)
+    private void ExtractShotChanges(WaveformRequest request)
     {
+        var videoFileName = request.Video;
         if (!Se.Settings.Waveform.ShotChangesAutoGenerate)
         {
             return;
@@ -33445,7 +33464,7 @@ public partial class MainViewModel :
                     break;
                 }
 
-                publishedCount = PublishShotChanges(collected, publishedCount);
+                publishedCount = PublishShotChanges(request, collected, publishedCount);
 
                 // Deliberately NOT the cancellation token: cancel almost always lands
                 // while this delay is pending, and a token here would throw us out of
@@ -33455,7 +33474,7 @@ public partial class MainViewModel :
 
             if (!_videoOpenTokenSource.IsCancellationRequested)
             {
-                PublishShotChanges(collected, publishedCount);
+                PublishShotChanges(request, collected, publishedCount);
 
                 List<double> finalList;
                 lock (collected)
@@ -33463,7 +33482,7 @@ public partial class MainViewModel :
                     finalList = new List<double>(collected);
                 }
 
-                ShotChangesHelper.SaveShotChanges(videoFileName, finalList, audioTrackNumber);
+                ShotChangesHelper.SaveShotChanges(videoFileName, finalList, request.Track);
             }
         });
     }
@@ -33474,7 +33493,7 @@ public partial class MainViewModel :
     /// callback thread writes to. No-op (returns <paramref name="publishedCount"/>) when
     /// nothing new arrived since the last publish.
     /// </summary>
-    private int PublishShotChanges(List<double> collected, int publishedCount)
+    private int PublishShotChanges(WaveformRequest request, List<double> collected, int publishedCount)
     {
         List<double> snapshot;
         lock (collected)
@@ -33487,7 +33506,7 @@ public partial class MainViewModel :
             snapshot = new List<double>(collected);
         }
 
-        Dispatcher.UIThread.Post(() =>
+        PostWaveformUpdate(request, () =>
         {
             if (AudioVisualizer != null)
             {
@@ -33545,6 +33564,7 @@ public partial class MainViewModel :
     private void VideoCloseFile()
     {
         _deferredStartupVideo = null;
+        Interlocked.Increment(ref _waveformLoadSequence);
         _videoOpenTokenSource?.Cancel();
         ClearSubtitleEndPreview();
         GetVideoPlayerControl()?.Close();

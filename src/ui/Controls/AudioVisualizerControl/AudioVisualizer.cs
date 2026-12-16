@@ -5401,31 +5401,34 @@ public partial class AudioVisualizer : Control
         return bestIndex;
     }
 
-    internal void SetSpectrogram(SpectrogramData2? spectrogram)
-    {
-        if (_spectrogram != null)
-        {
-            _spectrogram.Dispose();
-            _spectrogram = null;
-        }
+    private int _spectrogramSequence;
 
+    internal void SetSpectrogram(SpectrogramData2? spectrogram) =>
+        _ = SetSpectrogramAsync(spectrogram);
+
+    internal async Task SetSpectrogramAsync(SpectrogramData2? spectrogram)
+    {
+        var sequence = ++_spectrogramSequence;
+        _spectrogram?.Dispose();
+        _spectrogram = null;
         if (spectrogram == null)
         {
             return;
         }
 
-        if (spectrogram.IsLoaded)
+        if (!spectrogram.IsLoaded)
         {
-            InitializeSpectrogramInternal(spectrogram);
-        }
-        else
-        {
-            Task.Factory.StartNew(() =>
+            // A clear or a newer selection can overtake tile generation.
+            var loaded = await Task.Run(spectrogram.Load);
+            if (!loaded || sequence != _spectrogramSequence)
             {
-                spectrogram.Load();
-                Dispatcher.UIThread.Post(() => { InitializeSpectrogramInternal(spectrogram); });
-            });
+                spectrogram.Dispose();
+                return;
+            }
         }
+
+        _spectrogram = spectrogram;
+        InvalidateVisual();
     }
 
     internal SpectrogramData2? GetSpectrogram()
@@ -5438,16 +5441,6 @@ public partial class AudioVisualizer : Control
         return _spectrogram != null &&
                _spectrogram.Images != null &&
                _spectrogram.Images.Count > 0;
-    }
-
-    private void InitializeSpectrogramInternal(SpectrogramData2 spectrogram)
-    {
-        if (_spectrogram != null)
-        {
-            return;
-        }
-
-        _spectrogram = spectrogram;
     }
 
     public double FindDataBelowThreshold(double thresholdPercent, double durationInSeconds)
