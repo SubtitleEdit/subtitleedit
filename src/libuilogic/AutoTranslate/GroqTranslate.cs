@@ -30,8 +30,10 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             // Medium / Efficient Multilingual
             "openai/gpt-oss-20b",                           // High-speed reasoning model (Production)
             "qwen/qwen3.8-27b",                             // Strong multilingual mid-size model (Preview)
-            "minimaxai/minimax-m2.7",                       // MiniMax M2.7 (Preview)
-            "meta-models/muse-spark-open",                  // Meta Muse Spark open weights (Preview)
+
+            // Enterprise only
+            "minimaxai/minimax-m2.7",
+            "meta-models/muse-spark-open",
         };
 
         /// <summary>
