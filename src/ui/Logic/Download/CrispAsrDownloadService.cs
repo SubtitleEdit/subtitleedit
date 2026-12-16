@@ -49,14 +49,14 @@ public class CrispAsrDownloadService : ICrispAsrDownloadService
     /// <see cref="MacIntelUseLegacy"/>. Its inner folder is crispasr-macos-x86_64, not
     /// crispasr-macos - see <see cref="MacUnpackFolder"/>.
     /// </summary>
-    private const string MacIntelUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.59/crispasr-macos-x86_64.tar.gz";
+    private const string MacIntelUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.60/crispasr-macos-x86_64.tar.gz";
 
     /// <summary>
     /// Intel Macs without AVX2/FMA (pre-Haswell, i.e. 2012 and older models) and the x64 build
     /// under Rosetta, where
     /// <see cref="MacIntelUrl"/> would die with an illegal instruction.
     /// </summary>
-    private const string MacIntelLegacyUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.59/crispasr-macos-x86_64-cpu-legacy.tar.gz";
+    private const string MacIntelLegacyUrl = "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.60/crispasr-macos-x86_64-cpu-legacy.tar.gz";
 
     /// <summary>
     /// True when an x64 process on macOS should get the portable legacy Intel build. Upstream's
