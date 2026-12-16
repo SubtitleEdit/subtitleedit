@@ -318,8 +318,8 @@ modules:
       - /lib/cmake
     sources:
       - type: archive
-        url: https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.1.tar.gz
-        sha256: a7a3f2a7420cb6a6a94d80c24163e183cf1d2f1bed2df3bbc397c81808a57237
+        url: https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.5.tar.gz
+        sha256: b02cf6f37cfc95be5bf7e4b2d39e51997b1ac41f7beb4e2bd16777bb67561c79
 
   # English language model, pre-downloaded so OCR works out of the box.
   # The standard tessdata model is used (not tessdata_fast/best) because SE runs
