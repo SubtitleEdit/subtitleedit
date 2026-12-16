@@ -67,14 +67,22 @@ public partial class OcrFixEngine
                 {
                     if (part.Word.AsSpan().ContainsAny('\r', '\n'))
                     {
-                        if (!dash) return false;
+                        if (!dash)
+                        {
+                            return false;
+                        }
+
                         break;
                     }
 
                     continue;
                 }
 
-                if (dash || part.Word is not ("-" or "–" or "—")) return false;
+                if (dash || part.Word is not ("-" or "–" or "—"))
+                {
+                    return false;
+                }
+
                 dash = true;
             }
 
@@ -85,25 +93,39 @@ public partial class OcrFixEngine
             for (var i = index + 1; i < parts.Count; i++)
             {
                 var part = parts[i];
-                if (part.LinePartType == OcrFixLinePartType.Tag) continue;
+                if (part.LinePartType == OcrFixLinePartType.Tag)
+                {
+                    continue;
+                }
+
                 if (part.LinePartType == OcrFixLinePartType.Whitespace)
                 {
                     separated = true;
                     continue;
                 }
 
-                if (part.Word is "-" or "–" or "—") return false;
                 if (part.LinePartType == OcrFixLinePartType.Word)
                 {
-                    if (words < 2 && !separated || words == 0 && part.Word != "du") return false;
+                    if ((words < 2 && !separated) || (words == 0 && part.Word != "du"))
+                    {
+                        return false;
+                    }
+
                     words++;
                 }
                 else
                 {
-                    if (words < 2) return false;
-                    if (part.Word.AsSpan().ContainsAny(".!?…"))
+                    // The tokenizer groups adjacent punctuation, including
+                    // a speaker dash immediately followed by an opening quote.
+                    var punctuation = part.Word.AsSpan();
+                    if (words < 2 || punctuation.ContainsAny("-–—.…"))
                     {
-                        return part.Word.Contains('?') && !part.Word.AsSpan().ContainsAny('.', '…');
+                        return false;
+                    }
+
+                    if (punctuation.ContainsAny('!', '?'))
+                    {
+                        return punctuation.Contains('?');
                     }
                 }
 

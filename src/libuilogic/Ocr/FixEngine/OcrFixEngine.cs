@@ -1405,12 +1405,14 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         }
 
         // A plain -er spelling alone also matches plurals and present tense
-        // ("biler", "kommer"). Look for the corresponding -ere infinitive.
-        // Some dictionaries list only the plain imperative for these two verbs.
+        // ("biler", "kommer"). Even -ere can be a plural ("dansere").
+        // Look for a present or past verb form, retaining the two established
+        // imperative spellings when a small dictionary has only the plain form.
         var plain = word[..^2] + "er";
         return IsSpelledCorrect(plain) &&
-               (IsSpelledCorrect(plain + "e") || plain.Equals("registrer", StringComparison.OrdinalIgnoreCase) ||
-                plain.Equals("generer", StringComparison.OrdinalIgnoreCase));
+               (plain.Equals("registrer", StringComparison.OrdinalIgnoreCase) ||
+                plain.Equals("generer", StringComparison.OrdinalIgnoreCase) ||
+                IsSpelledCorrect(plain + "er") || IsSpelledCorrect(plain + "et"));
     }
 
     private bool IsAccentCandidate(char c)
