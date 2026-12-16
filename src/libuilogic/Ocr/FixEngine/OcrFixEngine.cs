@@ -903,10 +903,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 isWordCorrect = true;
             }
 
-            // Danish imperatives can mark the stressed ending ("registrér") even
-            // when the dictionary lists only "registrer". Still fix short misreads like "ér".
-            if (!isWordCorrect && _twoLetterIsoLanguageName == "da" && result.Length >= 5 &&
-                result.EndsWith("ér", StringComparison.Ordinal) && IsSpelledCorrect(result[..^2] + "er"))
+            if (!isWordCorrect && _twoLetterIsoLanguageName == "da" && IsStressedDanishImperative(result))
             {
                 isWordCorrect = true;
             }
@@ -1399,6 +1396,22 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         { "et", "äöõüšž" },
         { "tr", "çğıöşü" },
     };
+
+    private bool IsStressedDanishImperative(string word)
+    {
+        if (word.Length < 5 || !word.EndsWith("ér", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // A plain -er spelling alone also matches plurals and present tense
+        // ("biler", "kommer"). Look for the corresponding -ere infinitive.
+        // Some dictionaries list only the plain imperative for these two verbs.
+        var plain = word[..^2] + "er";
+        return IsSpelledCorrect(plain) &&
+               (IsSpelledCorrect(plain + "e") || plain.Equals("registrer", StringComparison.OrdinalIgnoreCase) ||
+                plain.Equals("generer", StringComparison.OrdinalIgnoreCase));
+    }
 
     private bool IsAccentCandidate(char c)
     {
