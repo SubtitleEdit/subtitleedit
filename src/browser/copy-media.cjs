@@ -4,8 +4,10 @@ copyFileSync('node_modules/mediabunny/dist/bundles/mediabunny.min.mjs', 'wwwroot
 copyFileSync('node_modules/mediabunny/LICENSE', 'wwwroot/mediabunny-license.txt');
 
 const transformers = 'node_modules/@huggingface/transformers';
-for (const file of ['transformers.min.js', 'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm']) {
-    copyFileSync(transformers + '/dist/' + file, 'wwwroot/' + file);
+copyFileSync(transformers + '/dist/transformers.min.js', 'wwwroot/transformers.min.js');
+// Transformers.js 4 ships the runtime separately. Keep the loader and binary on the same version.
+for (const file of ['ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm']) {
+    copyFileSync('node_modules/onnxruntime-web/dist/' + file, 'wwwroot/' + file);
 }
 copyFileSync(transformers + '/LICENSE', 'wwwroot/transformers-license.txt');
 copyFileSync('../ui/Assets/SE.png', 'wwwroot/SE.png');
