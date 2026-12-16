@@ -370,7 +370,7 @@ public class LanguageMain
         AllowEditHintReadOnly = "The original is shown read-only and is never saved, so its file cannot change.";
         AllowEditHintAllLines = "The whole original is on screen, so saving it keeps every line.";
         AllowEditHintMatchingOnlyX = "Saving the original would write only the lines shown - the other {0} would be lost.";
-        VideoOpenedChangeLayoutQuestion = "A video file has been opened.\n\nDo you want to change the layout to show the video panel?";
+        VideoOpenedChangeLayoutQuestion = "Do you want to change the layout to show the video panel?";
         SortedByStartTime = "Sorted by \"Show\" time";
         SortedByEndTime = "Sorted by \"Hide\" time";
         SortedByNumber = "Sorted by number";
