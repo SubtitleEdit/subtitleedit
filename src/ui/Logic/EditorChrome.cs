@@ -323,6 +323,10 @@ internal static partial class EditorChrome
             },
         });
 
+        // MenuItem popups use these resources directly, including nested context menus.
+        styles.Resources["MenuFlyoutPresenterBackground"] = MenuBrush;
+        styles.Resources["MenuFlyoutPresenterBorderBrush"] = MenuBorderBrush;
+
         // Menus: rounded, darker, accent highlight
         foreach (var menuType in new[] { typeof(ContextMenu), typeof(MenuFlyoutPresenter) })
         {
