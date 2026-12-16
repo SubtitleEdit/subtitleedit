@@ -16495,21 +16495,9 @@ public partial class MainViewModel :
 
                     var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
                     var spectrogramFileName = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
-                    if (!File.Exists(peakWaveFileName))
+                    if (!File.Exists(peakWaveFileName) && FfmpegHelper.IsFfmpegInstalled())
                     {
-                        if (FfmpegHelper.IsFfmpegInstalled())
-                        {
-                            var tempWaveFileName = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.wav");
-                            var request = new WaveformRequest(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence);
-                            var process = WaveFileExtractor.GetCommandLineProcess(request.Video, request.Track, tempWaveFileName,
-                                "acodec=s16l", out _);
-#pragma warning disable CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                            Task.Run(async () =>
-                            {
-                                await ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName, peakWaveFileName, spectrogramFileName, request);
-                            });
-#pragma warning restore CS4014 // Because this call is not awaited, execution of the current method continues before the call is completed
-                        }
+                        StartWaveformExtraction(_videoFileName, _audioTrack?.FfIndex ?? -1, peakWaveFileName, spectrogramFileName);
                     }
 
                     if (_oldGenerateSpectrogram == false && Se.Settings.Waveform.GenerateSpectrogram)
@@ -32152,7 +32140,7 @@ public partial class MainViewModel :
         }
 
         _videoOpenTokenSource?.Cancel();
-        _waveformLoadSequence++;
+        Interlocked.Increment(ref _waveformLoadSequence);
         _audioTrack = null;
         ApplyFrontCenterAudio(); // off while loading - the new file may be stereo (#17233)
         ClearSubtitleEndPreview();
@@ -32275,10 +32263,10 @@ public partial class MainViewModel :
     internal readonly record struct WaveformRequest(string Video, int Track, int Sequence);
 
     internal WaveformRequest BeginWaveformLoad(string video, int track) =>
-        new(video, track, ++_waveformLoadSequence);
+        new(video, track, Interlocked.Increment(ref _waveformLoadSequence));
 
     private bool IsCurrent(WaveformRequest request) =>
-        request.Sequence == _waveformLoadSequence && request.Video == _videoFileName;
+        request.Sequence == Volatile.Read(ref _waveformLoadSequence) && request.Video == _videoFileName;
 
     // Check ownership on the UI thread, after any intervening track switch or video close.
     private void PostWaveformUpdate(WaveformRequest request, Action apply,
@@ -32644,10 +32632,9 @@ public partial class MainViewModel :
             }
         }
 
-#pragma warning disable CS4014 // fire-and-forget; extraction posts results back to the UI thread
         var request = new WaveformRequest(videoFileName, trackNumber, _waveformLoadSequence);
-        Task.Run(async () => { await ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName, peakWaveFileName, spectrogramFileName, request, totalDurationSeconds); });
-#pragma warning restore CS4014
+        _ = Task.Run(() => ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName,
+            peakWaveFileName, spectrogramFileName, request, totalDurationSeconds));
     }
 
     // Handler for clicking the empty waveform (auto-generate off, or ffmpeg was missing when
@@ -33178,11 +33165,23 @@ public partial class MainViewModel :
         double totalDurationSeconds = 0)
     {
         var videoFileName = request.Video;
-        var extractionId = System.Threading.Interlocked.Increment(ref _waveExtractionSequence);
+        // Task.Run can start workers in reverse order. A delayed worker must
+        // never claim the newer extraction's process and kill it.
+        int extractionId;
+        Process? previousProcess;
+        lock (_waveformsBeingGeneratedLock)
+        {
+            if (!IsCurrent(request))
+            {
+                _waveformsBeingGenerated.Remove(peakWaveFileName);
+                process.Dispose();
+                return;
+            }
 
-        // Supersede any still-running earlier extraction: kill its ffmpeg so we don't run two heavy
-        // decodes at once. The superseded run detects the newer id below and bails without touching UI.
-        var previousProcess = System.Threading.Interlocked.Exchange(ref _currentWaveExtractionProcess, process);
+            extractionId = Interlocked.Increment(ref _waveExtractionSequence);
+            previousProcess = Interlocked.Exchange(ref _currentWaveExtractionProcess, process);
+        }
+
         if (previousProcess != null)
         {
             try
@@ -33565,7 +33564,7 @@ public partial class MainViewModel :
     private void VideoCloseFile()
     {
         _deferredStartupVideo = null;
-        _waveformLoadSequence++;
+        Interlocked.Increment(ref _waveformLoadSequence);
         _videoOpenTokenSource?.Cancel();
         ClearSubtitleEndPreview();
         GetVideoPlayerControl()?.Close();

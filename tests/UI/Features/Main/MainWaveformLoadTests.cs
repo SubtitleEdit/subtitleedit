@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using System.Reflection;
-using Nikse.SubtitleEdit.Logic.Media;
-using SkiaSharp;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Logic.Media;
+using SkiaSharp;
 
 namespace UITests.Features.Main;
 
@@ -116,6 +116,41 @@ public class MainWaveformLoadTests
             Assert.Equal(2, Assert.Single(av.ShotChanges));
             Assert.Null(av.GetSpectrogram());
             Assert.Empty(stale.Images);
+        }
+        finally
+        {
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void QueuedWaveform_CurrentLoadPublishesPeaksAndTiles(bool cached)
+    {
+        var (window, vm) = CreateMainViewModel();
+        using var tile = new SKBitmap(1, 1);
+        using var tiles = new SpectrogramData2(2, 1, 1, [tile]);
+        try
+        {
+            typeof(MainViewModel).GetField("_videoFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(vm, "a.mkv");
+            var request = vm.BeginWaveformLoad("a.mkv", 1);
+            var peaks = new WavePeakData2(1, [new WavePeak2(10, -10)]);
+            if (cached)
+            {
+                vm.PostCachedWaveform(request, new("a.wav", "a.spec", peaks, tiles, [1]));
+            }
+            else
+            {
+                vm.PostExtractedWaveform(request, "a.wav", peaks, tiles);
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(peaks, vm.AudioVisualizer!.WavePeaks);
+            Assert.Same(tiles, vm.AudioVisualizer.GetSpectrogram());
+            Assert.Single(tiles.Images);
         }
         finally
         {
