@@ -565,7 +565,6 @@ public static class DownloadHashManager
             // CrispASR — https://github.com/CrispStrobe/CrispASR/releases
             // Index 0 must match whatever version CrispAsrDownloadService.cs is pinned to,
             // otherwise users will be prompted to "update" to the same version they just got.
-            // v0.8.60, except for both Intel Mac builds, which remain on v0.8.59.
             // v0.8.26 is absent throughout: its Linux legs never built and SE never pinned it.
             // v0.8.33 is absent from the four Linux CUDA lists alone: upstream's v0.8.33 release
             // run failed both build-linux-x86_64-cuda jobs and published neither tarball, so
@@ -858,7 +857,8 @@ public static class DownloadHashManager
             },
             [CrispAsr.MacOsX64] = new[]
             {
-                "f3ff75a56541c6eb52e3d388eb2149d4f30bdc60cb8005d50beec6fe37e932fe", // v0.8.59 (current download URL)
+                "4e14d27f7b0b22bb4a4d5310287f87c4535a960c16b5bb12cd4ea5eebd3272f5", // v0.8.60 (current download URL)
+                "f3ff75a56541c6eb52e3d388eb2149d4f30bdc60cb8005d50beec6fe37e932fe", // v0.8.59
                 "ca6f608bb2d97ddae27e04e903469410c590ace2b731d9183ad8db0a63940d6a", // v0.8.58
                 "28702f6b1f13306506a534049d7ee792fabd0ee6bef3f0e90860af4d9dd28759", // v0.8.57
                 "31fa49a0380bf919d5fb3ed216a7c0285ee2dd9d8936e4d98bea60888b54b377", // v0.8.56
@@ -886,7 +886,8 @@ public static class DownloadHashManager
             // Intel Macs without AVX2/FMA and x64 under Rosetta; upstream split this archive off in v0.8.40.
             [CrispAsr.MacOsX64Legacy] = new[]
             {
-                "2748f9065651b60ab3ad1cdb9986d7ec7d2fc514fcfbc88b9745d53009581c1f", // v0.8.59 (current download URL)
+                "9f8fb0176e5e08edf285997ffc6d5eff7e4747aad8741d2501a27ed502e3e9e4", // v0.8.60 (current download URL)
+                "2748f9065651b60ab3ad1cdb9986d7ec7d2fc514fcfbc88b9745d53009581c1f", // v0.8.59
                 "11ba27b8e7d164fce5c794ff99ab1f967cef1e4ee0775ca5d75cbb1ce8b6444c", // v0.8.58
                 "3a0806c5fd77b5f2d73189ee02af70a12e17f3f71688f26b896612a2a7fc706e", // v0.8.57
                 "3b2c14ce1c9cd85ac25106b0dbea2b7aafbed8001ffb35c0718151d3a18003d8", // v0.8.56
@@ -1919,7 +1920,8 @@ public static class DownloadHashManager
             },
             [CrispAsr.MacOsX64Executable] = new[]
             {
-                "11f8303be9634b3361b3f2f9ee05deabe388827ee3714c85bdb577ca09417ecf", // v0.8.59 (current download URL)
+                "7fa2ee3230388f4106d2ed26d37534cfee25ce4e10fe0d2f4f3a8a66ae0e765c", // v0.8.60 (current download URL)
+                "11f8303be9634b3361b3f2f9ee05deabe388827ee3714c85bdb577ca09417ecf", // v0.8.59
                 "b3d68a160e87d6f64e750b2181eccba2c9c2f4062789625e0c6840c69a33fa3d", // v0.8.58
                 "83b553f4cf21e6b23dfe43bb39d824fdd358b285555dc5a4e48fd44bfe6ab75a", // v0.8.57
                 "2d78ef4ad630084f46efe695a5d3f8497e5cd2e4be1e986e2f92065c7b671180", // v0.8.56
@@ -1948,7 +1950,8 @@ public static class DownloadHashManager
             // resolves to the legacy key still reads as "update available" rather than unknown.
             [CrispAsr.MacOsX64LegacyExecutable] = new[]
             {
-                "f14ccd9af00ec262569ffa09070fda2742e3944e9e87ea939eff2800a9d71d24", // v0.8.59 (current download URL)
+                "481962df7a196bd2d2a0c9331dbdb8f527bcd2d80c9c4d754633211df3050121", // v0.8.60 (current download URL)
+                "f14ccd9af00ec262569ffa09070fda2742e3944e9e87ea939eff2800a9d71d24", // v0.8.59
                 "a6e8a6f9163fdeab4eb3b791655f8409439b2fe1e22785e2b5da0c482da79a78", // v0.8.58
                 "9bddb89bcead8701597f8356ac47f69273da3c937f73ed7f641551a43cec749b", // v0.8.57
                 "ec63a044c878d46f425983b8d7af4f425314e3c6163bfb7ea0b5c7f74706e9f9", // v0.8.56
