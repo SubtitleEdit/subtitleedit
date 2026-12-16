@@ -37,6 +37,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         // gpt-oss-120b is an open-weights model not hosted on api.openai.com at all.
         public static string[] Models => new[]
         {
+            "gpt-6.3-astra",
             "gpt-6.2-astra",
             "gpt-6.2-sol",
             "gpt-6.1-sol",
@@ -57,10 +58,35 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// </summary>
         public static readonly HashSet<string> RetiredModels = new(StringComparer.OrdinalIgnoreCase)
         {
+            // Shut down 2026-12-11, including the dated snapshots.
+            "gpt-5", "gpt-5-2025-08-07",
+            "gpt-5-mini", "gpt-5-mini-2025-08-07",
+            "gpt-5-nano", "gpt-5-nano-2025-08-07",
+            "gpt-5-pro", "gpt-5-pro-2025-10-06",
+            "o3", "o3-2025-04-16",
+            "o3-pro", "o3-pro-2025-06-10",
             "gpt-4.1-nano", "gpt-4.1-nano-2025-04-14",          // shut down 2026-10-23
             "gpt-5-chat-latest", "gpt-5.1-chat-latest",         // shut down 2026-07-23
             "gpt-5.2-chat-latest", "gpt-5.3-chat-latest",       // shut down 2026-08-10
         };
+
+        public static string ResolveModel(string? model, string? url)
+        {
+            if (string.IsNullOrWhiteSpace(model))
+            {
+                return DefaultModel;
+            }
+
+            // Custom servers may serve retired IDs, Responses-only models or open weights (#12078).
+            if ((RetiredModels.Contains(model) || model.EndsWith("-pro", StringComparison.OrdinalIgnoreCase) ||
+                 model.StartsWith("gpt-oss", StringComparison.OrdinalIgnoreCase)) &&
+                AutoTranslateUrl.UsesDefaultHost(url, DefaultUrl))
+            {
+                return DefaultModel;
+            }
+
+            return model;
+        }
 
         public static string RemovePreamble(string original, string input)
         {
@@ -232,12 +258,8 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         private async Task<string> RequestTranslation(string text, string sourceLanguageCode, string targetLanguageCode,
             CancellationToken cancellationToken, string? batchInstructions = null)
         {
-            var model = Configuration.Settings.Tools.ChatGptModel;
-            if (string.IsNullOrEmpty(model))
-            {
-                model = DefaultModel;
-                Configuration.Settings.Tools.ChatGptModel = model;
-            }
+            var model = ResolveModel(Configuration.Settings.Tools.ChatGptModel, Configuration.Settings.Tools.ChatGptUrl);
+            Configuration.Settings.Tools.ChatGptModel = model;
 
             if (string.IsNullOrEmpty(Configuration.Settings.Tools.ChatGptPrompt))
             {

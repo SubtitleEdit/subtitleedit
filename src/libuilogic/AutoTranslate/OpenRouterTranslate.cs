@@ -26,7 +26,8 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         {
             // High-Reasoning & Multilingual (The Leaders)
             "openai/gpt-5.6-sol",                       // OpenAI flagship for complex professional work
-            "openai/gpt-6.2-astra",                     // Newest OpenAI flagship
+            "openai/gpt-6.3-astra",
+            "openai/gpt-6.2-astra",
             "openai/gpt-6.2-sol",                       // Newest OpenAI balanced model
             "openai/gpt-6.1-sol",                       // Previous OpenAI flagship
             "openai/gpt-6-sol",                         // GPT-6 flagship
@@ -40,10 +41,11 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             "anthropic/claude-sonnet-5",                // Previous-gen Sonnet
             "google/gemini-4-neon",                     // Google's newest frontier model, fast
             "google/gemini-4-carbon",                   // Google frontier flagship
-            "google/gemini-4-argon",                    // Google's newest frontier model
+            "google/gemini-4-argon",
             "google/gemini-4-hydrogen",                 // Fast, low-cost Gemini 4
             "google/gemini-3.1-pro-preview",            // Massive context for translating whole books
             "deepseek/deepseek-v4-pro",                 // The most cost-effective reasoning translator
+            "z-ai/glm-5.4",
             "z-ai/glm-5.3",                             // Strong open-weight generalist
             "z-ai/glm-5.2",                             // Previous GLM generalist
             "moonshotai/kimi-k3.1-pro",                 // Newest Kimi, strong for Asian languages
@@ -64,17 +66,21 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
 
             // Specialized & Open-Weight (High Translation Performance)
             "qwen/qwen4-max",                           // Newest Qwen flagship
+            "qwen/qwen4-35b-a3b",
+            "qwen/qwen3.8-flash-next",
             "qwen/qwen3.8-max-0902",                    // Dominant for Asian & Middle Eastern languages
             "tencent/hy4",                              // Tencent flagship, strong for Chinese
+            "tencent/hy4-flash",
+            "minimax/minimax-m4",
             "minimax/minimax-m3.1-flash",               // Cheap, fast MiniMax generalist
             "meta-llama/llama-4-maverick",              // MoE architecture, strong multilingual coverage
+            "meta/muse-ember-1.1",
             "meta/muse-ember",                          // Meta small, very low cost
             "mistralai/mistral-large-4-0",              // Superior for European romance languages (preview)
             "mistralai/mistral-large-2512",             // Mistral Large 3
             "mistralai/mistral-medium-3-5",             // Solid mid-tier European-language model
 
             // Free tier
-            "baidu/ernie-5.5-flash-preview:free",       // Free-tier ERNIE, good for Chinese
             "google/gemma-4-31b-it:free",               // High-quality free-tier model
             "google/gemma-4-26b-a4b-it:free",           // Free-tier MoE alternative
         };

@@ -24,9 +24,8 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// </summary>
         public static string[] Models => new[]
         {
-            "deepseek-flash", // DeepSeek-V4.1-Flash (2026-09-10)
+            "deepseek-flash",
             "deepseek-v4-pro",
-            "deepseek-v4-flash", // legacy id, routed to V4.1-Flash by DeepSeek
         };
 
         /// <summary>

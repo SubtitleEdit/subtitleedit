@@ -33,7 +33,6 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             // Gemini 4
             "gemini-4-neon",
             "gemini-4-carbon",
-            "gemini-4-argon",
             "gemini-4-hydrogen",
 
             // Gemini 3.x
@@ -44,7 +43,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             "gemini-3.1-flash-lite",
             "gemini-3-flash-preview",
 
-            // Gemini 2.5 - Stable
+            // Requires prior Gemini 2.5 usage
             "gemini-2.5-flash-lite",
 
             // Gemma - open models served via the Gemini API
