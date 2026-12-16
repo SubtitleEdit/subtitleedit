@@ -1108,7 +1108,7 @@
     "AllowEditHintReadOnly": "Het origineel wordt alleen-lezen getoond en wordt nooit opgeslagen, dus het bestand kan niet wijzigen.",
     "AllowEditHintAllLines": "Het volledige origineel staat op het scherm, dus bij opslaan blijft elke rij behouden.",
     "AllowEditHintMatchingOnlyX": "Bij het opslaan van het origineel worden alleen de getoonde rijen weggeschreven - de andere {0} gaan verloren.",
-    "VideoOpenedChangeLayoutQuestion": "Er is een videobestand geopend.\r\n\r\n\r\nWilt u de lay-out wijzigen om het videopaneel weer te geven?",
+    "VideoOpenedChangeLayoutQuestion": "Wilt u de lay-out wijzigen om het videopaneel weer te geven?",
     "SortedByStartTime": "Gesorteerd op \"Weergeven\"-tijd",
     "SortedByEndTime": "Gesorteerd op \"Verberg\"-tijd",
     "SortedByNumber": "Gesorteerd op nr.",

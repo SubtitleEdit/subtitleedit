@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic.Config;
 using System.Reflection;
 
@@ -98,6 +99,35 @@ public class RestoredVideoStartPositionTests : IDisposable
 
         Assert.Equal(3, vm.Subtitles.Count);
         return vm;
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RecentVideoWithoutPlayer_CanDeclineOrCancelBeforeOpening(bool showPicker)
+    {
+        using var settings = new SettingsScope("General.LayoutNumber", "File.OpenLastFileOnStart");
+        Se.Settings.General.LayoutNumber = InitLayout.LayoutWithoutVideo;
+        Se.Settings.File.OpenLastFileOnStart = false;
+        var (window, vm) = ShowEmptyMainWindow();
+        var video = Path.Combine(_tempDirectory, "selected.mkv");
+        File.WriteAllBytes(video, []);
+
+        var open = vm.CommandVideoReopenCommand.ExecuteAsync(video);
+        Dispatcher.UIThread.RunJobs();
+        var question = Assert.Single(window.OwnedWindows.OfType<MessageBox>());
+        question.Close(showPicker ? MessageBoxResult.Yes : MessageBoxResult.No);
+        Dispatcher.UIThread.RunJobs();
+        if (showPicker)
+        {
+            Assert.Single(window.OwnedWindows.OfType<LayoutWindow>()).Close();
+        }
+
+        await open.WaitAsync(TimeSpan.FromSeconds(2));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(InitLayout.LayoutWithoutVideo, Se.Settings.General.LayoutNumber);
+        Assert.Null(vm.GetVideoPlayerControl());
+        Assert.True(string.IsNullOrEmpty(vm.CurrentVideoFileName));
     }
 
     [AvaloniaFact]

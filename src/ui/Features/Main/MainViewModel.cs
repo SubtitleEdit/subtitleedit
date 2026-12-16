@@ -1661,7 +1661,9 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private async Task CommandShowLayout()
+    private Task CommandShowLayout() => ShowLayoutAsync();
+
+    private async Task ShowLayoutAsync(string? videoToOpen = null)
     {
         var vm = await ShowDialogAsync<LayoutWindow, LayoutViewModel>(viewModel => { viewModel.SelectedLayout = Se.Settings.General.LayoutNumber; });
 
@@ -1671,8 +1673,15 @@ public partial class MainViewModel :
             // recreates the video player control (a native Win32 HWND on Windows with mpv-wid/VLC).
             // Doing that inside the ShowDialog continuation races the modal dialog's teardown and can
             // leave the main window disabled - a full UI freeze (#11585; same cause and fix as #10815).
-            Dispatcher.UIThread.Post(() =>
+            Dispatcher.UIThread.PostSafe(async () =>
             {
+                // A manual choice supersedes both the hidden player and a deferred startup
+                // video. Only discard them once the user commits to a new layout (#17708).
+                if (videoToOpen != null)
+                {
+                    VideoCloseFile();
+                }
+
                 if (AreVideoControlsUndocked)
                 {
                     VideoRedockControls();
@@ -1680,6 +1689,11 @@ public partial class MainViewModel :
 
                 SetLayout(vm.SelectedLayout.Value);
                 AutoFitColumns();
+
+                if (videoToOpen != null)
+                {
+                    await VideoOpenFile(videoToOpen);
+                }
             });
         }
     }
@@ -10900,24 +10914,31 @@ public partial class MainViewModel :
         var fileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _subtitleFileName);
         if (!string.IsNullOrEmpty(fileName))
         {
-            await VideoOpenFile(fileName);
-
-            if (!string.IsNullOrEmpty(_videoFileName) && InitLayout.LayoutHasNoVideo(Se.Settings.General.LayoutNumber))
-            {
-                var answer = await MessageBox.Show(
-                    Window!,
-                    Se.Language.Title,
-                    Se.Language.Main.VideoOpenedChangeLayoutQuestion,
-                    MessageBoxButtons.YesNo,
-                    MessageBoxIcon.Question);
-                if (answer == MessageBoxResult.Yes)
-                {
-                    await CommandShowLayout();
-                }
-            }
+            await OpenSelectedVideoAsync(fileName);
         }
 
         _shortcutManager.ClearKeys();
+    }
+
+    private async Task OpenSelectedVideoAsync(string fileName)
+    {
+        // Layout 15 may have no player at startup or a hidden one after a layout change.
+        if (!InitLayout.LayoutHasNoVideo(Se.Settings.General.LayoutNumber) || IsVideoUndocked)
+        {
+            await VideoOpenFile(fileName);
+            return;
+        }
+
+        var answer = await MessageBox.Show(
+            Window!,
+            Se.Language.Title,
+            Se.Language.Main.VideoOpenedChangeLayoutQuestion,
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+        if (answer == MessageBoxResult.Yes)
+        {
+            await ShowLayoutAsync(fileName);
+        }
     }
 
     [RelayCommand]
@@ -10930,7 +10951,7 @@ public partial class MainViewModel :
 
         if (File.Exists(videoFileName))
         {
-            await VideoOpenFile(videoFileName);
+            await OpenSelectedVideoAsync(videoFileName);
         }
         else
         {
