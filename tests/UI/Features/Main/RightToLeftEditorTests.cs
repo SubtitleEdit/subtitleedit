@@ -175,6 +175,24 @@ public class RightToLeftEditorTests : IDisposable
         Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
     }
 
+    [AvaloniaFact]
+    public void LosingFocusCancelsPendingDirectionChange()
+    {
+        var (window, box, _) = Show(false, "שלום עולם");
+        window.KeyPress(Key.LeftShift, RawInputModifiers.Control | RawInputModifiers.Shift,
+            PhysicalKey.ShiftLeft, string.Empty);
+        window.Focusable = true;
+        window.Focus();
+        Assert.False(box.IsFocused);
+        box.Focus();
+        window.KeyRelease(Key.LeftShift, RawInputModifiers.Control, PhysicalKey.ShiftLeft, string.Empty);
+        Settle(window);
+
+        Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+        box.Text = "English";
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
@@ -188,14 +206,14 @@ public class RightToLeftEditorTests : IDisposable
         var services = new ServiceCollection();
         services.AddSubtitleEditServices();
         var previousServices = Locator.Services;
-        Locator.Services = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider();
         var window = new Window { Width = 1400, Height = 900 };
-        _windows.Add(window);
-        MainView.NextHostWindow = window;
-        var view = new MainView();
         MainViewModel? vm = null;
         try
         {
+            Locator.Services = provider;
+            MainView.NextHostWindow = window;
+            var view = new MainView();
             window.Content = view;
             window.Show();
             Settle(window);
