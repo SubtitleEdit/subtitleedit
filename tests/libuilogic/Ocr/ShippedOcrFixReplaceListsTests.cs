@@ -99,6 +99,12 @@ public class ShippedOcrFixReplaceListsTests
             var to = item.Attribute("to")?.Value;
             Assert.True(from != null && to != null, $"{where}: entry without from/to is skipped: {item}");
             Assert.False(from!.Length == 0, $"{where}: empty from: {item}");
+            if (sectionName == "WholeWords")
+            {
+                Assert.False(from.Any(char.IsWhiteSpace),
+                    $"{where}: '{from}' spans multiple tokens. Use PartialLines for phrases.");
+            }
+
             Assert.False(from == to, $"{where}: from==to '{from}' is a no-op the loader skips");
             Assert.True(seenPairs.Add((from, to!)),
                 $"{where}: exact duplicate '{from}' -> '{to}'");
