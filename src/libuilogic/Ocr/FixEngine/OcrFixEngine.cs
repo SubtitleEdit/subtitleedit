@@ -144,7 +144,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 return;
             }
 
-            var part = FixText(index, text[start..end], doTryToGuessUnknownWords);
+            var part = FixText(index, text[start..end], doTryToGuessUnknownWords, atLineStart: start == 0);
             foreach (var word in part.Words)
             {
                 word.WordIndex = position;
@@ -155,17 +155,18 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     }
 
     [GeneratedRegex("""
-        (?<![\w/\\])
+        ["“](?:[a-z]:[/\\]|\\\\|/[\w.-]{3,}/(?=[\w.-][\w./-])|(?:\.{1,2}|~)[/\\])[^"”\r\n]+["”] # quoted path with spaces
+        | (?<![\w/\\])
         (?:
             [a-z][a-z0-9+.-]*:// | www\. | [\w.-]+\.[a-z]{2,}/  # URL or bare domain
           | [a-z]:[/\\] | \\\\ | (?:\.{1,2}|~)[/\\]              # drive, UNC or relative path
-          | /[\w.-]{3,}/(?=[\w.-]{2})                          # avoid italic /itt/e
+          | //(?=\w) | /[\w.-]{3,}/(?=[\w.-][\w./-])     # avoid italic /itt/e
           | [\w.-]+[/\\](?=[^\s<>"]*\.\w+)                     # directory and filename
         ) [^\s<>"“”]+
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Address();
 
-    private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords)
+    private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords, bool atLineStart = true)
     {
         var wordsToIgnore = new List<string>();
 
@@ -177,11 +178,13 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         if (FixImageMatcherMisreads)
         {
             text = FixHashMisreadAsApostrophe(text);
+
             // Only explicitly marked WholeWords may override the dictionary slash guard.
             // Match before either the heuristic or SplitLine can consume part of the key.
             if (text.AsSpan().ContainsAny('/', '\\'))
             {
-                text = ImageMatcherToken().Replace(text, m => _ocrFixReplaceList.FixImageMatcherWord(m.Value));
+                text = ImageMatcherToken().Replace(text, m =>
+                    _wordSkipList.Contains(m.Value) ? m.Value : _ocrFixReplaceList.FixImageMatcherWord(m.Value));
                 text = FixSlashMisreadAsL(text);
             }
 
@@ -196,7 +199,11 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             replacedLine = NormalizeSpacedEllipses(replacedLine);
         }
 
-        replacedLine = FixStartWithUppercaseLetterAfterSentenceEnd(index, replacedLine);
+        if (atLineStart)
+        {
+            replacedLine = FixStartWithUppercaseLetterAfterSentenceEnd(index, replacedLine);
+        }
+
         var splitLine = SplitLine(replacedLine, index);
         if (replacedLine != text)
         {
@@ -450,13 +457,18 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         return WordWithSlash().Replace(text, m =>
         {
             var token = m.Value;
-            // "//example.com" after "http:" is a URL; "a//", "wi//" and "ki//ing" are words.
-            if (token.Length == 3 && token[1] == '/' && char.IsLetter(token[0]) && char.IsLetter(token[2]) &&
+            if (_wordSkipList.Contains(token))
+            {
+                return token;
+            }
+
+            if (token.Length == 3 && token[1] == '/' && char.IsLower(token[0]) && char.IsLower(token[2]) &&
                 !_ocrFixReplaceList.WordReplaceList.ContainsKey(token))
             {
                 return token; // a/b, except listed readings like German e/n (ein)
             }
 
+            // "//example.com" after "http:" is a URL; "a//", "wi//" and "ki//ing" are words.
             if (token.StartsWith("//", StringComparison.Ordinal) || m.Index > 0 && text[m.Index - 1] == ':')
             {
                 return token;

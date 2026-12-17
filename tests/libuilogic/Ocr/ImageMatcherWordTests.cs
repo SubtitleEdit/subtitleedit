@@ -56,6 +56,8 @@ public class ImageMatcherWordTests : IDisposable
     [InlineData("fra", "https://example.org/foo?a/bum")]
     [InlineData("eng", @"\\host\share\fr/ends.txt")]
     [InlineData("eng", "/tmp/fr/ends")]
+    [InlineData("eng", "//example.org/fr/ends")]
+    [InlineData("eng", @"""C:\My Files\a/bum.txt""")]
     [InlineData("eng", "../fr/ends.txt")]
     [InlineData("eng", "a/b and/or AC/DC 1/2")]
     [InlineData("eng", "We/came")]
@@ -71,6 +73,14 @@ public class ImageMatcherWordTests : IDisposable
         var result = engine.FixOcrErrors(0, @"fr/ends https://example.org/mi//ion tv\/o C:\a\fr/ends.txt mi//ion", false);
         Assert.Equal(@"friends https://example.org/mi//ion two C:\a\fr/ends.txt million", result.GetText());
         Assert.Equal(8, result.Words.Single(w => w.Word.StartsWith("https://", StringComparison.Ordinal)).WordIndex);
+    }
+
+    [Fact]
+    public void RespectsSkippedWords()
+    {
+        var engine = CreateEngine("eng");
+        engine.SkipAll("fr/ends");
+        Assert.Equal("fr/ends million", engine.FixOcrErrors(0, "fr/ends mi//ion", false).GetText());
     }
 
     [Fact]
