@@ -102,6 +102,11 @@ public partial class PickVobSubLanguageViewModel : ObservableObject
             Cancel();
             e.Handled = true;
         }
+        else if (UiUtil.IsHelp(e))
+        {
+            e.Handled = true;
+            UiUtil.ShowHelp("features/file", "choose-a-subtitle-track");
+        }
         else if (e.Key == Key.Enter && LanguagesGrid.IsKeyboardFocusWithin)
         {
             Ok();

@@ -3,7 +3,6 @@
 Hardcode (burn-in) subtitles permanently into a video file using FFmpeg.
 
 - **Menu:** Video → Generate video with burned-in subtitles...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Burn-in subtitles window -->
 ![Burn-In Subtitles](../screenshots/burn-in.png)

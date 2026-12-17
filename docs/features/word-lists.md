@@ -3,7 +3,6 @@
 Manage custom word lists used by spell check and OCR error fixing.
 
 - **Menu:** Options → Word lists...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Word lists window -->
 ![Word Lists](../screenshots/word-lists.png)

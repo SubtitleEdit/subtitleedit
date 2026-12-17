@@ -3,7 +3,6 @@
 Configure application preferences, rules and profiles, appearance, video player, waveform, and more.
 
 - **Menu:** Options → Settings...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Settings window -->
 ![Settings](../screenshots/settings.png)

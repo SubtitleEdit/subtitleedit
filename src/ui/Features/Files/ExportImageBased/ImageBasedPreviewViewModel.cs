@@ -65,7 +65,7 @@ public partial class ImageBasedPreviewViewModel : ObservableObject, IClosingClea
         });
     }
 
-    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscape(e, Window);
+    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/file", "export-image-based");
 
     private void UpdateTitle()
     {

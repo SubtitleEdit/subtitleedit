@@ -62,14 +62,14 @@ Use the keys that type `,` and `?` on your keyboard layout. Closing or quitting 
 | Ctrl+Home | Go to first line |
 | Ctrl+End | Go to last line |
 | Ctrl+Shift+K | [Command palette](../features/command-palette.md) — search and run any command |
-| F1 | Show help (every window opens its own help page) |
+| F1 | Open Help for the current window where available |
 | F2 | Show source view |
 | F10 | Activate the main menu bar (press F10 or Escape again to return to editing) |
 | Ctrl+F8 | List errors |
 | F8 / Shift+F8 | Go to next / previous error |
 | Alt+F7 | Spell check |
 
-F1 is the default for the **Help** action and can be changed in **Options** → **Shortcuts** like any other shortcut. The same key works in every dialog, and opens the help page for that dialog.
+Change **Help** in [Options → Shortcuts](../features/shortcuts.md#worth-knowing). Dialogs with contextual help use the same shortcut.
 
 ## Editing Lines
 
@@ -191,6 +191,7 @@ wins over the menu activation.
 | Ctrl+Alt+Shift+T | Auto-translate selected lines |
 | Ctrl+Shift+A | Synchronization → Adjust all times |
 | Ctrl+Shift+P | Synchronization → Point sync |
+| Ctrl+Shift+2 | [Two-point sync](../features/point-sync.md#two-point-sync) |
 | Ctrl+Shift+D | Find double words |
 | Ctrl+Shift+L | Add to name list |
 | Ctrl+Alt+Shift+D | Open data folder |

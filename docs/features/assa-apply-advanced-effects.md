@@ -3,7 +3,6 @@
 Apply cinematic and creative ASS/SSA override tag effects to subtitles with real-time video preview.
 
 - **Menu:** ASSA tools → Apply advanced effects...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: ASSA Apply Advanced Effects window -->
 ![ASSA Apply Advanced Effects](../screenshots/assa-apply-advanced-effects.png)

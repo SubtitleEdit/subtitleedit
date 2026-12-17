@@ -1,13 +1,15 @@
 # Main Window
 
-The main window is where you spend most of your time in Subtitle Edit. It combines all the key editing areas into a single, customizable interface.
+Press **F1** to open this guide. In dialogs with Help, the same key opens the relevant page. You can [change the Help shortcut](shortcuts.md#worth-knowing) in **Options → Shortcuts**.
+
+On macOS, search the **Help** menu for a topic such as *waveform*. Select a result to open that section in your browser.
 
 <!-- Screenshot: Full main window -->
 ![Main Window](../screenshots/main-window.png)
 
 ## Window Areas
 
-The main window is divided into the following areas (the yellow lines at draggable area splitters):
+Drag the dividers marked in yellow below to resize the editing areas.
 
 <!-- Screenshot: Annotated main window with numbered labels for each area -->
 ![Main Window Annotated](../screenshots/main-window-annotated.png)

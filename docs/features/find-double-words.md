@@ -3,7 +3,6 @@
 Find and fix repeated/double words in subtitle text (e.g., "the the").
 
 - **Menu:** Spell check → Find double words...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Find double words window -->
 ![Find Double Words](../screenshots/find-double-words.png)

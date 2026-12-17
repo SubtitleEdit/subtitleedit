@@ -3,7 +3,6 @@
 View, assign, and manage keyboard shortcuts for all commands in Subtitle Edit.
 
 - **Menu:** Options → Shortcuts...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Shortcuts window -->
 ![Shortcuts](../screenshots/shortcuts.png)
@@ -71,7 +70,7 @@ Examples: *Insert text* `\N` at end of text to lift a subtitle one line per key 
 
 ## Worth Knowing
 
-- **Help** — F1 by default. It can be changed here like any other shortcut, and the same key works in every dialog, where it opens the help page for that dialog
+- **Help** — Press **F1** to open the current guide in your browser. Changing this shortcut also changes it in dialogs with contextual help.
 - **Command palette** — Ctrl+Shift+K (Cmd+Shift+K on macOS) by default; search for any command by name and run it, see [Command palette](command-palette.md)
 - **Toggle break/unbreak** — Unbreaks the text if it has a line break, otherwise forces a break (no default key)
 - **Save original** — Saves only the original subtitle in translation mode (no default key; Ctrl+S saves both)

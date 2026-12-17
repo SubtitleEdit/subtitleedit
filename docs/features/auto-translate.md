@@ -3,7 +3,6 @@
 Automatically translate subtitles using various translation engines and AI services.
 
 - **Menu:** Translate → Auto-translate...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Auto translate window -->
 ![Auto Translate](../screenshots/auto-translate.png)

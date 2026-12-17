@@ -1,6 +1,6 @@
 # Point Sync
 
-Synchronize subtitles using multiple reference points.
+If subtitles drift further out of sync as the video plays, match two lines far apart. For a constant delay, use [Adjust all times](adjust-all-times.md). For drift that changes partway through, set additional points with [Point sync](#how-to-use).
 
 - **Menu:** Synchronization → Point sync...
 
@@ -9,12 +9,10 @@ Synchronize subtitles using multiple reference points.
 
 ## How to Use
 
-1. Open **Synchronization → Point sync...**
-2. Select a subtitle line in the list and click **Set sync point** to set its correct video position
-3. Repeat for additional sync points as needed for accuracy; a sync point can be removed with right-click **Delete** on the list or the Delete/Backspace key
-4. Click **OK** to apply
-
-More sync points provide better accuracy for subtitles with non-linear drift. The window remembers its size and position between sessions.
+1. Select a line and click **Set sync point**.
+2. Find the start of the dialogue in the video or type the correct time. Click **Set sync point** to return to the list.
+3. Repeat for other lines where the timing needs correction.
+4. Click **OK** to apply the points.
 
 ## Sync Points List
 
@@ -31,3 +29,13 @@ More sync points provide better accuracy for subtitles with non-linear drift. Th
 - The video uses the audio track selected in the main window; **Open video file...** loads a video when none is open (a video found next to the subtitle file is used automatically)
 - Click **Set sync point** to take the time code back to the list
 
+## Two-point sync
+
+Use this shortcut when you know two correct start times. You can work without a video.
+
+1. Press **Ctrl+Shift+2** (**⌘+Shift+2** on macOS).
+2. Choose two lines in playback order. The first and last lines are selected initially.
+3. Enter each line’s correct **start time**. The second time must be later than the first.
+4. Click **OK** to adjust the whole subtitle. Check a line near the middle to see whether the timing still drifts.
+
+![Two-point sync with two lines and their corrected start times](../screenshots/two-point-sync.png)

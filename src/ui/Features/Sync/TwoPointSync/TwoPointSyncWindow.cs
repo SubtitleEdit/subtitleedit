@@ -68,6 +68,6 @@ public class TwoPointSyncWindow : Window
         Content = EditorChrome.MakeRoot(grid, EditorChrome.MakeDockedCancelOkBar(error,
             UiUtil.MakeButtonCancel(vm.CancelCommand), UiUtil.MakeButtonOk(vm.OkCommand)));
         UiUtil.FocusOnFirstActivation(this, first.FocusTextBoxForTyping);
-        KeyDown += (_, e) => UiUtil.CloseOnEscapeOrShowHelp(e, this, "features/point-sync");
+        KeyDown += (_, e) => UiUtil.CloseOnEscapeOrShowHelp(e, this, "features/point-sync", "two-point-sync");
     }
 }
