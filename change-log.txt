@@ -3,6 +3,24 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0-rc8 (17th of December 2026)
+
+* Switch subtitle text direction with Ctrl+Left Shift or Ctrl+Right Shift
+* Preserve ASS alignment and static positioning when splitting subtitles
+* Rebalance line breaks after splitting at the cursor
+* Speed up Play Previous, reference row updates and applying duration limits with unchecked fixes
+* Improve name matching across formatting tags and line breaks and add 38 English names
+* Correct OCR errors in multiple languages while protecting names, URLs and file paths
+* Improve Swedish OCR question detection
+* Fix waveform reloading when switching audio tracks or channel mixes
+* Hide the main toolbar when all items are disabled and allow format changes without the toolbar
+* Ask before opening a selected or recent video in layout 15
+* Refresh AI translation models and keep free OpenRouter selections on free models
+* Update speech-to-text recommendations for Russian, Spanish and Danish in the documentation
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc7 (16th of December 2026)
 
 * Keep the start of long right-to-left lines visible in the subtitle grid - thx theAbdoSabbagh
