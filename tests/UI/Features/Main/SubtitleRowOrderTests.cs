@@ -11,6 +11,7 @@ public class SubtitleRowOrderTests
     public void PreviousMatchesStableTimeOrderOnUnsortedGrid()
     {
         SubtitleLineViewModel[] rows = [Row(4), Row(2), Row(6), Row(4), Row(1), Row(2)];
+        Assert.Null(MainViewModel.FindPreviousSubtitle(rows, double.NaN));
         Assert.Null(MainViewModel.FindPreviousSubtitle(rows, 0));
         Assert.Same(rows[4], MainViewModel.FindPreviousSubtitle(rows, 1));
         Assert.Same(rows[5], MainViewModel.FindPreviousSubtitle(rows, 3.5));

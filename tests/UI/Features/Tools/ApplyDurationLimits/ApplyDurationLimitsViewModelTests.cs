@@ -229,9 +229,7 @@ public class ApplyDurationLimitsViewModelTests : IDisposable
             vm.MinDurationMsOrFrames = 2;
             vm.FixMaxDurationMs = false;
             vm.MaxDurationMsOrFrames = 300;
-            typeof(ApplyDurationLimitsViewModel)
-                .GetMethod("BuildPreview", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .Invoke(vm, null);
+            vm.BuildPreview();
 
             Assert.Equal(new[] { "One frame", "Short" }, vm.Fixes.Select(f => f.SubtitleLine.Text));
 
@@ -240,9 +238,7 @@ public class ApplyDurationLimitsViewModelTests : IDisposable
             vm.FixMaxDurationMs = true;
             vm.MinDurationMsOrFrames = 1;
             vm.MaxDurationMsOrFrames = 1;
-            typeof(ApplyDurationLimitsViewModel)
-                .GetMethod("BuildPreview", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .Invoke(vm, null);
+            vm.BuildPreview();
 
             Assert.Equal(new[] { "Two frames" }, vm.Fixes.Select(f => f.SubtitleLine.Text));
             vm.OnClosingCleanup();

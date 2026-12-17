@@ -2063,6 +2063,11 @@ public partial class MainViewModel :
 
     internal static SubtitleLineViewModel? FindPreviousSubtitle(IReadOnlyList<SubtitleLineViewModel> rows, double position)
     {
+        if (double.IsNaN(position))
+        {
+            return null;
+        }
+
         // Keep the last two eligible rows in time order. Later grid rows win ties,
         // matching the stable sort even when the grid is ordered by another column.
         SubtitleLineViewModel? current = null;

@@ -291,7 +291,7 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
         var fixFormat = Se.Language.Tools.ApplyDurationLimits.ChangedDurationFromXToYCommentZ;
         var fix = string.Format(fixFormat, before, after, comment);
 
-        Fixes.Add(new ApplyDurationLimitItem(true, item.Text, item.Number, fix, index));
+        Fixes.Add(new ApplyDurationLimitItem(true, item.Text, item.Number, fix, item, index));
     }
 
     private void LoadSettings()
