@@ -9,6 +9,8 @@ The text editor allows you to edit the text content of the currently selected su
 
 Type directly in the text editor to modify the subtitle text. Changes are reflected immediately in the subtitle grid.
 
+The editor detects text direction automatically. Press **Ctrl+Left Shift** for left-to-right text or **Ctrl+Right Shift** for right-to-left text. Each editor keeps its own direction as you switch subtitles. This changes only the display, leaving the subtitle text and list layout unchanged.
+
 ## Time Code Boxes
 
 Next to the text box are up/down boxes for the timing of the selected line. Type a value or use the arrows.
