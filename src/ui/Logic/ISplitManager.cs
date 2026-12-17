@@ -222,6 +222,7 @@ public class SplitManager : ISplitManager
             first = text.Substring(0, textIndex).Trim();
             second = text.Substring(textIndex).Trim();
 
+            var reflow = false;
             if (lines.Count == 2)
             {
                 var dialogHelper = new DialogSplitMerge { DialogStyle = Configuration.Settings.General.DialogStyle, TwoLetterLanguageCode = languageCode };
@@ -230,13 +231,18 @@ public class SplitManager : ISplitManager
                     first = DialogSplitMerge.RemoveStartDash(first);
                     second = DialogSplitMerge.RemoveStartDash(second);
                 }
+                else
+                {
+                    // A caret cut can leave a single word on one side of the old wrap (#14204).
+                    reflow = true;
+                }
             }
 
             // SE 4 parity (#11245 follow-up): if either half ends up with a single line
             // longer than the configured max, auto-break it. Cursor-split at the middle
             // of a long single-line subtitle would otherwise leave a too-wide line.
-            first = AutoBreakIfTooLong(first, languageCode);
-            second = AutoBreakIfTooLong(second, languageCode);
+            first = WrapAfterSplit(first, languageCode, reflow);
+            second = WrapAfterSplit(second, languageCode, reflow);
         }
         else if (lines.Count == 2)
         {
@@ -356,9 +362,8 @@ public class SplitManager : ISplitManager
 
     // Mirrors SE 4's per-half guard in SplitSelectedParagraph: if any line in `text`
     // (after stripping HTML/ASSA tags for measurement) is over the configured
-    // single-line max length, fold it via Utilities.AutoBreakLine. Otherwise the user
-    // keeps the line breaks they intentionally chose.
-    private static string AutoBreakIfTooLong(string text, string languageCode)
+    // single-line max length, fold it via Utilities.AutoBreakLine.
+    private static string WrapAfterSplit(string text, string languageCode, bool reflow)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -371,11 +376,9 @@ public class SplitManager : ISplitManager
             return text;
         }
 
-        var anyLineTooLong = HtmlUtil.RemoveHtmlTags(text, true)
-            .SplitToLines()
-            .Any(line => line.Length > maxLen);
-
-        return anyLineTooLong ? Utilities.AutoBreakLine(text, languageCode) : text;
+        var lines = HtmlUtil.RemoveHtmlTags(text, true).SplitToLines();
+        var needsWrap = (reflow && lines.Count == 2) || lines.Any(line => line.Length > maxLen);
+        return needsWrap ? Utilities.AutoBreakLine(text, languageCode) : text;
     }
 
     private static readonly (string Open, string Close)[] SimpleHtmlTags =

@@ -15,10 +15,14 @@ public class SplitManagerTests : IDisposable
     // processing) then extended lines it must not touch (CI flake, order-dependent).
     private readonly int _minimumBetweenLinesMs = Se.Settings.General.MinimumBetweenLines.Milliseconds;
     private readonly int _minimumBetweenLinesFrames = Se.Settings.General.MinimumBetweenLines.Frames;
+    private readonly int _maxLength = Configuration.Settings.General.SubtitleLineMaximumLength;
+    private readonly int _mergeLength = Configuration.Settings.General.MergeLinesShorterThan;
     private readonly string _splitBehavior = Se.Settings.Tools.SplitBehavior;
 
     public void Dispose()
     {
+        Configuration.Settings.General.SubtitleLineMaximumLength = _maxLength;
+        Configuration.Settings.General.MergeLinesShorterThan = _mergeLength;
         Se.Settings.Tools.SplitBehavior = _splitBehavior;
         Se.Settings.General.MinimumBetweenLines.Milliseconds = _minimumBetweenLinesMs;
         Se.Settings.General.MinimumBetweenLines.Frames = _minimumBetweenLinesFrames;
@@ -666,6 +670,24 @@ public class SplitManagerTests : IDisposable
             $"Expected second half > first half; got {secondDurationMs}ms vs {firstDurationMs}ms");
         // Clamped startFactor of 0.25 means first half is ~1 s out of 4 s.
         Assert.InRange(firstDurationMs, 900, 1100);
+    }
+
+    [Theory]
+    [InlineData("Dok pravite ako vidite da je neka veća,| slobodno\novako ubacite u sredinu i opet zatvorite.", "Dok pravite ako vidite da je neka veća,", "slobodno ovako ubacite\nu sredinu i opet zatvorite.")]
+    [InlineData("Najlakše je da ovako ove spoljne ivice,| ubacite u\nsredinu ovako malo rukom zatvorite i to je to.", "Najlakše je da ovako ove spoljne ivice,", "ubacite u sredinu ovako\nmalo rukom zatvorite i to je to.")]
+    [InlineData("Hello there\nfriend |and goodbye", "Hello there friend", "and goodbye")]
+    public void Split_CaretInsideWrappedLine_ReflowsRemainingText(string marked, string first, string second)
+    {
+        Configuration.Settings.General.SubtitleLineMaximumLength = 42;
+        Configuration.Settings.General.MergeLinesShorterThan = 33;
+        marked = marked.ReplaceLineEndings(Environment.NewLine);
+        var subtitle = MakeSubtitle(marked.Replace("|", ""), 1, 7);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        new SplitManager().Split(subtitles, subtitle, 4, marked.IndexOf('|'), "sr");
+
+        Assert.Equal(first, subtitle.Text.ReplaceLineEndings("\n"));
+        Assert.Equal(second, subtitles[1].Text.ReplaceLineEndings("\n"));
     }
 
     [Fact]
