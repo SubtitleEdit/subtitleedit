@@ -20,13 +20,13 @@
     <Word from="/nn" to="Inn" />
     <Word from="/oe" to="Joe" />
     <Word from="/sf" to="ist" />
-    <Word from="/sf/0/1n" to="Ist John" />
+    <Word from="/sf/0/1n" to="Ist John" imageMatcher="true" sentenceCase="true" />
     <Word from="/ungs" to="Jungs" imageMatcher="true" />
     <Word from="/Vfinuten" to="Minuten" imageMatcher="true" />
-    <Word from="\/\/i6fUl'1l€fi" to="Wie fühlen" />
-    <Word from="\/\/il'fUl'1I'€l'1" to="Wir führen" />
-    <Word from="\/GFQHUQGH" to="Vergnügen" />
-    <Word from="\/OFVVUFf€" to="Vorwürfe" />
+    <Word from="\/\/i6fUl'1l€fi" to="Wie fühlen" imageMatcher="true" sentenceCase="true" />
+    <Word from="\/\/il'fUl'1I'€l'1" to="Wir führen" imageMatcher="true" sentenceCase="true" />
+    <Word from="\/GFQHUQGH" to="Vergnügen" imageMatcher="true" />
+    <Word from="\/OFVVUFf€" to="Vorwürfe" imageMatcher="true" />
     <Word from="\/Vahrheit" to="Wahrheit" imageMatcher="true" />
     <Word from="\/Vir" to="Wir" imageMatcher="true" />
     <Word from="\Nynn" to="Wynn" />

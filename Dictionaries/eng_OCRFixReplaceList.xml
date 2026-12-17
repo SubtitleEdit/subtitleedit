@@ -34,7 +34,7 @@
 		<Word from="\/\le're" to="We're" imageMatcher="true" />
 		<Word from="\/Ve" to="We" imageMatcher="true" />
 		<Word from="\'m" to="I'm" imageMatcher="true" />
-		<Word from="\Ne're" to="We're" />
+		<Word from="\Ne're" to="We're" imageMatcher="true" sentenceCase="true" />
 		<Word from="\Nhat's" to="What's" />
 		<Word from="\Nhere's" to="Where's" />
 		<Word from="_H6Y-" to="- Hey!" />
@@ -2173,7 +2173,7 @@
 		<Word from="v\/eek's" to="week's" imageMatcher="true" />
 		<Word from="V\/eird_" to="Weird." imageMatcher="true" />
 		<Word from="V\/ell" to="Well" imageMatcher="true" />
-		<Word from="V\/hat" to="What" imageMatcher="true" />
+		<Word from="V\/hat" to="What" imageMatcher="true" sentenceCase="true" />
 		<Word from="V\/hen'll" to="When'll" imageMatcher="true" />
 		<Word from="V\/ho" to="Who" imageMatcher="true" />
 		<Word from="v\/ho'll" to="who'll" imageMatcher="true" />

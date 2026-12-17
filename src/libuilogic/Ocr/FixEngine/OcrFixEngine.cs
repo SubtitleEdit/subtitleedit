@@ -161,7 +161,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             [a-z][a-z0-9+.-]*:// | www\. | [\w.-]+\.[a-z]{2,}/  # URL or bare domain
           | [a-z]:[/\\] | \\\\ | (?:\.{1,2}|~)[/\\]              # drive, UNC or relative path
           | //(?=\w) | /[\w.-]{3,}/(?=[\w.-][\w./-])     # avoid italic /itt/e
-          | \\(?=[\w-]+\.\w+)                                  # root-relative file (\A.txt)
+          | \\(?=[\w'’-]+\.\w+)                                # root-relative file (\A.txt)
           | [\w.-]+[/\\](?=[^\s<>"]*\.\w+)                     # directory and filename
         ) [^\s<>"“”]+
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -427,7 +427,8 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     // Include a trailing misread '<' (mi//<), but leave an adjacent HTML tag intact.
     // Consume tags as units so a Danish \A inside an override never becomes "Vi".
     // Capture a split contraction before matching its stem alone, even at a line boundary.
-    [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|(?<stem>shou/dn)[ \t]*['’‘][t1]\b|[\p{L}\d_/'\\»]+(?:<(?![/\p{L}]))?")]
+    // A misread e can appear inside or at the end of a word as €. Keep €5 separate.
+    [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|(?<stem>shou/dn)[ \t]*['’‘][t1]\b|[\p{L}\d_/'\\»]+(?:€(?!\d)[\p{L}\d_/'\\»]*)?(?:<(?![/\p{L}]))?")]
     private static partial Regex ImageMatcherToken();
 
     private string FixImageMatcherToken(string text, Match match, bool atLineStart)
@@ -470,13 +471,35 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             return token;
         }
 
-        // The split W in V\/hat occurs both at the start of questions and in running text.
-        if (token == @"V\/hat" && replacement == "What" && !IsSentenceStart(text, match.Index, atLineStart))
+        // A split W can look like an ASS hard break. Only repair isolated image
+        // tokens in dialogue, never an embedded break or a raw subtitle event.
+        if (token.StartsWith(@"\N", StringComparison.Ordinal) && IsSubtitleEscape(text, match))
         {
-            return "what";
+            return token;
+        }
+
+        if (_ocrFixReplaceList.UsesSentenceCase(token) && !IsSentenceStart(text, match.Index, atLineStart))
+        {
+            return char.ToLowerInvariant(replacement[0]) + replacement[1..];
         }
 
         return replacement;
+    }
+
+    private static bool IsSubtitleEscape(string text, Match match)
+    {
+        if (match.Index > 0 && !char.IsWhiteSpace(text[match.Index - 1]) &&
+            text[match.Index - 1] is not ('>' or '“' or '"' or '(' or '[' or '«'))
+        {
+            return true;
+        }
+
+        return text.AsSpan().TrimStart().StartsWith("Dialogue:", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains(@"{\", StringComparison.Ordinal) ||
+               text.Contains(@"\n", StringComparison.Ordinal) ||
+               text.Contains(@"\h", StringComparison.Ordinal) ||
+               text.IndexOf(@"\N", StringComparison.Ordinal) != match.Index ||
+               text.IndexOf(@"\N", match.Index + match.Length, StringComparison.Ordinal) >= 0;
     }
 
     // A slash standing alone between spaces (or at a line or tag edge): a slanted italic "I".

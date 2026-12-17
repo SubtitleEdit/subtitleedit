@@ -19,11 +19,14 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
         private static readonly Regex StartsAndEndsWithNumber = new Regex(@"^\d+.+\d$", RegexOptions.Compiled);
 
         public readonly Dictionary<string, string> WordReplaceList;
-        private readonly HashSet<string> _imageMatcherWords = new();
+        // Values indicate whether the initial capital depends on the sentence position.
+        private readonly Dictionary<string, bool> _imageMatcherWords = new();
+
+        internal bool UsesSentenceCase(string word) => _imageMatcherWords.GetValueOrDefault(word);
 
         internal string FixImageMatcherWord(string word)
         {
-            return _imageMatcherWords.Contains(word) && WordReplaceList.TryGetValue(word, out var replacement)
+            return _imageMatcherWords.ContainsKey(word) && WordReplaceList.TryGetValue(word, out var replacement)
                 ? replacement : word;
         }
 
@@ -287,7 +290,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 Path.GetFileNameWithoutExtension(replaceListXmlFileName) + "_User" + Path.GetExtension(replaceListXmlFileName));
         }
 
-        private static Dictionary<string, string> LoadReplaceList(XmlDocument doc, string name, HashSet<string>? imageMatcherWords = null)
+        private static Dictionary<string, string> LoadReplaceList(XmlDocument doc, string name, Dictionary<string, bool>? imageMatcherWords = null)
         {
             var list = new Dictionary<string, string>();
             if (!IsValidXmlDocument(doc, name))
@@ -320,7 +323,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                         list.Add(from, to);
                         if (imageMatcherWords != null && item.Attributes["imageMatcher"]?.Value == "true")
                         {
-                            imageMatcherWords.Add(from);
+                            imageMatcherWords.Add(from, item.Attributes["sentenceCase"]?.Value == "true");
                         }
                     }
                 }
