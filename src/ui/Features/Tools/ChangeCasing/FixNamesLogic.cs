@@ -58,21 +58,48 @@ internal sealed class FixNamesLogic
         return text[start..end];
     }
 
+    // A name can span formatting and line breaks. Match visible text, but
+    // write casing changes back only to the corresponding original letters.
+    private static string VisibleText(string text, out int[]? positions)
+    {
+        positions = null;
+        if (!text.AsSpan().ContainsAny("<{\r\n"))
+        {
+            return text;
+        }
+
+        positions = new int[text.Length];
+        var visible = new char[text.Length];
+        var count = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '{' || text[i] == '<' && i + 1 < text.Length &&
+                (char.IsAsciiLetter(text[i + 1]) || text[i + 1] == '/'))
+            {
+                var close = text.IndexOf(text[i] == '<' ? '>' : '}', i + 1);
+                if (close >= 0)
+                {
+                    i = close;
+                    continue;
+                }
+            }
+
+            positions[count] = i;
+            visible[count++] = text[i] is '\r' or '\n' ? ' ' : text[i];
+            if (text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
+            {
+                i++;
+            }
+        }
+
+        return new string(visible, 0, count);
+    }
+
     private IEnumerable<(int Start, string Name)> Corrections(string text)
     {
         var search = StrippableText.ToNameSearchForm(text);
         for (var start = 0; start < text.Length; start++)
         {
-            if (text[start] is '<' or '{')
-            {
-                var close = text.IndexOf(text[start] == '<' ? '>' : '}', start + 1);
-                if (close >= 0)
-                {
-                    start = close;
-                    continue;
-                }
-            }
-
             if (start > 0 && !PrefixChars.Contains(text[start - 1]) ||
                 !_byFirstWord.TryGetValue(FirstWord(search, start), out var candidates))
             {
@@ -126,7 +153,7 @@ internal sealed class FixNamesLogic
         var hits = new HashSet<string>();
         foreach (var p in subtitle.Paragraphs)
         {
-            foreach (var match in Corrections(p.Text))
+            foreach (var match in Corrections(VisibleText(p.Text, out _)))
             {
                 hits.Add(match.Name);
             }
@@ -137,19 +164,25 @@ internal sealed class FixNamesLogic
 
     internal string Apply(string text, ISet<string> activeNames)
     {
-        var plain = HtmlUtil.RemoveHtmlTags(text, true);
+        var plain = VisibleText(text, out var positions);
         if (plain == plain.ToUpperInvariant())
         {
             return text;
         }
 
         char[]? result = null;
-        foreach (var (start, name) in Corrections(text))
+        foreach (var (start, name) in Corrections(plain))
         {
             if (activeNames.Contains(name))
             {
                 result ??= text.ToCharArray();
-                name.CopyTo(0, result, start, name.Length);
+                for (var i = 0; i < name.Length; i++)
+                {
+                    if (name[i] != plain[start + i])
+                    {
+                        result[positions == null ? start + i : positions[start + i]] = name[i];
+                    }
+                }
             }
         }
 

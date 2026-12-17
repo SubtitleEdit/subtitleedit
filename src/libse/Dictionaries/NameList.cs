@@ -15,7 +15,6 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
         private readonly HashSet<string> _namesMultiList;
         private readonly HashSet<string> _namesMultiListUppercase;
 
-
         // Names from the shipped lists (not the user file) - only these need a blacklist entry to
         // stay removed; a name that only lives in the user file is gone once its node is deleted.
         private readonly HashSet<string> _shippedNames;
@@ -254,7 +253,9 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
             // Only a shipped name needs an exclusion to stay removed after reload.
             if (add || _shippedNames.Contains(name))
             {
-                var parent = add ? root : root.SelectSingleNode("blacklist") ?? root.AppendChild(doc.CreateElement("blacklist"));
+                var parent = add
+                    ? root
+                    : root.SelectSingleNode("blacklist") ?? root.AppendChild(doc.CreateElement("blacklist"));
                 var node = doc.CreateElement("name");
                 node.InnerText = name;
                 parent.AppendChild(node);
