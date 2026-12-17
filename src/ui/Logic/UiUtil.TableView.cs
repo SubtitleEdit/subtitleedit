@@ -89,7 +89,7 @@ public static partial class UiUtil
             RowBorderState(x => x.Class(":disabled"), "TabularSurfaceRowBackgroundDisabled"),
             new Style(x => x.Nesting().Class(":disabled"))
             {
-                Setters = { new Setter(TemplatedControl.ForegroundProperty, EditorChrome.FaintTextBrush) },
+                Setters = { DynamicSetter(TemplatedControl.ForegroundProperty, "TabularSurfaceRowForegroundDisabled") },
             },
         },
     };

@@ -1226,6 +1226,7 @@ public static partial class UiTheme
             ContentPresenter.ForegroundProperty));
         styles.Add(Muted(x => x.OfType<ComboBoxItem>().Class(":disabled").Descendant().OfType<TextBlock>(),
             TextBlock.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<TableViewRow>().Class(":disabled"), TemplatedControl.ForegroundProperty));
         styles.Add(Muted(x => x.OfType<TextBox>().Class(":disabled"), TemplatedControl.ForegroundProperty));
         styles.Add(Muted(x => x.OfType<ComboBox>().Class(":disabled").Template().OfType<ContentControl>().Name("ContentPresenter"),
             TemplatedControl.ForegroundProperty));

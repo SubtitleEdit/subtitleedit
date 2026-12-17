@@ -143,6 +143,10 @@ internal static partial class EditorChrome
 
     private static readonly IBrush DimTextOnSelectionBrush = Themed(Color.FromRgb(212, 212, 212), Color.FromRgb(56, 56, 56));
 
+    // Cache one pair per badge type so existing rows repaint both colors on a theme change.
+    internal static (IBrush Text, IBrush Background) RowBadge(Color dark, Color light) =>
+        (Themed(dark, light), Themed(RowBadgeBackground(dark, true), RowBadgeBackground(dark, false)));
+
     // Composite the tint once against a solid surface. Otherwise a highlighted row
     // bleeds through the badge and can wash out its text.
     internal static Color RowBadgeBackground(Color tint, bool dark)

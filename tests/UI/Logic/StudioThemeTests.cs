@@ -31,21 +31,28 @@ public class StudioThemeTests
         try
         {
             var converter = new BatchConvertStatusColorConverter();
+            // Keep the same brushes as a realized row would when the theme changes.
+            var badges = new System.Collections.Generic.List<(object? Text, object? Fill)>();
+            var general = Se.Language.General;
+            foreach (var status in new[] { general.Converted, general.Cancelled, general.NoSubtitlesFound })
+            {
+                badges.Add((converter.Convert(status, typeof(IBrush), null, CultureInfo.InvariantCulture),
+                    converter.Convert(status, typeof(IBrush), "background", CultureInfo.InvariantCulture)));
+            }
+
+            foreach (var category in System.Enum.GetValues<ReviewCategory>())
+            {
+                var item = new ReviewSuggestionItem { Category = category };
+                badges.Add((item.CategoryBrush, item.CategoryBackgroundBrush));
+            }
+
             foreach (var theme in UiTheme.CycleThemeNames)
             {
                 Se.Settings.Appearance.Theme = theme;
                 UiTheme.SetCurrentTheme();
-                var general = Se.Language.General;
-                foreach (var status in new[] { general.Converted, general.Cancelled, general.NoSubtitlesFound })
+                foreach (var (text, fill) in badges)
                 {
-                    Check(converter.Convert(status, typeof(IBrush), null, CultureInfo.InvariantCulture),
-                        converter.Convert(status, typeof(IBrush), "background", CultureInfo.InvariantCulture));
-                }
-
-                foreach (var category in System.Enum.GetValues<ReviewCategory>())
-                {
-                    var item = new ReviewSuggestionItem { Category = category };
-                    Check(item.CategoryBrush, item.CategoryBackgroundBrush);
+                    Check(text, fill);
                 }
             }
         }

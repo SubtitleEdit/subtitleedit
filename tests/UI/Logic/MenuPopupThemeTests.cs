@@ -44,6 +44,13 @@ public class MenuPopupThemeTests
                 var icon = row.GetVisualDescendants().OfType<Optris.Icons.Avalonia.Icon>().Single();
                 Assert.Equal(EditorChrome.Palette.OnAccent, Assert.IsAssignableFrom<ISolidColorBrush>(label.Foreground).Color);
                 Assert.Equal(EditorChrome.Palette.OnAccent, Assert.IsAssignableFrom<ISolidColorBrush>(icon.Foreground).Color);
+
+                var remove = row.Children.OfType<Button>().Single();
+                ((IPseudoClasses)remove.Classes).Set(":pointerover", true);
+                var surface = remove.GetTemplateDescendants().OfType<ContentPresenter>().Single().Background;
+                Assert.Equal(0, Assert.IsAssignableFrom<ISolidColorBrush>(surface).Color.A);
+
+                ((IPseudoClasses)remove.Classes).Set(":pointerover", false);
                 ((IPseudoClasses)entry.Classes).Set(":pointerover", false);
                 flyout.Hide();
             }

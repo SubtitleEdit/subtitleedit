@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
@@ -8,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Logic;
@@ -119,8 +121,9 @@ internal static class FindWindowParts
         var buttonRemove = new Button
         {
             Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
-            Padding = new Thickness(4, 0),
+            BorderThickness = new Thickness(1),
+            BorderBrush = Brushes.Transparent,
+            Padding = new Thickness(3, 0),
             Margin = new Thickness(12, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             Command = removeHistoryCommand,
@@ -164,6 +167,18 @@ internal static class FindWindowParts
         {
             label.Bind(TextBlock.ForegroundProperty, UiTheme.PresenterForeground());
         }
+
+        // A separate button hover fill can clash with the row foreground.
+        // Outline the remove action against the same surface as the text.
+        buttonRemove.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover")
+            .Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters =
+            {
+                new Setter(ContentPresenter.BackgroundProperty, Brushes.Transparent),
+                new Setter(ContentPresenter.BorderBrushProperty, new Binding(nameof(TextBlock.Foreground)) { Source = label }),
+            },
+        });
 
         buttonRemove.Content = new Icon
         {

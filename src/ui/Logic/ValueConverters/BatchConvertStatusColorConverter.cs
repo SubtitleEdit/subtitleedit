@@ -16,18 +16,9 @@ namespace Nikse.SubtitleEdit.Logic.ValueConverters;
 /// </summary>
 public class BatchConvertStatusColorConverter : IValueConverter
 {
-    private static readonly SolidColorBrush SuccessForeground = new(Color.Parse("#68d697"));
-    private static readonly IBrush SuccessBackground = BadgeBackground(SuccessForeground.Color);
-    private static readonly SolidColorBrush ErrorForeground = new(Color.Parse("#ff8a80"));
-    private static readonly IBrush ErrorBackground = BadgeBackground(ErrorForeground.Color);
-    private static readonly SolidColorBrush CancelledForeground = new(Color.Parse("#b5c3d1"));
-    private static readonly IBrush CancelledBackground = BadgeBackground(CancelledForeground.Color);
-
-    // Darker text shades for the light theme - the tones above are only ~2.5:1 against their
-    // own tinted badge on white (#15768).
-    private static readonly SolidColorBrush SuccessForegroundLight = new(Color.Parse("#176b3e"));
-    private static readonly SolidColorBrush ErrorForegroundLight = new(Color.Parse("#ad2424"));
-    private static readonly SolidColorBrush CancelledForegroundLight = new(Color.Parse("#495665"));
+    private static readonly (IBrush Text, IBrush Background) Success = EditorChrome.RowBadge(Color.Parse("#68d697"), Color.Parse("#176b3e"));
+    private static readonly (IBrush Text, IBrush Background) Error = EditorChrome.RowBadge(Color.Parse("#ff8a80"), Color.Parse("#ad2424"));
+    private static readonly (IBrush Text, IBrush Background) Cancelled = EditorChrome.RowBadge(Color.Parse("#b5c3d1"), Color.Parse("#495665"));
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -41,12 +32,12 @@ public class BatchConvertStatusColorConverter : IValueConverter
 
         if (status == Se.Language.General.Converted)
         {
-            return isBackground ? SuccessBackground : PickForeground(SuccessForeground, SuccessForegroundLight);
+            return isBackground ? Success.Background : Success.Text;
         }
 
         if (status == Se.Language.General.Cancelled)
         {
-            return isBackground ? CancelledBackground : PickForeground(CancelledForeground, CancelledForegroundLight);
+            return isBackground ? Cancelled.Background : Cancelled.Text;
         }
 
         // "Error: {0}" - match on the part before the placeholder so translated texts work too.
@@ -61,19 +52,11 @@ public class BatchConvertStatusColorConverter : IValueConverter
             (errorPrefix.Length > 0 && status.StartsWith(errorPrefix, StringComparison.OrdinalIgnoreCase)) ||
             status.StartsWith("BinaryOcr database not found", StringComparison.Ordinal))
         {
-            return isBackground ? ErrorBackground : PickForeground(ErrorForeground, ErrorForegroundLight);
+            return isBackground ? Error.Background : Error.Text;
         }
 
         // In-progress statuses (OCR percentages etc.) keep the default text color, no badge.
         return DefaultBrush(isBackground);
-    }
-
-    private static IBrush BadgeBackground(Color tint) =>
-        EditorChrome.Themed(EditorChrome.RowBadgeBackground(tint, true), EditorChrome.RowBadgeBackground(tint, false));
-
-    private static IBrush PickForeground(IBrush dark, IBrush light)
-    {
-        return UiTheme.IsDarkThemeEnabled() ? dark : light;
     }
 
     // An explicit theme text brush, not UnsetValue: a binding that yields UnsetValue falls
@@ -81,7 +64,7 @@ public class BatchConvertStatusColorConverter : IValueConverter
     // foreground, so in-progress statuses rendered black on the dark theme.
     private static object DefaultBrush(bool isBackground)
     {
-        return isBackground ? AvaloniaProperty.UnsetValue : UiUtil.GetTextColor();
+        return isBackground ? AvaloniaProperty.UnsetValue : EditorChrome.StrongTextBrush;
     }
 
     // Formatting + trimming "Error: {0}" per status cell showed up as the converter's only
