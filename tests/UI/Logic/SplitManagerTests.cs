@@ -461,6 +461,29 @@ public class SplitManagerTests : IDisposable
         Assert.Equal("How are you", subtitles[1].Text);
     }
 
+    [Theory]
+    [InlineData(@"{\an8\pos(100,200)}A|B", @"{\an8\pos(100,200)}A", @"{\an8}{\pos(100,200)}B")]
+    [InlineData(@"A|{\an7\pos(10.5,20)}B", @"{\an7}{\pos(10.5,20)}A", @"{\an7\pos(10.5,20)}B")]
+    [InlineData(@"{\an8\b1\pos(1,2)}A{\r}|B", @"{\an8\b1\pos(1,2)}A{\r}", @"{\an8}{\pos(1,2)}B")]
+    [InlineData(@"{\an9\i1}A{\rAlt}|B", @"{\an9\i1}A{\rAlt}", @"{\an9}B")]
+    [InlineData(@"{\an8\an2\pos(1,2)\move(1,2,3,4)}A|B", @"{\an8\an2\pos(1,2)\move(1,2,3,4)}A", @"{\an8}{\pos(1,2)}B")]
+    [InlineData(@"{\move(1,2,3,4,0,500)\pos(1,2)}A|B", @"{\move(1,2,3,4,0,500)\pos(1,2)}A", "B")]
+    [InlineData(@"{\an8}A|{\an2}B", @"{\an8}A", @"{\an8}{\an2}B")]
+    [InlineData(@"{\pos(bad)\pos(1,2)}A|B", @"{\pos(bad)\pos(1,2)}A", @"{\pos(1,2)}B")]
+    [InlineData(@"{\an8}A|{\an8}B", @"{\an8}A", @"{\an8}B")]
+    [InlineData(@"{\t(\clip(1,2,3,4)\b1\c&HFF&\an9\pos(1,2)\fs30)\an7}A|B", @"{\t(\clip(1,2,3,4)\b1\c&HFF&\an9\pos(1,2)\fs30)\an7}A", @"{\an7}B")]
+    [InlineData(@"{\fnTest (\an6}A|B", @"{\fnTest (\an6}A", @"{\an6}{\fnTest (}B")]
+    public void Split_AssPlacement_PreservesEventTags(string marked, string first, string second)
+    {
+        var subtitle = MakeSubtitle(marked.Replace("|", ""), 1, 5);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        new SplitManager().Split(subtitles, subtitle, marked.IndexOf('|'), "en");
+
+        Assert.Equal(first, subtitle.Text);
+        Assert.Equal(second, subtitles[1].Text);
+    }
+
     [Fact]
     public void Split_AssaBoldTagActiveInFirstLine_PropagatedToSecondLine()
     {
