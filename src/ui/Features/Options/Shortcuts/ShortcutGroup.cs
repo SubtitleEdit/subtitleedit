@@ -90,7 +90,7 @@ public static class ShortcutGroupUi
     public static IBrush GetSoftBrush(ShortcutGroup group)
     {
         var color = ((SolidColorBrush)GetBrush(group)).Color;
-        return new SolidColorBrush(color, 0.28);
+        return new SolidColorBrush(EditorChrome.RowBadgeBackground(color, UiTheme.IsDarkThemeEnabled()));
     }
 
     // Text variant of the group color: on the light theme the mid-saturation tones are too

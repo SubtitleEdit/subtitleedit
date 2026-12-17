@@ -24,11 +24,12 @@ namespace Nikse.SubtitleEdit.Features.Tools.FixCommonErrors;
 public class FixCommonErrorsWindow : Window
 {
     // Follow the app theme, also when it changes while the window is open
+    private static readonly IBrush TimeTextBrush = EditorChrome.Themed(Colors.White, Colors.Black);
     private static readonly IBrush NothingToFixBrush = EditorChrome.Themed(Color.FromRgb(0x6e, 0xcb, 0x87), Color.FromRgb(0x1e, 0x7e, 0x34));
     private static readonly IBrush ErrorsFoundBrush = EditorChrome.Themed(Color.FromRgb(0xff, 0x8a, 0x80), Color.FromRgb(0xc4, 0x28, 0x28));
 
     // Rules that are off step back, so the ones that will run stand out
-    private static readonly FuncValueConverter<bool, IBrush> RuleNameBrushConverter = new(isEnabled => isEnabled ? EditorChrome.StrongTextBrush : EditorChrome.DimTextBrush);
+    private static readonly FuncValueConverter<bool, IBrush> RuleNameBrushConverter = new(isEnabled => isEnabled ? EditorChrome.StrongTextBrush : EditorChrome.RowDetailBrush);
 
     private readonly FixCommonErrorsViewModel _vm;
     private Button? _buttonApplySelectedFixes;
@@ -60,7 +61,7 @@ public class FixCommonErrorsWindow : Window
         AutomationProperties.SetName(step1, Se.Language.Tools.FixCommonErrors.FixCommonOcrErrorsStep1);
         var step2 = MakeStep("2", Se.Language.Tools.FixCommonErrors.ApplyFixes, activeInStepOne: false);
         step2.Bind(AutomationProperties.NameProperty, new Binding(nameof(vm.Step2Title)));
-        var fixesFoundBadge = EditorChrome.MakeCountBadge(new Binding(nameof(vm.FixesFoundBadge)), EditorChrome.AccentBrush, EditorChrome.AccentSoftBrush);
+        var fixesFoundBadge = EditorChrome.MakeCountBadge(new Binding(nameof(vm.FixesFoundBadge)), EditorChrome.BadgeTextBrush, EditorChrome.AccentSoftBrush);
         fixesFoundBadge.Bind(IsVisibleProperty, new Binding(nameof(vm.FixesFoundBadge)) { Converter = StringConverters.IsNotNullOrEmpty });
         step2.Children.Add(fixesFoundBadge);
         stepper.Children.Add(step1);
@@ -208,7 +209,7 @@ public class FixCommonErrorsWindow : Window
             Children =
             {
                 EditorChrome.MakeSectionHeader(Se.Language.General.Rules),
-                EditorChrome.MakeCountBadge(new Binding(nameof(vm.RulesEnabledText)), EditorChrome.AccentBrush, EditorChrome.AccentSoftBrush),
+                EditorChrome.MakeCountBadge(new Binding(nameof(vm.RulesEnabledText)), EditorChrome.BadgeTextBrush, EditorChrome.AccentSoftBrush),
             },
         });
 
@@ -473,10 +474,10 @@ public class FixCommonErrorsWindow : Window
             return panel;
         }
 
-        panel.Children.Add(MakeExampleText(item.ExampleBefore, EditorChrome.DimTextBrush));
+        panel.Children.Add(MakeExampleText(item.ExampleBefore, EditorChrome.RowDetailBrush));
         if (item.ExampleAfter.Length > 0)
         {
-            panel.Children.Add(MakeExampleText("\u2192", EditorChrome.AccentBrush));
+            panel.Children.Add(MakeExampleText("\u2192", EditorChrome.RowDetailBrush));
             panel.Children.Add(MakeExampleText(item.ExampleAfter, EditorChrome.StrongTextBrush));
         }
 
@@ -761,6 +762,7 @@ public class FixCommonErrorsWindow : Window
                 border.Child = new TextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = TimeTextBrush,
                     [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.StartTime)) { Converter = fullTimeConverter },
                 };
                 return border;
@@ -782,6 +784,7 @@ public class FixCommonErrorsWindow : Window
                 border.Child = new TextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = TimeTextBrush,
                     [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.EndTime)) { Converter = fullTimeConverter },
                 };
                 return border;

@@ -173,7 +173,7 @@ public class VoiceManagerWindow : Window
                     {
                         FontSize = UiUtil.ScaledFontSize(10),
                         FontWeight = FontWeight.SemiBold,
-                        Foreground = EditorChrome.DimTextBrush,
+                        Foreground = EditorChrome.RowDetailBrush,
                         [!TextBlock.TextProperty] = new Binding(nameof(VoiceManagerEngineItem.CountText)),
                     },
                     [!IsVisibleProperty] = new Binding(nameof(VoiceManagerEngineItem.HasCount)),
@@ -333,7 +333,7 @@ public class VoiceManagerWindow : Window
                     Value = item.KindIcon,
                     FontSize = 14,
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = item.Kind == VoiceKind.Clone ? EditorChrome.IconBrush : EditorChrome.FaintTextBrush,
+                    Foreground = item.Kind == VoiceKind.Clone ? EditorChrome.RowDetailBrush : EditorChrome.IconBrush,
                     Margin = new Thickness(6, 0, 8, 0),
                 };
                 var text = new TextBlock
@@ -383,7 +383,7 @@ public class VoiceManagerWindow : Window
             {
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
-                Foreground = EditorChrome.SuccessTextBrush,
+                Foreground = EditorChrome.RowDetailBrush,
                 [!TextBlock.TextProperty] = new Binding(nameof(VoiceManagerRow.TranscriptText)),
             }, true),
         });

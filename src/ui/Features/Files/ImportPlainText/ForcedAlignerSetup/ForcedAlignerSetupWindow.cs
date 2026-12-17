@@ -47,7 +47,7 @@ public class ForcedAlignerSetupWindow : Window
             Width = 28,
             Height = 28,
             CornerRadius = new CornerRadius(7),
-            Background = StatusDots.Green,
+            Background = EditorChrome.WhiteIconBackground(Color.FromRgb(76, 175, 80)),
             Margin = new Thickness(0, 0, 10, 0),
             VerticalAlignment = VerticalAlignment.Top,
             Child = introIcon,

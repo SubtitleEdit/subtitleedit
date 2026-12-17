@@ -180,7 +180,7 @@ public class AddRulesWindow : Window
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
                 CellTemplate = new FuncDataTemplate<MultipleReplaceRule>((rule, _) =>
                 {
-                    var icon = new Label
+                    var icon = new ContentControl
                     {
                         HorizontalAlignment = HorizontalAlignment.Center,
                         VerticalAlignment = VerticalAlignment.Center,

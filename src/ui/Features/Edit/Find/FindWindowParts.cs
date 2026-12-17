@@ -157,7 +157,19 @@ internal static class FindWindowParts
                 });
             }
         }, RoutingStrategies.Tunnel);
-        Attached.SetIcon(buttonRemove, IconNames.Close);
+        // The menu highlights its header presenter, while the suggestion list uses
+        // its own row foreground. Keep the label and remove icon on the same color.
+        var label = new TextBlock { [!TextBlock.TextProperty] = new Binding("."), VerticalAlignment = VerticalAlignment.Center };
+        if (searchBox == null)
+        {
+            label.Bind(TextBlock.ForegroundProperty, UiTheme.PresenterForeground());
+        }
+
+        buttonRemove.Content = new Icon
+        {
+            Value = IconNames.Close,
+            [!Icon.ForegroundProperty] = new Binding(nameof(TextBlock.Foreground)) { Source = label },
+        };
         AutomationProperties.SetName(buttonRemove, Se.Language.General.RemoveFromHistory);
         if (Se.Settings.Appearance.ShowHints)
         {
@@ -178,7 +190,7 @@ internal static class FindWindowParts
         }
 
         // TextBlock: a plain string menu header would eat '_' as an access-key marker.
-        row.Add(new TextBlock { [!TextBlock.TextProperty] = new Binding("."), VerticalAlignment = VerticalAlignment.Center }, 0, 0);
+        row.Add(label, 0, 0);
         row.Add(buttonRemove, 0, 1);
         return row;
     }

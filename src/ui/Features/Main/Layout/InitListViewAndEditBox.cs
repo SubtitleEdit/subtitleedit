@@ -276,7 +276,12 @@ public static partial class InitListViewAndEditBox
                          },
                          // NumberDisplay, not Number: a reference-only row is not part of the
                          // working subtitle and shows no number (#13449).
-                         UiUtil.MakeLabel().WithBindText(value, new Binding(nameof(SubtitleLineViewModel.NumberDisplay)))
+                         new TextBlock
+                         {
+                             VerticalAlignment = VerticalAlignment.Center,
+                             Padding = new Thickness(0, 1),
+                             [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.NumberDisplay)),
+                         }
                     }
                 })
         });

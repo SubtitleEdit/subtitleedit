@@ -24,7 +24,7 @@ namespace Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 public class MultipleReplaceWindow : Window
 {
     // Follow the app theme, also when it changes while the window is open
-    private static readonly IBrush ErrorBrush = EditorChrome.Themed(Color.FromRgb(255, 100, 100), Color.FromRgb(183, 28, 28));
+    private static readonly IBrush ErrorBrush = EditorChrome.Themed(Color.FromRgb(255, 190, 190), Color.FromRgb(132, 16, 16));
     private static readonly IBrush ReplacedBrush = EditorChrome.Themed(Color.FromRgb(100, 220, 100), Color.FromRgb(27, 94, 32));
     private static readonly TextToFlowDirectionConverter TextToFlowDirection = new();
 
@@ -457,7 +457,7 @@ public class MultipleReplaceWindow : Window
                 CellTemplate = new FuncDataTemplate<RuleTreeNode>((_, _) => MakeEditableTextCell(vm, nameof(RuleTreeNode.Description), Se.Language.General.Description, new TextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = EditorChrome.FaintTextBrush,
+                    Foreground = EditorChrome.RowDetailBrush,
                     FontStyle = FontStyle.Italic,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     [!TextBlock.TextProperty] = new Binding(nameof(RuleTreeNode.Description)),
@@ -572,7 +572,7 @@ public class MultipleReplaceWindow : Window
             Width = 22,
             Height = 22,
             Focusable = false,
-            Foreground = EditorChrome.DimTextBrush,
+            Foreground = EditorChrome.RowDetailBrush,
         };
         buttonType.Classes.Add("tool");
         buttonType.Bind(Attached.IconProperty, new Binding(nameof(RuleTreeNode.IconName)));
@@ -762,7 +762,7 @@ public class MultipleReplaceWindow : Window
                 var redFg = ErrorBrush;
                 var greenFg = ReplacedBrush;
 
-                var iconLabel = new Label { Padding = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+                var iconLabel = new ContentControl { Padding = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
                 if (hit.RuleTreeNode != null)
                 {
                     Attached.SetIcon(iconLabel, hit.RuleTreeNode.IconName);
@@ -778,7 +778,7 @@ public class MultipleReplaceWindow : Window
                 };
 
                 var arrowLabel = UiUtil.MakeLabel("→");
-                arrowLabel.Foreground = EditorChrome.FaintTextBrush;
+                arrowLabel.Foreground = EditorChrome.DimTextBrush;
                 arrowLabel.Margin = new Thickness(4, 0, 4, 0);
                 arrowLabel.VerticalAlignment = VerticalAlignment.Center;
                 arrowLabel.Padding = new Thickness(0);
@@ -805,7 +805,7 @@ public class MultipleReplaceWindow : Window
                     var descBlock = new TextBlock
                     {
                         Text = "  · " + hit.RuleTreeNode.Description,
-                        Foreground = EditorChrome.FaintTextBrush,
+                        Foreground = EditorChrome.DimTextBrush,
                         FontStyle = FontStyle.Italic,
                         VerticalAlignment = VerticalAlignment.Center,
                         TextTrimming = TextTrimming.CharacterEllipsis,

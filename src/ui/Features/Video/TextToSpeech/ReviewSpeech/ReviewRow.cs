@@ -75,11 +75,4 @@ public partial class ReviewRow : ObservableObject
 
         HasHistory = true;
     }
-
-    public double HistoryButtonOpacity => HasHistory ? 1.0 : 0.3;
-
-    partial void OnHasHistoryChanged(bool value)
-    {
-        OnPropertyChanged(nameof(HistoryButtonOpacity));
-    }
 }

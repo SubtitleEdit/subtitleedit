@@ -94,11 +94,17 @@ public partial class ReviewSuggestionItem : ObservableObject
         public static readonly IBrush CasingLight = new ImmutableSolidColorBrush(Color.FromRgb(0xa8, 0x2e, 0x66));
         public static readonly IBrush OtherLight = new ImmutableSolidColorBrush(Color.FromRgb(0x55, 0x5e, 0x68));
         public static readonly IBrush WarningLight = new ImmutableSolidColorBrush(Color.FromRgb(0x9e, 0x55, 0x00));
-        public static readonly IBrush SpellingBackground = new ImmutableSolidColorBrush(Color.FromArgb(0x20, 0xe8, 0xb0, 0x4c));
-        public static readonly IBrush GrammarBackground = new ImmutableSolidColorBrush(Color.FromArgb(0x20, 0xb4, 0x8c, 0xe8));
-        public static readonly IBrush PunctuationBackground = new ImmutableSolidColorBrush(Color.FromArgb(0x20, 0x5f, 0xc6, 0xd8));
-        public static readonly IBrush CasingBackground = new ImmutableSolidColorBrush(Color.FromArgb(0x20, 0xe8, 0x8c, 0xb0));
-        public static readonly IBrush OtherBackground = new ImmutableSolidColorBrush(Color.FromArgb(0x20, 0x9a, 0xa3, 0xad));
+        private static IBrush Background(IBrush brush)
+        {
+            var tint = ((ISolidColorBrush)brush).Color;
+            return EditorChrome.Themed(EditorChrome.RowBadgeBackground(tint, true), EditorChrome.RowBadgeBackground(tint, false));
+        }
+
+        public static readonly IBrush SpellingBackground = Background(Spelling);
+        public static readonly IBrush GrammarBackground = Background(Grammar);
+        public static readonly IBrush PunctuationBackground = Background(Punctuation);
+        public static readonly IBrush CasingBackground = Background(Casing);
+        public static readonly IBrush OtherBackground = Background(Other);
     }
 }
 

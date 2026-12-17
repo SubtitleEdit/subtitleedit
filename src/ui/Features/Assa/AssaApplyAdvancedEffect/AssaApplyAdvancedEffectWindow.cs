@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
@@ -27,6 +28,24 @@ public class AssaApplyAdvancedEffectWindow : Window
     public AssaApplyAdvancedEffectWindow(AssaApplyAdvancedEffectViewModel vm)
     {
         UiUtil.InitializeWindow(this, GetType().Name);
+        Styles.Add(new Style(x => x.OfType<RadioButton>().Class("apply-to").Class(":checked")
+            .Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters =
+            {
+                new Setter(ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush),
+                new Setter(ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush),
+            },
+        });
+        Styles.Add(new Style(x => x.OfType<RadioButton>().Class("apply-to").Class(":checked").Class(":disabled")
+            .Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters =
+            {
+                new Setter(ContentPresenter.BackgroundProperty, EditorChrome.AccentSoftBrush),
+                new Setter(ContentPresenter.ForegroundProperty, EditorChrome.StrongTextBrush),
+            },
+        });
         Title = Se.Language.Assa.ApplyAdvancedEffectTitle;
         CanResize = true;
         Width = 1280;
@@ -166,7 +185,7 @@ public class AssaApplyAdvancedEffectWindow : Window
         // look without the editor styles, so the accent is set here.
         var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
         buttonOk.Background = EditorChrome.AccentFillBrush;
-        buttonOk.Foreground = Brushes.White;
+        buttonOk.Foreground = EditorChrome.OnAccentBrush;
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
         var buttonPanel = UiUtil.MakeButtonBar(buttonCancel, buttonOk);
 
@@ -266,7 +285,7 @@ public class AssaApplyAdvancedEffectWindow : Window
                         new TextBlock
                         {
                             VerticalAlignment = VerticalAlignment.Center,
-                            Opacity = 0.55,
+                            Foreground = EditorChrome.StrongTextBrush,
                             FontSize = UiUtil.ScaledFontSize(11),
                             [!TextBlock.TextProperty] = new Binding(nameof(AdvancedEffectCategoryItem.Count)),
                         },
@@ -513,6 +532,7 @@ public class AssaApplyAdvancedEffectWindow : Window
         if (Application.Current?.FindResource(typeof(ToggleButton)) is ControlTheme toggleTheme)
         {
             radioButton.Theme = toggleTheme;
+            radioButton.Classes.Add("apply-to");
         }
 
         return radioButton;

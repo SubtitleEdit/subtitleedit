@@ -1519,11 +1519,11 @@ public class OcrWindow : Window
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":pressed"),
             (ContentPresenter.BackgroundProperty, EditorChrome.PressedBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":checked"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":checked").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("tool").Class(":disabled"),
-            (ContentPresenter.BackgroundProperty, Brushes.Transparent), (ContentPresenter.ForegroundProperty, EditorChrome.SeparatorBrush)));
+            (ContentPresenter.BackgroundProperty, Brushes.Transparent), (ContentPresenter.ForegroundProperty, EditorChrome.FaintTextBrush)));
 
         // The lists in the unknown words tabs sit in a field-colored frame
         styles.Add(new Style(x => x.OfType<ListBox>())

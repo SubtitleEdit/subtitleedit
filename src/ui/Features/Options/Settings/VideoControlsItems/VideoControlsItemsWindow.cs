@@ -98,7 +98,7 @@ public class VideoControlsItemsWindow : Window
             };
             content.Bind(OpacityProperty, new Binding(nameof(VideoControlsItemDisplay.IsVisible))
             {
-                Converter = new Avalonia.Data.Converters.FuncValueConverter<bool, double>(v => v ? 1.0 : 0.45),
+                Converter = new Avalonia.Data.Converters.FuncValueConverter<bool, double>(v => v ? 1.0 : 0.85),
             });
 
             return new StackPanel

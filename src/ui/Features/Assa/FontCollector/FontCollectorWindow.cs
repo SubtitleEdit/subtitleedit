@@ -20,8 +20,8 @@ namespace Nikse.SubtitleEdit.Features.Assa.FontCollector;
 /// </summary>
 public class FontCollectorWindow : Window
 {
-    private static readonly IBrush FoundBrush = new ImmutableSolidColorBrush(Color.FromRgb(46, 160, 90));
-    private static readonly IBrush NotFoundBrush = new ImmutableSolidColorBrush(Color.FromRgb(220, 70, 70));
+    private static readonly IBrush FoundBrush = new ImmutableSolidColorBrush(Color.FromRgb(28, 121, 67));
+    private static readonly IBrush NotFoundBrush = new ImmutableSolidColorBrush(Color.FromRgb(184, 47, 47));
 
     private readonly FontCollectorViewModel _vm;
 
@@ -235,7 +235,7 @@ public class FontCollectorWindow : Window
                 return NotFoundBrush;
             }
 
-            return EditorChrome.AccentBrush;
+            return EditorChrome.AccentFillBrush;
         }
 
         return new Border
@@ -250,7 +250,11 @@ public class FontCollectorWindow : Window
             {
                 FontSize = EditorChrome.ScaledFont(11.5),
                 FontWeight = FontWeight.SemiBold,
-                Foreground = Brushes.White,
+                [!TextBlock.ForegroundProperty] = new Binding(nameof(FontCollectorItem.Status))
+                {
+                    Converter = new FuncValueConverter<string, IBrush>(status =>
+                        BrushFor(status) == EditorChrome.AccentFillBrush ? EditorChrome.OnAccentBrush : Brushes.White),
+                },
                 [!TextBlock.TextProperty] = new Binding(nameof(FontCollectorItem.Status)),
             },
         };

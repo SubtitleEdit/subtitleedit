@@ -64,6 +64,10 @@ internal static partial class EditorChrome
     internal static IBrush DimTextBrush => DimTextColor.Brush;
     internal static IBrush FaintTextBrush => FaintTextColor.Brush;
     internal static IBrush IconBrush => IconColor.Brush;
+    internal static IBrush LinkBrush => LinkColor.Brush;
+
+    internal static IBrush WhiteIconBackground(Color color) =>
+        new SolidColorBrush(EditorPalette.EnsureContrast(color, Colors.White, 3.0));
     internal static IBrush HoverBrush => HoverColor.Brush;
     internal static IBrush PressedBrush => PressedColor.Brush;
     internal static IBrush AccentBrush => AccentColor.Brush;
@@ -105,6 +109,8 @@ internal static partial class EditorChrome
     private static readonly ThemedBrush SeparatorColor = new(p => p.Separator);
     private static readonly ThemedBrush DimTextColor = new(p => p.DimText);
     private static readonly ThemedBrush FaintTextColor = new(p => p.FaintText);
+    private static readonly ThemedBrush LinkColor = new(p =>
+        EditorPalette.EnsureContrast(Colors.DodgerBlue, p.IsDark ? p.Panel : p.Status));
     private static readonly ThemedBrush IconColor = new(p => p.Icon);
     private static readonly ThemedBrush HoverColor = new(p => p.Hover);
     private static readonly ThemedBrush PressedColor = new(p => p.Pressed);
@@ -131,6 +137,20 @@ internal static partial class EditorChrome
 
     /// <summary>Success text, readable on both the dark and the light panels.</summary>
     internal static IBrush SuccessTextBrush => SuccessTextColor.Brush;
+
+    // Secondary labels must also read on the stronger selected + hover row fill.
+    internal static readonly IBrush RowDetailBrush = Themed(Color.FromRgb(238, 238, 238), Color.FromRgb(32, 32, 32));
+
+    private static readonly IBrush DimTextOnSelectionBrush = Themed(Color.FromRgb(212, 212, 212), Color.FromRgb(56, 56, 56));
+
+    // Composite the tint once against a solid surface. Otherwise a highlighted row
+    // bleeds through the badge and can wash out its text.
+    internal static Color RowBadgeBackground(Color tint, bool dark)
+    {
+        var surface = dark ? 16 : 255;
+        byte Channel(byte value) => (byte)Math.Round(surface * 0.9 + value * 0.1);
+        return Color.FromRgb(Channel(tint.R), Channel(tint.G), Channel(tint.B));
+    }
 
     /// <summary>
     /// A brush outside the palette that also follows the app theme (e.g. a status color with a
@@ -215,6 +235,35 @@ internal static partial class EditorChrome
         }
     }
 
+    // Fluent gives the header, shortcut and submenu arrow separate foregrounds.
+    // Scope these to this item's template so opening a submenu doesn't recolor its rows.
+    internal static void AddMenuForeground(Styles styles, Func<Selector?, Selector> item, IBrush brush)
+    {
+        void Apply(Func<Selector?, Selector> selector, AvaloniaProperty property) =>
+            styles.Add(new Style(selector) { Setters = { new Setter(property, brush) } });
+
+        Apply(x => item(x).Template().OfType<ContentPresenter>().Name("PART_HeaderPresenter"), ContentPresenter.ForegroundProperty);
+        Apply(x => item(x).Template().OfType<TextBlock>().Name("PART_InputGestureText"), TextBlock.ForegroundProperty);
+        Apply(x => item(x).Template().OfType<PathIcon>().Name("PART_ChevronPath"), TemplatedControl.ForegroundProperty);
+        Apply(x => item(x).Child().OfType<Optris.Icons.Avalonia.Icon>(), TemplatedControl.ForegroundProperty);
+        Apply(x => item(x).Child().OfType<PathIcon>(), TemplatedControl.ForegroundProperty);
+        // The checkmark binds directly to MenuItem.Foreground.
+        Apply(x => item(x).Class(":checked"), TemplatedControl.ForegroundProperty);
+    }
+
+    // The presenter owns the state-specific colors, including the muted disabled fill.
+    private static void AddButtonContentStyles(Styles styles, Func<Selector?, Selector> button)
+    {
+        styles.Add(new Style(x => button(x).Descendant().OfType<TextBlock>())
+        {
+            Setters = { new Setter(TextBlock.ForegroundProperty, UiTheme.PresenterForeground()) },
+        });
+        styles.Add(new Style(x => button(x).Descendant().OfType<Optris.Icons.Avalonia.Icon>())
+        {
+            Setters = { new Setter(Optris.Icons.Avalonia.Icon.ForegroundProperty, UiTheme.PresenterForeground()) },
+        });
+    }
+
     /// <summary>
     /// Flat icon buttons with an accent "active" state, compact number fields and accent menus.
     /// </summary>
@@ -247,17 +296,38 @@ internal static partial class EditorChrome
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class(":pressed"),
             (ContentPresenter.BackgroundProperty, PressedBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class(":disabled"),
-            (ContentPresenter.BackgroundProperty, Brushes.Transparent), (ContentPresenter.ForegroundProperty, SeparatorBrush)));
+            (ContentPresenter.BackgroundProperty, Brushes.Transparent), (ContentPresenter.ForegroundProperty, FaintTextBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class("active"),
             (ContentPresenter.BackgroundProperty, AccentFillBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class("active").Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
 
+        styles.Add(ToolPresenter(x => x.OfType<Button>().Class("tool").Class("active").Class(":disabled"),
+            (ContentPresenter.BackgroundProperty, AccentSoftBrush), (ContentPresenter.ForegroundProperty, StrongTextBrush)));
+        AddButtonContentStyles(styles, x => x.OfType<Button>().Class("tool").Class("active"));
+
         // Primary button (OK) in the editor accent
+        AddButtonContentStyles(styles, x => x.OfType<Button>().Class("primary"));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("primary"),
             (ContentPresenter.BackgroundProperty, AccentFillBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
         styles.Add(ToolPresenter(x => x.OfType<Button>().Class("primary").Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, OnAccentBrush)));
+
+        styles.Add(ToolPresenter(x => x.OfType<Button>().Class(":disabled").Not(y => y.Class("primary")).Not(y => y.Class("tool")),
+            (ContentPresenter.ForegroundProperty, FaintTextBrush)));
+        AddButtonContentStyles(styles, x => x.OfType<Button>().Class(":disabled"));
+
+        // A disabled control can sit on the much stronger selected-row highlight.
+        foreach (var row in new[] { typeof(TableViewRow), typeof(TreeViewItem), typeof(ListBoxItem) })
+        {
+            styles.Add(ToolPresenter(x => x.OfType(row).Class(":selected").Descendant().OfType<Button>().Class(":disabled").Not(y => y.Class("primary")),
+                (ContentPresenter.ForegroundProperty, DimTextOnSelectionBrush)));
+        }
+
+        styles.Add(new Style(x => x.OfType<TableViewRow>().Class(":selected").Descendant().OfType<ComboBox>().Class(":disabled").Template().OfType<PathIcon>().Name("DropDownGlyph"))
+        {
+            Setters = { new Setter(TemplatedControl.ForegroundProperty, DimTextOnSelectionBrush) },
+        });
 
         // Compact number fields
         styles.Add(new Style(x => x.OfType<NumericUpDown>().Class("field"))
@@ -346,14 +416,15 @@ internal static partial class EditorChrome
         {
             Setters = { new Setter(MenuItem.CornerRadiusProperty, new CornerRadius(5)) },
         });
-        styles.Add(new Style(x => x.OfType<MenuItem>().Class(":pointerover").Template().OfType<Border>().Name("PART_LayoutRoot"))
+        foreach (var state in new[] { ":pointerover", ":open", ":selected" })
         {
-            Setters = { new Setter(Border.BackgroundProperty, AccentBrush) },
-        });
-        styles.Add(new Style(x => x.OfType<MenuItem>().Class(":open").Template().OfType<Border>().Name("PART_LayoutRoot"))
-        {
-            Setters = { new Setter(Border.BackgroundProperty, AccentBrush) },
-        });
+            Selector Highlight(Selector? x) => x.OfType<MenuItem>().Class(state).Not(y => y.Class(":disabled"));
+            styles.Add(new Style(x => Highlight(x).Template().OfType<Border>().Name("PART_LayoutRoot"))
+            {
+                Setters = { new Setter(Border.BackgroundProperty, AccentFillBrush) },
+            });
+            AddMenuForeground(styles, Highlight, OnAccentBrush);
+        }
 
         // Tree: rounded rows, soft accent selection
         styles.Add(new Style(x => x.OfType<TreeViewItem>().Template().OfType<Border>().Name("PART_LayoutRoot"))
@@ -460,7 +531,6 @@ internal static partial class EditorChrome
             {
                 Text = shortcut,
                 FontSize = EditorChrome.ScaledFont(8),
-                Opacity = 0.6,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Bottom,
                 Margin = new Thickness(0, 0, 4, 2),

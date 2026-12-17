@@ -22,6 +22,8 @@ namespace Nikse.SubtitleEdit.Features.Files.ImportDvd;
 /// </summary>
 public class ImportDvdWindow : Window
 {
+    private static readonly IBrush StatusErrorBrush = EditorChrome.Themed(Color.Parse("#ffb4ad"), Color.Parse("#941e2b"));
+
     private const double LabelWidth = 70;
 
     public ImportDvdWindow(ImportDvdViewModel vm)
@@ -157,15 +159,15 @@ public class ImportDvdWindow : Window
         var name = new TextBlock { FontWeight = FontWeight.SemiBold, MinWidth = 36, VerticalAlignment = VerticalAlignment.Center };
         name.Bind(TextBlock.TextProperty, new Binding(nameof(DvdTitleDisplay.Name)));
 
-        var clockIcon = new ContentControl { Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
+        var clockIcon = new ContentControl { Foreground = EditorChrome.IconBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 4, 0) };
         Attached.SetIcon(clockIcon, IconNames.ClockOutline);
         var duration = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
         duration.Bind(TextBlock.TextProperty, new Binding(nameof(DvdTitleDisplay.Duration)) { Converter = new TimeSpanToDisplayShortConverter() });
 
-        var chapters = new TextBlock { Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        var chapters = new TextBlock { Foreground = EditorChrome.RowDetailBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         chapters.Bind(TextBlock.TextProperty, new Binding(nameof(DvdTitleDisplay.Chapters)) { StringFormat = "{0} " + Se.Language.General.Chapters.ToLowerInvariant() });
 
-        var status = new TextBlock { Foreground = EditorChrome.ErrorTextBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        var status = new TextBlock { Foreground = StatusErrorBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         status.Bind(TextBlock.TextProperty, new Binding(nameof(DvdTitleDisplay.Status)));
 
         return new StackPanel
@@ -188,9 +190,9 @@ public class ImportDvdWindow : Window
                 Attached.SetIcon(icon, IconNames.MovieOpenOutline);
                 var name = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
                 name.Bind(TextBlock.TextProperty, new Binding(nameof(DvdVobFileItem.Name)));
-                var folder = new TextBlock { Opacity = 0.55, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
+                var folder = new TextBlock { Foreground = EditorChrome.DimTextBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
                 folder.Bind(TextBlock.TextProperty, new Binding(nameof(DvdVobFileItem.Folder)));
-                var size = new TextBlock { Opacity = 0.75, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 4, 0) };
+                var size = new TextBlock { Foreground = EditorChrome.DimTextBrush, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 4, 0) };
                 size.Bind(TextBlock.TextProperty, new Binding(nameof(DvdVobFileItem.Size)) { Converter = fileSizeConverter });
 
                 var row = new DockPanel { LastChildFill = true };

@@ -16,18 +16,18 @@ namespace Nikse.SubtitleEdit.Logic.ValueConverters;
 /// </summary>
 public class BatchConvertStatusColorConverter : IValueConverter
 {
-    private static readonly SolidColorBrush SuccessForeground = new(Color.Parse("#3fae74"));
-    private static readonly SolidColorBrush SuccessBackground = new(Color.Parse("#3fae74"), 0.16);
-    private static readonly SolidColorBrush ErrorForeground = new(Color.Parse("#e05c5c"));
-    private static readonly SolidColorBrush ErrorBackground = new(Color.Parse("#e05c5c"), 0.14);
-    private static readonly SolidColorBrush CancelledForeground = new(Color.Parse("#8494a4"));
-    private static readonly SolidColorBrush CancelledBackground = new(Color.Parse("#8494a4"), 0.16);
+    private static readonly SolidColorBrush SuccessForeground = new(Color.Parse("#68d697"));
+    private static readonly IBrush SuccessBackground = BadgeBackground(SuccessForeground.Color);
+    private static readonly SolidColorBrush ErrorForeground = new(Color.Parse("#ff8a80"));
+    private static readonly IBrush ErrorBackground = BadgeBackground(ErrorForeground.Color);
+    private static readonly SolidColorBrush CancelledForeground = new(Color.Parse("#b5c3d1"));
+    private static readonly IBrush CancelledBackground = BadgeBackground(CancelledForeground.Color);
 
     // Darker text shades for the light theme - the tones above are only ~2.5:1 against their
     // own tinted badge on white (#15768).
-    private static readonly SolidColorBrush SuccessForegroundLight = new(Color.Parse("#1e7a4a"));
-    private static readonly SolidColorBrush ErrorForegroundLight = new(Color.Parse("#b42828"));
-    private static readonly SolidColorBrush CancelledForegroundLight = new(Color.Parse("#55606c"));
+    private static readonly SolidColorBrush SuccessForegroundLight = new(Color.Parse("#176b3e"));
+    private static readonly SolidColorBrush ErrorForegroundLight = new(Color.Parse("#ad2424"));
+    private static readonly SolidColorBrush CancelledForegroundLight = new(Color.Parse("#495665"));
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -67,6 +67,9 @@ public class BatchConvertStatusColorConverter : IValueConverter
         // In-progress statuses (OCR percentages etc.) keep the default text color, no badge.
         return DefaultBrush(isBackground);
     }
+
+    private static IBrush BadgeBackground(Color tint) =>
+        EditorChrome.Themed(EditorChrome.RowBadgeBackground(tint, true), EditorChrome.RowBadgeBackground(tint, false));
 
     private static IBrush PickForeground(IBrush dark, IBrush light)
     {

@@ -50,7 +50,7 @@ internal enum EditorWindowStyles
     /// <summary>Compact time code fields with compact inner text box and spinner.</summary>
     CompactTimeCodes = 1 << 7,
 
-    /// <summary>A disabled primary button is faded.</summary>
+    /// <summary>A disabled primary button keeps a soft accent tint.</summary>
     FadeDisabledPrimary = 1 << 8,
 
     /// <summary>A disabled primary button drops the accent (it looked clickable).</summary>
@@ -158,21 +158,13 @@ internal static partial class EditorChrome
 
         AddComboBoxEllipsisStyle(styles);
 
-        // A disabled text box was a light gray slab on the dark panels (the theme's disabled
-        // brush); keep the field look, dimmed, like the disabled number fields
+        // Keep the field surface and mute only its text to avoid double dimming.
         styles.Add(new Style(x => x.OfType<TextBox>().Class(":disabled").Template().OfType<Border>().Name("PART_BorderElement"))
         {
             Setters =
             {
                 new Setter(Border.BackgroundProperty, FieldBrush),
                 new Setter(Border.BorderBrushProperty, Brushes.Transparent),
-            },
-        });
-        styles.Add(new Style(x => x.OfType<TextBox>().Class(":disabled"))
-        {
-            Setters =
-            {
-                new Setter(Visual.OpacityProperty, 0.5),
             },
         });
 
@@ -242,16 +234,6 @@ internal static partial class EditorChrome
             }
         }
 
-        if (extra.HasFlag(EditorWindowStyles.FadeDisabledPrimary))
-        {
-            // The accent of a primary button would hide that it is disabled (Restore selected
-            // without a selection)
-            styles.Add(new Style(x => x.OfType<Button>().Class("primary").Class(":disabled"))
-            {
-                Setters = { new Setter(Visual.OpacityProperty, 0.45) },
-            });
-        }
-
         if (extra.HasFlag(EditorWindowStyles.CompactTimeCodes))
         {
             styles.Add(new Style(x => x.OfType<TimeCodeUpDown>().Descendant().OfType<TextBox>())
@@ -269,15 +251,15 @@ internal static partial class EditorChrome
             AddTabStyle(styles, 34);
         }
 
-        if (extra.HasFlag(EditorWindowStyles.MuteDisabledPrimary))
+        if (extra.HasFlag(EditorWindowStyles.MuteDisabledPrimary) || extra.HasFlag(EditorWindowStyles.FadeDisabledPrimary))
         {
-            // A disabled primary (while working) must not keep the accent - it looked clickable
+            // Soften the background alone. Fading the entire control also fades the label.
             styles.Add(new Style(x => x.OfType<Button>().Class("primary").Class(":disabled").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
             {
                 Setters =
                 {
-                    new Setter(ContentPresenter.BackgroundProperty, HoverBrush),
-                    new Setter(ContentPresenter.ForegroundProperty, FaintTextBrush),
+                    new Setter(ContentPresenter.BackgroundProperty, extra.HasFlag(EditorWindowStyles.MuteDisabledPrimary) ? HoverBrush : AccentSoftBrush),
+                    new Setter(ContentPresenter.ForegroundProperty, extra.HasFlag(EditorWindowStyles.MuteDisabledPrimary) ? DimTextBrush : StrongTextBrush),
                 },
             });
         }
@@ -286,6 +268,23 @@ internal static partial class EditorChrome
         {
             AddToolToggleStyles(styles, extra.HasFlag(EditorWindowStyles.TextToolToggles));
         }
+
+        styles.Add(new Style(x => x.OfType<ToggleButton>().Class(":disabled")
+            .Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters = { new Setter(ContentPresenter.ForegroundProperty, FaintTextBrush) },
+        });
+        styles.Add(new Style(x => x.OfType<ToggleButton>().Class(":checked").Class(":disabled")
+            .Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters =
+            {
+                new Setter(ContentPresenter.BackgroundProperty, AccentSoftBrush),
+                new Setter(ContentPresenter.BorderBrushProperty, FieldBorderBrush),
+                new Setter(ContentPresenter.ForegroundProperty, StrongTextBrush),
+            },
+        });
+        AddButtonContentStyles(styles, x => x.OfType<ToggleButton>().Class(":disabled"));
 
         if (extra.HasFlag(EditorWindowStyles.PrimarySplitButton))
         {

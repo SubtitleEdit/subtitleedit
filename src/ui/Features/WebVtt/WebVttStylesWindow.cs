@@ -110,7 +110,7 @@ public class WebVttStylesWindow : Window
             Setters =
             {
                 new Setter(ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush),
-                new Setter(ContentPresenter.ForegroundProperty, Brushes.White),
+                new Setter(ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush),
             },
         });
     }

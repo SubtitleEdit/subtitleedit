@@ -20,7 +20,7 @@ public class ShortcutGroupTile
         Group = group;
         Name = ShortcutGroupUi.GetName(group);
         IconName = ShortcutGroupUi.GetIconName(group);
-        Brush = ShortcutGroupUi.GetBrush(group);
+        Brush = EditorChrome.WhiteIconBackground(((ISolidColorBrush)ShortcutGroupUi.GetBrush(group)).Color);
         Count = count;
     }
 
@@ -30,7 +30,7 @@ public class ShortcutGroupTile
         Name = Se.Language.General.All;
         IconName = IconNames.ViewGrid;
         // System accent so "All" cannot be mistaken for the gray "General" group.
-        Brush = UiUtil.GetAccentBrush();
+        Brush = EditorChrome.WhiteIconBackground(EditorChrome.AccentColorValue);
         Count = count;
     }
 }

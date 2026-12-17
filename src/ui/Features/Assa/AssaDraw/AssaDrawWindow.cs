@@ -870,7 +870,7 @@ public class AssaDrawWindow : Window
             },
         });
 
-        var hiddenToOpacity = new FuncValueConverter<bool, double>(hidden => hidden ? 0.45 : 1.0);
+        var hiddenToOpacity = new FuncValueConverter<bool, double>(hidden => hidden ? 0.9 : 1.0);
         var hiddenToIcon = new FuncValueConverter<bool, string>(hidden => hidden ? "fa-solid fa-eye-slash" : "fa-solid fa-eye");
         treeView.ItemTemplate = new FuncTreeDataTemplate<ShapeTreeItem>(
             (_, _) =>
@@ -942,7 +942,7 @@ public class AssaDrawWindow : Window
                 var meta = new TextBlock
                 {
                     FontSize = EditorChrome.ScaledFont(11),
-                    Foreground = FaintTextBrush,
+                    Foreground = EditorChrome.RowDetailBrush,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(0, 0, 6, 0),
                     [!TextBlock.TextProperty] = new Binding(nameof(ShapeTreeItem.Meta)),

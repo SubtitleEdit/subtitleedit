@@ -268,7 +268,7 @@ public class ActorVoiceMappingWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(4),
-                    Opacity = 0.6,
+                    Foreground = EditorChrome.RowDetailBrush,
                     [!Visual.IsVisibleProperty] = new Binding(nameof(ActorVoiceRow.IsBusy))
                     {
                         Mode = BindingMode.OneWay,

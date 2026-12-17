@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Presenters;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Input;
@@ -715,14 +716,16 @@ public static partial class UiTheme
             _fieldStyle = null;
         }
 
+        _fieldStyle = new Styles();
+        AddDisabledControlStyles(_fieldStyle);
         var theme = Se.Settings.Appearance.Theme;
         if (theme == ThemeNameClassic || theme == ThemeNamePastel || theme == ThemeNameSakura)
         {
+            Application.Current.Styles.Add(_fieldStyle);
             return;
         }
 
         var cornerRadius = new CornerRadius(6);
-        _fieldStyle = new Styles();
         foreach (var fieldType in new[] { typeof(TextBox), typeof(ComboBox), typeof(NumericUpDown) })
         {
             _fieldStyle.Add(new Style(x => x.Is(fieldType))
@@ -930,6 +933,8 @@ public static partial class UiTheme
         // Override Fluent theme resources for text controls to prevent white foreground on focus/hover
         _resourceOverrides = new ResourceDictionary
         {
+            // Keep selected rows readable with the dark theme's light gray text on hover.
+            ["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(Color.FromRgb(0x06, 0x58, 0x99)),
             ["TextControlForeground"] = foregroundBrush,
             ["TextControlForegroundPointerOver"] = foregroundBrush,
             ["TextControlForegroundFocused"] = foregroundBrush,
@@ -1132,7 +1137,8 @@ public static partial class UiTheme
                 }
             },
 
-            MakeCheckedToggleIconStyle(),
+            MakeCheckedToggleStyle<Optris.Icons.Avalonia.Icon>(Optris.Icons.Avalonia.Icon.ForegroundProperty),
+            MakeCheckedToggleStyle<TextBlock>(TextBlock.ForegroundProperty),
 
             // Icons on a colored accent square (settings sections, word lists, shortcut
             // groups) keep their white glyph: the blanket icon foreground above would wash
@@ -1192,25 +1198,49 @@ public static partial class UiTheme
         Application.Current.Styles.Add(_themeOverrideStyle);
     }
 
-    // A checked toggle icon follows the foreground of the presenter it sits in, so it matches
-    // the button's own text: the Fluent checked/hover/pressed/disabled foregrounds for plain
-    // toggles, and the on-accent color windows set for their own tool/segment/chip toggles.
-    // The blanket icon foreground above would otherwise keep it gray on the accent background.
-    private static Style MakeCheckedToggleIconStyle() => new(x => x.OfType<ToggleButton>().Class(":checked")
-        .Descendant().OfType<Optris.Icons.Avalonia.Icon>())
-    {
-        Setters =
+    // Theme-wide text and icon styles override inheritance. Follow the actual presenter
+    // because checked, hovered and disabled toggles can all use different backgrounds.
+    private static Style MakeCheckedToggleStyle<T>(AvaloniaProperty foreground) where T : Control =>
+        new(x => x.OfType<ToggleButton>().Class(":checked").Descendant().OfType<T>())
         {
-            new Setter(Optris.Icons.Avalonia.Icon.ForegroundProperty,
-                new Binding(nameof(Avalonia.Controls.Presenters.ContentPresenter.Foreground))
-                {
-                    RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor)
-                    {
-                        AncestorType = typeof(Avalonia.Controls.Presenters.ContentPresenter),
-                    },
-                }),
+            Setters = { new Setter(foreground, PresenterForeground()) },
+        };
+
+    internal static Binding PresenterForeground() => new(nameof(Avalonia.Controls.Presenters.ContentPresenter.Foreground))
+    {
+        RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor)
+        {
+            AncestorType = typeof(Avalonia.Controls.Presenters.ContentPresenter),
         },
     };
+
+    // Fluent sets disabled foregrounds on individual template parts. Keep the label
+    // dimmer than enabled text without stacking transparency on the whole control.
+    private static void AddDisabledControlStyles(Styles styles)
+    {
+        static Style Muted(Func<Selector?, Selector> selector, AvaloniaProperty property) =>
+            new(selector) { Setters = { new Setter(property, EditorChrome.FaintTextBrush) } };
+
+        EditorChrome.AddMenuForeground(styles, x => x.OfType<MenuItem>().Class(":disabled"), EditorChrome.FaintTextBrush);
+        styles.Add(Muted(x => x.OfType<ComboBoxItem>().Class(":disabled").Template().OfType<ContentPresenter>(),
+            ContentPresenter.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<ComboBoxItem>().Class(":disabled").Descendant().OfType<TextBlock>(),
+            TextBlock.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<TextBox>().Class(":disabled"), TemplatedControl.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<ComboBox>().Class(":disabled").Template().OfType<ContentControl>().Name("ContentPresenter"),
+            TemplatedControl.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<ComboBox>().Class(":disabled").Template().OfType<TextBlock>().Name("PlaceholderTextBlock"),
+            TextBlock.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<ComboBox>().Class(":disabled").Template().OfType<PathIcon>().Name("DropDownGlyph"),
+            TemplatedControl.ForegroundProperty));
+        styles.Add(Muted(x => x.OfType<RepeatButton>().Class(":disabled").Descendant().OfType<PathIcon>(),
+            TemplatedControl.ForegroundProperty));
+        foreach (var type in new[] { typeof(Button), typeof(ToggleButton), typeof(CheckBox), typeof(RadioButton), typeof(TabItem), typeof(ListBoxItem), typeof(TreeViewItem) })
+        {
+            styles.Add(Muted(x => x.OfType(type).Class(":disabled").Template().OfType<ContentPresenter>(),
+                ContentPresenter.ForegroundProperty));
+        }
+    }
 
     private static void RemoveLighterDark()
     {
@@ -1250,6 +1280,7 @@ public static partial class UiTheme
 
         // The dark Fluent variant fills accent controls with the Light1-3 shades and puts
         // dark text on them, so the brighter frost blues go there.
+        _resourceOverrides["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(Color.FromRgb(0x48, 0x63, 0x84));
         _resourceOverrides["SystemAccentColor"] = Color.FromRgb(0x5E, 0x81, 0xAC); // nord10
         _resourceOverrides["SystemAccentColorLight1"] = Color.FromRgb(0x81, 0xA1, 0xC1); // nord9
         _resourceOverrides["SystemAccentColorLight2"] = frost;
@@ -1726,10 +1757,11 @@ public static partial class UiTheme
             },
             new Style(x => x.OfType<Optris.Icons.Avalonia.Icon>())
             {
-                Setters = { new Setter(Optris.Icons.Avalonia.Icon.ForegroundProperty, new SolidColorBrush(Color.FromRgb(107, 78, 91))) }
+                Setters = { new Setter(Optris.Icons.Avalonia.Icon.ForegroundProperty, new SolidColorBrush(Color.FromRgb(99, 71, 84))) }
             },
 
-            MakeCheckedToggleIconStyle(),
+            MakeCheckedToggleStyle<Optris.Icons.Avalonia.Icon>(Optris.Icons.Avalonia.Icon.ForegroundProperty),
+            MakeCheckedToggleStyle<TextBlock>(TextBlock.ForegroundProperty),
 
             // Icons on a colored accent square keep their white glyph (#12717)
             new Style(x => x.OfType<ContentControl>().Class(IconOnAccentClassName)

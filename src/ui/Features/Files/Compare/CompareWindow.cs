@@ -154,9 +154,9 @@ public class CompareWindow : Window
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class(SegmentClass).Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, EditorChrome.HoverBrush), (ContentPresenter.ForegroundProperty, EditorChrome.StrongTextBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class(SegmentClass).Class(":checked"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class(SegmentClass).Class(":checked").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush)));
 
         styles.Add(Presenter(x => x.OfType<ListBoxItem>().Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, EditorChrome.HoverBrush)));
@@ -766,6 +766,8 @@ public class CompareWindow : Window
     /// "12   00:00:01,250 → 00:00:03,480   2.23s", with a differing number marked. Differing times
     /// are not filled - the reference shows how far off they are instead (#15622).
     /// </summary>
+    private static readonly IBrush EditedTextBrush = EditorChrome.Themed(Color.Parse("#c8a9ff"), Color.Parse("#552396"));
+
     private static Control MakeMeta(string side, string durationPath, bool showEdited)
     {
         var panel = new StackPanel
@@ -777,11 +779,11 @@ public class CompareWindow : Window
             {
                 MakeMetaCell($"{side}.{nameof(CompareItem.NumberDisplay)}", $"{side}.{nameof(CompareItem.NumberBackgroundBrush)}", FontWeight.SemiBold, 22),
                 MakeMetaCell($"{side}.{nameof(CompareItem.StartTimeDisplay)}", null),
-                new TextBlock { Text = "→", Opacity = 0.45, FontSize = UiUtil.ScaledFontSize(11), VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock { Text = "→", Foreground = EditorChrome.RowDetailBrush, FontSize = UiUtil.ScaledFontSize(11), VerticalAlignment = VerticalAlignment.Center },
                 MakeMetaCell($"{side}.{nameof(CompareItem.EndTimeDisplay)}", null),
                 new TextBlock
                 {
-                    Opacity = 0.45,
+                    Foreground = EditorChrome.RowDetailBrush,
                     FontSize = UiUtil.ScaledFontSize(11),
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(4, 0, 0, 0),
@@ -794,7 +796,7 @@ public class CompareWindow : Window
         {
             var delta = new TextBlock
             {
-                Opacity = 0.8,
+                Foreground = EditorChrome.RowDetailBrush,
                 FontSize = UiUtil.ScaledFontSize(11),
                 FontWeight = FontWeight.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -811,7 +813,7 @@ public class CompareWindow : Window
         {
             Value = IconNames.LinkVariant,
             FontSize = UiUtil.ScaledFontSize(13),
-            Foreground = CompareColors.Edited,
+            Foreground = EditedTextBrush,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(6, 0, 0, 0),
             [!IsVisibleProperty] = new Binding(side == nameof(CompareRow.Left) ? nameof(CompareRow.IsLeftSyncPending) : nameof(CompareRow.IsRightSyncPending)),
@@ -822,7 +824,7 @@ public class CompareWindow : Window
             panel.Children.Add(new TextBlock
             {
                 Text = "● " + Se.Language.File.CompareEdited,
-                Foreground = CompareColors.Edited,
+                Foreground = EditedTextBrush,
                 FontSize = UiUtil.ScaledFontSize(11),
                 FontWeight = FontWeight.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -844,7 +846,7 @@ public class CompareWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock
             {
-                Opacity = 0.7,
+                Foreground = EditorChrome.RowDetailBrush,
                 FontSize = UiUtil.ScaledFontSize(11),
                 FontWeight = weight ?? FontWeight.Normal,
                 [!TextBlock.TextProperty] = new Binding(textPath),
@@ -1086,7 +1088,7 @@ public class CompareWindow : Window
         var hint = new TextBlock
         {
             FontWeight = FontWeight.SemiBold,
-            Foreground = CompareColors.Edited,
+            Foreground = EditedTextBrush,
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             [!TextBlock.TextProperty] = new Binding(nameof(vm.SyncPointHint)),
@@ -1308,7 +1310,7 @@ public class CompareWindow : Window
         return new TextBlock
         {
             Text = text,
-            Opacity = 0.6,
+            Foreground = EditorChrome.RowDetailBrush,
             FontSize = UiUtil.ScaledFontSize(12),
             VerticalAlignment = VerticalAlignment.Center,
         };

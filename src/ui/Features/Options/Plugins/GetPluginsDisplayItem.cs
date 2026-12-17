@@ -1,5 +1,4 @@
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -9,8 +8,6 @@ namespace Nikse.SubtitleEdit.Features.Options.Plugins;
 
 public partial class GetPluginsDisplayItem : ObservableObject
 {
-    private static readonly IBrush AccentBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x00, 0x78, 0xD4));
-
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private string _statusText = string.Empty;
     [ObservableProperty] private string _actionText = string.Empty;
@@ -31,7 +28,7 @@ public partial class GetPluginsDisplayItem : ObservableObject
     public bool CanInstall => NotBusy && IsSupportedOnCurrentPlatform;
 
     // Never null: a binding that yields null clears the foreground, and the status line went invisible.
-    public IBrush StatusBrush => UpdateAvailable ? AccentBrush : EditorChrome.FaintTextBrush;
+    public IBrush StatusBrush => UpdateAvailable ? EditorChrome.BadgeTextBrush : EditorChrome.DimTextBrush;
     public FontWeight StatusFontWeight => UpdateAvailable ? FontWeight.SemiBold : FontWeight.Normal;
     public double StatusOpacity => 1.0;
 

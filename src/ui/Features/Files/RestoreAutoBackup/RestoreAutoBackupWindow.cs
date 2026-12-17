@@ -194,7 +194,7 @@ public class RestoreAutoBackupWindow : Window
         };
         var lastBackupText = new TextBlock
         {
-            Foreground = EditorChrome.DimTextBrush,
+            Foreground = EditorChrome.StrongTextBrush,
             FontSize = EditorChrome.FieldFontSize,
             [!TextBlock.TextProperty] = new Binding(nameof(vm.LastSettingsBackupText)),
         };
@@ -368,14 +368,18 @@ public class RestoreAutoBackupWindow : Window
 
             var index = GetExtensionPaletteIndex(item.Extension);
             var color = ExtensionPalette[index];
-            var textColor = UiTheme.IsDarkThemeEnabled() ? color : ExtensionPaletteLight[index];
+            // An opaque tint keeps the row selection from changing the contrast of the extension.
+            var panel = EditorChrome.Palette.Panel;
+            var tint = Color.FromRgb((byte)((7 * panel.R + color.R) / 8),
+                (byte)((7 * panel.G + color.G) / 8), (byte)((7 * panel.B + color.B) / 8));
+            var textColor = EditorChrome.EditorPalette.EnsureContrast(color, tint);
             return new Border
             {
                 Background = Brushes.Transparent,
                 Padding = new Thickness(4, 2),
                 Child = new Border
                 {
-                    Background = new SolidColorBrush(Color.FromArgb(0x20, color.R, color.G, color.B)),
+                    Background = new SolidColorBrush(tint),
                     CornerRadius = new CornerRadius(5),
                     Padding = new Thickness(7, 2),
                     HorizontalAlignment = HorizontalAlignment.Left,
@@ -400,18 +404,6 @@ public class RestoreAutoBackupWindow : Window
         Color.FromRgb(0x6e, 0xcb, 0x87), // green
         Color.FromRgb(0xe8, 0x8c, 0xb0), // pink
         Color.FromRgb(0x4c, 0x9c, 0xe8), // blue
-    };
-
-    // Darker shades of ExtensionPalette for the pill text on the light theme - the pastels are
-    // tuned for a dark background and are hard to read on white (#15768).
-    private static readonly Color[] ExtensionPaletteLight =
-    {
-        Color.FromRgb(0x00, 0x6b, 0x7d), // cyan
-        Color.FromRgb(0x6a, 0x3d, 0xb8), // violet
-        Color.FromRgb(0x8a, 0x5a, 0x00), // amber
-        Color.FromRgb(0x1e, 0x7a, 0x34), // green
-        Color.FromRgb(0xa8, 0x2e, 0x66), // pink
-        Color.FromRgb(0x1a, 0x5f, 0xb4), // blue
     };
 
     private static int GetExtensionPaletteIndex(string extension)

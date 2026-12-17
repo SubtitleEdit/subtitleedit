@@ -495,7 +495,7 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
     public IBrush GetActionBackgroundBrush(string actionDisplay)
     {
         var c = ChipPalette[GetActionPaletteIndex(actionDisplay)];
-        return new SolidColorBrush(Color.FromArgb(0x20, c.R, c.G, c.B));
+        return new SolidColorBrush(EditorChrome.RowBadgeBackground(c, UiTheme.IsDarkThemeEnabled()));
     }
 
     private int GetActionPaletteIndex(string actionDisplay)

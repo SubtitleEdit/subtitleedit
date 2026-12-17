@@ -1205,10 +1205,7 @@ public static partial class UiUtil
         return link;
     }
 
-    public static SolidColorBrush MakeLinkForeground()
-    {
-        return new SolidColorBrush(Color.FromArgb(255, 30, 144, 255));
-    }
+    public static IBrush MakeLinkForeground() => EditorChrome.LinkBrush;
 
     public static TextBlock MakeLink(string text, IRelayCommand command, object viewModel, string propertyTextPath)
     {

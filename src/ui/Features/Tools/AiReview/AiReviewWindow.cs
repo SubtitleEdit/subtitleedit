@@ -347,7 +347,7 @@ public class AiReviewWindow : Window
                                 {
                                     Value = "mdi-alert",
                                     FontSize = 13,
-                                    Foreground = item.WarningBrush,
+                                    Foreground = EditorChrome.RowDetailBrush,
                                     VerticalAlignment = VerticalAlignment.Center,
                                 });
                             }
