@@ -10,13 +10,15 @@ public partial class ApplyDurationLimitItem : ObservableObject
     public int Number { get; set; }
     public string Fix { get; set; }
     public SubtitleLineViewModel SubtitleLine { get; set; }
+    public int SourceIndex { get; }
 
-    public ApplyDurationLimitItem(bool apply, string name, int number, string fix, SubtitleLineViewModel subtitleLine)
+    public ApplyDurationLimitItem(bool apply, string name, int number, string fix, SubtitleLineViewModel subtitleLine, int sourceIndex)
     {
         Apply = apply;
         Name = name;
         Number = number;
         Fix = fix;
         SubtitleLine = subtitleLine;
+        SourceIndex = sourceIndex;
     }
 }

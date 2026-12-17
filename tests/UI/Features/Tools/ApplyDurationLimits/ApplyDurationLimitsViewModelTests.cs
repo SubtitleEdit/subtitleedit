@@ -42,6 +42,28 @@ public class ApplyDurationLimitsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task UncheckedFixRestoresItsSourceRowWhenPreviewIsRebuilt()
+    {
+        using var settings = new SettingsScope("General.UseFrameMode",
+            "Tools.ApplyDurationLimitsMinDurationMs", "Tools.ApplyDurationLimitsMaxDurationMs");
+        Se.Settings.General.UseFrameMode = false;
+        var vm = ShowWindow();
+        vm.FixMinDurationMs = false;
+        vm.FixMaxDurationMs = true;
+        vm.MaxDurationMsOrFrames = 5000;
+        vm.BuildPreview();
+        Assert.Single(vm.Fixes).Apply = false;
+
+        // The only preview fix belongs to the second row. Both rows now need fixes.
+        vm.FixMinDurationMs = true;
+        vm.MinDurationMsOrFrames = 1000;
+        await vm.OkCommand.ExecuteAsync(null);
+
+        Assert.Equal(1000, vm.AllSubtitlesFixed[0].Duration.TotalMilliseconds);
+        Assert.Equal(10000, vm.AllSubtitlesFixed[1].Duration.TotalMilliseconds);
+    }
+
+    [AvaloniaFact]
     public async Task OkBeforeThePreviewTimerTicksStillAppliesTheLimits()
     {
         // The preview timer only fires after 250 ms; AllSubtitlesFixed used to stay empty until
@@ -207,9 +229,7 @@ public class ApplyDurationLimitsViewModelTests : IDisposable
             vm.MinDurationMsOrFrames = 2;
             vm.FixMaxDurationMs = false;
             vm.MaxDurationMsOrFrames = 300;
-            typeof(ApplyDurationLimitsViewModel)
-                .GetMethod("BuildPreview", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .Invoke(vm, null);
+            vm.BuildPreview();
 
             Assert.Equal(new[] { "One frame", "Short" }, vm.Fixes.Select(f => f.SubtitleLine.Text));
 
@@ -218,9 +238,7 @@ public class ApplyDurationLimitsViewModelTests : IDisposable
             vm.FixMaxDurationMs = true;
             vm.MinDurationMsOrFrames = 1;
             vm.MaxDurationMsOrFrames = 1;
-            typeof(ApplyDurationLimitsViewModel)
-                .GetMethod("BuildPreview", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .Invoke(vm, null);
+            vm.BuildPreview();
 
             Assert.Equal(new[] { "Two frames" }, vm.Fixes.Select(f => f.SubtitleLine.Text));
             vm.OnClosingCleanup();
