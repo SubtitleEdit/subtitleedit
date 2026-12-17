@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc5",
+  "version": "v5.5.0-rc6",
   "translatedBy": "Übersetzt von Christoph Kitsche. Überarbeitet von Netspark, Stephan Lenhart und FunkyKnilch.",
   "cultureName": "de-DE",
   "general": {
@@ -31,7 +31,7 @@
     "addToUserDictionary": "Zum Benutzerwörterbuch hinzufügen",
     "addVideoFiles": "Videodateien hinzufügen...",
     "adjustAlpha": "Alpha (Transparenz) anpassen",
-    "adjustDisplayDuration": "Dauer anpassen",
+    "adjustDisplayDuration": "Anzeigedauer anpassen",
     "adjustment": "Anpassung",
     "advancedSettings": "Erweiterte Einstellungen",
     "after": "Nachher",
@@ -1036,8 +1036,8 @@
       "rightToLeftMode": "Rechts-nach-links-Modus",
       "modifySelectionDotDotDot": "Auswahl bearbeiten...",
       "tools": "Werkzeuge",
-      "adjustDurations": "_Längen anpassen...",
-      "applyDurationLimits": "Längenbegrenzungen anwenden...",
+      "adjustDurations": "_Anzeigedauer anpassen...",
+      "applyDurationLimits": "Anzeigedauer-_Grenzen anwenden...",
       "batchConvert": "Stapelkonvertierung...",
       "beautifyTimeCodes": "Zeitstempel glätten...",
       "improveTimeCodes": "Zeitstempel optimieren (Forced Alignment)...",
@@ -1787,6 +1787,7 @@
       "cueSettingsHint": "Cue-Einstellungen, die geschrieben werden, wenn eine Zeile ausgerichtet wird, z. B. \"line:20%\" für oben-mittig",
       "useXTimeStamp": "Wert des X-TIMESTAMP-MAP-Headers verwenden",
       "mergeLines": "Zeilen mit gleichem Text beim Laden verbinden",
+      "mergeCuesWithIdenticalTimeCodes": "Einträge mit identischen Zeitstempeln beim Laden verbinden",
       "mergeStyleTags": "Stil-Tags verbinden"
     },
     "ytt": {
@@ -2268,7 +2269,7 @@
       "recalculateRequiresOcrNote": "Neu berechnen ist nicht verfügbar — mindestens ein Untertitel hat keinen OCR-Text. Führen Sie zuerst OCR aus."
     },
     "applyDurationLimits": {
-      "title": "Längenbegrenzungen anwenden",
+      "title": "Anzeigedauer-Grenzen anwenden",
       "fixMinDurationMs": "Mindestdauer (ms) festlegen",
       "doNotGoPastShotChange": "Nicht über die Szenenwechsel verlängern",
       "fixMaxDurationMs": "Maximale Dauer (ms) festlegen",

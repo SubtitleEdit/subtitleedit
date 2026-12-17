@@ -120,6 +120,7 @@ public class SeAppearance
     public bool ToolbarShowLayout { get; set; }
     public bool ToolbarShowSourceView { get; set; }
     public bool ToolbarShowHelp { get; set; }
+    public bool ToolbarShowFormat { get; set; }
     public bool ToolbarShowEncoding { get; set; }
     public bool ToolbarShowFrameRate { get; set; }
 
@@ -222,6 +223,7 @@ public class SeAppearance
         ToolbarShowLayout = true;
         ToolbarShowSourceView = false;
         ToolbarShowHelp = true;
+        ToolbarShowFormat = true;
         ToolbarShowEncoding = false;
         ToolbarShowFrameRate = false;
         ToolbarShowStyleManager = true;

@@ -132,11 +132,12 @@ public class PickFontNameWindow : Window
         dataGrid.Columns.Add(fontNameColumn);
 
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(selectedItemPath));
+        dataGrid.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         dataGrid.SelectionChanged += vm.FontNameGridSelectionChanged;
 
         // Font list order is presentation-only (OK uses the selected item), so the
         // in-place header sorter is safe. Note a new search resets the order.
-        new TableViewHeaderSorter(dataGrid)
+        new TableViewHeaderSorter(dataGrid, ignoreDoubleTap: true)
             .AddSortable<string, string>(fontNameColumn, x => x);
 
         return EditorChrome.MakeListFrame(dataGrid, clearListBackground: true, EditorChrome.MakeNoMatchesNote(itemsSource, search));

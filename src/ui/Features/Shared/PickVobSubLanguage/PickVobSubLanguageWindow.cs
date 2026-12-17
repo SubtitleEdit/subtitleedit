@@ -88,12 +88,12 @@ public class PickVobSubLanguageWindow : Window
 
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedLanguage)));
         dataGrid.SelectionChanged += vm.LanguagesGridSelectionChanged;
-        dataGrid.DoubleTapped += (_, _) => vm.OkCommand.Execute(null);
+        dataGrid.AcceptOnRowDoubleTap(vm.OkCommand);
         vm.LanguagesGrid = dataGrid;
 
         // Language list order is presentation-only (OK uses the selected item), so the
         // in-place header sorter is safe. The hex column sorts by the numeric stream id.
-        new TableViewHeaderSorter(dataGrid)
+        new TableViewHeaderSorter(dataGrid, ignoreDoubleTap: true)
             .AddSortable<VobSubLanguageDisplay, int>(streamIdColumn, x => x.StreamId)
             .AddSortable<VobSubLanguageDisplay, string>(languageColumn, x => x.Language)
             .AddSortable<VobSubLanguageDisplay, int>(countColumn, x => x.Count);

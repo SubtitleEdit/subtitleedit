@@ -31,7 +31,7 @@ public static partial class InitLayout
         public List<GridUnitType> NestedColumnUnitTypes { get; set; } = new();
     }
 
-    private static double TrackHeight(RowDefinition row) => row.GetValue(InitWaveform.TracksProperty)?.Height ?? 0;
+    private static double TrackHeight(RowDefinition row) => row.GetValue(InitWaveform.TracksProperty)?.VisibleHeight ?? 0;
 
     public static LayoutPositions SaveLayoutPositions(Grid? contentGrid)
     {

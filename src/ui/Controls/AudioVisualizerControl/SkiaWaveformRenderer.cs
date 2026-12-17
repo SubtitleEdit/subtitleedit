@@ -32,7 +32,7 @@ internal enum SkiaWaveformCacheMode
 /// one tight loop over the peaks, independent of how loud the audio is.
 /// </para>
 /// </summary>
-internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
+internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypeface? fallbackTypeface = null)
 {
     private const float ChapterFlagHeight = 15;
     private const float ChapterFlagMaxWidth = 170;
@@ -69,7 +69,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private readonly SKPath _wavePath = new();
     private readonly SKPathEffect _dashShotChange = SKPathEffect.CreateDash(new[] { 4f, 4f }, 0);
     private readonly SKPathEffect _dashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
-    private readonly SkiaTextCache _textCache = new(typeface);
+    private readonly SkiaTextCache _textCache = new(typeface, fallbackTypeface);
 
     // Classic uses _upperPoints for its envelope polygon. Fancy uses two vertex pairs
     // per column in each gradient and glow strip.
@@ -93,7 +93,10 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     internal static SkiaWaveformCacheMode CacheMode = SkiaWaveformCacheMode.Image;
 
     private readonly SkiaWaveformFrame _layerFrame = new();
+    private SKPixmap? _targetPixels;
+    private SKColorType _layerColorType = SKColorType.Bgra8888;
     private SKSurface? _layerSurface;
+    internal SKColorType? CachedLayerColorType => _layerImage?.ColorType;
     private SKImage? _layerImage;
     private SKImage? _selectionImage;
     private SKPicture? _layerPicture;
@@ -115,6 +118,29 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     private readonly SKPaint _halfLayerPaint = new() { Color = SKColors.White.WithAlpha(128) };
 
     private static SKColor ToSk(Avalonia.Media.Color c) => new(c.R, c.G, c.B, c.A);
+
+    // Detachment runs on the UI thread. A queued draw or reattachment can rebuild
+    // these resources, so serialize cleanup with Render and clear disposed references.
+    internal void ReleaseLayerCache()
+    {
+        lock (_lock)
+        {
+            _layerValid = false;
+            _wavePathValid = false;
+            _layerPeaks = null;
+            _layerFrame.Peaks = null;
+            _targetPixels?.Dispose();
+            _targetPixels = null;
+            _selectionImage?.Dispose();
+            _selectionImage = null;
+            _layerImage?.Dispose();
+            _layerImage = null;
+            _layerSurface?.Dispose();
+            _layerSurface = null;
+            _layerPicture?.Dispose();
+            _layerPicture = null;
+        }
+    }
 
     public void Render(SKCanvas canvas, SkiaWaveformFrame f)
     {
@@ -224,7 +250,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 
         canvas.Save();
         canvas.Translate(-offset, 0);
-        if (CacheMode == SkiaWaveformCacheMode.None || !EnsureLayer(f, anchorColumn))
+        if (CacheMode == SkiaWaveformCacheMode.None || !EnsureLayer(canvas, f, anchorColumn))
         {
             DrawSceneryInto(canvas, f, anchorColumn);
         }
@@ -272,8 +298,29 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
     }
 
     /// <summary>Returns false when the scenery has to be drawn straight onto the canvas instead.</summary>
-    private bool EnsureLayer(SkiaWaveformFrame f, double anchorColumn)
+    private bool EnsureLayer(SKCanvas target, SkiaWaveformFrame f, double anchorColumn)
     {
+        // A different canvas can have the same size but a different channel order.
+        // Reuse the pixmap wrapper and drop its borrowed pixel pointer immediately.
+        var colorType = SKColorType.Bgra8888;
+        if (CacheMode == SkiaWaveformCacheMode.Image && target.Surface?.PeekPixels(_targetPixels ??= new SKPixmap()) == true)
+        {
+            if (_targetPixels.ColorType == SKColorType.Rgba8888)
+            {
+                colorType = SKColorType.Rgba8888;
+            }
+
+            _targetPixels.Reset();
+        }
+
+        if (colorType != _layerColorType)
+        {
+            _layerColorType = colorType;
+            _layerValid = false;
+            _layerSurface?.Dispose();
+            _layerSurface = null;
+        }
+
         var key = new LayerKey(
             _layerWidth, _layerHeight, f.WaveformHeight, _scale, anchorColumn, f.ZoomFactor,
             f.VerticalZoomFactor, f.SampleRate, f.HighestPeak, (int)f.DisplayMode, (int)f.DrawStyle,
@@ -306,7 +353,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         if (_layerSurface == null || _layerSurfaceWidth != width || _layerSurfaceHeight != height)
         {
             _layerSurface?.Dispose();
-            _layerSurface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul));
+            _layerSurface = SKSurface.Create(new SKImageInfo(width, height, _layerColorType, SKAlphaType.Premul));
             _layerSurfaceWidth = width;
             _layerSurfaceHeight = height;
         }
@@ -818,7 +865,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
         if (CacheMode == SkiaWaveformCacheMode.Image && _layerValid && _selectionImage == null)
         {
             using var surface = SKSurface.Create(new SKImageInfo(_layerSurfaceWidth, _layerSurfaceHeight,
-                SKColorType.Bgra8888, SKAlphaType.Premul));
+                _layerColorType, SKAlphaType.Premul));
             if (surface != null)
             {
                 var overlay = surface.Canvas;
@@ -1315,7 +1362,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null)
 /// visual order; characters the UI font cannot show are shaped in runs with a system font that
 /// has them. (Mixed-direction bidi reordering is not done.)
 /// </summary>
-internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null)
+internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null, SKTypeface? fallbackTypeface = null)
 {
     internal sealed class ShapedText
     {
@@ -1565,6 +1612,11 @@ internal sealed class SkiaTextCache(SKTypeface? embeddedTypeface = null)
         if (current != _typeface && current.ContainsGlyph(rune.Value))
         {
             return current;
+        }
+
+        if (fallbackTypeface != null && fallbackTypeface.ContainsGlyph(rune.Value))
+        {
+            return fallbackTypeface;
         }
 
         if (!_fallbacks.TryGetValue(rune.Value, out var fallback))

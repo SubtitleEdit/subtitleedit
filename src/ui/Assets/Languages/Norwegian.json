@@ -1108,7 +1108,7 @@
     "AllowEditHintReadOnly": "Originalen vises skrivebeskyttet og lagres aldri, så filen kan ikke endres.",
     "AllowEditHintAllLines": "Hele originalen er på skjermen, så lagring beholder hver eneste linje.",
     "AllowEditHintMatchingOnlyX": "Lagring av originalen ville bare skrive linjene som vises - de andre {0} ville gå tapt.",
-    "VideoOpenedChangeLayoutQuestion": "En videofil er åpnet.\n\nVil du endre oppsettet for å vise videopanelet?",
+    "VideoOpenedChangeLayoutQuestion": "Vil du endre oppsettet for å vise videopanelet?",
     "SortedByStartTime": "Sortert etter \"Vis\"-tid",
     "SortedByEndTime": "Sortert etter \"Skjul\"-tid",
     "SortedByNumber": "Sortert etter nummer",

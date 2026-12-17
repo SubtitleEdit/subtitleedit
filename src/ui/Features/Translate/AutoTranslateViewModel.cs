@@ -1818,9 +1818,9 @@ public partial class AutoTranslateViewModel : ObservableObject
                     StatusText = Se.Language.Translate.TranslationComplete;
                 }
 
-                // "Translate rows" leaves the selection as it was.
-                var lastTranslatedRow = Rows.LastOrDefault(p => !string.IsNullOrEmpty(p.TranslatedText));
-                if (lastTranslatedRow != null && _onlyRowIndices.Count == 0)
+                // Only a full translation follows the translated rows in the grid.
+                if (!_onlyCurrentLine && _onlyRowIndices.Count == 0 &&
+                    Rows.LastOrDefault(p => !string.IsNullOrEmpty(p.TranslatedText)) is { } lastTranslatedRow)
                 {
                     SelectAndScrollToRow(Rows.IndexOf(lastTranslatedRow));
                 }
@@ -2092,7 +2092,10 @@ public partial class AutoTranslateViewModel : ObservableObject
         var progressValue = (double)translatedIndex * 100 / Rows.Count;
         TranslateUiUpdates.EnqueueProgress(progressValue, $"{(int)progressValue} %");
         TranslateUiUpdates.EnqueueUpdate(() => HasTranslatedSomething = true);
-        TranslateUiUpdates.EnqueueSelect(translatedIndex - 1);
+        if (!_onlyCurrentLine)
+        {
+            TranslateUiUpdates.EnqueueSelect(translatedIndex - 1);
+        }
     }
 
     /// <summary>
@@ -2426,26 +2429,8 @@ public partial class AutoTranslateViewModel : ObservableObject
             ModelIsVisible = true;
             _apiModels = ChatGptTranslate.Models.ToList();
 
-            if (string.IsNullOrWhiteSpace(Configuration.Settings.Tools.ChatGptModel))
-            {
-                Configuration.Settings.Tools.ChatGptModel = ChatGptTranslate.DefaultModel;
-            }
-
-            // Migrate away from models older builds defaulted to that the chat/completions
-            // endpoint does not serve ("-pro" models, gpt-oss-120b) - they fail with
-            // "This is not a chat model" (#12078) - and from models OpenAI has shut down.
-            // Only on the official endpoint, so custom servers keep whatever model name
-            // the user configured.
-            var chatGptModel = Configuration.Settings.Tools.ChatGptModel;
-            var isOfficialChatGptUrl = Configuration.Settings.Tools.ChatGptUrl.Contains("api.openai.com", StringComparison.OrdinalIgnoreCase);
-            if (isOfficialChatGptUrl &&
-                (chatGptModel.EndsWith("-pro", StringComparison.OrdinalIgnoreCase) ||
-                 chatGptModel.StartsWith("gpt-oss", StringComparison.OrdinalIgnoreCase) ||
-                 ChatGptTranslate.RetiredModels.Contains(chatGptModel)))
-            {
-                Configuration.Settings.Tools.ChatGptModel = ChatGptTranslate.DefaultModel;
-            }
-
+            Configuration.Settings.Tools.ChatGptModel = ChatGptTranslate.ResolveModel(
+                Configuration.Settings.Tools.ChatGptModel, Configuration.Settings.Tools.ChatGptUrl);
             ModelText = Configuration.Settings.Tools.ChatGptModel;
 
             ApiKeyText = Configuration.Settings.Tools.ChatGptApiKey;
@@ -2734,7 +2719,8 @@ public partial class AutoTranslateViewModel : ObservableObject
 
             _apiModels = OpenRouterTranslate.Models.ToList();
             ModelIsVisible = true;
-            ModelText = string.IsNullOrEmpty(Configuration.Settings.Tools.OpenRouterModel) ? _apiModels[0] : Configuration.Settings.Tools.OpenRouterModel;
+            ModelText = OpenRouterTranslate.ResolveModel(
+                Configuration.Settings.Tools.OpenRouterModel, Configuration.Settings.Tools.OpenRouterUrl);
 
             return;
         }

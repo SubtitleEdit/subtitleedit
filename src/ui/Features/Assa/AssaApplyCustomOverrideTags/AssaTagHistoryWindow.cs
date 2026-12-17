@@ -52,7 +52,7 @@ public class AssaTagHistoryWindow : Window
             }),
         };
         AutomationProperties.SetName(listBox, Se.Language.Assa.OverrideTagsHistory);
-        listBox.DoubleTapped += (_, _) => vm.OkCommand.Execute(null);
+        listBox.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
 
         var delete = EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.General.Delete, vm.DeleteItemCommand, 24);
         var section = EditorChrome.MakeEditorSection(Se.Language.General.History, listBox, delete, first: true, fill: true);

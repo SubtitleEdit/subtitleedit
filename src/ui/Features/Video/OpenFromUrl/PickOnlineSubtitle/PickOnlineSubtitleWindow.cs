@@ -106,20 +106,13 @@ public class PickOnlineSubtitleWindow : Window
         // Header sorting is safe here: the list is a pick list of search results whose
         // order is presentation-only - the chosen subtitle is consumed via SelectedTrack,
         // never via the collection's order or indexes.
-        var sorter = new TableViewHeaderSorter(dataGridTracks);
+        var sorter = new TableViewHeaderSorter(dataGridTracks, ignoreDoubleTap: true);
         sorter.AddSortable<OnlineSubtitleTrackDisplay, string>(columnLanguage, x => x.Language)
               .AddSortable<OnlineSubtitleTrackDisplay, string>(columnName, x => x.Name)
               .AddSortable<OnlineSubtitleTrackDisplay, string>(columnFormat, x => x.Format);
 
         dataGridTracks.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedTrack)) { Mode = BindingMode.TwoWay });
-        dataGridTracks.DoubleTapped += (_, e) =>
-        {
-            // A double click on a column header (sorting) must not count as "pick".
-            if (vm.IsOkEnabled && !TableViewExtras.IsInColumnHeader(e.Source as Avalonia.Visual))
-            {
-                vm.OkCommand.Execute(null);
-            }
-        };
+        dataGridTracks.AcceptOnRowDoubleTap(vm.OkCommand);
         vm.TracksGrid = dataGridTracks;
 
         return EditorChrome.MakeListFrame(dataGridTracks);

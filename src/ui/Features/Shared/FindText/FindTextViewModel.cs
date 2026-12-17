@@ -83,6 +83,7 @@ public partial class FindTextViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void Ok()
     {
+        SelectedSubtitle = SubtitleGrid.SelectedItem as SubtitleLineViewModel;
         OkPressed = true;
         Window?.Close();
     }
@@ -106,26 +107,5 @@ public partial class FindTextViewModel : ObservableObject, IClosingCleanup
     internal void SubtitleGridSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         IsOkEnabled = SelectedSubtitle != null;
-    }
-
-    internal void OnSubtitleGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (sender is TableView grid && grid.SelectedItem != null)
-        {
-            if (grid.SelectedItem is SubtitleLineViewModel selectedItem)
-            {
-                SelectedSubtitle = selectedItem;
-                Ok();
-            }
-        }
-    }
-
-    internal void SubtitleGridKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter && IsOkEnabled)
-        {
-            e.Handled = true;
-            Ok();
-        }
     }
 }

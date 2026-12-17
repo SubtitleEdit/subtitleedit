@@ -21,15 +21,26 @@ namespace Nikse.SubtitleEdit.Features.Main.Layout;
 
 public static class InitToolbar
 {
+    // When the window is too narrow for both the icons and the right panel, the right
+    // panel's items are hidden in this order so they never draw on top of the icons (#15462).
+    private const int RankLabels = 1;
+    private const int RankFrameRate = 2;
+    private const int RankEncoding = 3;
+    private const int RankFormatProperties = 4;
+    private const int RankFormat = 5;
+
     public static Border Make(MainViewModel vm)
     {
         var toolbar = CreateToolbar(vm);
 
         // Exposed as a named tool bar, so a screen reader announces the group on entering it (#12087).
+        // With every item switched off in Options > Settings > Toolbar the row is removed, like
+        // SE 4 (#17771).
         return new Border
         {
             Child = toolbar,
             Classes = { UiTheme.MainToolbarClassName },
+            IsVisible = HasItems(toolbar),
         }.WithAccessibleGroup(Se.Language.General.Toolbar, Avalonia.Automation.Peers.AutomationControlType.ToolBar, landmark: null);
     }
 
@@ -540,80 +551,12 @@ public static class InitToolbar
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        // When the window is too narrow for both the icons and the right panel, the right
-        // panel's items are hidden in this order so they never draw on top of the icons (#15462).
         var toolbarPanel = new ToolbarPanel(stackPanelLeft, stackPanelRight);
-        const int rankLabels = 1;
-        const int rankFrameRate = 2;
-        const int rankEncoding = 3;
-        const int rankFormatProperties = 4;
-        const int rankFormat = 5;
 
-        // One properties/options button for every format with format-specific settings (EBU STL
-        // options, DCinema/timed-text/WebVTT properties, ...) - the same dialogs as the File menu's
-        // "<format> properties..." item. Placed left of the format selector: the right-aligned
-        // panel grows leftwards, so the selector keeps its position when the button appears.
-        // Unlike the icons on the left, this one stands among text labels and combo boxes rather
-        // than among other icons, where the untouched 32 px artwork reads as oversized - size it
-        // to the controls beside it.
-        var formatPropertiesImage = MakeImage("Settings");
-        formatPropertiesImage.Width = 22;
-        formatPropertiesImage.Height = 22;
-
-        var formatPropertiesButton = new Button
+        if (appearance.ToolbarShowFormat)
         {
-            Content = formatPropertiesImage,
-            Command = vm.FilePropertiesShowCommand,
-            Background = Brushes.Transparent,
-            [!AutomationProperties.NameProperty] = new Binding(nameof(vm.FilePropertiesText)) { Source = vm },
-            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.IsFilePropertiesVisible)) { Source = vm },
-        };
-        if (Se.Settings.Appearance.ShowHints)
-        {
-            formatPropertiesButton[!ToolTip.TipProperty] = new Binding(nameof(vm.FilePropertiesText)) { Source = vm };
+            AddFormatControls(vm, toolbarPanel, stackPanelRight);
         }
-        // Wrapped, as the button's own visibility is bound to the current format.
-        var formatPropertiesHost = new Panel { Children = { formatPropertiesButton } };
-        stackPanelRight.Children.Add(formatPropertiesHost);
-        toolbarPanel.AddCollapsible(formatPropertiesHost, rankFormatProperties);
-
-        // subtitle formats
-        var labelFormat = new TextBlock
-        {
-            Text = Se.Language.General.Format,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(5, 0, 3, 0),
-        };
-        stackPanelRight.Children.Add(labelFormat);
-        toolbarPanel.AddCollapsible(labelFormat, rankLabels);
-        var comboBoxSubtitleFormat = new ComboBox
-        {
-            Width = 200,
-            [AutomationProperties.NameProperty] = Se.Language.General.Format,
-            [!ComboBox.ItemsSourceProperty] = new Binding(nameof(vm.SubtitleFormats)),
-            [!ComboBox.SelectedItemProperty] = new Binding(nameof(vm.SelectedSubtitleFormat)),
-            DataContext = vm,
-            ItemTemplate = new FuncDataTemplate<object>((item, _) =>
-                new TextBlock
-                {
-                    [!TextBlock.TextProperty] = new Binding(nameof(SubtitleFormat.Name)),
-                    // No fixed width: it cut long names off in the drop-down too, e.g.
-                    // "DVD Studio Pro with one space" (#15901). The closed box trims instead.
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                }, true)
-        };
-        WindowService.SuspendUndockedTopmostWhileOpen(comboBoxSubtitleFormat);
-        comboBoxSubtitleFormat.SelectionChanged += vm.ComboBoxSubtitleFormatChanged;
-        comboBoxSubtitleFormat.KeyDown += vm.ComboBoxSubtitleFormatKeyDown;
-        // Tunnel phase so we see the event before ComboBox consumes a left-click to open
-        // its dropdown (matters for Mac Ctrl+Click, which Avalonia delivers as left+Ctrl).
-        comboBoxSubtitleFormat.AddHandler(InputElement.PointerPressedEvent,
-            vm.ComboBoxSubtitleFormatPointerPressed,
-            RoutingStrategies.Tunnel,
-            handledEventsToo: true);
-        stackPanelRight.Children.Add(comboBoxSubtitleFormat);
-        toolbarPanel.AddCollapsible(comboBoxSubtitleFormat, rankFormat);
-        isLastSeparator = false;
 
         if (appearance.ToolbarShowEncoding)
         {
@@ -624,7 +567,7 @@ public static class InitToolbar
                 Margin = new Thickness(5, 0, 3, 0),
             };
             stackPanelRight.Children.Add(labelEncoding);
-            toolbarPanel.AddCollapsible(labelEncoding, rankLabels);
+            toolbarPanel.AddCollapsible(labelEncoding, RankLabels);
             var comboBoxEncoding = new ComboBox
             {
                 Width = 200,
@@ -637,7 +580,7 @@ public static class InitToolbar
             };
             WindowService.SuspendUndockedTopmostWhileOpen(comboBoxEncoding);
             stackPanelRight.Children.Add(comboBoxEncoding);
-            toolbarPanel.AddCollapsible(comboBoxEncoding, rankEncoding);
+            toolbarPanel.AddCollapsible(comboBoxEncoding, RankEncoding);
         }
 
         if (appearance.ToolbarShowFrameRate)
@@ -649,7 +592,7 @@ public static class InitToolbar
                 Margin = new Thickness(5, 0, 3, 0),
             };
             stackPanelRight.Children.Add(labelFrameRate);
-            toolbarPanel.AddCollapsible(labelFrameRate, rankLabels);
+            toolbarPanel.AddCollapsible(labelFrameRate, RankLabels);
             // Editable like SE 4, so any rate can be typed - e.g. 1, 2, 5, 10 or 15 fps (#15806).
             // A typed rate is applied on Enter or when focus leaves the combo box.
             var comboBoxFrameRate = new ComboBox
@@ -663,7 +606,7 @@ public static class InitToolbar
             };
             WindowService.SuspendUndockedTopmostWhileOpen(comboBoxFrameRate);
             stackPanelRight.Children.Add(comboBoxFrameRate);
-            toolbarPanel.AddCollapsible(comboBoxFrameRate, rankFrameRate);
+            toolbarPanel.AddCollapsible(comboBoxFrameRate, RankFrameRate);
             comboBoxFrameRate.SelectionChanged += vm.ComboBoxFrameRateSelectionChanged;
             UiUtil.OnEditableComboBoxCommit(comboBoxFrameRate, () =>
             {
@@ -692,7 +635,7 @@ public static class InitToolbar
                 [ToolTip.TipProperty] = UiUtil.MakeToolTip(languageHints.GetFrameRateFromVideoFileHint, shortcuts),
             };
             stackPanelRight.Children.Add(buttonFrameRateFromVideo);
-            toolbarPanel.AddCollapsible(buttonFrameRateFromVideo, rankFrameRate);
+            toolbarPanel.AddCollapsible(buttonFrameRateFromVideo, RankFrameRate);
         }
 
         toolbarPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -716,6 +659,73 @@ public static class InitToolbar
         }
 
         return toolbarPanel;
+    }
+
+    private static void AddFormatControls(MainViewModel vm, ToolbarPanel toolbarPanel, StackPanel stackPanelRight)
+    {
+        // One properties/options button for every format with format-specific settings (EBU STL
+        // options, DCinema/timed-text/WebVTT properties, ...) - the same dialogs as the File menu's
+        // "<format> properties..." item. Placed left of the format selector: the right-aligned
+        // panel grows leftwards, so the selector keeps its position when the button appears.
+        // Unlike the icons on the left, this one stands among text labels and combo boxes rather
+        // than among other icons, where the untouched 32 px artwork reads as oversized - size it
+        // to the controls beside it.
+        var formatPropertiesImage = MakeImage("Settings");
+        formatPropertiesImage.Width = 22;
+        formatPropertiesImage.Height = 22;
+
+        var formatPropertiesButton = new Button
+        {
+            Content = formatPropertiesImage,
+            Command = vm.FilePropertiesShowCommand,
+            Background = Brushes.Transparent,
+            [!AutomationProperties.NameProperty] = new Binding(nameof(vm.FilePropertiesText)) { Source = vm },
+            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.IsFilePropertiesVisible)) { Source = vm },
+        };
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            formatPropertiesButton[!ToolTip.TipProperty] = new Binding(nameof(vm.FilePropertiesText)) { Source = vm };
+        }
+        // Wrapped, as the button's own visibility is bound to the current format.
+        var formatPropertiesHost = new Panel { Children = { formatPropertiesButton } };
+        stackPanelRight.Children.Add(formatPropertiesHost);
+        toolbarPanel.AddCollapsible(formatPropertiesHost, RankFormatProperties);
+
+        // subtitle formats
+        var labelFormat = new TextBlock
+        {
+            Text = Se.Language.General.Format,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(5, 0, 3, 0),
+        };
+        stackPanelRight.Children.Add(labelFormat);
+        toolbarPanel.AddCollapsible(labelFormat, RankLabels);
+        var comboBoxSubtitleFormat = new ComboBox
+        {
+            Width = 200,
+            [AutomationProperties.NameProperty] = Se.Language.General.Format,
+            [!ComboBox.ItemsSourceProperty] = new Binding(nameof(vm.SubtitleFormats)),
+            [!ComboBox.SelectedItemProperty] = new Binding(nameof(vm.SelectedSubtitleFormat)),
+            DataContext = vm,
+            ItemTemplate = new FuncDataTemplate<object>((item, _) =>
+                new TextBlock
+                {
+                    [!TextBlock.TextProperty] = new Binding(nameof(SubtitleFormat.Name)),
+                    // No fixed width: it cut long names off in the drop-down too, e.g.
+                    // "DVD Studio Pro with one space" (#15901). The closed box trims instead.
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                }, true)
+        };
+        WindowService.SuspendUndockedTopmostWhileOpen(comboBoxSubtitleFormat);
+        comboBoxSubtitleFormat.KeyDown += vm.ComboBoxSubtitleFormatKeyDown;
+        // Tunnel phase so we see the event before ComboBox consumes a left-click to open
+        // its dropdown (matters for Mac Ctrl+Click, which Avalonia delivers as left+Ctrl).
+        comboBoxSubtitleFormat.AddHandler(InputElement.PointerPressedEvent,
+            vm.ComboBoxSubtitleFormatPointerPressed,
+            RoutingStrategies.Tunnel,
+            handledEventsToo: true);
+        stackPanelRight.Children.Add(comboBoxSubtitleFormat);
+        toolbarPanel.AddCollapsible(comboBoxSubtitleFormat, RankFormat);
     }
 
     // Public so other windows (e.g. the spell-check completed dialog) can reuse the exact same
@@ -814,6 +824,15 @@ public static class InitToolbar
         }
 
         return isLastSeparator;
+    }
+
+    /// <summary>
+    /// True when the toolbar holds at least one icon or combo box. Format specific icons count
+    /// even while the current format hides them, so the row does not jump when the format changes.
+    /// </summary>
+    public static bool HasItems(Control toolbar)
+    {
+        return toolbar is Panel panel && panel.Children.OfType<Panel>().Any(p => p.Children.Count > 0);
     }
 
     private static Border MakeSeparator()

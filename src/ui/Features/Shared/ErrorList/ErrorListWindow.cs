@@ -263,8 +263,7 @@ public class ErrorListWindow : Window
         AutomationProperties.SetName(dataGrid, l.Title);
 
         TableViewExtras.BindSelectedItem(dataGrid, vm, nameof(vm.SelectedSubtitle));
-        dataGrid.DoubleTapped += vm.OnGridDoubleTapped;
-        dataGrid.KeyDown += (s, e) => vm.GridKeyDown(e);
+        dataGrid.AcceptOnRowDoubleTapOrEnter(vm.GoToCommand);
         dataGrid.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
             if (e.Key is Key.Home or Key.End && dataGrid.ItemsSource is IList items && items.Count > 0)

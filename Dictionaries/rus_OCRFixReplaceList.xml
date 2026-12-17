@@ -16,7 +16,6 @@
     <Word from="ТЄМНЬІХ" to="ТЕМНЫХ" />
     <Word from="СЄРЬЄЗНЬІМ" to="СЕРЬЕЗНЫМ" />
     <Word from="ПОШІІ0" to="ПОШЛО" />
-    <Word from="Пр0ИЗ0ШЄЛ" to="ПРОИЗОШЕЛ" />
     <Word from="СЄКРЄТЭМИ" to="СЕКРЕТАМИ" />
     <Word from="МЭТЄРИЗЛЬІ" to="МАТЕРИАЛЫ" />
     <Word from="ПЯТЄН" to="ПЯТЕН" />
@@ -57,7 +56,6 @@
     <Word from="НЗЧЗТЬ" to="НАЧАТЬ" />
     <Word from="ОХОТЭ" to="ОХОТА" />
     <Word from="ПРИЗНЗКЗМИ" to="ПРИЗНАКАМИ" />
-    <Word from="Пр0ШЛОМ" to="ПРОШЛОМ" />
     <Word from="НЭСТОЯЩЄМ" to="НАСТОЯЩЕМ" />
     <Word from="ПУСТОТЗХ" to="ПУСТОТАХ" />
     <Word from="БЛЗЖНОЙ" to="ВЛАЖНОЙ" />
@@ -178,7 +176,7 @@
     <Word from="ОРГВНИЧЄСКИЄ" to="ОРГАНИЧЕСКИЕ" />
     <Word from="МЗРСИЗНСКИЄ" to="МАРСИАНСКИЕ" />
     <Word from="МЄСТЄ" to="МЕСТЕ" />
-    <Word from="І\/ІАККЕЙШ" to="МАККЕЙН" />
+    <Word from="І\/ІАККЕЙШ" to="МАККЕЙН" imageMatcher="true" />
     <Word from="НЗХОДЯЩИЄСЯ" to="НАХОДЯЩИЕСЯ" />
     <Word from="НЄЗКТИВНОМ" to="НЕАКТИВНОМ" />
     <Word from="ЗЭСНЯТЬ" to="ЗАСНЯТЬ" />
@@ -253,7 +251,10 @@
   </PartialWords>
   <WholeLines />
   <PartialLinesAlways />
-  <PartialLines />
+  <PartialLines>
+    <LinePart from="Пр0ИЗ0ШЄЛ" to="ПРОИЗОШЕЛ" />
+    <LinePart from="Пр0ШЛОМ" to="ПРОШЛОМ" />
+  </PartialLines>
   <BeginLines />
   <EndLines />
   <RegularExpressions>

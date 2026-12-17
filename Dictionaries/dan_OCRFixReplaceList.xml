@@ -24,10 +24,10 @@
     <Word from="ikkejeg" to="ikke jeg" />
     <Word from="bliverjeg" to="bliver jeg" />
     <Word from="hartravit" to="har travlt" />
-    <Word from="pandekagef/ag" to="pandekageflag" />
+    <Word from="pandekagef/ag" to="pandekageflag" imageMatcher="true" />
     <Word from="Stormvarsell" to="Stormvarsel!" />
     <Word from="stormvejn" to="stormvejr." />
-    <Word from="morgenkomp/et" to="morgenkomplet" />
+    <Word from="morgenkomp/et" to="morgenkomplet" imageMatcher="true" />
     <Word from="/yv" to="lyv" />
     <Word from="varjo" to="var jo" />
     <Word from="/eger" to="leger" />
@@ -55,7 +55,7 @@
     <Word from="kommernu" to="kommer nu" />
     <Word from="nårman" to="når man" />
     <Word from="erfire" to="er fire" />
-    <Word from="Hvorforﬁnderdu" to="Hvorfor ﬁnder du" />
+    <Word from="Hvorforﬁnderdu" to="Hvorfor finder du" />
     <Word from="undertigt" to="underligt" />
     <Word from="itroen" to="i troen" />
     <Word from="erløgnt" to="er løgn!" />
@@ -74,7 +74,6 @@
     <Word from="harjo" to="har jo" />
     <Word from="ovemaﬁet" to="overnattet" />
     <Word from="begaeﬁighed" to="begærlighed" />
-    <Word from="sy’g" to="syg" />
     <Word from="Imensjeg" to="Imens jeg" />
     <Word from="bliverdu" to="bliver du" />
     <Word from="ﬁser" to="fiser" />
@@ -94,7 +93,7 @@
     <Word from="trorjeg" to="tror jeg" />
     <Word from="ﬂytter" to="flytter" />
     <Word from="soverjeg" to="sover jeg" />
-    <Word from="ﬁnderud" to="ﬁnder ud" />
+    <Word from="ﬁnderud" to="finder ud" />
     <Word from="naboerpå" to="naboer på" />
     <Word from="ervildt" to="er vildt" />
     <Word from="væreher" to="være her" />
@@ -110,8 +109,8 @@
     <Word from="synesjeg" to="synes jeg" />
     <Word from="vartil" to="var til" />
     <Word from="eren" to="er en" />
-    <Word from="\Al" to="Vil" />
-    <Word from="\A" to="Vi" />
+    <Word from="\Al" to="Vil" imageMatcher="true" />
+    <Word from="\A" to="Vi" imageMatcher="true" />
     <Word from="fjeme" to="fjerne" />
     <Word from="Iigefyldt" to="lige fyldt" />
     <Word from="ertil" to="er til" />
@@ -125,7 +124,7 @@
     <Word from="Hvisjeg" to="Hvis jeg" />
     <Word from="ovemaﬁer" to="overnatter" />
     <Word from="hoident" to="holdent" />
-    <Word from="\Adne" to="Vidne" />
+    <Word from="\Adne" to="Vidne" imageMatcher="true" />
     <Word from="fori" to="for i" />
     <Word from="vei" to="vel" />
     <Word from="savnerjerjo" to="savner jer jo" />
@@ -156,7 +155,7 @@
     <Word from="kommerjeg" to="kommer jeg" />
     <Word from="eriournalistelev" to="er journalistelev" />
     <Word from="harfat" to="har fat" />
-    <Word from="fårﬁngre" to="får ﬁngre" />
+    <Word from="fårﬁngre" to="får fingre" />
     <Word from="slârjeg" to="slår jeg" />
     <Word from="bam" to="barn" />
     <Word from="erjournalistelev" to="er journalistelev" />
@@ -169,7 +168,7 @@
     <Word from="nyi" to="ny i" />
     <Word from="Iumijelse" to="fornøjelse" />
     <Word from="vures" to="vores" />
-    <Word from="I/Vashíngtan" to="Washington" />
+    <Word from="I/Vashíngtan" to="Washington" imageMatcher="true" />
     <Word from="opleverjeg" to="oplever jeg" />
     <Word from="PANTELÃNER" to="PANTELÅNER" />
     <Word from="Gudmurgen" to="Godmorgen" />
@@ -181,10 +180,10 @@
     <Word from="Telrslning" to="Tekstning" />
     <Word from="miUø" to="miljø" />
     <Word from="gåri" to="går i" />
-    <Word from="Fan/el" to="Farvel" />
+    <Word from="Fan/el" to="Farvel" imageMatcher="true" />
     <Word from="abeﬁæs" to="abefjæs" />
     <Word from="hartalt" to="har talt" />
-    <Word from="\Årkelig" to="Virkelig" />
+    <Word from="\Årkelig" to="Virkelig" imageMatcher="true" />
     <Word from="beklagerjeg" to="beklager jeg" />
     <Word from="Nårjeg" to="Når jeg" />
     <Word from="rnaend" to="mænd" />
@@ -244,17 +243,14 @@
     <Word from="erikke" to="er ikke" />
     <Word from="medjer" to="med jer" />
     <Word from="Tmykke" to="Tillykke" />
-    <Word from="'ﬁanjins" to="Tianjins" />
     <Word from="Mesteri" to="Mester i" />
     <Word from="sagdetil" to="sagde til" />
     <Word from="indei" to="inde i" />
     <Word from="oﬁe" to="ofte" />
-    <Word from="'ﬁlgiv" to="Tilgiv" />
     <Word from="Lfår" to="I får" />
     <Word from="viserjer" to="viser jer" />
     <Word from="Rejsjerblot" to="Rejs jer blot" />
-    <Word from="'ﬁllad" to="Tillad" />
-    <Word from="iiiieﬁnger" to="lilleﬁnger" />
+    <Word from="iiiieﬁnger" to="lillefinger" />
     <Word from="VILOMFATTE" to="VIL OMFATTE" />
     <Word from="moﬁo" to="motto" />
     <Word from="gørjer" to="gør jer" />
@@ -263,27 +259,24 @@
     <Word from="giﬁ" to="gift" />
     <Word from="Iaeggerjeg" to="lægger jeg" />
     <Word from="iet" to="i et" />
-    <Word from="sv/yte" to="svigte" />
+    <Word from="sv/yte" to="svigte" imageMatcher="true" />
     <Word from="ti/" to="til" />
     <Word from="Wdal" to="Vidal" />
     <Word from="ﬁået" to="fået" />
-    <Word from="Hvo/for" to="Hvorfor" />
+    <Word from="Hvo/for" to="Hvorfor" imageMatcher="true" />
     <Word from="hellerikke" to="heller ikke" />
     <Word from="Wlle" to="Ville" />
     <Word from="dr/ver" to="driver" />
-    <Word from="V\ﬂlliam" to="William" />
-    <Word from="V\ﬂlliams" to="Williams" />
     <Word from="Vkﬁlliam" to="William" />
     <Word from="vådejakke" to="våde jakke" />
     <Word from="kæﬂl" to="kæft!" />
     <Word from="sagdejeg" to="sagde jeg" />
-    <Word from="oven/ejet" to="overvejet" />
+    <Word from="oven/ejet" to="overvejet" imageMatcher="true" />
     <Word from="karameisauce" to="karamelsauce" />
     <Word from="Lfølgejødisk" to="Ifølge jødisk" />
     <Word from="blevjo" to="blev jo" />
     <Word from="asiateri" to="asiater i" />
-    <Word from="erV\ﬂlliam" to="er William" />
-    <Word from="lidtﬂov" to="lidt ﬂov" />
+    <Word from="lidtﬂov" to="lidt flov" />
     <Word from="sagdejo" to="sagde jo" />
     <Word from="erlige" to="er lige" />
     <Word from="Vtﬁlliam" to="William" />
@@ -308,7 +301,7 @@
     <Word from="Selvflgelig" to="Selvfølgelig" />
     <Word from="fdder" to="fadder" />
     <Word from="bnfaldt" to="bønfaldt" />
-    <Word from="t\/ehovedede" to="tvehovedede" />
+    <Word from="t\/ehovedede" to="tvehovedede" imageMatcher="true" />
     <Word from="EIler" to="Eller" />
     <Word from="ringerjeg" to="ringer jeg" />
     <Word from="blevvæk" to="blev væk" />
@@ -647,7 +640,15 @@
     <LinePart from=" | " to=" I " />
     <LinePart from=" |," to=" I," />
   </PartialLinesAlways>
-  <PartialLines />
+  <PartialLines>
+    <LinePart from="sy’g" to="syg" />
+    <LinePart from="'ﬁanjins" to="Tianjins" />
+    <LinePart from="'ﬁlgiv" to="Tilgiv" />
+    <LinePart from="'ﬁllad" to="Tillad" />
+    <LinePart from="V\ﬂlliam" to="William" />
+    <LinePart from="V\ﬂlliams" to="Williams" />
+    <LinePart from="erV\ﬂlliam" to="er William" />
+  </PartialLines>
   <BeginLines>
     <Beginning from="-] " to="- I " />
     <Beginning from="- ] " to="- I " />

@@ -38,7 +38,7 @@ public class PickLanguageWindow : Window
         };
         listBoxLanguages.Bind(ItemsControl.ItemsSourceProperty, new Binding(nameof(vm.Languages)));
         listBoxLanguages.Bind(Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty, new Binding(nameof(vm.SelectedLanguage)) { Mode = BindingMode.TwoWay });
-        listBoxLanguages.DoubleTapped += (_, _) => vm.OkCommand.Execute(null);
+        listBoxLanguages.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         AutomationProperties.SetName(listBoxLanguages, Se.Language.General.Language);
 
         var section = EditorChrome.MakePickerListSection(Se.Language.General.Language, listBoxLanguages, textBoxSearch, overlay: EditorChrome.MakeNoMatchesNote(vm.Languages, textBoxSearch));

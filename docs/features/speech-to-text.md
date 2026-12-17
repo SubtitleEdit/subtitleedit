@@ -33,11 +33,11 @@ There is no single best model - it depends on the language. For the languages be
 | Language | Where to start | Alternative |
 |----------|----------------|-------------|
 | English, German, French, Dutch, Polish | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (the default) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0`, Crisp ASR Parakeet `parakeet-ultra-q4_k` (en/de/fr) or Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` (fr/nl/pl) |
-| Russian | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | the same model - it is also one of the fastest |
+| Russian | Crisp ASR GigaAM `gigaam-multilingual-v2-e2e-rnnt-q8_0` | Crisp ASR Parakeet `parakeet-ultra-q8_0` |
 | Japanese | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (2.0% character error rate) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
-| Spanish | Whisper CPP `large-v3-turbo-q5_0` | Crisp ASR Cohere `cohere-transcribe-2-q8_0`, especially if you also work in other languages it supports |
+| Spanish | Whisper CPP `large-v3-turbo-q5_0` (2.1% WER) | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (2.4% WER). The two were close on [12 Latin American Spanish clips](#whisper-runtimes-compared-on-an-m4-cpu). |
 | Swedish | Whisper `large-v3-turbo` | Crisp ASR Canary |
-| Danish | Crisp ASR Qwen3 `rumble-2-flash-q8_0` | Crisp ASR Parakeet `parakeet-ultra` for speed, or Crisp ASR Canary. Cohere Transcribe 2 does not support Danish. |
+| Danish | Crisp ASR Qwen3 `rumble-2-flash-q8_0` | Crisp ASR Parakeet `parakeet-ultra` for speed, or Crisp ASR Canary |
 | Arabic | Crisp ASR Cohere `cohere-transcribe-2-q8_0` | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
 | Other languages | Crisp ASR Qwen3 `rumble-2-flash-q8_0` (45 languages) or Whisper `large-v3` / `large-v3-turbo` | Crisp ASR Omni for languages nothing else lists |
 

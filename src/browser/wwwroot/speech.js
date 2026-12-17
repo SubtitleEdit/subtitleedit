@@ -3,7 +3,10 @@ import { ALL_FORMATS, BlobSource, Input } from './mediabunny.min.mjs';
 import { env, pipeline } from './transformers.min.js';
 
 env.allowLocalModels = false;
-env.backends.onnx.wasm.wasmPaths = new URL('./', self.location.href).href;
+env.backends.onnx.wasm.wasmPaths = {
+    mjs: new URL('./ort-wasm-simd-threaded.jsep.mjs', import.meta.url).href,
+    wasm: new URL('./ort-wasm-simd-threaded.jsep.wasm', import.meta.url).href
+};
 env.backends.onnx.wasm.numThreads = 1;
 
 const rate = 16000;

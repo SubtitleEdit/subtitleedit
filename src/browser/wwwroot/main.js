@@ -88,7 +88,12 @@ async function recognize(file) {
 }
 
 async function openSubtitles(file) {
-    if (!file || !canReplace()) return;
+    if (!file) return;
+    if (!isSubtitle(file)) {
+        status.textContent = 'Choose a subtitle file such as .srt or .vtt. Use Open video for video files.';
+        return;
+    }
+    if (!canReplace()) return;
     const current = ++request;
     subrow.hidden = false;
     subname.textContent = 'Reading subtitles…';

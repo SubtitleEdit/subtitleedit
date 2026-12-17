@@ -40,7 +40,7 @@ public class PickSubtitleFormatWindow : Window
         listBoxFormats.Bind(ItemsControl.ItemsSourceProperty, new Binding(nameof(vm.SubtitleFormatNames)));
         listBoxFormats.Bind(Avalonia.Controls.Primitives.SelectingItemsControl.SelectedItemProperty, new Binding(nameof(vm.SelectedSubtitleFormatName)) { Mode = BindingMode.TwoWay });
         listBoxFormats.SelectionChanged += (_, _) => vm.SelectedSubtitleFormatNameChanged();
-        listBoxFormats.DoubleTapped += (_, _) => vm.OkCommand.Execute(null);
+        listBoxFormats.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         AutomationProperties.SetName(listBoxFormats, Se.Language.General.SubtitleFormats);
 
         var formatsSection = EditorChrome.MakePickerListSection(Se.Language.General.SubtitleFormats, listBoxFormats, textBoxSearch, overlay: EditorChrome.MakeNoMatchesNote(vm.SubtitleFormatNames, textBoxSearch));

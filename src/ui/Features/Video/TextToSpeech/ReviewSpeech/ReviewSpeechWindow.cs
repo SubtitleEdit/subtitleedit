@@ -233,7 +233,7 @@ public class ReviewSpeechWindow : Window
             CellTheme = UiUtil.TableViewCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
         });
-        lineGrid.DoubleTapped += (s, e) => vm.LineGridDoubleClicked();
+        lineGrid.OnRowDoubleTap(vm.LineGridDoubleClicked);
         vm.LineGrid = lineGrid;
 
         var textBox = new TextBox

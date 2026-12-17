@@ -16,6 +16,12 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
     /// </summary>
     public static class AutoTranslateUrl
     {
+        internal static bool UsesDefaultHost(string? url, string defaultUrl)
+        {
+            return Uri.TryCreate(Complete(url, defaultUrl), UriKind.Absolute, out var endpoint) &&
+                   endpoint.Host.Equals(new Uri(defaultUrl).Host, StringComparison.OrdinalIgnoreCase);
+        }
+
         public static string Complete(string? url, string? defaultUrl)
         {
             var trimmed = (url ?? string.Empty).Trim();

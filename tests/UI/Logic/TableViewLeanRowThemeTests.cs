@@ -1,7 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Logic;
@@ -91,6 +95,39 @@ public class TableViewLeanRowThemeTests : IDisposable
         }
 
         Assert.DoesNotContain(grid.GetVisualDescendants().OfType<Rectangle>(), r => r.Name == "PART_SelectionIndicator");
+    }
+
+    [AvaloniaFact]
+    public void SubtitleGrid_DimsSelectionOutsideGridExceptOnHover()
+    {
+        var (window, grid) = ShowGrid();
+        window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SubtitleEdit/Styles.axaml")));
+        grid.Classes.Add("subtitle-grid");
+        var editor = new TextBox();
+        DockPanel.SetDock(editor, Dock.Bottom);
+        window.Content = null;
+        window.Content = new DockPanel { Children = { editor, grid } };
+        window.UpdateLayout();
+
+        grid.SelectedIndex = 2;
+        var row = Rows(grid)[2];
+        var border = RootBorder(row);
+        Assert.True(row.Focus());
+        Assert.True(window.TryFindResource("SystemControlHighlightListAccentLowBrush", window.ActualThemeVariant, out var focused));
+        Assert.Same(focused, border.Background);
+
+        Assert.True(editor.Focus());
+        var dimmed = Assert.IsAssignableFrom<IBrush>(border.Background);
+        Assert.Equal(0.3, dimmed.Opacity, 3);
+
+        window.MouseMove(row.TranslatePoint(new Point(5, 5), window)!.Value);
+        Assert.True(window.TryFindResource("SystemControlHighlightListAccentMediumBrush", window.ActualThemeVariant, out var hovered));
+        Assert.Same(hovered, border.Background);
+
+        window.MouseMove(new Point(1, 1));
+        Assert.Same(dimmed, border.Background);
+        Assert.True(row.Focus());
+        Assert.Same(focused, border.Background);
     }
 
     [AvaloniaFact]

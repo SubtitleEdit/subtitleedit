@@ -513,7 +513,7 @@ public class BinaryEditWindow : Window
 
         dataGrid.Bind(TableView.ItemsSourceProperty, new Binding(nameof(vm.Subtitles)));
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedSubtitle)) { Mode = BindingMode.Default });
-        dataGrid.DoubleTapped += (_, e) => vm.OnSubtitleGridDoubleTapped(e);
+        dataGrid.OnRowDoubleTap(vm.OnSubtitleGridDoubleTapped);
 
         dataGrid.KeyDown += (_, e) => vm.OnSubtitleGridKeyDown(e);
         dataGrid.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>

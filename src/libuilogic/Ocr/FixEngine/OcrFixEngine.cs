@@ -97,6 +97,82 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
 
     public OcrFixLineResult FixOcrErrors(int index, string text, bool doTryToGuessUnknownWords)
     {
+        // A path component can itself look like an OCR error (e.g. a/bum in a query).
+        // Keep the entire address out of both line rules and per-word guessing.
+        if (!text.AsSpan().ContainsAny('/', '\\'))
+        {
+            return FixText(index, text, doTryToGuessUnknownWords);
+        }
+
+        // Look for ASS evidence on the full line. A URL can separate the event
+        // header or an earlier hard break from the ambiguous split W.
+        var preserveBreaks = FixImageMatcherMisreads && HasSubtitleEscapes(text);
+        OcrFixLineResult? result = null;
+        var start = 0;
+        var position = 0;
+        foreach (Match match in Address().Matches(text))
+        {
+            // A leading italic l and another slanted letter can resemble a Unix path.
+            if (match.ValueSpan[0] == '/' && _ocrFixReplaceList.WordReplaceList.ContainsKey(match.Value.TrimEnd('.', ',', '!', '?')))
+            {
+                continue;
+            }
+
+            result ??= new OcrFixLineResult { LineIndex = index };
+            AppendText(result, match.Index);
+            result.Words.Add(new OcrFixLinePartResult
+            {
+                Word = match.Value,
+                FixedWord = match.Value,
+                WordIndex = position,
+                LinePartType = OcrFixLinePartType.SpecialCharacters,
+                IsSpellCheckedOk = true,
+            });
+            position += match.Length;
+            start = match.Index + match.Length;
+        }
+
+        if (result == null)
+        {
+            return FixText(index, text, doTryToGuessUnknownWords, preserveBreaks);
+        }
+
+        AppendText(result, text.Length);
+        return result;
+
+        void AppendText(OcrFixLineResult line, int end)
+        {
+            if (end <= start)
+            {
+                return;
+            }
+
+            var part = FixText(index, text[start..end], doTryToGuessUnknownWords, preserveBreaks, atLineStart: start == 0);
+            foreach (var word in part.Words)
+            {
+                word.WordIndex = position;
+                position += word.Word.Length;
+                line.Words.Add(word);
+            }
+        }
+    }
+
+    [GeneratedRegex("""
+        ["“](?:[a-z]:[/\\]|\\\\|/[\w.-]{3,}/(?=[\w.-][\w./-])|(?:\.{1,2}|~)[/\\])[^"”\r\n]+["”] # quoted path with spaces
+        | (?<![\w/\\])
+        (?:
+            [a-z][a-z0-9+.-]*:// | www\. | [\w.-]+\.[a-z]{2,}/  # URL or bare domain
+          | [a-z]:[/\\] | \\\\ | (?:\.{1,2}|~)[/\\]              # drive, UNC or relative path
+          | //(?=\w) | /[\w.-]{3,}/(?=[\w.-][\w./-])     # avoid italic /itt/e
+          | \\(?=[\w'’-]+\.\w+)                                # root-relative file (\A.txt)
+          | [\w.-]+[/\\](?=[^\s<>"]*\.\w+)                     # directory and filename
+        ) [^\s<>"“”]+
+        """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Address();
+
+    private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords,
+        bool preserveBreaks = false, bool atLineStart = true)
+    {
         var wordsToIgnore = new List<string>();
 
         if (FillUnknownCharacters)
@@ -107,7 +183,15 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         if (FixImageMatcherMisreads)
         {
             text = FixHashMisreadAsApostrophe(text);
-            text = FixSlashMisreadAsL(text);
+
+            // Only explicitly marked WholeWords may override the dictionary slash guard.
+            // Match before either the heuristic or SplitLine can consume part of the key.
+            if (text.AsSpan().ContainsAny('/', '\\'))
+            {
+                text = ImageMatcherToken().Replace(text, m => FixImageMatcherToken(text, m, atLineStart, preserveBreaks));
+                text = FixSlashMisreadAsL(text);
+            }
+
             text = FixSpacedThousandsSeparator(text);
             text = FixSpaceBeforeClosingQuote(text, _threeLetterIsoLanguageName is "fra" or "fre");
         }
@@ -119,7 +203,11 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             replacedLine = NormalizeSpacedEllipses(replacedLine);
         }
 
-        replacedLine = FixStartWithUppercaseLetterAfterSentenceEnd(index, replacedLine);
+        if (atLineStart)
+        {
+            replacedLine = FixStartWithUppercaseLetterAfterSentenceEnd(index, replacedLine);
+        }
+
         var splitLine = SplitLine(replacedLine, index);
         if (replacedLine != text)
         {
@@ -340,6 +428,89 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     [GeneratedRegex(@"(?<![\p{L}\d/'’<])[\p{L}'’/]*(?:\p{L}/|/['’]?\p{L})[\p{L}'’/]*")]
     private static partial Regex WordWithSlash();
 
+    // Include a trailing misread '<' (mi//<), but leave an adjacent HTML tag intact.
+    // Consume tags as units so a Danish \A inside an override never becomes "Vi".
+    // Capture a split contraction before matching its stem alone, even at a line boundary.
+    // A misread e can appear inside or at the end of a word as €. Keep €5 separate.
+    [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|(?<stem>shou/dn)[ \t]*['’‘][t1]\b|[\p{L}\d_/'\\»]+(?:€(?!\d)[\p{L}\d_/'\\»]*)?(?:<(?![/\p{L}]))?")]
+    private static partial Regex ImageMatcherToken();
+
+    private string FixImageMatcherToken(string text, Match match, bool atLineStart, bool preserveBreaks)
+    {
+        var token = match.Value;
+        if (token[0] is '{' or '<' || _wordSkipList.Contains(token))
+        {
+            return token;
+        }
+
+        // The marked rule already supplies the apostrophe and t. Leave the entire
+        // match alone if that rule was removed or the user skipped its stem.
+        if (token.Contains('/') && match.Groups["stem"] is { Success: true } stem)
+        {
+            var contraction = _ocrFixReplaceList.FixImageMatcherWord(stem.Value);
+            return !_wordSkipList.Contains(stem.Value) && contraction.EndsWith("n't", StringComparison.Ordinal)
+                ? contraction : token;
+        }
+
+        var rest = text.AsSpan(match.Index + match.Length);
+        // Keep the period in the line, but allow a title listed with its period (li/lr. → Mr.).
+        if (rest.StartsWith(".") && token.Contains('/'))
+        {
+            var dotted = token + ".";
+            if (_wordSkipList.Contains(dotted))
+            {
+                return token;
+            }
+
+            var title = _ocrFixReplaceList.FixImageMatcherWord(dotted);
+            if (title != dotted && title.EndsWith('.'))
+            {
+                return title[..^1];
+            }
+        }
+
+        var replacement = _ocrFixReplaceList.FixImageMatcherWord(token);
+        if (replacement == token)
+        {
+            return token;
+        }
+
+        // A split W can look like an ASS hard break. Only repair isolated image
+        // tokens in dialogue, never an embedded break or a raw subtitle event.
+        if (token.StartsWith(@"\N", StringComparison.Ordinal) &&
+            (preserveBreaks || !IsDialogueWordStart(text, match.Index)))
+        {
+            return token;
+        }
+
+        if (_ocrFixReplaceList.UsesSentenceCase(token) && !IsSentenceStart(text, match.Index, atLineStart))
+        {
+            return char.ToLowerInvariant(replacement[0]) + replacement[1..];
+        }
+
+        return replacement;
+    }
+
+    private static bool IsDialogueWordStart(string text, int index) =>
+        index == 0 || char.IsWhiteSpace(text[index - 1]) || text[index - 1] is '>' or '“' or '"' or '(' or '[' or '«';
+
+    private static bool HasSubtitleEscapes(string text)
+    {
+        var firstBreak = text.IndexOf(@"\N", StringComparison.Ordinal);
+        if (firstBreak < 0)
+        {
+            return false;
+        }
+
+        var line = text.AsSpan().TrimStart();
+        return line.StartsWith("Dialogue:", StringComparison.OrdinalIgnoreCase) ||
+               line.StartsWith("Comment:", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains(@"{\", StringComparison.Ordinal) ||
+               text.Contains(@"\n", StringComparison.Ordinal) ||
+               text.Contains(@"\h", StringComparison.Ordinal) ||
+               text.IndexOf(@"\N", firstBreak + 2, StringComparison.Ordinal) >= 0;
+    }
+
     // A slash standing alone between spaces (or at a line or tag edge): a slanted italic "I".
     [GeneratedRegex(@"(?<![^\s>])/(?![^\s<])")]
     private static partial Regex LoneSlash();
@@ -369,6 +540,20 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         return WordWithSlash().Replace(text, m =>
         {
             var token = m.Value;
+            // Do not guess just the prefix of a mixed identifier (Li/0/Academy → Lii0/Academy).
+            var end = m.Index + m.Length;
+            if (_wordSkipList.Contains(token) ||
+                (token.EndsWith('/') && end + 1 < text.Length && char.IsDigit(text[end]) && text[end + 1] == '/'))
+            {
+                return token;
+            }
+
+            if (token.Length == 3 && token[1] == '/' && char.IsLower(token[0]) && char.IsLower(token[2]) &&
+                !_ocrFixReplaceList.WordReplaceList.ContainsKey(token))
+            {
+                return token; // a/b, except listed readings like German e/n (ein)
+            }
+
             // "//example.com" after "http:" is a URL; "a//", "wi//" and "ki//ing" are words.
             if (token.StartsWith("//", StringComparison.Ordinal) || m.Index > 0 && text[m.Index - 1] == ':')
             {
@@ -557,7 +742,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     /// Nothing but whitespace, dashes, quotes and tags between the start of the text or the end
     /// of a sentence and <paramref name="index"/>.
     /// </summary>
-    private static bool IsSentenceStart(string text, int index)
+    private static bool IsSentenceStart(string text, int index, bool atLineStart = true)
     {
         var i = index - 1;
         while (i >= 0)
@@ -584,7 +769,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             return c is '.' or '!' or '?' or '…' or ':';
         }
 
-        return true;
+        return atLineStart;
     }
 
     /// <summary>Every combination of one letter per position, first letters first.</summary>
@@ -798,6 +983,16 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 word.ReplacementUsed = new ReplacementUsedItem(word.Word, result, splitLine.LineIndex);
             }
 
+            if (result == s && _twoLetterIsoLanguageName is "da" or "sv" &&
+                Configuration.Settings.Tools.OcrFixUseHardcodedRules &&
+                TryFixNordicPhrase(splitLine, index, out var corrected))
+            {
+                word.FixedWord = corrected;
+                word.GuessUsed = true;
+                word.IsSpellCheckedOk = true;
+                return;
+            }
+
             isWordCorrect = _spellCheckManager.IsWordCorrect(result);
             if (result.Contains(' '))  // we trust replacements
             {
@@ -889,6 +1084,11 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             // Dutch capitalizes "één" as "Eén" (the capital drops its accent), which the spell checker
             // lowercases to the non-word "eén" - so the accent fix below turned it into "Een" (#16031).
             if (!isWordCorrect && IsDutchCapitalizedAccentedWord(result))
+            {
+                isWordCorrect = true;
+            }
+
+            if (!isWordCorrect && _twoLetterIsoLanguageName == "da" && IsStressedDanishImperative(result))
             {
                 isWordCorrect = true;
             }
@@ -990,6 +1190,15 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         if (!isWordCorrect && FixImageMatcherMisreads && TrySplitAtOverhang(result, out var splitAtOverhang))
         {
             result = splitAtOverhang;
+            word.GuessUsed = true;
+            isWordCorrect = true;
+        }
+
+        // Try one missing mark only after the existing dictionary, name and OCR fixes.
+        if (!isWordCorrect && result == s && IsStandaloneWord(splitLine, index) &&
+            !IsPartOfDottedName(splitLine, index) && TryRestoreMissingAccent(result, out var restored))
+        {
+            result = restored;
             word.GuessUsed = true;
             isWordCorrect = true;
         }
@@ -1372,6 +1581,24 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         { "et", "äöõüšž" },
         { "tr", "çğıöşü" },
     };
+
+    private bool IsStressedDanishImperative(string word)
+    {
+        if (word.Length < 5 || !word.EndsWith("ér", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // A plain -er spelling alone also matches plurals and present tense
+        // ("biler", "kommer"). Even -ere can be a plural ("dansere").
+        // Look for a present or past verb form, retaining the two established
+        // imperative spellings when a small dictionary has only the plain form.
+        var plain = word[..^2] + "er";
+        return IsSpelledCorrect(plain) &&
+               (plain.Equals("registrer", StringComparison.OrdinalIgnoreCase) ||
+                plain.Equals("generer", StringComparison.OrdinalIgnoreCase) ||
+                IsSpelledCorrect(plain + "er") || IsSpelledCorrect(plain + "et"));
+    }
 
     private bool IsAccentCandidate(char c)
     {

@@ -17,6 +17,7 @@ async function run(page) {
     };
     await page.goto(process.argv[2] || 'http://127.0.0.1:5188/');
     await ready();
+    assert((await page.getAttribute('#subs', 'accept')).split(',').includes('.srt'));
     page.setDefaultTimeout(7500);
     await file('newDocument');
     await cue('bookmark');
@@ -244,9 +245,46 @@ Hello world
     assert.deepEqual(errors, []);
 }
 
+async function checkIpadPicker(browser) {
+    const page = await browser.newPage({ hasTouch: true });
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+        Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+    });
+    await page.goto(process.argv[2] || 'http://127.0.0.1:5188/');
+    await page.waitForSelector('#open:enabled');
+    const font = '**/NotoSansCJKtc-Regular.otf';
+    let releaseFont;
+    const pending = new Promise(resolve => { releaseFont = resolve; });
+    await page.route(font, async route => { await pending; await route.continue(); });
+    const requested = page.waitForRequest(font);
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#load')]);
+    assert.equal(await chooser.element().getAttribute('accept'), null);
+    const text = '繁體中文 / 简体中文';
+    await chooser.setFiles({ name: 'Traditional.SRT', mimeType: 'application/octet-stream',
+        buffer: Buffer.from('1\n00:00:00,500 --> 00:00:03,000\n' + text + '\n') });
+    await page.waitForFunction(value => document.querySelector('#text').value === value, text);
+    // Check Avalonia repaints an already visible row when the font arrives.
+    await requested;
+    const grid = page.locator('#grid');
+    const before = await grid.screenshot();
+    const response = page.waitForResponse(font);
+    releaseFont();
+    assert.ok((await response).ok());
+    const deadline = Date.now() + 10000;
+    while ((await grid.screenshot()).equals(before)) {
+        assert.ok(Date.now() < deadline, 'Grid did not redraw after loading the CJK font');
+    }
+    await page.setInputFiles('#subs', { name: 'wrong.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(0) });
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Open video'));
+    assert.equal(await page.inputValue('#text'), text);
+    console.log('iPad picker, UTF-8 SRT and unsupported file handling passed');
+}
+
 (async () => {
     const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
     try {
         await run(await browser.newPage({ viewport: { width: 820, height: 1080 }, hasTouch: true }));
+        await checkIpadPicker(browser);
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

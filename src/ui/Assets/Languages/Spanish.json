@@ -1108,7 +1108,7 @@
     "AllowEditHintReadOnly": "El original se muestra en solo lectura y nunca se guarda, por lo que su archivo no puede cambiar.",
     "AllowEditHintAllLines": "Todo el original está en pantalla, así que al guardarlo se conservan todas las líneas.",
     "AllowEditHintMatchingOnlyX": "Al guardar el original solo se escribirían las líneas mostradas; las otras {0} se perderían.",
-    "VideoOpenedChangeLayoutQuestion": "Se ha abierto un archivo de vídeo.\n\n¿Deseas cambiar el diseño para mostrar el panel de vídeo?",
+    "VideoOpenedChangeLayoutQuestion": "¿Deseas cambiar el diseño para mostrar el panel de vídeo?",
     "SortedByStartTime": "Ordenado por tiempo de inicio",
     "SortedByEndTime": "Ordenado por tiempo final",
     "SortedByNumber": "Ordenado por número",

@@ -1,6 +1,6 @@
 ﻿{
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc5",
+  "version": "v5.5.0-rc7",
   "translatedBy": "",
   "cultureName": "en-US",
   "general": {
@@ -1787,6 +1787,7 @@
       "cueSettingsHint": "Cue settings written when a line is aligned, e.g. \"line:20%\" for top-center",
       "useXTimeStamp": "Use X-TIMESTAMP-MAP header value",
       "mergeLines": "Merge lines with same text on load",
+      "mergeCuesWithIdenticalTimeCodes": "Merge cues with identical time codes on load",
       "mergeStyleTags": "Merge style tags"
     },
     "ytt": {

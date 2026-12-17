@@ -8,6 +8,7 @@ using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 
 namespace UITests.Features.Main;
 
@@ -32,6 +33,7 @@ public class TimelineTracksAllLayoutsTests
         var (window, vm) = CreateMainViewModel();
         try
         {
+            vm.AudioVisualizer!.WavePeaks = WavePeakData2.CreatePlaceholder(120);
             var extra = TimelineTracks.GetTotalHeight(subtitles ? 1 : 0, video);
             FindWaveformRow(vm)!.Height = new GridLength(200 + extra);
             Settle(window);
@@ -63,11 +65,28 @@ public class TimelineTracksAllLayoutsTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task NewFileClearsWaveformActionsWhenNoPeaksWereLoaded()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.AudioVisualizer!.ShowClickToGenerateHint = true;
+            await vm.CommandFileNewCommand.ExecuteAsync(null);
+            Settle(window);
+            Assert.False(vm.AudioVisualizer.ShowClickToGenerateHint);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(12)]
-    public void SettingOn_AddsTheTrackRowsAndGrowsTheWaveformRow(int layout)
+    public void TrackRowsFollowWaveformAndResetOnVideoClose(int layout)
     {
         using var _ = new SettingsScope("General.LayoutNumber", "Waveform.ShowTimelineTracks");
         Se.Settings.General.LayoutNumber = layout;
@@ -78,11 +97,24 @@ public class TimelineTracksAllLayoutsTests
             var tracks = window.GetVisualDescendants().OfType<TimelineTracks>().SingleOrDefault();
             Assert.NotNull(tracks);
             Assert.False(vm.AudioVisualizer!.ShowParagraphText);
+            Assert.False(tracks.IsVisible);
+            vm.AudioVisualizer.WavePeaks = WavePeakData2.CreatePlaceholder(120);
+            Assert.True(tracks.IsVisible);
 
             var row = FindWaveformRow(vm);
             if (row != null)
             {
                 Assert.Equal(InitLayout.WaveFormHeight + tracks.Height, row.Height.Value, 1);
+            }
+
+            vm.AudioVisualizer.ShowClickToGenerateHint = true;
+            vm.CommandVideoCloseCommand.Execute(null);
+            Assert.False(vm.AudioVisualizer.ShowClickToGenerateHint);
+            Assert.Null(vm.AudioVisualizer.WavePeaks);
+            Assert.False(tracks.IsVisible);
+            if (row != null)
+            {
+                Assert.Equal(InitLayout.WaveFormHeight, row.Height.Value, 1);
             }
         }
         finally
@@ -150,6 +182,7 @@ public class TimelineTracksAllLayoutsTests
         {
             var tracks = window.GetVisualDescendants().OfType<TimelineTracks>().Single();
             var row = FindWaveformRow(vm)!;
+            vm.AudioVisualizer!.WavePeaks = WavePeakData2.CreatePlaceholder(120);
             var before = row.Height.Value;
 
             tracks.ShowVideoRow = false;

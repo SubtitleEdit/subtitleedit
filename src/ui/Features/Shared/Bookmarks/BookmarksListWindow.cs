@@ -200,7 +200,7 @@ public class BookmarksListWindow : Window
             Mode = BindingMode.TwoWay
         });
         dataGrid.SelectionChanged += vm.GridSelectionChanged;
-        dataGrid.DoubleTapped += (s, e) => vm.GoToCommand.Execute(null);    
+        dataGrid.AcceptOnRowDoubleTapOrEnter(vm.GoToCommand);
         dataGrid.KeyDown += (s, e) => vm.GridKeyDown(e);
         dataGrid.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {

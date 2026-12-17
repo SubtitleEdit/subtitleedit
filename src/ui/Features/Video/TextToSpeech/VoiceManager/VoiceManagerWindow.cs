@@ -389,13 +389,13 @@ public class VoiceManagerWindow : Window
         });
 
         TableViewExtras.AttachListNavigation(tableView);
-        tableView.DoubleTapped += (_, _) =>
+        tableView.OnRowDoubleTap(() =>
         {
             if (vm.IsPlayEnabled)
             {
                 vm.PlayOrStopCommand.Execute(null);
             }
-        };
+        });
 
         var menuPlay = new Avalonia.Controls.MenuItem { Header = Se.Language.General.Play, Command = vm.PlayOrStopCommand };
         var menuRename = new Avalonia.Controls.MenuItem { Header = Se.Language.Video.TextToSpeech.RenameVoiceDotDotDot, Command = vm.RenameVoiceCommand };

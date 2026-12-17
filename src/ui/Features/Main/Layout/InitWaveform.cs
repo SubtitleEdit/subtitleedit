@@ -62,17 +62,17 @@ public class InitWaveform
                 {
                     grown = true;
                     row.SetValue(TracksProperty, tracks);
-                    row.Height = new GridLength(row.Height.Value + tracks.Height, GridUnitType.Pixel);
+                    row.Height = new GridLength(row.Height.Value + tracks.VisibleHeight, GridUnitType.Pixel);
                 }
             });
         }
 
         waveformGrid.AttachedToVisualTree += OnAttached;
-        tracks.HeightChangedByUser += delta =>
+        tracks.LayoutHeightChanged += delta =>
         {
             if (row is { Height.IsAbsolute: true })
             {
-                row.Height = new GridLength(Math.Max(tracks.Height + 40, row.Height.Value + delta), GridUnitType.Pixel);
+                row.Height = new GridLength(Math.Max(tracks.VisibleHeight + 40, row.Height.Value + delta), GridUnitType.Pixel);
             }
         };
     }

@@ -433,7 +433,7 @@ public static class Unpacker
     public static void Extract7ZipSlow(string tempFileName, string dir, string? skipFolderLevel, CancellationTokenSource cancellationTokenSource, Action<string> updateProgressText)
     {
         using var archive = OpenSevenZipArchive(tempFileName);
-        double totalSize = archive.TotalUncompressedSize;
+        double totalSize = archive.TotalUncompressSize;
         double unpackedSize = 0;
 
         var reader = archive.ExtractAllEntries();
@@ -535,7 +535,7 @@ public static class Unpacker
     {
         // FileInfo overloads: the archive opens and owns the file streams, so disposing it
         // releases them (a caller-supplied stream is left open by default).
-        return (SevenZipArchive)SevenZipArchive.OpenArchive(GetSplitVolumes(fileName).ConvertAll(p => new FileInfo(p)));
+        return SevenZipArchive.Open(GetSplitVolumes(fileName).ConvertAll(p => new FileInfo(p)));
     }
 
     private static List<string> GetSplitVolumes(string fileName)

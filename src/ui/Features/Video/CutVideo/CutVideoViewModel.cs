@@ -1591,7 +1591,7 @@ public partial class CutVideoViewModel : ObservableObject
         IsSetEndEnabled = SegmentGrid.SelectedItems?.Count == 1;
     }
 
-    internal void SegmentsGridDoubleTapped(object? sender, TappedEventArgs e)
+    internal void SegmentsGridDoubleTapped()
     {
         var selectedSegment = SelectedSegment;
         if (selectedSegment == null)

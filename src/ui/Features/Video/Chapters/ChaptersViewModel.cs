@@ -535,9 +535,4 @@ public partial class ChaptersViewModel : ObservableObject
             Dispatcher.UIThread.Invoke(async void () => await DeleteSelectedChapter());
         }
     }
-
-    internal void OnChapterGridDoubleTapped(object? sender, TappedEventArgs e)
-    {
-        Dispatcher.UIThread.Invoke(GoToSelectedChapter);
-    }
 }

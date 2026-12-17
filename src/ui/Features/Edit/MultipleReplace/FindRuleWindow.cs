@@ -134,14 +134,7 @@ public class FindRuleWindow : Window
 
         dataGrid.Bind(TableView.ItemsSourceProperty, new Binding(nameof(vm.Rules)) { Source = vm });
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedRule)) { Source = vm, Mode = BindingMode.TwoWay });
-        dataGrid.DoubleTapped += (sender, e) =>
-        {
-            // A fast double-click on a sortable header must sort, not accept the dialog.
-            if (!TableViewExtras.IsInColumnHeader(e.Source as Avalonia.Visual))
-            {
-                vm.DataGridDoubleTapped(sender, e);
-            }
-        };
+        dataGrid.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
 
         AutomationProperties.SetName(dataGrid, Se.Language.General.Rules);
         return EditorChrome.MakeListFrame(dataGrid);

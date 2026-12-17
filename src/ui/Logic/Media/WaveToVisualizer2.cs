@@ -713,6 +713,11 @@ public class WavePeakGenerator2 : IDisposable
 {
     #region Movie Hasher -
 
+    // A worker can finish after a channel change cleared the cache. Prefix the
+    // hash so the other mix's untracked fallback glob cannot pick up its files.
+    private static string CacheKey(string hash) =>
+        Se.Settings.General.FfmpegUseCenterChannelOnly ? "fc-" + hash : hash;
+
     public static string GetPeakWaveFileName(string videoFileName, int trackNumber = -1)
     {
         var dir = Se.WaveformsFolder;
@@ -725,10 +730,10 @@ public class WavePeakGenerator2 : IDisposable
             (videoFileName.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
              videoFileName.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
         {
-            return Path.Combine(dir, $"{MovieHasher.GenerateHashFromString(videoFileName)}.wav");
+            return Path.Combine(dir, $"{CacheKey(MovieHasher.GenerateHashFromString(videoFileName))}.wav");
         }
 
-        var hash = MovieHasher.GenerateHash(videoFileName);
+        var hash = CacheKey(MovieHasher.GenerateHash(videoFileName));
 
         if (trackNumber < 0)
         {
@@ -1420,10 +1425,10 @@ public class WavePeakGenerator2 : IDisposable
                 (videoFileName.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                  videoFileName.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
             {
-                return Path.Combine(dir, $"{MovieHasher.GenerateHashFromString(videoFileName)}.spectrogram");
+                return Path.Combine(dir, $"{CacheKey(MovieHasher.GenerateHashFromString(videoFileName))}.spectrogram");
             }
 
-            var hash = MovieHasher.GenerateHash(videoFileName);
+            var hash = CacheKey(MovieHasher.GenerateHash(videoFileName));
 
             if (trackNumber < 0)
             {

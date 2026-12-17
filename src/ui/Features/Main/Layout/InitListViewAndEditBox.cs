@@ -119,6 +119,7 @@ public static partial class InitListViewAndEditBox
         // reader (issue #13015). Grid lines come from the TableView cell themes; sorting
         // was already disabled on the DataGrid and TableView has none.
         var subtitleGrid = TableViewExtras.MakeTableView();
+        subtitleGrid.Classes.Add("subtitle-grid");
 
         // TableView itself is not focusable by default, and with no rows there is no focusable
         // row container either - so an empty grid left the window without any focusable content.
@@ -492,7 +493,7 @@ public static partial class InitListViewAndEditBox
             {
                 var border = MakeErrorCell(nameof(SubtitleLineViewModel.TextBackgroundBrush), SubtitleGridErrorCell.Text);
 
-                var textBlock = new TextBlock
+                var textBlock = new SubtitleGridTextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -542,7 +543,7 @@ public static partial class InitListViewAndEditBox
                     Padding = new Thickness(4, 2),
                 };
 
-                var textBlock = new TextBlock
+                var textBlock = new SubtitleGridTextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     TextAlignment = gridTextAlignment,
@@ -1172,6 +1173,11 @@ public static partial class InitListViewAndEditBox
         insertAfterMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsSubtitleGridDataMenuVisible)));
         insertAfterMenuItem.Command = vm.InsertLineAfterCommand;
         flyout.Items.Add(insertAfterMenuItem);
+
+        var duplicateMenuItem = new MenuItem { Header = Se.Language.Options.Shortcuts.DuplicateSelectedLines, DataContext = vm };
+        duplicateMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsSubtitleGridDataMenuVisible)));
+        duplicateMenuItem.Command = vm.DuplicateSelectedLinesCommand;
+        flyout.Items.Add(duplicateMenuItem);
 
         var insertLineMenuItem = new MenuItem { Header = Se.Language.General.InsertLine, DataContext = vm };
         insertLineMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsInsertLineNoSelectionVisible)));

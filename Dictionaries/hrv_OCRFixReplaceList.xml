@@ -79,7 +79,6 @@
     <Word from="besa" to="bijesa" />
     <Word from="besan" to="bijesan" />
     <Word from="besede" to="besjede" />
-    <Word from="besom" to="bijesom" />
     <Word from="besu" to="bijesu" />
     <Word from="besprekorna" to="besprijekorna" />
     <Word from="besprekorno" to="besprijekorno" />
@@ -106,8 +105,6 @@
     <Word from="bijemo" to="tučemo" />
 
     <Word from="bioje" to="bio je" />
-    <Word from="bi smo" to="bismo" />
-    <Word from="bi ste" to="biste" />
     <Word from="bioskop" to="kino" />
     <Word from="bioskopi" to="kina" />
     <Word from="bisam" to="nisam" />
@@ -193,16 +190,12 @@
     <Word from="čutanje" to="šutnja" />
     <Word from="Ćak" to="Čak" />
     <Word from="ćak" to="čak" />
-    <Word from="ćutanje" to="šutnja" />
     <Word from="Cutanje" to="Šutnja" />
     <Word from="Čutanje" to="Šutnja" />
-    <Word from="Ćutanje" to="Šutnja" />
     <Word from="cutanjem" to="šutnjom" />
     <Word from="čutanjem" to="šutnjom" />
-    <Word from="ćutanjem" to="šutnjom" />
     <Word from="Cutanjem" to="Šutnjom" />
     <Word from="Čutanjem" to="Šutnjom" />
-    <Word from="Ćutanjem" to="Šutnjom" />
     <Word from="cvetala" to="cvjetala" />
     <Word from="cvetale" to="cvjetale" />
     <Word from="cvetić" to="cvjetić" />
@@ -377,7 +370,6 @@
     <Word from="dječiji" to="dječji" />
     <Word from="djete" to="dijete" />
     <Word from="Djete" to="Dijete" />
-    <Word from="detektuje" to="detektira" />
     <Word from="doadj" to="dodaj" />
     <Word from="doazi" to="dolazi" />
     <Word from="dobijao" to="dobivao" />
@@ -913,7 +905,6 @@
     <Word from="kiji" to="koji" />
     <Word from="kijim" to="kojim" />
     <Word from="klanica" to="klaonica" />
-    <Word from="klasifikuju" to="klasificiraju" />
     <Word from="klešta" to="kliješta" />
     <Word from="klješta" to="kliješta" />
     <Word from="klještima" to="kliještima" />
@@ -955,10 +946,7 @@
     <Word from="konektovati" to="spojiti" />
     <Word from="konektuje" to="spoji" />
     <Word from="konobarisao" to="konobario" />
-    <Word from="konsultujem" to="konzultiram" />
-    <Word from="konsultujete" to="konzultirate" />
     <Word from="Konsultujete" to="Konzultirate" />
-    <Word from="konsultuju" to="konzultiraju" />
     <Word from="kontrolišu" to="kontroliraju" />
     <Word from="Kontrolišu" to="Kontroliraju" />
     <Word from="Kontroliši" to="Kontroliraj" />
@@ -1010,12 +998,10 @@
     <Word from="kuteva" to="kutova" />
     <Word from="kutevima" to="kutovima" />
     <Word from="Kutevima" to="Kutovima" />
-    <Word from="kvalifikuju" to="kvalificiraju" />
     <!-- l L -->
     <Word from="lk" to="li" />
     <Word from="Lenje" to="Lijene" />
     <Word from="lenjivci" to="ljenjivci" />
-    <Word from="laže me" to="laže mi" />
     <Word from="Lažov" to="Lažljivac" />
     <Word from="lažov" to="lažljivac" />
     <Word from="lažovi" to="lažljivci" />
@@ -1082,8 +1068,6 @@
     <Word from="lepe" to="lijepe" />
     <Word from="lepi" to="lijepi" />
     <Word from="Iepio" to="lijepio" />
-    <Word from="lepio" to="lijepio" />
-    <Word from="Lepio" to="Lijepio" />
     <Word from="lepo" to="lijepo" />
     <Word from="lepog" to="lijepog" />
     <Word from="lepu" to="lijepu" />
@@ -1246,7 +1230,6 @@
     <Word from="Muzike" to="Glazbe" />
     <Word from="Muzikom" to="Glazbom" />
     <!-- n -->
-    <Word from="na način" to="tako" />
     <Word from="nd" to="ne" />
     <Word from="Nr" to="Ne" />
     <Word from="nr" to="ne" />
@@ -1310,7 +1293,6 @@
     <Word from="naprimjer" to="na primjer" />
     <Word from="naseo" to="nasjeo" />
     <Word from="nasesti" to="nasjesti" />
-    <Word from="nasledila" to="naslijedila" />
     <Word from="naslepo" to="naslijepo" />
     <Word from="nasreću" to="na sreću" />
     <Word from="neam" to="nema" />
@@ -1375,7 +1357,6 @@
     <Word from="nepto" to="nešto" />
     <Word from="Nerešivo" to="Nerješivo" />
     <Word from="nerešivih" to="nerješivih" />
-    <Word from="nerzovan" to="nervozan" />
     <Word from="nesluži" to="ne služi" />
     <Word from="neslazem" to="ne slažem" />
     <Word from="nešalju" to="ne šalju" />
@@ -1389,7 +1370,6 @@
     <Word from="nevestu" to="nevjestu" />
     <Word from="nevreme" to="nevrijeme" />
     <Word from="nezi" to="njezi" />
-    <Word from="nezko" to="netko" />
     <Word from="niasm" to="nisam" />
     <Word from="nidam" to="nisam" />
     <Word from="nidi" to="nisi" />
@@ -1397,7 +1377,6 @@
     <Word from="Nigde" to="Nigdje" />
     <Word from="igde" to="igdje" />
     <Word from="nigjde" to="nigdje" />
-    <Word from="nijd" to="nije" />
     <Word from="nikakave" to="nikakve" />
     <Word from="niko" to="nitko" />
     <Word from="Niko" to="Nitko" />
@@ -1460,9 +1439,7 @@
     <Word from="obeležavala" to="obilježavala" />
     <Word from="obeležavati" to="obilježavati" />
     <Word from="obeležavali" to="obilježavali" />
-    <Word from="obema" to="objema" />
     <Word from="obezbede" to="osiguraju" />
-    <Word from="obezbediću" to="osigurat ću" />
     <Word from="Obezbeđuju" to="Osiguravaju" />
     <Word from="obezbeđuju" to="osiguravaju" />
     <Word from="obićno" to="obično" />
@@ -1579,7 +1556,6 @@
     <Word from="ortaku" to="partneru" />
     <Word from="ortakluk" to="partnerstvo" />
     <Word from="ortakluku" to="partnerstvu" />
-    <Word from="osjećanja" to="osjećaje" />
     <Word from="Osiguraćete" to="Osigurat ćete" />
     <Word from="Osiguraću" to="Osigurat ću" />
     <Word from="oskudevam" to="oskudijevam" />  
@@ -1760,8 +1736,6 @@
     <Word from="pobiću" to="pobit ću" />
     <Word from="Pobiću" to="Pobit ću" />
     <Word from="pocepa" to="razdire" />
-    <Word from="Pocepaj" to="Poderi" />
-    <Word from="pocepaj" to="poderi" />
     <Word from="pocepala" to="poderala" />
     <Word from="pocepana" to="poderana" />
     <Word from="Pocepana" to="Poderana" />
@@ -1771,7 +1745,7 @@
     <Word from="podjelim" to="podijelim" />
     <Word from="počeću" to="počet ću" />
     <Word from="poči" to="poći" />
-    <Word from="počmu" to="poćnu" />
+    <Word from="počmu" to="počnu" />
     <Word from="poćela" to="počela" />
     <Word from="podatek" to="podatke" />
     <Word from="podjelimo" to="podijelimo" />
@@ -1787,7 +1761,6 @@
     <Word from="podsmeh" to="podsmjeh" />
     <Word from="podsmeha" to="podsmjeha" />
     <Word from="podsmehom" to="podsmjehom" />
-    <Word from="podstrekač" to="poticatelj" />
     <Word from="podsvesti" to="podsvijesti" />
     <Word from="poen" to="bod" />
     <Word from="poena" to="boda" />
@@ -1843,7 +1816,6 @@
     <Word from="pomjerala" to="pomicala" />
     <Word from="pomjeraju" to="pomiču" />
     <Word from="pomeranja" to="pomicanja" />
-    <Word from="pomerati" to="micati" />
     <Word from="pomjerati" to="pomicati" />
     <Word from="pomeriš" to="pomakneš" />
     <Word from="ponaosob" to="osobno" />
@@ -2044,11 +2016,8 @@
     <Word from="pritvorni" to="prijetvorni" />
     <Word from="priveska" to="privjeska" />
     <Word from="prmda" to="iako" />
-    <Word from="procenat" to="postotak" />
     <Word from="procent" to="postotak" />
     <Word from="procenta" to="postotka" />
-    <Word from="procenata" to="postotaka" />
-    <Word from="Procenata" to="PPostotaka" />
     <Word from="procenti" to="postoci" />
     <Word from="Procenti" to="Postoci" />
     <Word from="procente" to="postotke" />
@@ -2678,7 +2647,6 @@
     <Word from="svežu" to="svježu" />
     <Word from="svida" to="sviđa" />
     <Word from="svidja" to="sviđa" />
-    <Word from="sviejt" to="svijet" />
     <Word from="sviji" to="svoji" />
     <Word from="sviša" to="sviđa" />
     <Word from="svjest" to="svijest" />
@@ -2689,7 +2657,6 @@
     <Word from="svjeta" to="svijeta" />
     <Word from="svetova" to="svjetova" />
     <Word from="svetove" to="svjetove" />
-    <Word from="svkai" to="svaki" />
     <Word from="svojoh" to="svojih" />
     <Word from="svoke" to="svoje" />
     <Word from="svohe" to="svoje" />
@@ -2803,7 +2770,6 @@
     <Word from="ua" to="za" />
     <Word from="uako" to="iako" />
     <Word from="uar" to="zar" />
-    <Word from="ubde" to="bude" />
     <Word from="ubede" to="uvjere" />
     <Word from="Ubeđivao" to="Uvjeravao" />
     <Word from="ubeđivao" to="uvjeravao" />
@@ -2948,7 +2914,6 @@
     <Word from="uspijo" to="uspio" />
     <Word from="uspijehom" to="uspjehom" />
     <Word from="uspjete" to="uspijete" />
-    <Word from="u sred" to="usred" />
     <Word from="usled" to="uslijed" />
     <Word from="Usled" to="Uslijed" />
     <Word from="usledila" to="uslijedila" />
@@ -3021,7 +2986,6 @@
     <Word from="Vekovima" to="Vjekovima" />
     <Word from="veku" to="stoljeću" />
     <Word from="venca" to="vijenca" />
-    <Word from="Večina" to="Većina" />
     <Word from="večnost" to="vječnost" />
     <Word from="veoma" to="vrlo" />
     <Word from="Veoma" to="Vrlo" />
@@ -3115,7 +3079,6 @@
     <Word from="vrjedeo" to="vrijedio" />
     <Word from="vrijedeo" to="vrijedio" />
     <Word from="vrijedeti" to="vrijediti" />
-    <Word from="vrijdan" to="vrijedan" />
     <Word from="vrijme" to="vrijeme" />
     <Word from="Vreme" to="Vrijeme" />
     <Word from="vrjeme" to="vrijeme" />
@@ -3173,7 +3136,6 @@
     <Word from="zapakujte" to="zapakirajte" />
     <Word from="zapakujete" to="zapakirate" />
     <Word from="zaplena" to="zapljena" />
-    <Word from="zapleni" to="zaplijeni" />
     <Word from="zaplene" to="zaplijene" />
     <Word from="zaplenu" to="zapljenu" />
     <Word from="Zaposliću" to="Zaposlit ću" />
@@ -3225,13 +3187,11 @@
     <Word from="zivot" to="život" />
     <Word from="zlodela" to="zlodjela" />
     <Word from="zmači" to="znači" />
-    <Word from="znaći" to="znači" />
     <Word from="znog" to="zbog" />
     <Word from="zovr" to="zove" />
     <Word from="zs" to="za" />
     <Word from="znap" to="znaš" />
     <Word from="znsm" to="znam" />
-    <Word from="znsti" to="znati" />
     <Word from="znma" to="znam" />
     <Word from="zvaničan" to="služben" />
     <Word from="zvezda" to="zvijezda" />
@@ -3244,8 +3204,6 @@
     <Word from="Zvezdo" to="Zvijezdo" />
     <Word from="zvezdu" to="zvijezdu" />
     <Word from="Zvezdu" to="Zvijezdu" />
-    <Word from="zvezdama" to="zvijezdama" />
-    <Word from="Zvezdama" to="Zvijezdama" />
     <Word from="zvezdom" to="zvijezdom" />
     <Word from="zvjezda" to="zvijezda" />
     <Word from="Zvjezda" to="Zvijezda" />
@@ -3305,8 +3263,6 @@
     <Word from="Bernštajn" to="Bernstein" />
     <Word from="Beverli" to="Beverly" />
     <Word from="Bions" to="Beyonce" />
-    <Word from="Bitls" to="Beatles" />
-    <Word from="Bitlsi" to="Beatlesi" />
     <Word from="Bradli" to="Bradley" />
     <Word from="Brajton" to="Brighton" />
     <Word from="Bredli" to="Bradley" />
@@ -3364,7 +3320,6 @@
     <Word from="Džejka" to="Jakea" />
     <Word from="Džejku" to="Jakeu" />
     <Word from="Džejkob" to="Jakob" />
-    <Word from="Džejkobu" to="Jacobu" />
     <Word from="Džad" to="Jude" />
     <Word from="Džada" to="Judea" />
     <Word from="Džadu" to="Judeu" />
@@ -3407,7 +3362,6 @@
     <Word from="Džodi" to="Jody" />
     <Word from="Džud" to="Jude" />
     <Word from="Džudi" to="Judy" />
-    <Word from="Džuli" to="Julie" />
     <Word from="Doroti" to="Dorothy" />
     <Word from="Ebi" to="Abby" />
     <Word from="Efi" to="Effie" />
@@ -3448,7 +3402,6 @@
     <Word from="Fren" to="Fran" />
     <Word from="Gete" to="Goethe" />
     <Word from="Grečen" to="Gretchen" />
-    <Word from="Grejs" to="Grace" />
     <Word from="Gremi" to="Grammy" />
     <Word from="Hadson" to="Hudson" />
     <Word from="Hadsonu" to="Hudsonu" />
@@ -3486,7 +3439,6 @@
     <Word from="Kejne" to="Kane" />
     <Word from="Kejp" to="Cape" />
     <Word from="Kejsi" to="Casey" />
-    <Word from="Kejti" to="Katie" />
     <Word from="Keren" to="Karen" />
     <Word from="Kerol" to="Carol" />
     <Word from="Kerolajn" to="Caroline" />
@@ -3550,7 +3502,6 @@
     <Word from="Mejna" to="Mainea" />
     <Word from="Mejnu" to="Maineu" />
     <Word from="Mejnom" to="Maineom" />
-    <Word from="Mejpls" to="Maples" />
     <Word from="Mejsi" to="Maisy" />
     <Word from="Mejvis" to="Mavis" />
     <Word from="Mek" to="Mac" />
@@ -3589,7 +3540,6 @@
     <Word from="Prajs" to="Price" />
     <Word from="Prinston" to="Princeton" />
     <Word from="Prinstonu" to="Princetonu" />
-    <Word from="Puerto Rico" to="Portoriko" />
     <Word from="Rajli" to="Riley" />
     <Word from="Redži" to="Reggie" />
     <Word from="Redžinald" to="Reginald" />
@@ -3828,7 +3778,6 @@
 <Word from="izmišijena" to="izmišljena" />
 <Word from="izmišijene" to="izmišljene" />
 <Word from="izmišijeno" to="izmišljeno" />
-<Word from="izmišijotine" to="izmišljotine" />
 <Word from="jeia" to="jela" />
 <Word from="jeii" to="jeli" />
 <Word from="jeiovniku" to="jelovniku" />
@@ -3853,7 +3802,6 @@
 <Word from="ldući" to="Idući" />
 <Word from="lgnoriraš" to="Ignoriraš" />
 <Word from="lgralište" to="igralište" />
-<Word from="lgrallšte" to="igralište" />
 <Word from="lgramo" to="igramo" />
 <Word from="lgre" to="Igre" />
 <Word from="linkoin" to="Lincoln" />
@@ -3869,24 +3817,17 @@
 <Word from="lme" to="Ime" />
 <Word from="lmena" to="Imena" />
 <Word from="lmobilizira" to="Imobilizira" />
-<Word from="lmperializam" to="Imperijalizam" />
 <Word from="lmplozija" to="Implozija" />
 <Word from="lmprovizirao" to="Improvizirao" />
 <Word from="lnače" to="Inače" />
-<Word from="lndije" to="Indije" />
 <Word from="lndjapahn" to="Indjapahn" />
 <Word from="lnformaciju" to="Informaciju" />
-<Word from="lnstltut" to="Institut" />
-<Word from="lntelu" to="Intelu" />
 <Word from="lnteresantno" to="zanimljivo" />
 <Word from="lnternetu" to="Internetu" />
 <Word from="lnvalidske" to="Invalidske" />
-<Word from="lnjuna" to="Injuna" />
-<Word from="lnjunima" to="Injunima" />
 <Word from="lonako" to="Ionako" />
 <Word from="lonizira" to="Ionizira" />
 <Word from="lpak" to="Ipak" />
-<Word from="lrsku" to="Irsku" />
 <Word from="lsključi" to="Isključi" />
 <Word from="lsključit" to="Isključit" />
 <Word from="lskopaćeš" to="Iskopat ćeš" />
@@ -3896,7 +3837,6 @@
 <Word from="lsplatit" to="Isplatit" />
 <Word from="lsprave" to="Isprave" />
 <Word from="lspravi" to="Ispravi" />
-<Word from="lspricajte" to="Ispričajte" />
 <Word from="lspričaj" to="Ispričaj" />
 <Word from="lspričao" to="Ispričao" />
 <Word from="lspričavamo" to="Ispričavamo" />
@@ -3911,20 +3851,15 @@
 <Word from="lstjerali" to="Istjerali" />
 <Word from="lsto" to="Isto" />
 <Word from="lstočna" to="Istočna" />
-<Word from="lstrazujete" to="Istražujete" />
-<Word from="lsuse" to="Isuse" />
 <Word from="lšao" to="išao" />
 <Word from="lščetkaj" to="Iščetkaj" />
 <Word from="lščupati" to="Iščupati" />
 <Word from="lšla" to="išla" />
 <Word from="ltko" to="Itko" />
-<Word from="lvan" to="Ivan" />
-<Word from="lvy" to="Ivy" />
 <Word from="lz" to="Iz" />
 <Word from="lzađi" to="Izađi" />
 <Word from="lznenađen" to="Iznenađen" />
 <Word from="lznenađenje" to="Iznenađenje" />
-<Word from="lzvidjaci" to="Izviđači" />    
 <Word from="lzdaleka" to="Izdaleka" />
 <Word from="lzdrži" to="izdrži" />
 <Word from="lzgleda" to="Izgleda" />
@@ -4018,7 +3953,6 @@
 <Word from="postideo" to="postidio" />    
 <Word from="praviia" to="pravila" />
 <Word from="predomišijaš" to="predomišljaš" />
-<Word from="predpostavijam" to="pretpostavljam" />
 <Word from="pribiižavanju" to="približavanju" />
 <Word from="prica" to="priča" />
 <Word from="pricu" to="priču" />
@@ -4251,9 +4185,6 @@
     <Word from="gradicu" to="gradiću" />
     <Word from="grancica" to="grančica" />
     <Word from="grancicu" to="grančicu" />
-    <Word from="Grcka" to="Grčka" />
-    <Word from="gresci" to="grešci" />
-    <Word from="gresku" to="grešku" />
     <Word from="gubis" to="gubiš" />
     <Word from="gundja" to="gunđa" />
     <Word from="Hoces" to="Hoćeš" />
@@ -4395,7 +4326,6 @@
     <Word from="mrtvacki" to="mrtvački" />
     <Word from="mrzis" to="mrziš" />
     <Word from="muce" to="muče" />
-    <Word from="mucenje" to="mučenje" />
     <Word from="mucenik" to="mučenik" />
     <Word from="mucne" to="mučne" />
     <Word from="muska" to="muška" />
@@ -4413,8 +4343,6 @@
     <Word from="nadje" to="nađe" />
     <Word from="Nadje" to="Nađe" />
     <Word from="nadjen" to="nađen" />
-    <Word from="nadjes" to="nađeš" />
-    <Word from="Nadjes" to="Nađeš" />
     <Word from="nadjete" to="nađete" />
     <Word from="Najvise" to="Najviše" />
     <Word from="naocale" to="naočale" />
@@ -4880,8 +4808,6 @@
     <Word from="vicete" to="vičete" />
     <Word from="viden" to="viđen" />
     <Word from="Viden" to="Viđen" />
-    <Word from="vjencali" to="vjenčali" />
-    <Word from="vjencati" to="vjenčati" />
     <Word from="vjerujes" to="vjeruješ" />
     <Word from="Vjerujes" to="Vjeruješ" />
     <Word from="vjetrenjace" to="vjetrenjače" />
@@ -4957,7 +4883,6 @@
   </WholeWords>
   <PartialWordsAlways>
     <WordPart from="¤" to="o" />
-    <WordPart from="IVI" to="M" />
     <WordPart from="lVI" to="M" />
     <WordPart from="IVl" to="M" />
     <WordPart from="lVl" to="M" />
@@ -4987,6 +4912,78 @@
     <LinePart from=" . " to=". " />
   </PartialLinesAlways>
   <PartialLines>
+    <LinePart from="besom" to="bijesom" />
+    <LinePart from="ćutanje" to="šutnja" />
+    <LinePart from="Ćutanje" to="Šutnja" />
+    <LinePart from="ćutanjem" to="šutnjom" />
+    <LinePart from="Ćutanjem" to="Šutnjom" />
+    <LinePart from="detektuje" to="detektira" />
+    <LinePart from="klasifikuju" to="klasificiraju" />
+    <LinePart from="konsultujem" to="konzultiram" />
+    <LinePart from="konsultujete" to="konzultirate" />
+    <LinePart from="konsultuju" to="konzultiraju" />
+    <LinePart from="kvalifikuju" to="kvalificiraju" />
+    <LinePart from="lepio" to="lijepio" />
+    <LinePart from="Lepio" to="Lijepio" />
+    <LinePart from="nasledila" to="naslijedila" />
+    <LinePart from="nerzovan" to="nervozan" />
+    <LinePart from="nezko" to="netko" />
+    <LinePart from="nijd" to="nije" />
+    <LinePart from="obema" to="objema" />
+    <LinePart from="obezbediću" to="osigurat ću" />
+    <LinePart from="Pocepaj" to="Poderi" />
+    <LinePart from="pocepaj" to="poderi" />
+    <LinePart from="podstrekač" to="poticatelj" />
+    <LinePart from="pomerati" to="micati" />
+    <LinePart from="procenat" to="postotak" />
+    <LinePart from="procenata" to="postotaka" />
+    <LinePart from="Procenata" to="Postotaka" />
+    <LinePart from="sviejt" to="svijet" />
+    <LinePart from="svkai" to="svaki" />
+    <LinePart from="ubde" to="bude" />
+    <LinePart from="Večina" to="Većina" />
+    <LinePart from="vrijdan" to="vrijedan" />
+    <LinePart from="zapleni" to="zaplijeni" />
+    <LinePart from="znaći" to="znači" />
+    <LinePart from="znsti" to="znati" />
+    <LinePart from="zvezdama" to="zvijezdama" />
+    <LinePart from="Zvezdama" to="Zvijezdama" />
+    <LinePart from="Bitls" to="Beatles" />
+    <LinePart from="Bitlsi" to="Beatlesi" />
+    <LinePart from="Džejkobu" to="Jacobu" />
+    <LinePart from="Džuli" to="Julie" />
+    <LinePart from="Grejs" to="Grace" />
+    <LinePart from="Kejti" to="Katie" />
+    <LinePart from="Mejpls" to="Maples" />
+    <LinePart from="izmišijotine" to="izmišljotine" />
+    <LinePart from="lgrallšte" to="igralište" />
+    <LinePart from="lmperializam" to="Imperijalizam" />
+    <LinePart from="lndije" to="Indije" />
+    <LinePart from="lnstltut" to="Institut" />
+    <LinePart from="lntelu" to="Intelu" />
+    <LinePart from="lnjuna" to="Injuna" />
+    <LinePart from="lnjunima" to="Injunima" />
+    <LinePart from="lrsku" to="Irsku" />
+    <LinePart from="lspricajte" to="Ispričajte" />
+    <LinePart from="lstrazujete" to="Istražujete" />
+    <LinePart from="lsuse" to="Isuse" />
+    <LinePart from="lvan" to="Ivan" />
+    <LinePart from="lvy" to="Ivy" />
+    <LinePart from="lzvidjaci" to="Izviđači" />
+    <LinePart from="predpostavijam" to="pretpostavljam" />
+    <LinePart from="Grcka" to="Grčka" />
+    <LinePart from="gresci" to="grešci" />
+    <LinePart from="gresku" to="grešku" />
+    <LinePart from="mucenje" to="mučenje" />
+    <LinePart from="nadjes" to="nađeš" />
+    <LinePart from="Nadjes" to="Nađeš" />
+    <LinePart from="vjencali" to="vjenčali" />
+    <LinePart from="vjencati" to="vjenčati" />
+    <LinePart from="Bekstvo" to="Bijeg" />
+    <LinePart from="Bioskop" to="Kino" />
+    <LinePart from="bi smo" to="bismo" />
+    <LinePart from="bi ste" to="biste" />
+    <LinePart from="u sred" to="usred" />
     <LinePart from="Ako ej" to="Ako je" />
     <LinePart from="ako ej" to="ako je" />
     <LinePart from="bez svesti" to="bez svijesti" />
@@ -5299,6 +5296,8 @@
     <Ending from="itr" to="iti" />
     </EndLines>
   <RegularExpressions>
+    <!-- Limit the M misread to word starts, preserving CIVIL and CIVILIZACIJA. -->
+    <RegEx find="\bIVI(?=\p{Ll})" replaceWith="M" />
     <!-- deklinacije imenica i konjugacije glagola -->
     <RegEx find="([0-9])-ogodišnj" replaceWith="$1-godišnj" />
     <RegEx find="(jeda|dva|tri|četr|pet|šes|sedam|osam|devet)najst([aeiou]|i[mh]|o[mgj]|ima)\b" replaceWith="$1naest$2" />
@@ -5331,7 +5330,7 @@
     <RegEx find="bde([lt])" replaceWith="bdje$1" />
     <RegEx find="beđivać" replaceWith="vjeravat ć" />
     <RegEx find="beđujuć" replaceWith="vjeravajuć" />
-    <RegEx find="ekstv" replaceWith="ijeg" />
+    <RegEx find="ekstv(?!o\b)" replaceWith="ijeg" />
     <RegEx find="bj?elac" replaceWith="bijelac" />
     <RegEx find="([bB])ele([šgž])" replaceWith="$1ilje$2" />
     <!-- nikada sa velikim slovom jer je Bela ime -->
@@ -5353,8 +5352,8 @@
     <RegEx find="znadež" replaceWith="znad" />
     <RegEx find="([bB])ežanj" replaceWith="$1ježanj" />
     <RegEx find="([bB])i?j?ež([ei]|i[mš]|imo|ite|ao|al[aeio]|ati)\b" replaceWith="$1jež$2" />
-    <RegEx find="bioskop(?![si])" replaceWith="kin" />
-    <RegEx find="Bioskop(?![si])" replaceWith="Kin" />
+    <RegEx find="bioskop(?![si]|\b)" replaceWith="kin" />
+    <RegEx find="Bioskop(?![si]|\b)" replaceWith="Kin" />
     <RegEx find="([bB])lj?ed([aeiouj])" replaceWith="$1lijed$2" />
     <RegEx find="([bB])lizan?kinj" replaceWith="$1lizank" />
     <RegEx find="bliži[čć]" replaceWith="bližit ć" />
@@ -5519,8 +5518,8 @@
     <RegEx find="Gvožđ" replaceWith="Željez" />
     <RegEx find="haos" replaceWith="kaos" />
     <RegEx find="Haos" replaceWith="Kaos" />
-    <RegEx find="hemi(?![sfgmt])" replaceWith="kemi" />
-    <RegEx find="Hemi(?![sfgmt])" replaceWith="Kemi" />
+    <RegEx find="hemi(?![sfgmt]|ng)" replaceWith="kemi" />
+    <RegEx find="Hemi(?![sfgmt]|ng)" replaceWith="Kemi" />
     <RegEx find="\bh?istorij[ei]" replaceWith="povijesti" />
     <RegEx find="\bh?istorij[au]" replaceWith="povijest" />
     <RegEx find="\bh?istorijsk" replaceWith="povijesn" />
@@ -5671,8 +5670,8 @@
     <RegEx find="makaz" replaceWith="škar" />
     <RegEx find="Makaz" replaceWith="Škar" />
     <RegEx find="maknil" replaceWith="maknul" />
-    <RegEx find="\bmap(?!ir)" replaceWith="kart" />
-    <RegEx find="\bMap(?!ir)" replaceWith="Kart" />
+    <RegEx find="\bmap(?!ir|le)" replaceWith="kart" />
+    <RegEx find="\bMap(?!ir|le)" replaceWith="Kart" />
     <RegEx find="matican" replaceWith="matičan" />
     <RegEx find="mator(i?!j)" replaceWith="star" />
     <RegEx find="Mator" replaceWith="Star" />
@@ -6210,7 +6209,7 @@
     <RegEx find="septembr" replaceWith="rujn" />
     <RegEx find="oktobr" replaceWith="listopad" />
     <RegEx find="decembr" replaceWith="prosinc" />
-    <RegEx find="Januar(?!s)" replaceWith="Siječnj" />
+    <RegEx find="Januar(?!s|\b)" replaceWith="Siječnj" />
     <!-- April / Marta je ime / Maja je ime -->
     <RegEx find="\bA[uv]gust(?!o)" replaceWith="Kolovoz" />
     <RegEx find="Septembr" replaceWith="Rujn" />
@@ -6237,7 +6236,6 @@
     <RegEx find="aam" replaceWith="ama" />
     <RegEx find="abs" replaceWith="avs" />
     <RegEx find="[^e]seda(?!m|tiv)" replaceWith="sjeda" />
-    <RegEx find="ii" replaceWith="i" />
     <RegEx find="bp" replaceWith="bo" />
     <RegEx find="đp" replaceWith="đo" />
     <RegEx find="đž" replaceWith="dž" />
@@ -6567,8 +6565,7 @@
     <RegEx find="obem" replaceWith="oblem" />
     <RegEx find="([oO])besi" replaceWith="$1bjesi" />
     <RegEx find="obk" replaceWith="obj" />
-    <!-- Jobs je problem! -->
-    <RegEx find="([Oo])bs" replaceWith="$1ps" />
+    <RegEx find="\b([Oo])bs" replaceWith="$1ps" />
     <RegEx find="očm" replaceWith="očn" />
     <RegEx find="o[cčć]aren" replaceWith="očaran" />
     <RegEx find="([oO])d([kp])" replaceWith="$1t$2" />

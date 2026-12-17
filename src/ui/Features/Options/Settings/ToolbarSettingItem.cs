@@ -62,6 +62,7 @@ public class ToolbarSettingItem : ObservableObject
             new(Se.Language.Options.Shortcuts.GeneralChooseLayout, "Layout", a => a.ToolbarShowLayout, (a, value) => a.ToolbarShowLayout = value),
             new(Se.Language.Options.Shortcuts.SourceView, "SourceView", a => a.ToolbarShowSourceView, (a, value) => a.ToolbarShowSourceView = value),
             new(menu.Help, "Help", a => a.ToolbarShowHelp, (a, value) => a.ToolbarShowHelp = value),
+            new(Se.Language.General.Format, null, a => a.ToolbarShowFormat, (a, value) => a.ToolbarShowFormat = value),
             new(Se.Language.General.Encoding, null, a => a.ToolbarShowEncoding, (a, value) => a.ToolbarShowEncoding = value),
             new(Se.Language.General.FrameRate, null, a => a.ToolbarShowFrameRate, (a, value) => a.ToolbarShowFrameRate = value),
             new(Se.Language.General.Styles, "AssaStyle", a => a.ToolbarShowStyleManager, (a, value) => a.ToolbarShowStyleManager = value, formats: "ASSA/SSA/WebVTT"),

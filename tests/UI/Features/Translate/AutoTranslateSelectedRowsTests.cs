@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -308,6 +310,36 @@ public class AutoTranslateSelectedRowsTests
             Assert.Equal("FIRST PART", vm.Rows[0].TranslatedText);
             Assert.True(string.IsNullOrEmpty(vm.Rows[1].TranslatedText));
             Assert.Equal("LAST PART.", vm.Rows[2].TranslatedText);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task TranslateRow_KeepsFocusAndSelectionWhenLaterRowIsAlreadyTranslated()
+    {
+        var (vm, window, grid, _) = OpenWindow("One.", "Two.", "Three.", "Four.");
+        try
+        {
+            vm.Rows[3].TranslatedText = "Fire.";
+            var row = vm.Rows[1];
+            var container = Assert.IsAssignableFrom<Visual>(grid.ContainerFromItem(row));
+            var bounds = container.Bounds;
+            var point = container.TranslatePoint(new Point(bounds.Width / 2, bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(row, grid.SelectedItem);
+            Assert.True(grid.IsKeyboardFocusWithin);
+
+            await vm.TranslateRowCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+
+            Assert.Equal("TWO.", row.TranslatedText);
+            Assert.Same(row, grid.SelectedItem);
+            Assert.True(grid.IsKeyboardFocusWithin);
         }
         finally
         {

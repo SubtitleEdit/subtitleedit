@@ -19,6 +19,17 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
         private static readonly Regex StartsAndEndsWithNumber = new Regex(@"^\d+.+\d$", RegexOptions.Compiled);
 
         public readonly Dictionary<string, string> WordReplaceList;
+        // Values indicate whether the initial capital depends on the sentence position.
+        private readonly Dictionary<string, bool> _imageMatcherWords = new();
+
+        internal bool UsesSentenceCase(string word) => _imageMatcherWords.GetValueOrDefault(word);
+
+        internal string FixImageMatcherWord(string word)
+        {
+            return _imageMatcherWords.ContainsKey(word) && WordReplaceList.TryGetValue(word, out var replacement)
+                ? replacement : word;
+        }
+
         public readonly Dictionary<string, string> PartialLineWordBoundaryReplaceList;
         private readonly Dictionary<string, string> _partialLineAlwaysReplaceList;
         private readonly Dictionary<string, string> _beginLineReplaceList;
@@ -78,7 +89,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             var doc = LoadXmlReplaceListDocument();
             var userDoc = LoadXmlReplaceListUserDocument();
 
-            WordReplaceList = LoadReplaceList(doc, "WholeWords");
+            WordReplaceList = LoadReplaceList(doc, "WholeWords", _imageMatcherWords);
             _partialWordAlwaysReplaceList = LoadReplaceList(doc, "PartialWordsAlways");
             _partialWordReplaceList = LoadReplaceListPairs(doc, "PartialWords");
             PartialLineWordBoundaryReplaceList = LoadReplaceList(doc, "PartialLines");
@@ -94,6 +105,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 if (WordReplaceList.ContainsKey(kp.Key))
                 {
                     WordReplaceList.Remove(kp.Key);
+                    _imageMatcherWords.Remove(kp.Key);
                 }
             }
             foreach (var kp in LoadReplaceList(userDoc, "WholeWords"))
@@ -278,7 +290,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 Path.GetFileNameWithoutExtension(replaceListXmlFileName) + "_User" + Path.GetExtension(replaceListXmlFileName));
         }
 
-        private static Dictionary<string, string> LoadReplaceList(XmlDocument doc, string name)
+        private static Dictionary<string, string> LoadReplaceList(XmlDocument doc, string name, Dictionary<string, bool>? imageMatcherWords = null)
         {
             var list = new Dictionary<string, string>();
             if (!IsValidXmlDocument(doc, name))
@@ -309,6 +321,10 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                     if (to != null && from != null && !list.ContainsKey(from))
                     {
                         list.Add(from, to);
+                        if (imageMatcherWords != null && item.Attributes["imageMatcher"]?.Value == "true")
+                        {
+                            imageMatcherWords.Add(from, item.Attributes["sentenceCase"]?.Value == "true");
+                        }
                     }
                 }
             }
@@ -1072,13 +1088,22 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             var word = input;
             if (Configuration.Settings.Tools.OcrFixUseHardcodedRules)
             {
-                // common Latin ligatures from legacy encodings;
-                // Unicode includes them only for compatibility and discourages their use
-                word = word.Replace("ﬀ", "ff");
-                word = word.Replace("ﬁ", "fi");
-                word = word.Replace("ﬂ", "fl");
-                word = word.Replace("ﬃ", "ffi");
-                word = word.Replace("ﬄ", "ffl");
+                // A ligature may represent an OCR misread rather than its literal
+                // expansion (Swedish sﬁäl -> stjäl). Try its exact spelling first.
+                if (word.AsSpan().ContainsAnyInRange('ﬀ', 'ﬄ'))
+                {
+                    if (WordReplaceList.TryGetValue(word, out var exact))
+                    {
+                        return exact;
+                    }
+
+                    word = word.Replace("ﬀ", "ff");
+                    word = word.Replace("ﬁ", "fi");
+                    word = word.Replace("ﬂ", "fl");
+                    word = word.Replace("ﬃ", "ffi");
+                    word = word.Replace("ﬄ", "ffl");
+                }
+
                 if (!_isGreekReplaceList)
                 {
                     word = word.Replace('ν', 'v'); // first 'v' is U+03BD GREEK SMALL LETTER NU

@@ -35,9 +35,25 @@ public sealed class TableViewHeaderSorter
     private TableViewColumn? _sortColumn;
     private bool _descending;
 
-    public TableViewHeaderSorter(TableView tableView)
+    private readonly bool _ignoreDoubleTap;
+    private IDisposable? _pendingSort;
+
+    public TableViewHeaderSorter(TableView tableView, bool ignoreDoubleTap = false)
     {
         _tableView = tableView;
+        _ignoreDoubleTap = ignoreDoubleTap;
+        if (ignoreDoubleTap)
+        {
+            tableView.DoubleTapped += (_, e) =>
+            {
+                if (TableViewExtras.IsInColumnHeader(e.Source as Visual))
+                {
+                    _pendingSort?.Dispose();
+                    e.Handled = true;
+                }
+            };
+            tableView.DetachedFromVisualTree += (_, _) => _pendingSort?.Dispose();
+        }
         tableView.AddHandler(InputElement.TappedEvent, OnTapped, Avalonia.Interactivity.RoutingStrategies.Bubble);
     }
 
@@ -69,11 +85,25 @@ public sealed class TableViewHeaderSorter
             return;
         }
 
+        e.Handled = true;
+        if (_ignoreDoubleTap)
+        {
+            // The first tap arrives before Avalonia can recognize a double tap.
+            _pendingSort?.Dispose();
+            var delay = Application.Current?.PlatformSettings?.GetDoubleTapTime(e.Pointer.Type) ?? TimeSpan.FromMilliseconds(500);
+            _pendingSort = DispatcherTimer.RunOnce(() => Sort(column, comparison), delay);
+            return;
+        }
+
+        Sort(column, comparison);
+    }
+
+    private void Sort(TableViewColumn column, Comparison<object> comparison)
+    {
         _descending = ReferenceEquals(_sortColumn, column) && !_descending;
         _sortColumn = column;
         Apply(comparison);
         UpdateHeaders();
-        e.Handled = true;
     }
 
     private void Apply(Comparison<object> comparison)
@@ -751,6 +781,50 @@ public static class TableViewExtras
         }
 
         return -1;
+    }
+
+    public static void AcceptOnRowDoubleTapOrEnter(this SelectingItemsControl list, System.Windows.Input.ICommand command)
+    {
+        // Handle Enter before the list consumes it, but let buttons inside a row
+        // (such as Delete in Bookmarks) handle their own keyboard activation.
+        list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None &&
+                e.Source is Visual source && source.FindAncestorOfType<Button>(includeSelf: true) == null &&
+                list.SelectedItem != null && command.CanExecute(null))
+            {
+                e.Handled = true;
+                command.Execute(null);
+            }
+        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+
+        list.AcceptOnRowDoubleTap(command);
+    }
+
+    public static void AcceptOnRowDoubleTap(this SelectingItemsControl list, System.Windows.Input.ICommand command)
+    {
+        list.OnRowDoubleTap(() =>
+        {
+            if (command.CanExecute(null))
+            {
+                command.Execute(null);
+            }
+        });
+    }
+
+    public static void OnRowDoubleTap(this SelectingItemsControl list, Action activate)
+    {
+        list.DoubleTapped += (_, e) =>
+        {
+            if (e.Source is Visual source &&
+                source.FindAncestorOfType<Button>(includeSelf: true) == null &&
+                list.SelectedIndex >= 0 && list.ContainerFromIndex(list.SelectedIndex) is { } row &&
+                (source == row || row.IsVisualAncestorOf(source)))
+            {
+                e.Handled = true;
+                activate();
+            }
+        };
     }
 
     /// <summary>True when the visual (from a hit test) is inside a column header.</summary>

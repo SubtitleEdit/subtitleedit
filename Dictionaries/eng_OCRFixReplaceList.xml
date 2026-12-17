@@ -7,14 +7,10 @@
 		<Word from="yelPing" to="yelping" />
         <Word from="tñere" to="there" />
         <Word from="ri9ht" to="right" />
-		<Word from="$COff$" to="scoffs" />
-		<Word from="$ergei" to="Sergei" />
-		<Word from="$lighnly" to="Slightly" />
-		<Word from="$'llOp" to="Stop" />
 		<Word from=",em" to="'em" />
-		<Word from="/'//" to="I'll" />
+		<Word from="/'//" to="I'll" imageMatcher="true" />
 		<Word from="/'/I" to="I'll" />
-		<Word from="/ennifer" to="Jennifer" />
+		<Word from="/ennifer" to="Jennifer" imageMatcher="true" />
 		<Word from="/got" to="I got" />
 		<Word from="/have" to="I have" />
 		<Word from="/hope" to="I hope" />
@@ -27,18 +23,18 @@
 		<Word from="/ook" to="look" />
 		<Word from="/t's" to="It's" />
 		<Word from="/'ve" to="I've" />
-		<Word from="\/\/e'd" to="We'd" />
-		<Word from="\/\/e're" to="We're" />
-		<Word from="\/\/e've" to="We've" />
-		<Word from="\/\/hat" to="What" />
-		<Word from="\/\/here'd" to="Where'd" />
-		<Word from="\/\/hoo" to="Whoo" />
-		<Word from="\/\/hy" to="Why" />
-		<Word from="\/\/hy'd" to="Why'd" />
-		<Word from="\/\le're" to="We're" />
-		<Word from="\/Ve" to="We" />
-		<Word from="\'m" to="I'm" />
-		<Word from="\Ne're" to="We're" />
+		<Word from="\/\/e'd" to="We'd" imageMatcher="true" />
+		<Word from="\/\/e're" to="We're" imageMatcher="true" />
+		<Word from="\/\/e've" to="We've" imageMatcher="true" />
+		<Word from="\/\/hat" to="What" imageMatcher="true" />
+		<Word from="\/\/here'd" to="Where'd" imageMatcher="true" />
+		<Word from="\/\/hoo" to="Whoo" imageMatcher="true" />
+		<Word from="\/\/hy" to="Why" imageMatcher="true" />
+		<Word from="\/\/hy'd" to="Why'd" imageMatcher="true" />
+		<Word from="\/\le're" to="We're" imageMatcher="true" />
+		<Word from="\/Ve" to="We" imageMatcher="true" />
+		<Word from="\'m" to="I'm" imageMatcher="true" />
+		<Word from="\Ne're" to="We're" imageMatcher="true" sentenceCase="true" />
 		<Word from="\Nhat's" to="What's" />
 		<Word from="\Nhere's" to="Where's" />
 		<Word from="_H6Y-" to="- Hey!" />
@@ -46,14 +42,11 @@
 		<Word from="_Qkay-" to="- Okay!" />
 		<Word from="_QW" to="Aw" />
 		<Word from="_Yay" to="Yay" />
-		<Word from="|'mjust" to="I'm just" />
-		<Word from="‘Quse" to="'Cause" />
-		<Word from="€V€I'y" to="every" />
 		<Word from="0'clock" to="o'clock" />
 		<Word from="0f" to="of" />
 		<Word from="0fEngland" to="of England" />
 		<Word from="0fft0" to="off to" />
-		<Word from="0l/er" to="over" />
+		<Word from="0l/er" to="over" imageMatcher="true" />
 		<Word from="0n" to="on" />
 		<Word from="0ne" to="one" />
 		<Word from="0ne's" to="one's" />
@@ -98,11 +91,9 @@
 		<Word from="6oth" to="60th" />
 		<Word from="7eady" to="ready" />
 		<Word from="7o" to="70" />
-		<Word from="'7os" to="'70s" />
 		<Word from="7oth" to="70th" />
 		<Word from="8O" to="80" />
 		<Word from="8o" to="80" />
-		<Word from="'8os" to="'80s" />
 		<Word from="8oth" to="80th" />
 		<Word from="9/aim" to="alarm" />
 		<Word from="999and96" to="999 and 96" />
@@ -227,7 +218,7 @@
 		<Word from="andwewill" to="and we will" />
 		<Word from="Andyou" to="And you" />
 		<Word from="andyou" to="and you" />
-		<Word from="ANNOUNC/NG" to="ANNOUNCING" />
+		<Word from="ANNOUNC/NG" to="ANNOUNCING" imageMatcher="true" />
 		<Word from="anol" to="and" />
 		<Word from="Anol" to="And" />
 		<Word from="anotherjob" to="another job" />
@@ -235,7 +226,7 @@
 		<Word from="anotherstep" to="another step" />
 		<Word from="anothertea" to="another tea" />
 		<Word from="anothertwenty" to="another twenty" />
-		<Word from="ANSWER/NG" to="ANSWERING" />
+		<Word from="ANSWER/NG" to="ANSWERING" imageMatcher="true" />
 		<Word from="answernow" to="answer now" />
 		<Word from="answerwhat" to="answer what" />
 		<Word from="antiquejoke" to="antique joke" />
@@ -298,7 +289,7 @@
 		<Word from="becauseJonas" to="because Jonas" />
 		<Word from="becuase" to="because" />
 		<Word from="beefthere" to="beef there" />
-		<Word from="Beep/'ng" to="Beeping" />
+		<Word from="Beep/'ng" to="Beeping" imageMatcher="true" />
 		<Word from="Beerand" to="Beer and" />
 		<Word from="beerout" to="beer out" />
 		<Word from="befair" to="be fair" />
@@ -375,11 +366,11 @@
 		<Word from="Byproducts" to="By-products" />
 		<Word from="bythe" to="by the" />
 		<Word from="byyourself" to="by yourself" />
-		<Word from="C/latter/'/7g" to="Chattering" />
+		<Word from="C/latter/'/7g" to="Chattering" imageMatcher="true" />
 		<Word from="C02" to="CO2" />
 		<Word from="ca///ng" to="calling" />
 		<Word from="ca/I" to="call" />
-		<Word from="cal/ed" to="called" />
+		<Word from="cal/ed" to="called" imageMatcher="true" />
 		<Word from="call/ng" to="calling" />
 		<Word from="calln" to="call in" />
 		<Word from="calLs" to="calls" />
@@ -388,15 +379,13 @@
 		<Word from="callyou" to="call you" />
 		<Word from="cametotheworst" to="came to the worst" />
 		<Word from="caming" to="coming" />
-		<Word from="campen/an" to="campervan" />
-		<Word from="can*t" to="can't" />
+		<Word from="campen/an" to="camper van" imageMatcher="true" />
 		<Word from="can'I" to="can't" />
 		<Word from="can'i" to="can't" />
 		<Word from="canlgetyou" to="can I get you" />
 		<Word from="cannotchange" to="cannot change" />
 		<Word from="cannut" to="cannot" />
 		<Word from="can'T" to="can't" />
-		<Word from="can't_" to="Crucially" />
 		<Word from="can'tget" to="can't get" />
 		<Word from="can'tjust" to="can't just" />
 		<Word from="can'tletgo" to="can't let go" />
@@ -408,7 +397,7 @@
 		<Word from="Ccug" to="Coug" />
 		<Word from="Ccugs" to="Cougs" />
 		<Word from="Ccver" to="Cover" />
-		<Word from="CEDR/C" to="CEDRIC" />
+		<Word from="CEDR/C" to="CEDRIC" imageMatcher="true" />
 		<Word from="cellularchange" to="cellular change" />
 		<Word from="cff" to="off" />
 		<Word from="cfycu" to="of you" />
@@ -421,7 +410,7 @@
 		<Word from="changeswe" to="changes we" />
 		<Word from="Charliejust" to="Charlie just" />
 		<Word from="Chasedfrom" to="Chased from" />
-		<Word from="Chatter/'rtg" to="Chattering" />
+		<Word from="Chatter/'rtg" to="Chattering" imageMatcher="true" />
 		<Word from="CHATTERWG" to="CHATTERING" />
 		<Word from="chequeredlove" to="chequered love" />
 		<Word from="Chequeredlove" to="Chequered love" />
@@ -432,7 +421,6 @@
 		<Word from="Cho/r" to="Choir" />
 		<Word from="Chocolatte" to="Chocolate" />
 		<Word from="chocolatte" to="chocolate" />
-		<Word from="cHucKl_Es" to="CHUCKLES" />
 		<Word from="CIamp" to="Clamp" />
 		<Word from="CIark" to="Clark" />
 		<Word from="CIass" to="Class" />
@@ -448,20 +436,18 @@
 		<Word from="circumcised_" to="circumcised." />
 		<Word from="CIyde" to="Clyde" />
 		<Word from="ckay" to="okay" />
-		<Word from="cl_osEs" to="CLOSES" />
 		<Word from="CLATTERWG" to="CLATTERING" />
 		<Word from="clawyourway" to="claw your way" />
 		<Word from="Clest" to="C'est" />
 		<Word from="cn" to="on" />
 		<Word from="cne" to="one" />
 		<Word from="cnes" to="ones" />
-		<Word from="Co/'ncidenta//y" to="Coincidentally" />
+		<Word from="Co/'ncidenta//y" to="Coincidentally" imageMatcher="true" />
 		<Word from="Coincidenta//y" to="Coincidentally" />
-		<Word from="COm€" to="Come" />
-		<Word from="comp/etey" to="completely" />
+		<Word from="comp/etey" to="completely" imageMatcher="true" />
 		<Word from="complainingabout" to="complaining about" />
 		<Word from="coms" to="come" />
-		<Word from="cond/lion" to="condition" />
+		<Word from="cond/lion" to="condition" imageMatcher="true" />
 		<Word from="confdence" to="confidence" />
 		<Word from="confiict" to="conflict" />
 		<Word from="conhrmed" to="confirmed" />
@@ -491,16 +477,12 @@
 		<Word from="cther" to="other" />
 		<Word from="cuuld" to="could" />
 		<Word from="cver" to="over" />
-		<Word from="d/'dn't" to="didn't" />
+		<Word from="d/'dn't" to="didn't" imageMatcher="true" />
 		<Word from="d/squietude" to="disquietude" />
-		<Word from="D¤esn't" to="Doesn't" />
-		<Word from="d¤n'i" to="don't" />
-		<Word from="d¤n't" to="don't" />
-		<Word from="d°9" to="dog" />
 		<Word from="d0" to="do" />
 		<Word from="D0" to="Do" />
 		<Word from="D0asn't" to="Doesn't" />
-		<Word from="Dad'//" to="Dad'll" />
+		<Word from="Dad'//" to="Dad'll" imageMatcher="true" />
 		<Word from="dairyjust" to="dairy just" />
 		<Word from="Dar//ng" to="Darling" />
 		<Word from="dayjourney" to="day journey" />
@@ -524,13 +506,12 @@
 		<Word from="Dehnitely" to="Definitely" />
 		<Word from="descentinto" to="descent into" />
 		<Word from="desewes" to="deserves" />
-		<Word from="desperate/»y" to="desperately" />
+		<Word from="desperate/»y" to="desperately" imageMatcher="true" />
 		<Word from="detaiLs" to="details" />
 		<Word from="devious/y" to="deviously" />
 		<Word from="dF/r" to="dur" />
 		<Word from="Dﬂnk" to="Drink" />
 		<Word from="DIAl_lNcs" to="DIALING" />
-		<Word from="didn'!" to="didn't" />
 		<Word from="didnt" to="didn't" />
 		<Word from="didn'T" to="didn't" />
 		<Word from="dIdn't" to="didn't" />
@@ -540,7 +521,7 @@
 		<Word from="didrft" to="didn't" />
 		<Word from="didrl't" to="didn't" />
 		<Word from="didyou" to="did you" />
-		<Word from="difiicu/t" to="difficult" />
+		<Word from="difiicu/t" to="difficult" imageMatcher="true" />
 		<Word from="dinnerpail" to="dinner pail" />
 		<Word from="direwolf" to="dire wolf" />
 		<Word from="direwolves" to="dire wolves" />
@@ -557,7 +538,6 @@
 		<Word from="Doasn't" to="Doesn't" />
 		<Word from="doasn't" to="doesn't" />
 		<Word from="doctoh" to="doctor" />
-		<Word from="Doctor___tell" to="Doctor... tell" />
 		<Word from="doesnt" to="doesn't" />
 		<Word from="doesn'T" to="doesn't" />
 		<Word from="doesn'tjust" to="doesn't just" />
@@ -568,13 +548,9 @@
 		<Word from="dojust" to="do just" />
 		<Word from="DollarBaby" to="Dollar Baby" />
 		<Word from="don*t" to="don't" />
-		<Word from="Don,t" to="Don't" />
-		<Word from="don,t" to="don't" />
 		<Word from="donejobs" to="done jobs" />
 		<Word from="donewith" to="done with" />
 		<Word from="don'i" to="don't" />
-		<Word from="Don'l" to="Don't" />
-		<Word from="don'l" to="don't" />
 		<Word from="Donllook" to="Don't look" />
 		<Word from="dont" to="don't" />
 		<Word from="don'T" to="don't" />
@@ -607,9 +583,9 @@
 		<Word from="dun't" to="don't" />
 		<Word from="E//e" to="Elle" />
 		<Word from="E9YPt" to="Egypt" />
-		<Word from="ea/'t/7" to="earth" />
-		<Word from="eart/7" to="earth" />
-		<Word from="efi'/'c/'ent" to="efficient" />
+		<Word from="ea/'t/7" to="earth" imageMatcher="true" />
+		<Word from="eart/7" to="earth" imageMatcher="true" />
+		<Word from="efi'/'c/'ent" to="efficient" imageMatcher="true" />
 		<Word from="eiections" to="elections" />
 		<Word from="EIectronica" to="Electronica" />
 		<Word from="EIgyn" to="Elgyn" />
@@ -621,12 +597,12 @@
 		<Word from="Engiish" to="English" />
 		<Word from="Enjoythe" to="Enjoy the" />
 		<Word from="enjoyyourselves" to="enjoy yourselves" />
-		<Word from="Erv\/an" to="Erwan" />
-		<Word from="Erv\/an's" to="Erwan's" />
+		<Word from="Erv\/an" to="Erwan" imageMatcher="true" />
+		<Word from="Erv\/an's" to="Erwan's" imageMatcher="true" />
 		<Word from="etemity" to="eternity" />
 		<Word from="ev/I" to="evil" />
-		<Word from="eve/yone" to="everyone" />
-		<Word from="even/body's" to="everybody's" />
+		<Word from="eve/yone" to="everyone" imageMatcher="true" />
+		<Word from="even/body's" to="everybody's" imageMatcher="true" />
 		<Word from="everhit" to="ever hit" />
 		<Word from="eversay" to="ever say" />
 		<Word from="everybodykind" to="everybody kind" />
@@ -661,13 +637,9 @@
 		<Word from="feeLs" to="feels" />
 		<Word from="feelsweet" to="feel sweet" />
 		<Word from="fetd1" to="fetch" />
-		<Word from="fiam/'/y" to="family" />
+		<Word from="fiam/'/y" to="family" imageMatcher="true" />
 		<Word from="fiancis" to="fiancés" />
 		<Word from="FIattery" to="Flattery" />
-		<Word from="filet" to="fillet" />
-		<Word from="fileted" to="filleted" />
-		<Word from="fileting" to="filleting" />
-		<Word from="filets" to="fillets" />
 		<Word from="finda" to="find a" />
 		<Word from="findit" to="find it" />
 		<Word from="ﬁngernail" to="fingernail" />
@@ -678,19 +650,14 @@
 		<Word from="FIynn" to="Flynn" />
 		<Word from="ﬂat" to="flat" />
 		<Word from="flatteryourself" to="flatter yourself" />
-		<Word from="flier" to="flyer" />
 		<Word from="flll" to="fill" />
 		<Word from="flra" to="fira" />
-		<Word from="flutist" to="flautist" />
-		<Word from="flutists" to="flautists" />
 		<Word from="flyboy" to="fly boy" />
 		<Word from="Flylng" to="Flying" />
 		<Word from="Fnends" to="Fiends" />
 		<Word from="fo/low" to="follow" />
 		<Word from="fonzvard" to="forward" />
 		<Word from="fooLs" to="fools" />
-		<Word from="fora" to="for a" />
-		<Word from="Fora" to="For a" />
 		<Word from="forajob" to="for a job" />
 		<Word from="forAmerica" to="for America" />
 		<Word from="forAmerica's" to="for America's" />
@@ -721,7 +688,7 @@
 		<Word from="fourpercent" to="four percent" />
 		<Word from="FourSeasons" to="Four Seasons" />
 		<Word from="fouryears" to="four years" />
-		<Word from="fr/ends" to="friends" />
+		<Word from="fr/ends" to="friends" imageMatcher="true" />
 		<Word from="frameJack" to="frame Jack" />
 		<Word from="Frankfurfs" to="Frankfurt's" />
 		<Word from="freezerfood" to="freezer food" />
@@ -758,7 +725,7 @@
 		<Word from="giﬂfriend" to="girlfriend" />
 		<Word from="GIove" to="Glove" />
 		<Word from="gir/" to="girl" />
-		<Word from="gir/s'boarding" to="girls' boarding" />
+		<Word from="gir/s'boarding" to="girls' boarding" imageMatcher="true" />
 		<Word from="girI" to="girl" />
 		<Word from="giris" to="girls" />
 		<Word from="girL" to="girl" />
@@ -798,9 +765,7 @@
 		<Word from="guyjumped" to="guy jumped" />
 		<Word from="guyjust" to="guy just" />
 		<Word from="gUyS" to="guys" />
-		<Word from="H€Y" to="Hey" />
 		<Word from="H0ger" to="Roger" />
-		<Word from="H0we·ver" to="However" />
 		<Word from="ha/f" to="half" />
 		<Word from="hadjammed" to="had jammed" />
 		<Word from="hadjust" to="had just" />
@@ -856,11 +821,9 @@
 		<Word from="hell'sthis" to="hell's this" />
 		<Word from="helpyou" to="help you" />
 		<Word from="herbag" to="her bag" />
-		<Word from="herboyfr/end" to="her boyfriend" />
-		<Word from="here,s" to="here's" />
-		<Word from="Here,s" to="Here's" />
+		<Word from="herboyfr/end" to="her boyfriend" imageMatcher="true" />
 		<Word from="herflesh" to="her flesh" />
-		<Word from="herfollov\/ed" to="her followed" />
+		<Word from="herfollov\/ed" to="her followed" imageMatcher="true" />
 		<Word from="herhearing" to="her hearing" />
 		<Word from="herjob_" to="her job." />
 		<Word from="Hermionejust" to="Hermione just" />
@@ -898,11 +861,9 @@
 		<Word from="hotdog" to="hot dog" />
 		<Word from="hotdogs" to="hot dogs" />
 		<Word from="hourputs" to="hour puts" />
-		<Word from="Hov\/'s" to="How's" />
-		<Word from="Hov\/'S" to="How's" />
+		<Word from="Hov\/'s" to="How's" imageMatcher="true" />
+		<Word from="Hov\/'S" to="How's" imageMatcher="true" />
 		<Word from="HovvLING" to="HOWLING" />
-		<Word from="How,d" to="How'd" />
-		<Word from="how,d" to="how'd" />
 		<Word from="Howabout" to="How about" />
 		<Word from="howit" to="how it" />
 		<Word from="HoW's" to="How's" />
@@ -911,16 +872,8 @@
 		<Word from="Hs's" to="He's" />
 		<Word from="hupe" to="hope" />
 		<Word from="hurtyou" to="hurt you" />
-		<Word from="I,d" to="I'd" />
-		<Word from="i,d" to="I'd" />
-		<Word from="i,ll" to="I'll" />
-		<Word from="I,ll" to="I'll" />
-		<Word from="i,m" to="I'm" />
-		<Word from="I,m" to="I'm" />
-		<Word from="i,ve" to="I've" />
-		<Word from="I,ve" to="I've" />
-		<Word from="I/erilj/" to="verify" />
-		<Word from="I/fe" to="life" />
+		<Word from="I/erilj/" to="verify" imageMatcher="true" />
+		<Word from="I/fe" to="life" imageMatcher="true" />
 		<Word from="I3EEPING" to="BEEPING" />
 		<Word from="I3LARING" to="BLARING" />
 		<Word from="Iacings" to="lacings" />
@@ -944,7 +897,6 @@
 		<Word from="Idon'i" to="I don't" />
 		<Word from="Idon't" to="I don't" />
 		<Word from="Idon'tthink" to="I don't think" />
-		<Word from="I'E'$" to="It's" />
 		<Word from="Ieamed" to="learned" />
 		<Word from="Ieapt" to="leapt" />
 		<Word from="Iearned" to="learned" />
@@ -970,7 +922,6 @@
 		<Word from="IfGod" to="If God" />
 		<Word from="ifhe" to="if he" />
 		<Word from="ifhefinds" to="if he finds" />
-		<Word from="ifI'||" to="if I'll" />
 		<Word from="ifI'd" to="if I'd" />
 		<Word from="ifI'II" to="if I'll" />
 		<Word from="ifI'll" to="if I'll" />
@@ -1031,9 +982,9 @@
 		<Word from="ihey've" to="they've" />
 		<Word from="ihhkeepefls" to="innkeeper's" />
 		<Word from="Ihope" to="I hope" />
-		<Word from="ii/Iary" to="Mary" />
-		<Word from="ii/Ir" to="Mr" />
-		<Word from="ii/Ir." to="Mr." />
+		<Word from="ii/Iary" to="Mary" imageMatcher="true" />
+		<Word from="ii/Ir" to="Mr" imageMatcher="true" />
+		<Word from="ii/Ir." to="Mr." imageMatcher="true" />
 		<Word from="ii/love" to="Move" />
 		<Word from="Iicked" to="licked" />
 		<Word from="Iicking" to="licking" />
@@ -1125,12 +1076,10 @@
 		<Word from="Irepeat" to="I repeat" />
 		<Word from="I'rn" to="I'm" />
 		<Word from="Isaw" to="I saw" />
-		<Word from="Isayt/1e" to="I say the" />
+		<Word from="Isayt/1e" to="I say the" imageMatcher="true" />
 		<Word from="Ishould" to="I should" />
 		<Word from="isjack" to="is Jack" />
 		<Word from="isjust" to="is just" />
-		<Word from="isn,t" to="isn't" />
-		<Word from="Isn,t" to="Isn't" />
 		<Word from="isn'i" to="isn't" />
 		<Word from="isn't_" to="isn't." />
 		<Word from="isn'tit" to="isn't it" />
@@ -1138,10 +1087,6 @@
 		<Word from="Isthis" to="Is this" />
 		<Word from="Istill" to="I still" />
 		<Word from="Istumblod" to="I stumbled" />
-		<Word from="it,ll" to="it'll" />
-		<Word from="It,ll" to="It'll" />
-		<Word from="It,s" to="It's" />
-		<Word from="it,s" to="it's" />
 		<Word from="Itake" to="I take" />
 		<Word from="Italked" to="I talked" />
 		<Word from="itdown" to="it down" />
@@ -1194,8 +1139,6 @@
 		<Word from="Iures" to="lures" />
 		<Word from="iust" to="just" />
 		<Word from="iustiiggle" to="just jiggle" />
-		<Word from="IV|oney" to="Money" />
-		<Word from="IV|oney's" to="Money's" />
 		<Word from="I'va" to="I've" />
 		<Word from="I'Ve" to="I've" />
 		<Word from="I'vejust" to="I've just" />
@@ -1210,7 +1153,6 @@
 		<Word from="IVIine's" to="Mine's" />
 		<Word from="IVImm" to="Mmm" />
 		<Word from="IVIoney" to="Money" />
-		<Word from="IVIr." to="Mr." />
 		<Word from="IVIrs" to="Mrs" />
 		<Word from="IVIuch" to="Much" />
 		<Word from="IVIust" to="Must" />
@@ -1273,18 +1215,9 @@
 		<Word from="knowyou" to="know you" />
 		<Word from="knowyourlove" to="know your love" />
 		<Word from="korean" to="Korean" />
-		<Word from="L,d" to="I'd" />
-		<Word from="l,d" to="I'd" />
-		<Word from="L,ll" to="I'll" />
-		<Word from="l,ll" to="I'll" />
-		<Word from="l,m" to="I'm" />
-		<Word from="L,m" to="I'm" />
-		<Word from="L,ve" to="I've" />
-		<Word from="l,ve" to="I've" />
 		<Word from="L/ght" to="Light" />
 		<Word from="L/kes" to="Likes" />
-		<Word from="l\/ly" to="My" />
-		<Word from="l_AuGHING" to="LAUGHING" />
+		<Word from="l\/ly" to="My" imageMatcher="true" />
 		<Word from="l‘m" to="I'm" />
 		<Word from="l0ng's" to="long's" />
 		<Word from="Laml6" to="I am 16" />
@@ -1307,8 +1240,6 @@
 		<Word from="leastpeople" to="least people" />
 		<Word from="LeBIanc" to="LeBlanc" />
 		<Word from="Lefs" to="Let's" />
-		<Word from="let,s" to="let's" />
-		<Word from="Let,s" to="Let's" />
 		<Word from="let'sjust" to="let's just" />
 		<Word from="Let'sjust" to="Let's just" />
 		<Word from="Lf" to="If" />
@@ -1331,7 +1262,7 @@
 		<Word from="lgot" to="I got" />
 		<Word from="lguess" to="I guess" />
 		<Word from="Li/0/Academy" to="Lilly Academy" />
-		<Word from="li/lr." to="Mr." />
+		<Word from="li/lr." to="Mr." imageMatcher="true" />
 		<Word from="lifeform" to="life form" />
 		<Word from="lifejust" to="life just" />
 		<Word from="ligature___" to="ligature..." />
@@ -1345,10 +1276,10 @@
 		<Word from="livewith" to="live with" />
 		<Word from="ljust" to="I just" />
 		<Word from="Ljust" to="I just" />
-		<Word from="ll/Iommy's" to="Mommy's" />
-		<Word from="Ll/lajor" to="Major" />
-		<Word from="ll/lajor" to="Major" />
-		<Word from="ll/layans" to="Mayans" />
+		<Word from="ll/Iommy's" to="Mommy's" imageMatcher="true" />
+		<Word from="Ll/lajor" to="Major" imageMatcher="true" />
+		<Word from="ll/lajor" to="Major" imageMatcher="true" />
+		<Word from="ll/layans" to="Mayans" imageMatcher="true" />
 		<Word from="l'lI" to="I'll" />
 		<Word from="l'll" to="I'll" />
 		<Word from="L'll" to="I'll" />
@@ -1413,7 +1344,7 @@
 		<Word from="lt's" to="It's" />
 		<Word from="Lt'sjust" to="It's just" />
 		<Word from="LuCY" to="Lucy" />
-		<Word from="lv\/asn't" to="I wasn't" />
+		<Word from="lv\/asn't" to="I wasn't" imageMatcher="true" />
 		<Word from="l've" to="I've" />
 		<Word from="L've" to="I've" />
 		<Word from="lVIan" to="Man" />
@@ -1436,10 +1367,10 @@
 		<Word from="lworked" to="I worked" />
 		<Word from="lwould" to="I would" />
 		<Word from="lwould've" to="I would've" />
-		<Word from="lx/Iorning" to="Morning" />
+		<Word from="lx/Iorning" to="Morning" imageMatcher="true" />
 		<Word from="M/dd/e" to="Middle" />
-		<Word from="m/g/7ty" to="mighty" />
-		<Word from="MACH/NE" to="MACHINE" />
+		<Word from="m/g/7ty" to="mighty" imageMatcher="true" />
+		<Word from="MACH/NE" to="MACHINE" imageMatcher="true" />
 		<Word from="MacKenz/e" to="MacKenzie" />
 		<Word from="magmﬂque" to="magnifique" />
 		<Word from="majorjackpot" to="major jackpot" />
@@ -1452,7 +1383,7 @@
 		<Word from="manybottles" to="many bottles" />
 		<Word from="manybowls" to="many bowls" />
 		<Word from="manyjoyrides" to="many joyrides" />
-		<Word from="maste/y" to="mastery" />
+		<Word from="maste/y" to="mastery" imageMatcher="true" />
 		<Word from="Masturhate" to="Masturbate" />
 		<Word from="Mattei_" to="Mattei." />
 		<Word from="matterofprinciple" to="matter of principle" />
@@ -1475,8 +1406,8 @@
 		<Word from="metacommentary" to="meta commentary" />
 		<Word from="methink" to="me think" />
 		<Word from="Mexioo" to="Mexico" />
-		<Word from="mi//&lt;" to="milk" />
-		<Word from="mi//ion" to="million" />
+		<Word from="mi//&lt;" to="milk" imageMatcher="true" />
+		<Word from="mi//ion" to="million" imageMatcher="true" />
 		<Word from="midenticard" to="...identicard" />
 		<Word from="mighfve" to="might've" />
 		<Word from="militaryjuntas" to="military juntas" />
@@ -1485,20 +1416,16 @@
 		<Word from="misfartune" to="misfortune" />
 		<Word from="Ml6" to="MI6" />
 		<Word from="Mlnd" to="Mind" />
-		<Word from="Mock/'ngbl'rd" to="Mockingbird" />
-		<Word from="mOI'€" to="more" />
+		<Word from="Mock/'ngbl'rd" to="Mockingbird" imageMatcher="true" />
 		<Word from="Mom_" to="Mom." />
 		<Word from="monkeyback" to="monkey back" />
 		<Word from="motorsthem" to="motors them" />
-		<Word from="move___l" to="move... I" />
 		<Word from="moveto" to="move to" />
-		<Word from="mu/ti" to="multi" />
+		<Word from="mu/ti" to="multi" imageMatcher="true" />
 		<Word from="Musfve" to="Must've" />
 		<Word from="musfve" to="must've" />
 		<Word from="mustjump" to="must jump" />
 		<Word from="mustknock" to="must knock" />
-		<Word from="mustn,t" to="mustn't" />
-		<Word from="Mustn,t" to="Mustn't" />
 		<Word from="mybest" to="my best" />
 		<Word from="mybooty" to="my booty" />
 		<Word from="mybusiness" to="my business" />
@@ -1528,7 +1455,6 @@
 		<Word from="mytrucktoo" to="my truck too" />
 		<Word from="Myworld" to="My world" />
 		<Word from="N0" to="No" />
-		<Word from="na'l've" to="naive" />
 		<Word from="nameswill" to="names will" />
 		<Word from="narne" to="name" />
 		<Word from="Natians" to="Nations" />
@@ -1553,7 +1479,7 @@
 		<Word from="neverrepayyou" to="never repay you" />
 		<Word from="neverstruck" to="never struck" />
 		<Word from="neverthere" to="never there" />
-		<Word from="neverv\/ill_" to="never will." />
+		<Word from="neverv\/ill_" to="never will." imageMatcher="true" />
 		<Word from="newface" to="new face" />
 		<Word from="NewJersey" to="New Jersey" />
 		<Word from="newjob" to="new job" />
@@ -1707,7 +1633,6 @@
 		<Word from="ofsex" to="of sex" />
 		<Word from="ofsilicon" to="of silicon" />
 		<Word from="ofsuch" to="of such" />
-		<Word from="oftentimes" to="often times" />
 		<Word from="ofthat" to="of that" />
 		<Word from="ofthatgreen" to="of that green" />
 		<Word from="ofthathere" to="of that here" />
@@ -1754,8 +1679,6 @@
 		<Word from="Ol&lt;" to="Ole" />
 		<Word from="oldAdolfon" to="old Adolf on" />
 		<Word from="olole" to="dole" />
-		<Word from="one,s" to="one's" />
-		<Word from="One,s" to="One's" />
 		<Word from="onfy" to="only" />
 		<Word from="onIy" to="only" />
 		<Word from="onIything" to="only thing" />
@@ -1791,7 +1714,6 @@
 		<Word from="oryou're" to="or you're" />
 		<Word from="Othenzvise" to="Otherwise" />
 		<Word from="othermembers" to="other members" />
-		<Word from="our joumey" to="our journey" />
 		<Word from="ourbrave" to="our brave" />
 		<Word from="ourfathers" to="our fathers" />
 		<Word from="ourgirlon" to="our girl on" />
@@ -1813,13 +1735,10 @@
 		<Word from="ourproblem" to="our problem" />
 		<Word from="ourproducers" to="our producers" />
 		<Word from="Ourproposal" to="Our proposal" />
-		<Word from="ourv\/ay" to="our way" />
+		<Word from="ourv\/ay" to="our way" imageMatcher="true" />
 		<Word from="outjust" to="out just" />
 		<Word from="outlool&lt;'s" to="outlook's" />
 		<Word from="outthe" to="out the" />
-		<Word from="outthink" to="out think" />
-		<Word from="outwith" to="out with" />
-		<Word from="overactive" to="over active" />
 		<Word from="overme" to="over me" />
 		<Word from="overthat" to="over that" />
 		<Word from="overthe" to="over the" />
@@ -1828,7 +1747,6 @@
 		<Word from="p/ace" to="place" />
 		<Word from="P/ease" to="Please" />
 		<Word from="p_m_" to="p.m." />
-		<Word from="P°P$" to="Pops" />
 		<Word from="pantyparty" to="panty party" />
 		<Word from="PANUNG" to="PANTING" />
 		<Word from="passedthe" to="passed the" />
@@ -1844,8 +1762,8 @@
 		<Word from="peoplewould" to="people would" />
 		<Word from="Perhapswe" to="Perhaps we" />
 		<Word from="Perrut_" to="Perrut." />
-		<Word from="Persona/4/" to="Personally" />
-		<Word from="Persona/y" to="Personally" />
+		<Word from="Persona/4/" to="Personally" imageMatcher="true" />
+		<Word from="Persona/y" to="Personally" imageMatcher="true" />
 		<Word from="persors" to="person's" />
 		<Word from="PIace" to="Place" />
 		<Word from="PIain" to="Plain" />
@@ -1917,7 +1835,7 @@
 		<Word from="roadyou" to="road you" />
 		<Word from="rolLs" to="rolls" />
 		<Word from="RUMBUNG" to="RUMBLING" />
-		<Word from="s/uggikh" to="sluggish" />
+		<Word from="s/uggikh" to="sluggish" imageMatcher="true" />
 		<Word from="S0" to="So" />
 		<Word from="S1oW1y" to="Slowly" />
 		<Word from="sacrificethat" to="sacrifice that" />
@@ -1946,14 +1864,13 @@
 		<Word from="seperate" to="separate" />
 		<Word from="seperated" to="separated" />
 		<Word from="SequeL" to="Sequel" />
-		<Word from="severa/parents" to="several parents" />
+		<Word from="severa/parents" to="several parents" imageMatcher="true" />
 		<Word from="sfill" to="still" />
 		<Word from="Sﬂence" to="Silence" />
 		<Word from="shallrise" to="shall rise" />
 		<Word from="sHATTERING" to="SHATTERING" />
 		<Word from="shcws" to="shows" />
 		<Word from="Shdsjust" to="She's just" />
-		<Word from="She`s" to="She's" />
 		<Word from="She‘II" to="She'll" />
 		<Word from="she'Il" to="she'll" />
 		<Word from="Shejust" to="She just" />
@@ -1965,7 +1882,7 @@
 		<Word from="ShOp" to="shop" />
 		<Word from="shortyears" to="short years" />
 		<Word from="shou/d" to="should" />
-		<Word from="shou/dn" to="shouldn't" />
+		<Word from="shou/dn" to="shouldn't" imageMatcher="true" />
 		<Word from="shouﬁng" to="shouting" />
 		<Word from="Shouﬂng" to="Shouting" />
 		<Word from="shouldknow" to="should know" />
@@ -1980,7 +1897,6 @@
 		<Word from="Shutup" to="Shut up" />
 		<Word from="SIave" to="Slave" />
 		<Word from="SIeep" to="Sleep" />
-		<Word from="SIGH$" to="SIGHS" />
 		<Word from="signifcance" to="significance" />
 		<Word from="SImpsons" to="Simpsons" />
 		<Word from="Sincc" to="Since" />
@@ -1989,7 +1905,6 @@
 		<Word from="SIurp" to="Slurp" />
 		<Word from="SIuts" to="Sluts" />
 		<Word from="Skarsgérd" to="Skarsgård" />
-		<Word from="skeleton in the closet" to="skeleton in the cupboard" />
 		<Word from="slcsHs" to="SIGHS" />
 		<Word from="slGHINcs" to="SIGHING" />
 		<Word from="slGHING" to="SIGHING" />
@@ -1999,8 +1914,8 @@
 		<Word from="smanish" to="smartish" />
 		<Word from="smarfest" to="smartest" />
 		<Word from="Smiih" to="Smith" />
-		<Word from="smith/es" to="smithies" />
-		<Word from="so/id" to="solid" />
+		<Word from="smith/es" to="smithies" imageMatcher="true" />
+		<Word from="so/id" to="solid" imageMatcher="true" />
 		<Word from="SoBl3lNG" to="SOBBING" />
 		<Word from="soemtimes" to="sometimes" />
 		<Word from="Sojust" to="So just" />
@@ -2009,22 +1924,22 @@
 		<Word from="somePIace" to="someplace" />
 		<Word from="somethlng" to="something" />
 		<Word from="somethlng's" to="something's" />
-		<Word from="somez'/7/ng" to="something" />
+		<Word from="somez'/7/ng" to="something" imageMatcher="true" />
 		<Word from="somthing" to="something" />
 		<Word from="SOs" to="60s" />
 		<Word from="sou/" to="soul" />
 		<Word from="soundjust" to="sound just" />
 		<Word from="SoundofMusic" to="Sound of Music" />
 		<Word from="soundstage" to="sound stage" />
-		<Word from="SP/ash" to="Splash" />
+		<Word from="SP/ash" to="Splash" imageMatcher="true" />
 		<Word from="Spaniardswere" to="Spaniards were" />
-		<Word from="SPEAK/NG" to="SPEAKING" />
+		<Word from="SPEAK/NG" to="SPEAKING" imageMatcher="true" />
 		<Word from="speII" to="spell" />
 		<Word from="speII's" to="spell's" />
 		<Word from="Spendourtime" to="Spend our time" />
 		<Word from="spieL" to="spiel" />
 		<Word from="spLit" to="split" />
-		<Word from="sQUA\/\/KING" to="SQUAWKING" />
+		<Word from="sQUA\/\/KING" to="SQUAWKING" imageMatcher="true" />
 		<Word from="stan/ing" to="starving" />
 		<Word from="StAnton" to="St Anton" />
 		<Word from="stealsjeans" to="steals jeans" />
@@ -2034,29 +1949,28 @@
 		<Word from="Stilldesperatelyseeking" to="Still desperately seeking" />
 		<Word from="stlll" to="still" />
 		<Word from="StoP" to="Stop" />
-		<Word from="sToPs" to="STOPS" />
 		<Word from="storyl" to="story!" />
 		<Word from="strictty" to="strictly" />
 		<Word from="strikeswere" to="strikes were" />
 		<Word from="structureforthe" to="structure for the" />
 		<Word from="Stubbom" to="Stubborn" />
-		<Word from="su/faces" to="surfaces" />
+		<Word from="su/faces" to="surfaces" imageMatcher="true" />
 		<Word from="sufferthe" to="suffer the" />
 		<Word from="suffocaiing" to="suffocating" />
 		<Word from="summerjob" to="summer job" />
 		<Word from="Summerjust" to="Summer just" />
 		<Word from="sumthing" to="something" />
-		<Word from="sun/ive" to="survive" />
+		<Word from="sun/ive" to="survive" imageMatcher="true" />
 		<Word from="superiorman" to="superior man" />
 		<Word from="Superrich" to="Super rich" />
 		<Word from="suPPosed" to="supposed" />
 		<Word from="surﬂaces" to="surfaces" />
 		<Word from="swifier" to="swifter" />
-		<Word from="t/ying" to="trying" />
+		<Word from="t/ying" to="trying" imageMatcher="true" />
 		<Word from="T0" to="To" />
 		<Word from="t0" to="to" />
 		<Word from="T00" to="Too" />
-		<Word from="ta/ks" to="talks" />
+		<Word from="ta/ks" to="talks" imageMatcher="true" />
 		<Word from="taiked" to="talked" />
 		<Word from="takeJuma" to="take Juma" />
 		<Word from="takethe" to="take the" />
@@ -2088,8 +2002,6 @@
 		<Word from="Thal's" to="That's" />
 		<Word from="thankyou" to="thank you" />
 		<Word from="Thankyou" to="Thank you" />
-		<Word from="That,s" to="That's" />
-		<Word from="that,s" to="that's" />
 		<Word from="thatconverts" to="that converts" />
 		<Word from="thatflinty" to="that flinty" />
 		<Word from="thatgoes" to="that goes" />
@@ -2138,8 +2050,6 @@
 		<Word from="Thelook" to="The look" />
 		<Word from="THEPASSION" to="THE PASSION" />
 		<Word from="Therds" to="There's" />
-		<Word from="there,s" to="there's" />
-		<Word from="There,s" to="There's" />
 		<Word from="There'Il" to="There'll" />
 		<Word from="There'lI" to="There'll" />
 		<Word from="therell" to="there'll" />
@@ -2147,18 +2057,10 @@
 		<Word from="Theterms" to="The terms" />
 		<Word from="theVAT" to="the VAT" />
 		<Word from="thewills" to="the wills" />
-		<Word from="They,d" to="They'd" />
-		<Word from="they,d" to="they'd" />
-		<Word from="They,ll" to="They'll" />
-		<Word from="they,ll" to="they'll" />
-		<Word from="They,re" to="They're" />
-		<Word from="they,re" to="they're" />
-		<Word from="they,ve" to="they've" />
-		<Word from="They,ve" to="They've" />
-		<Word from="They'/'e" to="They're" />
-		<Word from="they/'II" to="they'll" />
-		<Word from="They/re" to="They're" />
-		<Word from="They/'re" to="They're" />
+		<Word from="They'/'e" to="They're" imageMatcher="true" />
+		<Word from="they/'II" to="they'll" imageMatcher="true" />
+		<Word from="They/re" to="They're" imageMatcher="true" />
+		<Word from="They/'re" to="They're" imageMatcher="true" />
 		<Word from="theybreak" to="they break" />
 		<Word from="Theyd" to="They'd" />
 		<Word from="theyd" to="they'd" />
@@ -2206,7 +2108,7 @@
 		<Word from="tnat's" to="that's" />
 		<Word from="Tnere'll" to="There'll" />
 		<Word from="to//et" to="toilet" />
-		<Word from="To//S" to="Tolls" />
+		<Word from="To//S" to="Tolls" imageMatcher="true" />
 		<Word from="toAustralia" to="to Australia" />
 		<Word from="todayl'd" to="today I'd" />
 		<Word from="togelher" to="together" />
@@ -2232,7 +2134,7 @@
 		<Word from="Tr/ck/ing" to="Trickling" />
 		<Word from="Traitur" to="Traitor" />
 		<Word from="triaL" to="trial" />
-		<Word from="tv\/o" to="two" />
+		<Word from="tv\/o" to="two" imageMatcher="true" />
 		<Word from="tvvelve" to="twelve" />
 		<Word from="Tvvelve" to="Twelve" />
 		<Word from="Tvventy" to="Twenty" />
@@ -2248,7 +2150,7 @@
 		<Word from="underthese" to="under these" />
 		<Word from="underyour" to="under your" />
 		<Word from="unfilyou" to="until you" />
-		<Word from="Unfon'unate/y" to="Unfortunately" />
+		<Word from="Unfon'unate/y" to="Unfortunately" imageMatcher="true" />
 		<Word from="Uninnabited" to="Uninhabited" />
 		<Word from="unlessto" to="unless to" />
 		<Word from="unly" to="only" />
@@ -2264,29 +2166,29 @@
 		<Word from="ustotake" to="us to take" />
 		<Word from="uswithout" to="us without" />
 		<Word from="usworking" to="us working" />
-		<Word from="V\/ait___" to="Wait..." />
-		<Word from="V\/as" to="Was" />
-		<Word from="v\/as" to="was" />
-		<Word from="V\/e" to="We" />
-		<Word from="v\/eek's" to="week's" />
-		<Word from="V\/eird_" to="Weird." />
-		<Word from="V\/ell" to="Well" />
-		<Word from="V\/hat" to="what" />
-		<Word from="V\/hen'll" to="When'll" />
-		<Word from="V\/ho" to="Who" />
-		<Word from="v\/ho'll" to="who'll" />
-		<Word from="v\/Hoops" to="Whoops" />
-		<Word from="v\/ho's" to="who's" />
-		<Word from="V\/ho's" to="Who's" />
-		<Word from="V\/hy" to="Why" />
-		<Word from="v\/ith" to="with" />
-		<Word from="v\/on't" to="won't" />
-		<Word from="V\fith" to="With" />
-		<Word from="V\fithin" to="Within" />
+		<Word from="V\/ait___" to="Wait..." imageMatcher="true" />
+		<Word from="V\/as" to="Was" imageMatcher="true" />
+		<Word from="v\/as" to="was" imageMatcher="true" />
+		<Word from="V\/e" to="We" imageMatcher="true" />
+		<Word from="v\/eek's" to="week's" imageMatcher="true" />
+		<Word from="V\/eird_" to="Weird." imageMatcher="true" />
+		<Word from="V\/ell" to="Well" imageMatcher="true" />
+		<Word from="V\/hat" to="What" imageMatcher="true" sentenceCase="true" />
+		<Word from="V\/hen'll" to="When'll" imageMatcher="true" />
+		<Word from="V\/ho" to="Who" imageMatcher="true" />
+		<Word from="v\/ho'll" to="who'll" imageMatcher="true" />
+		<Word from="v\/Hoops" to="Whoops" imageMatcher="true" />
+		<Word from="v\/ho's" to="who's" imageMatcher="true" />
+		<Word from="V\/ho's" to="Who's" imageMatcher="true" />
+		<Word from="V\/hy" to="Why" imageMatcher="true" />
+		<Word from="v\/ith" to="with" imageMatcher="true" />
+		<Word from="v\/on't" to="won't" imageMatcher="true" />
+		<Word from="V\fith" to="With" imageMatcher="true" />
+		<Word from="V\fithin" to="Within" imageMatcher="true" />
 		<Word from="valedictolian" to="valedictorian" />
 		<Word from="vanload" to="van load" />
 		<Word from="vcice" to="voice" />
-		<Word from="ve/y" to="very" />
+		<Word from="ve/y" to="very" imageMatcher="true" />
 		<Word from="veiy" to="very" />
 		<Word from="versioin" to="version" />
 		<Word from="Véry" to="Very" />
@@ -2296,7 +2198,7 @@
 		<Word from="vindalods" to="vindaloo's" />
 		<Word from="vinyL" to="vinyl" />
 		<Word from="visitjails" to="visit jails" />
-		<Word from="Viva/di's" to="Vivaldi's" />
+		<Word from="Viva/di's" to="Vivaldi's" imageMatcher="true" />
 		<Word from="Voilá" to="Voilà" />
 		<Word from="Voilé" to="Voilà" />
 		<Word from="vvasjust" to="was just" />
@@ -2312,7 +2214,6 @@
 		<Word from="VVhat'S" to="What's" />
 		<Word from="VVhat's" to="What's" />
 		<Word from="VVhen" to="When" />
-		<Word from="'v'Vhere's" to="Where's" />
 		<Word from="vvhich" to="which" />
 		<Word from="VVhip" to="Whip" />
 		<Word from="vvHooPING" to="WHOOPING" />
@@ -2321,7 +2222,6 @@
 		<Word from="VVill" to="Will" />
 		<Word from="VVinters" to="Winters" />
 		<Word from="vvlND" to="WIND" />
-		<Word from="w¤n't" to="won't" />
 		<Word from="W9" to="We" />
 		<Word from="wafling" to="wafting" />
 		<Word from="waht" to="want" />
@@ -2347,19 +2247,11 @@
 		<Word from="wcn't" to="won't" />
 		<Word from="wcrse" to="worse" />
 		<Word from="wculd" to="would" />
-		<Word from="we,d" to="we'd" />
-		<Word from="We,d" to="We'd" />
-		<Word from="we,ll" to="we'll" />
-		<Word from="We,ll" to="We'll" />
-		<Word from="We,re" to="We're" />
-		<Word from="we,re" to="we're" />
-		<Word from="we,ve" to="we've" />
-		<Word from="We,ve" to="We've" />
 		<Word from="We'il" to="We'll" />
 		<Word from="We//" to="Well" />
 		<Word from="We/came" to="Welcome" />
-		<Word from="we/come" to="welcome" />
-		<Word from="We/come" to="Welcome" />
+		<Word from="we/come" to="welcome" imageMatcher="true" />
+		<Word from="We/come" to="Welcome" imageMatcher="true" />
 		<Word from="We/I" to="Well" />
 		<Word from="weakpoint" to="weak point" />
 		<Word from="weekendjust" to="weekend just" />
@@ -2379,8 +2271,6 @@
 		<Word from="werejust" to="were just" />
 		<Word from="We'rejust" to="We're just" />
 		<Word from="we'rejust" to="we're just" />
-		<Word from="Weren,t" to="Weren't" />
-		<Word from="weren,t" to="weren't" />
 		<Word from="werent" to="weren't" />
 		<Word from="Werent" to="Weren't" />
 		<Word from="werert" to="weren't" />
@@ -2393,14 +2283,11 @@
 		<Word from="we'vejust" to="we've just" />
 		<Word from="Wewon" to="We won" />
 		<Word from="wh/p" to="whip" />
-		<Word from="Wh°ops" to="Whoops" />
 		<Word from="wh0" to="who" />
 		<Word from="wha" to="what?" />
 		<Word from="Whafll" to="What'll" />
 		<Word from="Whafs" to="What's" />
 		<Word from="Whafve" to="What've" />
-		<Word from="What,s" to="What's" />
-		<Word from="what,s" to="what's" />
 		<Word from="Whatam" to="What am" />
 		<Word from="Whatare" to="What are" />
 		<Word from="What'dyou" to="What'd you" />
@@ -2424,14 +2311,10 @@
 		<Word from="whatyou" to="what you" />
 		<Word from="Whc's" to="Who's" />
 		<Word from="Whcse" to="Whose" />
-		<Word from="Where,s" to="Where's" />
-		<Word from="where,s" to="where's" />
 		<Word from="wherewe" to="where we" />
 		<Word from="Wherewe" to="Where we" />
 		<Word from="whetherprotest" to="whether protest" />
 		<Word from="wHlsPERs" to="WHISPERS" />
-		<Word from="whodunit" to="whodunnit" />
-		<Word from="Whodunit" to="Whodunnit" />
 		<Word from="whoJuma" to="who Juma" />
 		<Word from="whoJuma's" to="who Juma's" />
 		<Word from="whojust" to="who just" />
@@ -2458,12 +2341,8 @@
 		<Word from="Wo/f" to="Wolf" />
 		<Word from="woﬂd" to="world" />
 		<Word from="WOI'1't" to="won't" />
-		<Word from="Won,t" to="Won't" />
-		<Word from="won,t" to="won't" />
 		<Word from="wondernobody" to="wonder nobody" />
 		<Word from="wonderwhatwewould" to="wonder what we would" />
-		<Word from="wont" to="won't" />
-		<Word from="Wont" to="Won't" />
 		<Word from="won'T" to="won't" />
 		<Word from="won'tanswerme" to="won't answer me" />
 		<Word from="won'tforget" to="won't forget" />
@@ -2475,21 +2354,15 @@
 		<Word from="workyou" to="work you" />
 		<Word from="wou/d" to="would" />
 		<Word from="wouIdn't" to="wouldn't" />
-		<Word from="wouldn'!" to="wouldn't" />
 		<Word from="Wouldnt" to="Wouldn't" />
 		<Word from="wouldnt" to="wouldn't" />
 		<Word from="wouldn'tyou" to="wouldn't you" />
 		<Word from="Wouldrt" to="Wouldn't" />
 		<Word from="woutd" to="would" />
-		<Word from="wr/'2'/ng" to="writing" />
+		<Word from="wr/'2'/ng" to="writing" imageMatcher="true" />
 		<Word from="wrcng" to="wrong" />
 		<Word from="writign" to="writing" />
 		<Word from="wuuld" to="would" />
-		<Word from="Y¤u'II" to="You'll" />
-		<Word from="Y¤u'll" to="You'll" />
-		<Word from="Y¤u're" to="You're" />
-		<Word from="y¤u're" to="you're" />
-		<Word from="y¤u've" to="you've" />
 		<Word from="Y0" to="Yo" />
 		<Word from="y0LI" to="you" />
 		<Word from="y0u'II" to="you'll" />
@@ -2506,22 +2379,12 @@
 		<Word from="yearin" to="year in" />
 		<Word from="yearjourney" to="year journey" />
 		<Word from="YEI_I_" to="YELL" />
-		<Word from="YELL$" to="YELLS" />
 		<Word from="Yep_" to="Yep." />
-		<Word from="yigg/mg" to="giggling" />
-		<Word from="Yigg/mg" to="giggling" />
+		<Word from="yigg/mg" to="giggling" imageMatcher="true" />
+		<Word from="Yigg/mg" to="giggling" imageMatcher="true" />
 		<Word from="yoLI" to="you" />
 		<Word from="yOU" to="you" />
 		<Word from="yOu" to="you" />
-		<Word from="you,d" to="you'd" />
-		<Word from="You,d" to="You'd" />
-		<Word from="you,ll" to="you'll" />
-		<Word from="You,ll" to="You'll" />
-		<Word from="you,re" to="you're" />
-		<Word from="You,re" to="You're" />
-		<Word from="You,ve" to="You've" />
-		<Word from="you,ve" to="you've" />
-		<Word from="you`re" to="you're" />
 		<Word from="youd" to="you'd" />
 		<Word from="Youd" to="You'd" />
 		<Word from="You'Il" to="You'll" />
@@ -2882,6 +2745,122 @@
 		<LinePart from=". Lt " to=". It " />
 	</PartialLinesAlways>
 	<PartialLines>
+		<LinePart from="|'mjust" to="I'm just" />
+		<LinePart from="‘Quse" to="'Cause" />
+		<LinePart from="€V€I'y" to="every" />
+		<LinePart from="'7os" to="'70s" />
+		<LinePart from="'8os" to="'80s" />
+		<LinePart from="can*t" to="can't" />
+		<LinePart from="cHucKl_Es" to="CHUCKLES" />
+		<LinePart from="cl_osEs" to="CLOSES" />
+		<LinePart from="COm€" to="Come" />
+		<LinePart from="D¤esn't" to="Doesn't" />
+		<LinePart from="d¤n'i" to="don't" />
+		<LinePart from="d¤n't" to="don't" />
+		<LinePart from="d°9" to="dog" />
+		<LinePart from="didn'!" to="didn't" />
+		<LinePart from="Doctor___tell" to="Doctor... tell" />
+		<LinePart from="Don,t" to="Don't" />
+		<LinePart from="don,t" to="don't" />
+		<LinePart from="H€Y" to="Hey" />
+		<LinePart from="H0we·ver" to="However" />
+		<LinePart from="here,s" to="here's" />
+		<LinePart from="Here,s" to="Here's" />
+		<LinePart from="How,d" to="How'd" />
+		<LinePart from="how,d" to="how'd" />
+		<LinePart from="I,d" to="I'd" />
+		<LinePart from="i,d" to="I'd" />
+		<LinePart from="i,ll" to="I'll" />
+		<LinePart from="I,ll" to="I'll" />
+		<LinePart from="i,m" to="I'm" />
+		<LinePart from="I,m" to="I'm" />
+		<LinePart from="i,ve" to="I've" />
+		<LinePart from="I,ve" to="I've" />
+		<LinePart from="ifI'||" to="if I'll" />
+		<LinePart from="isn,t" to="isn't" />
+		<LinePart from="Isn,t" to="Isn't" />
+		<LinePart from="it,ll" to="it'll" />
+		<LinePart from="It,ll" to="It'll" />
+		<LinePart from="It,s" to="It's" />
+		<LinePart from="it,s" to="it's" />
+		<LinePart from="IV|oney" to="Money" />
+		<LinePart from="IV|oney's" to="Money's" />
+		<LinePart from="IVIr." to="Mr." />
+		<LinePart from="L,d" to="I'd" />
+		<LinePart from="l,d" to="I'd" />
+		<LinePart from="L,ll" to="I'll" />
+		<LinePart from="l,ll" to="I'll" />
+		<LinePart from="l,m" to="I'm" />
+		<LinePart from="L,m" to="I'm" />
+		<LinePart from="L,ve" to="I've" />
+		<LinePart from="l,ve" to="I've" />
+		<LinePart from="l_AuGHING" to="LAUGHING" />
+		<LinePart from="let,s" to="let's" />
+		<LinePart from="Let,s" to="Let's" />
+		<LinePart from="mOI'€" to="more" />
+		<LinePart from="move___l" to="move... I" />
+		<LinePart from="mustn,t" to="mustn't" />
+		<LinePart from="Mustn,t" to="Mustn't" />
+		<LinePart from="na'l've" to="naive" />
+		<LinePart from="one,s" to="one's" />
+		<LinePart from="One,s" to="One's" />
+		<LinePart from="She`s" to="She's" />
+		<LinePart from="sToPs" to="STOPS" />
+		<LinePart from="That,s" to="That's" />
+		<LinePart from="that,s" to="that's" />
+		<LinePart from="there,s" to="there's" />
+		<LinePart from="There,s" to="There's" />
+		<LinePart from="They,d" to="They'd" />
+		<LinePart from="they,d" to="they'd" />
+		<LinePart from="They,ll" to="They'll" />
+		<LinePart from="they,ll" to="they'll" />
+		<LinePart from="They,re" to="They're" />
+		<LinePart from="they,re" to="they're" />
+		<LinePart from="they,ve" to="they've" />
+		<LinePart from="They,ve" to="They've" />
+		<LinePart from="'v'Vhere's" to="Where's" />
+		<LinePart from="w¤n't" to="won't" />
+		<LinePart from="we,d" to="we'd" />
+		<LinePart from="We,d" to="We'd" />
+		<LinePart from="we,ll" to="we'll" />
+		<LinePart from="We,ll" to="We'll" />
+		<LinePart from="We,re" to="We're" />
+		<LinePart from="we,re" to="we're" />
+		<LinePart from="we,ve" to="we've" />
+		<LinePart from="We,ve" to="We've" />
+		<LinePart from="Weren,t" to="Weren't" />
+		<LinePart from="weren,t" to="weren't" />
+		<LinePart from="Wh°ops" to="Whoops" />
+		<LinePart from="What,s" to="What's" />
+		<LinePart from="what,s" to="what's" />
+		<LinePart from="Where,s" to="Where's" />
+		<LinePart from="where,s" to="where's" />
+		<LinePart from="Won,t" to="Won't" />
+		<LinePart from="won,t" to="won't" />
+		<LinePart from="wouldn'!" to="wouldn't" />
+		<LinePart from="Y¤u'II" to="You'll" />
+		<LinePart from="Y¤u'll" to="You'll" />
+		<LinePart from="Y¤u're" to="You're" />
+		<LinePart from="y¤u're" to="you're" />
+		<LinePart from="y¤u've" to="you've" />
+		<LinePart from="you,d" to="you'd" />
+		<LinePart from="You,d" to="You'd" />
+		<LinePart from="you,ll" to="you'll" />
+		<LinePart from="You,ll" to="You'll" />
+		<LinePart from="you,re" to="you're" />
+		<LinePart from="You,re" to="You're" />
+		<LinePart from="You,ve" to="You've" />
+		<LinePart from="you,ve" to="you've" />
+		<LinePart from="you`re" to="you're" />
+		<LinePart from="$COff$" to="scoffs" />
+		<LinePart from="$ergei" to="Sergei" />
+		<LinePart from="$lighnly" to="Slightly" />
+		<LinePart from="$'llOp" to="Stop" />
+		<LinePart from="I'E'$" to="It's" />
+		<LinePart from="our joumey" to="our journey" />
+		<LinePart from="P°P$" to="Pops" />
+		<LinePart from="SIGH$" to="SIGHS" />
+		<LinePart from="YELL$" to="YELLS" />
 		<LinePart from=" /be " to=" I be " />
 		<LinePart from=" aren '1'" to=" aren't" />
 		<LinePart from=" aren'tyou" to=" aren't you" />
@@ -3110,21 +3089,12 @@
 		<LinePart from="! Lt " to="! It " />
 		<LinePart from="? Lt " to="? It " />
 		<LinePart from="SQMEWH ERE ELSE" to="SOMEWHERE ELSE" />
-		<LinePart from=" I,m " to=" I'm " />
-		<LinePart from=" I,ve " to=" I've " />
-		<LinePart from=" you,re " to=" you're " />
-		<LinePart from=" you,ll " to=" you'll " />
 		<LinePart from=" doesn,t " to=" doesn't " />
-		<LinePart from=" let,s " to=" let's " />
 		<LinePart from=" he,s " to=" he's " />
-		<LinePart from=" it,s " to=" it's " />
 		<LinePart from=" can,t " to=" can't " />
 		<LinePart from=" Can,t " to=" Can't " />
-		<LinePart from=" don,t " to=" don't " />
-		<LinePart from=" Don,t " to=" Don't " />
 		<LinePart from="wouldn 'tyou" to="wouldn't you" />
 		<LinePart from=" lgot it" to=" I got it" />
-		<LinePart from=" you,ve " to=" you've " />
 		<LinePart from=" I ve " to=" I've " />
 		<LinePart from=" I ii " to=" I'll " />
 		<LinePart from=" I m " to=" I'm " />
@@ -3207,14 +3177,8 @@
 	</PartialLines>
 	<BeginLines>
 		<Beginning from="lgot it" to="I got it" />
-		<Beginning from="Don,t " to="Don't " />
 		<Beginning from="Can,t " to="Can't " />
-		<Beginning from="Let,s " to="Let's " />
 		<Beginning from="He,s " to="He's " />
-		<Beginning from="I,m " to="I'm " />
-		<Beginning from="I,ve " to="I've " />
-		<Beginning from="I,ll " to="I'll " />
-		<Beginning from="You,ll " to="You'll " />
 		<Beginning from="T hey " to="They " />
 		<Beginning from="T here " to="There " />
 		<Beginning from="W here " to="Where " />
@@ -3246,7 +3210,6 @@
 		<Beginning from="0nly" to="Only" />
 		<Beginning from="0n " to="On " />
 		<Beginning from="lt " to="It " />
-		<Beginning from="Lt " to="It " />
 		<Beginning from="lt's " to="It's " />
 		<Beginning from="Lt's " to="It's " />
 		<Beginning from="ln " to="In " />
@@ -3369,6 +3332,12 @@
 		<Ending from=" herel" to=" here!" />
 	</EndLines>
 	<RegularExpressions>
+		<!-- Resolve the contraction before the standalone l to I rule. -->
+		<RegEx find="\b([Dd])on['’]l\b" replaceWith="$1on't" />
+		<RegEx find="\b(I|[Yy]ou|[Hh]e|[Ss]he|[Ii]t|[Ww]e|[Tt]hey) wont\b" replaceWith="$1 won't" />
+		<RegEx find="\bWont (?=(?:you|he|she|it|we|they)\b)" replaceWith="Won't " />
+		<!-- Keep the rank in Lt Smith. -->
+		<RegEx find="(^|[.!?] )Lt (?=\p{Ll})" replaceWith="$1It " />
 		<RegEx find="([a-z]) Won't " replaceWith="$1 won't " />
 		<RegEx find=" L([,\r\n :;!?]+)" replaceWith=" I$1" />
 		<RegEx find="^-1 (\p{L})" replaceWith="- I $1" />

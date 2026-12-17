@@ -1006,7 +1006,11 @@ public partial class AudioVisualizer : Control
         };
         KeyDown += OnKeyDown;
         KeyUp += OnKeyUp;
-        LostFocus += (sender, e) => { InvalidateVisual(); };
+        LostFocus += (_, _) =>
+        {
+            FocusBeforeHover = null;
+            InvalidateVisual();
+        };
     }
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
@@ -1213,6 +1217,7 @@ public partial class AudioVisualizer : Control
 
     private void OnPointerWheelChanged(object? sender, PointerWheelEventArgs e)
     {
+        FocusBeforeHover = null;
         _lastMouseWheelScroll = Environment.TickCount64;
 
         // Resync from the wheel event itself, like every other pointer handler here. The
@@ -1597,6 +1602,7 @@ public partial class AudioVisualizer : Control
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        FocusBeforeHover = null;
         _isCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         _isShiftDown = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         _isAltDown = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
@@ -1904,6 +1910,10 @@ public partial class AudioVisualizer : Control
         InvalidateVisual();
     }
 
+    // A pointer crossing the waveform can take focus on the way to another app (#15647).
+    // Only keep the previous target until the user actually interacts with the waveform.
+    internal Control? FocusBeforeHover { get; set; }
+
     public bool SkipNextPointerEntered { get; set; }
 
     private void OnPointerEntered(object? sender, PointerEventArgs e)
@@ -1919,7 +1929,8 @@ public partial class AudioVisualizer : Control
         // waveform on the way to it). Focusing then silently moved the window's focus off the
         // subtitle grid, so after switching back Ctrl+V pasted at the waveform position instead
         // of over the still-highlighted selected lines (#15436).
-        if (TopLevel.GetTopLevel(this) is WindowBase { IsActive: false })
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is WindowBase { IsActive: false })
         {
             return;
         }
@@ -1932,7 +1943,11 @@ public partial class AudioVisualizer : Control
                 return;
             }
 
-            Focus();
+            var previous = topLevel?.FocusManager?.GetFocusedElement() as Control;
+            if (Focus())
+            {
+                FocusBeforeHover = previous;
+            }
         }
 
         InvalidateVisual();
@@ -5386,31 +5401,34 @@ public partial class AudioVisualizer : Control
         return bestIndex;
     }
 
-    internal void SetSpectrogram(SpectrogramData2? spectrogram)
-    {
-        if (_spectrogram != null)
-        {
-            _spectrogram.Dispose();
-            _spectrogram = null;
-        }
+    private int _spectrogramSequence;
 
+    internal void SetSpectrogram(SpectrogramData2? spectrogram) =>
+        _ = SetSpectrogramAsync(spectrogram);
+
+    internal async Task SetSpectrogramAsync(SpectrogramData2? spectrogram)
+    {
+        var sequence = ++_spectrogramSequence;
+        _spectrogram?.Dispose();
+        _spectrogram = null;
         if (spectrogram == null)
         {
             return;
         }
 
-        if (spectrogram.IsLoaded)
+        if (!spectrogram.IsLoaded)
         {
-            InitializeSpectrogramInternal(spectrogram);
-        }
-        else
-        {
-            Task.Factory.StartNew(() =>
+            // A clear or a newer selection can overtake tile generation.
+            var loaded = await Task.Run(spectrogram.Load);
+            if (!loaded || sequence != _spectrogramSequence)
             {
-                spectrogram.Load();
-                Dispatcher.UIThread.Post(() => { InitializeSpectrogramInternal(spectrogram); });
-            });
+                spectrogram.Dispose();
+                return;
+            }
         }
+
+        _spectrogram = spectrogram;
+        InvalidateVisual();
     }
 
     internal SpectrogramData2? GetSpectrogram()
@@ -5423,16 +5441,6 @@ public partial class AudioVisualizer : Control
         return _spectrogram != null &&
                _spectrogram.Images != null &&
                _spectrogram.Images.Count > 0;
-    }
-
-    private void InitializeSpectrogramInternal(SpectrogramData2 spectrogram)
-    {
-        if (_spectrogram != null)
-        {
-            return;
-        }
-
-        _spectrogram = spectrogram;
     }
 
     public double FindDataBelowThreshold(double thresholdPercent, double durationInSeconds)

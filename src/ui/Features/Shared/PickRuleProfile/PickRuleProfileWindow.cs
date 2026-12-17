@@ -83,12 +83,12 @@ public class PickRuleProfileWindow : Window
         dataGrid.Bind(TableView.ItemsSourceProperty, new Binding(nameof(vm.Profiles)) { Source = vm });
         dataGrid.Bind(TableView.SelectedItemProperty, new Binding(nameof(vm.SelectedProfile)) { Source = vm });
         dataGrid.AddHandler(KeyDownEvent, vm.ProfileGridKeyDown, RoutingStrategies.Tunnel);
-        dataGrid.DoubleTapped += vm.ProfileGridDoubleTapped;
+        dataGrid.AcceptOnRowDoubleTap(vm.OkCommand);
         _profileGrid = dataGrid;
 
         // Profile list order is presentation-only (OK uses the selected item), so the
         // in-place header sorter is safe.
-        new TableViewHeaderSorter(dataGrid)
+        new TableViewHeaderSorter(dataGrid, ignoreDoubleTap: true)
             .AddSortable<ProfileDisplay, string>(nameColumn, x => x.Name)
             .AddSortable<ProfileDisplay, int?>(singleLineMaxLengthColumn, x => x.SingleLineMaxLength)
             .AddSortable<ProfileDisplay, double?>(maxCpsColumn, x => x.MaxCharsPerSec);

@@ -66,7 +66,7 @@ public class CommandPaletteWindow : Window
         });
         listBox.Bind(SelectingItemsControl.SelectedItemProperty, new Binding(nameof(vm.SelectedItem)) { Source = vm, Mode = BindingMode.TwoWay });
         AutomationProperties.SetName(listBox, Se.Language.Main.CommandPaletteTitle);
-        listBox.DoubleTapped += (_, _) => vm.OkCommand.Execute(null);
+        listBox.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         vm.ListBox = listBox;
 
         var labelNothingFound = new TextBlock

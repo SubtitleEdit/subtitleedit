@@ -25,6 +25,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         public static string[] Models => new[]
         {
             "perplexity/sonar",
+            "openai/gpt-6.3-astra",
             "openai/gpt-6.2-sol",
             "openai/gpt-6.2-astra",
             "openai/gpt-6.1-sol",
@@ -39,9 +40,11 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             "anthropic/claude-sonnet-5-5",
             "anthropic/claude-haiku-5-5",
             "anthropic/claude-fable-5-2",
+            "google/gemini-4-neon",
             "google/gemini-4-carbon",
             "google/gemini-4-argon",
             "google/gemini-4-hydrogen",
+            "google/gemini-3.8-flash",
             "xai/grok-4.7",
             "xai/grok-4.6",
             "xai/grok-4.5",

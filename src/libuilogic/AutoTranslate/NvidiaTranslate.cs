@@ -32,8 +32,8 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             // NVIDIA Riva (translation-specific)
             "nvidia/riva-translate-4b-instruct-v2",
 
-            // Mistral
-            "mistralai/mistral-large-4-1t-a52b",
+            // Qwen
+            "qwen/qwen4-35b-a3b",
 
             // Moonshot Kimi
             "moonshotai/kimi-k3.1-pro",
@@ -48,16 +48,17 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             "stepfun-ai/step-5-preview",
 
             // Google Gemma
-            "google/gemma-4-31b-it",
             "google/gemma-3-12b-it",
         };
 
         /// <summary>
-        /// Models NVIDIA has taken down from build.nvidia.com (the API answers "410 Gone").
+        /// Models no longer listed by https://integrate.api.nvidia.com/v1/models.
         /// A saved setting pointing at one of these is moved to the default model.
         /// </summary>
         private static readonly HashSet<string> RetiredModels = new(StringComparer.OrdinalIgnoreCase)
         {
+            "google/gemma-4-31b-it",
+            "mistralai/mistral-large-4-1t-a52b",
             "meta/llama-4-maverick-17b-128e-instruct",
             "meta/llama-3.3-70b-instruct",
             "nvidia/nemotron-3-super-120b-a12b",
@@ -123,7 +124,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         private static bool IsNvidiaCloud()
         {
             var url = Configuration.Settings.Tools.NvidiaUrl;
-            return string.IsNullOrWhiteSpace(url) || url.Contains("integrate.api.nvidia.com", StringComparison.OrdinalIgnoreCase);
+            return AutoTranslateUrl.UsesDefaultHost(url, DefaultUrl);
         }
 
         public async Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)

@@ -120,11 +120,12 @@ public class PickMp4TrackWindow : Window
 
         dataGridTracks.Bind(TableView.SelectedItemProperty, new Binding(nameof(_vm.SelectedTrack)));
         dataGridTracks.SelectionChanged += vm.TracksGridSelectionChanged;
+        dataGridTracks.AcceptOnRowDoubleTapOrEnter(vm.OkCommand);
         vm.TracksGrid = dataGridTracks;
 
         // Track order is presentation-only (OK uses the selected item), so the
         // in-place header sorter is safe.
-        new TableViewHeaderSorter(dataGridTracks)
+        new TableViewHeaderSorter(dataGridTracks, ignoreDoubleTap: true)
             .AddSortable<Mp4TrackInfoDisplay, string>(handlerColumn, x => x.Format)
             .AddSortable<Mp4TrackInfoDisplay, string>(languageColumn, x => x.Language)
             .AddSortable<Mp4TrackInfoDisplay, string>(nameColumn, x => x.Name)

@@ -83,8 +83,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/libass/libass.git
-        tag: 0.17.4
-        commit: bbb3c7f1570a4a021e52683f3fbdf74fe492ae84
+        tag: 0.17.5
+        commit: 4a05d8127f525943ebf45fdc6497c9e665947f0d
 
   - name: uchardet
     buildsystem: cmake-ninja
@@ -302,8 +302,8 @@ modules:
       - /lib/cmake
     sources:
       - type: archive
-        url: https://github.com/DanBloomberg/leptonica/releases/download/1.85.0/leptonica-1.85.0.tar.gz
-        sha256: 3745ae3bf271a6801a2292eead83ac926e3a9bc1bf622e9cd4dd0f3786e17205
+        url: https://github.com/DanBloomberg/leptonica/releases/download/1.87.0/leptonica-1.87.0.tar.gz
+        sha256: c73363397f96eb1295602bf44d708a994ad42046c791bf03ea0505d829bdb6a7
 
   - name: tesseract
     buildsystem: cmake-ninja
@@ -318,8 +318,8 @@ modules:
       - /lib/cmake
     sources:
       - type: archive
-        url: https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.1.tar.gz
-        sha256: a7a3f2a7420cb6a6a94d80c24163e183cf1d2f1bed2df3bbc397c81808a57237
+        url: https://github.com/tesseract-ocr/tesseract/archive/refs/tags/5.5.5.tar.gz
+        sha256: b02cf6f37cfc95be5bf7e4b2d39e51997b1ac41f7beb4e2bd16777bb67561c79
 
   # English language model, pre-downloaded so OCR works out of the box.
   # The standard tessdata model is used (not tessdata_fast/best) because SE runs
@@ -365,8 +365,8 @@ modules:
       - install -Dm755 CPP/7zip/Bundles/Alone7z/_o/7zr /app/bin/7zr
     sources:
       - type: archive
-        url: https://github.com/ip7z/7zip/releases/download/25.01/7z2501-src.tar.xz
-        sha256: ed087f83ee789c1ea5f39c464c55a5c9d4008deb0efe900814f2df262b82c36e
+        url: https://github.com/ip7z/7zip/releases/download/26.06/7z2606-src.tar.xz
+        sha256: a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4
         strip-components: 0
 
   # --- OpenBLAS (needed by the downloaded CrispASR engines; see issue #12970) ---

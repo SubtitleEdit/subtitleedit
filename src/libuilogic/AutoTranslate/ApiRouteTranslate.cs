@@ -20,7 +20,7 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         public int MaxCharacters => 1500;
 
         /// <summary>
-        /// See https://www.api-route.com
+        /// See https://www.api-route.com/pricing
         /// </summary>
         public static string[] Models => new[]
         {
@@ -29,36 +29,40 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             "claude-sonnet-5-5",
             "claude-opus-5-5",
             "claude-haiku-5-5",
+            "claude-fable-5-2",
             "claude-opus-5",
             "claude-haiku-4-5",
             "claude-sonnet-4-6",
 
             // OpenAI GPT Series
+            "gpt-6.3-astra",
+            "gpt-6.2-astra",
+            "gpt-6.2-sol",
             "gpt-6.1-sol",
             "gpt-6.1-terra",
+            "gpt-6-astra",
             "gpt-6-sol",
             "gpt-6-luna",
             "gpt-5.6-sol",
-            "gpt-5.5",
-            "gpt-5.4",
-            "gpt-5.4-mini",
-            "gpt-4.1",
-            "gpt-4.1-mini",
+            "gpt-5.6-terra",
 
             // DeepSeek
-            "deepseek-flash",
+            "deepseek-v4.1-flash",
             "deepseek-v4-pro",
 
             // Google Gemini
-            "gemini-flash-latest",
+            "gemini-4-neon",
             "gemini-4-carbon",
-            "gemini-4-argon",
             "gemini-4-hydrogen",
-            "gemini-3.8-flash",
-            "gemini-3.6-flash",
-            "gemini-3.1-pro-preview",
-            "gemini-2.5-pro",
-            "gemini-2.5-flash",
+
+            // Other chat models
+            "glm-5.3",
+            "glm-5.3-flash",
+            "grok-4.7",
+            "kimi-k3.1-pro",
+            "minimax-m4",
+            "qwen3.8-flash",
+            "qwen3.8-max",
         };
 
         /// <summary>
