@@ -3,11 +3,11 @@
   <WholeWords>
     <Word from="/a" to="Ja" />
     <Word from="/ch" to="Ich" />
-    <Word from="/d/of" to="Idiot" />
+    <Word from="/d/of" to="Idiot" imageMatcher="true" />
     <Word from="/ebte" to="lebte" />
     <Word from="/eid" to="leid" />
-    <Word from="/énger" to="länger" />
-    <Word from="/éuft" to="läuft" />
+    <Word from="/énger" to="länger" imageMatcher="true" />
+    <Word from="/éuft" to="läuft" imageMatcher="true" />
     <Word from="/hn" to="ihn" />
     <Word from="/hnen" to="Ihnen" />
     <Word from="/hr" to="Ihr" />
@@ -21,14 +21,14 @@
     <Word from="/oe" to="Joe" />
     <Word from="/sf" to="ist" />
     <Word from="/sf/0/1n" to="Ist John" />
-    <Word from="/ungs" to="Jungs" />
-    <Word from="/Vfinuten" to="Minuten" />
+    <Word from="/ungs" to="Jungs" imageMatcher="true" />
+    <Word from="/Vfinuten" to="Minuten" imageMatcher="true" />
     <Word from="\/\/i6fUl'1l€fi" to="Wie fühlen" />
     <Word from="\/\/il'fUl'1I'€l'1" to="Wir führen" />
     <Word from="\/GFQHUQGH" to="Vergnügen" />
     <Word from="\/OFVVUFf€" to="Vorwürfe" />
-    <Word from="\/Vahrheit" to="Wahrheit" />
-    <Word from="\/Vir" to="Wir" />
+    <Word from="\/Vahrheit" to="Wahrheit" imageMatcher="true" />
+    <Word from="\/Vir" to="Wir" imageMatcher="true" />
     <Word from="\Nynn" to="Wynn" />
     <Word from="_" to="-" />
     <Word from="0/1" to="Oh" />
@@ -49,8 +49,8 @@
     <Word from="38m" to="38 m" />
     <Word from="3km" to="3 km" />
     <Word from="5/ch" to="sich" />
-    <Word from="5/cher" to="sicher" />
-    <Word from="5/cherer" to="sicherer" />
+    <Word from="5/cher" to="sicher" imageMatcher="true" />
+    <Word from="5/cherer" to="sicherer" imageMatcher="true" />
     <Word from="5/e" to="Sie" />
     <Word from="5/nd" to="Sind" />
     <Word from="500m" to="500 m" />
@@ -132,7 +132,7 @@
     <Word from="aggresivem" to="aggressivem" />
     <Word from="Agypten" to="Ägypten" />
     <Word from="aher" to="aber" />
-    <Word from="AI/en/vichtigste" to="Allerwichtigste" />
+    <Word from="AI/en/vichtigste" to="Allerwichtigste" imageMatcher="true" />
     <Word from="AIibabas" to="Alibabas" />
     <Word from="Aiie" to="Alle" />
     <Word from="aiie" to="alle" />
@@ -147,7 +147,7 @@
     <Word from="AIlah" to="Allah" />
     <Word from="AIle" to="Alle" />
     <Word from="AIles" to="Alles" />
-    <Word from="Ain/vays" to="Airways" />
+    <Word from="Ain/vays" to="Airways" imageMatcher="true" />
     <Word from="AIs" to="Als" />
     <Word from="Ais" to="Als" />
     <Word from="Aiso" to="Also" />
@@ -296,7 +296,7 @@
     <Word from="auBer" to="außer" />
     <Word from="AuBerdem" to="Außerdem" />
     <Word from="auBerhalb" to="außerhalb" />
-    <Word from="auc/1" to="auch" />
+    <Word from="auc/1" to="auch" imageMatcher="true" />
     <Word from="auchl" to="auch!" />
     <Word from="auf3er" to="außer" />
     <Word from="aufAugenh6he" to="auf Augenhöhe" />
@@ -384,8 +384,8 @@
     <Word from="ausdriickt" to="ausdrückt" />
     <Word from="ausdrijcken" to="ausdrücken" />
     <Word from="ausdrucklicher" to="ausdrücklicher" />
-    <Word from="Ausen/véhlte" to="Auserwählte" />
-    <Word from="Ausen/véhlter" to="Auserwählter" />
+    <Word from="Ausen/véhlte" to="Auserwählte" imageMatcher="true" />
+    <Word from="Ausen/véhlter" to="Auserwählter" imageMatcher="true" />
     <Word from="auserwéhlt" to="auserwählt" />
     <Word from="Ausffillen" to="Ausfüllen" />
     <Word from="ausfijhren" to="ausführen" />
@@ -570,7 +570,7 @@
     <Word from="Berilhrung" to="Berührung" />
     <Word from="Bérin" to="Bärin" />
     <Word from="Bérisch" to="Bärisch" />
-    <Word from="Berks/1/re" to="Berkshire" />
+    <Word from="Berks/1/re" to="Berkshire" imageMatcher="true" />
     <Word from="BerL'lhre" to="Berühre" />
     <Word from="berllichtigter" to="berüchtigter" />
     <Word from="berllihren" to="berühren" />
@@ -618,7 +618,7 @@
     <Word from="bésen" to="bösen" />
     <Word from="besénftigen" to="besänftigen" />
     <Word from="Béses" to="Böses" />
-    <Word from="Besféf/gen" to="Bestätigen" />
+    <Word from="Besféf/gen" to="Bestätigen" imageMatcher="true" />
     <Word from="Besitztijmer" to="Besitztümer" />
     <Word from="BESTATIGE" to="BESTÄTIGE" />
     <Word from="BESTATIGT" to="BESTÄTIGT" />
@@ -739,7 +739,7 @@
     <Word from="Bl6dsinn" to="Blödsinn" />
     <Word from="Blauaugel" to="Blauauge!" />
     <Word from="Blddes" to="Blödes" />
-    <Word from="Ble/bf" to="Bleibt" />
+    <Word from="Ble/bf" to="Bleibt" imageMatcher="true" />
     <Word from="bléd" to="blöd" />
     <Word from="Bléde" to="Blöde" />
     <Word from="bléden" to="blöden" />
@@ -920,7 +920,7 @@
     <Word from="Dariiber" to="Darüber" />
     <Word from="darijber" to="darüber" />
     <Word from="Darilber" to="Darüber" />
-    <Word from="dart/'ber" to="darüber" />
+    <Word from="dart/'ber" to="darüber" imageMatcher="true" />
     <Word from="dartlber" to="darüber" />
     <Word from="DarUber" to="Darüber" />
     <Word from="DARUBER" to="DARÜBER" />
@@ -934,7 +934,7 @@
     <Word from="Ddrfern" to="Dörfern" />
     <Word from="Décher" to="Dächer" />
     <Word from="def" to="der" />
-    <Word from="Defekf/v" to="Detektiv" />
+    <Word from="Defekf/v" to="Detektiv" imageMatcher="true" />
     <Word from="Déimon" to="Dämon" />
     <Word from="Déimonen" to="Dämonen" />
     <Word from="Déinemark" to="Dänemark" />
@@ -1021,7 +1021,7 @@
     <Word from="dllirft" to="dürft" />
     <Word from="dllirstet" to="dürstet" />
     <Word from="dlr" to="dir" />
-    <Word from="doc/1" to="doch" />
+    <Word from="doc/1" to="doch" imageMatcher="true" />
     <Word from="dochl" to="doch!" />
     <Word from="dolthin" to="dorthin" />
     <Word from="Doppelgéinger" to="Doppelgänger" />
@@ -1035,8 +1035,8 @@
     <Word from="Drahte" to="Drähte" />
     <Word from="Dr'a'ngt" to="Drängt" />
     <Word from="dranl" to="dran!" />
-    <Word from="drau/3en" to="draußen" />
-    <Word from="drau/Sen" to="draußen" />
+    <Word from="drau/3en" to="draußen" imageMatcher="true" />
+    <Word from="drau/Sen" to="draußen" imageMatcher="true" />
     <Word from="drauBen" to="draußen" />
     <Word from="draufdrilcken" to="draufdrücken" />
     <Word from="drauféen" to="draußen" />
@@ -1121,12 +1121,12 @@
     <Word from="e/ner" to="einer" />
     <Word from="e/nes" to="eines" />
     <Word from="e/ns" to="eins" />
-    <Word from="e/nsf" to="einst" />
+    <Word from="e/nsf" to="einst" imageMatcher="true" />
     <Word from="E9YPt" to="Egypt" />
-    <Word from="Ea/vtes" to="Echtes" />
+    <Word from="Ea/vtes" to="Echtes" imageMatcher="true" />
     <Word from="ebenbfirtig" to="ebenbürtig" />
     <Word from="ebenburtige" to="ebenbürtige" />
-    <Word from="Ec/vte" to="Echte" />
+    <Word from="Ec/vte" to="Echte" imageMatcher="true" />
     <Word from="echfen" to="echten" />
     <Word from="échzt" to="ächzt" />
     <Word from="edelmﬂtig" to="edelmütig" />
@@ -1164,11 +1164,11 @@
     <Word from="Eihnlich" to="ähnlich" />
     <Word from="éihnlich" to="ähnlich" />
     <Word from="eiiig" to="eilig" />
-    <Word from="Eimen/veise" to="Eimerweise" />
+    <Word from="Eimen/veise" to="Eimerweise" imageMatcher="true" />
     <Word from="Einbruche" to="Einbrüche" />
     <Word from="éindern" to="ändern" />
     <Word from="eindriicken" to="eindrücken" />
-    <Word from="Eindring/Inge" to="Eindringlinge" />
+    <Word from="Eindring/Inge" to="Eindringlinge" imageMatcher="true" />
     <Word from="eindrucken" to="eindrücken" />
     <Word from="einejunge" to="eine junge" />
     <Word from="einerfrﬂhen" to="einer frühen" />
@@ -1233,9 +1233,9 @@
     <Word from="Empiirendste" to="Empörendste" />
     <Word from="empiirt" to="empört" />
     <Word from="emst" to="ernst" />
-    <Word from="en/varten" to="erwarten" />
-    <Word from="En/vartungen" to="Erwartungen" />
-    <Word from="en/véhnt" to="erwähnt" />
+    <Word from="en/varten" to="erwarten" imageMatcher="true" />
+    <Word from="En/vartungen" to="Erwartungen" imageMatcher="true" />
+    <Word from="en/véhnt" to="erwähnt" imageMatcher="true" />
     <Word from="Enchantä" to="Enchanté" />
     <Word from="éndere" to="ändere" />
     <Word from="éndern" to="ändern" />
@@ -1286,7 +1286,7 @@
     <Word from="enttiiuscht" to="enttäuscht" />
     <Word from="Enttluscht" to="Enttäuscht" />
     <Word from="Enttluschungen" to="Enttäuschungen" />
-    <Word from="Entv\/Urfe" to="Entwürfe" />
+    <Word from="Entv\/Urfe" to="Entwürfe" imageMatcher="true" />
     <Word from="Entwicklungsléndern" to="Entwicklungsländern" />
     <Word from="entzllickt" to="entzückt" />
     <Word from="entzllindet" to="entzündet" />
@@ -1294,7 +1294,7 @@
     <Word from="entzundet" to="entzündet" />
     <Word from="enzvérmt" to="erwärmt" />
     <Word from="Er6ffnen" to="Eröffnen" />
-    <Word from="erbérml/ch" to="erbärmlich" />
+    <Word from="erbérml/ch" to="erbärmlich" imageMatcher="true" />
     <Word from="erbérmlich" to="erbärmlich" />
     <Word from="Erbérmliches" to="Erbärmliches" />
     <Word from="erdéihnliche" to="erdähnliche" />
@@ -1406,8 +1406,8 @@
     <Word from="ertiffnen" to="eröffnen" />
     <Word from="ertrégst" to="erträgst" />
     <Word from="ertréinken" to="ertränken" />
-    <Word from="Erv\/an" to="Erwan" />
-    <Word from="Erv\/an's" to="Erwan's" />
+    <Word from="Erv\/an" to="Erwan" imageMatcher="true" />
+    <Word from="Erv\/an's" to="Erwan's" imageMatcher="true" />
     <Word from="ervvartez" to="erwartet" />
     <Word from="ervvéhnen" to="erwähnen" />
     <Word from="ervvéihnen" to="erwähnen" />
@@ -1467,7 +1467,7 @@
     <Word from="etemity" to="eternity" />
     <Word from="etvva" to="etwa" />
     <Word from="étzend" to="ätzend" />
-    <Word from="euc/1" to="euch" />
+    <Word from="euc/1" to="euch" imageMatcher="true" />
     <Word from="éufierst" to="äußerst" />
     <Word from="éufiersten" to="äußersten" />
     <Word from="éuflserst" to="äußerst" />
@@ -1475,7 +1475,7 @@
     <Word from="européische" to="europäische" />
     <Word from="Examenspriifungen" to="Examensprüfungen" />
     <Word from="Exekutivzusténoligkeit" to="Exekutivzuständigkeit" />
-    <Word from="ex'nfac'/7" to="einfach" />
+    <Word from="ex'nfac'/7" to="einfach" imageMatcher="true" />
     <Word from="Explosionenl" to="Explosionen!" />
     <Word from="Extrablattl" to="Extrablatt!" />
     <Word from="F/nden" to="Finden" />
@@ -1487,13 +1487,13 @@
     <Word from="Fallef" to="Falle!" />
     <Word from="fallengelassen" to="fallen gelassen" />
     <Word from="Fallschirmjégereinheiten" to="Fallschirmjägereinheiten" />
-    <Word from="Fam/Z/e" to="Familie" />
+    <Word from="Fam/Z/e" to="Familie" imageMatcher="true" />
     <Word from="Famiiie" to="Familie" />
     <Word from="Famiiien" to="Familien" />
     <Word from="Faß" to="Fass" />
     <Word from="fauien" to="faulen" />
     <Word from="FBl" to="FBI" />
-    <Word from="fé//t" to="fällt" />
+    <Word from="fé//t" to="fällt" imageMatcher="true" />
     <Word from="Fe/nd" to="Feind" />
     <Word from="féhig" to="fähig" />
     <Word from="Féhigkeit" to="Fähigkeit" />
@@ -1536,7 +1536,7 @@
     <Word from="Festhaltenl" to="Festhalten!" />
     <Word from="Fettwénste" to="Fettwänste" />
     <Word from="Feueﬂ" to="Feuer!" />
-    <Word from="Feuen/vehr" to="Feuerwehr" />
+    <Word from="Feuen/vehr" to="Feuerwehr" imageMatcher="true" />
     <Word from="Feuerliischer" to="Feuerlöscher" />
     <Word from="Feuervvehrrnann" to="Feuerwehrrnann" />
     <Word from="Feuerwehrl" to="Feuerwehr!" />
@@ -1780,7 +1780,7 @@
     <Word from="fortgespiilt" to="fortgespült" />
     <Word from="fortspiilen" to="fortspülen" />
     <Word from="fortwéhrend" to="fortwährend" />
-    <Word from="Fr/ed/10/" to="Friedhof" />
+    <Word from="Fr/ed/10/" to="Friedhof" imageMatcher="true" />
     <Word from="Fr5ulein" to="Fräulein" />
     <Word from="Fr6hliche" to="Fröhliche" />
     <Word from="Frachfmodule" to="Frachtmodule" />
@@ -1844,7 +1844,7 @@
     <Word from="frllih" to="früh" />
     <Word from="frlliher" to="früher" />
     <Word from="Frllihstiickskiiche" to="Frühstücksküche" />
-    <Word from="fro/1" to="froh" />
+    <Word from="fro/1" to="froh" imageMatcher="true" />
     <Word from="FROHLICHE" to="FRÖHLICHE" />
     <Word from="frtih" to="früh" />
     <Word from="Frtiher" to="Früher" />
@@ -1869,7 +1869,7 @@
     <Word from="Ftlhrung" to="Führung" />
     <Word from="ftlrchte" to="fürchte" />
     <Word from="ftmf" to="fünf" />
-    <Word from="Fu/3" to="Fuß" />
+    <Word from="Fu/3" to="Fuß" imageMatcher="true" />
     <Word from="FuB" to="Fuß" />
     <Word from="FuBballspieler" to="Fußballspieler" />
     <Word from="FUBen" to="Füßen" />
@@ -1927,8 +1927,8 @@
     <Word from="furs" to="fürs" />
     <Word from="FUrWalter" to="Für Walter" />
     <Word from="fut" to="tut" />
-    <Word from="g/bf" to="gibt" />
-    <Word from="g/bsf" to="gibst" />
+    <Word from="g/bf" to="gibt" imageMatcher="true" />
+    <Word from="g/bsf" to="gibst" imageMatcher="true" />
     <Word from="G5ste" to="Gäste" />
     <Word from="G6nn" to="Gönn" />
     <Word from="G6t'lllche" to="Göttliche" />
@@ -2498,11 +2498,11 @@
     <Word from="grllinden" to="gründen" />
     <Word from="grllindlich" to="gründlich" />
     <Word from="grlllnes" to="grünes" />
-    <Word from="Gro/3artig" to="Großartig" />
-    <Word from="gro/3es" to="großes" />
-    <Word from="gro/3zUgig" to="großzügig" />
-    <Word from="Gro/Bstadt" to="Großstadt" />
-    <Word from="gro/Ken" to="großen" />
+    <Word from="Gro/3artig" to="Großartig" imageMatcher="true" />
+    <Word from="gro/3es" to="großes" imageMatcher="true" />
+    <Word from="gro/3zUgig" to="großzügig" imageMatcher="true" />
+    <Word from="Gro/Bstadt" to="Großstadt" imageMatcher="true" />
+    <Word from="gro/Ken" to="großen" imageMatcher="true" />
     <Word from="groB" to="groß" />
     <Word from="groBartig" to="großartig" />
     <Word from="GroBe" to="Große" />
@@ -2603,7 +2603,7 @@
     <Word from="h&lt;'5r" to="hör" />
     <Word from="H/" to="Hi" />
     <Word from="H/er" to="Hier" />
-    <Word from="h/nfer" to="hinter" />
+    <Word from="h/nfer" to="hinter" imageMatcher="true" />
     <Word from="h5tte" to="hätte" />
     <Word from="H6fe" to="Höfe" />
     <Word from="h6flich" to="höflich" />
@@ -2837,7 +2837,7 @@
     <Word from="hfitte" to="hätte" />
     <Word from="hfitten" to="hätten" />
     <Word from="Hﬂgeln" to="Hügeln" />
-    <Word from="hie/3" to="hieß" />
+    <Word from="hie/3" to="hieß" imageMatcher="true" />
     <Word from="hieB" to="hieß" />
     <Word from="hiefL" to="hieß" />
     <Word from="hieﬂ" to="hieß" />
@@ -2986,7 +2986,7 @@
     <Word from="hubscheres" to="hübscheres" />
     <Word from="Hubsches" to="Hübsches" />
     <Word from="Huhner" to="Hühner" />
-    <Word from="humon/oll" to="humorvoll" />
+    <Word from="humon/oll" to="humorvoll" imageMatcher="true" />
     <Word from="Hundchen" to="Hündchen" />
     <Word from="Hundebullel" to="Hundebulle!" />
     <Word from="Hundenépfe" to="Hundenäpfe" />
@@ -3218,8 +3218,8 @@
     <Word from="Jurlgs" to="Jungs" />
     <Word from="Justitzministeriums" to="Justizministeriums" />
     <Word from="K/no" to="Kino" />
-    <Word from="K/Varte" to="Warte" />
-    <Word from="K/Velle" to="Welle" />
+    <Word from="K/Varte" to="Warte" imageMatcher="true" />
+    <Word from="K/Velle" to="Welle" imageMatcher="true" />
     <Word from="K5NIGIN" to="KÖNIGIN" />
     <Word from="K6der" to="Köder" />
     <Word from="K6ln" to="Köln" />
@@ -3534,7 +3534,7 @@
     <Word from="konne" to="könne" />
     <Word from="konnen" to="können" />
     <Word from="konnt" to="könnt" />
-    <Word from="konsen/ativ" to="konservativ" />
+    <Word from="konsen/ativ" to="konservativ" imageMatcher="true" />
     <Word from="Kopfabreifimann" to="Kopfabreißmann" />
     <Word from="Kopfgeldjéger" to="Kopfgeldjäger" />
     <Word from="Kopfgeldjégern" to="Kopfgeldjägern" />
@@ -3771,8 +3771,8 @@
     <Word from="Liblich" to="üblich" />
     <Word from="Libliche" to="Übliche" />
     <Word from="Librig" to="übrig" />
-    <Word from="lie/3" to="ließ" />
-    <Word from="lie/Se" to="ließe" />
+    <Word from="lie/3" to="ließ" imageMatcher="true" />
+    <Word from="lie/Se" to="ließe" imageMatcher="true" />
     <Word from="lieB" to="ließ" />
     <Word from="lieBe" to="ließe" />
     <Word from="liebenswilrdig" to="liebenswürdig" />
@@ -3917,7 +3917,7 @@
     <Word from="lvléidchen" to="Mädchen" />
     <Word from="lwan" to="Iwan" />
     <Word from="m/ese" to="miese" />
-    <Word from="M/ffsommernachfsfraum" to="Mittsommernachtstraum" />
+    <Word from="M/ffsommernachfsfraum" to="Mittsommernachtstraum" imageMatcher="true" />
     <Word from="M/r" to="Mir" />
     <Word from="M0I8KUI" to="Molekül" />
     <Word from="m6belt" to="möbelt" />
@@ -3931,7 +3931,7 @@
     <Word from="M6rder" to="Mörder" />
     <Word from="MaB" to="Maß" />
     <Word from="MaBgabe" to="Maßgabe" />
-    <Word from="mac/1e" to="mache" />
+    <Word from="mac/1e" to="mache" imageMatcher="true" />
     <Word from="mac/7" to="nach" />
     <Word from="machs" to="mach's" />
     <Word from="Machtiibernahme" to="Machtübernahme" />
@@ -3977,7 +3977,7 @@
     <Word from="Mayonaise" to="Mayonnaise" />
     <Word from="mbglichst" to="möglichst" />
     <Word from="Mdge" to="Möge" />
-    <Word from="mdglichen/veise" to="möglicherweise" />
+    <Word from="mdglichen/veise" to="möglicherweise" imageMatcher="true" />
     <Word from="mdglicherweise" to="möglicherweise" />
     <Word from="Mdglichkeit" to="Möglichkeit" />
     <Word from="me/n" to="mein" />
@@ -4191,7 +4191,7 @@
     <Word from="mitgezéhlt" to="mitgezählt" />
     <Word from="mitjedem" to="mit jedem" />
     <Word from="mitjemandem" to="mit jemandem" />
-    <Word from="mittlen/veile" to="mittlerweile" />
+    <Word from="mittlen/veile" to="mittlerweile" imageMatcher="true" />
     <Word from="ML'1nze" to="Münze" />
     <Word from="mlch" to="mich" />
     <Word from="Mldchen" to="Mädchen" />
@@ -4265,13 +4265,13 @@
     <Word from="Mutze" to="Mütze" />
     <Word from="mx't" to="mit" />
     <Word from="Mzlinnern" to="Männern" />
-    <Word from="n/chfs" to="nichts" />
-    <Word from="n/chi" to="nicht" />
+    <Word from="n/chfs" to="nichts" imageMatcher="true" />
+    <Word from="n/chi" to="nicht" imageMatcher="true" />
     <Word from="N/ck" to="Nick" />
     <Word from="n/e" to="nie" />
     <Word from="N6" to="Nö" />
     <Word from="n6tig" to="nötig" />
-    <Word from="nac/1" to="nach" />
+    <Word from="nac/1" to="nach" imageMatcher="true" />
     <Word from="Nachf" to="Nacht" />
     <Word from="nachléssig" to="nachlässig" />
     <Word from="nachlésst" to="nachlässt" />
@@ -4341,7 +4341,7 @@
     <Word from="Neln" to="Nein" />
     <Word from="némlich" to="nämlich" />
     <Word from="Népfe" to="Näpfe" />
-    <Word from="ner\/t" to="nervt" />
+    <Word from="ner\/t" to="nervt" imageMatcher="true" />
     <Word from="nérdlich" to="nördlich" />
     <Word from="nérgelnde" to="nörgelnde" />
     <Word from="Nérrin" to="Närrin" />
@@ -4391,8 +4391,8 @@
     <Word from="Nlhe" to="Nähe" />
     <Word from="nlir" to="mir" />
     <Word from="nllitzen" to="nützen" />
-    <Word from="noc/1" to="noch" />
-    <Word from="Not/'all" to="Notfall" />
+    <Word from="noc/1" to="noch" imageMatcher="true" />
+    <Word from="Not/'all" to="Notfall" imageMatcher="true" />
     <Word from="Notfalll" to="Notfall!" />
     <Word from="notig" to="nötig" />
     <Word from="notigen" to="nötigen" />
@@ -4422,7 +4422,7 @@
     <Word from="Oberﬂfiche" to="Oberfläche" />
     <Word from="Oberméinner" to="Obermänner" />
     <Word from="oderjemand" to="oder jemand" />
-    <Word from="of/'en" to="offen" />
+    <Word from="of/'en" to="offen" imageMatcher="true" />
     <Word from="Offenslchtllch" to="Offensichtlich" />
     <Word from="Offentliches" to="Öffentliches" />
     <Word from="Offentlichkeit" to="Öffentlichkeit" />
@@ -4451,7 +4451,7 @@
     <Word from="Palésten" to="Palästen" />
     <Word from="Paliontologie" to="Paläontologie" />
     <Word from="pallt" to="passt" />
-    <Word from="Panfike/chen" to="Partikelchen" />
+    <Word from="Panfike/chen" to="Partikelchen" imageMatcher="true" />
     <Word from="Papierblétter" to="Papierblätter" />
     <Word from="Papiertiite" to="Papiertüte" />
     <Word from="Papiertilcher" to="Papiertücher" />
@@ -4606,8 +4606,8 @@
     <Word from="Rasterubertragung" to="Rasterübertragung" />
     <Word from="Ratschléige" to="Ratschläge" />
     <Word from="Rattenfénger" to="Rattenfänger" />
-    <Word from="Rauc/7" to="Rauch" />
-    <Word from="Rauc/vender" to="Rauchender" />
+    <Word from="Rauc/7" to="Rauch" imageMatcher="true" />
+    <Word from="Rauc/vender" to="Rauchender" imageMatcher="true" />
     <Word from="rauﬂ" to="rau!" />
     <Word from="rauhen" to="rauen" />
     <Word from="RAUMFAHRE" to="RAUMFÄHRE" />
@@ -4812,8 +4812,8 @@
     <Word from="Satellitenschusseln" to="Satellitenschüsseln" />
     <Word from="Satellitenuberwachung" to="Satellitenüberwachung" />
     <Word from="Saugfﬂflsen" to="Saugfüßen" />
-    <Word from="sc/10/1" to="schon" />
-    <Word from="sc/16/1" to="schön" />
+    <Word from="sc/10/1" to="schon" imageMatcher="true" />
+    <Word from="sc/16/1" to="schön" imageMatcher="true" />
     <Word from="sch/cken" to="schicken" />
     <Word from="Sch/ffe" to="Schiffe" />
     <Word from="sch6n" to="schön" />
@@ -5138,7 +5138,7 @@
     <Word from="SeligerVater" to="Seliger Vater" />
     <Word from="seln" to="sein" />
     <Word from="Selt" to="Seit" />
-    <Word from="sémfl/che" to="sämtliche" />
+    <Word from="sémfl/che" to="sämtliche" imageMatcher="true" />
     <Word from="sémtliche" to="sämtliche" />
     <Word from="sémtlichen" to="sämtlichen" />
     <Word from="Sénger" to="Sänger" />
@@ -5379,7 +5379,7 @@
     <Word from="Stllirmen" to="Stürmen" />
     <Word from="stllirzt" to="stürzt" />
     <Word from="stlllrzen" to="stürzen" />
-    <Word from="sto/3en" to="stoßen" />
+    <Word from="sto/3en" to="stoßen" imageMatcher="true" />
     <Word from="StoB" to="Stoß" />
     <Word from="stoBe" to="stoße" />
     <Word from="Stofi" to="Stoß" />
@@ -5456,7 +5456,7 @@
     <Word from="tdten" to="töten" />
     <Word from="tdtete" to="tötete" />
     <Word from="Téchter" to="Töchter" />
-    <Word from="téd/ichen" to="tödlichen" />
+    <Word from="téd/ichen" to="tödlichen" imageMatcher="true" />
     <Word from="tédlich" to="tödlich" />
     <Word from="tédliche" to="tödliche" />
     <Word from="tédlichen" to="tödlichen" />
@@ -5503,7 +5503,7 @@
     <Word from="Thronréuber" to="Thronräuber" />
     <Word from="Thronréuberin" to="Thronräuberin" />
     <Word from="Tiefkilhlung" to="Tiefkühlung" />
-    <Word from="Tiefktih/system" to="Tiefkühlsystem" />
+    <Word from="Tiefktih/system" to="Tiefkühlsystem" imageMatcher="true" />
     <Word from="Tiefktihleindémmung" to="Tiefkühleindämmung" />
     <Word from="TIEFKUHL" to="TIEFKÜHL" />
     <Word from="Tiefkuhlstasis" to="Tiefkühlstasis" />
@@ -5920,9 +5920,9 @@
     <Word from="Ururgrofivater" to="Ururgroßvater" />
     <Word from="v/el" to="viel" />
     <Word from="v/er" to="vier" />
-    <Word from="v/erfe" to="vierte" />
-    <Word from="v/erfes" to="viertes" />
-    <Word from="v\/as" to="was" />
+    <Word from="v/erfe" to="vierte" imageMatcher="true" />
+    <Word from="v/erfes" to="viertes" imageMatcher="true" />
+    <Word from="v\/as" to="was" imageMatcher="true" />
     <Word from="V\/e" to="We" />
     <Word from="V6gel" to="Vögel" />
     <Word from="v6IIig" to="völlig" />
@@ -5930,7 +5930,7 @@
     <Word from="V6llig" to="Völlig" />
     <Word from="v6lllg" to="völlig" />
     <Word from="vdllig" to="völlig" />
-    <Word from="Ve/Teidigungskréfte" to="Verteidigungskräfte" />
+    <Word from="Ve/Teidigungskréfte" to="Verteidigungskräfte" imageMatcher="true" />
     <Word from="Végel" to="Vögel" />
     <Word from="végeln" to="vögeln" />
     <Word from="végelt" to="vögelt" />
@@ -5938,8 +5938,8 @@
     <Word from="Velzeih" to="Verzeih" />
     <Word from="Velzeihung" to="Verzeihung" />
     <Word from="velzichte" to="verzichte" />
-    <Word from="Ven/vandter" to="Verwandter" />
-    <Word from="ven/véhntl" to="verwöhnt!" />
+    <Word from="Ven/vandter" to="Verwandter" imageMatcher="true" />
+    <Word from="ven/véhntl" to="verwöhnt!" imageMatcher="true" />
     <Word from="Ventilationsfiffnung" to="Ventilationsöffnung" />
     <Word from="Ventilatorschéchte" to="Ventilatorschächte" />
     <Word from="VERACHTLICH" to="VERÄCHTLICH" />
@@ -5951,7 +5951,7 @@
     <Word from="Verbliidung" to="Verblödung" />
     <Word from="verbllirgen" to="verbürgen" />
     <Word from="verbrachfe" to="verbrachte" />
-    <Word from="Verbrec/ver" to="Verbrecher" />
+    <Word from="Verbrec/ver" to="Verbrecher" imageMatcher="true" />
     <Word from="Verbtmdeter" to="Verbündeter" />
     <Word from="Verbundeten" to="Verbündeten" />
     <Word from="verdéchtig" to="verdächtig" />
@@ -6040,7 +6040,7 @@
     <Word from="verlieB" to="verließ" />
     <Word from="verlielien" to="verließen" />
     <Word from="verlorenl" to="verloren!" />
-    <Word from="verm/ssf" to="vermisst" />
+    <Word from="verm/ssf" to="vermisst" imageMatcher="true" />
     <Word from="verm'aihlen" to="vermählen" />
     <Word from="Vermégen" to="Vermögen" />
     <Word from="verméhle" to="vermähle" />
@@ -6177,10 +6177,10 @@
     <Word from="vewvendet" to="verwendet" />
     <Word from="vfillig" to="völlig" />
     <Word from="VGFKUFZGH" to="verkürzen" />
-    <Word from="VI/illkommen" to="Willkommen" />
-    <Word from="VI/itwicky" to="Witwicky" />
+    <Word from="VI/illkommen" to="Willkommen" imageMatcher="true" />
+    <Word from="VI/itwicky" to="Witwicky" imageMatcher="true" />
     <Word from="vial" to="viel" />
-    <Word from="Videoiiben/vachung" to="Videoüberwachung" />
+    <Word from="Videoiiben/vachung" to="Videoüberwachung" imageMatcher="true" />
     <Word from="Vie/e" to="Viele" />
     <Word from="Viei" to="Viel" />
     <Word from="viei" to="viel" />
@@ -6212,8 +6212,8 @@
     <Word from="Volltrefferl" to="Volltreffer!" />
     <Word from="vollzéhlig" to="vollzählig" />
     <Word from="Volumenl" to="Volumen!" />
-    <Word from="von/vagten" to="vorwagten" />
-    <Word from="von/véirts" to="vorwärts" />
+    <Word from="von/vagten" to="vorwagten" imageMatcher="true" />
+    <Word from="von/véirts" to="vorwärts" imageMatcher="true" />
     <Word from="vonn6ten" to="vonnöten" />
     <Word from="Vonnéirts" to="Vorwärts" />
     <Word from="Vordertiir" to="Vordertür" />
@@ -6259,7 +6259,7 @@
     <Word from="w/eder" to="wieder" />
     <Word from="W/nkel" to="Winkel" />
     <Word from="w/r" to="wir" />
-    <Word from="w/'r" to="wir" />
+    <Word from="w/'r" to="wir" imageMatcher="true" />
     <Word from="w/rd" to="wird" />
     <Word from="w/rkl/ch" to="wirklich" />
     <Word from="W0" to="Wo" />
@@ -6287,9 +6287,9 @@
     <Word from="Wasseranschlljssen" to="Wasseranschlüssen" />
     <Word from="Watteknéuel" to="Watteknäuel" />
     <Word from="Wattestébchen" to="Wattestäbchen" />
-    <Word from="we/B" to="weiß" />
-    <Word from="We/Bf" to="Weißt" />
-    <Word from="we/fere" to="weitere" />
+    <Word from="we/B" to="weiß" imageMatcher="true" />
+    <Word from="We/Bf" to="Weißt" imageMatcher="true" />
+    <Word from="we/fere" to="weitere" imageMatcher="true" />
     <Word from="Wechsell" to="Wechsel!" />
     <Word from="wéchst" to="wächst" />
     <Word from="Wéchter" to="Wächter" />
@@ -6433,7 +6433,7 @@
     <Word from="wﬂrden" to="würden" />
     <Word from="Wﬂrfel" to="Würfel" />
     <Word from="wfssen" to="wissen" />
-    <Word from="Widen/vértig" to="Widerwärtig" />
+    <Word from="Widen/vértig" to="Widerwärtig" imageMatcher="true" />
     <Word from="widerf'a'hrt" to="widerfährt" />
     <Word from="widerspriichliche" to="widersprüchliche" />
     <Word from="Widerwéirtig" to="Widerwärtig" />
@@ -6576,7 +6576,7 @@
     <Word from="Worijber" to="Worüber" />
     <Word from="Wortgeplénkel" to="Wortgeplänkel" />
     <Word from="Woruber" to="Worüber" />
-    <Word from="wt/'rden" to="würden" />
+    <Word from="wt/'rden" to="würden" imageMatcher="true" />
     <Word from="wtinsche" to="wünsche" />
     <Word from="wtinschst" to="wünschst" />
     <Word from="wtirde" to="würde" />
@@ -6612,7 +6612,7 @@
     <Word from="WUSTEN" to="WÜSTEN" />
     <Word from="wutend" to="wütend" />
     <Word from="Z/egf" to="liegt" />
-    <Word from="Z/yarettenbäume" to="Zigarettenbäume" />
+    <Word from="Z/yarettenbäume" to="Zigarettenbäume" imageMatcher="true" />
     <Word from="Z05" to="los" />
     <Word from="z6gel1e" to="zögerte" />
     <Word from="z6gern" to="zögern" />

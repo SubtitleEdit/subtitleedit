@@ -19,6 +19,14 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
         private static readonly Regex StartsAndEndsWithNumber = new Regex(@"^\d+.+\d$", RegexOptions.Compiled);
 
         public readonly Dictionary<string, string> WordReplaceList;
+        private readonly HashSet<string> _imageMatcherWords = new();
+
+        internal string FixImageMatcherWord(string word)
+        {
+            return _imageMatcherWords.Contains(word) && WordReplaceList.TryGetValue(word, out var replacement)
+                ? replacement : word;
+        }
+
         public readonly Dictionary<string, string> PartialLineWordBoundaryReplaceList;
         private readonly Dictionary<string, string> _partialLineAlwaysReplaceList;
         private readonly Dictionary<string, string> _beginLineReplaceList;
@@ -78,7 +86,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             var doc = LoadXmlReplaceListDocument();
             var userDoc = LoadXmlReplaceListUserDocument();
 
-            WordReplaceList = LoadReplaceList(doc, "WholeWords");
+            WordReplaceList = LoadReplaceList(doc, "WholeWords", _imageMatcherWords);
             _partialWordAlwaysReplaceList = LoadReplaceList(doc, "PartialWordsAlways");
             _partialWordReplaceList = LoadReplaceListPairs(doc, "PartialWords");
             PartialLineWordBoundaryReplaceList = LoadReplaceList(doc, "PartialLines");
@@ -94,6 +102,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 if (WordReplaceList.ContainsKey(kp.Key))
                 {
                     WordReplaceList.Remove(kp.Key);
+                    _imageMatcherWords.Remove(kp.Key);
                 }
             }
             foreach (var kp in LoadReplaceList(userDoc, "WholeWords"))
@@ -278,7 +287,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 Path.GetFileNameWithoutExtension(replaceListXmlFileName) + "_User" + Path.GetExtension(replaceListXmlFileName));
         }
 
-        private static Dictionary<string, string> LoadReplaceList(XmlDocument doc, string name)
+        private static Dictionary<string, string> LoadReplaceList(XmlDocument doc, string name, HashSet<string>? imageMatcherWords = null)
         {
             var list = new Dictionary<string, string>();
             if (!IsValidXmlDocument(doc, name))
@@ -309,6 +318,10 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                     if (to != null && from != null && !list.ContainsKey(from))
                     {
                         list.Add(from, to);
+                        if (imageMatcherWords != null && item.Attributes["imageMatcher"]?.Value == "true")
+                        {
+                            imageMatcherWords.Add(from);
+                        }
                     }
                 }
             }

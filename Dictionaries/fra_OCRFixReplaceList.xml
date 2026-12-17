@@ -194,7 +194,7 @@
     <Word from="maintenanu" to="maintenant" />
     <Word from="maniere" to="manière" />
     <Word from="mariee" to="mariée" />
-    <Word from="Mayer/ing" to="Mayerling" />
+    <Word from="Mayer/ing" to="Mayerling" imageMatcher="true" />
     <Word from="meilleurjour" to="meilleur jour" />
     <Word from="melange" to="mélange" />
     <Word from="n'avaiént" to="n'avaient" />

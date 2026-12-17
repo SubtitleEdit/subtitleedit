@@ -105,12 +105,12 @@
     <Word from="viüa" to="vilja" />
     <Word from="gåri" to="går i" />
     <Word from="Hurdå" to="Hur då" />
-    <Word from="inter\/juar" to="intervjuar" />
+    <Word from="inter\/juar" to="intervjuar" imageMatcher="true" />
     <Word from="menarjag" to="menar jag" />
     <Word from="spyrjag" to="spyr jag" />
     <Word from="briüera" to="briljera" />
     <Word from="Närjag" to="När jag" />
-    <Word from="ner\/ös" to="nervös" />
+    <Word from="ner\/ös" to="nervös" imageMatcher="true" />
     <Word from="ilivets" to="i livets" />
     <Word from="nägot" to="något" />
     <Word from="pà" to="på" />
@@ -136,7 +136,7 @@
     <Word from="hästan" to="hästar" />
     <Word from="Lntensivare" to="Intensivare" />
     <Word from="fràgarjag" to="frågar jag" />
-    <Word from="pen/ers" to="pervers" />
+    <Word from="pen/ers" to="pervers" imageMatcher="true" />
     <Word from="ràbarkade" to="råbarkade" />
     <Word from="styrkon" to="styrkor" />
     <Word from="Difåf" to="Ditåt" />
@@ -249,7 +249,7 @@
     <Word from="Hßppa" to="Hoppa" />
     <Word from="förstörds" to="förstördes" />
     <Word from="varjättegoda" to="var jättegoda" />
-    <Word from="Kor\/" to="Korv" />
+    <Word from="Kor\/" to="Korv" imageMatcher="true" />
     <Word from="brüléel" to="brülée!" />
     <Word from="Hei" to="Hej" />
     <Word from="älskarjordgubbsglass" to="älskar jordgubbsglass" />
@@ -260,12 +260,12 @@
     <Word from="Läggerpå" to="Lägger på" />
     <Word from="lngeﬂ" to="lnget!" />
     <Word from="Sägerjättesmarta" to="Säger jättesmarta" />
-    <Word from="dopplen/äderradar" to="dopplerväderradar" />
+    <Word from="dopplen/äderradar" to="dopplerväderradar" imageMatcher="true" />
     <Word from="säkertjättefin" to="säkert jättefin" />
     <Word from="ärjättefin" to="är jättefin" />
     <Word from="verkarju" to="verkar ju" />
     <Word from="blirju" to="blir ju" />
-    <Word from="kor\/" to="korv" />
+    <Word from="kor\/" to="korv" imageMatcher="true" />
     <Word from="naturkatastroﬁ" to="naturkatastrof!" />
     <Word from="stickerjag" to="stickerj ag" />
     <Word from="jättebuﬁé" to="jättebuffé" />
@@ -336,7 +336,7 @@
     <Word from="skajag" to="ska jag" />
     <Word from="Görjag" to="Gör jag" />
     <Word from="måstejag" to="måste jag" />
-    <Word from="gra\/iditet" to="graviditet" />
+    <Word from="gra\/iditet" to="graviditet" imageMatcher="true" />
     <Word from="hittadqdin" to="hittade din" />
     <Word from="ärjobbigt" to="är jobbigt" />
     <Word from="Overdrivet" to="Överdrivet" />
