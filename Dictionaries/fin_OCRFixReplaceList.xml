@@ -882,7 +882,7 @@
     <Word from="trefﬂt" to="treffit" />
     <Word from="Iöysyys" to="löysyys" />
     <Word from="Diggleriã" to="Diggleriä" />
-    <Word from="Kuıfi//a" to="Kurtilla" />
+    <Word from="Kuıfi//a" to="Kurtilla" imageMatcher="true" />
     <Word from="pysãhdellä" to="pysähdellä" />
     <Word from="Iomaasi" to="lomaasi" />
     <Word from="Iastattu" to="lastattu" />

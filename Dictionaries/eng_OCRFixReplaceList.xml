@@ -46,7 +46,7 @@
 		<Word from="0f" to="of" />
 		<Word from="0fEngland" to="of England" />
 		<Word from="0fft0" to="off to" />
-		<Word from="0l/er" to="over" />
+		<Word from="0l/er" to="over" imageMatcher="true" />
 		<Word from="0n" to="on" />
 		<Word from="0ne" to="one" />
 		<Word from="0ne's" to="one's" />
@@ -379,7 +379,7 @@
 		<Word from="callyou" to="call you" />
 		<Word from="cametotheworst" to="came to the worst" />
 		<Word from="caming" to="coming" />
-		<Word from="campen/an" to="campervan" />
+		<Word from="campen/an" to="camper van" imageMatcher="true" />
 		<Word from="can'I" to="can't" />
 		<Word from="can'i" to="can't" />
 		<Word from="canlgetyou" to="can I get you" />
@@ -823,7 +823,7 @@
 		<Word from="herbag" to="her bag" />
 		<Word from="herboyfr/end" to="her boyfriend" imageMatcher="true" />
 		<Word from="herflesh" to="her flesh" />
-		<Word from="herfollov\/ed" to="her followed" />
+		<Word from="herfollov\/ed" to="her followed" imageMatcher="true" />
 		<Word from="herhearing" to="her hearing" />
 		<Word from="herjob_" to="her job." />
 		<Word from="Hermionejust" to="Hermione just" />
@@ -872,8 +872,8 @@
 		<Word from="Hs's" to="He's" />
 		<Word from="hupe" to="hope" />
 		<Word from="hurtyou" to="hurt you" />
-		<Word from="I/erilj/" to="verify" />
-		<Word from="I/fe" to="life" />
+		<Word from="I/erilj/" to="verify" imageMatcher="true" />
+		<Word from="I/fe" to="life" imageMatcher="true" />
 		<Word from="I3EEPING" to="BEEPING" />
 		<Word from="I3LARING" to="BLARING" />
 		<Word from="Iacings" to="lacings" />
@@ -982,9 +982,9 @@
 		<Word from="ihey've" to="they've" />
 		<Word from="ihhkeepefls" to="innkeeper's" />
 		<Word from="Ihope" to="I hope" />
-		<Word from="ii/Iary" to="Mary" />
-		<Word from="ii/Ir" to="Mr" />
-		<Word from="ii/Ir." to="Mr." />
+		<Word from="ii/Iary" to="Mary" imageMatcher="true" />
+		<Word from="ii/Ir" to="Mr" imageMatcher="true" />
+		<Word from="ii/Ir." to="Mr." imageMatcher="true" />
 		<Word from="ii/love" to="Move" />
 		<Word from="Iicked" to="licked" />
 		<Word from="Iicking" to="licking" />
@@ -1217,7 +1217,7 @@
 		<Word from="korean" to="Korean" />
 		<Word from="L/ght" to="Light" />
 		<Word from="L/kes" to="Likes" />
-		<Word from="l\/ly" to="My" />
+		<Word from="l\/ly" to="My" imageMatcher="true" />
 		<Word from="l‘m" to="I'm" />
 		<Word from="l0ng's" to="long's" />
 		<Word from="Laml6" to="I am 16" />
@@ -1262,7 +1262,7 @@
 		<Word from="lgot" to="I got" />
 		<Word from="lguess" to="I guess" />
 		<Word from="Li/0/Academy" to="Lilly Academy" />
-		<Word from="li/lr." to="Mr." />
+		<Word from="li/lr." to="Mr." imageMatcher="true" />
 		<Word from="lifeform" to="life form" />
 		<Word from="lifejust" to="life just" />
 		<Word from="ligature___" to="ligature..." />
@@ -1479,7 +1479,7 @@
 		<Word from="neverrepayyou" to="never repay you" />
 		<Word from="neverstruck" to="never struck" />
 		<Word from="neverthere" to="never there" />
-		<Word from="neverv\/ill_" to="never will." />
+		<Word from="neverv\/ill_" to="never will." imageMatcher="true" />
 		<Word from="newface" to="new face" />
 		<Word from="NewJersey" to="New Jersey" />
 		<Word from="newjob" to="new job" />
@@ -1882,7 +1882,7 @@
 		<Word from="ShOp" to="shop" />
 		<Word from="shortyears" to="short years" />
 		<Word from="shou/d" to="should" />
-		<Word from="shou/dn" to="shouldn't" />
+		<Word from="shou/dn" to="shouldn't" imageMatcher="true" />
 		<Word from="shouﬁng" to="shouting" />
 		<Word from="Shouﬂng" to="Shouting" />
 		<Word from="shouldknow" to="should know" />
@@ -2108,7 +2108,7 @@
 		<Word from="tnat's" to="that's" />
 		<Word from="Tnere'll" to="There'll" />
 		<Word from="to//et" to="toilet" />
-		<Word from="To//S" to="Tolls" />
+		<Word from="To//S" to="Tolls" imageMatcher="true" />
 		<Word from="toAustralia" to="to Australia" />
 		<Word from="todayl'd" to="today I'd" />
 		<Word from="togelher" to="together" />
@@ -2173,7 +2173,7 @@
 		<Word from="v\/eek's" to="week's" imageMatcher="true" />
 		<Word from="V\/eird_" to="Weird." imageMatcher="true" />
 		<Word from="V\/ell" to="Well" imageMatcher="true" />
-		<Word from="V\/hat" to="what" />
+		<Word from="V\/hat" to="What" imageMatcher="true" />
 		<Word from="V\/hen'll" to="When'll" imageMatcher="true" />
 		<Word from="V\/ho" to="Who" imageMatcher="true" />
 		<Word from="v\/ho'll" to="who'll" imageMatcher="true" />
