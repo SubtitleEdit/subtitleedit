@@ -16357,6 +16357,7 @@ public partial class MainViewModel :
                 var grid = newToolbarBorder.Child;
                 newToolbarBorder.Child = null;
                 toolbarBorder.Child = grid;
+                toolbarBorder.IsVisible = newToolbarBorder.IsVisible;
             }
         }
     }
