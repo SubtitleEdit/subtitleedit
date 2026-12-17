@@ -118,6 +118,18 @@ public partial class OcrFixEngine
                     // The tokenizer groups adjacent punctuation, including
                     // a speaker dash immediately followed by an opening quote.
                     var punctuation = part.Word.AsSpan();
+                    if (words == 1 && separated && part.Word is "”" or "“" or "\"" or "«" or "»")
+                    {
+                        continue;
+                    }
+
+                    // A dash between adjacent digits belongs to a range, not a speaker.
+                    if (part.Word is "–" or "—" && i + 1 < parts.Count &&
+                        char.IsDigit(parts[i - 1].Word[^1]) && char.IsDigit(parts[i + 1].Word[0]))
+                    {
+                        continue;
+                    }
+
                     if (words < 2 || punctuation.ContainsAny("-–—.…"))
                     {
                         return false;

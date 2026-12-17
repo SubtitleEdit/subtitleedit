@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
 using SkiaSharp;
 
@@ -18,6 +19,77 @@ namespace UITests.Features.Main;
 /// </summary>
 public class MainWaveformLoadTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReturningToTrack_WaitsForPendingCacheWrite(bool autoGenerate)
+    {
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        File.WriteAllBytes(video, Guid.NewGuid().ToByteArray());
+        var peak = WavePeakGenerator2.GetPeakWaveFileName(video, 1);
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var pending = (HashSet<string>)typeof(MainViewModel).GetField("_waveformsBeingGenerated", flags)!.GetValue(vm)!;
+        var gate = (Lock)typeof(MainViewModel).GetField("_waveformsBeingGeneratedLock", flags)!.GetValue(vm)!;
+        try
+        {
+            typeof(MainViewModel).GetField("_videoFileName", flags)!.SetValue(vm, video);
+            vm.BeginWaveformLoad(video, 1);
+            lock (gate) pending.Add(peak);
+            vm.BeginWaveformLoad(video, 2);
+            var current = vm.BeginWaveformLoad(video, 1);
+            var lookup = vm.LookUpCachedWaveformAsync(current, autoGenerate, false);
+            Assert.False(lookup.IsCompleted);
+
+            using (var stream = File.Create(peak))
+            {
+                WavePeakGenerator2.WriteWaveformData(stream, 100, [new WavePeak2(42, -42)]);
+            }
+
+            lock (gate) pending.Remove(peak);
+            var result = await lookup.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(42, result?.WavePeaks?.HighestPeak);
+        }
+        finally
+        {
+            lock (gate) pending.Remove(peak);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+            File.Delete(peak);
+            File.Delete(video);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LateCacheWrite_CannotSupplyOtherChannelMix(bool originalCenterOnly)
+    {
+        using var settings = new SettingsScope("General.FfmpegUseCenterChannelOnly");
+        var video = Path.GetTempFileName();
+        File.WriteAllBytes(video, Guid.NewGuid().ToByteArray());
+        Se.Settings.General.FfmpegUseCenterChannelOnly = originalCenterOnly;
+        var peak = WavePeakGenerator2.GetPeakWaveFileName(video, 1);
+        var tiles = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(video, 1);
+        try
+        {
+            Se.Settings.General.FfmpegUseCenterChannelOnly = !originalCenterOnly;
+            File.WriteAllBytes(peak, []);
+            File.WriteAllBytes(tiles, []);
+            foreach (var track in new[] { 1, -1 })
+            {
+                Assert.False(File.Exists(WavePeakGenerator2.GetPeakWaveFileName(video, track)));
+                Assert.False(File.Exists(WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(video, track)));
+            }
+        }
+        finally
+        {
+            File.Delete(peak);
+            File.Delete(tiles);
+            File.Delete(video);
+        }
+    }
+
     [AvaloniaFact]
     public async Task LoadWaveformAndSpectrogram_VideoReadBlocks_ReturnsWithoutWaiting()
     {

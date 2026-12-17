@@ -289,6 +289,8 @@ public class OcrFixAccentMisreadTests : IDisposable
     }
 
     [Theory]
+    [InlineData("År du 18–25 år?", "Är du 18–25 år?")]
+    [InlineData("År du ”redo”?", "Är du ”redo”?")]
     [InlineData("- År du redo?", "- Är du redo?")]
     [InlineData("<i>År du redo?</i>", "<i>Är du redo?</i>")]
     [InlineData("År du redo?!", "Är du redo?!")]
