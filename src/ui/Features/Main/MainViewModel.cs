@@ -10857,7 +10857,7 @@ public partial class MainViewModel :
     // After an audio-track switch, show the new track's waveform from cache, extract it if
     // auto-generate is on, or fall back to the click-to-generate hint so the user decides -
     // switching track must not start an extraction when auto-generate is off (#13665).
-    private void ReloadWaveformForCurrentAudioTrack()
+    private void ReloadWaveformForCurrentAudioTrack(bool forceGeneration = false)
     {
         if (string.IsNullOrEmpty(_videoFileName))
         {
@@ -10873,7 +10873,7 @@ public partial class MainViewModel :
 
         _updateAudioVisualizer = true;
 
-        _ = LoadWaveformAndSpectrogram(_videoFileName);
+        _ = LoadWaveformAndSpectrogram(_videoFileName, forceGeneration);
     }
 
     // Set while the waveform toolbar's audio-track combo box is being repopulated/synced in code,
@@ -16531,37 +16531,26 @@ public partial class MainViewModel :
             InitializeFfmpeg();
             LoadShortcuts();
 
-            // The cached waveform/spectrogram file names only know the video and the audio track,
-            // so a waveform extracted with all channels kept being shown after turning on "Use only
-            // front center channel" (and the other way around) - issue #17090. Every cached file was
-            // extracted with the old channel setting, so drop them all; the current video is
-            // loaded again below, the others are extracted again when opened.
+            // Clear legacy files too. Older versions used the same names for both mixes.
             var centerChannelChanged = _oldFfmpegUseCenterChannelOnly != Se.Settings.General.FfmpegUseCenterChannelOnly;
             _oldFfmpegUseCenterChannelOnly = Se.Settings.General.FfmpegUseCenterChannelOnly;
-            if (centerChannelChanged)
+            var enablingSpectrogram = !_oldGenerateSpectrogram && Se.Settings.Waveform.GenerateSpectrogram;
+            if (centerChannelChanged || (enablingSpectrogram && !string.IsNullOrEmpty(_videoFileName)))
             {
                 SettingsViewModel.DeleteWaveformAndSpectrogramFiles();
+            }
+
+            if (centerChannelChanged)
+            {
                 ApplyFrontCenterAudio();
             }
 
             if (!string.IsNullOrEmpty(_videoFileName))
             {
-                if (!_oldGenerateSpectrogram && Se.Settings.Waveform.GenerateSpectrogram)
+                if (enablingSpectrogram)
                 {
-                    SettingsViewModel.DeleteWaveformAndSpectrogramFiles();
-
-                    var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
-                    var spectrogramFileName = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(_videoFileName, _audioTrack?.FfIndex ?? -1);
-                    if (!File.Exists(peakWaveFileName) && FfmpegHelper.IsFfmpegInstalled())
-                    {
-                        StartWaveformExtraction(_videoFileName, _audioTrack?.FfIndex ?? -1, peakWaveFileName, spectrogramFileName);
-                    }
-
-                    if (_oldGenerateSpectrogram == false && Se.Settings.Waveform.GenerateSpectrogram)
-                    {
-                        Se.Settings.Waveform.LastDisplayMode = WaveformDisplayMode.WaveformAndSpectrogram.ToString();
-                        AudioVisualizer?.SetDisplayMode(WaveformDisplayMode.WaveformAndSpectrogram);
-                    }
+                    Se.Settings.Waveform.LastDisplayMode = WaveformDisplayMode.WaveformAndSpectrogram.ToString();
+                    AudioVisualizer?.SetDisplayMode(WaveformDisplayMode.WaveformAndSpectrogram);
                 }
                 else if (_oldGenerateSpectrogram && !Se.Settings.Waveform.GenerateSpectrogram)
                 {
@@ -16569,13 +16558,12 @@ public partial class MainViewModel :
                     AudioVisualizer?.SetSpectrogram(null);
                     AudioVisualizer?.SetDisplayMode(WaveformDisplayMode.OnlyWaveform);
                 }
-                else if (centerChannelChanged)
+
+                if (centerChannelChanged || (enablingSpectrogram && FfmpegHelper.IsFfmpegInstalled()))
                 {
-                    // Like an audio track switch: extract again if auto-generate is on,
-                    // otherwise show the click-to-generate hint.
-                    ReloadWaveformForCurrentAudioTrack();
+                    ReloadWaveformForCurrentAudioTrack(enablingSpectrogram);
                 }
-                else if (_oldSpectrogramStyle != Se.Settings.Waveform.SpectrogramStyle)
+                else if (Se.Settings.Waveform.GenerateSpectrogram && _oldSpectrogramStyle != Se.Settings.Waveform.SpectrogramStyle)
                 {
                     ReloadSpectrogramStyle();
                 }
@@ -32353,10 +32341,10 @@ public partial class MainViewModel :
     // online-only file in Dropbox, iCloud Drive or OneDrive waits until the file is downloaded, so
     // on the UI thread opening a subtitle next to such a video froze the app for the whole
     // download (#14912).
-    internal async Task LoadWaveformAndSpectrogram(string videoFileName)
+    internal async Task LoadWaveformAndSpectrogram(string videoFileName, bool forceGeneration = false)
     {
         var trackNumber = _audioTrack?.FfIndex ?? -1;
-        var autoGenerate = Se.Settings.Waveform.WaveformAutoGenerate;
+        var autoGenerate = forceGeneration || Se.Settings.Waveform.WaveformAutoGenerate;
         var generateSpectrogram = Se.Settings.Waveform.GenerateSpectrogram;
         var request = BeginWaveformLoad(videoFileName, trackNumber);
 
@@ -32366,10 +32354,10 @@ public partial class MainViewModel :
             AudioVisualizer.UseEmptyWaveformText = Se.Language.Main.UseEmptyWaveform;
         }
 
-        CachedWaveform cached;
+        CachedWaveform? cached;
         try
         {
-            cached = await Task.Run(() => LookUpCachedWaveform(videoFileName, trackNumber, autoGenerate, generateSpectrogram));
+            cached = await Task.Run(() => LookUpCachedWaveformAsync(request, autoGenerate, generateSpectrogram));
         }
         catch (Exception exception)
         {
@@ -32377,9 +32365,9 @@ public partial class MainViewModel :
             return;
         }
 
-        if (!IsCurrent(request))
+        if (cached == null || !IsCurrent(request))
         {
-            cached.Spectrogram?.Dispose();
+            cached?.Spectrogram?.Dispose();
             return;
         }
 
@@ -32391,23 +32379,6 @@ public partial class MainViewModel :
             // the click-to-generate hint lets the user start extraction explicitly.
             if (autoGenerate)
             {
-                // Returning to a track while its previous extraction is running must not
-                // lose the result. That worker can populate the cache but no longer owns the UI.
-                if (IsWaveformBeingGenerated(cached.PeakWaveFileName))
-                {
-                    while (IsCurrent(request) && IsWaveformBeingGenerated(cached.PeakWaveFileName))
-                    {
-                        await Task.Delay(100);
-                    }
-
-                    if (IsCurrent(request))
-                    {
-                        await LoadWaveformAndSpectrogram(videoFileName);
-                    }
-
-                    return;
-                }
-
                 StartWaveformExtraction(videoFileName, trackNumber, cached.PeakWaveFileName, cached.SpectrogramFileName);
             }
             else
@@ -32468,10 +32439,24 @@ public partial class MainViewModel :
     // The part of LoadWaveformAndSpectrogram that reads files - the video included - so it must
     // not run on the UI thread. Cached peaks load even with auto-generate off; they are only
     // skipped when an extraction is about to replace them anyway.
-    private CachedWaveform LookUpCachedWaveform(string videoFileName, int trackNumber, bool autoGenerate, bool generateSpectrogram)
+    internal async Task<CachedWaveform?> LookUpCachedWaveformAsync(WaveformRequest request, bool autoGenerate, bool generateSpectrogram)
     {
+        var videoFileName = request.Video;
+        var trackNumber = request.Track;
         var peakWaveFileName = WavePeakGenerator2.GetPeakWaveFileName(videoFileName, trackNumber);
         var spectrogramFileName = WavePeakGenerator2.SpectrogramDrawer.GetSpectrogramFileName(videoFileName, trackNumber);
+        // A previous visit to this track can still be writing peaks or tiles.
+        // Wait before checking either file, even for a manually started extraction.
+        while (IsWaveformBeingGenerated(peakWaveFileName))
+        {
+            if (!IsCurrent(request))
+            {
+                return null;
+            }
+
+            await Task.Delay(100).ConfigureAwait(false);
+        }
+
         var needToGenerate = !File.Exists(peakWaveFileName) || (generateSpectrogram && !File.Exists(spectrogramFileName));
 
         if (needToGenerate && autoGenerate || !File.Exists(peakWaveFileName))
