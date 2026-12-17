@@ -278,6 +278,36 @@ public partial class MainViewModel :
         TimeCodeUpDown.MaxInputTotalMilliseconds = value?.MaxTimeCodeTotalMilliseconds ?? TimeCode.MaxTimeTotalMilliseconds;
     }
 
+    private SubtitleFormat? _subtitleFormatBeforeChange;
+
+    partial void OnSelectedSubtitleFormatChanging(SubtitleFormat value)
+    {
+        _subtitleFormatBeforeChange = _selectedSubtitleFormat;
+    }
+
+    /// <summary>
+    /// The format-dependent state follows the view model's format, not the toolbar's combo box:
+    /// the combo box can be switched off (#17771), and a toolbar rebuilt after Settings leaves the
+    /// old combo box bound, which then ran the handler (and its format conversion) once more for
+    /// every rebuild. Runs after the change notification, where the combo box's
+    /// SelectionChanged used to run.
+    /// </summary>
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        // Toolbar null = the view is not built yet; the startup call in the view's Loaded handler
+        // brings the state in line then, as before.
+        if (e.PropertyName == nameof(SelectedSubtitleFormat) && Toolbar != null)
+        {
+            var oldFormat = _subtitleFormatBeforeChange;
+            var newFormat = SelectedSubtitleFormat;
+            ComboBoxSubtitleFormatChanged(null, new SelectionChangedEventArgs(
+                SelectingItemsControl.SelectionChangedEvent,
+                oldFormat == null ? Array.Empty<object>() : new object[] { oldFormat },
+                newFormat == null ? Array.Empty<object>() : new object[] { newFormat }));
+        }
+    }
+
     [ObservableProperty] private ObservableCollection<TextEncoding> _encodings;
     [ObservableProperty] private TextEncoding _selectedEncoding;
 
@@ -16358,6 +16388,11 @@ public partial class MainViewModel :
                 newToolbarBorder.Child = null;
                 toolbarBorder.Child = grid;
                 toolbarBorder.IsVisible = newToolbarBorder.IsVisible;
+            }
+
+            if (ToolbarTopSeparator != null)
+            {
+                ToolbarTopSeparator.IsVisible = Se.Settings.Appearance.ShowHorizontalLineAboveToolbar && toolbarBorder.IsVisible;
             }
         }
     }

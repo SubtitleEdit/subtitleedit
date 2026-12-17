@@ -1384,7 +1384,7 @@
     "allowEditHintReadOnly": "The original is shown read-only and is never saved, so its file cannot change.",
     "allowEditHintAllLines": "The whole original is on screen, so saving it keeps every line.",
     "allowEditHintMatchingOnlyX": "Saving the original would write only the lines shown - the other {0} would be lost.",
-    "videoOpenedChangeLayoutQuestion": "A video file has been opened.\n\nDo you want to change the layout to show the video panel?",
+    "videoOpenedChangeLayoutQuestion": "Do you want to change the layout to show the video panel?",
     "sortedByStartTime": "Sorted by \"Show\" time",
     "sortedByEndTime": "Sorted by \"Hide\" time",
     "sortedByNumber": "Sorted by number",

@@ -134,12 +134,12 @@ public partial class MainView : ViewBase
         root.Children.Add(_vm.Menu);
 
         _vm.ToolbarTopSeparator = UiUtil.MakeHorizontalSeparator(0.5, 0.5, new Thickness(0, 0, 0, 0));
-        _vm.ToolbarTopSeparator.IsVisible = Se.Settings.Appearance.ShowHorizontalLineAboveToolbar;
         DockPanel.SetDock(_vm.ToolbarTopSeparator, Dock.Top);
         root.Children.Add(_vm.ToolbarTopSeparator);
 
         // Toolbar
         _vm.Toolbar = InitToolbar.Make(_vm);
+        _vm.ToolbarTopSeparator.IsVisible = Se.Settings.Appearance.ShowHorizontalLineAboveToolbar && _vm.Toolbar.IsVisible;
         DockPanel.SetDock(_vm.Toolbar, Dock.Top);
         root.Children.Add(_vm.Toolbar);
 
