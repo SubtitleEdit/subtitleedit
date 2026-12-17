@@ -320,7 +320,7 @@
     <Word from="Iautalle" to="lautalle" />
     <Word from="_" to="" />
     <Word from="keffärfkerro" to="kellarikerroksen" />
-    <Word from="tan/itsi" to="tarvitsi" />
+    <Word from="tan/itsi" to="tarvitsi" imageMatcher="true" />
     <Word from="_Aivan" to="Aivan" />
     <Word from="_Valosta" to="Valosta" />
     <Word from="_Teemmekö" to="Teemmekö" />
@@ -865,7 +865,7 @@
     <Word from="Ioukkaan" to="loukkaan" />
     <Word from="l'ıedän" to="Tiedän" />
     <Word from="Iyömästä" to="lyömästä" />
-    <Word from="C/ıâteauneuf" to="Châteauneuf" />
+    <Word from="C/ıâteauneuf" to="Châteauneuf" imageMatcher="true" />
     <Word from="Iikaisten" to="likaisten" />
     <Word from="Iapsenlapseton" to="lapsenlapseton" />
     <Word from="Ieukani" to="leukani" />
