@@ -37,9 +37,6 @@
     <Word from="убоморен" to="љубоморен" />
     <Word from="ке" to="ќе" />
     <Word from="сеуште" to="сѐ уште" />
-    <Word from="се се" to="сѐ се" />
-    <Word from="не не" to="не нѐ" />
-    <Word from="и и" to="и ѝ" />
   </WholeWords>
   <PartialWordsAlways />
   <PartialWords>
@@ -48,7 +45,11 @@
   </PartialWords>
   <WholeLines />
   <PartialLinesAlways />
-  <PartialLines />
+  <PartialLines>
+    <LinePart from="се се" to="сѐ се" />
+    <LinePart from="не не" to="не нѐ" />
+    <LinePart from="и и" to="и ѝ" />
+  </PartialLines>
   <BeginLines />
   <EndLines />
   <RegularExpressions>

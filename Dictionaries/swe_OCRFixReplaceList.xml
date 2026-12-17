@@ -184,7 +184,6 @@
     <Word from="kanns" to="känns" />
     <Word from="battre" to="bättre" />
     <Word from="vàrldsturne" to="världsturne" />
-    <Word from="dar" to="där" />
     <Word from="sjàlvantànder" to="självantänder" />
     <Word from="jattelange" to="jättelänge" />
     <Word from="berattade" to="berättade" />
@@ -280,7 +279,7 @@
     <Word from="ﬂnns" to="finns" />
     <Word from="ärlång" to="är lång" />
     <Word from="kåra" to="kära" />
-    <Word from="ärﬁna" to="är ﬁna" />
+    <Word from="ärﬁna" to="är fina" />
     <Word from="äri" to="är i" />
     <Word from="hörden" to="hör den" />
     <Word from="ättjäg" to="att jäg" />
@@ -311,15 +310,11 @@
     <Word from="vaﬁe" to="varje" />
     <Word from="förfalskningl" to="förfalskning!" />
     <Word from="Viﬁiiiam" to="William" />
-    <Word from="V\ﬁlliams" to="Williams" />
     <Word from="attjobba" to="att jobba" />
     <Word from="intei" to="inte i" />
-    <Word from="närV\ﬁlliam" to="när William" />
-    <Word from="V\ﬁlliam" to="William" />
     <Word from="Eﬁersom" to="Eftersom" />
     <Word from="Vlﬁlliam" to="William" />
     <Word from="Iängejag" to="länge jag" />
-    <Word from="'ﬁdigare" to="Tidigare" />
     <Word from="börjadei" to="började i" />
     <Word from="merjust" to="mer just" />
     <Word from="eﬁeråt" to="efteråt" />
@@ -461,7 +456,12 @@
     <LinePart from=" l!" to=" I!" />
     <LinePart from=" . " to=". " />
   </PartialLinesAlways>
-  <PartialLines />
+  <PartialLines>
+    <LinePart from="V\ﬁlliams" to="Williams" />
+    <LinePart from="närV\ﬁlliam" to="när William" />
+    <LinePart from="V\ﬁlliam" to="William" />
+    <LinePart from="'ﬁdigare" to="Tidigare" />
+  </PartialLines>
   <BeginLines>
     <Beginning from="Ln " to="In " />
     <Beginning from="U ppfattat" to="Uppfattat" />

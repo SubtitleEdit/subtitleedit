@@ -7,10 +7,6 @@
 		<Word from="yelPing" to="yelping" />
         <Word from="tñere" to="there" />
         <Word from="ri9ht" to="right" />
-		<Word from="$COff$" to="scoffs" />
-		<Word from="$ergei" to="Sergei" />
-		<Word from="$lighnly" to="Slightly" />
-		<Word from="$'llOp" to="Stop" />
 		<Word from=",em" to="'em" />
 		<Word from="/'//" to="I'll" />
 		<Word from="/'/I" to="I'll" />
@@ -573,8 +569,6 @@
 		<Word from="donejobs" to="done jobs" />
 		<Word from="donewith" to="done with" />
 		<Word from="don'i" to="don't" />
-		<Word from="Don'l" to="Don't" />
-		<Word from="don'l" to="don't" />
 		<Word from="Donllook" to="Don't look" />
 		<Word from="dont" to="don't" />
 		<Word from="don'T" to="don't" />
@@ -664,10 +658,6 @@
 		<Word from="fiam/'/y" to="family" />
 		<Word from="fiancis" to="fiancés" />
 		<Word from="FIattery" to="Flattery" />
-		<Word from="filet" to="fillet" />
-		<Word from="fileted" to="filleted" />
-		<Word from="fileting" to="filleting" />
-		<Word from="filets" to="fillets" />
 		<Word from="finda" to="find a" />
 		<Word from="findit" to="find it" />
 		<Word from="ﬁngernail" to="fingernail" />
@@ -678,19 +668,14 @@
 		<Word from="FIynn" to="Flynn" />
 		<Word from="ﬂat" to="flat" />
 		<Word from="flatteryourself" to="flatter yourself" />
-		<Word from="flier" to="flyer" />
 		<Word from="flll" to="fill" />
 		<Word from="flra" to="fira" />
-		<Word from="flutist" to="flautist" />
-		<Word from="flutists" to="flautists" />
 		<Word from="flyboy" to="fly boy" />
 		<Word from="Flylng" to="Flying" />
 		<Word from="Fnends" to="Fiends" />
 		<Word from="fo/low" to="follow" />
 		<Word from="fonzvard" to="forward" />
 		<Word from="fooLs" to="fools" />
-		<Word from="fora" to="for a" />
-		<Word from="Fora" to="For a" />
 		<Word from="forajob" to="for a job" />
 		<Word from="forAmerica" to="for America" />
 		<Word from="forAmerica's" to="for America's" />
@@ -944,7 +929,6 @@
 		<Word from="Idon'i" to="I don't" />
 		<Word from="Idon't" to="I don't" />
 		<Word from="Idon'tthink" to="I don't think" />
-		<Word from="I'E'$" to="It's" />
 		<Word from="Ieamed" to="learned" />
 		<Word from="Ieapt" to="leapt" />
 		<Word from="Iearned" to="learned" />
@@ -1707,7 +1691,6 @@
 		<Word from="ofsex" to="of sex" />
 		<Word from="ofsilicon" to="of silicon" />
 		<Word from="ofsuch" to="of such" />
-		<Word from="oftentimes" to="often times" />
 		<Word from="ofthat" to="of that" />
 		<Word from="ofthatgreen" to="of that green" />
 		<Word from="ofthathere" to="of that here" />
@@ -1791,7 +1774,6 @@
 		<Word from="oryou're" to="or you're" />
 		<Word from="Othenzvise" to="Otherwise" />
 		<Word from="othermembers" to="other members" />
-		<Word from="our joumey" to="our journey" />
 		<Word from="ourbrave" to="our brave" />
 		<Word from="ourfathers" to="our fathers" />
 		<Word from="ourgirlon" to="our girl on" />
@@ -1817,9 +1799,6 @@
 		<Word from="outjust" to="out just" />
 		<Word from="outlool&lt;'s" to="outlook's" />
 		<Word from="outthe" to="out the" />
-		<Word from="outthink" to="out think" />
-		<Word from="outwith" to="out with" />
-		<Word from="overactive" to="over active" />
 		<Word from="overme" to="over me" />
 		<Word from="overthat" to="over that" />
 		<Word from="overthe" to="over the" />
@@ -1828,7 +1807,6 @@
 		<Word from="p/ace" to="place" />
 		<Word from="P/ease" to="Please" />
 		<Word from="p_m_" to="p.m." />
-		<Word from="P°P$" to="Pops" />
 		<Word from="pantyparty" to="panty party" />
 		<Word from="PANUNG" to="PANTING" />
 		<Word from="passedthe" to="passed the" />
@@ -1980,7 +1958,6 @@
 		<Word from="Shutup" to="Shut up" />
 		<Word from="SIave" to="Slave" />
 		<Word from="SIeep" to="Sleep" />
-		<Word from="SIGH$" to="SIGHS" />
 		<Word from="signifcance" to="significance" />
 		<Word from="SImpsons" to="Simpsons" />
 		<Word from="Sincc" to="Since" />
@@ -1989,7 +1966,6 @@
 		<Word from="SIurp" to="Slurp" />
 		<Word from="SIuts" to="Sluts" />
 		<Word from="Skarsgérd" to="Skarsgård" />
-		<Word from="skeleton in the closet" to="skeleton in the cupboard" />
 		<Word from="slcsHs" to="SIGHS" />
 		<Word from="slGHINcs" to="SIGHING" />
 		<Word from="slGHING" to="SIGHING" />
@@ -2430,8 +2406,6 @@
 		<Word from="Wherewe" to="Where we" />
 		<Word from="whetherprotest" to="whether protest" />
 		<Word from="wHlsPERs" to="WHISPERS" />
-		<Word from="whodunit" to="whodunnit" />
-		<Word from="Whodunit" to="Whodunnit" />
 		<Word from="whoJuma" to="who Juma" />
 		<Word from="whoJuma's" to="who Juma's" />
 		<Word from="whojust" to="who just" />
@@ -2462,8 +2436,6 @@
 		<Word from="won,t" to="won't" />
 		<Word from="wondernobody" to="wonder nobody" />
 		<Word from="wonderwhatwewould" to="wonder what we would" />
-		<Word from="wont" to="won't" />
-		<Word from="Wont" to="Won't" />
 		<Word from="won'T" to="won't" />
 		<Word from="won'tanswerme" to="won't answer me" />
 		<Word from="won'tforget" to="won't forget" />
@@ -2506,7 +2478,6 @@
 		<Word from="yearin" to="year in" />
 		<Word from="yearjourney" to="year journey" />
 		<Word from="YEI_I_" to="YELL" />
-		<Word from="YELL$" to="YELLS" />
 		<Word from="Yep_" to="Yep." />
 		<Word from="yigg/mg" to="giggling" />
 		<Word from="Yigg/mg" to="giggling" />
@@ -2882,6 +2853,15 @@
 		<LinePart from=". Lt " to=". It " />
 	</PartialLinesAlways>
 	<PartialLines>
+		<LinePart from="$COff$" to="scoffs" />
+		<LinePart from="$ergei" to="Sergei" />
+		<LinePart from="$lighnly" to="Slightly" />
+		<LinePart from="$'llOp" to="Stop" />
+		<LinePart from="I'E'$" to="It's" />
+		<LinePart from="our joumey" to="our journey" />
+		<LinePart from="P°P$" to="Pops" />
+		<LinePart from="SIGH$" to="SIGHS" />
+		<LinePart from="YELL$" to="YELLS" />
 		<LinePart from=" /be " to=" I be " />
 		<LinePart from=" aren '1'" to=" aren't" />
 		<LinePart from=" aren'tyou" to=" aren't you" />
@@ -3246,7 +3226,6 @@
 		<Beginning from="0nly" to="Only" />
 		<Beginning from="0n " to="On " />
 		<Beginning from="lt " to="It " />
-		<Beginning from="Lt " to="It " />
 		<Beginning from="lt's " to="It's " />
 		<Beginning from="Lt's " to="It's " />
 		<Beginning from="ln " to="In " />
@@ -3369,6 +3348,12 @@
 		<Ending from=" herel" to=" here!" />
 	</EndLines>
 	<RegularExpressions>
+		<!-- Resolve the contraction before the standalone l to I rule. -->
+		<RegEx find="\b([Dd])on['’]l\b" replaceWith="$1on't" />
+		<RegEx find="\b(I|[Yy]ou|[Hh]e|[Ss]he|[Ii]t|[Ww]e|[Tt]hey) wont\b" replaceWith="$1 won't" />
+		<RegEx find="\bWont (?=(?:you|he|she|it|we|they)\b)" replaceWith="Won't " />
+		<!-- Keep the rank in Lt Smith. -->
+		<RegEx find="(^|[.!?] )Lt (?=\p{Ll})" replaceWith="$1It " />
 		<RegEx find="([a-z]) Won't " replaceWith="$1 won't " />
 		<RegEx find=" L([,\r\n :;!?]+)" replaceWith=" I$1" />
 		<RegEx find="^-1 (\p{L})" replaceWith="- I $1" />

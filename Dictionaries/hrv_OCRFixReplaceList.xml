@@ -106,8 +106,6 @@
     <Word from="bijemo" to="tučemo" />
 
     <Word from="bioje" to="bio je" />
-    <Word from="bi smo" to="bismo" />
-    <Word from="bi ste" to="biste" />
     <Word from="bioskop" to="kino" />
     <Word from="bioskopi" to="kina" />
     <Word from="bisam" to="nisam" />
@@ -1015,7 +1013,6 @@
     <Word from="lk" to="li" />
     <Word from="Lenje" to="Lijene" />
     <Word from="lenjivci" to="ljenjivci" />
-    <Word from="laže me" to="laže mi" />
     <Word from="Lažov" to="Lažljivac" />
     <Word from="lažov" to="lažljivac" />
     <Word from="lažovi" to="lažljivci" />
@@ -1246,7 +1243,6 @@
     <Word from="Muzike" to="Glazbe" />
     <Word from="Muzikom" to="Glazbom" />
     <!-- n -->
-    <Word from="na način" to="tako" />
     <Word from="nd" to="ne" />
     <Word from="Nr" to="Ne" />
     <Word from="nr" to="ne" />
@@ -1579,7 +1575,6 @@
     <Word from="ortaku" to="partneru" />
     <Word from="ortakluk" to="partnerstvo" />
     <Word from="ortakluku" to="partnerstvu" />
-    <Word from="osjećanja" to="osjećaje" />
     <Word from="Osiguraćete" to="Osigurat ćete" />
     <Word from="Osiguraću" to="Osigurat ću" />
     <Word from="oskudevam" to="oskudijevam" />  
@@ -2948,7 +2943,6 @@
     <Word from="uspijo" to="uspio" />
     <Word from="uspijehom" to="uspjehom" />
     <Word from="uspjete" to="uspijete" />
-    <Word from="u sred" to="usred" />
     <Word from="usled" to="uslijed" />
     <Word from="Usled" to="Uslijed" />
     <Word from="usledila" to="uslijedila" />
@@ -3589,7 +3583,6 @@
     <Word from="Prajs" to="Price" />
     <Word from="Prinston" to="Princeton" />
     <Word from="Prinstonu" to="Princetonu" />
-    <Word from="Puerto Rico" to="Portoriko" />
     <Word from="Rajli" to="Riley" />
     <Word from="Redži" to="Reggie" />
     <Word from="Redžinald" to="Reginald" />
@@ -4957,7 +4950,6 @@
   </WholeWords>
   <PartialWordsAlways>
     <WordPart from="¤" to="o" />
-    <WordPart from="IVI" to="M" />
     <WordPart from="lVI" to="M" />
     <WordPart from="IVl" to="M" />
     <WordPart from="lVl" to="M" />
@@ -4987,6 +4979,9 @@
     <LinePart from=" . " to=". " />
   </PartialLinesAlways>
   <PartialLines>
+    <LinePart from="bi smo" to="bismo" />
+    <LinePart from="bi ste" to="biste" />
+    <LinePart from="u sred" to="usred" />
     <LinePart from="Ako ej" to="Ako je" />
     <LinePart from="ako ej" to="ako je" />
     <LinePart from="bez svesti" to="bez svijesti" />
@@ -5299,6 +5294,8 @@
     <Ending from="itr" to="iti" />
     </EndLines>
   <RegularExpressions>
+    <!-- Limit the M misread to word starts, preserving CIVIL and CIVILIZACIJA. -->
+    <RegEx find="\bIVI(?=\p{Ll})" replaceWith="M" />
     <!-- deklinacije imenica i konjugacije glagola -->
     <RegEx find="([0-9])-ogodišnj" replaceWith="$1-godišnj" />
     <RegEx find="(jeda|dva|tri|četr|pet|šes|sedam|osam|devet)najst([aeiou]|i[mh]|o[mgj]|ima)\b" replaceWith="$1naest$2" />

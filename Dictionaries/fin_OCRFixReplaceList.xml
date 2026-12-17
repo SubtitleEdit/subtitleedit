@@ -51,7 +51,6 @@
     <Word from="tuloksetvuodesta" to="tulokset vuodesta" />
     <Word from="Vainjalkapallo" to="Vain jalkapallo" />
     <Word from="lloveyou" to="I love you" />
-    <Word from="poﬂ‹aisi" to="potkaisi" />
     <Word from="minufulos" to="minut ulos" />
     <Word from="Ieivänpaahdinl" to="leivänpaahdin!" />
     <Word from="Ieivänpaahdinta" to="leivänpaahdinta" />
@@ -1029,7 +1028,9 @@
     <Line from="I-Ialuatte" to="Haluatte" />
   </WholeLines>
   <PartialLinesAlways />
-  <PartialLines />
+  <PartialLines>
+    <LinePart from="poﬂ‹aisi" to="potkaisi" />
+  </PartialLines>
   <BeginLines />
   <EndLines />
   <RegularExpressions />

@@ -1072,13 +1072,22 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             var word = input;
             if (Configuration.Settings.Tools.OcrFixUseHardcodedRules)
             {
-                // common Latin ligatures from legacy encodings;
-                // Unicode includes them only for compatibility and discourages their use
-                word = word.Replace("ﬀ", "ff");
-                word = word.Replace("ﬁ", "fi");
-                word = word.Replace("ﬂ", "fl");
-                word = word.Replace("ﬃ", "ffi");
-                word = word.Replace("ﬄ", "ffl");
+                // A ligature may represent an OCR misread rather than its literal
+                // expansion (Swedish sﬁäl -> stjäl). Try its exact spelling first.
+                if (word.AsSpan().ContainsAnyInRange('ﬀ', 'ﬄ'))
+                {
+                    if (WordReplaceList.TryGetValue(word, out var exact))
+                    {
+                        return exact;
+                    }
+
+                    word = word.Replace("ﬀ", "ff");
+                    word = word.Replace("ﬁ", "fi");
+                    word = word.Replace("ﬂ", "fl");
+                    word = word.Replace("ﬃ", "ffi");
+                    word = word.Replace("ﬄ", "ffl");
+                }
+
                 if (!_isGreekReplaceList)
                 {
                     word = word.Replace('ν', 'v'); // first 'v' is U+03BD GREEK SMALL LETTER NU

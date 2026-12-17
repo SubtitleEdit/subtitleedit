@@ -344,7 +344,6 @@
     <Word from="aufkléren" to="aufklären" />
     <Word from="Aufklérung" to="Aufklärung" />
     <Word from="aufl" to="auf!" />
-    <Word from="auﬂ/viihlt" to="aufwühlt" />
     <Word from="Aufl6sung" to="Auflösung" />
     <Word from="Auﬂergewiihnlich" to="Außergewöhnlich" />
     <Word from="auflésen" to="auflösen" />
@@ -2328,7 +2327,7 @@
     <Word from="Gewerkschaftsfunktionéren" to="Gewerkschaftsfunktionären" />
     <Word from="Gewéssern" to="Gewässern" />
     <Word from="gewfinscht" to="gewünscht" />
-    <Word from="Gewiasenskonﬂikte" to="Gewissenskonﬂikte" />
+    <Word from="Gewiasenskonﬂikte" to="Gewissenskonflikte" />
     <Word from="gewiihlt" to="gewählt" />
     <Word from="gewiihnen" to="gewöhnen" />
     <Word from="gewiihnlich" to="gewöhnlich" />
@@ -4544,7 +4543,7 @@
     <Word from="personlich" to="persönlich" />
     <Word from="Personlichkeit" to="Persönlichkeit" />
     <Word from="Pfadfindervvappen" to="Pfadfinderwappen" />
-    <Word from="Pfadﬂndeml" to="Pfadﬂndern!" />
+    <Word from="Pfadﬂndeml" to="Pfadfindern!" />
     <Word from="Pffitzen" to="Pfützen" />
     <Word from="Pfianzen" to="Pflanzen" />
     <Word from="Pfiitchen" to="Pfötchen" />
@@ -4777,7 +4776,7 @@
     <Word from="Riicken" to="Rücken" />
     <Word from="Riickenlage" to="Rückenlage" />
     <Word from="Riickenwind" to="Rückenwind" />
-    <Word from="Riickﬂug" to="Rückﬂug" />
+    <Word from="Riickﬂug" to="Rückflug" />
     <Word from="riicksichtslos" to="rücksichtslos" />
     <Word from="Riicksichtslosigkeit" to="Rücksichtslosigkeit" />
     <Word from="Riicksitz" to="Rücksitz" />
@@ -7023,6 +7022,7 @@
   <WholeLines />
   <PartialLinesAlways />
   <PartialLines>
+    <LinePart from="auﬂ/viihlt" to="aufwühlt" />
     <!-- Partial lines - but whole words only -->
   </PartialLines>
   <BeginLines />
