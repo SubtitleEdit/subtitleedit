@@ -113,14 +113,14 @@ public class ActorPickerWindow : Window
         {
             FontWeight = FontWeight.SemiBold,
             FontSize = EditorChrome.FieldFontSize,
-            Foreground = EditorChrome.AccentBrush,
+            Foreground = EditorChrome.BadgeTextBrush,
             Width = 24,
             VerticalAlignment = VerticalAlignment.Center,
         };
         labelNumber.Bind(TextBlock.TextProperty, new Binding(nameof(ActorPickerItem.NumberText)));
-        labelNumber.Bind(OpacityProperty, new Binding(nameof(ActorPickerItem.IsNumberKeyActive))
+        labelNumber.Bind(TextBlock.ForegroundProperty, new Binding(nameof(ActorPickerItem.IsNumberKeyActive))
         {
-            Converter = new FuncValueConverter<bool, double>(isActive => isActive ? 1.0 : 0.35),
+            Converter = new FuncValueConverter<bool, IBrush>(isActive => isActive ? EditorChrome.BadgeTextBrush : EditorChrome.DimTextBrush),
         });
 
         var labelName = new TextBlock
@@ -143,7 +143,7 @@ public class ActorPickerWindow : Window
         labelLineCount.Bind(TextBlock.TextProperty, new Binding(nameof(ActorPickerItem.LineCountText)));
 
         var labelShortcut = EditorChrome.MakeDimLabel(string.Empty, new Thickness(12, 0, 0, 0));
-        labelShortcut.Foreground = EditorChrome.FaintTextBrush;
+        labelShortcut.Foreground = EditorChrome.RowDetailBrush;
         labelShortcut.HorizontalAlignment = HorizontalAlignment.Right;
         labelShortcut.Bind(TextBlock.TextProperty, new Binding(nameof(ActorPickerItem.ShortcutText)));
 

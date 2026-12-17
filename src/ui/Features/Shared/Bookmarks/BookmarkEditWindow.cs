@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -94,8 +96,11 @@ public class BookmarkEditWindow : Window
     /// </summary>
     private static Border MakeColorButton(BookmarkEditViewModel vm, int index, string name)
     {
+        // Preserve the actual user-selected bookmark color, adjusting only its backdrop.
+        var color = BookmarkColors.Get(index);
         var button = new Button
         {
+            Classes = { "swatch" },
             Width = 34,
             Height = 28,
             Padding = new Thickness(0),
@@ -105,9 +110,16 @@ public class BookmarkEditWindow : Window
             {
                 Value = IconNames.Bookmark,
                 FontSize = 18,
-                Foreground = new SolidColorBrush(BookmarkColors.Get(index)),
+                Foreground = new SolidColorBrush(color),
             },
         };
+        // Fluent replaces the button background on hover. Keep the contrasting
+        // swatch surface and let the border show the pointer state.
+        button.Styles.Add(new Style(x => x.OfType<Button>().Class("swatch").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
+        {
+            Setters = { new Setter(ContentPresenter.BackgroundProperty,
+                UiTheme.GetContrastRatio(color, Colors.Black) >= 3 ? Brushes.Black : Brushes.White) },
+        });
         button.Click += (_, _) => vm.ColorIndex = index;
         Avalonia.Automation.AutomationProperties.SetName(button, name);
         if (Se.Settings.Appearance.ShowHints)

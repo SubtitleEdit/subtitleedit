@@ -19,9 +19,9 @@ public class PromptFilesSavedWindow : Window
 {
     private readonly PromptFilesSavedViewModel _vm;
     // Follow the app theme, also when it changes while the dialog is open
-    private static readonly IBrush OkForeground = EditorChrome.Themed(Color.FromRgb(76, 194, 122), Color.FromRgb(46, 158, 91));
+    private static readonly IBrush OkForeground = EditorChrome.Themed(Color.FromRgb(76, 194, 122), Color.FromRgb(19, 103, 55));
     private static readonly IBrush OkBackground = EditorChrome.Themed(Color.FromArgb(60, 46, 158, 91), Color.FromArgb(36, 46, 158, 91));
-    private static readonly IBrush WarnForeground = EditorChrome.Themed(Color.FromRgb(240, 180, 70), Color.FromRgb(196, 128, 16));
+    private static readonly IBrush WarnForeground = EditorChrome.Themed(Color.FromRgb(240, 180, 70), Color.FromRgb(126, 78, 4));
     private static readonly IBrush WarnBackground = EditorChrome.Themed(Color.FromArgb(60, 220, 150, 30), Color.FromArgb(36, 220, 150, 30));
     private static IBrush ChipBackground => EditorChrome.HoverBrush;
 
@@ -279,7 +279,7 @@ public class PromptFilesSavedWindow : Window
                 Text = text,
                 FontSize = UiUtil.ScaledFontSize(11),
                 FontWeight = emphasized ? FontWeight.SemiBold : FontWeight.Normal,
-                Opacity = emphasized ? 0.9 : 0.75,
+                Opacity = emphasized ? 1.0 : 0.85,
             },
         };
     }
@@ -296,7 +296,7 @@ public class PromptFilesSavedWindow : Window
             {
                 FontSize = UiUtil.ScaledFontSize(11),
                 FontWeight = emphasized ? FontWeight.SemiBold : FontWeight.Normal,
-                Opacity = emphasized ? 0.9 : 0.75,
+                Opacity = emphasized ? 1.0 : 0.85,
                 [!TextBlock.TextProperty] = new Binding(textPropertyPath) { Mode = BindingMode.OneWay },
             },
             [!Border.IsVisibleProperty] = new Binding(visiblePropertyPath) { Mode = BindingMode.OneWay },

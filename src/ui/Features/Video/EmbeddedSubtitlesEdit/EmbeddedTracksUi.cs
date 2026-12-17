@@ -33,7 +33,7 @@ internal static class EmbeddedTracksUi
         IRelayCommand MoveUp,
         IRelayCommand MoveDown);
 
-    private static readonly IValueConverter DeletedToOpacity = new FuncValueConverter<bool, double>(deleted => deleted ? 0.45 : 1.0);
+    private static readonly IValueConverter DeletedToOpacity = new FuncValueConverter<bool, double>(deleted => deleted ? 0.85 : 1.0);
 
     /// <summary>
     /// Fades rows marked for deletion so it is obvious which tracks will not be in the output

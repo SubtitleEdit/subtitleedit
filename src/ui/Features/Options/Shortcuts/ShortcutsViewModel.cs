@@ -1052,7 +1052,7 @@ public partial class ShortcutsViewModel : ObservableObject
             node.ShortCut.Category = category;
             node.ShortCut.Control = category.ToString();
             node.ActiveIn = GetActiveInName(category);
-            node.ActiveInOpacity = category == ShortcutCategory.General ? 0.55 : 1.0;
+            node.ActiveInFontWeight = category == ShortcutCategory.General ? FontWeight.Normal : FontWeight.SemiBold;
         }
     }
 

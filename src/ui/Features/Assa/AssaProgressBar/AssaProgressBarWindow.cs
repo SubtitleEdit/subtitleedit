@@ -264,7 +264,7 @@ public class AssaProgressBarWindow : Window
             var time = new TextBlock
             {
                 FontSize = EditorChrome.ScaledFont(11.5),
-                Foreground = EditorChrome.FaintTextBrush,
+                Foreground = EditorChrome.DimTextBrush,
                 VerticalAlignment = VerticalAlignment.Center,
                 [!TextBlock.TextProperty] = new Binding(nameof(ProgressBarChapter.StartTimeDisplay)),
             };

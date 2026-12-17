@@ -31,14 +31,14 @@ public class PointSyncViaOtherWindow : Window
     internal static readonly double[] SyncCandidateLevelMs = { SyncCandidateGapMs, 6000, 12000, 25000 };
 
     // Levels 1-2 are translucent tints over the row (the theme's text color reads on both light
-    // and dark), levels 3-4 solid greens with white text so the strongest candidates pop out.
+    // and dark). Levels 3-4 use solid greens with a dark label on the brightest green.
     // "Stronger" means darker on a light background but brighter on a dark one.
     private static readonly IBrush[] BadgeBackgroundsLight =
     {
         Brushes.Transparent,
         new ImmutableSolidColorBrush(Color.FromRgb(76, 175, 80), 0.22),
         new ImmutableSolidColorBrush(Color.FromRgb(76, 175, 80), 0.48),
-        new ImmutableSolidColorBrush(Color.FromRgb(56, 142, 60)),
+        new ImmutableSolidColorBrush(Color.FromRgb(46, 125, 50)),
         new ImmutableSolidColorBrush(Color.FromRgb(27, 94, 32)),
     };
 
@@ -250,7 +250,7 @@ public class PointSyncViaOtherWindow : Window
 
         if (level >= 3)
         {
-            text.Foreground = Brushes.White;
+            text.Foreground = dark && level == 4 ? Brushes.Black : Brushes.White;
         }
         else
         {

@@ -170,7 +170,7 @@ public class RemuxVideoWindow : Window
                 Setters =
                 {
                     new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, hover ? EditorChrome.AccentFillHoverBrush : EditorChrome.AccentFillBrush),
-                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, Brushes.White),
+                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush),
                 },
             });
         }
@@ -411,7 +411,7 @@ public class RemuxVideoWindow : Window
                 {
                     Value = iconName,
                     FontSize = 20,
-                    Opacity = 0.75,
+                    Foreground = EditorChrome.IconBrush,
                     VerticalAlignment = VerticalAlignment.Center,
                     Margin = new Thickness(2, 0, 8, 0),
                 };
@@ -427,7 +427,7 @@ public class RemuxVideoWindow : Window
                 // readable - the same information the video box shows in its full path.
                 var textFolder = new TextBlock
                 {
-                    Opacity = 0.6,
+                    Foreground = EditorChrome.DimTextBrush,
                     FontSize = EditorChrome.FieldFontSize,
                     TextTrimming = TextTrimming.PrefixCharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Bottom,
@@ -446,7 +446,7 @@ public class RemuxVideoWindow : Window
                 nameRow.Add(textName, 0, 0);
                 nameRow.Add(textFolder, 0, 1);
 
-                var textDetails = new TextBlock { FontSize = UiUtil.ScaledFontSize(11), Opacity = 0.7, TextTrimming = TextTrimming.CharacterEllipsis };
+                var textDetails = new TextBlock { FontSize = UiUtil.ScaledFontSize(11), Foreground = EditorChrome.DimTextBrush, TextTrimming = TextTrimming.CharacterEllipsis };
                 textDetails.Bind(TextBlock.TextProperty, new Binding(nameof(RemuxFileItem.Details)));
 
                 var textPanel = new StackPanel

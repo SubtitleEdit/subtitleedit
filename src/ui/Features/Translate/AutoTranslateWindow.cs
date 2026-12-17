@@ -31,7 +31,7 @@ public class AutoTranslateWindow : Window
 {
     private static readonly FuncValueConverter<TimeSpan, string> ShortTimeConverter = new(FormatShortTime);
     private static readonly FuncValueConverter<string?, IBrush> SourceTextBrushConverter =
-        new(translated => string.IsNullOrEmpty(translated) ? EditorChrome.StrongTextBrush : EditorChrome.DimTextBrush);
+        new(translated => string.IsNullOrEmpty(translated) ? EditorChrome.StrongTextBrush : EditorChrome.RowDetailBrush);
 
     private static readonly KeyGesture TranslateRowsGesture = new(Key.T,
         (OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control) | KeyModifiers.Alt | KeyModifiers.Shift);
@@ -638,7 +638,7 @@ public class AutoTranslateWindow : Window
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 if (choice?.IsCurrent == true)
                 {
-                    content.Children.Add(MakeIcon("fa-solid fa-check", EditorChrome.AccentBrush, 10.5));
+                    content.Children.Add(MakeIcon("fa-solid fa-check", EditorChrome.BadgeTextBrush, 10.5));
                 }
 
                 content.Children.Add(new TextBlock { Text = choice?.Text ?? string.Empty, VerticalAlignment = VerticalAlignment.Center });
@@ -654,7 +654,7 @@ public class AutoTranslateWindow : Window
                 if (choice?.IsCurrent == true)
                 {
                     button.Background = EditorChrome.AccentSoftBrush;
-                    button.Foreground = EditorChrome.AccentBrush;
+                    button.Foreground = EditorChrome.BadgeTextBrush;
                     button.BorderBrush = EditorChrome.AccentBrush;
                     button.FontWeight = FontWeight.SemiBold;
                 }
@@ -813,13 +813,13 @@ public class AutoTranslateWindow : Window
                 {
                     FontSize = EditorChrome.ScaledFont(12.5),
                     FontWeight = FontWeight.SemiBold,
-                    Foreground = EditorChrome.DimTextBrush,
+                    Foreground = EditorChrome.RowDetailBrush,
                     [!TextBlock.TextProperty] = new Binding(nameof(TranslateRow.Number)),
                 },
                 new TextBlock
                 {
                     FontSize = EditorChrome.ScaledFont(10.5),
-                    Foreground = EditorChrome.DimTextBrush,
+                    Foreground = EditorChrome.RowDetailBrush,
                     [!TextBlock.TextProperty] = new Binding(nameof(TranslateRow.Show)) { Converter = ShortTimeConverter },
                 },
             },
@@ -852,15 +852,15 @@ public class AutoTranslateWindow : Window
         var original = new TextBlock
         {
             FontSize = EditorChrome.ScaledFont(11.5),
-            Foreground = EditorChrome.FaintTextBrush,
+            Foreground = EditorChrome.RowDetailBrush,
             TextDecorations = TextDecorations.Strikethrough,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             [!TextBlock.TextProperty] = new Binding(nameof(TranslateRow.PostProcessOriginal)),
         };
-        var fixIcon = MakeIcon("fa-solid fa-wand-magic-sparkles", EditorChrome.SuccessTextBrush, 9.5);
+        var fixIcon = MakeIcon("fa-solid fa-wand-magic-sparkles", EditorChrome.RowDetailBrush, 9.5);
         fixIcon.Bind(IsVisibleProperty, new Binding("!" + nameof(TranslateRow.PostProcessNeedsCheck)));
-        var checkIcon = MakeIcon("fa-solid fa-triangle-exclamation", EditorChrome.WarningTextBrush, 9.5);
+        var checkIcon = MakeIcon("fa-solid fa-triangle-exclamation", EditorChrome.RowDetailBrush, 9.5);
         checkIcon.Bind(IsVisibleProperty, new Binding(nameof(TranslateRow.PostProcessNeedsCheck)));
         var marker = new StackPanel
         {

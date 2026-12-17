@@ -14,6 +14,9 @@ namespace Nikse.SubtitleEdit.Features.Options.WordLists;
 
 public sealed class TranslationDictionaryWindow : Window
 {
+    private static readonly IBrush FixBrush = EditorChrome.Themed(Color.Parse("#86e2af"), Color.Parse("#12562f"));
+    private static readonly IBrush CheckBrush = EditorChrome.Themed(Color.Parse("#ffd48c"), Color.Parse("#743c00"));
+
     private readonly TranslationDictionaryViewModel _vm;
 
     public TranslationDictionaryWindow(TranslationDictionaryViewModel vm)
@@ -140,7 +143,7 @@ public sealed class TranslationDictionaryWindow : Window
                 {
                     Value = isFix ? "fa-solid fa-wand-magic-sparkles" : "fa-solid fa-triangle-exclamation",
                     FontSize = 11,
-                    Foreground = isFix ? EditorChrome.SuccessTextBrush : EditorChrome.WarningTextBrush,
+                    Foreground = isFix ? FixBrush : CheckBrush,
                     VerticalAlignment = VerticalAlignment.Center,
                 },
                 tag,
@@ -157,15 +160,15 @@ public sealed class TranslationDictionaryWindow : Window
                 new TextBlock
                 {
                     Text = entry.Draft,
-                    Foreground = EditorChrome.FaintTextBrush,
+                    Foreground = EditorChrome.DimTextBrush,
                     TextDecorations = TextDecorations.Strikethrough,
                     FontSize = EditorChrome.ScaledFont(11.5),
                 },
-                new Optris.Icons.Avalonia.Icon { Value = "fa-solid fa-arrow-right", FontSize = 9, Foreground = EditorChrome.AccentBrush, VerticalAlignment = VerticalAlignment.Center },
+                new Optris.Icons.Avalonia.Icon { Value = "fa-solid fa-arrow-right", FontSize = 9, Foreground = EditorChrome.IconBrush, VerticalAlignment = VerticalAlignment.Center },
                 new TextBlock
                 {
                     Text = output,
-                    Foreground = isFix ? EditorChrome.SuccessTextBrush : EditorChrome.WarningTextBrush,
+                    Foreground = isFix ? FixBrush : CheckBrush,
                     FontSize = EditorChrome.ScaledFont(11.5),
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 },

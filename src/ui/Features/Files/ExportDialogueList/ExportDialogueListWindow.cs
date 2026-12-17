@@ -85,7 +85,7 @@ public class ExportDialogueListWindow : Window
             textBlock.Bind(TextBlock.TextProperty, new Binding(nameof(DialogueListColumnItem.Name)));
             textBlock.Bind(OpacityProperty, new Binding(nameof(DialogueListColumnItem.IsChecked))
             {
-                Converter = new Avalonia.Data.Converters.FuncValueConverter<bool, double>(v => v ? 1.0 : 0.5),
+                Converter = new Avalonia.Data.Converters.FuncValueConverter<bool, double>(v => v ? 1.0 : 0.85),
             });
 
             return new StackPanel

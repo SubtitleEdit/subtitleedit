@@ -142,10 +142,14 @@ public class OpenFromUrlWindow : Window
                 new Setter(ContentPresenter.ForegroundProperty, EditorChrome.StrongTextBrush),
             },
         });
-        // Disabled until a URL is entered: fade the whole card so it clearly reads as unavailable.
-        Styles.Add(new Style(x => x.OfType<Button>().Class("card").Class(":disabled"))
+        // Mute the title and description while keeping the explanatory note legible.
+        Styles.Add(new Style(x => x.OfType<Button>().Class("card").Class(":disabled").Template().OfType<ContentPresenter>())
         {
-            Setters = { new Setter(OpacityProperty, 0.45) },
+            Setters =
+            {
+                new Setter(ContentPresenter.ForegroundProperty, EditorChrome.FaintTextBrush),
+                new Setter(ContentPresenter.BackgroundProperty, EditorChrome.WindowBrush),
+            },
         });
         Styles.Add(new Style(x => x.OfType<Button>().Class("card").Class(":pressed").Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
         {
@@ -155,7 +159,7 @@ public class OpenFromUrlWindow : Window
 
     private static Button BuildCard(string icon, string title, string description, string note, IRelayCommand command, bool isRecommended)
     {
-        var accent = isRecommended ? EditorChrome.AccentBrush : EditorChrome.IconBrush;
+        var accent = isRecommended ? EditorChrome.BadgeTextBrush : EditorChrome.IconBrush;
 
         var iconTile = new Border
         {

@@ -33,9 +33,7 @@ public partial class SummaryCard : ObservableObject
     public IBrush Brush { get; init; } = Brushes.Gray;
 
     /// <summary>
-    /// Build the visual for a card. A bordered Button rather than a ToggleButton: the
-    /// Fluent checked state floods the card with the accent color and drowns the
-    /// colored count.
+    /// The border shows selection while the count stays on the regular card background.
     /// </summary>
     public static Control MakeControl(SummaryCard? card, ICommand command)
     {
@@ -57,14 +55,14 @@ public partial class SummaryCard : ObservableObject
             Text = card.Count.ToString(),
             FontSize = UiUtil.ScaledFontSize(24),
             FontWeight = FontWeight.Bold,
-            Foreground = card.Brush,
+            Foreground = EditorChrome.StrongTextBrush,
             VerticalAlignment = VerticalAlignment.Center,
         };
         var label = new TextBlock
         {
             Text = card.Label,
             FontSize = UiUtil.ScaledFontSize(12),
-            Opacity = 0.85,
+            Foreground = EditorChrome.DimTextBrush,
             VerticalAlignment = VerticalAlignment.Center,
         };
         var texts = new StackPanel
@@ -99,7 +97,6 @@ public partial class SummaryCard : ObservableObject
             CornerRadius = new CornerRadius(UiUtil.CornerRadius + 2),
             Command = command,
             CommandParameter = card,
-            Opacity = card.Count == 0 && card.Key != null ? 0.5 : 1.0,
         };
         AutomationProperties.SetName(button, $"{card.Label}: {card.Count}");
         if (Se.Settings.Appearance.ShowHints && !string.IsNullOrEmpty(card.Hint))

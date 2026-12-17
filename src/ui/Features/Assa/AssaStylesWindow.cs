@@ -27,7 +27,7 @@ namespace Nikse.SubtitleEdit.Features.Assa;
 public class AssaStylesWindow : Window
 {
     private const string Current = nameof(AssaStylesViewModel.CurrentStyle) + ".";
-    private static readonly IBrush DefaultStarBrush = new SolidColorBrush(Color.FromRgb(255, 193, 7));
+    private static readonly IBrush DefaultStarBrush = EditorChrome.Themed(Color.FromRgb(255, 214, 64), Color.FromRgb(109, 66, 0));
 
     // Which list the edited style comes from: file styles in the editor accent, saved styles in amber
     private static readonly IBrush SavedBrush = new SolidColorBrush(Color.FromRgb(240, 168, 48));
@@ -115,7 +115,7 @@ public class AssaStylesWindow : Window
             Setters =
             {
                 new Setter(ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush),
-                new Setter(ContentPresenter.ForegroundProperty, Brushes.White),
+                new Setter(ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush),
             },
         });
 
@@ -145,7 +145,7 @@ public class AssaStylesWindow : Window
         });
         styles.Add(new Style(x => x.OfType<RadioButton>().Class("anchor").Class(":checked").Template().OfType<Ellipse>())
         {
-            Setters = { new Setter(Shape.FillProperty, Brushes.White) },
+            Setters = { new Setter(Shape.FillProperty, EditorChrome.OnAccentBrush) },
         });
     }
 
@@ -540,7 +540,6 @@ public class AssaStylesWindow : Window
         {
             FontSize = EditorChrome.ScaledFont(11.5),
             FontWeight = FontWeight.SemiBold,
-            Foreground = Brushes.White,
             [!TextBlock.TextProperty] = new Binding(nameof(vm.CurrentTitle)),
         };
         var badge = new Border
@@ -551,7 +550,7 @@ public class AssaStylesWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
         };
         badge.Bind(Border.BackgroundProperty, Pick(EditorChrome.AccentFillBrush, SavedBrush));
-        badgeText.Bind(TextBlock.ForegroundProperty, Pick(Brushes.White, new SolidColorBrush(Color.FromRgb(60, 38, 0))));
+        badgeText.Bind(TextBlock.ForegroundProperty, Pick(EditorChrome.OnAccentBrush, new SolidColorBrush(Color.FromRgb(60, 38, 0))));
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         row.Children.Add(icon);

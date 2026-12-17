@@ -130,13 +130,20 @@ public class ChangeCasingWindow : Window
         void ShowChecked()
         {
             var isChecked = radioButton.IsChecked == true;
-            card.Background = isChecked ? EditorChrome.AccentSoftBrush : EditorChrome.FieldBrush;
+            card.Background = isChecked && radioButton.IsEffectivelyEnabled ? EditorChrome.AccentSoftBrush : EditorChrome.FieldBrush;
             card.BorderBrush = isChecked ? EditorChrome.AccentBrush : EditorChrome.LineBrush;
             radioButton.FontWeight = isChecked ? FontWeight.SemiBold : FontWeight.Normal;
             sample.Foreground = isChecked ? EditorChrome.StrongTextBrush : EditorChrome.DimTextBrush;
         }
 
-        radioButton.IsCheckedChanged += (_, _) => ShowChecked();
+        // Keep the selection outline, but drop the tint behind a muted disabled label.
+        radioButton.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsEffectivelyEnabledProperty || e.Property == RadioButton.IsCheckedProperty)
+            {
+                ShowChecked();
+            }
+        };
         ShowChecked();
         return card;
     }

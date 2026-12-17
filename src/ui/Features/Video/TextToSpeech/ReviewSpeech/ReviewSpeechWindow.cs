@@ -165,7 +165,6 @@ public class ReviewSpeechWindow : Window
                 var buttonHistory = EditorChrome.CreateToolButton("fa-solid fa-clock-rotate-left", Se.Language.General.ShowHistory, vm.ShowHistoryCommand, 26)
                     .WithBindEnabled(nameof(ReviewRow.HasHistory));
                 buttonHistory.CommandParameter = item;
-                buttonHistory.Bind(Button.OpacityProperty, new Binding(nameof(ReviewRow.HistoryButtonOpacity)));
 
                 var buttonPlay = EditorChrome.CreateToolButton("fa-solid fa-play", Se.Language.General.PlayLine, vm.PlayRowCommand, 26)
                     .WithBindIsVisible(nameof(item.IsPlaying), InverseBooleanConverter.Instance)

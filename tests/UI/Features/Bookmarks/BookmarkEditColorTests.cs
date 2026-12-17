@@ -1,10 +1,14 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
+using Avalonia.Media;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Shared.Bookmarks;
+using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Features.Bookmarks;
 
@@ -28,6 +32,17 @@ public class BookmarkEditColorTests
                 .Where(b => b.Content is Optris.Icons.Avalonia.Icon)
                 .ToList();
             Assert.Equal(6, swatches.Count);
+
+            foreach (var swatch in swatches)
+            {
+                var icon = Assert.IsType<Optris.Icons.Avalonia.Icon>(swatch.Content);
+                var presenter = swatch.GetVisualDescendants().OfType<ContentPresenter>().First();
+                var color = Assert.IsAssignableFrom<ISolidColorBrush>(icon.Foreground).Color;
+                ((IPseudoClasses)swatch.Classes).Set(":pointerover", true);
+                var background = Assert.IsAssignableFrom<ISolidColorBrush>(presenter.Background).Color;
+                Assert.True(UiTheme.GetContrastRatio(color, background) >= 3);
+                ((IPseudoClasses)swatch.Classes).Set(":pointerover", false);
+            }
 
             // Rainbow order: red, orange, yellow, green, blue, purple.
             swatches[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

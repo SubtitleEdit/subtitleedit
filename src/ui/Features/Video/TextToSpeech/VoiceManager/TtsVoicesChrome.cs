@@ -55,7 +55,7 @@ internal static class TtsVoicesChrome
                 ColumnSpacing = 8,
                 ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(new GridLength(1, GridUnitType.Star)) },
             };
-            row.Add(new TextBlock { Text = "•", Foreground = EditorChrome.AccentBrush, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Top }, 0, 0);
+            row.Add(new TextBlock { Text = "•", Foreground = EditorChrome.LinkBrush, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Top }, 0, 0);
             row.Add(new TextBlock { Text = point, TextWrapping = TextWrapping.Wrap, FontSize = EditorChrome.FieldFontSize }, 0, 1);
             stack.Children.Add(row);
         }

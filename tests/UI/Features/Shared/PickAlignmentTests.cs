@@ -2,6 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.Media;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Shared.PickAlignment;
 
@@ -33,6 +35,28 @@ public class PickAlignmentTests
         vm.Initialize(null, 10);
 
         Assert.Empty(vm.CurrentAlignment);
+    }
+
+    [AvaloniaFact]
+    public void CurrentPosition_UsesAccentColorsForLabelAndCheckmark()
+    {
+        var vm = new PickAlignmentViewModel();
+        vm.Initialize(new SubtitleLineViewModel { Text = "Hello" }, 1);
+        var window = new PickAlignmentWindow(vm);
+        try
+        {
+            var buttons = window.GetLogicalDescendants().OfType<Button>().ToList();
+            var current = buttons.Single(b => Equals(b.CommandParameter, "an2"));
+            var other = buttons.Single(b => Equals(b.CommandParameter, "an7"));
+            Assert.Same(EditorChrome.AccentFillBrush, Assert.IsType<Border>(current.Content).Background);
+            Assert.Same(EditorChrome.OnAccentBrush, current.GetLogicalDescendants().OfType<TextBlock>().Single().Foreground);
+            Assert.Same(EditorChrome.OnAccentBrush, current.GetLogicalDescendants().OfType<Optris.Icons.Avalonia.Icon>().Single().Foreground);
+            Assert.Same(Brushes.White, other.GetLogicalDescendants().OfType<TextBlock>().Single().Foreground);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

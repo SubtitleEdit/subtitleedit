@@ -11,7 +11,6 @@ public partial class ShortcutTreeNode : ObservableObject
     [ObservableProperty] private string _activeIn;
     [ObservableProperty] private string _groupName;
     [ObservableProperty] private string _groupIconName;
-    [ObservableProperty] private IBrush _groupBrush;
     [ObservableProperty] private IBrush _groupSoftBrush;
     [ObservableProperty] private IBrush _groupTextBrush;
     [ObservableProperty] private string _title;
@@ -19,7 +18,7 @@ public partial class ShortcutTreeNode : ObservableObject
     [ObservableProperty] private List<string> _keyParts;
     [ObservableProperty] private bool _isAssigned;
     [ObservableProperty] private bool _isUnassigned;
-    [ObservableProperty] private double _activeInOpacity;
+    [ObservableProperty] private FontWeight _activeInFontWeight;
 
     public ShortCut? ShortCut { get; set; }
 
@@ -48,10 +47,9 @@ public partial class ShortcutTreeNode : ObservableObject
         IsUnassigned = !IsAssigned;
         GroupName = ShortcutGroupUi.GetName(shortcut.Group);
         GroupIconName = ShortcutGroupUi.GetIconName(shortcut.Group);
-        GroupBrush = ShortcutGroupUi.GetBrush(shortcut.Group);
         GroupSoftBrush = ShortcutGroupUi.GetSoftBrush(shortcut.Group);
         GroupTextBrush = ShortcutGroupUi.GetTextBrush(shortcut.Group);
-        // "Everywhere" pills are dimmed so context-scoped shortcuts stand out while scrolling.
-        ActiveInOpacity = shortcut.Category == ShortcutCategory.General ? 0.55 : 1.0;
+        // Emphasize context-specific shortcuts without fading the "Everywhere" label.
+        ActiveInFontWeight = shortcut.Category == ShortcutCategory.General ? FontWeight.Normal : FontWeight.SemiBold;
     }
 }

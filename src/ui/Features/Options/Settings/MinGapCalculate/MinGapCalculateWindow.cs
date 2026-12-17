@@ -37,7 +37,7 @@ public class MinGapCalculateWindow : Window
         var labelCalculation = new TextBlock
         {
             FontSize = EditorChrome.FieldFontSize,
-            Foreground = EditorChrome.DimTextBrush,
+            Foreground = EditorChrome.StrongTextBrush,
             TextWrapping = TextWrapping.Wrap,
             [!TextBlock.TextProperty] = new Binding(nameof(vm.CalculationText)),
         };

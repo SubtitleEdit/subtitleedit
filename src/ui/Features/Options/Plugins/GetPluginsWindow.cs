@@ -44,10 +44,10 @@ public class GetPluginsWindow : Window
             var name = new TextBlock { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Bottom };
             name.Bind(TextBlock.TextProperty, new Binding(nameof(GetPluginsDisplayItem.Name)));
 
-            var version = new TextBlock { Foreground = EditorChrome.FaintTextBrush, FontSize = EditorChrome.ScaledFont(11.5), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
+            var version = new TextBlock { Foreground = EditorChrome.DimTextBrush, FontSize = EditorChrome.ScaledFont(11.5), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
             version.Bind(TextBlock.TextProperty, new Binding(nameof(GetPluginsDisplayItem.Version)));
 
-            var author = new TextBlock { Foreground = EditorChrome.FaintTextBrush, FontSize = EditorChrome.ScaledFont(11.5), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
+            var author = new TextBlock { Foreground = EditorChrome.DimTextBrush, FontSize = EditorChrome.ScaledFont(11.5), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
             author.Bind(TextBlock.TextProperty, new Binding(nameof(GetPluginsDisplayItem.Author)));
 
             // Small accent-coloured "Update" pill that appears only when an update is available.
@@ -63,7 +63,7 @@ public class GetPluginsWindow : Window
                     Text = Se.Language.General.Update,
                     FontSize = EditorChrome.ScaledFont(10.5),
                     FontWeight = FontWeight.SemiBold,
-                    Foreground = Brushes.White,
+                    Foreground = EditorChrome.OnAccentBrush,
                 },
             };
             updateBadge.Bind(IsVisibleProperty, new Binding(nameof(GetPluginsDisplayItem.UpdateAvailable)));

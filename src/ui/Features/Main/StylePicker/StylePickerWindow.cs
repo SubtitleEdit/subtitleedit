@@ -176,14 +176,14 @@ public class StylePickerWindow : Window
         {
             FontWeight = FontWeight.SemiBold,
             FontSize = EditorChrome.FieldFontSize,
-            Foreground = EditorChrome.AccentBrush,
+            Foreground = EditorChrome.BadgeTextBrush,
             Width = 24,
             VerticalAlignment = VerticalAlignment.Center,
         };
         labelNumber.Bind(TextBlock.TextProperty, new Binding(nameof(StylePickerItem.NumberText)));
-        labelNumber.Bind(OpacityProperty, new Binding(nameof(StylePickerItem.IsNumberKeyActive))
+        labelNumber.Bind(TextBlock.ForegroundProperty, new Binding(nameof(StylePickerItem.IsNumberKeyActive))
         {
-            Converter = new FuncValueConverter<bool, double>(isActive => isActive ? 1.0 : 0.35),
+            Converter = new FuncValueConverter<bool, IBrush>(isActive => isActive ? EditorChrome.BadgeTextBrush : EditorChrome.DimTextBrush),
         });
 
         var chip = MakePreviewChip(48, 30, 14, "Aa");
@@ -213,7 +213,7 @@ public class StylePickerWindow : Window
             Text = "✓",
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Foreground = EditorChrome.AccentBrush,
+            Foreground = EditorChrome.BadgeTextBrush,
         };
         labelCurrent.Bind(IsVisibleProperty, new Binding(nameof(StylePickerItem.IsCurrent)));
 
@@ -238,7 +238,7 @@ public class StylePickerWindow : Window
         };
 
         var labelShortcut = EditorChrome.MakeDimLabel(string.Empty, new Thickness(12, 0, 0, 0));
-        labelShortcut.Foreground = EditorChrome.FaintTextBrush;
+        labelShortcut.Foreground = EditorChrome.RowDetailBrush;
         labelShortcut.HorizontalAlignment = HorizontalAlignment.Right;
         labelShortcut.Bind(TextBlock.TextProperty, new Binding(nameof(StylePickerItem.ShortcutText)));
 

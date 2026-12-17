@@ -133,7 +133,7 @@ public class AssaSetPositionWindow : Window
             {
                 var on = vm.AnchorIndex == index;
                 button.Classes.Set("active", on);
-                ((Ellipse)button.Content!).Fill = on ? Brushes.White : EditorChrome.FaintTextBrush; // on the accent fill
+                ((Ellipse)button.Content!).Fill = on ? EditorChrome.OnAccentBrush : EditorChrome.FaintTextBrush; // on the accent fill
             }
 
             Update();
