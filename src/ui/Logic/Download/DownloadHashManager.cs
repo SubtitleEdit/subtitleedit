@@ -3408,26 +3408,31 @@ public static class DownloadHashManager
             // Piper archives from SubtitleEdit/support-files. Index 0 is the active download.
             [Piper.Windows] = new[]
             {
+                "6ce21bef25004232bb88b3ca3d2ec3bcf1ff8d0a28da7db6ea36dd15e4ea398d", // 1.8.0-r2
                 "1433b59740768c4e02b230b549c0cd27a3a30514e98395c1c9cd51458aa63b41", // 1.8.0
                 "f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea", // 2023.11.14-2
             },
             [Piper.LinuxX64] = new[]
             {
+                "6460b42a1c54f5fffa9a2c6a1d12cbaafda1eb61bc3401e9c1e5e00f273b0c10", // 1.8.0-r2
                 "f686ebf635e0924102ce135684d3d7d0ecc7d82ec6ce41525439ec1538fcb59f", // 1.8.0
                 "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992", // 2023.11.14-2
             },
             [Piper.LinuxArm64] = new[]
             {
+                "4a98cf33028c73556fa8292bd3341a11995f41dedcb48b78695ef632c24d64ec", // 1.8.0-r2
                 "161ed7057e898cc749cab25526c5f209bffec22815513c2c33a47f21a2bb7fe7", // 1.8.0
                 "fea0fd2d87c54dbc7078d0f878289f404bd4d6eea6e7444a77835d1537ab88eb", // 2023.11.14-2
             },
             [Piper.MacOs] = new[]
             {
+                "52b8f58f86a6b31b9c4010e66f7c9cb62891403d894e38b1f652fa9ffe18c5fc", // 1.8.0-r2
                 "1017ca0e09d7fe0464bfde9ee234cc4cac55ddb1ca4de5e6a25a59b6e6034c05", // 1.8.0
                 "ced85c0a3df13945b1e623b878a48fdc2854d5c485b4b67f62857cf551deaf8b", // 2023.11.14-2
             },
             [Piper.MacOsArm64] = new[]
             {
+                "c2f3ebfca7735ed835d770bc8bd978f3c15077b4298dd9a0e580a4091734656e", // 1.8.0-r2
                 "675df7e535d18c4eab784fcd1c1e1ef1a9b0b421bc1d654d69984b987996c929", // 1.8.0
             },
 

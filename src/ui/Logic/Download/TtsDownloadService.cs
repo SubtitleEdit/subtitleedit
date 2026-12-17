@@ -89,7 +89,8 @@ public class TtsDownloadService : ITtsDownloadService
 {
     private readonly HttpClient _httpClient;
     public const string PiperVersion = "1.8.0";
-    private const string PiperReleaseUrl = "https://github.com/SubtitleEdit/support-files/releases/download/piper-1.8.0";
+    internal const string PiperReleaseTag = "piper-" + PiperVersion + "-r2";
+    private const string PiperReleaseUrl = "https://github.com/SubtitleEdit/support-files/releases/download/" + PiperReleaseTag;
 
     private static string GetPiperDownloadUrl()
     {
