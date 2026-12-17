@@ -161,6 +161,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             [a-z][a-z0-9+.-]*:// | www\. | [\w.-]+\.[a-z]{2,}/  # URL or bare domain
           | [a-z]:[/\\] | \\\\ | (?:\.{1,2}|~)[/\\]              # drive, UNC or relative path
           | //(?=\w) | /[\w.-]{3,}/(?=[\w.-][\w./-])     # avoid italic /itt/e
+          | \\(?=[\w-]+\.\w+)                                  # root-relative file (\A.txt)
           | [\w.-]+[/\\](?=[^\s<>"]*\.\w+)                     # directory and filename
         ) [^\s<>"“”]+
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
@@ -183,8 +184,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             // Match before either the heuristic or SplitLine can consume part of the key.
             if (text.AsSpan().ContainsAny('/', '\\'))
             {
-                text = ImageMatcherToken().Replace(text, m =>
-                    _wordSkipList.Contains(m.Value) ? m.Value : _ocrFixReplaceList.FixImageMatcherWord(m.Value));
+                text = ImageMatcherToken().Replace(text, m => FixImageMatcherToken(text, m, atLineStart));
                 text = FixSlashMisreadAsL(text);
             }
 
@@ -425,8 +425,59 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     private static partial Regex WordWithSlash();
 
     // Include a trailing misread '<' (mi//<), but leave an adjacent HTML tag intact.
-    [GeneratedRegex(@"[\p{L}\d_/'\\»]+(?:<(?![/\p{L}]))?")]
+    // Consume tags as units so a Danish \A inside an override never becomes "Vi".
+    // Capture a split contraction before matching its stem alone, even at a line boundary.
+    [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|(?<stem>shou/dn)[ \t]*['’‘][t1]\b|[\p{L}\d_/'\\»]+(?:<(?![/\p{L}]))?")]
     private static partial Regex ImageMatcherToken();
+
+    private string FixImageMatcherToken(string text, Match match, bool atLineStart)
+    {
+        var token = match.Value;
+        if (token[0] is '{' or '<' || _wordSkipList.Contains(token))
+        {
+            return token;
+        }
+
+        // The marked rule already supplies the apostrophe and t. Leave the entire
+        // match alone if that rule was removed or the user skipped its stem.
+        if (token.Contains('/') && match.Groups["stem"] is { Success: true } stem)
+        {
+            var contraction = _ocrFixReplaceList.FixImageMatcherWord(stem.Value);
+            return !_wordSkipList.Contains(stem.Value) && contraction.EndsWith("n't", StringComparison.Ordinal)
+                ? contraction : token;
+        }
+
+        var rest = text.AsSpan(match.Index + match.Length);
+        // Keep the period in the line, but allow a title listed with its period (li/lr. → Mr.).
+        if (rest.StartsWith(".") && token.Contains('/'))
+        {
+            var dotted = token + ".";
+            if (_wordSkipList.Contains(dotted))
+            {
+                return token;
+            }
+
+            var title = _ocrFixReplaceList.FixImageMatcherWord(dotted);
+            if (title != dotted && title.EndsWith('.'))
+            {
+                return title[..^1];
+            }
+        }
+
+        var replacement = _ocrFixReplaceList.FixImageMatcherWord(token);
+        if (replacement == token)
+        {
+            return token;
+        }
+
+        // The split W in V\/hat occurs both at the start of questions and in running text.
+        if (token == @"V\/hat" && replacement == "What" && !IsSentenceStart(text, match.Index, atLineStart))
+        {
+            return "what";
+        }
+
+        return replacement;
+    }
 
     // A slash standing alone between spaces (or at a line or tag edge): a slanted italic "I".
     [GeneratedRegex(@"(?<![^\s>])/(?![^\s<])")]
@@ -457,7 +508,10 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         return WordWithSlash().Replace(text, m =>
         {
             var token = m.Value;
-            if (_wordSkipList.Contains(token))
+            // Do not guess just the prefix of a mixed identifier (Li/0/Academy → Lii0/Academy).
+            var end = m.Index + m.Length;
+            if (_wordSkipList.Contains(token) ||
+                (token.EndsWith('/') && end + 1 < text.Length && char.IsDigit(text[end]) && text[end + 1] == '/'))
             {
                 return token;
             }
@@ -656,7 +710,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     /// Nothing but whitespace, dashes, quotes and tags between the start of the text or the end
     /// of a sentence and <paramref name="index"/>.
     /// </summary>
-    private static bool IsSentenceStart(string text, int index)
+    private static bool IsSentenceStart(string text, int index, bool atLineStart = true)
     {
         var i = index - 1;
         while (i >= 0)
@@ -683,7 +737,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             return c is '.' or '!' or '?' or '…' or ':';
         }
 
-        return true;
+        return atLineStart;
     }
 
     /// <summary>Every combination of one letter per position, first letters first.</summary>

@@ -28,11 +28,12 @@ public class ImageMatcherWordTests : IDisposable
     }
 
     [Theory]
-    [InlineData("dan", 10)]
-    [InlineData("deu", 97)]
-    [InlineData("eng", 100)]
-    [InlineData("fin", 2)]
+    [InlineData("dan", 12)]
+    [InlineData("deu", 102)]
+    [InlineData("eng", 114)]
+    [InlineData("fin", 3)]
     [InlineData("fra", 1)]
+    [InlineData("rus", 1)]
     [InlineData("swe", 7)]
     public void MarkedWordsReachTheirTargetsBeforeSplitting(string language, int minimum)
     {
@@ -64,6 +65,40 @@ public class ImageMatcherWordTests : IDisposable
     public void PreservesAddressesAndRealSeparators(string language, string input)
     {
         Assert.Equal(input, CreateEngine(language).FixOcrErrors(0, input, true).GetText());
+    }
+
+    [Theory]
+    [InlineData("dan", @"{\A}\A ses.", @"{\A}Vi ses.")]
+    [InlineData("dan", @"{\Al}<i>\Al du med?</i>", @"{\Al}<i>Vil du med?</i>")]
+    [InlineData("dan", @"C:\A\Al.txt", @"C:\A\Al.txt")]
+    [InlineData("dan", @"\A.txt", @"\A.txt")]
+    [InlineData("eng", "ii/Ir. Jones, li/lr. Smith", "Mr. Jones, Mr. Smith")]
+    [InlineData("eng", "li/lr", "li/lr")]
+    [InlineData("eng", @"V\/hat? I know V\/hat. <i>V\/hat?</i>", "What? I know what. <i>What?</i>")]
+    [InlineData("eng", @"See https://example.com for V\/hat follows.", "See https://example.com for what follows.")]
+    [InlineData("eng", @"See https://example.com V\/hat follows.", "See https://example.com what follows.")]
+    [InlineData("eng", "You shou/dn go.", "You shouldn't go.")]
+    [InlineData("eng", "You shou/dn't go.", "You shouldn't go.")]
+    [InlineData("eng", "You shou/dn’t go.", "You shouldn't go.")]
+    [InlineData("eng", "You shou/dn '1 go.", "You shouldn't go.")]
+    [InlineData("eng", "shou/dn '1", "shouldn't")]
+    [InlineData("eng", "You shou/dn ’t go.", "You shouldn't go.")]
+    [InlineData("eng", "You shou/dn ‘t go.", "You shouldn't go.")]
+    [InlineData("eng", "shou/dn 't", "shouldn't")]
+    [InlineData("deu", "wei/3", "weiß")]
+    [InlineData("eng", "At Li/0/Academy today.", "At Li/0/Academy today.")]
+    [InlineData("eng", "We hired a campen/an.", "We hired a camper van.")]
+    public void RepairsOnlyTheIntendedText(string language, string input, string expected)
+    {
+        Assert.Equal(expected, CreateEngine(language).FixOcrErrors(0, input, true).GetText());
+    }
+
+    [Fact]
+    public void SkipAllAlsoCoversDottedTitles()
+    {
+        var engine = CreateEngine("eng");
+        engine.SkipAll("ii/Ir.");
+        Assert.Equal("ii/Ir. Smith", engine.FixOcrErrors(0, "ii/Ir. Smith", false).GetText());
     }
 
     [Fact]
@@ -99,7 +134,7 @@ public class ImageMatcherWordTests : IDisposable
     private sealed class Checker : ISpellChecker
     {
         public bool Initialize(string dictionaryFile, string twoLetterLanguageCode) => true;
-        public bool IsWordCorrect(string word) => word is "album" or "alb" or "eine" or "fr" or "ends" or "mi" or "ion";
+        public bool IsWordCorrect(string word) => word is "album" or "alb" or "eine" or "fr" or "ends" or "mi" or "ion" or "weil" or "Lii" or "shouldn't" or "shouldn’t";
         public List<string> GetSuggestions(string word) => new();
     }
 }

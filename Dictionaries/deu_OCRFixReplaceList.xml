@@ -33,7 +33,7 @@
     <Word from="_" to="-" />
     <Word from="0/1" to="Oh" />
     <Word from="0/me" to="ohne" />
-    <Word from="0/vne" to="ohne" />
+    <Word from="0/vne" to="ohne" imageMatcher="true" />
     <Word from="00om" to="000 m" />
     <Word from="100m" to="100 m" />
     <Word from="120m" to="120 m" />
@@ -48,11 +48,11 @@
     <Word from="37m" to="37 m" />
     <Word from="38m" to="38 m" />
     <Word from="3km" to="3 km" />
-    <Word from="5/ch" to="sich" />
+    <Word from="5/ch" to="sich" imageMatcher="true" />
     <Word from="5/cher" to="sicher" imageMatcher="true" />
     <Word from="5/cherer" to="sicherer" imageMatcher="true" />
     <Word from="5/e" to="Sie" />
-    <Word from="5/nd" to="Sind" />
+    <Word from="5/nd" to="Sind" imageMatcher="true" />
     <Word from="500m" to="500 m" />
     <Word from="5ulSere" to="äußere" />
     <Word from="60m" to="60 m" />
@@ -3618,7 +3618,7 @@
     <Word from="KUSTE" to="KÜSTE" />
     <Word from="Kuste" to="Küste" />
     <Word from="l/chtes" to="lichtes" />
-    <Word from="l/Vings" to="Wings" />
+    <Word from="l/Vings" to="Wings" imageMatcher="true" />
     <Word from="L5cheln" to="Lächeln" />
     <Word from="L6ffel" to="Löffel" />
     <Word from="L6schen" to="Löschen" />
@@ -5097,7 +5097,7 @@
     <Word from="Scllrift" to="Schrift" />
     <Word from="scmoss" to="SCHLOSS" />
     <Word from="se/n" to="sein" />
-    <Word from="Se/wen" to="Sehen" />
+    <Word from="Se/wen" to="Sehen" imageMatcher="true" />
     <Word from="Sécke" to="Säcke" />
     <Word from="Sége" to="Säge" />
     <Word from="séhe" to="sähe" />

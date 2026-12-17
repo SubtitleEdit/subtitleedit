@@ -109,8 +109,8 @@
     <Word from="synesjeg" to="synes jeg" />
     <Word from="vartil" to="var til" />
     <Word from="eren" to="er en" />
-    <Word from="\Al" to="Vil" />
-    <Word from="\A" to="Vi" />
+    <Word from="\Al" to="Vil" imageMatcher="true" />
+    <Word from="\A" to="Vi" imageMatcher="true" />
     <Word from="fjeme" to="fjerne" />
     <Word from="Iigefyldt" to="lige fyldt" />
     <Word from="ertil" to="er til" />
