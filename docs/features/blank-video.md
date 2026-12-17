@@ -3,7 +3,6 @@
 Generate a blank video file for testing or subtitle preview purposes.
 
 - **Menu:** Video → Generate blank video...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Blank video window -->
 ![Blank Video](../screenshots/blank-video.png)

@@ -32,6 +32,7 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 ## File
 
 - `file-menu.png` — File menu
+- `webvtt-properties.png` — WebVTT properties
 - `compare.png` — Compare window
 - `import-plain-text.png` — Import plain text window
 - `import-dvd.png` — Import subtitles from DVD window
@@ -84,6 +85,7 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 
 - `adjust-all-times.png` — Adjust all times window
 - `visual-sync.png` — Visual sync window
+- `two-point-sync.png` — Two-point sync with typed start times
 - `point-sync.png` — Point sync window
 - `point-sync-via-other.png` — Point sync via other window
 - `change-frame-rate.png` — Change frame rate window
@@ -126,6 +128,7 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 
 ## OCR
 
+- `ocr-endpoint.png` — OpenAI Compatible API settings for image and video OCR
 - `ocr.png` — OCR window
 - `ocr-preprocessing.png` — OCR pre-processing window
 - `binary-edit.png` — Edit image-based subtitle window
@@ -179,12 +182,6 @@ Used by `../reference/assa-override-tags.md` to illustrate individual override t
 - `settings.png` — Settings window
 - `shortcuts.png` — Shortcuts window
 - `word-lists.png` — Word lists window
-
-## Counts
-
-- Top-level screenshots: **110**
-- ASSA override-tag examples (`assa/`): **35**
-- Total: **145**
 
 ## How the dialog screenshots are made
 

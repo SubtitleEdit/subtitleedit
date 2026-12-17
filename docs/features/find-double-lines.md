@@ -3,7 +3,6 @@
 Find consecutive subtitle lines with the same text.
 
 - **Menu:** Spell check → Find double lines...
-- **Shortcut:** Configurable
 
 ## How It Works
 

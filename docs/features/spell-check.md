@@ -3,7 +3,6 @@
 Check spelling of subtitle text and correct misspelled words.
 
 - **Menu:** Spell check → Spell check...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Spell check window -->
 ![Spell Check](../screenshots/spell-check.png)

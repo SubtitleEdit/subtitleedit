@@ -3,7 +3,6 @@
 Automatically detect and fix common subtitle errors.
 
 - **Menu:** Tools → Fix common errors...
-- **Shortcut:** Configurable
 
 ## Step 1 - Rules
 

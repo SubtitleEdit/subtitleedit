@@ -3,7 +3,6 @@
 Re-encode a video file with a different frame rate or container format using FFmpeg.
 
 - **Menu:** Video → More → Re-encode video for better subtitling...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Re-encode video window -->
 ![Re-encode Video](../screenshots/re-encode-video.png)

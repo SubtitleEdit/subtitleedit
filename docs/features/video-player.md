@@ -67,7 +67,6 @@ Jump to a specific time code position in the video.
 
 ## Full Screen
 
-- **Shortcut:** Configurable
 - Toggle full-screen video playback
 
 ## Undock / Dock

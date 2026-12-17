@@ -1,16 +1,15 @@
 using System.Text.RegularExpressions;
+using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Logic;
 
 /// <summary>
-/// Guards that every <c>UiUtil.ShowHelp("name")</c> in the UI maps to a real help page under
-/// <c>docs/</c> (GitHub Pages serves <c>docs/name.md</c> as <c>name.html</c>). Catches typos /
-/// renamed docs that would make F1 open a 404.
+/// Check literal help destinations against the same headings used by the macOS Help menu.
 /// </summary>
 public class HelpLinksResolveTests
 {
     private static readonly Regex ShowHelpRegex =
-        new("ShowHelp\\(\"(?<name>[^\"]+)\"", RegexOptions.Compiled);
+        new("""\b(?:ShowHelp\(|CloseOnEscapeOrShowHelp\([^,]+,[^,]+,)\s*"(?<name>[^"]+)"(?:,\s*"(?<section>[^"]+)")?\s*\)""", RegexOptions.Compiled);
 
     private static string FindRepoRoot()
     {
@@ -25,7 +24,7 @@ public class HelpLinksResolveTests
     }
 
     [Fact]
-    public void EveryShowHelpTargetHasADocsPage()
+    public void EveryHelpTargetHasAPageAndAnyRequestedSection()
     {
         var root = FindRepoRoot();
         var uiDir = Path.Combine(root, "src", "ui");
@@ -40,18 +39,23 @@ public class HelpLinksResolveTests
             {
                 var name = m.Groups["name"].Value; // e.g. "features/spell-check" or "index"
                 var mdPath = Path.Combine(docsDir, name.Replace('/', Path.DirectorySeparatorChar) + ".md");
-                if (File.Exists(mdPath))
+                var section = m.Groups["section"].Value;
+                if (!File.Exists(mdPath))
                 {
-                    found++;
+                    missing.Add($"{name} (in {Path.GetFileName(file)}) -> {mdPath}");
+                }
+                else if (section.Length > 0 && !HelpTopicIndex.Parse(name, File.ReadAllText(mdPath)).Any(t => t.Anchor == section))
+                {
+                    missing.Add($"{name}#{section} (in {Path.GetFileName(file)})");
                 }
                 else
                 {
-                    missing.Add($"{name} (in {Path.GetFileName(file)}) -> {mdPath}");
+                    found++;
                 }
             }
         }
 
         Assert.True(found > 0, "No ShowHelp(...) calls found — test wiring is broken.");
-        Assert.True(missing.Count == 0, "ShowHelp targets without a docs page:\n" + string.Join("\n", missing));
+        Assert.True(missing.Count == 0, "Missing Help pages or sections:\n" + string.Join("\n", missing));
     }
 }

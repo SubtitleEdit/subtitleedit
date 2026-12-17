@@ -58,6 +58,17 @@ Cloud-based OCR using Google Cloud Vision API.
 Local LLM-based OCR via an Ollama server (e.g. with a vision model).
 - Default endpoint: `http://localhost:11434/api/chat`
 
+### OpenAI Compatible API
+
+Use a local or hosted vision model that accepts images through the chat completions API. The server receives subtitle images, so choose an endpoint you trust.
+
+1. Select **OpenAI Compatible API** and open its settings.
+2. Enter the **URL** for chat completions and the **Model** name used by the server. Add an **API key** if the server requires one.
+3. Use `{language}` in the prompt to insert the selected OCR language. If requests time out, increase the timeout (1–120 minutes).
+4. Click **OK**. These settings are shared with [Video OCR](video-ocr.md), independently of translation settings.
+
+![OCR settings with an example local endpoint and vision model](../screenshots/ocr-endpoint.png)
+
 ### llama.cpp
 Local LLM-based OCR using a llama.cpp-compatible server. Subtitle Edit can download llama.cpp and the model for you, or talk to a server you run yourself.
 - Default endpoint: `http://127.0.0.1:8080/v1/chat/completions`

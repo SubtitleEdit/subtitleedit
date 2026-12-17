@@ -57,7 +57,7 @@ public partial class BookmarkEditViewModel : ObservableObject
         Window?.Close();
     }
 
-    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscape(e, Window);
+    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/subtitle-grid", "bookmarks");
 
     internal void Initialize(List<SubtitleLineViewModel> selectedItems, List<SubtitleLineViewModel> allBookmarks)
     {

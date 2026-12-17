@@ -333,6 +333,11 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
             Cancel();
             e.Handled = true;
         }
+        else if (UiUtil.IsHelp(e))
+        {
+            e.Handled = true;
+            UiUtil.ShowHelp("features/file", "choose-a-subtitle-track");
+        }
     }
 
     internal void TracksGridSelectionChanged(object? sender, SelectionChangedEventArgs e)

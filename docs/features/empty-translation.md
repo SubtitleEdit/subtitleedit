@@ -3,7 +3,6 @@
 Create an empty translation from the current subtitle.
 
 - **Menu:** Tools → Make new empty translation from current subtitle
-- **Shortcut:** Configurable
 
 ## What It Does
 

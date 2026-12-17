@@ -3,7 +3,6 @@
 Detect scene/shot changes in a video using FFmpeg, or import them from a file.
 
 - **Menu:** Video → Generate/import shot changes
-- **Shortcut:** Configurable
 
 A second menu item, **Show shot changes list**, appears under the Video menu once the loaded video has any shot changes - see [Shot changes list](#shot-changes-list).
 
