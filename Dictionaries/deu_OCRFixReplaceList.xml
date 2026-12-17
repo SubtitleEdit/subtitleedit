@@ -37,7 +37,6 @@
     <Word from="00om" to="000 m" />
     <Word from="100m" to="100 m" />
     <Word from="120m" to="120 m" />
-    <Word from="13Oj§hrie" to="130-jährige" />
     <Word from="145m" to="145 m" />
     <Word from="150m" to="150 m" />
     <Word from="160m" to="160 m" />
@@ -68,7 +67,6 @@
     <Word from="90m" to="90 m" />
     <Word from="a//em" to="allem" />
     <Word from="A//es" to="Alles" />
-    <Word from="abbeif$en" to="abbeißen" />
     <Word from="abdrficken" to="abdrücken" />
     <Word from="aBen" to="aßen" />
     <Word from="abergléiubischen" to="abergläubischen" />
@@ -103,12 +101,10 @@
     <Word from="ablfisen" to="ablösen" />
     <Word from="ablosen" to="ablösen" />
     <Word from="Ablosung" to="Ablösung" />
-    <Word from="abreif$en" to="abreißen" />
     <Word from="abréumen" to="abräumen" />
     <Word from="Abrijcken" to="Abrücken" />
     <Word from="Absch/ed" to="Abschied" />
     <Word from="abschiefien" to="abschießen" />
-    <Word from="abschlief$en" to="abschließen" />
     <Word from="abschliefien" to="abschließen" />
     <Word from="abschwiiren" to="abschwören" />
     <Word from="abstoflsend" to="abstoßend" />
@@ -302,7 +298,6 @@
     <Word from="auBerhalb" to="außerhalb" />
     <Word from="auc/1" to="auch" />
     <Word from="auchl" to="auch!" />
-    <Word from="Auf$erdem" to="Außerdem" />
     <Word from="auf3er" to="außer" />
     <Word from="aufAugenh6he" to="auf Augenhöhe" />
     <Word from="aufblilhende" to="aufblühende" />
@@ -352,7 +347,6 @@
     <Word from="aufmiibeln" to="aufmöbeln" />
     <Word from="aufraumte" to="aufräumte" />
     <Word from="aufréumen" to="aufräumen" />
-    <Word from="aufschlief$en" to="aufschließen" />
     <Word from="Aufschlull" to="Aufschluss" />
     <Word from="aufSer" to="außer" />
     <Word from="aufSIJBigkeiten" to="auf Süßigkeiten" />
@@ -365,7 +359,6 @@
     <Word from="aufwéichst" to="aufwächst" />
     <Word from="aufwérmen" to="aufwärmen" />
     <Word from="AufWiedersehen" to="Auf Wiedersehen" />
-    <Word from="aufZ&gt;er" to="außer" />
     <Word from="aufzéhlen" to="aufzählen" />
     <Word from="Aufztlge" to="Aufzüge" />
     <Word from="aufzuhiivren" to="aufzuhören" />
@@ -501,9 +494,7 @@
     <Word from="begrijfien" to="begrüßen" />
     <Word from="Begrilfiung" to="Begrüßung" />
     <Word from="Begrilfkung" to="Begrüßung" />
-    <Word from="begrL'llZ&gt;en" to="begrüßen" />
     <Word from="BegrUBungsruf" to="Begrüßungsruf" />
-    <Word from="begrUf$t" to="begrüßt" />
     <Word from="begrufie" to="begrüße" />
     <Word from="begrufit" to="begrüßt" />
     <Word from="Begrundung" to="Begründung" />
@@ -516,8 +507,6 @@
     <Word from="beiBt" to="beißt" />
     <Word from="Béickchen" to="Bäckchen" />
     <Word from="Béickerei" to="Bäckerei" />
-    <Word from="beif$t" to="beißt" />
-    <Word from="beif2&gt;en" to="beißen" />
     <Word from="beifken" to="beißen" />
     <Word from="beiflsen" to="beißen" />
     <Word from="beijenen" to="bei jenen" />
@@ -788,11 +777,8 @@
     <Word from="bloBstellen" to="bloßstellen" />
     <Word from="blockiertl" to="blockiert!" />
     <Word from="BLODE" to="BLÖDE" />
-    <Word from="blof$" to="bloß" />
     <Word from="blofl" to="bloß" />
-    <Word from="Blol2&gt;" to="Bloß" />
     <Word from="blol3" to="bloß" />
-    <Word from="blol3&gt;" to="bloß" />
     <Word from="blol3stellen" to="bloßstellen" />
     <Word from="bloli" to="bloß" />
     <Word from="blolistellen" to="bloßstellen" />
@@ -946,7 +932,6 @@
     <Word from="dauerf" to="dauert" />
     <Word from="dazugehéren" to="dazugehören" />
     <Word from="Ddrfern" to="Dörfern" />
-    <Word from="de__n" to="den" />
     <Word from="Décher" to="Dächer" />
     <Word from="def" to="der" />
     <Word from="Defekf/v" to="Detektiv" />
@@ -1053,7 +1038,6 @@
     <Word from="drau/3en" to="draußen" />
     <Word from="drau/Sen" to="draußen" />
     <Word from="drauBen" to="draußen" />
-    <Word from="drauf$en" to="draußen" />
     <Word from="draufdrilcken" to="draufdrücken" />
     <Word from="drauféen" to="draußen" />
     <Word from="draufgéngerisch" to="draufgängerisch" />
@@ -1271,7 +1255,6 @@
     <Word from="éngstlich" to="ängstlich" />
     <Word from="eniillen" to="erfüllen" />
     <Word from="entbl6Bte" to="entblößte" />
-    <Word from="entbl6f$en" to="entblößen" />
     <Word from="entfiihre" to="entführe" />
     <Word from="entfiihrt" to="entführt" />
     <Word from="entfiihrte" to="entführte" />
@@ -1497,7 +1480,6 @@
     <Word from="Extrablattl" to="Extrablatt!" />
     <Word from="F/nden" to="Finden" />
     <Word from="F/ugba/I" to="Flugball" />
-    <Word from="F§hnlein" to="Fähnlein" />
     <Word from="Fahnrich" to="Fähnrich" />
     <Word from="fahrlissiges" to="fahrlässiges" />
     <Word from="Fairbankverlieh" to="Fairbank verlieh" />
@@ -1733,7 +1715,6 @@
     <Word from="ﬂiehen" to="fliehen" />
     <Word from="flielit" to="fließt" />
     <Word from="flielSt" to="fließt" />
-    <Word from="FLif$e" to="Füße" />
     <Word from="fLihlt" to="fühlt" />
     <Word from="fliichtige" to="flüchtige" />
     <Word from="Fliigel" to="Flügel" />
@@ -1892,7 +1873,6 @@
     <Word from="FuB" to="Fuß" />
     <Word from="FuBballspieler" to="Fußballspieler" />
     <Word from="FUBen" to="Füßen" />
-    <Word from="Fuf$" to="Fuß" />
     <Word from="Fufi" to="Fuß" />
     <Word from="Fufiabdrucke" to="Fußabdrücke" />
     <Word from="Fufiballtraining" to="Fußballtraining" />
@@ -1930,7 +1910,6 @@
     <Word from="funktionstilchtig" to="funktionstüchtig" />
     <Word from="FUR" to="FÜR" />
     <Word from="Fur" to="Für" />
-    <Word from="fUrAusweichmanc'§ver" to="für Ausweichmanöver" />
     <Word from="fürchlerlichen" to="fürchterlichen" />
     <Word from="furchteinfl6Bend" to="furchteinflößend" />
     <Word from="furchteinfl6Bende" to="furchteinflößende" />
@@ -1950,8 +1929,6 @@
     <Word from="fut" to="tut" />
     <Word from="g/bf" to="gibt" />
     <Word from="g/bsf" to="gibst" />
-    <Word from="G€fUhl6" to="Gefühle" />
-    <Word from="G€StFUpp" to="Gestrüpp" />
     <Word from="G5ste" to="Gäste" />
     <Word from="G6nn" to="Gönn" />
     <Word from="G6t'lllche" to="Göttliche" />
@@ -2183,7 +2160,6 @@
     <Word from="Gemut" to="Gemüt" />
     <Word from="Genaul" to="Genau!" />
     <Word from="genieBt" to="genießt" />
-    <Word from="genief$en" to="genießen" />
     <Word from="Geniefien" to="Genießen" />
     <Word from="geniefk" to="genieß" />
     <Word from="genieﬂen" to="genießen" />
@@ -2289,7 +2265,6 @@
     <Word from="gestiirt" to="gestört" />
     <Word from="gestijrzt" to="gestürzt" />
     <Word from="gestijtzte" to="gestützte" />
-    <Word from="gestof$en" to="gestoßen" />
     <Word from="gestolken" to="gestoßen" />
     <Word from="Gestriipp" to="Gestrüpp" />
     <Word from="Gestrijpp" to="Gestrüpp" />
@@ -2363,7 +2338,6 @@
     <Word from="gibts" to="gibt's" />
     <Word from="gieBen" to="gießen" />
     <Word from="GieBkanne" to="Gießkanne" />
-    <Word from="gief$t" to="gießt" />
     <Word from="giefit" to="gießt" />
     <Word from="gieichen" to="gleichen" />
     <Word from="gieichzeitig" to="gleichzeitig" />
@@ -2465,8 +2439,6 @@
     <Word from="Gr6Bten" to="Größten" />
     <Word from="gr6Bter" to="größter" />
     <Word from="gr6Btes" to="größtes" />
-    <Word from="gr6f$te" to="größte" />
-    <Word from="gr6f$ten" to="größten" />
     <Word from="gr6f5ten" to="größten" />
     <Word from="gr6I3ter" to="größter" />
     <Word from="gr6ISten" to="größten" />
@@ -2474,7 +2446,6 @@
     <Word from="gr6l3ter" to="größter" />
     <Word from="Grabstétte" to="Grabstätte" />
     <Word from="gratulierel" to="gratuliere!" />
-    <Word from="grClf$en" to="grüßen" />
     <Word from="Grében" to="Gräben" />
     <Word from="grébst" to="gräbst" />
     <Word from="gréfier" to="größer" />
@@ -2539,14 +2510,7 @@
     <Word from="GroBmutter" to="Großmutter" />
     <Word from="GroBteil" to="Großteil" />
     <Word from="groBziJgiger" to="großzügiger" />
-    <Word from="grof$" to="groß" />
-    <Word from="grof$artig" to="großartig" />
-    <Word from="grof$artigen" to="großartigen" />
-    <Word from="grof$e" to="große" />
-    <Word from="grof$er" to="großer" />
-    <Word from="grof$es" to="großes" />
     <Word from="grof3" to="groß" />
-    <Word from="grof3&gt;artige" to="großartige" />
     <Word from="Grof3e" to="Große" />
     <Word from="grof3en" to="großen" />
     <Word from="grof3erAlien" to="großer Alien" />
@@ -2583,10 +2547,7 @@
     <Word from="Groﬂvater" to="Großvater" />
     <Word from="Grofser" to="Großer" />
     <Word from="grol" to="groß" />
-    <Word from="grol2&gt;" to="groß" />
-    <Word from="grol2&gt;en" to="großen" />
     <Word from="grol'3&gt;en" to="großen" />
-    <Word from="grol3&gt;es" to="großes" />
     <Word from="grol3e" to="große" />
     <Word from="grol3er" to="großer" />
     <Word from="Grol3raum" to="Großraum" />
@@ -2609,7 +2570,6 @@
     <Word from="grolSer" to="großer" />
     <Word from="GrolSvater" to="Großvater" />
     <Word from="grolZ~" to="große" />
-    <Word from="gror$er" to="großer" />
     <Word from="grorker" to="großer" />
     <Word from="grosses" to="großes" />
     <Word from="GROSSTE" to="GRÖSSTE" />
@@ -2617,8 +2577,6 @@
     <Word from="Grtmde" to="Gründe" />
     <Word from="GruB" to="Gruß" />
     <Word from="Grubenausgénge" to="Grubenausgänge" />
-    <Word from="Gruf$" to="Gruß" />
-    <Word from="grUf$en" to="grüßen" />
     <Word from="grufit" to="grüßt" />
     <Word from="Gruli" to="Gruß" />
     <Word from="Grulikarte" to="Grußkarte" />
@@ -2646,7 +2604,6 @@
     <Word from="H/" to="Hi" />
     <Word from="H/er" to="Hier" />
     <Word from="h/nfer" to="hinter" />
-    <Word from="H€Y" to="Hey" />
     <Word from="h5tte" to="hätte" />
     <Word from="H6fe" to="Höfe" />
     <Word from="h6flich" to="höflich" />
@@ -2719,7 +2676,6 @@
     <Word from="Haustilr" to="Haustür" />
     <Word from="Hausubervvachung" to="Hausüberwachung" />
     <Word from="Hbr" to="Hör" />
-    <Word from="hc'§r" to="hör" />
     <Word from="hc'5ren" to="hören" />
     <Word from="hdchsfens" to="höchstens" />
     <Word from="Hdchstleistung" to="Höchstleistung" />
@@ -2755,11 +2711,6 @@
     <Word from="heiBes" to="heißes" />
     <Word from="heiBt" to="heißt" />
     <Word from="Heid" to="Held" />
-    <Word from="heif$" to="heiß" />
-    <Word from="heif$e" to="heiße" />
-    <Word from="heif$es" to="heißes" />
-    <Word from="Heif$t" to="Heißt" />
-    <Word from="heif3&gt;en" to="heißen" />
     <Word from="heif3t" to="heißt" />
     <Word from="heif5en" to="heißen" />
     <Word from="Héifen" to="Häfen" />
@@ -2769,12 +2720,9 @@
     <Word from="heifit" to="heißt" />
     <Word from="heifkt" to="heißt" />
     <Word from="heifLt" to="heißt" />
-    <Word from="heifZ&gt;e" to="heiße" />
     <Word from="heil'$" to="heiß" />
     <Word from="heil'$en" to="heißen" />
     <Word from="heil'$t" to="heißt" />
-    <Word from="heil2&gt;en" to="heißen" />
-    <Word from="heil2&gt;t" to="heißt" />
     <Word from="heil3en" to="heißen" />
     <Word from="heil3t" to="heißt" />
     <Word from="heil5e" to="heiße" />
@@ -2792,7 +2740,6 @@
     <Word from="héingen" to="hängen" />
     <Word from="héingt" to="hängt" />
     <Word from="héir" to="hör" />
-    <Word from="heir$" to="heiß" />
     <Word from="héirter" to="härter" />
     <Word from="heisst" to="heißt" />
     <Word from="héitt" to="hätt" />
@@ -3053,7 +3000,6 @@
     <Word from="HUtte" to="Hütte" />
     <Word from="Hypoglykémie" to="Hypoglykämie" />
     <Word from="I/egen" to="liegen" />
-    <Word from="i'§ffne" to="Öffne" />
     <Word from="I5sst" to="lässt" />
     <Word from="I5stern" to="lästern" />
     <Word from="I6sen" to="lösen" />
@@ -3665,7 +3611,6 @@
     <Word from="Kurzwellenfunkgeréte" to="Kurzwellenfunkgeräte" />
     <Word from="Kurzzeitgedéchtnis" to="Kurzzeitgedächtnis" />
     <Word from="Kurzzeitgediichtnis" to="Kurzzeitgedächtnis" />
-    <Word from="KUS1I€" to="Küste" />
     <Word from="Kuschelhengstl" to="Kuschelhengst!" />
     <Word from="KUSSE" to="KÜSSE" />
     <Word from="KUSSGH" to="küssen" />
@@ -3674,7 +3619,6 @@
     <Word from="Kuste" to="Küste" />
     <Word from="l/chtes" to="lichtes" />
     <Word from="l/Vings" to="Wings" />
-    <Word from="l§uft's" to="läuft's" />
     <Word from="L5cheln" to="Lächeln" />
     <Word from="L6ffel" to="Löffel" />
     <Word from="L6schen" to="Löschen" />
@@ -3837,7 +3781,6 @@
     <Word from="Lieblingsbeschéftigung" to="Lieblingsbeschäftigung" />
     <Word from="Lieblingsrockerl" to="Lieblingsrocker!" />
     <Word from="Lieblingssétze" to="Lieblingssätze" />
-    <Word from="lief2&gt;en" to="ließen" />
     <Word from="Liefergebiihren" to="Liefergebühren" />
     <Word from="lieflsen" to="ließen" />
     <Word from="liegenlassen" to="liegen lassen" />
@@ -4005,7 +3948,6 @@
     <Word from="Majestéit" to="Majestät" />
     <Word from="Majestét" to="Majestät" />
     <Word from="Majestéten" to="Majestäten" />
-    <Word from="Mal2&gt;en" to="Maßen" />
     <Word from="Mal3en" to="Maßen" />
     <Word from="malf" to="mal!" />
     <Word from="Malinahme" to="Maßnahme" />
@@ -4311,7 +4253,6 @@
     <Word from="Muskelkumpelsl" to="Muskelkumpels!" />
     <Word from="muskuléren" to="muskulären" />
     <Word from="muß" to="muss" />
-    <Word from="muss_'§e" to="musste" />
     <Word from="MUSSEN" to="MÜSSEN" />
     <Word from="mussen" to="müssen" />
     <Word from="mUssen's" to="müssen's" />
@@ -4418,7 +4359,6 @@
     <Word from="Neuzugéinge" to="Neuzugänge" />
     <Word from="Nfichster" to="Nächster" />
     <Word from="NIANN" to="MANN" />
-    <Word from="nic_l_1t" to="nicht" />
     <Word from="nichsten" to="nächsten" />
     <Word from="nichtim" to="nicht im" />
     <Word from="nichtjemand" to="nicht jemand" />
@@ -4703,8 +4643,6 @@
     <Word from="reichtjetzt" to="reicht jetzt" />
     <Word from="Reichtllimern" to="Reichtümern" />
     <Word from="Réidern" to="Rädern" />
-    <Word from="reif$" to="reiß" />
-    <Word from="reif$en" to="reißen" />
     <Word from="Reifiverschluss" to="Reißverschluss" />
     <Word from="reiﬂ" to="reiß" />
     <Word from="reiﬂen" to="reißen" />
@@ -4714,7 +4652,6 @@
     <Word from="reilien" to="reißen" />
     <Word from="Reilinégel" to="Reißnägel" />
     <Word from="Reillt" to="Reißt" />
-    <Word from="reilZ&gt;" to="reiß" />
     <Word from="reingehéngt" to="reingehängt" />
     <Word from="Reingelegtl" to="Reingelegt!" />
     <Word from="reinhupft" to="reinhüpft" />
@@ -4884,7 +4821,6 @@
     <Word from="Schadenuberprtlfung" to="Schadenüberprüfung" />
     <Word from="Scharfschijtze" to="Scharfschütze" />
     <Word from="schbn" to="schön" />
-    <Word from="schc'§n" to="schön" />
     <Word from="Schdn" to="Schön" />
     <Word from="schdnen" to="schönen" />
     <Word from="schébiger" to="schäbiger" />
@@ -4894,7 +4830,6 @@
     <Word from="ScheiB" to="Scheiß" />
     <Word from="ScheiBe" to="Scheiße" />
     <Word from="scheiBegal" to="scheißegal" />
-    <Word from="Scheif$e" to="Scheiße" />
     <Word from="scheiffsel" to="scheiße!" />
     <Word from="Scheifi" to="Scheiß" />
     <Word from="Scheifiding" to="Scheißding" />
@@ -4910,7 +4845,6 @@
     <Word from="Scheiﬂe" to="Scheiße" />
     <Word from="Scheiiislangweilig" to="Scheißlangweilig" />
     <Word from="Scheil'$e" to="Scheiße" />
-    <Word from="Scheil3&gt;er" to="Scheißer" />
     <Word from="Scheil3e" to="Scheiße" />
     <Word from="Scheili" to="Scheiß" />
     <Word from="Scheilie" to="Scheiße" />
@@ -4918,12 +4852,10 @@
     <Word from="Scheille" to="Scheiße" />
     <Word from="Scheillel" to="Scheiße!" />
     <Word from="ScheilSe" to="Scheiße" />
-    <Word from="ScheilZ&gt;" to="Scheiß" />
     <Word from="Schéinder" to="Schänder" />
     <Word from="schéine" to="schöne" />
     <Word from="schéinen" to="schönen" />
     <Word from="Schéiner" to="Schöner" />
-    <Word from="Scheir$oling" to="Scheißding" />
     <Word from="schéirfen" to="schärfen" />
     <Word from="scheissegal" to="scheißegal" />
     <Word from="Scheisskarre" to="Scheißkarre" />
@@ -4945,7 +4877,6 @@
     <Word from="schétzen" to="schätzen" />
     <Word from="schétzt" to="schätzt" />
     <Word from="Schétzung" to="Schätzung" />
-    <Word from="scheuf$lich" to="scheußlich" />
     <Word from="Scheulilich" to="Scheußlich" />
     <Word from="Schéumen" to="Schäumen" />
     <Word from="schfichtern" to="schüchtern" />
@@ -4961,13 +4892,10 @@
     <Word from="schﬂchtern" to="schüchtern" />
     <Word from="Schideln" to="Schädeln" />
     <Word from="schiechte" to="schlechte" />
-    <Word from="schief$en" to="schießen" />
-    <Word from="Schief3&gt;en" to="Schießen" />
     <Word from="Schiefien" to="Schießen" />
     <Word from="schiefit" to="schießt" />
     <Word from="schieﬂen" to="schießen" />
     <Word from="schieﬂt" to="schießt" />
-    <Word from="schiefZ&gt;t" to="schießt" />
     <Word from="Schiel3t" to="Schießt" />
     <Word from="schiel'5" to="schieß" />
     <Word from="schiellen" to="schießen" />
@@ -5039,9 +4967,6 @@
     <Word from="schlieBIich" to="schließlich" />
     <Word from="schlieBlich" to="schließlich" />
     <Word from="SchlieBt" to="Schließt" />
-    <Word from="schlief$en" to="schließen" />
-    <Word from="Schlief$lich" to="Schließlich" />
-    <Word from="schlief2&gt;lich" to="schließlich" />
     <Word from="schlief3t" to="schließt" />
     <Word from="Schliefie" to="Schließe" />
     <Word from="schliefien" to="schließen" />
@@ -5080,8 +5005,6 @@
     <Word from="Schlussl" to="Schluss!" />
     <Word from="Schmatzgeréusche" to="Schmatzgeräusche" />
     <Word from="SchmeiBt" to="Schmeißt" />
-    <Word from="Schmeif$" to="Schmeiß" />
-    <Word from="Schmeif$t" to="Schmeißt" />
     <Word from="Schmeifien" to="Schmeißen" />
     <Word from="schmeifit" to="schmeißt" />
     <Word from="Schmeiﬂ" to="Schmeiß" />
@@ -5251,7 +5174,6 @@
     <Word from="Siidfrankreich" to="Südfrankreich" />
     <Word from="siidliche" to="südliche" />
     <Word from="siiﬂen" to="süßen" />
-    <Word from="siil$" to="süß" />
     <Word from="siili" to="süß" />
     <Word from="Siilie" to="Süße" />
     <Word from="siilier" to="süßer" />
@@ -5283,12 +5205,7 @@
     <Word from="slch" to="sich" />
     <Word from="sle" to="sie" />
     <Word from="slebe" to="siebe" />
-    <Word from="sLif$" to="süß" />
-    <Word from="SLif$e" to="Süße" />
-    <Word from="SLif$er" to="Süßer" />
-    <Word from="sLif$es" to="süßes" />
     <Word from="SLilSe" to="Süße" />
-    <Word from="sL'lf$e" to="süße" />
     <Word from="Slliden" to="Süden" />
     <Word from="Sllinde" to="Sünde" />
     <Word from="sllindigen" to="sündigen" />
@@ -5310,15 +5227,11 @@
     <Word from="souveréinen" to="souveränen" />
     <Word from="souveréner" to="souveräner" />
     <Word from="sp/elen" to="spielen" />
-    <Word from="sp§ter" to="später" />
     <Word from="SpaB" to="Spaß" />
-    <Word from="Spaf$" to="Spaß" />
-    <Word from="Spaf2&gt;" to="Spaß" />
     <Word from="Spaffs" to="Spaß" />
     <Word from="Spafi" to="Spaß" />
     <Word from="Spafls" to="Spaß" />
     <Word from="SpafS" to="Spaß" />
-    <Word from="Spal2&gt;" to="Spaß" />
     <Word from="Spal3" to="Spaß" />
     <Word from="Spal'5" to="Spaß" />
     <Word from="Spali" to="Spaß" />
@@ -5340,7 +5253,6 @@
     <Word from="Spezialitét" to="Spezialität" />
     <Word from="spfit" to="spät" />
     <Word from="SpieB" to="Spieß" />
-    <Word from="spief$ig" to="spießig" />
     <Word from="Spiei" to="Spiel" />
     <Word from="spieie" to="spiele" />
     <Word from="Spielzeuggeschfiftn" to="Spielzeuggeschäft" />
@@ -5376,7 +5288,6 @@
     <Word from="spurbare" to="spürbare" />
     <Word from="spUrt" to="spürt" />
     <Word from="ssh" to="sah" />
-    <Word from="ST@HNT" to="STÖHNT" />
     <Word from="st6Bt" to="stößt" />
     <Word from="st6hnt" to="stöhnt" />
     <Word from="st6lSt" to="stößt" />
@@ -5471,7 +5382,6 @@
     <Word from="sto/3en" to="stoßen" />
     <Word from="StoB" to="Stoß" />
     <Word from="stoBe" to="stoße" />
-    <Word from="stof$en" to="stoßen" />
     <Word from="Stofi" to="Stoß" />
     <Word from="STOHNT" to="STÖHNT" />
     <Word from="Stol3zahn" to="Stoßzahn" />
@@ -5483,7 +5393,6 @@
     <Word from="StraBe" to="Straße" />
     <Word from="StraBen" to="Straßen" />
     <Word from="StraBenk6tern" to="Straßenkötern" />
-    <Word from="Straf$e" to="Straße" />
     <Word from="Strafiengang" to="Straßengang" />
     <Word from="Strafienratten" to="Straßenratten" />
     <Word from="Strafienschlacht" to="Straßenschlacht" />
@@ -5519,8 +5428,6 @@
     <Word from="SUden" to="Süden" />
     <Word from="Sudseite" to="Südseite" />
     <Word from="Sudwest" to="Südwest" />
-    <Word from="sUf$" to="süß" />
-    <Word from="SUf$e" to="Süße" />
     <Word from="suMM†" to="SUMMT" />
     <Word from="Suohet" to="Suchet" />
     <Word from="Superkréfte" to="Superkräfte" />
@@ -5701,19 +5608,12 @@
     <Word from="Ubelkeit" to="Übelkeit" />
     <Word from="Ubeltéter" to="Übeltäter" />
     <Word from="Uben" to="Üben" />
-    <Word from="Uben/vachen" to="Überwachen" />
-    <Word from="Uben/vacher" to="Überwacher" />
-    <Word from="Uben/vacht" to="Überwacht" />
-    <Word from="Uben/vachungen" to="Überwachungen" />
-    <Word from="Uben/vachungsgesetz" to="Überwachungsgesetz" />
-    <Word from="Uben/vinden" to="überwinden" />
     <Word from="UBER" to="ÜBER" />
     <Word from="Uber" to="über" />
     <Word from="Uberall" to="überall" />
     <Word from="Uberanstrenge" to="überanstrenge" />
     <Word from="Uberanstrengung" to="Überanstrengung" />
     <Word from="Uberarbeiten" to="Überarbeiten" />
-    <Word from="UberAuf$erirdische" to="über Außerirdische" />
     <Word from="Uberaus" to="überaus" />
     <Word from="Uberbleibsel" to="Überbleibsel" />
     <Word from="Uberblick" to="Überblick" />
@@ -6341,7 +6241,6 @@
     <Word from="Vorsichtsmaflnahme" to="Vorsichtsmaßnahme" />
     <Word from="Vorstellungsgespréch" to="Vorstellungsgespräch" />
     <Word from="Vorstellungsgespréche" to="Vorstellungsgespräche" />
-    <Word from="Vorstof$" to="Vorstoß" />
     <Word from="vortéuschen" to="vortäuschen" />
     <Word from="Vortlbergehende" to="Vorübergehende" />
     <Word from="vorubergehend" to="vorübergehend" />
@@ -6353,7 +6252,6 @@
     <Word from="Vvaffen" to="Waffen" />
     <Word from="Vvagen" to="Wagen" />
     <Word from="VVarte" to="Warte" />
-    <Word from="VVeif3&gt;t" to="Weißt" />
     <Word from="VVeil'2&gt;t" to="Weißt" />
     <Word from="VVir" to="Wir" />
     <Word from="VVM" to="WM" />
@@ -6364,9 +6262,6 @@
     <Word from="w/'r" to="wir" />
     <Word from="w/rd" to="wird" />
     <Word from="w/rkl/ch" to="wirklich" />
-    <Word from="w§re" to="wäre" />
-    <Word from="W§ren's" to="Wären's" />
-    <Word from="w§r's" to="wär's" />
     <Word from="W0" to="Wo" />
     <Word from="w5r" to="wär" />
     <Word from="w5r's" to="wär's" />
@@ -6428,11 +6323,7 @@
     <Word from="WeiBfresse" to="Weißfresse" />
     <Word from="weiBt" to="weißt" />
     <Word from="Wéichter" to="Wächter" />
-    <Word from="Weif$" to="Weiß" />
-    <Word from="Weif$t" to="Weißt" />
-    <Word from="weif2&gt;" to="weiß" />
     <Word from="weif3" to="weiß" />
-    <Word from="weif3&gt;" to="weiß" />
     <Word from="Weif3t" to="Weißt" />
     <Word from="weif5" to="weiß" />
     <Word from="Weifbe" to="Weiße" />
@@ -6453,8 +6344,6 @@
     <Word from="weifLt" to="weißt" />
     <Word from="weifS" to="weiß" />
     <Word from="WeifSt" to="Weißt" />
-    <Word from="weifZ&gt;" to="weiß" />
-    <Word from="WeifZ&gt;t" to="Weißt" />
     <Word from="wéihlen" to="wählen" />
     <Word from="Weihnachtseinkéufe" to="Weihnachtseinkäufe" />
     <Word from="Weihnachtsménner" to="Weihnachtsmänner" />
@@ -6475,7 +6364,6 @@
     <Word from="weilS" to="weiß" />
     <Word from="weilSe" to="weiße" />
     <Word from="WeilSglut" to="Weißglut" />
-    <Word from="weilZ&gt;" to="weiß" />
     <Word from="weilZ~" to="weiß" />
     <Word from="wéir" to="wär" />
     <Word from="wéirde" to="würde" />
@@ -6675,7 +6563,6 @@
     <Word from="Wofur" to="Wofür" />
     <Word from="WoherweiB" to="Woher weiß" />
     <Word from="WoherweiBt" to="Woher weißt" />
-    <Word from="Woherweif$t" to="Woher weißt" />
     <Word from="wohi" to="wohl" />
     <Word from="wohlfilhlen" to="wohlfühlen" />
     <Word from="woiien" to="wollen" />
@@ -6696,7 +6583,6 @@
     <Word from="Wtirdest" to="Würdest" />
     <Word from="Wtirfel" to="Würfel" />
     <Word from="Wtmschen" to="Wünschen" />
-    <Word from="WUl'd€" to="würde" />
     <Word from="WUlfelbecher" to="Würfelbecher" />
     <Word from="wullte" to="wusste" />
     <Word from="Wundersch6n" to="Wunderschön" />
@@ -6764,8 +6650,6 @@
     <Word from="zeitgeniissischen" to="zeitgenössischen" />
     <Word from="Zélibat" to="Zölibat" />
     <Word from="Zellenschliissel" to="Zellenschlüssel" />
-    <Word from="zerbeif$en" to="zerbeißen" />
-    <Word from="zerbeif$t" to="zerbeißt" />
     <Word from="zerféllt" to="zerfällt" />
     <Word from="Zermatschgeréusch" to="Zermatschgeräusch" />
     <Word from="zermﬂrben" to="zermürben" />
@@ -7022,6 +6906,122 @@
   <WholeLines />
   <PartialLinesAlways />
   <PartialLines>
+    <LinePart from="13Oj§hrie" to="130-jährige" />
+    <LinePart from="abbeif$en" to="abbeißen" />
+    <LinePart from="abreif$en" to="abreißen" />
+    <LinePart from="abschlief$en" to="abschließen" />
+    <LinePart from="Auf$erdem" to="Außerdem" />
+    <LinePart from="aufschlief$en" to="aufschließen" />
+    <LinePart from="aufZ&gt;er" to="außer" />
+    <LinePart from="begrL'llZ&gt;en" to="begrüßen" />
+    <LinePart from="begrUf$t" to="begrüßt" />
+    <LinePart from="beif$t" to="beißt" />
+    <LinePart from="beif2&gt;en" to="beißen" />
+    <LinePart from="blof$" to="bloß" />
+    <LinePart from="Blol2&gt;" to="Bloß" />
+    <LinePart from="blol3&gt;" to="bloß" />
+    <LinePart from="de__n" to="den" />
+    <LinePart from="drauf$en" to="draußen" />
+    <LinePart from="entbl6f$en" to="entblößen" />
+    <LinePart from="F§hnlein" to="Fähnlein" />
+    <LinePart from="FLif$e" to="Füße" />
+    <LinePart from="Fuf$" to="Fuß" />
+    <LinePart from="fUrAusweichmanc'§ver" to="für Ausweichmanöver" />
+    <LinePart from="G€fUhl6" to="Gefühle" />
+    <LinePart from="G€StFUpp" to="Gestrüpp" />
+    <LinePart from="genief$en" to="genießen" />
+    <LinePart from="gestof$en" to="gestoßen" />
+    <LinePart from="gief$t" to="gießt" />
+    <LinePart from="gr6f$te" to="größte" />
+    <LinePart from="gr6f$ten" to="größten" />
+    <LinePart from="grClf$en" to="grüßen" />
+    <LinePart from="grof$" to="groß" />
+    <LinePart from="grof$artig" to="großartig" />
+    <LinePart from="grof$artigen" to="großartigen" />
+    <LinePart from="grof$e" to="große" />
+    <LinePart from="grof$er" to="großer" />
+    <LinePart from="grof$es" to="großes" />
+    <LinePart from="grof3&gt;artige" to="großartige" />
+    <LinePart from="grol2&gt;" to="groß" />
+    <LinePart from="grol2&gt;en" to="großen" />
+    <LinePart from="grol3&gt;es" to="großes" />
+    <LinePart from="gror$er" to="großer" />
+    <LinePart from="Gruf$" to="Gruß" />
+    <LinePart from="grUf$en" to="grüßen" />
+    <LinePart from="H€Y" to="Hey" />
+    <LinePart from="hc'§r" to="hör" />
+    <LinePart from="heif$" to="heiß" />
+    <LinePart from="heif$e" to="heiße" />
+    <LinePart from="heif$es" to="heißes" />
+    <LinePart from="Heif$t" to="Heißt" />
+    <LinePart from="heif3&gt;en" to="heißen" />
+    <LinePart from="heifZ&gt;e" to="heiße" />
+    <LinePart from="heil2&gt;en" to="heißen" />
+    <LinePart from="heil2&gt;t" to="heißt" />
+    <LinePart from="heir$" to="heiß" />
+    <LinePart from="i'§ffne" to="Öffne" />
+    <LinePart from="KUS1I€" to="Küste" />
+    <LinePart from="l§uft's" to="läuft's" />
+    <LinePart from="lief2&gt;en" to="ließen" />
+    <LinePart from="Mal2&gt;en" to="Maßen" />
+    <LinePart from="muss_'§e" to="musste" />
+    <LinePart from="nic_l_1t" to="nicht" />
+    <LinePart from="reif$" to="reiß" />
+    <LinePart from="reif$en" to="reißen" />
+    <LinePart from="reilZ&gt;" to="reiß" />
+    <LinePart from="schc'§n" to="schön" />
+    <LinePart from="Scheif$e" to="Scheiße" />
+    <LinePart from="Scheil3&gt;er" to="Scheißer" />
+    <LinePart from="ScheilZ&gt;" to="Scheiß" />
+    <LinePart from="Scheir$oling" to="Scheißding" />
+    <LinePart from="scheuf$lich" to="scheußlich" />
+    <LinePart from="schief$en" to="schießen" />
+    <LinePart from="Schief3&gt;en" to="Schießen" />
+    <LinePart from="schiefZ&gt;t" to="schießt" />
+    <LinePart from="schlief$en" to="schließen" />
+    <LinePart from="Schlief$lich" to="Schließlich" />
+    <LinePart from="schlief2&gt;lich" to="schließlich" />
+    <LinePart from="Schmeif$" to="Schmeiß" />
+    <LinePart from="Schmeif$t" to="Schmeißt" />
+    <LinePart from="siil$" to="süß" />
+    <LinePart from="sLif$" to="süß" />
+    <LinePart from="SLif$e" to="Süße" />
+    <LinePart from="SLif$er" to="Süßer" />
+    <LinePart from="sLif$es" to="süßes" />
+    <LinePart from="sL'lf$e" to="süße" />
+    <LinePart from="sp§ter" to="später" />
+    <LinePart from="Spaf$" to="Spaß" />
+    <LinePart from="Spaf2&gt;" to="Spaß" />
+    <LinePart from="Spal2&gt;" to="Spaß" />
+    <LinePart from="spief$ig" to="spießig" />
+    <LinePart from="ST@HNT" to="STÖHNT" />
+    <LinePart from="stof$en" to="stoßen" />
+    <LinePart from="Straf$e" to="Straße" />
+    <LinePart from="sUf$" to="süß" />
+    <LinePart from="SUf$e" to="Süße" />
+    <LinePart from="Uben/vachen" to="Überwachen" />
+    <LinePart from="Uben/vacher" to="Überwacher" />
+    <LinePart from="Uben/vacht" to="Überwacht" />
+    <LinePart from="Uben/vachungen" to="Überwachungen" />
+    <LinePart from="Uben/vachungsgesetz" to="Überwachungsgesetz" />
+    <LinePart from="Uben/vinden" to="überwinden" />
+    <LinePart from="UberAuf$erirdische" to="über Außerirdische" />
+    <LinePart from="Vorstof$" to="Vorstoß" />
+    <LinePart from="VVeif3&gt;t" to="Weißt" />
+    <LinePart from="w§re" to="wäre" />
+    <LinePart from="W§ren's" to="Wären's" />
+    <LinePart from="w§r's" to="wär's" />
+    <LinePart from="Weif$" to="Weiß" />
+    <LinePart from="Weif$t" to="Weißt" />
+    <LinePart from="weif2&gt;" to="weiß" />
+    <LinePart from="weif3&gt;" to="weiß" />
+    <LinePart from="weifZ&gt;" to="weiß" />
+    <LinePart from="WeifZ&gt;t" to="Weißt" />
+    <LinePart from="weilZ&gt;" to="weiß" />
+    <LinePart from="Woherweif$t" to="Woher weißt" />
+    <LinePart from="WUl'd€" to="würde" />
+    <LinePart from="zerbeif$en" to="zerbeißen" />
+    <LinePart from="zerbeif$t" to="zerbeißt" />
     <LinePart from="auﬂ/viihlt" to="aufwühlt" />
     <!-- Partial lines - but whole words only -->
   </PartialLines>

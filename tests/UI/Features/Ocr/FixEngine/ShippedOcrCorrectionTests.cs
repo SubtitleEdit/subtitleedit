@@ -41,7 +41,40 @@ public class ShippedOcrCorrectionTests
     [InlineData("hrv", "Mi bi smo došli. Vi bi ste došli.", "Mi bismo došli. Vi biste došli.")]
     [InlineData("hrv", "osjecanja", "osjećanja")]
     [InlineData("mkd", "се се, не не, и и", "сѐ се, не нѐ, и ѝ")]
+    [InlineData("eng", "They,re here. “Don,t!”", "They're here. “Don't!”")]
+    [InlineData("eng", "I, myself, can't. They, really?", null)]
+    [InlineData("eng", "I can't_", "I can't.")]
+    [InlineData("deu", "Die grof3>artige Straf$e.", "Die großartige Straße.")]
+    [InlineData("deu", "xStraf$e Straf$en", null)]
+    [InlineData("hrv", "Ernest Hemingway i Steve Jobs. Maples, Hawaii.", null)]
+    [InlineData("hrv", "Džuli je tu. lvan je tu.", "Julie je tu. Ivan je tu.")]
+    [InlineData("hrv", "Januar je hladan.", "Siječanj je hladan.")]
+    [InlineData("hrv", "Pokušaj bekstva.", "Pokušaj bijega.")]
+    [InlineData("hrv", "Bekstvo. Bioskop.", "Bijeg. Kino.")]
+    [InlineData("fin", "10/it /0/it 0/item 0/it/path", null)]
     public void CorrectsOnceAndPreservesValidText(string language, string input, string? expected)
+    {
+        CheckCorrections(language, [(input, expected ?? input)]);
+    }
+
+    [Fact]
+    public void AuditedReplacements_WorkInIsolationAndInContext()
+    {
+        // Keep the expected readings independent of the shipped XML. Grouping by language
+        // avoids loading the same dictionary and compiling its regexes for every example.
+        var path = Path.Combine(RepoRoot(), "tests", "UI", "Features", "Ocr", "FixEngine", "OcrCorrections.tsv");
+        var rows = File.ReadLines(path).Select(line => line.Split('\t'));
+        foreach (var group in rows.GroupBy(row => row[0]))
+        {
+            CheckCorrections(group.Key, group.SelectMany(row => new[]
+            {
+                (row[1], row[2]),
+                ($"123 {row[1]} 456", $"123 {row[2]} 456"),
+            }));
+        }
+    }
+
+    private static string RepoRoot()
     {
         var root = new DirectoryInfo(Directory.GetCurrentDirectory());
         while (root != null && !File.Exists(Path.Combine(root.FullName, "SubtitleEdit.sln")))
@@ -50,22 +83,31 @@ public class ShippedOcrCorrectionTests
         }
 
         Assert.NotNull(root);
+        return root.FullName;
+    }
+
+    private static void CheckCorrections(string language, IEnumerable<(string Input, string Expected)> examples)
+    {
         var original = SpellCheckConfig.DictionariesFolder;
         var folder = Directory.CreateTempSubdirectory();
         IOcrFixEngine engine = new OcrFixEngine(new SpellChecker());
         try
         {
             var file = language + "_OCRFixReplaceList.xml";
-            File.Copy(Path.Combine(root.FullName, "Dictionaries", file), Path.Combine(folder.FullName, file));
+            File.Copy(Path.Combine(RepoRoot(), "Dictionaries", file), Path.Combine(folder.FullName, file));
             SpellCheckConfig.DictionariesFolder = () => folder.FullName;
             var subtitle = new Subtitle();
-            subtitle.Paragraphs.Add(new Paragraph(input, 0, 1000));
+            subtitle.Paragraphs.Add(new Paragraph(string.Empty, 0, 1000));
             engine.Initialize(subtitle, language, new SpellCheckDictionaryDisplay());
 
-            var actual = engine.FixOcrErrors(0, input, false).GetText();
-            Assert.Equal(expected ?? input, actual);
-            subtitle.Paragraphs[0].Text = actual;
-            Assert.Equal(actual, engine.FixOcrErrors(0, actual, false).GetText());
+            foreach (var (input, expected) in examples)
+            {
+                subtitle.Paragraphs[0].Text = input;
+                var actual = engine.FixOcrErrors(0, input, false).GetText();
+                Assert.Equal(expected, actual);
+                subtitle.Paragraphs[0].Text = actual;
+                Assert.Equal(actual, engine.FixOcrErrors(0, actual, false).GetText());
+            }
         }
         finally
         {

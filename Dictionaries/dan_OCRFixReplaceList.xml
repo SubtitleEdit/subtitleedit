@@ -74,7 +74,6 @@
     <Word from="harjo" to="har jo" />
     <Word from="ovemaﬁet" to="overnattet" />
     <Word from="begaeﬁighed" to="begærlighed" />
-    <Word from="sy’g" to="syg" />
     <Word from="Imensjeg" to="Imens jeg" />
     <Word from="bliverdu" to="bliver du" />
     <Word from="ﬁser" to="fiser" />
@@ -642,6 +641,7 @@
     <LinePart from=" |," to=" I," />
   </PartialLinesAlways>
   <PartialLines>
+    <LinePart from="sy’g" to="syg" />
     <LinePart from="'ﬁanjins" to="Tianjins" />
     <LinePart from="'ﬁlgiv" to="Tilgiv" />
     <LinePart from="'ﬁllad" to="Tillad" />

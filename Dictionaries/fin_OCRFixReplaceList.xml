@@ -74,7 +74,6 @@
     <Word from="Iukossa" to="lukossa" />
     <Word from="Va/aan" to="Valaan" />
     <Word from="säve/mä" to="sävelmä" />
-    <Word from="jä//een" to="jälleen" />
     <Word from="Pööı" to="Pöö!" />
     <Word from="Hnjaa" to="Hiljaa" />
     <Word from="Iiftasin" to="liftasin" />
@@ -282,7 +281,6 @@
     <Word from="Iomamatkalle" to="lomamatkalle" />
     <Word from="Iyhyelle" to="lyhyelle" />
     <Word from="Alkää" to="Älkää" />
-    <Word from="K_uka" to="Kuka" />
     <Word from="IIa" to="lla" />
     <Word from="Aitinne" to="Äitinne" />
     <Word from="Vä/ikohtaus" to="Välikohtaus" />
@@ -320,19 +318,15 @@
     <Word from="ku/taseni" to="kultaseni" />
     <Word from="tu/en" to="tulen" />
     <Word from="Iautalle" to="lautalle" />
-    <Word from="100_vuotiaaksi" to="100 vuotiaaksi" />
     <Word from="_" to="" />
-    <Word from="Viiltäjã_Jackin" to="Viiltäjä Jackin" />
     <Word from="keffärfkerro" to="kellarikerroksen" />
     <Word from="tan/itsi" to="tarvitsi" />
     <Word from="_Aivan" to="Aivan" />
     <Word from="_Valosta" to="Valosta" />
     <Word from="_Teemmekö" to="Teemmekö" />
-    <Word from="Viiltäjä_Jack" to="Viiltäjä Jack" />
     <Word from="_Voi" to="Voi" />
     <Word from="_Tiedätte" to="Tiedätte" />
     <Word from="kulunutjo" to="kulunut jo" />
-    <Word from="Vuokra_auto" to="Vuokra-auto" />
     <Word from="_Tuokaa" to="Tuokaa" />
     <Word from="_Tunnetteko" to="Tunnetteko" />
     <Word from="_Tiedämme" to="Tiedämme" />
@@ -343,13 +337,9 @@
     <Word from="_Tunnenko" to="Tunnenko" />
     <Word from="_Joku" to="Joku" />
     <Word from="_Taivahan" to="Taivahan" />
-    <Word from="Kuorma_auto" to="Kuorma-auto" />
     <Word from="_Vain" to="Vain" />
-    <Word from="Mesmer_klubille" to="Mesmer klubille" />
     <Word from="0nslow'IIe" to="Onslow'lle" />
-    <Word from="Mesmer_klubi" to="Mesmer klubi" />
     <Word from="_Anteeksi" to="Anteeksi" />
-    <Word from="Schrenk_Notzing" to="Schrenk Notzing" />
     <Word from="_Tapoin" to="Tapoin" />
     <Word from="_AIkää" to="Älkää" />
     <Word from="0dotan" to="Odotan" />
@@ -569,7 +559,6 @@
     <Word from="Iuennosta" to="luennosta" />
     <Word from="Iakimiehestä" to="lakimiehestä" />
     <Word from="Iopetatte" to="lopetatte" />
-    <Word from="0/it" to="0lit" />
     <Word from="tu/it" to="tulit" />
     <Word from="Mayhew'Ita" to="Mayhew'lta" />
     <Word from="Iähietäisyydellä" to="lähietäisyydellä" />
@@ -1029,11 +1018,23 @@
   </WholeLines>
   <PartialLinesAlways />
   <PartialLines>
+    <LinePart from="jä//een" to="jälleen" />
+    <LinePart from="K_uka" to="Kuka" />
+    <LinePart from="100_vuotiaaksi" to="100 vuotiaaksi" />
+    <LinePart from="Viiltäjã_Jackin" to="Viiltäjä Jackin" />
+    <LinePart from="Viiltäjä_Jack" to="Viiltäjä Jack" />
+    <LinePart from="Vuokra_auto" to="Vuokra-auto" />
+    <LinePart from="Kuorma_auto" to="Kuorma-auto" />
+    <LinePart from="Mesmer_klubille" to="Mesmer klubille" />
+    <LinePart from="Mesmer_klubi" to="Mesmer klubi" />
+    <LinePart from="Schrenk_Notzing" to="Schrenk Notzing" />
     <LinePart from="poﬂ‹aisi" to="potkaisi" />
   </PartialLines>
   <BeginLines />
   <EndLines />
-  <RegularExpressions />
+  <RegularExpressions>
+    <RegEx find="(?&lt;![\w/])0/it(?![\w/])" replaceWith="Olit" />
+  </RegularExpressions>
   <RegularExpressionsIfSpelledCorrectly>
     <!-- Italic l misread as i (#13660): trailing i to l, double ii to ll.  -->
     <!-- Correct i-words are in the dictionary and protected by the gate.   -->
