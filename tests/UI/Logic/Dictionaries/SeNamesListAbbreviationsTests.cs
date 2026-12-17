@@ -99,4 +99,29 @@ public class SeNamesListAbbreviationsTests : IDisposable
         Assert.Contains("sr.", abbreviations);
         Assert.DoesNotContain("dhr.", abbreviations);
     }
+
+    [Fact]
+    public async Task EditsUpdateAbbreviationsAndPersistAfterReAdd()
+    {
+        WriteNames("names.xml", "Dr.", "Smith", "New York");
+        WriteAbbreviations("en_abbreviations.xml", "Dr.");
+        var list = new SeNamesList();
+        await list.LoadAsync(_folder, "en_US");
+        Assert.True(list.IsName("Smith"));
+        Assert.True(list.Remove("Dr."));
+        Assert.Contains("dr.", list.GetAbbreviations());
+        Assert.True(list.Add("Corp."));
+        Assert.Contains("corp.", list.GetAbbreviations());
+        Assert.True(list.Remove("Corp."));
+        Assert.DoesNotContain("corp.", list.GetAbbreviations());
+        Assert.True(list.Add("Corp."));
+        Assert.True(list.Remove("New York"));
+        Assert.False(list.IsInNamesMultiWordList("NEW YORK", "NEW YORK"));
+
+        await list.LoadAsync(_folder, "en_US");
+        Assert.True(list.IsName("Corp."));
+        Assert.False(list.IsName("Dr."));
+        Assert.True(list.Add("New York"));
+        Assert.True(list.IsInNamesMultiWordList("NEW YORK", "NEW YORK"));
+    }
 }

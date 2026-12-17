@@ -81,4 +81,55 @@ public class NameListRemoveTest : IDisposable
         Assert.Empty(UserFileBlacklist());
         Assert.Contains("Shipped", Load().GetNames());
     }
+
+    [Fact]
+    public void AdjacentNodesAndUserOverridesSurviveReload()
+    {
+        File.WriteAllText(Path.Combine(_folder, "names.xml"),
+            "<names><name>Bill</name><name>John</name><name>Mary</name></names>");
+        File.WriteAllText(Path.Combine(_folder, "en_names.xml"),
+            "<names><blacklist><name>Bill</name></blacklist><name>Local</name></names>");
+        File.WriteAllText(Path.Combine(_folder, "en_names_user.xml"),
+            "<names><blacklist><name>John</name><name>Mary</name></blacklist><name>First</name><name>Second</name></names>");
+
+        var names = Load();
+        Assert.Equal(["First", "Local", "Second"], names.GetNames().Order().ToArray());
+        Assert.True(names.Add("Bill"));
+        Assert.Contains("Bill", Load().GetNames());
+        Assert.True(names.Remove("Bill"));
+        Assert.DoesNotContain("Bill", Load().GetNames());
+    }
+
+    [Fact]
+    public void MissingBlacklistAndRepeatedPaddedEntries()
+    {
+        File.WriteAllText(Path.Combine(_folder, "en_names_user.xml"),
+            "<names><name> Padded </name><name>Padded</name></names>");
+        var names = Load();
+        Assert.True(names.Remove("Padded"));
+        Assert.True(names.Remove("Shipped"));
+        Assert.Empty(Load().GetAllNames());
+        Assert.Equal(["Shipped"], UserFileBlacklist());
+    }
+
+    [Fact]
+    public void SingleLetterAndLookupIndexesFollowEdits()
+    {
+        var names = Load();
+        Assert.False(names.ContainsCaseInsensitive("x", out _));
+        Assert.True(names.Add("X"));
+        Assert.True(names.ContainsCaseInsensitive("x", out var spelling));
+        Assert.Equal("X", spelling);
+        Assert.True(names.Remove("X"));
+        Assert.False(names.ContainsCaseInsensitive("x", out _));
+        Assert.DoesNotContain("X", Load().GetNames());
+
+        Assert.True(names.Add("New York"));
+        Assert.True(names.IsInNamesMultiWordList("NEW YORK", "NEW YORK"));
+        Assert.False(names.IsInNamesMultiWordList("New Yorkshire", "New"));
+        Assert.False(names.IsInNamesMultiWordList("NotNew York", "York"));
+        Assert.True(names.IsInNamesMultiWordList("New Yorkshire and (New York).", "New"));
+        Assert.True(names.Remove("New York"));
+        Assert.False(names.IsInNamesMultiWordList("NEW YORK", "NEW YORK"));
+    }
 }
