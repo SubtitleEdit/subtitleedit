@@ -29,8 +29,8 @@ public class ImageMatcherWordTests : IDisposable
 
     [Theory]
     [InlineData("dan", 12)]
-    [InlineData("deu", 102)]
-    [InlineData("eng", 114)]
+    [InlineData("deu", 107)]
+    [InlineData("eng", 115)]
     [InlineData("fin", 3)]
     [InlineData("fra", 1)]
     [InlineData("rus", 1)]
@@ -93,6 +93,37 @@ public class ImageMatcherWordTests : IDisposable
         Assert.Equal(expected, CreateEngine(language).FixOcrErrors(0, input, true).GetText());
     }
 
+    [Theory]
+    [InlineData("deu", @"/sf/0/1n da? Ja, /sf/0/1n hier?", "Ist John da? Ja, ist John hier?")]
+    [InlineData("deu", @"Und \/\/i6fUl'1l€fi Sie sich?", "Und wie fühlen Sie sich?")]
+    [InlineData("deu", @"Ja! <i>\/\/il'fUl'1I'€l'1</i> Sie.", "Ja! <i>Wir führen</i> Sie.")]
+    [InlineData("deu", @"Es ist ein \/GFQHUQGH.", "Es ist ein Vergnügen.")]
+    [InlineData("deu", @"Keine \/OFVVUFf€ für 5€.", "Keine Vorwürfe für 5€.")]
+    [InlineData("deu", @"€5 / 10€", "€5 / 10€")]
+    [InlineData("eng", @"\Ne're ready.", "We're ready.")]
+    [InlineData("eng", @"I think \Ne're ready.", "I think we're ready.")]
+    public void RespectsSentenceCaseAndCurrency(string language, string input, string expected)
+    {
+        Assert.Equal(expected, CreateEngine(language).FixOcrErrors(0, input, false).GetText());
+    }
+
+    [Theory]
+    [InlineData(@"Hello\Ne're ready.")]
+    [InlineData(@"Hello!\Ne're ready.")]
+    [InlineData(@"{\i1}\Ne're ready.")]
+    [InlineData(@"First\Nsecond \Ne're ready.")]
+    [InlineData(@"\Ne're here.\NNext line.")]
+    [InlineData(@"Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,, \Ne're here.")]
+    [InlineData(@"Dialogue: 0,0:00:00.00,https://example.com \Ne're ready.")]
+    [InlineData(@"Comment: 0,0:00:00.00,Text \Ne're ready.")]
+    [InlineData(@"First\Nhttps://example.com \Ne're ready.")]
+    [InlineData(@"\Ne're.txt")]
+    [InlineData(@"\Nhere's the door.")]
+    public void LeavesEscapesAndFilenamesAlone(string input)
+    {
+        Assert.Equal(input, CreateEngine("eng").FixOcrErrors(0, input, false).GetText());
+    }
+
     [Fact]
     public void SkipAllAlsoCoversDottedTitles()
     {
@@ -121,7 +152,7 @@ public class ImageMatcherWordTests : IDisposable
     [Fact]
     public void LeavesTextOcrAlone()
     {
-        const string input = @"fr/ends tv\/o mi//ion They/re";
+        const string input = @"fr/ends tv\/o mi//ion They/re \Ne're";
         Assert.Equal(input, CreateEngine("eng", false).FixOcrErrors(0, input, false).GetText());
     }
 
