@@ -103,4 +103,31 @@ public class HyphenatedNameSpellCheckTests : IDisposable
             // Best-effort cleanup.
         }
     }
+
+    [Theory]
+    [InlineData("en_US", true)]
+    [InlineData("de_DE", false)]
+    public void NameFormsMatchReloadedLists(string culture, bool english)
+    {
+        var live = new SpellCheckWordLists(culture);
+        Assert.True(live.AddName("Zetaron"));
+        Assert.True(live.AddName("Zed Novak"));
+        Assert.True(live.AddName("Zetarons"));
+        Assert.True(live.AddName("X"));
+        live.RemoveName("X");
+        foreach (var list in new[] { live, new SpellCheckWordLists(culture) })
+        {
+            Assert.True(list.HasNameExtended("Novak", "Zed Novak arrived."));
+            Assert.False(list.HasNameExtended("Novak", "Zed Novakov arrived."));
+            Assert.Equal(english, list.HasNameExtended("Zetaron’s", "Zetaron’s"));
+            Assert.Equal(english, list.HasNameExtended("Zetaron's", "Zetaron's"));
+            Assert.False(list.HasName("X"));
+        }
+
+        live.RemoveName("Zetaron");
+        Assert.True(live.HasName("Zetarons"));
+        Assert.False(live.HasNameExtended("Zetaron’s", "Zetaron’s"));
+        live.RemoveName("Zed Novak");
+        Assert.False(live.HasNameExtended("Novak", "Zed Novak arrived."));
+    }
 }

@@ -6,190 +6,159 @@ using Nikse.SubtitleEdit.Core.Common;
 namespace Nikse.SubtitleEdit.Features.Tools.ChangeCasing;
 
 /// <summary>
-/// The name-casing engine behind "Fix names": which names from the dictionary occur in the
-/// subtitle with the wrong casing, and what each line looks like once they are fixed.
-/// Kept free of UI state so batch convert runs exactly what the dialog previews - batch has
-/// no place to show the name list, but it must not silently do nothing either.
+/// The dialog and batch conversion use the same matches. Keep the whole dictionary
+/// during application: an already correct Cape Cod still protects Cod when COD
+/// was selected for a different occurrence.
 /// </summary>
-internal static class FixNamesLogic
+internal sealed class FixNamesLogic
 {
     private const string PrefixChars = "([ --'>\r\n¿¡\"”“„";
-    private const string SuffixChars = " ,.!?:;…')]<-\"\r\n";
-
-    /// <summary>
-    /// Names the dialog leaves unchecked by default: real words often capitalized mid-sentence,
-    /// where "fixing" the casing is usually wrong. Batch skips them for the same reason.
-    /// </summary>
+    private const string SuffixChars = " ,.!?:;…')]<-\"\r\n”";
     private static readonly string[] CommonWords = ["US", "Lane", "Bill", "Rose"];
 
-    /// <summary>
-    /// Finds dictionary names that occur in the subtitle with different casing. IsChecked mirrors
-    /// how the dialog pre-selects each hit, so an unattended run applies the same subset.
-    /// </summary>
-    internal static List<(string Name, bool IsChecked)> FindNames(Subtitle subtitle, IEnumerable<string> names, string extraNames, string language)
+    private readonly List<string> _names;
+    private readonly Dictionary<string, List<(string Name, string Search)>> _byFirstWord = new(StringComparer.OrdinalIgnoreCase);
+
+    internal FixNamesLogic(IEnumerable<string> names, string extraNames = "")
     {
-        var text = HtmlUtil.RemoveHtmlTags(subtitle.GetAllTexts());
+        _names = names.Concat((extraNames ?? string.Empty).Split(',').Select(s => s.Trim()))
+            .Where(n => n.Length > 1).Distinct(StringComparer.Ordinal).ToList();
 
-        // Same length as "text", so positions match. Fix casing lowercases Turkish "IRMAK" to
-        // "ırmak", so a name's capital 'I' is also searched as dotless 'ı' when the text has one -
-        // while 'ı' and 'i' stay different letters ("arı" is not the name "Ari").
-        var searchText = StrippableText.ToNameSearchForm(text);
-        var hasDotlessI = searchText.Contains('\u0131');
-
-        var allNames = names.ToList();
-        foreach (var s in (extraNames ?? string.Empty).Split(','))
+        // Stable ordering gives the first listed spelling priority for unknown casing.
+        foreach (var name in _names.OrderByDescending(n => n.Length))
         {
-            var extra = s.Trim();
-            if (extra.Length > 1 && !allNames.Contains(extra))
+            Add(name, StrippableText.ToNameSearchName(name));
+            if (StrippableText.ToDotlessNameVariant(name) is { } dotless)
             {
-                allNames.Add(extra);
+                Add(name, dotless);
             }
-        }
-
-        const string english = "en";
-        const string dont = "don't";
-
-        var usedNames = new HashSet<string>();
-        var result = new List<(string Name, bool IsChecked)>();
-        var words = GetLetterRuns(searchText);
-
-        foreach (var name in allNames)
-        {
-            // filter out invalid names
-            if (name.Length <= 1 || name == name.ToLowerInvariant())
-            {
-                continue;
-            }
-
-            if (TryAddName(name, StrippableText.ToNameSearchName(name)) ||
-                !hasDotlessI ||
-                StrippableText.ToDotlessNameVariant(name) is not { } dotless)
-            {
-                continue;
-            }
-
-            TryAddName(name, dotless);
-        }
-
-        return result;
-
-        bool TryAddName(string name, string searchName)
-        {
-            // Every boundary char is a non-letter, so a letters-only name can only match a whole
-            // letter run - skip the full-text scan (~8000 names x the whole file) when none is equal.
-            if (IsLettersOnly(name) && !words.Contains(searchName))
-            {
-                return false;
-            }
-
-            var startIndex = searchText.IndexOf(searchName, StringComparison.OrdinalIgnoreCase);
-            while (startIndex >= 0)
-            {
-                if (IsWordBoundary(text, startIndex, name) && !text.AsSpan().Slice(startIndex, name.Length).Equals(name, StringComparison.Ordinal)) // do not add names where casing already is correct
-                {
-                    if (!usedNames.Contains(name))
-                    {
-                        var skip = false;
-                        var isChecked = true;
-                        if (language.StartsWith(english, StringComparison.OrdinalIgnoreCase))
-                        {
-                            skip = text.AsSpan()[startIndex..].StartsWith(dont, StringComparison.OrdinalIgnoreCase);
-                            isChecked = !CommonWords.Contains(name);
-                        }
-
-                        if (!skip)
-                        {
-                            usedNames.Add(name);
-                            result.Add((name, isChecked));
-                            return true;
-                        }
-                    }
-                }
-
-                startIndex = searchText.IndexOf(searchName, startIndex + name.Length, StringComparison.OrdinalIgnoreCase);
-            }
-
-            return false;
         }
     }
 
-    /// <summary>
-    /// Returns the line with every given name re-cased, or the unchanged line if nothing applies.
-    /// </summary>
-    internal static string ApplyNames(string paragraphText, IReadOnlyList<string> activeNames)
+    private void Add(string name, string search)
     {
-        var text = paragraphText;
-        var searchText = StrippableText.ToNameSearchForm(text);
-
-        // reusable array
-        var processingNames = new string[1];
-
-        foreach (var name in activeNames)
+        var key = FirstWord(search, 0);
+        if (!_byFirstWord.TryGetValue(key, out var candidates))
         {
-            // no extra processing if paragraph doesn't contain name
-            if (!searchText.Contains(StrippableText.ToNameSearchName(name), StringComparison.OrdinalIgnoreCase) &&
-                !(searchText.Contains('\u0131') && StrippableText.ToDotlessNameVariant(name) is { } dotless &&
-                  searchText.Contains(dotless, StringComparison.OrdinalIgnoreCase)))
-            {
-                continue;
-            }
-
-            var textNoTags = HtmlUtil.RemoveHtmlTags(text, true);
-
-            // has letter and not already uppercase
-            if (textNoTags != textNoTags.ToUpperInvariant())
-            {
-                var st = new StrippableText(text);
-                processingNames[0] = name;
-                st.FixCasing(processingNames, true, false, false, string.Empty);
-                text = st.MergedString;
-                searchText = StrippableText.ToNameSearchForm(text);
-            }
+            candidates = [];
+            _byFirstWord.Add(key, candidates);
         }
 
-        return text;
+        candidates.Add((name, search));
     }
 
-    private static HashSet<string> GetLetterRuns(string text)
+    private static string FirstWord(string text, int start)
     {
-        var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var start = -1;
-        for (var i = 0; i <= text.Length; i++)
+        var end = start + 1;
+        while (end < text.Length && !SuffixChars.Contains(text[end]))
         {
-            if (i < text.Length && char.IsLetter(text[i]))
+            end++;
+        }
+
+        return text[start..end];
+    }
+
+    private IEnumerable<(int Start, string Name)> Corrections(string text)
+    {
+        var search = StrippableText.ToNameSearchForm(text);
+        for (var start = 0; start < text.Length; start++)
+        {
+            if (text[start] is '<' or '{')
             {
-                if (start < 0)
+                var close = text.IndexOf(text[start] == '<' ? '>' : '}', start + 1);
+                if (close >= 0)
                 {
-                    start = i;
+                    start = close;
+                    continue;
                 }
             }
-            else if (start >= 0)
+
+            if (start > 0 && !PrefixChars.Contains(text[start - 1]) ||
+                !_byFirstWord.TryGetValue(FirstWord(search, start), out var candidates))
             {
-                words.Add(text.Substring(start, i - start));
-                start = -1;
+                continue;
+            }
+
+            string? best = null;
+            foreach (var (name, key) in candidates)
+            {
+                if (best != null && name.Length < best.Length)
+                {
+                    break;
+                }
+
+                var end = start + name.Length;
+                if (end > text.Length || end < text.Length && !SuffixChars.Contains(text[end]) ||
+                    !search.AsSpan(start).StartsWith(key, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                // Preserve listed variants rather than alternating between them on each run.
+                if (text.AsSpan(start, name.Length).SequenceEqual(name))
+                {
+                    best = name;
+                    break;
+                }
+
+                if (name != name.ToLowerInvariant() &&
+                    !(name == "Don" && search.AsSpan(start).StartsWith("don't", StringComparison.Ordinal)))
+                {
+                    best ??= name;
+                }
+            }
+
+            if (best != null)
+            {
+                if (!text.AsSpan(start, best.Length).SequenceEqual(best))
+                {
+                    yield return (start, best);
+                }
+
+                start += best.Length - 1;
             }
         }
-
-        return words;
     }
 
-    private static bool IsLettersOnly(string name)
+    internal List<(string Name, bool IsChecked)> FindNames(Subtitle subtitle, string language)
     {
-        foreach (var c in name)
+        var english = language.StartsWith("en", StringComparison.OrdinalIgnoreCase);
+        var hits = new HashSet<string>();
+        foreach (var p in subtitle.Paragraphs)
         {
-            if (!char.IsLetter(c))
+            foreach (var match in Corrections(p.Text))
             {
-                return false;
+                hits.Add(match.Name);
             }
         }
 
-        return true;
+        return _names.Where(hits.Contains).Select(n => (n, !english || !CommonWords.Contains(n))).ToList();
     }
 
-    private static bool IsWordBoundary(string text, int startIndex, string name)
+    internal string Apply(string text, ISet<string> activeNames)
     {
-        var afterNameIndex = startIndex + name.Length;
-        return (startIndex == 0 || PrefixChars.Contains(text[startIndex - 1]))
-               && (afterNameIndex == text.Length || SuffixChars.Contains(text[afterNameIndex]));
+        var plain = HtmlUtil.RemoveHtmlTags(text, true);
+        if (plain == plain.ToUpperInvariant())
+        {
+            return text;
+        }
+
+        char[]? result = null;
+        foreach (var (start, name) in Corrections(text))
+        {
+            if (activeNames.Contains(name))
+            {
+                result ??= text.ToCharArray();
+                name.CopyTo(0, result, start, name.Length);
+            }
+        }
+
+        return result == null ? text : new string(result);
     }
+
+    internal static List<(string Name, bool IsChecked)> FindNames(Subtitle subtitle, IEnumerable<string> names, string extraNames, string language) =>
+        new FixNamesLogic(names, extraNames).FindNames(subtitle, language);
+
+    internal static string ApplyNames(string text, IReadOnlyList<string> activeNames) =>
+        new FixNamesLogic(activeNames).Apply(text, activeNames.ToHashSet());
 }

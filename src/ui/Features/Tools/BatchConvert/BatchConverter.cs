@@ -3540,11 +3540,11 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     {
         var nameListLanguage = string.IsNullOrEmpty(language) ? "en_US" : language;
         var nameList = new NameList(Se.DictionariesFolder, nameListLanguage, false, string.Empty);
-        var activeNames = FixNamesLogic
-            .FindNames(subtitle, nameList.GetAllNames(), Se.Settings.Tools.ChangeCasing.ExtraNames, nameListLanguage)
+        var matcher = new FixNamesLogic(nameList.GetAllNames(), Se.Settings.Tools.ChangeCasing.ExtraNames);
+        var activeNames = matcher.FindNames(subtitle, nameListLanguage)
             .Where(n => n.IsChecked)
             .Select(n => n.Name)
-            .ToList();
+            .ToHashSet();
 
         if (activeNames.Count == 0)
         {
@@ -3553,7 +3553,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         foreach (var p in subtitle.Paragraphs)
         {
-            p.Text = FixNamesLogic.ApplyNames(p.Text, activeNames);
+            p.Text = matcher.Apply(p.Text, activeNames);
         }
     }
 
