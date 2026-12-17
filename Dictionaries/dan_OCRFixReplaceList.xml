@@ -244,16 +244,13 @@
     <Word from="erikke" to="er ikke" />
     <Word from="medjer" to="med jer" />
     <Word from="Tmykke" to="Tillykke" />
-    <Word from="'ﬁanjins" to="Tianjins" />
     <Word from="Mesteri" to="Mester i" />
     <Word from="sagdetil" to="sagde til" />
     <Word from="indei" to="inde i" />
     <Word from="oﬁe" to="ofte" />
-    <Word from="'ﬁlgiv" to="Tilgiv" />
     <Word from="Lfår" to="I får" />
     <Word from="viserjer" to="viser jer" />
     <Word from="Rejsjerblot" to="Rejs jer blot" />
-    <Word from="'ﬁllad" to="Tillad" />
     <Word from="iiiieﬁnger" to="lillefinger" />
     <Word from="VILOMFATTE" to="VIL OMFATTE" />
     <Word from="moﬁo" to="motto" />
@@ -271,8 +268,6 @@
     <Word from="hellerikke" to="heller ikke" />
     <Word from="Wlle" to="Ville" />
     <Word from="dr/ver" to="driver" />
-    <Word from="V\ﬂlliam" to="William" />
-    <Word from="V\ﬂlliams" to="Williams" />
     <Word from="Vkﬁlliam" to="William" />
     <Word from="vådejakke" to="våde jakke" />
     <Word from="kæﬂl" to="kæft!" />
@@ -282,7 +277,6 @@
     <Word from="Lfølgejødisk" to="Ifølge jødisk" />
     <Word from="blevjo" to="blev jo" />
     <Word from="asiateri" to="asiater i" />
-    <Word from="erV\ﬂlliam" to="er William" />
     <Word from="lidtﬂov" to="lidt flov" />
     <Word from="sagdejo" to="sagde jo" />
     <Word from="erlige" to="er lige" />
@@ -647,7 +641,14 @@
     <LinePart from=" | " to=" I " />
     <LinePart from=" |," to=" I," />
   </PartialLinesAlways>
-  <PartialLines />
+  <PartialLines>
+    <LinePart from="'ﬁanjins" to="Tianjins" />
+    <LinePart from="'ﬁlgiv" to="Tilgiv" />
+    <LinePart from="'ﬁllad" to="Tillad" />
+    <LinePart from="V\ﬂlliam" to="William" />
+    <LinePart from="V\ﬂlliams" to="Williams" />
+    <LinePart from="erV\ﬂlliam" to="er William" />
+  </PartialLines>
   <BeginLines>
     <Beginning from="-] " to="- I " />
     <Beginning from="- ] " to="- I " />

@@ -344,7 +344,6 @@
     <Word from="aufkléren" to="aufklären" />
     <Word from="Aufklérung" to="Aufklärung" />
     <Word from="aufl" to="auf!" />
-    <Word from="auﬂ/viihlt" to="aufwühlt" />
     <Word from="Aufl6sung" to="Auflösung" />
     <Word from="Auﬂergewiihnlich" to="Außergewöhnlich" />
     <Word from="auflésen" to="auflösen" />
@@ -7023,6 +7022,7 @@
   <WholeLines />
   <PartialLinesAlways />
   <PartialLines>
+    <LinePart from="auﬂ/viihlt" to="aufwühlt" />
     <!-- Partial lines - but whole words only -->
   </PartialLines>
   <BeginLines />
