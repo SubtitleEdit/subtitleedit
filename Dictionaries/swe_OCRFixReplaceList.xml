@@ -328,7 +328,6 @@
     <Word from="treviig" to="trevlig" />
     <Word from="Grattisl" to="Grattis!" />
     <Word from="kande" to="kände" />
-    <Word from="'llden" to="Tiden" />
     <Word from="sakjag" to="sak jag" />
     <Word from="klartjag" to="klart jag" />
     <Word from="häﬁigt" to="häftigt" />
@@ -457,6 +456,7 @@
     <LinePart from=" . " to=". " />
   </PartialLinesAlways>
   <PartialLines>
+    <LinePart from="'llden" to="Tiden" />
     <LinePart from="V\ﬁlliams" to="Williams" />
     <LinePart from="närV\ﬁlliam" to="när William" />
     <LinePart from="V\ﬁlliam" to="William" />
