@@ -426,7 +426,8 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
 
     // Include a trailing misread '<' (mi//<), but leave an adjacent HTML tag intact.
     // Consume tags as units so a Danish \A inside an override never becomes "Vi".
-    [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|[\p{L}\d_/'\\»]+(?:<(?![/\p{L}]))?")]
+    // Capture a split contraction before matching its stem alone, even at a line boundary.
+    [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|(?<stem>shou/dn)[ \t]*['’‘][t1]\b|[\p{L}\d_/'\\»]+(?:<(?![/\p{L}]))?")]
     private static partial Regex ImageMatcherToken();
 
     private string FixImageMatcherToken(string text, Match match, bool atLineStart)
@@ -435,6 +436,15 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         if (token[0] is '{' or '<' || _wordSkipList.Contains(token))
         {
             return token;
+        }
+
+        // The marked rule already supplies the apostrophe and t. Leave the entire
+        // match alone if that rule was removed or the user skipped its stem.
+        if (token.Contains('/') && match.Groups["stem"] is { Success: true } stem)
+        {
+            var contraction = _ocrFixReplaceList.FixImageMatcherWord(stem.Value);
+            return !_wordSkipList.Contains(stem.Value) && contraction.EndsWith("n't", StringComparison.Ordinal)
+                ? contraction : token;
         }
 
         var rest = text.AsSpan(match.Index + match.Length);
@@ -456,13 +466,6 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
 
         var replacement = _ocrFixReplaceList.FixImageMatcherWord(token);
         if (replacement == token)
-        {
-            return token;
-        }
-
-        // Let the longer contraction rules handle shou/dn’t and shou/dn '1.
-        var tail = rest.TrimStart();
-        if (replacement.EndsWith("n't", StringComparison.Ordinal) && !tail.IsEmpty && tail[0] is '’' or '\'')
         {
             return token;
         }
