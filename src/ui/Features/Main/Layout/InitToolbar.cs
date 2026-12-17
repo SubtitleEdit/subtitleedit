@@ -717,7 +717,6 @@ public static class InitToolbar
                 }, true)
         };
         WindowService.SuspendUndockedTopmostWhileOpen(comboBoxSubtitleFormat);
-        comboBoxSubtitleFormat.SelectionChanged += vm.ComboBoxSubtitleFormatChanged;
         comboBoxSubtitleFormat.KeyDown += vm.ComboBoxSubtitleFormatKeyDown;
         // Tunnel phase so we see the event before ComboBox consumes a left-click to open
         // its dropdown (matters for Mac Ctrl+Click, which Avalonia delivers as left+Ctrl).
