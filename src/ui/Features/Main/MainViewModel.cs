@@ -2049,21 +2049,47 @@ public partial class MainViewModel :
         // the one before - picking "last start before the position" alone restarted the playing
         // subtitle forever. Time order, not list order (the grid may be sorted by text).
         var position = vp.Position;
-        var sorted = Subtitles.OrderBy(s => s.StartTime.TotalMilliseconds).ToList();
-        var currentIndex = sorted.FindLastIndex(s => s.StartTime.TotalSeconds <= position + PlayPreviousNextToleranceSeconds);
-        if (currentIndex < 0)
+        var previous = FindPreviousSubtitle(Subtitles, position);
+        if (previous == null)
         {
             return;
         }
-
-        var previous = position - sorted[currentIndex].StartTime.TotalSeconds > PlayPreviousRestartThresholdSeconds || currentIndex == 0
-            ? sorted[currentIndex]
-            : sorted[currentIndex - 1];
 
         SeekVideoPlayer(vp, previous.StartTime.TotalSeconds);
         PinPlayheadTo(previous.StartTime.TotalSeconds);
         SelectAndScrollToSubtitle(previous);
         PlayVideo(vp);
+    }
+
+    internal static SubtitleLineViewModel? FindPreviousSubtitle(IReadOnlyList<SubtitleLineViewModel> rows, double position)
+    {
+        // Keep the last two eligible rows in time order. Later grid rows win ties,
+        // matching the stable sort even when the grid is ordered by another column.
+        SubtitleLineViewModel? current = null;
+        SubtitleLineViewModel? previous = null;
+        var cutoff = position + PlayPreviousNextToleranceSeconds;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (row.StartTime.TotalSeconds > cutoff)
+            {
+                continue;
+            }
+
+            if (current == null || row.StartTime >= current.StartTime)
+            {
+                previous = current;
+                current = row;
+            }
+            else if (previous == null || row.StartTime >= previous.StartTime)
+            {
+                previous = row;
+            }
+        }
+
+        return current == null || previous == null || position - current.StartTime.TotalSeconds > PlayPreviousRestartThresholdSeconds
+            ? current
+            : previous;
     }
 
     // A seek lands on (or a hair off) the requested start, so "at the start" allows this much.
@@ -4097,6 +4123,23 @@ public partial class MainViewModel :
         _referenceMappingDirty = false;
     }
 
+    internal static bool IsInReferenceOrder(IReadOnlyList<SubtitleLineViewModel> rows)
+    {
+        for (var i = 1; i < rows.Count; i++)
+        {
+            var previous = rows[i - 1];
+            var row = rows[i];
+            // Working rows precede reference rows with the same start time.
+            if (previous.StartTime > row.StartTime ||
+                (previous.StartTime == row.StartTime && previous.IsReferenceOnly && !row.IsReferenceOnly))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Glides the display-only reference rows back into start-time order among the working rows
     /// after a retime, touching nothing else: the working rows keep their relative order exactly,
@@ -4105,6 +4148,11 @@ public partial class MainViewModel :
     /// </summary>
     private void RepositionReferenceOnlyRows()
     {
+        if (IsInReferenceOrder(Subtitles))
+        {
+            return;
+        }
+
         var referenceRows = Subtitles.Where(p => p.IsReferenceOnly).OrderBy(p => p.StartTime).ToList();
         if (referenceRows.Count == 0)
         {

@@ -42,6 +42,28 @@ public class ApplyDurationLimitsViewModelTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task UncheckedFixRestoresItsSourceRowWhenPreviewIsRebuilt()
+    {
+        using var settings = new SettingsScope("General.UseFrameMode",
+            "Tools.ApplyDurationLimitsMinDurationMs", "Tools.ApplyDurationLimitsMaxDurationMs");
+        Se.Settings.General.UseFrameMode = false;
+        var vm = ShowWindow();
+        vm.FixMinDurationMs = false;
+        vm.FixMaxDurationMs = true;
+        vm.MaxDurationMsOrFrames = 5000;
+        vm.BuildPreview();
+        Assert.Single(vm.Fixes).Apply = false;
+
+        // The only preview fix belongs to the second row. Both rows now need fixes.
+        vm.FixMinDurationMs = true;
+        vm.MinDurationMsOrFrames = 1000;
+        await vm.OkCommand.ExecuteAsync(null);
+
+        Assert.Equal(1000, vm.AllSubtitlesFixed[0].Duration.TotalMilliseconds);
+        Assert.Equal(10000, vm.AllSubtitlesFixed[1].Duration.TotalMilliseconds);
+    }
+
+    [AvaloniaFact]
     public async Task OkBeforeThePreviewTimerTicksStillAppliesTheLimits()
     {
         // The preview timer only fires after 250 ms; AllSubtitlesFixed used to stay empty until
