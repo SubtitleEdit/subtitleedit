@@ -104,6 +104,9 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             return FixText(index, text, doTryToGuessUnknownWords);
         }
 
+        // Look for ASS evidence on the full line. A URL can separate the event
+        // header or an earlier hard break from the ambiguous split W.
+        var preserveBreaks = FixImageMatcherMisreads && HasSubtitleEscapes(text);
         OcrFixLineResult? result = null;
         var start = 0;
         var position = 0;
@@ -131,7 +134,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
 
         if (result == null)
         {
-            return FixText(index, text, doTryToGuessUnknownWords);
+            return FixText(index, text, doTryToGuessUnknownWords, preserveBreaks);
         }
 
         AppendText(result, text.Length);
@@ -144,7 +147,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 return;
             }
 
-            var part = FixText(index, text[start..end], doTryToGuessUnknownWords, atLineStart: start == 0);
+            var part = FixText(index, text[start..end], doTryToGuessUnknownWords, preserveBreaks, atLineStart: start == 0);
             foreach (var word in part.Words)
             {
                 word.WordIndex = position;
@@ -167,7 +170,8 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Address();
 
-    private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords, bool atLineStart = true)
+    private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords,
+        bool preserveBreaks = false, bool atLineStart = true)
     {
         var wordsToIgnore = new List<string>();
 
@@ -184,7 +188,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             // Match before either the heuristic or SplitLine can consume part of the key.
             if (text.AsSpan().ContainsAny('/', '\\'))
             {
-                text = ImageMatcherToken().Replace(text, m => FixImageMatcherToken(text, m, atLineStart));
+                text = ImageMatcherToken().Replace(text, m => FixImageMatcherToken(text, m, atLineStart, preserveBreaks));
                 text = FixSlashMisreadAsL(text);
             }
 
@@ -431,7 +435,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     [GeneratedRegex(@"\{[^{}\r\n]*\}|<[^<>\r\n]+>|(?<stem>shou/dn)[ \t]*['’‘][t1]\b|[\p{L}\d_/'\\»]+(?:€(?!\d)[\p{L}\d_/'\\»]*)?(?:<(?![/\p{L}]))?")]
     private static partial Regex ImageMatcherToken();
 
-    private string FixImageMatcherToken(string text, Match match, bool atLineStart)
+    private string FixImageMatcherToken(string text, Match match, bool atLineStart, bool preserveBreaks)
     {
         var token = match.Value;
         if (token[0] is '{' or '<' || _wordSkipList.Contains(token))
@@ -473,7 +477,8 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
 
         // A split W can look like an ASS hard break. Only repair isolated image
         // tokens in dialogue, never an embedded break or a raw subtitle event.
-        if (token.StartsWith(@"\N", StringComparison.Ordinal) && IsSubtitleEscape(text, match))
+        if (token.StartsWith(@"\N", StringComparison.Ordinal) &&
+            (preserveBreaks || !IsDialogueWordStart(text, match.Index)))
         {
             return token;
         }
@@ -486,20 +491,24 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         return replacement;
     }
 
-    private static bool IsSubtitleEscape(string text, Match match)
+    private static bool IsDialogueWordStart(string text, int index) =>
+        index == 0 || char.IsWhiteSpace(text[index - 1]) || text[index - 1] is '>' or '“' or '"' or '(' or '[' or '«';
+
+    private static bool HasSubtitleEscapes(string text)
     {
-        if (match.Index > 0 && !char.IsWhiteSpace(text[match.Index - 1]) &&
-            text[match.Index - 1] is not ('>' or '“' or '"' or '(' or '[' or '«'))
+        var firstBreak = text.IndexOf(@"\N", StringComparison.Ordinal);
+        if (firstBreak < 0)
         {
-            return true;
+            return false;
         }
 
-        return text.AsSpan().TrimStart().StartsWith("Dialogue:", StringComparison.OrdinalIgnoreCase) ||
+        var line = text.AsSpan().TrimStart();
+        return line.StartsWith("Dialogue:", StringComparison.OrdinalIgnoreCase) ||
+               line.StartsWith("Comment:", StringComparison.OrdinalIgnoreCase) ||
                text.Contains(@"{\", StringComparison.Ordinal) ||
                text.Contains(@"\n", StringComparison.Ordinal) ||
                text.Contains(@"\h", StringComparison.Ordinal) ||
-               text.IndexOf(@"\N", StringComparison.Ordinal) != match.Index ||
-               text.IndexOf(@"\N", match.Index + match.Length, StringComparison.Ordinal) >= 0;
+               text.IndexOf(@"\N", firstBreak + 2, StringComparison.Ordinal) >= 0;
     }
 
     // A slash standing alone between spaces (or at a line or tag edge): a slanted italic "I".

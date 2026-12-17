@@ -114,6 +114,9 @@ public class ImageMatcherWordTests : IDisposable
     [InlineData(@"First\Nsecond \Ne're ready.")]
     [InlineData(@"\Ne're here.\NNext line.")]
     [InlineData(@"Dialogue: 0,0:00:00.00,0:00:01.00,Default,,0,0,0,, \Ne're here.")]
+    [InlineData(@"Dialogue: 0,0:00:00.00,https://example.com \Ne're ready.")]
+    [InlineData(@"Comment: 0,0:00:00.00,Text \Ne're ready.")]
+    [InlineData(@"First\Nhttps://example.com \Ne're ready.")]
     [InlineData(@"\Ne're.txt")]
     [InlineData(@"\Nhere's the door.")]
     public void LeavesEscapesAndFilenamesAlone(string input)
