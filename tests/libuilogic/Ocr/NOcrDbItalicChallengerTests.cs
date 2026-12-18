@@ -82,6 +82,160 @@ public class NOcrDbItalicChallengerTests
         return db.GetMatch(new NikseBitmap2(100, 40), [item], item, 0, true, 25, italicFactor: italicFactor);
     }
 
+    private static NikseBitmap2 DottedStem(int gap, int dotWidth = 5, bool hook = false) =>
+        Draw(5, 40, (c, p) =>
+        {
+            c.DrawRect(0, 0, dotWidth, 7, p);
+            c.DrawRect(0, 7 + gap, 5, (hook ? 30 : 33) - gap, p);
+            if (hook)
+            {
+                c.DrawRect(0, 37, 2, 3, p);
+            }
+        });
+
+    [Theory]
+    [InlineData("Í")]
+    [InlineData("ì")]
+    [InlineData("j")]
+    [InlineData("/")]
+    public void SlantedDotAlignedWithStem_ReadsAsItalicI(string decoy)
+    {
+        var db = Db();
+        db.Add(Entry("i", DottedStem(4), 0));
+        db.Add(Entry(decoy, Shear(DottedStem(4), 0.25), 0));
+        var glyph = Shear(DottedStem(4), 0.27);
+
+        var match = Match(db, glyph, italicFactor: 0);
+
+        Assert.NotNull(match);
+        Assert.Equal("i", match.Text);
+        Assert.True(match.Italic);
+        Assert.Equal(decoy, Match(db, Shear(DottedStem(4), 0.25), 0)?.Text);
+    }
+
+    [Theory]
+    [InlineData("/", 0, 5, false)]
+    [InlineData("í", 4, 2, false)]
+    [InlineData("j", 4, 5, true)]
+    public void SolidSlashAccentAndHook_KeepTheirMatch(string text, int gap, int dotWidth, bool hook)
+    {
+        var db = Db();
+        db.Add(Entry("i", DottedStem(4), 0));
+        var shape = DottedStem(gap, dotWidth, hook);
+        db.Add(Entry(text, Shear(shape, 0.25), 0));
+
+        Assert.Equal(text, Match(db, Shear(shape, 0.27), 0)?.Text);
+    }
+
+    [Theory]
+    [InlineData("Í", 2, 17)]
+    [InlineData("j", 12, 42)]
+    [InlineData("í", 4, 29)]
+    public void DottedStem_DistinguishesAFlaggedIFromJAndAnAcuteAccent(string decoy, int width, int height)
+    {
+        var db = Db();
+        db.Add(Entry("i", DottedStem(4), 0));
+        var glyph = Draw(width, height, (c, p) =>
+        {
+            if (decoy == "j")
+            {
+                // A short flag at the top of the stem, but no hook at the bottom.
+                c.DrawCircle(8, 3.5f, 3.5f, p);
+                c.DrawRect(0, 11, 11, 5, p);
+                c.DrawRect(5, 11, 6, 31, p);
+            }
+            else if (decoy == "í")
+            {
+                // The accent on Río moves just 1.5 pixels relative to the stem.
+                c.DrawRect(1, 0, 3, 2, p);
+                c.DrawRect(0, 2, 3, 1, p);
+                c.DrawRect(0, 3, 2, 2, p);
+                c.DrawRect(0, 8, 3, 21, p);
+            }
+            else
+            {
+                c.DrawRect(0, 0, 2, 2, p);
+                c.DrawRect(0, 4, 2, 13, p);
+            }
+        });
+        var entry = Entry(decoy, glyph, 0);
+        entry.Height++;
+        db.Add(entry);
+        Assert.Equal(decoy, db.GetMatchSingle(glyph, 0, true, 25)?.Text);
+        var match = Match(db, glyph, 0.2);
+        Assert.Equal(decoy == "í" ? "í" : "i", match?.Text);
+        Assert.False(match!.Italic);
+    }
+
+    private static NikseBitmap2 ItalicPair(string text, double shear)
+    {
+        var shape = Draw(16, text == "f" ? 40 : 52, (c, p) =>
+        {
+            if (text == "ij")
+            {
+                c.DrawRect(0, 0, 5, 7, p);
+                c.DrawRect(0, 11, 5, 29, p);
+            }
+
+            if (text is "fj" or "f")
+            {
+                c.DrawRect(4, 0, 6, 5, p);
+                c.DrawRect(2, 3, 5, 37, p);
+                c.DrawRect(0, 11, 10, 5, p);
+                if (text == "f")
+                {
+                    return;
+                }
+            }
+
+            c.DrawRect(11, 0, 5, 7, p);
+            c.DrawRect(11, 11, 5, 38, p);
+            // The hook has two runs on some rows below the i.
+            c.DrawRect(4, 46, 4, 4, p);
+            c.DrawRect(5, 49, 9, 3, p);
+        });
+        return Shear(shape, shear).CropTransparentSides();
+    }
+
+    [Theory]
+    [InlineData("ij")]
+    [InlineData("fj")]
+    public void ItalicPair_WithOverlappingBounds_BeatsLooseHashMatch(string text)
+    {
+        var db = Db();
+        db.Add(Entry("i", DottedStem(4), 0));
+        db.Add(Entry("j", ItalicPair("j", 0.27), 0));
+        db.Add(Entry("f", ItalicPair("f", 0.27), 0));
+        var trained = ItalicPair(text, 0.25);
+        db.Add(Entry("#", trained, 0));
+        var glyph = ItalicPair(text, 0.27);
+
+        Assert.Equal("#", db.GetMatchSingle(glyph, 0, true, 25)?.Text);
+        var match = Match(db, glyph, 0.2);
+        Assert.NotNull(match);
+        Assert.Equal(text, match.Text);
+        Assert.True(match.Italic);
+        Assert.Equal("#", Match(db, trained, 0.2)?.Text);
+    }
+
+    [Fact]
+    public void HashWithCrossbars_RemainsAHash()
+    {
+        var hash = Draw(20, 40, (c, p) =>
+        {
+            c.DrawRect(3, 0, 4, 40, p);
+            c.DrawRect(13, 0, 4, 40, p);
+            c.DrawRect(0, 11, 20, 4, p);
+            c.DrawRect(0, 25, 20, 4, p);
+        });
+        var db = Db();
+        db.Add(Entry("i", DottedStem(4), 0));
+        db.Add(Entry("j", ItalicPair("j", 0.27), 0));
+        db.Add(Entry("#", Shear(hash, 0.25), 0));
+
+        Assert.Equal("#", Match(db, Shear(hash, 0.27), 0.2)?.Text);
+    }
+
     [Fact]
     public void LooseUprightMatch_LosesToTheStraightenedGlyph()
     {

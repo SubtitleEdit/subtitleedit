@@ -87,7 +87,7 @@ internal sealed class NOcrOcrEngine : IOcrEngine
             i++;
         }
 
-        matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
+        matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace);
         return ItalicTextMerger.MergeWithItalicTags(matches, _abbreviations).Trim();
     }
 
