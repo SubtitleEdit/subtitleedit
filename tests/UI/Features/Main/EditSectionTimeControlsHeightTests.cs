@@ -16,7 +16,7 @@ public class EditSectionTimeControlsHeightTests
 {
     [AvaloniaTheory]
     [InlineData(true, false)]  // Start + End + Duration
-    [InlineData(true, true)]   // Start + End + Duration + Layer (ASSA)
+    [InlineData(true, true)]   // Start + End + Duration + Layer + Actor (ASSA)
     [InlineData(false, false)] // default: Start + Duration
     public void TimeControls_ScrollWithinTheEditSection(bool showEndTime, bool showLayer)
     {
@@ -39,6 +39,7 @@ public class EditSectionTimeControlsHeightTests
             {
                 vm.SelectedSubtitleFormat = vm.SubtitleFormats.First(f => f.Name == "Advanced Sub Station Alpha");
                 vm.ShowLayer = true;
+                vm.ShowActorBox = true;
             }
 
             Dispatcher.UIThread.RunJobs();
@@ -50,7 +51,7 @@ public class EditSectionTimeControlsHeightTests
             Assert.Equal(InitListViewAndEditBox.TimeControlsPanelName, timeControls.Name);
 
             var visible = timeControls.Children.Where(c => c.IsVisible).ToList();
-            Assert.Equal(showEndTime ? (showLayer ? 4 : 3) : 2, visible.Count);
+            Assert.Equal(showEndTime ? (showLayer ? 5 : 3) : 2, visible.Count);
 
             Assert.True(scroll.Bounds.Bottom <= editGrid.Bounds.Height + 0.5);
             if (showLayer)
@@ -58,10 +59,13 @@ public class EditSectionTimeControlsHeightTests
                 Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
                 Assert.True(scroll.Viewport.Width < scroll.Bounds.Width);
                 var panelWidth = timeControls.Bounds.Width;
-                var point = visible[0].TranslatePoint(new Point(30, visible[0].Bounds.Height - 12), window)!.Value;
+                var start = vm.EditBoxStartTimeUpDown!;
+                var originalTime = start.Value;
+                var point = start.TranslatePoint(new Point(30, start.Bounds.Height / 2), window)!.Value;
                 window.MouseWheel(point, new Vector(0, -1));
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(scroll.Offset.Y > 0);
+                Assert.Equal(originalTime, start.Value);
 
                 scroll.ScrollToEnd();
                 Dispatcher.UIThread.RunJobs();
