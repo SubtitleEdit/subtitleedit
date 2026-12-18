@@ -73,6 +73,41 @@ public class NOcrDbItalicSlashTests
         return db;
     }
 
+    [Fact]
+    public void SameBarInDifferentWords_ResolvesAfterCacheLookup()
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry("l", Bar(), 0));
+        db.Add(Entry("I", Bar(), 0)); // most recently trained entry wins the exact match
+        db.Add(Entry("o", Ring(), 10));
+        var parent = new NikseBitmap2(100, 40);
+        var bar = new ImageSplitterItem2(25, 0, Bar()) { Top = 0 };
+        var first = new ImageSplitterItem2(0, 10, Ring()) { Top = 10 };
+        var last = new ImageSplitterItem2(35, 10, Ring()) { Top = 10 };
+
+        Assert.Equal("I", db.GetMatch(parent, [bar], bar, 0, true, 25)?.Text);
+        Assert.Equal("l", db.GetMatch(parent, [first, bar, last], bar, 0, true, 25)?.Text);
+        Assert.Equal("I", db.GetMatch(parent, [bar], bar, 0, true, 25)?.Text);
+    }
+
+    [Theory]
+    [InlineData("o", "l")]
+    [InlineData("t", "I")]
+    public void ScaledBarAtCueStart_DistinguishesLookFromIt(string next, string expected)
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry("l", Shear(Bar(), Slant), 0, true));
+        db.Add(Entry("I", Bar(), 0));
+        db.Add(Entry(next, Ring(), 10));
+        var glyph = Draw(6, 29, (c, p) => c.DrawRect(0, 0, 6, 29, p));
+        var bar = new ImageSplitterItem2(0, 0, glyph) { Top = 0 };
+        var following = new ImageSplitterItem2(10, 10, Ring()) { Top = 10 };
+
+        Assert.Equal("I", db.GetMatchSingle(glyph, 0, true, 25)?.Text);
+        var match = db.GetMatch(new NikseBitmap2(100, 40), [bar, following], bar, 0, true, 25);
+        Assert.Equal(expected, match?.Text);
+    }
+
     /// <summary>"o/o" with the bar in the middle.</summary>
     private static string? MatchMiddle(NOcrDb db)
     {

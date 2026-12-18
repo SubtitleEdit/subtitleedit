@@ -3553,7 +3553,7 @@ public partial class OcrViewModel : ObservableObject
                 return;
             }
 
-            matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
+            matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace);
 
             item.Text = ItalicTextMerger.MergeWithItalicTags(matches, _ocrAbbreviations).Trim();
             var ocrFixResultTemp = OcrFixLine(i, item);

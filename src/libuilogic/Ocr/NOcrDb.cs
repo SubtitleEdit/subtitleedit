@@ -414,6 +414,13 @@ public class NOcrDb
             }
         }
 
+        // A whole word fragment can hide a wrong letter among many correct points
+        // ("Indo" fitted "ladu" in "Enceladus"). Require a close fit when scaling it.
+        if (oc.Text.Length >= 3 && oc.Text.Length == oc.ExpandCount && oc.Text.All(char.IsLetter))
+        {
+            return errors <= points / 100;
+        }
+
         return errors <= Math.Max(4, points / 20);
     }
 
@@ -572,8 +579,67 @@ public class NOcrDb
 
         match ??= MatchUnplacedMark(item, placement);
         match = MatchStrokedLInLine(match, list, item, topMargin);
+        if (match is { Text: "I" or "l", ExpandCount: <= 1 })
+        {
+            match = ResolveBar(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        }
+
         match = ResolveItalicSlash(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         return PlaceMark(match, placement, item);
+    }
+
+    // A solid bar can be identical in "I" and "l". Resolve it outside the
+    // bitmap cache so that "I" and "playing" can coexist in the same font.
+    private NOcrChar ResolveBar(NOcrChar match, NikseBitmap2 parentBitmap, List<ImageSplitterItem2> list, ImageSplitterItem2 item, int topMargin, bool deepSeek, int maxWrongPixels, bool lastDitch, double italicFactor)
+    {
+        var index = list.IndexOf(item);
+        if (index < 0)
+        {
+            return match;
+        }
+
+        string Adjacent(int offset) => GetAdjacentText(parentBitmap, list, index + offset, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        string BeyondBars(int direction) => SkipBars(parentBitmap, list, index, direction, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+
+        var text = match.Text;
+        var previous = BeyondBars(-1);
+        if (previous.Length > 0 && char.IsLower(previous[^1]))
+        {
+            text = "l";
+        }
+        else if (previous.Length > 0 && char.IsUpper(previous[^1]))
+        {
+            var next = BeyondBars(1);
+            if (next.Length > 0 && char.IsLower(next[0]))
+            {
+                text = "l";
+            }
+        }
+        else if (previous is "'" or "’" && BeyondBars(1).Length == 0 && (Adjacent(-1) == "I" || Adjacent(1) == "I"))
+        {
+            // Both bars in "you'II" belong to the contraction.
+            text = "l";
+        }
+        else if (previous is "" or "[" or "(" && Adjacent(-1) == previous)
+        {
+            var scaled = item.NikseBitmap!.Width != match.Width || item.NikseBitmap.Height != match.Height;
+            var after = Adjacent(1);
+            if (scaled && previous.Length == 0 && (after.Length == 0 || after is "'" or "’"))
+            {
+                text = ChooseBarLetter(previous, after,
+                    GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor),
+                    () => false);
+            }
+            else if (text == "I" && after.Length > 0 && after[0] is 'a' or 'e' or 'i' or 'o' or 'u' &&
+                     (scaled || match.Italic && !IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                // A cue can start mid-sentence ("look", "[laughs]"). A vowel
+                // favors lowercase l. Keep "It", "In" and exact upright initials.
+                text = "l";
+            }
+        }
+
+        return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
     }
 
     /// <summary>
@@ -1050,8 +1116,176 @@ public class NOcrDb
             }
         }
 
+        // A dotted i can fit a slash, an accented I or a j. Check the original
+        // pixels before caching, leaving exact user-trained matches alone.
+        if (single?.Text is "/" or "j" or "í" or "Í" or "ì" or "Ì" &&
+            IsDottedStem(bitmap, out var slanted) && (slanted || single.Text != "/") && OcrCharacters.Any(c => c.Text == "i"))
+        {
+            single = new NOcrChar("i") { Italic = slanted, Width = bitmap.Width, Height = bitmap.Height, MarginTop = topMargin };
+        }
+        else if (single?.Text == "#" && MatchItalicPairEndingInJ(bitmap) is { } pairText)
+        {
+            single = new NOcrChar(pairText) { Italic = true, Width = bitmap.Width, Height = bitmap.Height, MarginTop = topMargin };
+        }
+
         CacheMatch(key, new MatchCacheEntry { SingleMatch = single });
         return ComposeYery(single, list, item, deepSeek, maxWrongPixels, lastDitch);
+    }
+
+    // In italic Dutch text the hook of j curls under i or f, so no vertical
+    // cut separates them. Split the two runs of ink on each row instead.
+    private string? MatchItalicPairEndingInJ(NikseBitmap2 bitmap)
+    {
+        var width = bitmap.Width;
+        var height = bitmap.Height;
+        if (height < 25 || width >= height)
+        {
+            return null;
+        }
+
+        var left = new NikseBitmap2(width, height);
+        var right = new NikseBitmap2(width, height);
+        var belowStem = false;
+        for (var y = 0; y < height; y++)
+        {
+            // Above the stems, f continues through the gap under the dot
+            // of j. Below the stems, even a two-piece hook belongs to j.
+            var runs = 0;
+            var split = width;
+            for (var x = 0; x < width; x++)
+            {
+                if (bitmap.GetAlpha(x, y) > 150 && (x == 0 || bitmap.GetAlpha(x - 1, y) <= 150))
+                {
+                    if (++runs == 2)
+                    {
+                        split = x;
+                    }
+                }
+            }
+
+            // Across the middle both stems must be present and separate.
+            if (runs > 2 || y * 3 >= height && y * 3 < height * 2 && runs != 2)
+            {
+                return null;
+            }
+
+            belowStem |= y * 3 >= height * 2 && runs == 1;
+            for (var x = 0; x < width; x++)
+            {
+                var part = belowStem || x >= split ? right : left;
+                part.SetPixel(x, y, bitmap.GetPixel(x, y));
+            }
+        }
+
+        var first = TrimToInkBox(left, out _, out _);
+        var j = TrimToInkBox(right, out _, out _);
+        if (first == null || j == null || first.Height * 10 > height * 9 ||
+            !HasGapOrNeck(j) || FindBestByText(j, "j", 0.05).Match == null)
+        {
+            return null;
+        }
+
+        if (IsDottedStem(first, out var italic) && italic && OcrCharacters.Any(c => c.Text == "i"))
+        {
+            return "ij";
+        }
+
+        return FindBestByText(first, "f", 0.05).Match != null ? "fj" : null;
+    }
+
+    // Follow both edges of the stem to its last row (a j hooks away).
+    // The dot can be round or square, but unlike an accent it stays centered
+    // above the stem after accounting for the slant.
+    private static bool IsDottedStem(NikseBitmap2 bitmap, out bool slanted)
+    {
+        slanted = false;
+        var height = bitmap.Height;
+        var width = bitmap.Width;
+        if (height < 16 || width * 2 > height)
+        {
+            return false;
+        }
+
+        (int Left, int Right) Bounds(int y)
+        {
+            var left = 0;
+            while (left < width && bitmap.GetAlpha(left, y) <= 150)
+            {
+                left++;
+            }
+
+            var right = width;
+            while (right > left && bitmap.GetAlpha(right - 1, y) <= 150)
+            {
+                right--;
+            }
+
+            return (left, right);
+        }
+
+        var gap = 0;
+        while (gap < height && Bounds(gap).Left < width)
+        {
+            gap++;
+        }
+
+        var stem = gap;
+        while (stem < height && Bounds(stem).Left == width)
+        {
+            stem++;
+        }
+
+        if (gap * 10 < height || gap * 4 > height || stem == gap || stem * 5 < height || stem * 3 > height)
+        {
+            return false;
+        }
+
+        // Skip the short horizontal flag on some upright i stems.
+        var start = height * 2 / 5;
+        var first = Bounds(start);
+        var last = Bounds(height - 1);
+        var stroke = first.Right - first.Left;
+        var slope = (first.Left + first.Right - last.Left - last.Right) / (2.0 * (height - 1 - start));
+        if (stroke * 12 < height || stroke * 5 > height || slope < 0 || slope > 0.45)
+        {
+            return false;
+        }
+
+        slanted = slope > 0.1;
+        var dotWidth = 0;
+        var dotOffset = 0.0;
+        for (var y = 0; y < height; y++)
+        {
+            if (y >= gap && y < start)
+            {
+                continue;
+            }
+
+            var (left, right) = Bounds(y);
+            var expected = first.Left + slope * (start - y);
+            if (y < gap)
+            {
+                dotWidth = Math.Max(dotWidth, right - left);
+                var offset = (left + right - stroke) / 2.0 - expected;
+                if (y == 0)
+                {
+                    dotOffset = offset;
+                }
+
+                // An acute accent moves sideways relative to the stem, even
+                // when its entire width fits within the alignment tolerance.
+                if (Math.Abs(offset) > 1.5 || Math.Abs(offset - dotOffset) > 1.1)
+                {
+                    return false;
+                }
+            }
+            else if (Math.Abs(left - expected) > 1.5 || Math.Abs(right - stroke - expected) > 1.5)
+            {
+                return false;
+            }
+        }
+
+        return dotWidth * 4 >= stroke * 3 && dotWidth * 3 <= stroke * 4;
     }
 
     /// <summary>
