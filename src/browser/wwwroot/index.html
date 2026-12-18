@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Subtitle Edit · WebAssembly</title>
   <style id="captionStyle"></style>
+  <!-- packaged-offline -->
+  <link rel="apple-touch-icon" href="./SE.png">
+  <meta name="theme-color" content="#252525">
   <link rel="icon" href="./SE.png">
   <link rel="preload" id="webassembly">
   <script type="importmap"></script>
@@ -71,6 +74,7 @@
         <button id="keyBack" disabled>Previous keyframe <kbd>⇧ ,</kbd></button>
         <button id="keyNext" disabled>Next keyframe <kbd>⇧ .</kbd></button>
         <button id="swapPanes">Swap video and list</button>
+        <button id="offlineAccess" hidden>Offline access…</button>
         <button id="toggleCaptions" disabled>Hide video captions</button>
       </div>
       <button id="cueActions" popovertarget="cueMenu" disabled>Cue ⌄</button>
@@ -297,6 +301,16 @@
     <ol id="changes"></ol>
     <button id="more" class="secondary">Show more</button>
     <div class="actions"><button id="closeBatch">Cancel</button><button id="applyBatch" class="primary">Apply changes</button></div>
+  </dialog>
+  <dialog id="offline" aria-labelledby="offlineTitle">
+    <h2 id="offlineTitle">Offline access</h2>
+    <p id="offlineStatus" role="status"></p>
+    <p>The editor automatically saves its tools and Chinese font on this device. Keep your video and subtitles in local storage, such as On My iPad in Files. Speech-to-text may need an internet connection.</p>
+    <p>On iPad, use Safari’s Share → Add to Home Screen. Open the new icon while online and check File → Offline access there before travelling.</p>
+    <form method="dialog" class="actions">
+      <button>Close</button>
+      <button type="button" class="primary" id="prepareOffline">Retry</button>
+    </form>
   </dialog>
   <dialog id="preferences" aria-labelledby="prefTitle">
     <form id="options">

@@ -1,3 +1,4 @@
+import { initOffline } from './offline.js';
 import { provideAudio } from './web-audio.js';
 import { indexFrames, updateFrame } from './frames.js';
 import { decode, formats, isSubtitle } from './files.js';
@@ -408,6 +409,7 @@ function ready() {
     pickVideo.disabled = false;
     pickVideo.onclick = () => fileInput.click();
     load.disabled = openButton.disabled = false;
+    initOffline();
     load.onclick = document.querySelector('#pickSubs').onclick = () => subInput.click();
     showName();
     subInput.onchange = () => {

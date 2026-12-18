@@ -17,7 +17,8 @@ function versionEditorAssets(root) {
     for (const name of ['index.html', ...scripts]) {
         const path = join(root, name);
         const source = readFileSync(path, 'utf8');
-        const updated = source.replace(/(['"])\.\/([\w.-]+)\1/g, (match, quote, asset) =>
+        const updated = source.replace('<!-- packaged-offline -->',
+            '<link rel="manifest" href="./manifest.webmanifest">').replace(/(['"])\.\/([\w.-]+)\1/g, (match, quote, asset) =>
             assets.has(asset) ? quote + './' + asset + '?v=' + version + quote : match);
         if (updated === source) continue;
         writeFileSync(path, updated);
@@ -40,6 +41,7 @@ try {
     versionEditorAssets(root);
     copyFileSync('../../LICENSE', join(root, 'LICENSE.txt'));
     writeFileSync(join(root, '.nojekyll'), '');
+    execFileSync(process.execPath, ['package-offline.cjs', root], { stdio: 'inherit' });
     const zip = join(stage, 'subtitle-edit-web.zip');
     execFileSync('zip', ['-q', '-r', zip, '.'], { cwd: root });
     copyFileSync(zip, 'bin/subtitle-edit-web.zip');
