@@ -4148,7 +4148,7 @@
       "FixCommonErrorsSkipStep1": "Corregir errores comunes: omitir el paso 1 (elegir correcciones)",
       "ShowPluginsMenu": "Mostrar el menú Plugins",
       "ProxyAddress": "Dirección proxy",
-      "Password": "Password",
+      "Password": "Contraseña",
       "DefaultFormat": "Formato predeterminado",
       "DefaultSaveAsFormat": "Formato predeterminado \"Guardar como\"",
       "FavoriteSubtitleFormats": "Formatos favoritos",
@@ -5589,12 +5589,12 @@
     "Title": "Acerca de Subtitle Edit",
     "TranslatedBy": "Traducido por: {0}",
     "LicenseText": "Subtitle Edit es software libre bajo la licencia MIT.",
-    "descriptionText": "Subtitle Edit is a free and open source editor for subtitle files, available on Windows, macOS, and Linux.\nIt supports 300+ subtitle formats, OCR, speech recognition, AI translation, and much more.\n\nThank you for being part of the Subtitle Edit community! :)",
+    "descriptionText": "Subtitle Edit es un editor de subtítulos gratuito y de código abierto para Windows, macOS y Linux.\nAdmite más de 300 formatos de subtítulos, reconocimiento óptico de caracteres, reconocimiento de voz, traducción con IA y mucho más.\n\n¡Gracias por formar parte de la comunidad de Subtitle Edit! :)",
     "IssueTrackingAndSourceCode": "Seguimiento de problemas y código fuente: ",
     "GitHub": "Github",
     "Donate": "Donar: ",
     "PayPal": "PayPal",
-    "GitHubSponsor": "Github sponsor",
+    "GitHubSponsor": "Patrocinar en GitHub",
     "Or": " o "
   },
   "ErrorList": {

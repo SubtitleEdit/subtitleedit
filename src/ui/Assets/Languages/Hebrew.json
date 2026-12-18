@@ -3766,7 +3766,7 @@
     "spectrogramNeon": "ניאון",
     "spectrogramGlassline": "עקבות הרמוניות",
     "spectrogramEmber": "פסי Mel",
-    "waveformDrawStyleFancy": "Fancy",
+    "waveformDrawStyleFancy": "מקושט",
     "waveformDrawStyleRibbon": "סרט",
     "waveformDrawStylePens": "עטים",
     "setVideoPositionAndPauseAndSelectSubtitle": "קבע מיקום וידאו, השהה ובחר כתובית",
@@ -5589,12 +5589,12 @@
     "title": "אודות Subtitle Edit",
     "translatedBy": "תורגם על ידי: {0}",
     "licenseText": "Subtitle Edit היא תוכנה חופשית תחת רישיון MIT.",
-    "descriptionText": "Subtitle Edit is a free and open source editor for subtitle files, available on Windows, macOS, and Linux.\nIt supports 300+ subtitle formats, OCR, speech recognition, AI translation, and much more.\n\nThank you for being part of the Subtitle Edit community! :)",
+    "descriptionText": "Subtitle Edit היא תוכנה חופשית בקוד פתוח לעריכת כתוביות ב־Windows, ב־macOS וב־Linux.\nהתוכנה תומכת ביותר מ־300 תבניות כתוביות, בזיהוי תווים אופטי, בזיהוי דיבור, בתרגום באמצעות בינה מלאכותית ועוד.\n\nתודה על השתתפותך בקהילת Subtitle Edit! :)",
     "issueTrackingAndSourceCode": "מעקב אחר תקלות וקוד מקור: ",
     "gitHub": "GitHub",
     "donate": "תרומה: ",
     "payPal": "PayPal",
-    "gitHubSponsor": "GitHub Sponsor",
+    "gitHubSponsor": "תמיכה דרך GitHub",
     "or": " או "
   },
   "errorList": {
