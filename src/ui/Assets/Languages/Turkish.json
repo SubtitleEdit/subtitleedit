@@ -1787,6 +1787,7 @@
       "cueSettingsHint": "Bir satır hizalandığında yazılan satır ayarları, örn. üst-orta için \"line:20%\"",
       "useXTimeStamp": "X-TIMESTAMP-MAP üst bilgi değerini kullan",
       "mergeLines": "Yükleme sırasında aynı metne sahip satırları birleştir",
+      "mergeCuesWithIdenticalTimeCodes": "Yüklerken zaman kodları aynı olan altyazıları birleştir",
       "mergeStyleTags": "Stil etiketlerini birleştir"
     },
 	"ytt": {

@@ -1787,6 +1787,7 @@
       "cueSettingsHint": "Impostazioni cue scritte quando una linea è allineata, ad es.\r\n'line:20%' per il centro in alto",
       "useXTimeStamp": "Usa valore intestazione X-TIMESTAMP-MAP",
       "mergeLines": "Durante il caricamento unisci righe con lo stesso testo",
+      "mergeCuesWithIdenticalTimeCodes": "Unisci i sottotitoli con codici temporali identici al caricamento",
       "mergeStyleTags": "Unisci tag stile"
     },
     "ytt": {
