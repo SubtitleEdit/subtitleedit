@@ -1787,7 +1787,7 @@
       "cueSettingsHint": "Paramètres de sous-titre appliqués lors de l'alignement d'une ligne, p. ex. \"line:20%\" pour un alignement haut-centre",
       "useXTimeStamp": "Utiliser la valeur de l'en-tête X-TIMESTAMP-MAP",
       "mergeLines": "Fusionner les lignes ayant le même texte au chargement",
-      "mergeCuesWithIdenticalTimeCodes": "Fusionner au chargement les cues ayant les mêmes codes temporels",
+      "mergeCuesWithIdenticalTimeCodes": "Fusionner au chargement les sous-titres ayant les mêmes codes temporels",
       "mergeStyleTags": "Fusionner les balises de style"
     },
     "ytt": {
@@ -3868,7 +3868,7 @@
     "glossaryCommaSeparated": "Séparé par des virgules",
     "glossaryText": "Texte (source = traduction)",
     "glossaryTbx": "TBX (TermBase eXchange)",
-    "glossaryReplaceQuestion": "Remplacer le glossaire actuel ?\n\nNon ajoute les termes importés au glossaire.",
+    "glossaryReplaceQuestion": "Remplacer le glossaire actuel ?\n\nCliquez sur « Non » pour ajouter les termes importés au glossaire.",
     "glossaryNoTermsFound": "Aucun terme trouvé dans le fichier.",
     "glossaryNothingToExport": "Le glossaire est vide.",
     "glossaryXTermsImported": "{0} termes importés",
@@ -4740,7 +4740,7 @@
       "exportRules": "Exporter les règles",
       "translationDictionaryFiles": "Fichiers de dictionnaire",
       "translationDictionaryJson": "Dictionnaire Subtitle Edit (JSON)",
-      "importRulesReplaceQuestion": "Remplacer toutes les règles de cette langue cible ?\n\nNon ajoute les règles importées aux règles existantes.",
+      "importRulesReplaceQuestion": "Remplacer toutes les règles de cette langue cible ?\n\nCliquez sur « Non » pour ajouter les règles importées aux règles existantes.",
       "importRulesWrongTargetX": "Le fichier contient des règles pour {0}. Sélectionnez d'abord cette langue cible.",
       "importRulesNoneFound": "Aucune règle trouvée dans le fichier.",
       "importRulesXImported": "{0} règles importées",
