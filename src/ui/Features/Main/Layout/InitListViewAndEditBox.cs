@@ -21,6 +21,7 @@ using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
 using Optris.Icons.Avalonia;
+using ScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility;
 using MenuItem = Avalonia.Controls.MenuItem;
 
 namespace Nikse.SubtitleEdit.Features.Main.Layout;
@@ -37,7 +38,7 @@ public static partial class InitListViewAndEditBox
     private const double EditGridMinimumHeight = SubtitleTextBoxMinimumHeight;
     private const double EditGridMargin = 10;
 
-    /// <summary>Name of the up/down column of the edit section, so the height tracker can find it.</summary>
+    /// <summary>Name of the up/down column of the edit section.</summary>
     internal const string TimeControlsPanelName = "SubtitleTimeControlsPanel";
     // The subtitle grid row is Star, so without a floor the splitter can drag it away to
     // nothing and there is no handle left to drag back (#10271).
@@ -1870,8 +1871,28 @@ public static partial class InitListViewAndEditBox
             }
         }
         
-        Grid.SetColumn(timeControlsPanel, 0);
-        editGrid.Children.Add(timeControlsPanel);
+        // Keep the splitter's minimum tied to the text editor even when Layer and Actor are visible.
+        var timeControlsScroll = new ScrollViewer
+        {
+            Content = timeControlsPanel,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        };
+        // Reserve the scrollbar's width on overflow so it never covers the field borders.
+        ScrollViewer.SetAllowAutoHide(timeControlsScroll, false);
+
+        // Intercept the wheel before the spinners change a timestamp while scrolling.
+        timeControlsScroll.AddHandler(InputElement.PointerWheelChangedEvent, (_, e) =>
+        {
+            if (timeControlsScroll.Extent.Height > timeControlsScroll.Viewport.Height)
+            {
+                const double wheelStep = 50;
+                timeControlsScroll.Offset = new Vector(0, timeControlsScroll.Offset.Y - e.Delta.Y * wheelStep);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Tunnel);
+        Grid.SetColumn(timeControlsScroll, 0);
+        editGrid.Children.Add(timeControlsScroll);
 
         // Right panel for text editing (show/duration is to the left)
         var textEditGrid = new Grid
@@ -2765,8 +2786,8 @@ public static partial class InitListViewAndEditBox
     /// row clips the box to the row and it scrolls internally instead, as in SE4. The splitter
     /// still resizes it (it only ever produced Pixel rows anyway - Auto became Pixel on the first
     /// drag, which is why the growth stopped after one resize). Seeded with the floor; the first
-    /// layout pass replaces both with the measured value (TrackEditSectionMinimumHeight), which is
-    /// exactly what the Auto row used to settle at, so the default look is unchanged.
+    /// layout pass replaces both with the measured value (TrackEditSectionMinimumHeight), based on
+    /// the text column. The time controls scroll independently.
     /// </summary>
     private static RowDefinition MakeEditSectionRow(MainViewModel? vm)
     {
@@ -3061,21 +3082,9 @@ public static partial class InitListViewAndEditBox
     /// small the text box (which cannot shrink past its MinHeight) overflows its row and draws
     /// over the labels (#10271). Measured rather than stored: this is a derived layout fact,
     /// not something a user should configure.
-    /// <para>
-    /// The up/down column to the left counts too. Since the row became a fixed Pixel row
-    /// (#14834) it no longer grows to the tallest column the way the old Auto row did, so a
-    /// floor derived from the text column alone let three or four stacked up/downs (End time
-    /// switched on, or the ASSA Layer control) run past the row and draw over whatever sits
-    /// below the edit box. The column's own extent is read from its arranged children rather
-    /// than its DesiredSize, which is clamped to the space the row offered.
-    /// </para>
     /// </summary>
     private static void TrackEditSectionMinimumHeight(RowDefinition row, Grid textEditGrid)
     {
-        var timeControlsPanel = (textEditGrid.Parent as Grid)?.Children
-            .OfType<StackPanel>()
-            .FirstOrDefault(p => p.Name == TimeControlsPanelName);
-
         textEditGrid.LayoutUpdated += (_, _) =>
         {
             if (textEditGrid.RowDefinitions.Count < 3)
@@ -3092,12 +3101,6 @@ public static partial class InitListViewAndEditBox
             }
 
             var needed = SubtitleTextBoxMinimumHeight + labelRows + EditGridMargin * 2;
-            var timeControlsNeeded = GetTimeControlsMinimumHeight(timeControlsPanel);
-            if (timeControlsNeeded > needed)
-            {
-                needed = timeControlsNeeded;
-            }
-
             // Only react to a real change - assigning MinHeight re-triggers layout, so an
             // unconditional write here would spin.
             if (Math.Abs(row.MinHeight - needed) > 0.5)
@@ -3114,36 +3117,6 @@ public static partial class InitListViewAndEditBox
                 row.MinHeight = needed;
             }
         };
-    }
-
-    /// <summary>
-    /// Height the edit section needs for the up/down column: the bottom edge of its lowest
-    /// visible child (the column stacks Start/End/Duration/Layer top-down, so that is its
-    /// content extent even when the row it was arranged in is shorter) plus the panel's
-    /// margin and the section margin. Zero when nothing is laid out yet.
-    /// </summary>
-    private static double GetTimeControlsMinimumHeight(StackPanel? timeControlsPanel)
-    {
-        if (timeControlsPanel == null)
-        {
-            return 0;
-        }
-
-        var bottom = 0.0;
-        foreach (var child in timeControlsPanel.Children)
-        {
-            if (child.IsVisible && child.Bounds.Bottom > bottom)
-            {
-                bottom = child.Bounds.Bottom;
-            }
-        }
-
-        if (bottom <= 0)
-        {
-            return 0;
-        }
-
-        return bottom + timeControlsPanel.Margin.Top + timeControlsPanel.Margin.Bottom + EditGridMargin * 2;
     }
 
     private static TextBox MakeSubtitleTextBox(Func<string> getLanguageCode)

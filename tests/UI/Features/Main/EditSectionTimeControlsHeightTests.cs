@@ -1,3 +1,5 @@
+using Avalonia;
+using Avalonia.Headless;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
@@ -10,19 +12,13 @@ using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Main;
 
-/// <summary>
-/// The edit section row is a fixed Pixel row since #14834, sized by a tracker that used to
-/// look at the text column only. The up/down column to its left (Start/End/Duration/Layer)
-/// is taller than the text column as soon as three or four of them are shown, and then ran
-/// past the row and drew over whatever sits below the edit box.
-/// </summary>
 public class EditSectionTimeControlsHeightTests
 {
     [AvaloniaTheory]
     [InlineData(true, false)]  // Start + End + Duration
     [InlineData(true, true)]   // Start + End + Duration + Layer (ASSA)
     [InlineData(false, false)] // default: Start + Duration
-    public void EditSectionRow_IsTallEnoughForTheUpDownColumn(bool showEndTime, bool showLayer)
+    public void TimeControls_ScrollWithinTheEditSection(bool showEndTime, bool showLayer)
     {
         var appearance = Se.Settings.Appearance;
         var oldStart = appearance.ShowUpDownStartTime;
@@ -49,14 +45,40 @@ public class EditSectionTimeControlsHeightTests
 
             var textEditGrid = Assert.Single(window.GetLogicalDescendants().OfType<Grid>(), g => g.Name == "SubtitleTextEditGrid");
             var editGrid = Assert.IsType<Grid>(textEditGrid.GetLogicalParent());
-            var timeControls = Assert.Single(editGrid.Children.OfType<StackPanel>(), p => p.Name == InitListViewAndEditBox.TimeControlsPanelName);
+            var scroll = Assert.Single(editGrid.Children.OfType<ScrollViewer>());
+            var timeControls = Assert.IsType<StackPanel>(scroll.Content);
+            Assert.Equal(InitListViewAndEditBox.TimeControlsPanelName, timeControls.Name);
 
             var visible = timeControls.Children.Where(c => c.IsVisible).ToList();
             Assert.Equal(showEndTime ? (showLayer ? 4 : 3) : 2, visible.Count);
 
-            var lowestBottom = visible.Max(c => c.Bounds.Bottom) + timeControls.Bounds.Top;
-            Assert.True(lowestBottom <= editGrid.Bounds.Height + 0.5,
-                $"up/down column runs to {lowestBottom} px in a {editGrid.Bounds.Height} px edit section");
+            Assert.True(scroll.Bounds.Bottom <= editGrid.Bounds.Height + 0.5);
+            if (showLayer)
+            {
+                Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+                Assert.True(scroll.Viewport.Width < scroll.Bounds.Width);
+                var panelWidth = timeControls.Bounds.Width;
+                var point = visible[0].TranslatePoint(new Point(30, visible[0].Bounds.Height - 12), window)!.Value;
+                window.MouseWheel(point, new Vector(0, -1));
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(scroll.Offset.Y > 0);
+
+                scroll.ScrollToEnd();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(scroll.Offset.Y > 0);
+                Assert.True(visible.Last().Bounds.Bottom <= scroll.Offset.Y + scroll.Viewport.Height + 0.5);
+
+                vm.EditSectionRow!.Height = new GridLength(350);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(scroll.Extent.Height <= scroll.Viewport.Height);
+                Assert.Equal(0, scroll.Offset.Y);
+                Assert.Equal(panelWidth, timeControls.Bounds.Width, 1);
+                Assert.Equal(scroll.Bounds.Width, scroll.Viewport.Width, 1);
+            }
+            else if (!showEndTime)
+            {
+                Assert.True(scroll.Extent.Height <= scroll.Viewport.Height);
+            }
         }
         finally
         {
