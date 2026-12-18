@@ -16,7 +16,7 @@ export async function decode(file) {
     catch { return new TextDecoder('windows-1252').decode(bytes); }
 }
 
-export function initFiles(app, name, sourceFormat, saved) {
+export function initFiles(app, name, sourceFormat, beginSave) {
     const data = app.FormatList();
     const select = el('fileFormat');
     const dialog = el('exportDialog');
@@ -43,6 +43,7 @@ export function initFiles(app, name, sourceFormat, saved) {
         content = content.replace(/^(<\?xml[^>]*encoding=["'])utf-16/i, '$1utf-8');
         if (!content.trim()) throw new Error('Empty export');
         content = content.replace(/\r?\n/g, crlf ? '\r\n' : '\n');
+        const saved = beginSave();
         const filename = basename + formats[index].ext;
         // The iPad Home Screen download preview appends .txt to text/plain files.
         const file = new File([bom ? '\uFEFF' : '', content], filename,

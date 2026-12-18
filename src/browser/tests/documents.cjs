@@ -279,7 +279,25 @@ async function checkIpadPicker(browser) {
     await page.setInputFiles('#subs', { name: 'wrong.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(0) });
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Open video'));
     assert.equal(await page.inputValue('#text'), text);
-    console.log('iPad picker, UTF-8 SRT and unsupported file handling passed');
+    // Finish an asynchronous iPad save after a newer edit. Only the exported revision was saved.
+    await page.evaluate(() => {
+        Object.defineProperty(navigator, 'standalone', { value: true });
+        navigator.canShare = () => true;
+        navigator.share = ({ files }) => new Promise(resolve => {
+            window.sharedFile = files[0];
+            window.completeShare = resolve;
+        });
+    });
+    await page.click('#save');
+    assert.match(await page.evaluate(() => window.sharedFile.name), /\.srt$/i);
+    await page.fill('#text', '新的字幕');
+    await page.press('#text', 'Tab');
+    await page.evaluate(() => window.completeShare());
+    assert.match(await page.textContent('#subname'), /\*$/);
+    await page.click('#save');
+    await page.evaluate(() => window.completeShare());
+    assert.doesNotMatch(await page.textContent('#subname'), /\*$/);
+    console.log('iPad picker, UTF-8 SRT, unsupported file handling and share sheet saves passed');
 }
 
 (async () => {

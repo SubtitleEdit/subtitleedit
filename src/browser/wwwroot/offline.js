@@ -70,7 +70,7 @@ async function prepareOffline() {
 
 export function initOffline() {
     // Only the packaged site has a complete list of fingerprinted runtime files.
-    if (!document.querySelector('meta[name="offline-editor"]')) return;
+    if (!document.querySelector('link[rel="manifest"]')) return;
     const access = document.querySelector('#offlineAccess');
     access.hidden = false;
     access.onclick = () => {
