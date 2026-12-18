@@ -246,7 +246,8 @@ Hello world
 }
 
 async function checkIpadPicker(browser) {
-    const page = await browser.newPage({ hasTouch: true });
+    // Intercept the font request directly, without the packaged offline cache.
+    const page = await browser.newPage({ hasTouch: true, serviceWorkers: 'block' });
     await page.addInitScript(() => {
         Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
         Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });

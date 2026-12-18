@@ -376,7 +376,8 @@ This is a very long line of dialogue that should really be split into two lines.
     const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] });
     const directory = mkdtempSync(join(tmpdir(), 'se-browser-'));
     try {
-        const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+        // Let page.route override peaks.js for the Web Audio fallback check.
+        const page = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 1024, height: 768 }, hasTouch: true });
         await run(page, directory);
         console.log('Browser editing checks passed.');
     } finally {
