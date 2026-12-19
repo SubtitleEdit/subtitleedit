@@ -70,6 +70,7 @@ public class SubtitleMarksPersistenceTests : IDisposable
     [InlineData("quote \" then }, {")]
     [InlineData("ends with backslash \\")]
     [InlineData("C:\\new\\r\\n")]
+    [InlineData("literal \\u0041 and \\u00e9")]
     [InlineData("backslash before quote \\\"}, end")]
     public void Bookmark_WithSpecialCharactersInText_RoundTrips(string text)
     {

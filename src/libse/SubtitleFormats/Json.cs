@@ -279,6 +279,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             if (s.Contains("\\u00"))
             {
+                // Mask escaped backslashes, so "\\\\u0041" stays a backslash and "u0041".
+                s = s.Replace("\\\\", "\u0001");
                 for (int i = 33; i < 200; i++)
                 {
                     var tag = "\\u" + i.ToString("x4");
@@ -287,6 +289,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         s = s.Replace(tag, Convert.ToChar(i).ToString());
                     }
                 }
+                s = s.Replace("\u0001", "\\\\");
             }
             return s;
         }
