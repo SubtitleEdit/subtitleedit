@@ -12,7 +12,7 @@ namespace Nikse.SubtitleEdit.Logic.Media;
 
 public class ShotChangesHelper
 {
-    private static string GetShotChangesFileName(string videoFileName, int audioTrackNumber)
+    internal static string GetShotChangesFileName(string videoFileName, int audioTrackNumber)
     {
         var dir = Se.ShotChangesFolder;
         if (!Directory.Exists(dir))
@@ -105,9 +105,11 @@ public class ShotChangesHelper
 
         foreach (var line in File.ReadLines(shotChangesFileName))
         {
-            if (!string.IsNullOrWhiteSpace(line))
+            // A damaged entry must not prevent waveform loading or discard the other cuts.
+            if (double.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) &&
+                double.IsFinite(seconds))
             {
-                list.Add(double.Parse(line, CultureInfo.InvariantCulture));
+                list.Add(seconds);
             }
         }
 
