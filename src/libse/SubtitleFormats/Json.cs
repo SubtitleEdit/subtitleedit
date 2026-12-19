@@ -92,8 +92,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             text = text.Replace("<br />", Environment.NewLine);
             text = text.Replace("<br>", Environment.NewLine);
             text = text.Replace("<br/>", Environment.NewLine);
+            // Mask escaped backslashes, so "\\\\n" stays a backslash and an "n" instead of a line break.
+            text = text.Replace("\\\\", "\u0001");
             text = text.Replace("\\r\\n", Environment.NewLine);
             text = text.Replace("\\n", Environment.NewLine);
+            text = text.Replace("\u0001", "\\\\");
             var sb = new StringBuilder(text.Length);
             var list = text.SplitToLines();
             for (var index = 0; index < list.Count; index++)
