@@ -19,6 +19,23 @@ public class NOcrDb
     private const int MinLinesForExpandedMatch = 1;
     private const int MinLinesForSingleMatch = 1;
 
+    private bool _preferGraveI;
+
+    // Italian and Vietnamese use ì regularly. Language only breaks ties for
+    // ambiguous marks, since a subtitle can switch languages mid-sentence.
+    public void SetLanguageHint(string? language)
+    {
+        var preferGraveI = language?.Split('-', '_')[0].ToLowerInvariant() is "it" or "ita" or "vi" or "vie";
+        lock (_lock)
+        {
+            if (_preferGraveI != preferGraveI)
+            {
+                _preferGraveI = preferGraveI;
+                InvalidateCaches();
+            }
+        }
+    }
+
     public NOcrDb(string fileName)
     {
         FileName = fileName;
@@ -29,6 +46,7 @@ public class NOcrDb
     {
         FileName = fileName;
 
+        _preferGraveI = db._preferGraveI;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
         OcrCharactersExpanded = new List<NOcrChar>(db.OcrCharactersExpanded);
     }
@@ -2405,6 +2423,9 @@ public class NOcrDb
             // read "o" as a sparsely trained "ø" and "i" as "ì".
             NOcrChar? best = null;
             var bestRate = double.MaxValue;
+            NOcrChar? scaledBest = null;
+            var scaledRate = double.MaxValue;
+            var bestScore = double.MaxValue;
             NOcrChar? bestUpper = null;
             var bestUpperRate = double.MaxValue;
             NOcrChar? bestLower = null;
@@ -2460,16 +2481,32 @@ public class NOcrDb
                         }
                     }
 
+                    // Rank scaled letters separately. Punctuation, numbers and
+                    // joined glyphs have very different size distributions.
+                    var score = rate + ScalingPenalty(scale, bitmap.Height);
+                    if (score < bestScore)
+                    {
+                        scaledBest = oc;
+                        scaledRate = rate;
+                        bestScore = score;
+                    }
+
                     if (rate < bestRate)
                     {
                         best = oc;
                         bestRate = rate;
-                        if (errors == 0 && !IsCaseTwinLetter(oc.Text))
+                        if (rate == 0 && score == 0 && !IsCaseTwinLetter(oc.Text))
                         {
                             break;
                         }
                     }
                 }
+            }
+
+            if (scaledBest != best && CanCompareScale(best, scaledBest))
+            {
+                best = scaledBest;
+                bestRate = scaledRate;
             }
 
             if (best != null && IsCaseTwinLetter(best.Text) && (bestUpper == null || bestLower == null))
@@ -2489,7 +2526,7 @@ public class NOcrDb
             }
 
             best = ResolveCaseTwin(best, bestRate, bestUpper, bestUpperRate, bestLower, bestLowerRate, bitmap.Height, topMargin);
-            best = PreferUnaccented(bitmap, best, bestRate);
+            best = PreferUnaccented(bitmap, best, bestRate, hasRowGap);
 
             if (best != null)
             {
@@ -2917,32 +2954,110 @@ public class NOcrDb
         return false;
     }
 
-    // How much worse (share of wrong points) "i"/"I" may fit and still beat "ì"/"Ì".
-    private const double UnaccentedRateMargin = 0.02;
+    // Scale is a poor guide to case. A taller template can turn ó into Ó,
+    // which then makes the final bar of Hungarian "Jól" look like a capital I.
+    private static bool CanCompareScale(NOcrChar? best, NOcrChar? challenger) =>
+        best?.Text is [var a] && challenger?.Text is [var b] &&
+        a is not ('I' or 'l') && b is not ('I' or 'l') &&
+        (char.IsLower(a) && char.IsLower(b) || char.IsUpper(a) && char.IsUpper(b));
 
-    /// <summary>
-    /// "ì"/"Ì" must clearly beat "i"/"I". Scaled onto the glyph's box they differ only in the
-    /// shape of the mark on top, so the big round dot of a font the database wasn't trained on
-    /// read as a grave ("thìs", "ìs") all through English text. Only the grave "i": it is rare
-    /// (Italian, word-final), while "í", "Á", "Å", ... are everyday letters whose plain twin
-    /// can fit about as well and must not win.
-    /// </summary>
-    private NOcrChar? PreferUnaccented(NikseBitmap2 bitmap, NOcrChar? best, double bestRate)
+    private static double ScalingPenalty(double scale, int height)
     {
-        var plainText = best?.Text switch
-        {
-            "ì" => "i",
-            "Ì" => "I",
-            _ => null,
-        };
+        // Large upscalings hide detail in sparse templates. Allow ordinary
+        // variation, then charge at most half a percentage point at 2x.
+        // Small DVD glyphs routinely need downscaled templates.
+        return height < 24 ? 0 : Math.Clamp(scale - 1.5, 0, 0.5) * 0.01;
+    }
 
-        if (plainText == null)
+    private NOcrChar? PreferUnaccented(NikseBitmap2 bitmap, NOcrChar? best, double bestRate, bool hasRowGap)
+    {
+        // On a large umlaut there should be a gap or neck below the dots.
+        // Keep joined accents unless the plain letter is also a close fit.
+        if (!hasRowGap && bitmap.Height >= 24 && best?.Text is "ä" or "Ä" or "ö" or "Ö" or "ü" or "Ü")
+        {
+            var plain = best.Text.Normalize(NormalizationForm.FormD)[0].ToString();
+            return FindBestByText(bitmap, plain, bestRate + 0.005).Match ?? best;
+        }
+
+        if (best?.Text is "ø" or "Ø")
+        {
+            // A diagonal stroke crosses the middle even in slanted fonts.
+            // Only challenge a hollow ring when a plain O also fits.
+            if (bitmap.Width < 10 || bitmap.Height < 12)
+            {
+                return best;
+            }
+
+            for (var y = bitmap.Height * 2 / 5; y < bitmap.Height * 3 / 5; y++)
+            {
+                for (var x = bitmap.Width * 2 / 5; x < bitmap.Width * 3 / 5; x++)
+                {
+                    if (bitmap.GetAlpha(x, y) > 150)
+                    {
+                        return best;
+                    }
+                }
+            }
+
+            return FindBestByText(bitmap, best.Text == "ø" ? "o" : "O", bestRate + 0.03).Match ?? best;
+        }
+
+        if (best?.Text is not ("ì" or "Ì"))
         {
             return best;
         }
 
-        var (plain, _) = FindBestByText(bitmap, plainText, bestRate + UnaccentedRateMargin);
-        return plain ?? best;
+        // A grave slopes down to the right. A round dot can match the
+        // stem just as well, especially on italic text.
+        var margin = GraveMargin(bitmap);
+        return margin == 0 ? best : FindBestByText(bitmap, best.Text == "ì" ? "i" : "I", bestRate + margin).Match ?? best;
+    }
+
+    private double GraveMargin(NikseBitmap2 bitmap)
+    {
+        var first = -1;
+        var last = -1;
+        for (var y = 0; y < bitmap.Height / 3; y++)
+        {
+            var left = 0;
+            while (left < bitmap.Width && bitmap.GetAlpha(left, y) <= 150)
+            {
+                left++;
+            }
+
+            if (left == bitmap.Width)
+            {
+                if (y >= 4 && first >= 0)
+                {
+                    // Twice the shift of the mark's centre from top to bottom.
+                    if (last - first >= y)
+                    {
+                        return 0;
+                    }
+
+                    if (last <= first)
+                    {
+                        return 0.04;
+                    }
+                }
+
+                break;
+            }
+
+            var right = bitmap.Width - 1;
+            while (bitmap.GetAlpha(right, y) <= 150)
+            {
+                right--;
+            }
+
+            last = left + right;
+            if (first < 0)
+            {
+                first = last;
+            }
+        }
+
+        return _preferGraveI ? 0.005 : 0.02;
     }
 
     private static bool IsCaseTwinLetter(string text) => text.Length == 1 && CaseTwinLetters.Contains(text[0]);
