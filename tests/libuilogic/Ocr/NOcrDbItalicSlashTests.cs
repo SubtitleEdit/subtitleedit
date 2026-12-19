@@ -132,6 +132,59 @@ public class NOcrDbItalicSlashTests
         Assert.Equal(expected, match?.Text);
     }
 
+    [Theory]
+    [InlineData("when | speak", "I", true)]
+    [InlineData("|'m home", "I")]
+    [InlineData("-|sn't that", "I")]
+    [InlineData("-| have", "I")]
+    [InlineData("ache. | feel", "I")]
+    [InlineData("-|s she", "I")]
+    [InlineData("|t's a boy", "I")]
+    [InlineData("—|t’s a boy", "I")]
+    [InlineData("|'amour", "l")]
+    [InlineData("-|’Italie", "l")]
+    [InlineData("|ook", "l")]
+    [InlineData("be|ly", "l")]
+    [InlineData("2 |", "l")]
+    public void ItalicBar_UsesWordAndSentenceContext(string line, string expected, bool scaled = false)
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        var glyph = Shear(Bar(), Slant);
+        db.Add(Entry("I", glyph, 0, true));
+        db.Add(Entry("l", glyph, 0, true));
+        if (scaled)
+        {
+            glyph = Shear(Draw(6, 29, (canvas, paint) => canvas.DrawRect(0, 0, 6, 29, paint)), Slant);
+        }
+
+        var bar = new ImageSplitterItem2(0, 0, glyph);
+        var items = new List<ImageSplitterItem2>();
+        // Distinct widths give each surrounding character an unambiguous exact match.
+        foreach (var c in line)
+        {
+            if (c == '|')
+            {
+                items.Add(bar);
+            }
+            else if (c == ' ')
+            {
+                items.Add(new ImageSplitterItem2(" "));
+            }
+            else
+            {
+                var width = 16 + items.Count;
+                var bitmap = Draw(width, 20, (canvas, paint) => canvas.DrawRect(0, 0, width, 20, paint));
+                db.Add(Entry(c.ToString(), bitmap, 0));
+                items.Add(new ImageSplitterItem2(0, 0, bitmap));
+            }
+        }
+
+        Assert.Equal("l", db.GetMatchSingle(glyph, 0, true, 25)?.Text);
+        var match = db.GetMatch(new NikseBitmap2(300, 40), items, bar, 0, true, 25);
+        Assert.Equal(expected, match?.Text);
+        Assert.True(match!.Italic);
+    }
+
     /// <summary>"o/o" with the bar in the middle.</summary>
     private static string? MatchMiddle(NOcrDb db)
     {

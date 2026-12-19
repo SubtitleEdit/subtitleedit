@@ -632,6 +632,22 @@ public class NOcrDb
             // Both bars in "you'II" belong to the contraction.
             text = "l";
         }
+        else if (match.Italic && text == "l" && (previous is "" or "-" or "–" or "—") &&
+                 Adjacent(-1) == previous && Adjacent(1) is "" or "'" or "’" or "s" or "t")
+        {
+            // An exact italic l can also be the capital I of a contraction or
+            // a sentence opener. A dialogue dash may touch the first word.
+            var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+            if (after.StartsWith('\'') || after.StartsWith('’') || scaled && after.Length == 0)
+            {
+                text = ChooseBarLetter("", after, after, () => false);
+            }
+            else if ((after is "" or "s" or "sn't" or "sn’t" or "t" or "t's" or "t’s") &&
+                     (previous.Length > 0 || IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                text = "I";
+            }
+        }
         else if (previous is "" or "[" or "(" && Adjacent(-1) == previous)
         {
             var after = Adjacent(1);

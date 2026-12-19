@@ -1249,7 +1249,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             index++;
         }
 
-        matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace);
+        matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
 
         var text = ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
         return new Paragraph(text, imageSubtitles.GetStartTime(i).TotalMilliseconds, imageSubtitles.GetEndTime(i).TotalMilliseconds);
