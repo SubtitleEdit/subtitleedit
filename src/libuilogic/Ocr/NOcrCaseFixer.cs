@@ -28,7 +28,7 @@ public class NOcrCaseFixer : INOcrCaseFixer
     public bool HasWarmedUp { get; set; }
 
     /// <summary>Use local cap height for titles and credits in a different font from the dialogue.</summary>
-    public static void FixUppercaseWords(List<NOcrChar> matches)
+    public static void FixUppercaseWords(List<NOcrChar> matches, IReadOnlySet<ImageSplitterItem2>? manualEntries = null)
     {
         var start = 0;
         while (start < matches.Count)
@@ -41,6 +41,12 @@ public class NOcrCaseFixer : INOcrCaseFixer
             while (end < matches.Count && matches[end].Text is [var letter] && char.IsLetter(letter))
             {
                 var glyph = matches[end++];
+                // Respect characters entered for this occurrence in the OCR window.
+                if (glyph.ImageSplitterItem is { } item && manualEntries?.Contains(item) == true)
+                {
+                    eligible = false;
+                }
+
                 var height = glyph.ImageSplitterItem?.HeightAboveBaseline ?? 0;
                 minHeight = Math.Min(minHeight, height);
                 maxHeight = Math.Max(maxHeight, height);

@@ -22,6 +22,17 @@ public class NOcrContextTests
     }
 
     [Fact]
+    public void ManualEntryProtectsOnlyItsOwnWord()
+    {
+        var letters = "HCl HCl".Select(c => Letter(c, 32)).ToList();
+        var manualEntries = new HashSet<ImageSplitterItem2> { letters[2].ImageSplitterItem! };
+
+        NOcrCaseFixer.FixUppercaseWords(letters, manualEntries);
+
+        Assert.Equal("HCl HCI", string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Fact]
     public void ShortLowercaseLettersStayLowercase()
     {
         var letters = new List<NOcrChar> { Letter('A', 32), Letter('B', 32), Letter('s', 23) };

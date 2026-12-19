@@ -3414,6 +3414,7 @@ public partial class OcrViewModel : ObservableObject
             OcrUiUpdates.EnqueueSelect(i);
             var index = 0;
             var matches = new List<NOcrChar>();
+            HashSet<ImageSplitterItem2>? manualEntries = null;
             while (index < letters.Count)
             {
                 var splitterItem = letters[index];
@@ -3466,6 +3467,7 @@ public partial class OcrViewModel : ObservableObject
                             _runOnceChars.FirstOrDefault(p => p.LetterIndex == letterIndex && p.LineIndex == i);
                         if (runOnceChar != null)
                         {
+                            (manualEntries ??= []).Add(splitterItem);
                             matches.Add(new NOcrChar { Text = runOnceChar.Text, ImageSplitterItem = splitterItem });
                             index++;
                             continue;
@@ -3555,7 +3557,7 @@ public partial class OcrViewModel : ObservableObject
             }
 
             matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
-            NOcrCaseFixer.FixUppercaseWords(matches);
+            NOcrCaseFixer.FixUppercaseWords(matches, manualEntries);
 
             item.Text = ItalicTextMerger.MergeWithItalicTags(matches, _ocrAbbreviations).Trim();
             var ocrFixResultTemp = OcrFixLine(i, item);
