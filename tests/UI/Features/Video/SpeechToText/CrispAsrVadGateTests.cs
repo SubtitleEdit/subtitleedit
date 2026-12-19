@@ -24,6 +24,17 @@ public class CrispAsrVadGateTests
         Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(new CrispAsrMega(), null, vadSuppressed: false));
     }
 
+    [Fact]
+    public void TheWhisperUsesSileroAndWordBoundariesByDefault()
+    {
+        var engine = new CrispAsrTheWhisper();
+        var args = new Nikse.SubtitleEdit.Logic.Config.SeAudioToText().CommandLineParameterCrispAsrTheWhisper;
+        Assert.Contains("--split-on-word", args);
+        Assert.True(SpeechToTextViewModel.ShouldForceCrispAsrVad(engine, args, vadSuppressed: false));
+        Assert.Equal(CrispAsrVadModel.Silero, CrispAsrVadModel.GetEffective(CrispAsrVadModel.Automatic, engine).Choice);
+        Assert.False(SpeechToTextViewModel.ShouldForceCrispAsrVad(engine, args, vadSuppressed: true));
+    }
+
     /// <summary>Without Silero, Index-Echo falls back to fixed 60 s windows that cut sentences.</summary>
     [Fact]
     public void IndexEchoGetsVadByDefault()
@@ -93,6 +104,8 @@ public class CrispAsrVadGateTests
     [InlineData("--chunk-seconds 30")]
     [InlineData("-ck 30")]
     [InlineData("--vad")]
+    [InlineData("--vad-import chunks.json")]
+    [InlineData("--vad-model=foo.bin")]
     [InlineData("--vad-model foo.bin")]
     [InlineData("-vm foo.bin")]
     [InlineData("--max-len 50 --chunk-seconds 30")]
@@ -106,6 +119,8 @@ public class CrispAsrVadGateTests
     /// </summary>
     [Theory]
     [InlineData("--max-len 50 --split-on-punct")]
+    [InlineData("--vad-threshold 0.25")]
+    [InlineData("--vad-speech-pad-ms 100")]
     [InlineData("--invalid-vad-ish")]
     public void UnrelatedParametersDoNotSuppressOurs(string crispArgs)
     {

@@ -30,6 +30,7 @@ public class CrispAsrEngineTests
     [InlineData(WhisperChoice.CrispAsrMega, typeof(CrispAsrMega), "mega-asr")]
     [InlineData(WhisperChoice.CrispAsrFunAsrNano, typeof(CrispAsrFunAsrNano), "funasr")]
     [InlineData(WhisperChoice.CrispAsrGigaAm, typeof(CrispAsrGigaAm), "gigaam")]
+    [InlineData(WhisperChoice.CrispAsrTheWhisper, typeof(CrispAsrTheWhisper), "thewhisper")]
     [InlineData(WhisperChoice.CrispAsrVoxtral, typeof(CrispAsrVoxtral), "voxtral")]
     [InlineData(WhisperChoice.CrispAsrIndexEcho, typeof(CrispAsrIndexEcho), "index-echo")]
     [InlineData(WhisperChoice.CrispAsrJais, typeof(CrispAsrJais), "jais-asr")]
@@ -42,6 +43,24 @@ public class CrispAsrEngineTests
         Assert.IsType(backendType, engine.SelectedBackend);
         Assert.Equal(choice, engine.Choice);
         Assert.Equal(backendName, engine.BackendName);
+    }
+
+    [Fact]
+    public void TheWhisperOffersMultilingualTurboWithNativeTiming()
+    {
+        var engine = new CrispAsrEngine();
+        Assert.True(engine.TrySelectBackendChoice(WhisperChoice.CrispAsrTheWhisper));
+
+        var model = Assert.Single(engine.Models);
+        Assert.Equal("thewhisper-large-v3-turbo-q4_k.bin", model.Name);
+        Assert.EndsWith("/" + model.Name, Assert.Single(model.Urls));
+        Assert.Equal(new Version(0, 8, 61), engine.GetMinimumCrispAsrVersion(model));
+        Assert.True(engine.HasNativeTimestamps);
+        Assert.True(engine.IncludeLanguage);
+        Assert.Equal("en", engine.DefaultLanguage);
+        Assert.Contains(engine.Languages, language => language.Code == "da");
+        Assert.Contains(engine.Languages, language => language.Code == "sv");
+        Assert.Contains(engine.Languages, language => language.Code == "he");
     }
 
     [Fact]

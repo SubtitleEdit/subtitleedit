@@ -1,0 +1,6 @@
+TheWhisper Large v3 Turbo (TheStageAI, CC BY 4.0)
+
+Multilingual Whisper model with automatic language detection and native timestamps.
+The Q4_K download is 474 MB. Requires CrispASR v0.8.61 or later.
+Leave VAD on Auto for Silero. Keep --split-on-word to avoid splitting words
+between cues. If quiet speech is missing, try --vad-threshold 0.25.

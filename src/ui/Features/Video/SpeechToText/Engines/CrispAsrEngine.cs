@@ -19,7 +19,7 @@ public class CrispAsrEngine : CrispAsrEngineBase
         // Sorted by English WER, lowest first; the first backend is the default. SE's own FLEURS
         // runs (30 sentences, default model, with VAD) are used where they exist, otherwise the
         // published Open ASR Leaderboard average (vendor numbers, not measured in SE). Backends
-        // with no English WER (Voxtral) close the general group. Specialists (one language
+        // without comparable English scores close the general group. Specialists (one language
         // family, diarization, translation, coverage over accuracy) follow.
         _backends = new List<CrispAsrEngineBase>
         {
@@ -30,6 +30,7 @@ public class CrispAsrEngine : CrispAsrEngineBase
             new CrispAsrKyutai(),     // published 6.40 - 2.6B, English/French
             new CrispAsrCanary(),     // published 7.15 - 25 languages
             new CrispAsrGranite(),    // SE 9-12 on FLEURS en/de (published 5.33)
+            new CrispAsrTheWhisper(), // Large v3 Turbo with native timestamps
             new CrispAsrVoxtral(),    // no WER - Mini 3B, 9 languages
 
             // Chinese: FireRedASR2 3.05 vs Fun-ASR-Nano 4.55 average Mandarin CER (FireRed report).

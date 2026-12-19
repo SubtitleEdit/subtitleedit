@@ -39,6 +39,20 @@ namespace Nikse.SubtitleEdit.UiLogic.AudioToText
                     };
                 }
 
+                var languages = StandardLanguages;
+                if (Configuration.Settings.Tools.WhisperChoice == WhisperChoice.ConstMe)
+                {
+                    languages.Single(language => language.Code == "he").Code = "iw";
+                }
+
+                return languages;
+            }
+        }
+
+        public static WhisperLanguage[] StandardLanguages
+        {
+            get
+            {
                 var languages = new List<WhisperLanguage>
                 {
                     new WhisperLanguage("en", "english"),
@@ -61,16 +75,8 @@ namespace Nikse.SubtitleEdit.UiLogic.AudioToText
                     new WhisperLanguage("hi", "hindi"),
                     new WhisperLanguage("fi", "finnish"),
                     new WhisperLanguage("vi", "vietnamese"),
+                    new WhisperLanguage("he", "hebrew"),
                 };
-
-                if (Configuration.Settings.Tools.WhisperChoice == WhisperChoice.ConstMe)
-                {
-                    languages.Add(new WhisperLanguage("iw", "hebrew"));
-                }
-                else
-                {
-                    languages.Add(new WhisperLanguage("he", "hebrew"));
-                }
 
                 languages.AddRange(new List<WhisperLanguage>
                 {
