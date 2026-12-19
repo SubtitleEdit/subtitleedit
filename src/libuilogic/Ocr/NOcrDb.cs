@@ -592,6 +592,18 @@ public class NOcrDb
     // bitmap cache so that "I" and "playing" can coexist in the same font.
     private NOcrChar ResolveBar(NOcrChar match, NikseBitmap2 parentBitmap, List<ImageSplitterItem2> list, ImageSplitterItem2 item, int topMargin, bool deepSeek, int maxWrongPixels, bool lastDitch, double italicFactor)
     {
+        var bitmap = item.NikseBitmap!;
+        var scaled = bitmap.Width != match.Width || bitmap.Height != match.Height;
+        // Context may break a tie between identical bars, but must preserve a distinct trained glyph.
+        if (!scaled && IsMatch(bitmap, match, 0))
+        {
+            var alternative = match.Text == "I" ? "l" : "I";
+            if (GetExactMatchSingle(bitmap, topMargin, requiredText: alternative) == null)
+            {
+                return match;
+            }
+        }
+
         var index = list.IndexOf(item);
         if (index < 0)
         {
@@ -601,7 +613,6 @@ public class NOcrDb
         string Adjacent(int offset) => GetAdjacentText(parentBitmap, list, index + offset, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         string BeyondBars(int direction) => SkipBars(parentBitmap, list, index, direction, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
 
-        var scaled = item.NikseBitmap!.Width != match.Width || item.NikseBitmap.Height != match.Height;
         var text = match.Text;
         var previous = BeyondBars(-1);
         if (previous.Length > 0 && char.IsLower(previous[^1]))
@@ -2199,7 +2210,7 @@ public class NOcrDb
         }
     }
 
-    private NOcrChar? GetExactMatchSingle(NikseBitmap2 bitmap, int topMargin, BaselinePlacement placement = BaselinePlacement.Unknown)
+    private NOcrChar? GetExactMatchSingle(NikseBitmap2 bitmap, int topMargin, BaselinePlacement placement = BaselinePlacement.Unknown, string? requiredText = null)
     {
         var index = _exactSizeIndex;
         if (index == null)
@@ -2234,7 +2245,8 @@ public class NOcrDb
 
         foreach (var oc in candidates)
         {
-            if ((Math.Abs(oc.MarginTop - topMargin) < 5 || MatchesByBaseline(bitmap, oc, placement)) &&
+            if ((requiredText == null || oc.Text == requiredText) &&
+                (Math.Abs(oc.MarginTop - topMargin) < 5 || MatchesByBaseline(bitmap, oc, placement)) &&
                 FitsBaselinePlacement(oc, placement) && IsMatch(bitmap, oc, 0))
             {
                 return oc;

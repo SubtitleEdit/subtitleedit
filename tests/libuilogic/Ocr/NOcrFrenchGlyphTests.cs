@@ -21,6 +21,17 @@ public class NOcrFrenchGlyphTests
             Assert.Contains(db.OcrCharactersCombined, entry => entry.Text == c.ToString());
         }
 
+        // A solid 6x42 bar occurs both as the I of "Il" and the l of "réalité".
+        // Context may only choose between entries trained at the same offset.
+        using var solid = new SKBitmap(6, 42);
+        solid.Erase(SKColors.White);
+        var bar = new NikseBitmap2(solid);
+        foreach (var text in new[] { "I", "l" })
+        {
+            Assert.Contains(db.OcrCharacters, entry => entry.Text == text && entry.MarginTop == 0 &&
+                entry.Width == bar.Width && entry.Height == bar.Height && NOcrDb.IsMatch(bar, entry, 0));
+        }
+
         // Two-colour masks from the splitter. Keep these independent of installed fonts.
         void Check(string text, int top, bool italic, string pixels)
         {
