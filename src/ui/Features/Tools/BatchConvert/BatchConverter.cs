@@ -1082,6 +1082,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         _nOcrSpaceDetector = new NOcrSpaceDetector();
         var fileName = Path.Combine(Se.OcrFolder, Se.Settings.Ocr.NOcrDatabase + ".nocr");
         var nOcrDb = new NOcrDb(fileName);
+        nOcrDb.SetLanguageHint(sourceLanguage?.TwoLetterCode);
         var totalCount = imageSubtitles.Count;
         var maxWrongPixels = Se.Settings.Ocr.NOcrMaxWrongPixels > 0 ? Se.Settings.Ocr.NOcrMaxWrongPixels : 25;
 
@@ -1250,6 +1251,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
 
         matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
+        NOcrCaseFixer.FixUppercaseWords(matches);
 
         var text = ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
         return new Paragraph(text, imageSubtitles.GetStartTime(i).TotalMilliseconds, imageSubtitles.GetEndTime(i).TotalMilliseconds);

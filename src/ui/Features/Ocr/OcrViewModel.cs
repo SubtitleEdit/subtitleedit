@@ -3298,6 +3298,7 @@ public partial class OcrViewModel : ObservableObject
             return;
         }
 
+        _nOcrDb?.SetLanguageHint(SelectedDictionary == null ? null : SpellCheckDictionaryDisplay.GetTwoLetterLanguageCode(SelectedDictionary));
         InitNOcrFallbackBinaryOcrDb();
 
         if (!_nOcrCaseFixer.HasWarmedUp)
@@ -3554,6 +3555,7 @@ public partial class OcrViewModel : ObservableObject
             }
 
             matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
+            NOcrCaseFixer.FixUppercaseWords(matches);
 
             item.Text = ItalicTextMerger.MergeWithItalicTags(matches, _ocrAbbreviations).Trim();
             var ocrFixResultTemp = OcrFixLine(i, item);

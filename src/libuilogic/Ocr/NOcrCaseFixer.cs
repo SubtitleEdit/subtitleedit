@@ -27,6 +27,54 @@ public class NOcrCaseFixer : INOcrCaseFixer
 
     public bool HasWarmedUp { get; set; }
 
+    /// <summary>Use local cap height for titles and credits in a different font from the dialogue.</summary>
+    public static void FixUppercaseWords(List<NOcrChar> matches)
+    {
+        var start = 0;
+        while (start < matches.Count)
+        {
+            var end = start;
+            var capitals = 0;
+            var eligible = true;
+            var minHeight = int.MaxValue;
+            var maxHeight = 0;
+            while (end < matches.Count && matches[end].Text is [var letter] && char.IsLetter(letter))
+            {
+                var glyph = matches[end++];
+                var height = glyph.ImageSplitterItem?.HeightAboveBaseline ?? 0;
+                minHeight = Math.Min(minHeight, height);
+                maxHeight = Math.Max(maxHeight, height);
+                if (letter is >= 'A' and <= 'Z' and not 'I')
+                {
+                    capitals++;
+                }
+                else if (letter is not ('l' or 'I' or 'y') && !LowercaseLikeUppercase.Contains(glyph.Text))
+                {
+                    // Mixed case, accented or non-Latin word. Leave it intact.
+                    eligible = false;
+                }
+            }
+
+            if (eligible && capitals >= 2 && capitals < end - start && capitals * 2 >= end - start &&
+                (start == 0 || IsBoundary(matches[start - 1].Text)) &&
+                (end == matches.Count || IsBoundary(matches[end].Text)) &&
+                minHeight >= 10 && maxHeight - minHeight <= Math.Max(2, maxHeight / 10))
+            {
+                for (var i = start; i < end; i++)
+                {
+                    var glyph = matches[i];
+                    glyph.Text = glyph.Text == "l" ? "I" : glyph.Text.ToUpperInvariant();
+                }
+            }
+
+            start = end + 1;
+        }
+
+        // A joined glyph or an unknown match can hide part of a mixed-case word.
+        static bool IsBoundary(string text) => string.IsNullOrWhiteSpace(text) ||
+            text is [var c] && char.IsPunctuation(c) && c is not ('*' or '#');
+    }
+
     /// <summary>
     /// Fix uppercase/lowercase issues (not I/l)
     /// </summary>
