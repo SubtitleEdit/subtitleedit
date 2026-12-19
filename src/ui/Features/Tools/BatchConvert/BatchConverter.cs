@@ -619,7 +619,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var imageToImage = _config.IsTargetFormatImageBased && imageSubtitle != null;
         var targetLanguages = imageToImage || item.Subtitle == null
             ? new List<TranslationPair>()
-            : GetTargetLanguages();
+            : _config.AutoTranslate.GetTargetLanguages();
+        // An empty translation list must not fall back to the configured first target.
+        if (!imageToImage && item.Subtitle != null && _config.AutoTranslate.IsActive && targetLanguages.Count == 0)
+        {
+            return;
+        }
+
         if (targetLanguages.Count <= 1)
         {
             _currentTargetLanguage = targetLanguages.FirstOrDefault();
@@ -686,35 +692,6 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         {
             item.Status = string.Format(Se.Language.General.ErrorX, string.Join("; ", errors));
         }
-    }
-
-    /// <summary>
-    /// The languages to translate into: the "To" language plus any extra ones, without
-    /// duplicates. When the source language is set explicitly, an extra target equal to it is
-    /// skipped - it would only produce a copy of the source.
-    /// </summary>
-    internal List<TranslationPair> GetTargetLanguages()
-    {
-        var result = new List<TranslationPair>();
-        if (!_config.AutoTranslate.IsActive)
-        {
-            return result;
-        }
-
-        result.Add(_config.AutoTranslate.TargetLanguage);
-        var sourceCode = _config.AutoTranslate.SourceLanguage?.Code ?? string.Empty;
-        foreach (var language in _config.AutoTranslate.ExtraTargetLanguages)
-        {
-            if (result.Any(p => p.Code.Equals(language.Code, StringComparison.OrdinalIgnoreCase)) ||
-                language.Code.Equals(sourceCode, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            result.Add(language);
-        }
-
-        return result;
     }
 
     private TranslationPair CurrentTargetLanguage => _currentTargetLanguage ?? _config.AutoTranslate.TargetLanguage;
@@ -4617,7 +4594,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         // Compare both sides by their ISO code: LLM translators keep an English display name
         // in Code ("Chinese (Simplified)"), which never equals another target's "zh".
         var language = GetBaseLanguage(target);
-        return GetTargetLanguages().Any(p =>
+        return _config.AutoTranslate.GetTargetLanguages().Any(p =>
             !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
             GetBaseLanguage(p).Equals(language, StringComparison.OrdinalIgnoreCase));
     }
@@ -4629,7 +4606,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     private string GetRegionalTargetToken(TranslationPair target)
     {
         var code = GetTargetLanguageCode(target);
-        var isoCodeIsShared = GetTargetLanguages().Any(p =>
+        var isoCodeIsShared = _config.AutoTranslate.GetTargetLanguages().Any(p =>
             !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
             GetTargetLanguageCode(p).Equals(code, StringComparison.OrdinalIgnoreCase));
         return isoCodeIsShared ? target.Code : code;
