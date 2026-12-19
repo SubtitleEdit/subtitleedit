@@ -128,7 +128,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             var total = counts[1] + counts[2] + counts[3];
             for (var i = 1; i <= 3; i++)
             {
-                if (edges[i] > 3 * (totalEdges - edges[i]) && counts[i] < total)
+                // The fill must survive removal of exposed pixels. A detached
+                // mark alone is insufficient evidence for inverting the pattern.
+                var otherEdges = totalEdges - edges[i];
+                var otherPixels = total - counts[i];
+                if (edges[i] > 3 * otherEdges && otherPixels > otherEdges)
                 {
                     outline = i;
                     break;
