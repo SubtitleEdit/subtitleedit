@@ -592,6 +592,19 @@ public class NOcrDb
     // bitmap cache so that "I" and "playing" can coexist in the same font.
     private NOcrChar ResolveBar(NOcrChar match, NikseBitmap2 parentBitmap, List<ImageSplitterItem2> list, ImageSplitterItem2 item, int topMargin, bool deepSeek, int maxWrongPixels, bool lastDitch, double italicFactor)
     {
+        var bitmap = item.NikseBitmap!;
+        var scaled = bitmap.Width != match.Width || bitmap.Height != match.Height;
+        // Context may break a tie between identical bars, but must preserve a distinct trained glyph.
+        if (!scaled && IsMatch(bitmap, match, 0))
+        {
+            var alternative = match.Text == "I" ? "l" : "I";
+            if (!OcrCharacters.Any(c => c.Text == alternative && c.Width == bitmap.Width &&
+                                        c.Height == bitmap.Height && IsMatch(bitmap, c, 0)))
+            {
+                return match;
+            }
+        }
+
         var index = list.IndexOf(item);
         if (index < 0)
         {
@@ -622,7 +635,6 @@ public class NOcrDb
         }
         else if (previous is "" or "[" or "(" && Adjacent(-1) == previous)
         {
-            var scaled = item.NikseBitmap!.Width != match.Width || item.NikseBitmap.Height != match.Height;
             var after = Adjacent(1);
             if (scaled && previous.Length == 0 && (after.Length == 0 || after is "'" or "’"))
             {

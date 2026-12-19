@@ -24,7 +24,7 @@ function waitForInstall(worker) {
     });
 }
 
-function verifyCache(active) {
+function verifyCache(serviceWorker) {
     return new Promise((resolve, reject) => {
         const channel = new MessageChannel();
         const timer = setTimeout(() => {
@@ -37,7 +37,7 @@ function verifyCache(active) {
             if (event.data) resolve();
             else reject(new Error('Incomplete offline cache'));
         };
-        active.postMessage('check-offline', [channel.port2]);
+        serviceWorker.postMessage('check-offline', [channel.port2]);
     });
 }
 
@@ -52,7 +52,11 @@ async function prepareOffline() {
             registration = await navigator.serviceWorker.register(worker, { updateViaCache: 'none' });
         }
         if (registration.installing?.scriptURL === worker.href) await waitForInstall(registration.installing);
-        if (registration.waiting?.scriptURL === worker.href && registration.active) {
+        const { active, waiting } = registration;
+        if (waiting?.scriptURL === worker.href && active) {
+            // Either cache can lose files while the old tab keeps the update waiting.
+            await verifyCache(waiting);
+            if (active.scriptURL === worker.href) await verifyCache(active);
             show('Update downloaded. Close all editor windows and reopen to use the new version.');
         } else if (registration.active?.scriptURL === worker.href || registration.waiting?.scriptURL === worker.href) {
             await verifyCache((await navigator.serviceWorker.ready).active);

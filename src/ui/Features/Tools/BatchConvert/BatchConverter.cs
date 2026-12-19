@@ -695,6 +695,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     }
 
     private TranslationPair CurrentTargetLanguage => _currentTargetLanguage ?? _config.AutoTranslate.TargetLanguage;
+    private bool HasMultipleConfiguredTargets => _config.AutoTranslate.IsActive && _config.AutoTranslate.ExtraTargetLanguages.Count > 0;
 
     private async Task SaveConverted(BatchConvertItem item, IOcrSubtitle? imageSubtitle, CancellationToken cancellationToken)
     {
@@ -4376,7 +4377,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var isVobSubSource = IsVobSub(item) && !string.IsNullOrEmpty(item.TrackNumber) &&
                              Path.GetFullPath(outputFileName).Equals(Path.GetFullPath(item.FileName), StringComparison.OrdinalIgnoreCase);
         // Replacing a language tag can select another input. Keep explicit no-suffix saves in place.
-        var isTranslationInput = languagePart.Length > 0 && _translationInputs.Contains(Path.GetFullPath(outputFileName));
+        var isTranslationInput = (languagePart.Length > 0 || HasMultipleConfiguredTargets) &&
+                                 _translationInputs.Contains(Path.GetFullPath(outputFileName));
         if (!isVobSubSource && !isTranslationInput && !_handedOutOutputFileNames.Contains(outputFileName))
         {
             if (targetExtension != string.Empty && !File.Exists(outputFileName) && Directory.Exists(outputFolder))
@@ -4470,10 +4472,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         // the primary subtag carries the language for the two/three-letter mappings.
         var primary = languageCode.Split('-', '_')[0];
 
-        // With several target languages the outputs only differ by their language token, so
-        // "No language code" falls back to two-letter codes instead of "movie.srt", "movie_2.srt".
+        // Keep the language suffix even if filtering out the source leaves just one translation.
         var postFixSetting = Se.Settings.Tools.BatchConvert.LanguagePostFix;
-        if (_targetLanguageCount > 1 &&
+        if (HasMultipleConfiguredTargets &&
             postFixSetting != Se.Language.General.TwoLetterLanguageCode &&
             postFixSetting != Se.Language.General.ThreeLetterLanguageCode &&
             postFixSetting != Se.Language.General.ThreeLetterLanguageCodeBibliographic)

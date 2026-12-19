@@ -74,6 +74,28 @@ public class NOcrDbItalicSlashTests
     }
 
     [Fact]
+    public void DistinctSerifCapitalI_AfterLowercase_KeepsExactMatch()
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        var serif = Draw(16, 30, (c, p) =>
+        {
+            c.DrawRect(5, 0, 6, 30, p);
+            c.DrawRect(0, 0, 16, 4, p);
+            c.DrawRect(0, 26, 16, 4, p);
+        });
+        db.Add(Entry("l", Bar(), 0));
+        db.Add(Entry("I", serif, 0));
+        db.Add(Entry("c", Ring(), 10));
+        var parent = new NikseBitmap2(100, 40);
+        var first = new ImageSplitterItem2(0, 10, Ring()) { Top = 10 };
+        var capital = new ImageSplitterItem2(25, 0, serif) { Top = 0 };
+
+        // The cI in McIntyre must survive contextual disambiguation.
+        Assert.Equal("I", db.GetMatch(parent, [capital], capital, 0, true, 25)?.Text);
+        Assert.Equal("I", db.GetMatch(parent, [first, capital], capital, 0, true, 25)?.Text);
+    }
+
+    [Fact]
     public void SameBarInDifferentWords_ResolvesAfterCacheLookup()
     {
         var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
