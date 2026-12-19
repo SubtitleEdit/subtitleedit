@@ -7,7 +7,9 @@ using Nikse.SubtitleEdit.UiLogic.AdjustDuration;
 using Nikse.SubtitleEdit.Logic.Plugins;
 using Nikse.SubtitleEdit.Features.Tools.ConvertActors;
 using Nikse.SubtitleEdit.Features.Tools.MergeTwoSubtitles;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Nikse.SubtitleEdit.Features.Tools.BatchConvert;
 
@@ -259,6 +261,19 @@ public class BatchConvertConfig
         public List<TranslationPair> ExtraTargetLanguages { get; internal set; }
 
         public IAutoTranslator Translator { get; internal set; }
+
+        internal List<TranslationPair> GetTargetLanguages()
+        {
+            if (!IsActive)
+            {
+                return new List<TranslationPair>();
+            }
+
+            return ExtraTargetLanguages.Prepend(TargetLanguage)
+                .Where(language => !string.Equals(language.Code, SourceLanguage?.Code, StringComparison.OrdinalIgnoreCase))
+                .DistinctBy(language => language.Code, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
 
         public AutoTranslateSettings()
         {

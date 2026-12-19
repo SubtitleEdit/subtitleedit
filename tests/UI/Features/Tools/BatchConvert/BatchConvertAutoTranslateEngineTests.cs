@@ -10,6 +10,7 @@ using Nikse.SubtitleEdit.Features.Tools.BatchConvert.FunctionViews;
 using Nikse.SubtitleEdit.Features.Translate.LlamaCppAdvanced;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
+using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 
 namespace UITests.Features.Tools.BatchConvert;
@@ -21,6 +22,32 @@ namespace UITests.Features.Tools.BatchConvert;
 /// </summary>
 public class BatchConvertAutoTranslateEngineTests
 {
+    [AvaloniaFact]
+    public void RemoveFirstTarget_PromotesNextAndKeepsLastTarget()
+    {
+        var vm = MakeViewModel();
+        vm.ExtraTargetLanguages.Clear();
+        var view = ViewAutoTranslate.Make(vm);
+        var remove = view.GetLogicalDescendants().OfType<Button>().Single(b => b.Command == vm.RemoveFirstTargetLanguageCommand);
+        Assert.False(remove.IsVisible);
+
+        var french = new TranslationPair("French", "fr");
+        var german = new TranslationPair("German", "de");
+        vm.ExtraTargetLanguages.Add(new ExtraTargetLanguageItem { SelectedLanguage = french });
+        vm.ExtraTargetLanguages.Add(new ExtraTargetLanguageItem { SelectedLanguage = german });
+        Assert.True(remove.IsVisible);
+
+        vm.RemoveFirstTargetLanguageCommand.Execute(null);
+        Assert.Equal(french, vm.SelectedTargetLanguage);
+        Assert.Equal(german, Assert.Single(vm.ExtraTargetLanguages).SelectedLanguage);
+        Assert.True(remove.IsVisible);
+
+        vm.RemoveFirstTargetLanguageCommand.Execute(null);
+        Assert.Equal(german, vm.SelectedTargetLanguage);
+        Assert.Empty(vm.ExtraTargetLanguages);
+        Assert.False(remove.IsVisible);
+    }
+
     [AvaloniaFact]
     public void EngineList_ContainsLlamaCppAdvanced()
     {

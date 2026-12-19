@@ -1483,6 +1483,16 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     }
 
     [RelayCommand]
+    private void RemoveFirstTargetLanguage()
+    {
+        if (ExtraTargetLanguages.FirstOrDefault()?.SelectedLanguage is { } next)
+        {
+            SelectedTargetLanguage = next;
+            ExtraTargetLanguages.RemoveAt(0);
+        }
+    }
+
+    [RelayCommand]
     private void RemoveExtraTargetLanguage(ExtraTargetLanguageItem? item)
     {
         if (item != null)
@@ -1538,6 +1548,11 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         }
 
         var config = MakeBatchConvertConfig();
+        if (config.AutoTranslate.IsActive && config.AutoTranslate.GetTargetLanguages().Count == 0)
+        {
+            await ShowStatus($"{Se.Language.General.AutoTranslate} · {Se.Language.General.From} = {Se.Language.General.To}");
+            return;
+        }
 
         // Set before the ensure-chain below: starting the server is itself the slow part a user
         // cancels out of, and the shutdown has to know the run owns it by then. (#13865)

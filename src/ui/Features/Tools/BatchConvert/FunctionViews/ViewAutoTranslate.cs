@@ -155,6 +155,19 @@ public static class ViewAutoTranslate
         extraTargetLanguages.Bind(ItemsControl.ItemsSourceProperty, new Binding(nameof(vm.ExtraTargetLanguages)));
 
         targetLangCombo.Margin = new Thickness(0, 0, 0, 6);
+        var removeFirst = EditorChrome.CreateToolButton("fa-solid fa-xmark", Se.Language.General.Remove, vm.RemoveFirstTargetLanguageCommand, 28);
+        removeFirst.Margin = new Thickness(2, 0, 0, 6);
+        removeFirst.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.ExtraTargetLanguages) + ".Count")
+        {
+            Source = vm,
+            Converter = new FuncValueConverter<int, bool>(count => count > 0),
+        });
+        var firstTarget = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children = { targetLangCombo, removeFirst },
+        };
+
         var buttonAddTargetLanguage = EditorChrome.CreateToolButton("fa-solid fa-plus", Se.Language.General.Add, vm.AddExtraTargetLanguageCommand, 28);
         buttonAddTargetLanguage.Margin = new Thickness(4, 0, 0, 6);
 
@@ -163,7 +176,7 @@ public static class ViewAutoTranslate
         {
             Orientation = Orientation.Horizontal,
             Margin = new Thickness(0, 0, 0, -6),
-            Children = { targetLangCombo, extraTargetLanguages, buttonAddTargetLanguage },
+            Children = { firstTarget, extraTargetLanguages, buttonAddTargetLanguage },
         };
 
         var textBoxUrl = EditorChrome.MakeTextField(nameof(vm.AutoTranslateUrl), Se.Language.General.Url);

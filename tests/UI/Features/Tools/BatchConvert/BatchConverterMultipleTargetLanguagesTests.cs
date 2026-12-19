@@ -293,12 +293,42 @@ Hello world.
     [Fact]
     public void ExtraTargets_SkipDuplicatesAndSourceLanguage()
     {
-        var converter = new BatchConverter(null!, null!, null!);
-        converter.Initialize(MakeConfig(new TaggingTranslator(), "de", "de", "en", "fr", "FR"));
-
-        var codes = converter.GetTargetLanguages().Select(p => p.Code).ToList();
+        var config = MakeConfig(new TaggingTranslator(), "de", "de", "en", "fr", "FR");
+        var codes = config.AutoTranslate.GetTargetLanguages().Select(p => p.Code).ToList();
 
         Assert.Equal(new[] { "de", "fr" }, codes);
+    }
+
+    [Fact]
+    public async Task FirstTargetMatchesSource_OnlyTranslatesRemainingLanguage()
+    {
+        await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>
+        {
+            var translator = new TaggingTranslator();
+            converter.Initialize(MakeConfig(translator, "EN", "fr", "FR"));
+
+            await ConvertFile(converter, dir);
+
+            Assert.Equal(new[] { "fr" }, translator.Calls);
+            Assert.Equal("[fr] Hello world.", ReadText(dir, "movie.fr.srt"));
+            Assert.Equal(2, dir.GetFiles().Length);
+        });
+    }
+
+    [Fact]
+    public async Task AllTargetsMatchSource_NoCallsOrOutput()
+    {
+        await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>
+        {
+            var translator = new TaggingTranslator();
+            converter.Initialize(MakeConfig(translator, "en"));
+
+            await ConvertFile(converter, dir);
+
+            Assert.Empty(translator.Calls);
+            Assert.Single(dir.GetFiles());
+            Assert.Equal("Hello world.", ReadText(dir, "movie.srt"));
+        });
     }
 
     [Fact]
