@@ -19,6 +19,67 @@ namespace UITests.Features.Main;
 /// </summary>
 public class MainWaveformLoadTests
 {
+    [AvaloniaFact]
+    public async Task MissingWaveform_RestoresSavedShotChangesOnFirstOpen()
+    {
+        using var settings = new SettingsScope("Waveform.WaveformAutoGenerate");
+        Se.Settings.Waveform.WaveformAutoGenerate = false;
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        File.WriteAllBytes(video, Guid.NewGuid().ToByteArray().Concat(new byte[70_000]).Concat(Guid.NewGuid().ToByteArray()).ToArray());
+        try
+        {
+            ShotChangesHelper.SaveShotChanges(video, [1.25, 4.5], -1);
+            typeof(MainViewModel).GetField("_videoFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(vm, video);
+            await vm.LoadWaveformAndSpectrogram(video);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(new[] { 1.25, 4.5 }, vm.AudioVisualizer!.ShotChanges);
+        }
+        finally
+        {
+            ShotChangesHelper.DeleteShotChanges(video, -1);
+            File.Delete(video);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RebuildingAudioCache_KeepsSavedShotChanges(bool existingPeaks)
+    {
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        File.WriteAllBytes(video, Guid.NewGuid().ToByteArray().Concat(new byte[70_000]).Concat(Guid.NewGuid().ToByteArray()).ToArray());
+        var peak = WavePeakGenerator2.GetPeakWaveFileName(video, 1);
+        try
+        {
+            ShotChangesHelper.SaveShotChanges(video, [2.5], -1);
+            if (existingPeaks)
+            {
+                using var stream = File.Create(peak);
+                WavePeakGenerator2.WriteWaveformData(stream, 100, [new WavePeak2(42, -42)]);
+            }
+
+            var request = vm.BeginWaveformLoad(video, 1);
+            var cached = await vm.LookUpCachedWaveformAsync(request, autoGenerate: true, generateSpectrogram: true);
+            Assert.NotNull(cached);
+            Assert.Null(cached.WavePeaks);
+            Assert.Equal(2.5, Assert.Single(cached.ShotChanges));
+        }
+        finally
+        {
+            ShotChangesHelper.DeleteShotChanges(video, -1);
+            File.Delete(peak);
+            File.Delete(video);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

@@ -2,7 +2,7 @@
   "Title": "Subtitle Edit",
   "TranslatedBy": "Gemini",
   "CultureName": "es-ES",
-  "version": "v5.5.0-beta13",
+  "version": "v5.5.0",
   "General": {
     "Prompt": "Indicación",
     "Temperature": "Temperatura",

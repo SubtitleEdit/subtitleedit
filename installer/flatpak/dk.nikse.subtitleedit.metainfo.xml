@@ -74,6 +74,12 @@
   </screenshots>
 
   <releases>
+    <release version="5.5.0" date="2026-12-19">
+      <url>https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.5.0</url>
+      <description>
+        <p>Review errors and bookmarks in any layout, keep the playhead centered while zooming, and use improved right-to-left editing. This release also improves OCR for DVD and Blu-ray subtitles, batch translation, file saving and startup speed.</p>
+      </description>
+    </release>
     <release version="5.4.0" date="2026-11-06">
       <url>https://github.com/SubtitleEdit/subtitleedit/releases/tag/v5.4.0</url>
       <description>

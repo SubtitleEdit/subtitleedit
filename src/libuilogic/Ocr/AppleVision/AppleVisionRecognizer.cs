@@ -141,7 +141,21 @@ public static partial class AppleVisionRecognizer
         }
     }
 
-    private static List<string> ReadSupportedLanguageCodes()
+    private static readonly Lazy<List<string>> Revision2Languages = new(() => ReadSupportedLanguageCodes(revision: 2));
+
+    // On Apple silicon running macOS 27.0, accurate revision 3 can fail at
+    // model initialization (E5RT error 13). Once that happens a second request
+    // in the process can fail too. Select revision 2 before the first image,
+    // only for languages Vision reports as supported by that revision.
+    internal static bool UseRevision2(Version osVersion, Architecture architecture, bool fast,
+        string? languageCode, Lazy<List<string>> supported)
+    {
+        return osVersion.Major == 27 && osVersion.Minor == 0 && architecture == Architecture.Arm64 &&
+               !fast && !string.IsNullOrEmpty(languageCode) &&
+               supported.Value.Contains(languageCode, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static List<string> ReadSupportedLanguageCodes(int? revision = null)
     {
         var list = new List<string>();
         if (!IsAvailable())
@@ -157,6 +171,11 @@ public static partial class AppleVisionRecognizer
             if (request == IntPtr.Zero)
             {
                 return list;
+            }
+
+            if (revision.HasValue)
+            {
+                SendVoidLong(request, Sel("setRevision:"), revision.Value);
             }
 
             var supported = SendPtrPtr(request, Sel("supportedRecognitionLanguagesAndReturnError:"), IntPtr.Zero);
@@ -267,6 +286,11 @@ public static partial class AppleVisionRecognizer
             if (request == IntPtr.Zero)
             {
                 return new List<AppleVisionObservation>();
+            }
+
+            if (UseRevision2(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture, fast, languageCode, Revision2Languages))
+            {
+                SendVoidLong(request, Sel("setRevision:"), 2);
             }
 
             SendVoidLong(request, Sel("setRecognitionLevel:"), fast ? RecognitionLevelFast : RecognitionLevelAccurate);

@@ -2596,13 +2596,13 @@ public static partial class InitListViewAndEditBox
         var converter = new ReferenceOnlyRowOpacityConverter();
         foreach (var column in columnManager.Columns)
         {
-            if (column.CellTheme is not { } cellTheme ||
+            if (column.CellTheme is not { TargetType: { } targetType } cellTheme ||
                 (column as SeTableViewColumn)?.Tag as string == SubtitleGridColumnKeys.OriginalText)
             {
                 continue;
             }
 
-            column.CellTheme = new ControlTheme(cellTheme.TargetType)
+            column.CellTheme = new ControlTheme(targetType)
             {
                 BasedOn = cellTheme,
                 Setters =

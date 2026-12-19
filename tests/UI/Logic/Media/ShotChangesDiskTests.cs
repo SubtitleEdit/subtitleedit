@@ -57,6 +57,15 @@ public class ShotChangesDiskTests : IDisposable
         Assert.Empty(ShotChangesHelper.FromDisk(_videoFileName));
     }
 
+    [Fact]
+    public void FromDisk_MalformedEntries_KeepValidShotChanges()
+    {
+        var path = ShotChangesHelper.GetShotChangesFileName(_videoFileName, -1);
+        File.WriteAllLines(path, ["4.25", "broken", "NaN", "1e999", "", "1.5"]);
+
+        Assert.Equal(new[] { 1.5, 4.25 }, ShotChangesHelper.FromDisk(_videoFileName));
+    }
+
     // A hand-edited or imported file keeps its own order, but readers binary-search the list.
     [Fact]
     public void FromDisk_UnsortedFile_ReturnsSortedList()
