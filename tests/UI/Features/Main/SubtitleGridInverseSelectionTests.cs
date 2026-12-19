@@ -1,10 +1,13 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Shared.ColorPicker;
 using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Features.Main;
@@ -118,6 +121,48 @@ public class SubtitleGridInverseSelectionTests : IDisposable
         Assert.Single(selected);
         Assert.Same(vm.Subtitles[10], selected[0]);
         Assert.Equal(10, vm.SelectedSubtitleIndex);
+    }
+
+    [AvaloniaFact]
+    public async Task GridSelectAllShortcut_SelectsAllRows()
+    {
+        var (window, vm) = ShowMainWindowWithLines(3);
+        vm.SelectAndScrollToSubtitle(vm.Subtitles[1]);
+        await SettleAsync(window);
+        vm.SubtitleGrid.Focus();
+        var modifiers = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+        window.KeyPress(Key.A, modifiers, PhysicalKey.A, "a");
+        window.KeyRelease(Key.A, modifiers, PhysicalKey.A, "a");
+        await SettleAsync(window);
+
+        Assert.Equal(3, vm.SubtitleGridSelectedItems.Count);
+    }
+
+    [AvaloniaFact]
+    public async Task GridColorPicker_AppliesToEverySelectedRowEvenWhenEditorHasFocus()
+    {
+        using var settings = new SettingsScope("Tools.LastColorPickerColor", "Tools.LastColorPickerColor1",
+            "Tools.LastColorPickerColor2", "Tools.LastColorPickerColor3", "Tools.LastColorPickerColor4",
+            "Tools.LastColorPickerColor5", "Tools.LastColorPickerColor6", "Tools.LastColorPickerColor7");
+        var (window, vm) = ShowMainWindowWithLines(3);
+        vm.SelectAndScrollToSubtitle(vm.Subtitles[0]);
+        await SettleAsync(window);
+        vm.SelectAllLinesCommand.Execute(null);
+        await SettleAsync(window);
+        vm.EditTextBox.Focus();
+        Assert.True(vm.EditTextBox.IsFocused);
+        Assert.Equal(3, vm.SubtitleGridSelectedItems.Count);
+
+        var pick = vm.ShowColorPickerCommand.ExecuteAsync(null);
+        await SettleAsync(window);
+        var dialog = Assert.Single(window.OwnedWindows.OfType<ColorPickerWindow>());
+        var picker = Assert.IsType<ColorPickerViewModel>(dialog.DataContext);
+        picker.SelectedColor = Avalonia.Media.Colors.Red;
+        picker.OkCommand.Execute(null);
+        await pick;
+        await SettleAsync(window);
+
+        Assert.All(vm.Subtitles, line => Assert.Contains("<font", line.Text));
     }
 
     private (Window Window, MainViewModel Vm) ShowMainWindowWithLines(int lineCount)

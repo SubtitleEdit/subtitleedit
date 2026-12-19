@@ -32426,6 +32426,15 @@ public partial class MainViewModel :
 
         if (cached.WavePeaks == null)
         {
+            // The waveform cache can change between versions or channel mixes
+            // while the same video's edited shot changes remain valid (#17790).
+            if (AudioVisualizer != null)
+            {
+                AudioVisualizer.ShotChanges = cached.ShotChanges;
+                UpdateShotChangesListMenuItem();
+                _updateAudioVisualizer = true;
+            }
+
             // Nothing cached, or the cache file was corrupt and has now been thrown away, so
             // extraction can produce a good one. WaveformAutoGenerate gates whether we
             // auto-extract (on video open and on audio-track switch, #13665); when it is off,
@@ -32510,18 +32519,19 @@ public partial class MainViewModel :
             await Task.Delay(100).ConfigureAwait(false);
         }
 
+        var shotChanges = ShotChangesHelper.FromDisk(videoFileName, trackNumber);
         var needToGenerate = !File.Exists(peakWaveFileName) || (generateSpectrogram && !File.Exists(spectrogramFileName));
 
         if (needToGenerate && autoGenerate || !File.Exists(peakWaveFileName))
         {
-            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, []);
+            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, shotChanges);
         }
 
         ShowStatus(Se.Language.Main.LoadingWaveInfoFromCache);
         var wavePeaks = TryLoadCachedPeaks(peakWaveFileName);
         if (wavePeaks == null)
         {
-            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, []);
+            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, shotChanges);
         }
 
         return new CachedWaveform(
@@ -32529,7 +32539,7 @@ public partial class MainViewModel :
             spectrogramFileName,
             wavePeaks,
             TryLoadCachedSpectrogram(spectrogramFileName),
-            ShotChangesHelper.FromDisk(videoFileName, trackNumber));
+            shotChanges);
     }
 
     private void ShowClickToGenerateWaveformHint(string videoFileName)
@@ -33403,7 +33413,10 @@ public partial class MainViewModel :
                 }
             }
 
-            if (IsCurrent(request))
+            // Check for saved or manually edited cuts on the UI thread, but
+            // keep the ffmpeg timeline probe and process startup on this worker.
+            if (Se.Settings.Waveform.ShotChangesAutoGenerate && IsCurrent(request) &&
+                await Dispatcher.UIThread.InvokeAsync(() => IsCurrent(request) && AudioVisualizer?.ShotChanges.Count == 0))
             {
                 ExtractShotChanges(request);
             }
