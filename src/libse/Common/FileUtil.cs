@@ -686,6 +686,20 @@ namespace Nikse.SubtitleEdit.Core.Common
                     return false;
                 }
 
+                // A single complete SP packet has no following header. Require a
+                // control sequence with room for its time, pointer and a command.
+                if (fs.Position == fs.Length)
+                {
+                    var offset = header.ControlSequencePosition;
+                    if (offset < 0 || offset > buffer.Length - 5)
+                    {
+                        return false;
+                    }
+
+                    var next = VobSub.Helper.GetEndianWord(buffer, offset + 2) - 4;
+                    return next >= offset && next <= buffer.Length - 5 && buffer[offset + 4] <= 7;
+                }
+
                 buffer = new byte[SpHeader.SpHeaderLength];
                 if (fs.Read(buffer, 0, buffer.Length) != buffer.Length)
                 {

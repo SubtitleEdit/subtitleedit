@@ -584,7 +584,10 @@ public class NOcrDb
             match = ResolveBar(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         }
 
-        match = ResolveItalicSlash(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        // Batch matching has no configured shear. For an apparent slash
+        // only, check the default slant before accepting it in italic text.
+        match = ResolveItalicSlash(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch,
+            lastDitch && italicFactor == 0 ? 0.2 : italicFactor);
         return PlaceMark(match, placement, item);
     }
 
@@ -615,8 +618,20 @@ public class NOcrDb
 
         var text = match.Text;
         var previous = BeyondBars(-1);
-        if (previous.Length > 0 && char.IsLower(previous[^1]))
+        // The second half of an expanded opening quote looks like a lone
+        // apostrophe when queried independently of its first half.
+        var quoted = (previous is "'" or "’") && Adjacent(-2) == "\"";
+        // A speaker label or caption may be entirely in capitals. Do this
+        // before looking at a single neighbor, whose raw case can be wrong.
+        if (text == "l" && IsCapitalWord())
         {
+            text = "I";
+        }
+        else if (previous.Length > 0 && char.IsLower(previous[^1]) ||
+                 previous == "0" && index > 0 && list[index - 1].Top > item.Top + bitmap.Height / 8 &&
+                 Adjacent(1) is { Length: > 0 } following && char.IsLower(following[0]))
+        {
+            // A raw zero at x-height becomes an o in the digit fixer ("PoIice").
             text = "l";
         }
         else if (previous.Length > 0 && char.IsUpper(previous[^1]))
@@ -632,41 +647,102 @@ public class NOcrDb
             // Both bars in "you'II" belong to the contraction.
             text = "l";
         }
-        else if (match.Italic && text == "l" && (previous is "" or "-" or "–" or "—") &&
-                 Adjacent(-1) == previous && Adjacent(1) is "" or "'" or "’" or "s" or "t")
+        else if (quoted || (previous is "" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
         {
-            // An exact italic l can also be the capital I of a contraction or
-            // a sentence opener. A dialogue dash may touch the first word.
-            var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
-            if (after.StartsWith('\'') || after.StartsWith('’') || scaled && after.Length == 0)
+            var next = Adjacent(1);
+            if (next.Length > 0 && next[0] is '\'' or '’')
             {
-                text = ChooseBarLetter("", after, after, () => false);
+                // I'm / I'll, but also French l'amour. The bars after the
+                // apostrophe haven't been disambiguated yet.
+                var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+                text = ChooseBarLetter("", next, after, () => false);
             }
-            else if ((after is "" or "s" or "sn't" or "sn’t" or "t" or "t's" or "t’s") &&
-                     (previous.Length > 0 || IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            else if (text == "l" && next is "" or "s" or "S" or "t" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-")
             {
-                text = "I";
+                var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+                if (IsCapitalIWord(after) || (next.Length == 0 || char.IsPunctuation(next[0])) && !FollowsNumber())
+                {
+                    text = "I";
+                }
             }
-        }
-        else if (previous is "" or "[" or "(" && Adjacent(-1) == previous)
-        {
-            var after = Adjacent(1);
-            if (scaled && previous.Length == 0 && (after.Length == 0 || after is "'" or "’"))
-            {
-                text = ChooseBarLetter(previous, after,
-                    GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor),
-                    () => false);
-            }
-            else if (text == "I" && after.Length > 0 && after[0] is 'a' or 'e' or 'i' or 'o' or 'u' &&
+            else if (text == "I" && next.Length > 0 &&
+                     (next[0] is 'a' or 'e' or 'i' or 'o' or 'u' || next is "O" or "0" && list[index + 1].Top > item.Top) &&
                      (scaled || match.Italic && !IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
-                // A cue can start mid-sentence ("look", "[laughs]"). A vowel
-                // favors lowercase l. Keep "It", "In" and exact upright initials.
                 text = "l";
             }
         }
 
+        bool IsCapitalWord()
+        {
+            var capitals = 0;
+            for (var direction = -1; direction <= 1; direction += 2)
+            {
+                for (var i = index + direction; i >= 0 && i < list.Count && list[i].NikseBitmap != null; i += direction)
+                {
+                    var neighbor = Adjacent(i - index);
+                    if (neighbor.Length == 0 || !char.IsLetter(neighbor[0]))
+                    {
+                        break;
+                    }
+
+                    if (list[i].Top > item.Top + Math.Max(2, bitmap.Height / 8))
+                    {
+                        // Allow the short plural suffix on an acronym ("RIBs").
+                        if (direction == 1 && neighbor is "s" or "S" && capitals >= 2 &&
+                            (i + 1 == list.Count || list[i + 1].NikseBitmap == null ||
+                             Adjacent(i + 1 - index) is "." or "," or "!" or "?"))
+                        {
+                            break;
+                        }
+
+                        return false;
+                    }
+
+                    foreach (var c in neighbor)
+                    {
+                        if (c is 'I' or 'l')
+                        {
+                            continue;
+                        }
+
+                        if (!char.IsUpper(c) && c is not ('c' or 'o' or 's' or 'u' or 'v' or 'w' or 'x' or 'z'))
+                        {
+                            return false;
+                        }
+
+                        capitals++;
+                    }
+                }
+            }
+
+            // A single preceding capital is also common in names like "Al".
+            return capitals >= 2 || capitals == 1 && Adjacent(1) == "N";
+        }
+
+        // Preserve the unit in measurements such as "2 l".
+        bool FollowsNumber()
+        {
+            var i = index - 1;
+            while (i >= 0 && list[i].SpecialCharacter == " ")
+            {
+                i--;
+            }
+
+            var before = Adjacent(i - index);
+            return before.Length > 0 && char.IsDigit(before[^1]);
+        }
+
         return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
+    }
+
+    private static bool IsCapitalIWord(string after)
+    {
+        // Neighbors are raw matches, before the case fixer turns a short S
+        // into s. Stop at punctuation even without a space.
+        var word = new string(after.TakeWhile(c => char.IsLetter(c) || c is '\'' or '’').ToArray())
+            .Replace('’', '\'').Replace('S', 's');
+        return word is "s" or "sn't" or "t" or "t's" or "t'll" or "t'd" or "f" or "n";
     }
 
     /// <summary>
@@ -847,12 +923,22 @@ public class NOcrDb
             // Bars after the apostrophe are as uncertain as this one: "I'II" is "I'll".
             var contraction = new string(wordAfter.Skip(1).TakeWhile(c => char.IsLetter(c) || c is '/' or '|').ToArray())
                 .Replace('/', 'l').Replace('|', 'l').Replace('I', 'l').ToLowerInvariant();
-            return contraction is "" or "m" or "ll" or "ve" or "d" ? "I" : "l";
+            return contraction is "" or "m" or "ma" or "l" or "ll" or "ve" or "d" ? "I" : "l";
         }
 
         if (char.IsUpper(before))
         {
             return char.IsLower(after) ? "l" : "I";
+        }
+
+        if (before is '[' or '(' && after is 'a' or 'e' or 'i' or 'o' or 'u')
+        {
+            return "l";
+        }
+
+        if (before == '\0' && IsCapitalIWord(wordAfter))
+        {
+            return "I";
         }
 
         if (before == '\0' && char.IsLower(after))
@@ -2326,7 +2412,7 @@ public class NOcrDb
             foreach (var oc in OcrCharacters)
             {
                 if (!PassFilter(bitmap, heightToWidthPercent, oc, topMargin, pass, placement) || !FitsBaselinePlacement(oc, placement) ||
-                    !hasRowGap && IsDottedOrAccentedI(oc.Text) || !hasHole && IsRaisedRing(oc.Text))
+                    !hasRowGap && (IsDottedOrAccentedI(oc.Text) || oc.Text == "!") || !hasHole && IsRaisedRing(oc.Text))
                 {
                     continue;
                 }
