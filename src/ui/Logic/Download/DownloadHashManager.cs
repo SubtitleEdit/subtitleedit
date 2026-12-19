@@ -2257,7 +2257,8 @@ public static class DownloadHashManager
             // otherwise users will be prompted to "update" to the same version they just got.
             [LlamaCpp.WindowsCpu] = new[]
             {
-                "a3e2427a5b3ad338328836e5a1567b3b93a0ac03a80551a3dc129255c45e5a8a", // b13269 (current download URL)
+                "60d3182c9ef369847771545e47a28904823e3309ca5c36044f1ab503c00acf9f", // b13494 (current download URL)
+                "a3e2427a5b3ad338328836e5a1567b3b93a0ac03a80551a3dc129255c45e5a8a", // b13269
                 "1c61e1b217253870cd32b1f8b066c8d9873776b30a3f26720f33468361dd78f8", // b12977
                 "bc362be03528651701e6218672bb0cbf48b55ba7acad0eb5006449567f4cf821", // b12675
                 "eae1726047e0eaa707b1302929d196c999b96c2f243b21aea6e93bcebacc4e17", // b12360
@@ -2286,7 +2287,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.WindowsVulkan] = new[]
             {
-                "54d8616d3d0578d1244d015a2a8c3402da8acff10c6e5be25f439ba4f4ff48d9", // b13269 (current download URL)
+                "8f818781ad7e71cd4456761a57a8dde9b070dc4ec925d8aa76fc5ba84985452f", // b13494 (current download URL)
+                "54d8616d3d0578d1244d015a2a8c3402da8acff10c6e5be25f439ba4f4ff48d9", // b13269
                 "7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f", // b12977
                 "b3285ef7e298fb292b971b79c3bad9a50ea79c470b1e83721dd0ebf4783d71a5", // b12675
                 "42a6f9df608b99c1c83fcaf77284a516e3f167b32a4690f4e4e364c377547055", // b12360
@@ -2315,7 +2317,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.WindowsCuda] = new[]
             {
-                "ed10ef113d381b33a4aa66efdfacf762e43c47030b986d100893683ac771887b", // b13269 (current download URL)
+                "cd37e242e9178fedc64b9f8adf44efa64ff1ff1d6956834aa794ef4afc8d99c8", // b13494 (current download URL)
+                "ed10ef113d381b33a4aa66efdfacf762e43c47030b986d100893683ac771887b", // b13269
                 "0a95aeee1a1289fb88b982f40885d9a404a5d924d127c8f8b75e6242a24a9591", // b12977
                 "8eea9d965dc82d8f5ef151b4140e5c85d203ed378804b1d8eb37bca4449ad515", // b12675
                 "70c0a244acf39f2f3fd8975a8447884e03fd35f499bf7dc284113845e894c382", // b12360
@@ -2347,7 +2350,8 @@ public static class DownloadHashManager
             // going back to b9145.
             [LlamaCpp.WindowsCuda13] = new[]
             {
-                "7a5ccd3a7567f2d49ba5d9bc312e6a170e07185bf3ca5afd9001f863e8471772", // b13269 (current download URL)
+                "6021d84d70431d4be9ab5690adf2e79644d9a91ca5f5a4c01edc8565607cbc8b", // b13494 (current download URL)
+                "7a5ccd3a7567f2d49ba5d9bc312e6a170e07185bf3ca5afd9001f863e8471772", // b13269
                 "9498ee96fc0f1864422d0d9cc82edb0d5e604e3dc1b4dc80560d356a5d623a6e", // b12977
                 "eb9ffd7b7d4bd702eb813b8b4e118c15f343eaf200180ed7aa75276852ced469", // b12675
                 "aa6a78dea72b14335249175da1765fef63ae30e9d9920e8457a2783dce8654a9", // b12360
@@ -2369,7 +2373,7 @@ public static class DownloadHashManager
             [LlamaCpp.WindowsCudaRuntime] = new[]
             {
                 // Identical bytes to b9297 — the CUDA 12.4 redistributable is unchanged across releases.
-                "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6", // b13269 (current download URL)
+                "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6", // b13494 (current download URL)
                 "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6", // b12360
                 "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6", // b12110
                 "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6", // b11968
@@ -2393,7 +2397,7 @@ public static class DownloadHashManager
             },
             [LlamaCpp.WindowsCuda13Runtime] = new[]
             {
-                "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba", // b13269 (current download URL)
+                "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba", // b13494 (current download URL)
                 "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba", // b12360 - upstream moved to the CUDA 13.5 redistributable
                 // Identical bytes to b11070 — the CUDA 13.4 redistributable is unchanged across these releases.
                 "738f8c251ac22b70c3ae6f83a10cf222725df0395246a2cf58f32bdb85fbe668", // b12110
@@ -2414,7 +2418,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.LinuxCpu] = new[]
             {
-                "b959b714177c61bd86e0bb227c930513e592ca2d27b84b35dbc81bf879e02bd4", // b13269 (current download URL)
+                "915b07b75f909bde5609a7632738b19c3beff3f802b0af9cf014d39669248cb1", // b13494 (current download URL)
+                "b959b714177c61bd86e0bb227c930513e592ca2d27b84b35dbc81bf879e02bd4", // b13269
                 "59087e9af2e630a53bc41949c297b69a34d8c2b5aa6b60e1aa1fe11804d0a76b", // b12977
                 "c4f5ff106835e3ec8a68509bac07286318c884238cec72de4ee0753e80d35157", // b12675
                 "b60dc211e4ba206bb04bbc9eb06294364c43d0aab8fc308c44a361477466ba4c", // b12360
@@ -2443,7 +2448,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.LinuxVulkan] = new[]
             {
-                "465c994ed7210f3ed7ab4d79e7469e60dca1adb2bb48bbdb3cc7605629699ebc", // b13269 (current download URL)
+                "02f80114263ec5af6f4f63a2d981d592a878aba49e28a331ba198afcb650f2a2", // b13494 (current download URL)
+                "465c994ed7210f3ed7ab4d79e7469e60dca1adb2bb48bbdb3cc7605629699ebc", // b13269
                 "0c594d3959fc30b3bec61f7a6a488552bc78d97f3793ebd9e96400a4c168381a", // b12977
                 "ccefdd9d7c5ff33deb483d34c33c2bb1c24d1a5fd70013eca0b47908f0b351f3", // b12675
                 "2133682fba36e101ec1059ee646287bd1768916d3d0479fa4d6135f40f02e309", // b12360
@@ -2472,7 +2478,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.LinuxArm64Cpu] = new[]
             {
-                "45320ecbf1ace1bc87180f19fde7ee93c3b098a6cad04eaaa88909e3d31c9a53", // b13269 (current download URL)
+                "179c2aaeb235d3831b5f15a227c6a8adefcece5e9a95059697d8b1503719ce4e", // b13494 (current download URL)
+                "45320ecbf1ace1bc87180f19fde7ee93c3b098a6cad04eaaa88909e3d31c9a53", // b13269
                 "529eec8ca95e3efda5bfe0adc5d9b14ea034dfeb43d6916028f75e74aa071b8d", // b12977
                 "f7ac9f2621a7ab1193b2a3d6f80fb0a21d9da51d556c76712c63177379e90799", // b12675
                 "a8e2783d74e3e77c4f5e31fbe88e6365c98dffbeb203a1031737121764b62a2a", // b12360
@@ -2500,7 +2507,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.LinuxArm64Vulkan] = new[]
             {
-                "0620af12c13d4c417b3a73e2175952a166acc5ecc2590b874fec3ab7d07d1a37", // b13269 (current download URL)
+                "52319e4a8e89c91e90c314a7c5daac521d016ef74fb9172c6470ccd6a94c00ec", // b13494 (current download URL)
+                "0620af12c13d4c417b3a73e2175952a166acc5ecc2590b874fec3ab7d07d1a37", // b13269
                 "de471cf4f19b56cf41e08ea224ab821977a5d04073e493719e1b37fea0148611", // b12977
                 "9362514da1052ac7b35ecdc71ab9aa75c45c426ae60f249991631bf89f837313", // b12675
                 "e475abf45095ebf3db483c0bfe1a7e258881dee5c1efc8ec767158653bce459c", // b12360
@@ -2528,7 +2536,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.MacOsArm64] = new[]
             {
-                "49f83d844a8cdeb0466e40c6abc5cc3c360c890643d8836b3b6c498f55344aaf", // b13269 (current download URL)
+                "053381b49aa55299ff5027523268c7b7f9ead1b5be71856a2ba221b5f4ee2318", // b13494 (current download URL)
+                "49f83d844a8cdeb0466e40c6abc5cc3c360c890643d8836b3b6c498f55344aaf", // b13269
                 "3eca6041c3a4e1a42c56136c34b88c55f5dc52028b8947f3e688548de1d7b1c9", // b12977
                 "70c8f63d7b56477f950b12071d6ea2ef1a0d39a416779359dbb80a1d98da1626", // b12675
                 "e815561e9621c606388d4538101d56fcf317cdec6ce8f2bbd1bf14f0df29925e", // b12360
@@ -2590,7 +2599,8 @@ public static class DownloadHashManager
             // three ship the identical dispatcher EXE that dynamically loads the backend DLLs.
             [LlamaCpp.WindowsExecutable] = new[]
             {
-                "51c54d87c7daa1a74fb5a4704ff1ce0b8f11f964f49e41b8df97e7c8e337e68c", // b13269 (current download URL)
+                "b714cd757417b45d1a1f000fdf5846e8a6db426705e8de958c96209d78ceb743", // b13494 (current download URL)
+                "51c54d87c7daa1a74fb5a4704ff1ce0b8f11f964f49e41b8df97e7c8e337e68c", // b13269
                 "7398415776427543d9c123a8473f20890f310d72cf6cc7500cf54266c6558ff6", // b12977
                 "d2000e5a50364b36c7127ca39933986d09da95b81c8b0912d4b76ee2001d23ce", // b12675
                 "558a42d78ed9b4c48a4206f3f4127a3534cfead091b10c401eca96804cd03056", // b12360
@@ -2619,7 +2629,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.LinuxExecutable] = new[]
             {
-                "2fce041f67c4bd2e51c5128e0fc8d8a5a2f264049defd0314d9e75f0c8d24ef2", // b13269 (current download URL)
+                "bc9fb120c4c7d5e28e3cfdd5f6aac8dd3a0d4b10e2b8e646900c9585596083c0", // b13494 (current download URL)
+                "2fce041f67c4bd2e51c5128e0fc8d8a5a2f264049defd0314d9e75f0c8d24ef2", // b13269
                 "fda6b60b616156b6a8c8b1c151de6388121932b241bbd18f47e2fcfdbd9de141", // b12977
                 "c805b24c04635bf9ffabc09c725a6379840b9956d9aeb6eb46789da9b5b40702", // b12675
                 "75303dcfcc25a00e04e6dffeb19f209f1d2ab0377c8309096f91f1a910e7e997", // b12360
@@ -2648,7 +2659,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.LinuxArm64Executable] = new[]
             {
-                "1c47ecb8eb76d1610da91fe3764424f7b693c61bacc356e11e8793574b8d8164", // b13269 (current download URL)
+                "047d408e09c67e1479608dca3bbc0f6a37eb1e8ebc9ef836fa1d6131d15a60e9", // b13494 (current download URL)
+                "1c47ecb8eb76d1610da91fe3764424f7b693c61bacc356e11e8793574b8d8164", // b13269
                 "b1aed91e979b545f1c2698b6a803f1dd552a62cbe2944c29a9559b8c9ad2d140", // b12977
                 "c54f840cd186845aee07a676c98f6f7854424d29332bb581bba03a74512752d9", // b12675
                 "04c6cea1d90bcbad312270d76a7eeb7be088d2a91a353cead218b0ed4b77cfcf", // b12360
@@ -2676,8 +2688,8 @@ public static class DownloadHashManager
             },
             [LlamaCpp.MacOsArm64Executable] = new[]
             {
-                // Identical bytes to b12977 — the macOS ARM64 llama-server is unchanged since then.
-                "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6", // b13269 (current download URL)
+                "b98ac18a32c1f421253cdf26b304884469a9f40f585d1bab8579544ca3a3108f", // b13494 (current download URL)
+                "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6", // b13269 (identical to b12977)
                 "685941b8df982e4e205fd20492f9aaa9418f2d1224ba3d311a686abd0edb0439", // b12675
                 "685941b8df982e4e205fd20492f9aaa9418f2d1224ba3d311a686abd0edb0439", // b12360
                 "e7e3c60a5e612460d095bfd219047040d6bb9d0b56466aae30a480980b676959", // b12110
