@@ -41,6 +41,9 @@ public class NOcrSpaceDetectorTests
     [Fact]
     public void StandaloneEllipsis_ThreeSquareQuotesBecomeDotsOnlyOnTheirOwnLine()
     {
+        var raised = Mark("'", 21);
+        raised.ImageSplitterItem!.Top = 10;
+        Assert.Equal("' ' '", Fix(Mark("'", 0), new(" "), raised, new(" "), Mark("'", 43)));
         Assert.Equal("...", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 43)));
         Assert.Equal("a" + Environment.NewLine + "...", Fix(Mark("a", 0), new(Environment.NewLine),
             Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark(".", 43)));
@@ -55,7 +58,8 @@ public class NOcrSpaceDetectorTests
         var letters = Line(5, 9, 8);
         letters.Add(new ImageSplitterItem2(Environment.NewLine));
         letters.AddRange(Line(35, 3, 4, 12, 3, 13));
-        var result = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out _);
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var threshold);
+        Assert.Equal(8, threshold);
         Assert.Equal(new[] { 9, 8, 12, 13 }, SpacesKept(result));
     }
 

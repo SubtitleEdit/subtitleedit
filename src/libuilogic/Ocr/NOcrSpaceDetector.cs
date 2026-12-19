@@ -33,19 +33,20 @@ public class NOcrSpaceDetector
     /// Removes the space items of <paramref name="letters"/> that are only gaps between letters.
     /// </summary>
     /// <param name="letters">Split with <see cref="SplitPixelsAreSpace"/>.</param>
-    /// <param name="pixelsAreSpace">The threshold used, in pixels (of the first line), for code
+    /// <param name="pixelsAreSpace">The threshold used, in pixels (of the first text-sized line), for code
     /// that still needs a pixel value.</param>
     public List<ImageSplitterItem2> RemoveFalseSpaces(List<ImageSplitterItem2> letters, out int pixelsAreSpace)
     {
         var lines = GetLines(letters);
-        var relativeThreshold = FindRelativeThreshold(letters, lines);
+        var tallest = lines.Max(line => line.Height);
+        var relativeThreshold = FindRelativeThreshold(letters, lines, tallest);
 
         var result = new List<ImageSplitterItem2>(letters.Count);
         pixelsAreSpace = -1;
         foreach (var (start, end, height) in lines)
         {
             var threshold = Math.Max(2, (int)Math.Round(height * relativeThreshold, MidpointRounding.AwayFromZero));
-            if (pixelsAreSpace < 0 && height > 0)
+            if (pixelsAreSpace < 0 && height > 0 && height * 2 >= tallest)
             {
                 pixelsAreSpace = threshold;
             }
@@ -81,7 +82,10 @@ public class NOcrSpaceDetector
     /// A vertical cut can miss an entire space before j or after f, while the gap
     /// between the boxes of o and v can split a single italic word.
     /// </summary>
-    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace, List<ImageSplitterItem2>? letters = null)
+    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace) =>
+        FixSpacingAfterRecognition(matches, pixelsAreSpace, null);
+
+    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace, List<ImageSplitterItem2>? letters)
     {
         FixStandaloneEllipses(matches);
         RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
@@ -181,11 +185,16 @@ public class NOcrSpaceDetector
             var second = matches[middle].ImageSplitterItem!;
             var third = matches[end].ImageSplitterItem!;
             var step = second.X - first.X;
-            if (step > 0 && step <= first.NikseBitmap!.Width * 4 &&
+            if (Aligned(second) && Aligned(third) && step > 0 && step <= first.NikseBitmap!.Width * 4 &&
                 Math.Abs(third.X - second.X - step) <= 2)
             {
                 matches[start].Text = matches[middle].Text = matches[end].Text = ".";
             }
+
+            bool Aligned(ImageSplitterItem2 dot) =>
+                Math.Abs(dot.Top - first.Top) <= 1 &&
+                Math.Abs(dot.NikseBitmap!.Height - first.NikseBitmap!.Height) <= 1 &&
+                Math.Abs(dot.NikseBitmap.Width - first.NikseBitmap.Width) <= 1;
         }
 
         int Next(int index) => index + 1 < matches.Count && matches[index + 1].Text == " " ? index + 2 : index + 1;
@@ -357,11 +366,10 @@ public class NOcrSpaceDetector
         return matches;
     }
 
-    private double FindRelativeThreshold(List<ImageSplitterItem2> letters, List<(int Start, int End, int Height)> lines)
+    private double FindRelativeThreshold(List<ImageSplitterItem2> letters, List<(int Start, int End, int Height)> lines, int tallest)
     {
         // A line of dots has gaps wider than its own height. Including those in
         // the search can make even word spaces on the text line look too small.
-        var tallest = lines.Max(line => line.Height);
         var gaps = new List<double>();
         foreach (var (start, end, height) in lines)
         {
