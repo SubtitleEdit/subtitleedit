@@ -22,7 +22,7 @@ Subtitle Edit can automatically transcribe audio to text using Whisper-based and
 | Alibaba Qwen3-ASR | All | Online Qwen3-ASR via Alibaba Model Studio (DashScope) |
 | Google Cloud Speech-to-Text | All | Online Google Cloud Speech-to-Text v2 (Chirp models) with word-level timings. Needs a service account key file (JSON) - the v2 API does not accept API keys |
 | Qwen3 ASR CPP | Windows, Linux, macOS | Local Qwen3 ASR engine with downloadable GGUF models |
-| Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, Voxtral |
+| Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, TheWhisper, Voxtral |
 
 Engines and models are downloaded automatically on first use.
 
@@ -37,7 +37,7 @@ There is no single best model - it depends on the language. For the languages be
 | Japanese | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (2.0% character error rate) | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
 | Spanish | Whisper CPP `large-v3-turbo-q5_0` (2.1% WER) | Crisp ASR Cohere `cohere-transcribe-2-q8_0` (2.4% WER). The two were close on [12 Latin American Spanish clips](#whisper-runtimes-compared-on-an-m4-cpu). |
 | Swedish | Whisper `large-v3-turbo` | Crisp ASR Canary |
-| Danish | Crisp ASR Qwen3 `rumble-2-flash-q8_0` | Crisp ASR Parakeet `parakeet-ultra` for speed, or Crisp ASR Canary |
+| Danish | Crisp ASR Qwen3 `rumble-2-flash-q8_0` | [TheWhisper](#thewhisper-large-v3-turbo) for accuracy or Crisp ASR Parakeet `parakeet-ultra` for speed |
 | Arabic | Crisp ASR Cohere `cohere-transcribe-2-q8_0` | Crisp ASR Cohere `cohere-transcribe-2-nano-q8_0` |
 | Other languages | Crisp ASR Qwen3 `rumble-2-flash-q8_0` (45 languages) or Whisper `large-v3` / `large-v3-turbo` | Crisp ASR Omni for languages nothing else lists |
 
@@ -104,7 +104,7 @@ This smaller comparison uses 12 [FLEURS](https://huggingface.co/datasets/google/
 
 All Whisper runs used Large v3 Turbo on an Apple M4 CPU with four threads and no GPU. Whisper CPP (1.9.6-dev) and the CrispASR 0.8.59 CLI used the same GGML Q5_0 file. CTranslate2 and WhisperX used native CTranslate2 weights with INT8 compute, and the OpenAI Python engine used its original checkpoint with FP32 compute. WhisperX kept its built-in voice activity detection (VAD) on and ran without word alignment. The timed batches include startup and model loading. Where supported, Cohere and Parakeet's English and Danish scores come from the same clips in an earlier run and were not separately timed on this subset.
 
-- **Whisper CPP and CrispASR Whisper were close with identical weights.** Both scored 5.3% on clean English and 16.4% on Danish, and their timed runs differed by less than half a second. CrispASR's Whisper backend is available in its CLI, not in Subtitle Edit's Crisp ASR backend picker.
+- **Whisper CPP and CrispASR Whisper were close with identical weights.** Both scored 5.3% on clean English and 16.4% on Danish, and their timed runs differed by less than half a second. This comparison used CrispASR’s standard `whisper` CLI backend. The [TheWhisper](#thewhisper-large-v3-turbo) option in Subtitle Edit uses TheStageAI’s separate model.
 - **Cohere 2 led noisy English, French and German in this sample.** Parakeet Ultra led clean English and tied WhisperX on Danish. Small differences in this sample are not enough to establish a general ranking.
 - **CPU speed did not predict recognition quality.** The OpenAI Python engine was fastest in the timed Whisper comparison, but inserted extra text in the joined Spanish sample. Results may differ on GPU or with film dialogue.
 
@@ -112,7 +112,7 @@ All Whisper runs used Large v3 Turbo on an Apple M4 CPU with four threads and no
 
 - **Whisper CPP** is shown as a single entry; the CPU / cuBLAS / Vulkan backends are selected from a secondary dropdown when Whisper CPP is selected.
 - **Qwen3 ASR CPP** includes 0.6B and 1.7B model options, plus a forced-aligner model used for timing workflows.
-- **Crisp ASR** is exposed as one engine that wraps multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, Voxtral). Pick the backend from the Crisp ASR backend dropdown - see [Crisp ASR backends](#crisp-asr-backends) for what each one is good at, and [Choosing a model](#choosing-a-model) for measured accuracy.
+- **Crisp ASR** is exposed as one engine that wraps multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, TheWhisper, Voxtral). Pick the backend from the Crisp ASR backend dropdown - see [Crisp ASR backends](#crisp-asr-backends) for what each one is good at, and [Choosing a model](#choosing-a-model) for measured accuracy.
 - A **Forced aligner** option is shown for Crisp ASR backends and exposes the built-in aligner, Canary CTC, Qwen3, and the wav2vec2 zoo (12 language-specific CTC aligners that run on top of any Crisp ASR backend).
 - **Detect speakers** (Crisp ASR backends, except MOSS Diarize which labels speakers itself) starts each line with the speaker, like `(speaker 0)`, using NVIDIA's Sortformer diarization (up to 8 speakers). The Nemotron-3-Diarization (Sortformer) model (107 MB) is downloaded on first use, and Crisp ASR v0.8.37 or newer is needed. Works best with backends that split lines where the speaker changes, like Parakeet and Cohere.
 - **Purfview Faster Whisper XXL** has a **Multilingual (detect per segment)** language entry below **Auto detect**: the language is detected for every segment instead of once for the whole file, which helps with audio that switches between spoken languages.
@@ -136,6 +136,7 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 | **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 led the Russian results in the [validation-set comparison](#measured-word-error-rate) and is a fast alternative for French, German, Dutch and Polish. GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. An option for Arabic dialects, but large and slower than the fast multilingual models. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **MOSS Diarize** | 2 (en, zh) | Native timings + speaker labels | 1.41 - 1.82 GB | Labels who is speaking. This is the backend preselected by the text-to-speech speaker-separation workflow |
+| **[TheWhisper](#thewhisper-large-v3-turbo)** | 100 | Native timings | 474 MB | TheStageAI’s Large v3 Turbo model. Supports automatic language detection and uses Silero and word-based splitting by default. Requires CrispASR v0.8.61 or later. |
 | **Qwen3** | 30 | Needs aligner | 631 MB - 4.7 GB | Strong all-rounder in 0.6B and 1.7B, with an anime / visual-novel Japanese fine-tune. Also supplies the Qwen3 forced-aligner model |
 | **Omni** | 149 | Needs aligner | 1.08 - 3.26 GB | By far the widest language coverage - the place to start for a language no other backend lists. Languages use NLLB-style codes (`eng_Latn`, `cmn_Hans`) |
 | **Fire Red** | 49 | Needs aligner | 1 - 2.4 GB | FireRedASR2. Chinese-first, and the only backend covering Chinese regional languages: Cantonese, Shanghainese, Minnan, Gan, Hakka and Xiang |
@@ -147,6 +148,22 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 | **Granite** | 6 (en, fr, de, es, pt, ja) | Needs aligner | 1.54 - 5.58 GB | IBM Granite Speech 5.0 2B (`granite-speech-5.0-2b-*`, q4_k and f16) and 4.1 2B. For 4.1 the `plus` models are the newer revision; `mini` and `f16enc` trade encoder precision for size |
 | **Kyutai** | 2 (en, fr) | Needs aligner | 0.67 - 5.01 GB | Kyutai STT in 1B and 2.6B |
 | **Voxtral** | 8 | Needs aligner | 2.65 - 9.36 GB | Mistral Voxtral Mini 3B. The backend has no built-in aligner entry at all, so a CTC aligner is always used |
+
+### TheWhisper Large v3 Turbo
+
+Choose **Crisp ASR** as the engine and **TheWhisper** as the backend. Install CrispASR v0.8.61 or later and download `thewhisper-large-v3-turbo-q4_k.bin` (474 MB). Select the spoken language or **Auto detect**. The model supplies its own timestamps, so you can leave the forced aligner on **Built-in aligner**.
+
+Leave **VAD** on **Auto** to use Silero. The default parameters `--max-len 50 --split-on-punct --split-on-word` keep words together when splitting long lines. Review very short cues after transcription.
+
+TheWhisper is a useful option for Danish and Swedish if you can allow extra processing time. In a [FLEURS](https://huggingface.co/datasets/google/fleurs) comparison with CrispASR v0.8.61 on an Apple M4, each file contained the first 30 validation recordings for that language, separated by one second of silence. The table shows word error rate and processing time for one run per file.
+
+| Backend and model | Danish (5 min 47 s) | Swedish (5 min 58 s) |
+|---|---:|---:|
+| TheWhisper Q4_K with Silero | 13.0% in 58 s | 13.0% in 57 s |
+| Qwen3 Rumble-2-Flash Q8_0 with FireRed | 15.1% in 31 s | 13.6% in 31 s |
+| Parakeet Ultra Q4_K | 19.4% in 8 s | 18.1% in 8 s |
+
+The Swedish difference between TheWhisper and Rumble was only four word errors. For Danish, TheWhisper produced 10 cues under half a second, compared with four for Rumble. These are small samples of read speech. Try a short section of your video before choosing a backend.
 
 ### Picking a quantization
 
@@ -220,11 +237,24 @@ Advanced settings are stored per engine, so you can keep separate parameters for
 
 ### Voice activity detection with Crisp ASR
 
-For the **Cohere**, **Mega**, **Granite**, **Qwen3**, **Index-Echo**, **GigaAM** and **Jais** backends, Subtitle Edit always adds `--vad` and a VAD model to the command line (the bundled Silero model; FireRedVAD for Qwen3). Without VAD these backends cut long audio into fixed chunks and lose words at every cut - GigaAM-Multilingual-v2 went from 17-32% to 4-6% word error rate with VAD, Jais from 26% to 9%. For the other backends, VAD is used when you pick a model in the **VAD** dropdown.
+With **VAD** set to **Auto**, Subtitle Edit uses Silero for **Cohere**, **Mega**, **Granite**, **Index-Echo**, **GigaAM**, **Jais** and **TheWhisper**. **Qwen3** uses FireRedVAD. For other backends, choose a detector in the **VAD** dropdown to enable it. Voice detection can prevent missing or repeated words where the engine would otherwise cut long audio into fixed chunks.
 
 VAD usually gives tighter timings, but on some material it drops quiet speech and clips the first word of a line. Crisp ASR has no `--no-vad` switch, so VAD is turned off by asking for fixed chunking instead: add `--chunk-seconds 30` (or `-ck 30`) to the advanced parameters, and Subtitle Edit leaves `--vad` out of the command line entirely. Expect the trade-off that comes with it - with VAD off, long stretches of silence or music can produce invented lines.
 
-To keep VAD and only change how it behaves, put `--vad` in the advanced parameters yourself (the **Enable VAD** button fills in the flag and the model path). An explicit `--vad` wins over `--chunk-seconds`, so the two can be combined.
+If quiet words are missing, select **Silero** and append `--vad-threshold 0.25` to the advanced parameters. Subtitle Edit still supplies the selected model. Remove the parameter to restore the default of 0.50. If you have set `--chunk-seconds` or `-ck`, remove it first. To supply your own detector explicitly, use **Enable VAD** to insert `--vad` and the model path.
+
+A lower threshold helped on unusually quiet English recordings. The results below use CrispASR v0.8.61 and Silero v6.2.0 on the first 90 English FLEURS validation recordings in three batches of 30, plus 30 recordings per other language. Percentages are pooled word error rates. Lower is better.
+
+| Backend and sample | 0.50 (default) | 0.25 |
+|---|---:|---:|
+| TheWhisper Q4_K, English | 12.92% | 10.27% |
+| TheWhisper Q4_K, Danish, French, German and Swedish | 8.03% | 8.03% |
+| Cohere Transcribe 2 Q8_0, English | 12.39% | 9.69% |
+| Cohere Transcribe 2 Q8_0, Dutch, French, German, Italian, Polish, Portuguese and Spanish | 2.83% | 2.94% |
+
+Check the audio level if entire lines are missing. In the last English batch, Cohere missed three recordings at both thresholds. After normalizing each clip separately to a peak of −3 dBFS before joining them, Cohere covered all 30 clips and scored 5.17% at both settings. Normalizing a whole video at once can leave quiet scenes unchanged if other scenes are already loud.
+
+Try the setting on a short section first. Lowering the threshold left the same gaps when we added pink noise to the second English batch at a file-wide signal-to-noise ratio of 10 dB.
 
 If a Crisp ASR run with VAD comes back with no lines at all - Silero can reject a short clip as non-speech - Subtitle Edit retries once with VAD suppressed before reporting an empty result.
 
