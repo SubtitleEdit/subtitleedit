@@ -601,6 +601,7 @@ public class NOcrDb
         string Adjacent(int offset) => GetAdjacentText(parentBitmap, list, index + offset, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         string BeyondBars(int direction) => SkipBars(parentBitmap, list, index, direction, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
 
+        var scaled = item.NikseBitmap!.Width != match.Width || item.NikseBitmap.Height != match.Height;
         var text = match.Text;
         var previous = BeyondBars(-1);
         if (previous.Length > 0 && char.IsLower(previous[^1]))
@@ -620,9 +621,24 @@ public class NOcrDb
             // Both bars in "you'II" belong to the contraction.
             text = "l";
         }
+        else if (match.Italic && text == "l" && (previous is "" or "-" or "–" or "—") &&
+                 Adjacent(-1) == previous && Adjacent(1) is "" or "'" or "’" or "s" or "t")
+        {
+            // An exact italic l can also be the capital I of a contraction or
+            // a sentence opener. A dialogue dash may touch the first word.
+            var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+            if (after.StartsWith('\'') || after.StartsWith('’') || scaled && after.Length == 0)
+            {
+                text = ChooseBarLetter("", after, after, () => false);
+            }
+            else if ((after is "" or "s" or "sn't" or "sn’t" or "t" or "t's" or "t’s") &&
+                     (previous.Length > 0 || IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                text = "I";
+            }
+        }
         else if (previous is "" or "[" or "(" && Adjacent(-1) == previous)
         {
-            var scaled = item.NikseBitmap!.Width != match.Width || item.NikseBitmap.Height != match.Height;
             var after = Adjacent(1);
             if (scaled && previous.Length == 0 && (after.Length == 0 || after is "'" or "’"))
             {

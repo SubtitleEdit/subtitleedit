@@ -159,6 +159,8 @@
     <Word from="hawa'l'en" to="hawaïen" />
     <Word from="Ia" to="la" />
     <Word from="Ià" to="là" />
+    <Word from="Iarmes" to="larmes" />
+    <Word from="Iit" to="lit" />
     <Word from="Iaryngotomie" to="laryngotomie" />
     <Word from="idee" to="idée" />
     <Word from="idees" to="idées" />
@@ -270,7 +272,15 @@
   </PartialLines>
   <BeginLines />
   <EndLines />
-  <RegularExpressions />
+  <RegularExpressions>
+    <RegEx find="(^|[.!?] )((?:&lt;i&gt;)?(?:- ?)?(?:&quot;|« ?|'')?)ll(s?)\b" replaceWith="$1$2Il$3" />
+    <!-- French initials and elisions. Keep English contractions such as I'll intact. -->
+    <RegEx find="\bl(?=n[dtfsv]\p{Ll}+\b|m(?:p\p{Ll}+|ages?)\b|talie\b)" replaceWith="I" />
+    <RegEx find="\bI(?=['’]\p{Ll}{3,}\b|à\b)" replaceWith="l" />
+    <RegEx find="\bOu(['’]est-ce\b)" replaceWith="Qu$1" />
+    <RegEx find="\boû\b" replaceWith="où" />
+    <RegEx find="\b(\d{1,2}h[0-5])O\b" replaceWith="${1}0" />
+  </RegularExpressions>
   <RegularExpressionsIfSpelledCorrectly>
 
     <!-- ============================================================ -->

@@ -81,8 +81,9 @@ public class NOcrSpaceDetector
     /// A vertical cut can miss an entire space before j or after f, while the gap
     /// between the boxes of o and v can split a single italic word.
     /// </summary>
-    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace)
+    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace, List<ImageSplitterItem2>? letters = null)
     {
+        FixStandaloneEllipses(matches);
         RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
         RemoveFalseSpacesAroundPunctuation(matches);
         for (var i = matches.Count - 1; i > 0; i--)
@@ -102,6 +103,28 @@ public class NOcrSpaceDetector
             }
 
             var a = left.ImageSplitterItem!;
+            // An italic n, m or h may span a stem and a separate arch.
+            // Measure from its last piece on the left and first on the right.
+            if (left.ExpandCount > 1)
+            {
+                if (letters == null)
+                {
+                    continue;
+                }
+
+                var index = letters.IndexOf(a);
+                if (index < 0 || index + left.ExpandCount > letters.Count)
+                {
+                    continue;
+                }
+
+                a = letters[index + left.ExpandCount - 1];
+                if (a.NikseBitmap == null)
+                {
+                    continue;
+                }
+            }
+
             var b = right.ImageSplitterItem!;
             var height = Math.Max(a.NikseBitmap!.Height, b.NikseBitmap!.Height);
 
@@ -125,13 +148,50 @@ public class NOcrSpaceDetector
                 var space = new ImageSplitterItem2(" ") { SpacePixels = (int)Math.Round(gap) };
                 matches.Insert(i, new NOcrChar { Text = " ", ImageSplitterItem = space });
             }
-            else if (hasSpace && gap >= 0 && gap < height * 0.125 && char.IsLetter(left.Text[0]) && char.IsLetter(right.Text[0]))
+            else if (hasSpace && gap >= 0 && gap < height * (left.ExpandCount > 1 ? 0.18 : 0.125) && char.IsLetter(left.Text[0]) && char.IsLetter(right.Text[0]))
             {
                 matches.RemoveAt(i - 1);
             }
         }
 
         return matches;
+    }
+
+    // With no neighbouring letters to establish the baseline, three dots
+    // can all match raised quotes. Only accept evenly spaced, dot-sized marks
+    // occupying a complete line. The punctuation pass joins the dots.
+    private static void FixStandaloneEllipses(List<NOcrChar> matches)
+    {
+        for (var start = 0; start < matches.Count; start++)
+        {
+            if (start > 0 && matches[start - 1].Text != Environment.NewLine)
+            {
+                continue;
+            }
+
+            var middle = Next(start);
+            var end = Next(middle);
+            if (end >= matches.Count || end + 1 < matches.Count && matches[end + 1].Text != Environment.NewLine ||
+                !IsDot(matches[start]) || !IsDot(matches[middle]) || !IsDot(matches[end]))
+            {
+                continue;
+            }
+
+            var first = matches[start].ImageSplitterItem!;
+            var second = matches[middle].ImageSplitterItem!;
+            var third = matches[end].ImageSplitterItem!;
+            var step = second.X - first.X;
+            if (step > 0 && step <= first.NikseBitmap!.Width * 4 &&
+                Math.Abs(third.X - second.X - step) <= 2)
+            {
+                matches[start].Text = matches[middle].Text = matches[end].Text = ".";
+            }
+        }
+
+        int Next(int index) => index + 1 < matches.Count && matches[index + 1].Text == " " ? index + 2 : index + 1;
+
+        static bool IsDot(NOcrChar c) => c.Text is "." or "'" or "’" &&
+            c.ImageSplitterItem?.NikseBitmap is { } b && b.Width * 4 >= b.Height * 3 && b.Height * 4 >= b.Width * 3;
     }
 
     // Narrow punctuation has more blank space on either side than a letter.
@@ -204,7 +264,8 @@ public class NOcrSpaceDetector
     }
 
     private static bool IsItalicLetterOrDigit(NOcrChar match) =>
-        match is { Italic: true, ExpandCount: <= 1, Text.Length: 1, ImageSplitterItem.NikseBitmap: not null } &&
+        match is { Italic: true, Text.Length: 1, ImageSplitterItem.NikseBitmap: not null } &&
+        (match.ExpandCount <= 1 || match.Text is "n" or "m" or "h" or "u") &&
         char.IsLetterOrDigit(match.Text[0]);
 
     // Project the outermost ink of each row onto the same slant without
@@ -298,10 +359,13 @@ public class NOcrSpaceDetector
 
     private double FindRelativeThreshold(List<ImageSplitterItem2> letters, List<(int Start, int End, int Height)> lines)
     {
+        // A line of dots has gaps wider than its own height. Including those in
+        // the search can make even word spaces on the text line look too small.
+        var tallest = lines.Max(line => line.Height);
         var gaps = new List<double>();
         foreach (var (start, end, height) in lines)
         {
-            if (height <= 0)
+            if (height <= 0 || height * 2 < tallest)
             {
                 continue;
             }

@@ -38,6 +38,27 @@ public class NOcrSpaceDetectorTests
         Assert.Equal(". . .", Fix(Mark(".", 0), new(" "), Mark(".", 42), new(" "), Mark(".", 84)));
     }
 
+    [Fact]
+    public void StandaloneEllipsis_ThreeSquareQuotesBecomeDotsOnlyOnTheirOwnLine()
+    {
+        Assert.Equal("...", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 43)));
+        Assert.Equal("a" + Environment.NewLine + "...", Fix(Mark("a", 0), new(Environment.NewLine),
+            Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark(".", 43)));
+        Assert.Equal("' ' 'a", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 43), Mark("a", 59)));
+        Assert.Equal("' ' '", Fix(Mark("'", 0, 16), new(" "), Mark("'", 21, 16), new(" "), Mark("'", 43, 16)));
+        Assert.Equal("' ' '", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 60)));
+    }
+
+    [Fact]
+    public void DotLine_DoesNotRaiseWordThresholdForOtherLine()
+    {
+        var letters = Line(5, 9, 8);
+        letters.Add(new ImageSplitterItem2(Environment.NewLine));
+        letters.AddRange(Line(35, 3, 4, 12, 3, 13));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out _);
+        Assert.Equal(new[] { 9, 8, 12, 13 }, SpacesKept(result));
+    }
+
     // One text line: a glyph of the given height, then for each gap a space item and a glyph.
     private static List<ImageSplitterItem2> Line(int height, params int[] gaps)
     {

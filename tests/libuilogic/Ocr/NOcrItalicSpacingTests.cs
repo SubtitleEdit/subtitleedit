@@ -174,6 +174,20 @@ public class NOcrItalicSpacingTests
     }
 
     [Fact]
+    public void SplitItalicLetter_UsesThePieceFacingTheGap()
+    {
+        var t = Stem("t", 0);
+        var m = Stem("m", 18);
+        m.ExpandCount = 2;
+        var arch = Stem("", 30);
+        var next = Stem("t", 42);
+        var result = NOcrSpaceDetector.FixSpacingAfterRecognition([t, m, new NOcrChar(" "), next], 16,
+            [t.ImageSplitterItem!, m.ImageSplitterItem!, arch.ImageSplitterItem!, next.ImageSplitterItem!]);
+
+        Assert.Equal("t mt", string.Concat(result.Select(c => c.Text)));
+    }
+
+    [Fact]
     public void NonLettersAndUprightOrExpandedMatches_KeepTheirSpacing()
     {
         Assert.Equal("10", Fix(Stem("1", 0), Stem("0", 18)));
