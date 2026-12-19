@@ -133,6 +133,46 @@ public class NOcrDbItalicSlashTests
     }
 
     [Theory]
+    [InlineData("R|Bs.", "l", "I")]
+    [InlineData("PATR|cK", "l", "I")]
+    [InlineData("P0|ice", "I", "l")]
+    [InlineData("10|2", "I", "I")]
+    public void AmbiguousBar_UsesNeighborHeightBeforeCaseAndDigitFixes(string raw, string initial, string expected)
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        var bar = new ImageSplitterItem2(0, 0, Bar());
+        db.Add(Entry(initial == "I" ? "l" : "I", bar.NikseBitmap!, 0));
+        db.Add(Entry(initial, bar.NikseBitmap!, 0));
+
+        var items = new List<ImageSplitterItem2>();
+        foreach (var c in raw)
+        {
+            if (c == '|')
+            {
+                items.Add(bar);
+                continue;
+            }
+
+            // The raw c in PATRICK is cap height. The raw zero in Police is x-height.
+            var top = c == 's' || c == '0' && raw.StartsWith('P') ? 10 : 0;
+            var width = 16 + items.Count;
+            var glyph = Draw(width, 30 - top, (canvas, paint) => canvas.DrawRect(0, 0, width, 30 - top, paint));
+            db.Add(Entry(c.ToString(), glyph, top));
+            items.Add(new ImageSplitterItem2(0, top, glyph) { Top = top });
+        }
+
+        Assert.Equal(expected, db.GetMatch(new NikseBitmap2(240, 40), items, bar, 0, true, 25)?.Text);
+    }
+
+    [Theory]
+    [InlineData("[student] |s it", "I")]
+    [InlineData("-|f she", "I")]
+    [InlineData("do | need", "I")]
+    [InlineData("|t’S fine", "I")]
+    [InlineData("…| need", "I")]
+    [InlineData("a |ittle", "l")]
+    [InlineData("2 |.", "l")]
+    [InlineData("jövendö|éseit", "l")]
     [InlineData("when | speak", "I", true)]
     [InlineData("|'m home", "I")]
     [InlineData("-|sn't that", "I")]
@@ -146,12 +186,22 @@ public class NOcrDbItalicSlashTests
     [InlineData("|ook", "l")]
     [InlineData("be|ly", "l")]
     [InlineData("2 |", "l")]
-    public void ItalicBar_UsesWordAndSentenceContext(string line, string expected, bool scaled = false)
+    [InlineData("DR|VER:", "I", false, false)]
+    [InlineData("S|D:", "I", false, false)]
+    [InlineData("|N SPANISH", "I", false, false)]
+    [InlineData("MÁG|AÜGY", "I", false, false)]
+    [InlineData("A|", "l", false, false)]
+    [InlineData("[student] |s it", "I", false, false)]
+    [InlineData("do | need", "I", false, false)]
+    [InlineData("|t'll work", "I", false, false)]
+    [InlineData("|'amour", "l", false, false)]
+    [InlineData("2 |", "l", false, false)]
+    public void AmbiguousBar_UsesWordAndSentenceContext(string line, string expected, bool scaled = false, bool italic = true)
     {
         var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
-        var glyph = Shear(Bar(), Slant);
-        db.Add(Entry("I", glyph, 0, true));
-        db.Add(Entry("l", glyph, 0, true));
+        var glyph = italic ? Shear(Bar(), Slant) : Bar();
+        db.Add(Entry("I", glyph, 0, italic));
+        db.Add(Entry("l", glyph, 0, italic));
         if (scaled)
         {
             glyph = Shear(Draw(6, 29, (canvas, paint) => canvas.DrawRect(0, 0, 6, 29, paint)), Slant);
@@ -182,7 +232,7 @@ public class NOcrDbItalicSlashTests
         Assert.Equal("l", db.GetMatchSingle(glyph, 0, true, 25)?.Text);
         var match = db.GetMatch(new NikseBitmap2(300, 40), items, bar, 0, true, 25);
         Assert.Equal(expected, match?.Text);
-        Assert.True(match!.Italic);
+        Assert.Equal(italic, match!.Italic);
     }
 
     /// <summary>"o/o" with the bar in the middle.</summary>
@@ -211,6 +261,10 @@ public class NOcrDbItalicSlashTests
     }
 
     [Theory]
+    [InlineData("[", "o", "oud", true, "l")]
+    [InlineData("", "f", "f", false, "I")]
+    [InlineData("", "t", "t’S", false, "I")]
+    [InlineData("", "'m", "'m", false, "I")]
     [InlineData("a", "i", "ing", false, "l")] // "ca/ling"
     [InlineData("P", "e", "ease", false, "l")] // "P/ease"
     [InlineData("H", "L", "L", false, "I")] // all capitals

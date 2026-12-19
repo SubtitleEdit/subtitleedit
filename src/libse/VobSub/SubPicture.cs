@@ -89,6 +89,68 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             return ParseDisplayControlCommands(true, colorLookupTable, fourColors, useCustomColors, crop);
         }
 
+        /// <summary>
+        /// Standalone DVD SUP has no IFO color table. Identify the outline by its
+        /// contact with the transparent background, retaining the inner antialiasing.
+        /// </summary>
+        public SKBitmap GetDvdSupBitmap()
+        {
+            // Keep the three opaque indices distinguishable until the outline is known.
+            var bitmap = GetBitmap(null, SKColors.Transparent, SKColors.Red, SKColors.Green, SKColors.Blue, false);
+            var pixels = bitmap.Pixels;
+            var width = bitmap.Width;
+            var counts = new int[4];
+            var edges = new int[4];
+            static int Index(SKColor c) => c.Alpha == 0 ? 0 : c.Red != 0 ? 1 : c.Green != 0 ? 2 : 3;
+
+            bool TouchesBackground(int i) =>
+                i < width || i >= pixels.Length - width || i % width == 0 || i % width == width - 1 ||
+                pixels[i - width].Alpha == 0 || pixels[i + width].Alpha == 0 ||
+                pixels[i - 1].Alpha == 0 || pixels[i + 1].Alpha == 0;
+
+            for (var i = 0; i < pixels.Length; i++)
+            {
+                var index = Index(pixels[i]);
+                if (index != 0)
+                {
+                    counts[index]++;
+                    if (TouchesBackground(i))
+                    {
+                        edges[index]++;
+                    }
+                }
+            }
+
+            // Require one color to account for over 75% of the exposed
+            // pixels, with a second color inside it. Otherwise prefer pattern.
+            var outline = 0;
+            var totalEdges = edges[1] + edges[2] + edges[3];
+            var total = counts[1] + counts[2] + counts[3];
+            for (var i = 1; i <= 3; i++)
+            {
+                if (edges[i] > 3 * (totalEdges - edges[i]) && counts[i] < total)
+                {
+                    outline = i;
+                    break;
+                }
+            }
+
+            var pattern = counts[1] > 0 ? 1 : counts[2] > 0 ? 2 : 3;
+            for (var i = 0; i < pixels.Length; i++)
+            {
+                var index = Index(pixels[i]);
+                if (index != 0)
+                {
+                    // Some encoders repeat the stroke color outside as a shadow.
+                    var ink = outline == 0 ? index == pattern : index != outline && !TouchesBackground(i);
+                    pixels[i] = ink ? SKColors.White : SKColors.Black;
+                }
+            }
+
+            bitmap.Pixels = pixels;
+            return bitmap;
+        }
+
         private SKBitmap ParseDisplayControlCommands(bool createBitmap, List<SKColor> colorLookUpTable, List<SKColor> fourColors, bool useCustomColors, bool crop)
         {
             ImageDisplayArea = new SKRectI();
