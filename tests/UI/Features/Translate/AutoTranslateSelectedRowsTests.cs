@@ -205,6 +205,68 @@ public class AutoTranslateSelectedRowsTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task EchoedRows_CanBeReviewedAndCorrected()
+    {
+        var (vm, window, grid, translator) = OpenWindow("First line.", "Skipped.", "Last line.");
+        try
+        {
+            translator.TranslateText = text => text;
+            vm.Rows[1].TranslatedText = vm.Rows[1].Text;
+            Select(vm, grid, 0, 2);
+            await vm.TranslateRowsCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+
+            var next = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Command == vm.SelectNextUnchangedTranslationCommand);
+            Assert.True(next.IsEffectivelyVisible);
+            grid.SelectedItem = vm.Rows[0];
+            vm.SelectNextUnchangedTranslationCommand.Execute(null);
+            Assert.Same(vm.Rows[2], grid.SelectedItem);
+            vm.OnTranslationEdited(vm.Rows[2], "Sidste linje.");
+            vm.SelectNextUnchangedTranslationCommand.Execute(null);
+            Assert.Same(vm.Rows[0], grid.SelectedItem);
+
+            translator.TranslateText = _ => "Første linje.";
+            await vm.TranslateRowCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+            Assert.False(next.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void IntentionallyKeptMusic_IsNotFlagged()
+    {
+        var settings = Configuration.Settings.Tools;
+        var original = settings.AutoTranslateKeepMusicLines;
+        try
+        {
+            settings.AutoTranslateKeepMusicLines = true;
+            var row = new TranslateRow { Text = "♪ A song ♪", TranslatedText = "♪ A song ♪" };
+            Assert.False(AutoTranslateViewModel.IsUnchangedTranslation(row));
+        }
+        finally
+        {
+            settings.AutoTranslateKeepMusicLines = original;
+        }
+    }
+
+    [Theory]
+    [InlineData("Hello.", " Hello. ", true)]
+    [InlineData("Hello.", "Hej.", false)]
+    [InlineData("<i>123</i>", "<i>123</i>", false)]
+    [InlineData("...", "...", false)]
+    [InlineData("", "", false)]
+    public void UnchangedTranslations_RequireMatchingWords(string source, string translation, bool expected)
+    {
+        var row = new TranslateRow { Text = source, TranslatedText = translation };
+        Assert.Equal(expected, AutoTranslateViewModel.IsUnchangedTranslation(row));
+    }
+
     private static async Task WaitUntilDone(AutoTranslateViewModel vm)
     {
         for (var i = 0; i < 500 && !vm.IsTranslateEnabled; i++)
