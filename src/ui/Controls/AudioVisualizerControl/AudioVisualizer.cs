@@ -1019,10 +1019,15 @@ public partial class AudioVisualizer : Control
 
         // Wheel, slider and shortcuts all change ZoomFactor. While paused the cursor
         // timer only recenters on a seek, so adjust the view here without seeking.
-        if (change.Property == ZoomFactorProperty && GetIsVideoPlaying != null &&
-            Se.Settings.Waveform.CenterVideoPosition && WavePeaks?.SampleRate > 0 &&
-            Bounds.Width > 0 && ZoomFactor > 0 &&
-            (GetIsVideoPlaying() || (Se.Settings.Waveform.CenterVideoPositionAlsoWhenPaused && !IsEditingWithPointer)))
+        if (change.Property != ZoomFactorProperty || GetIsVideoPlaying == null ||
+            !Se.Settings.Waveform.CenterVideoPosition || WavePeaks == null ||
+            WavePeaks.SampleRate <= 0 || Bounds.Width <= 0 || ZoomFactor <= 0)
+        {
+            return;
+        }
+
+        // A deliberate zoom can recenter immediately after a drag ends.
+        if (GetIsVideoPlaying() || (Se.Settings.Waveform.CenterVideoPositionAlsoWhenPaused && !_pointerDragActive))
         {
             CenterOnPosition(CurrentVideoPositionSeconds);
         }

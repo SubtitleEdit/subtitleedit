@@ -36,11 +36,20 @@ public class AudioVisualizerZoomTests
             av.Arrange(new Rect(0, 0, 400, 100));
             av.OnVideoPositionChanged += (_, _) => Assert.Fail("Zoom must not seek");
 
+            av.StartPositionSeconds = 7;
+            av.VerticalZoomFactor = 2;
+            Assert.Equal(7, av.StartPositionSeconds);
+            av.StartPositionSeconds = 8;
+
             av.ZoomFactor = 2;
             Assert.Equal(zoomedInStart, av.StartPositionSeconds);
             av.ZoomFactor = 0.5;
             Assert.Equal(zoomedOutStart, av.StartPositionSeconds);
             Assert.Equal(10, av.CurrentVideoPositionSeconds);
+
+            av.CurrentVideoPositionSeconds = 0.25;
+            av.ZoomFactor = 1;
+            Assert.Equal(center && (playing || centerPaused) ? 0 : 8, av.StartPositionSeconds);
         }
         finally
         {
