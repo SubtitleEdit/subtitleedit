@@ -231,7 +231,7 @@ public class NOcrLatinSubtitleTests
     {
         var db = LoadLatin();
 
-        // The small Danish a and o matched 8 and 0. Keep a real timecode zero distinct.
+        // The small Danish a and o matched 8 and 0. Keep the zero in "6.00" distinct.
         Check(db, "a", 8, false, """
             ...#####..
             ..#######.
@@ -749,9 +749,13 @@ public class NOcrLatinSubtitleTests
             }
         }
 
-        var match = db.GetMatch(parent, [first, second], first, 0, true, 25, lastDitch: true);
-        Assert.Equal("\"", match?.Text);
-        Assert.Equal(2, match!.ExpandCount);
+        foreach (var batch in new[] { true, false })
+        {
+            var match = db.GetMatch(parent, [first, second], first, 0, true, 25,
+                lastDitch: batch, italicFactor: batch ? 0 : 0.2);
+            Assert.Equal("\"", match?.Text);
+            Assert.Equal(2, match!.ExpandCount);
+        }
     }
 
     private static NikseBitmap2 FromMask(string mask)
@@ -760,6 +764,7 @@ public class NOcrLatinSubtitleTests
         var bitmap = new NikseBitmap2(rows[0].Length, rows.Length);
         for (var y = 0; y < rows.Length; y++)
         {
+            Assert.Equal(bitmap.Width, rows[y].Length);
             for (var x = 0; x < rows[y].Length; x++)
             {
                 if (rows[y][x] == '#')
