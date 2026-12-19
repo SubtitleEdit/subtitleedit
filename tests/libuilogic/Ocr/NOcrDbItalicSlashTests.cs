@@ -95,11 +95,13 @@ public class NOcrDbItalicSlashTests
         Assert.Equal("I", db.GetMatch(parent, [first, capital], capital, 0, true, 25)?.Text);
     }
 
-    [Fact]
-    public void SameBarInDifferentWords_ResolvesAfterCacheLookup()
+    [Theory]
+    [InlineData(0, "l")]
+    [InlineData(10, "I")] // A bar trained at another vertical position isn't an exact alternative.
+    public void SameBarInDifferentWords_ResolvesAfterCacheLookup(int lowercaseTop, string expectedMiddle)
     {
         var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
-        db.Add(Entry("l", Bar(), 0));
+        db.Add(Entry("l", Bar(), lowercaseTop));
         db.Add(Entry("I", Bar(), 0)); // most recently trained entry wins the exact match
         db.Add(Entry("o", Ring(), 10));
         var parent = new NikseBitmap2(100, 40);
@@ -108,7 +110,7 @@ public class NOcrDbItalicSlashTests
         var last = new ImageSplitterItem2(35, 10, Ring()) { Top = 10 };
 
         Assert.Equal("I", db.GetMatch(parent, [bar], bar, 0, true, 25)?.Text);
-        Assert.Equal("l", db.GetMatch(parent, [first, bar, last], bar, 0, true, 25)?.Text);
+        Assert.Equal(expectedMiddle, db.GetMatch(parent, [first, bar, last], bar, 0, true, 25)?.Text);
         Assert.Equal("I", db.GetMatch(parent, [bar], bar, 0, true, 25)?.Text);
     }
 

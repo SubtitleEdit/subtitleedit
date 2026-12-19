@@ -56,9 +56,17 @@ async function prepareOffline() {
         if (waiting?.scriptURL === worker.href && active) {
             // Either cache can lose files while the old tab keeps the update waiting.
             await verifyCache(waiting);
-            if (active.scriptURL === worker.href) await verifyCache(active);
-            show('Update downloaded. Close all editor windows and reopen to use the new version.');
-        } else if (registration.active?.scriptURL === worker.href || registration.waiting?.scriptURL === worker.href) {
+            const reopen = 'Close all editor windows and reopen to use the new version.';
+            if (active.scriptURL === worker.href) {
+                try {
+                    await verifyCache(active);
+                } catch {
+                    // The server may no longer have files matching the old build's hashes.
+                    return show('The current version is missing offline files. ' + reopen, 'Retry');
+                }
+            }
+            show('Update downloaded. ' + reopen);
+        } else if (active?.scriptURL === worker.href || waiting?.scriptURL === worker.href) {
             await verifyCache((await navigator.serviceWorker.ready).active);
             show('Ready offline. Try reopening the editor without Wi-Fi before travelling.');
         } else {

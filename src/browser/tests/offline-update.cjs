@@ -55,7 +55,18 @@ async function run(page) {
         assert.ok(await page.evaluate(async v =>
             !!await caches.match('./index.html', { cacheName: 'subtitle-edit:' + location.href + ':' + v }), version));
     }
-    console.log('Pending update detects missing files and repairs both caches on retry');
+    // The host may have retired the old build. Reopening must still be offered
+    // when the waiting build is complete and only the active cache is damaged.
+    available = false;
+    await page.evaluate(async () => {
+        const cache = await caches.open('subtitle-edit:' + location.href + ':1');
+        if (!await cache.delete('./index.html')) throw new Error('Missing active asset');
+        window.dispatchEvent(new Event('online'));
+    });
+    await status.filter({ hasNotText: 'Preparing' }).waitFor();
+    assert.match(await status.textContent(), /Close all editor windows and reopen/);
+    assert.match(await status.textContent(), /current version/i);
+    console.log('Pending update verifies both caches, repairs on retry and handles a retired build');
 }
 
 (async () => {

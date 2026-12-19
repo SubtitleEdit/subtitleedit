@@ -598,8 +598,7 @@ public class NOcrDb
         if (!scaled && IsMatch(bitmap, match, 0))
         {
             var alternative = match.Text == "I" ? "l" : "I";
-            if (!OcrCharacters.Any(c => c.Text == alternative && c.Width == bitmap.Width &&
-                                        c.Height == bitmap.Height && IsMatch(bitmap, c, 0)))
+            if (GetExactMatchSingle(bitmap, topMargin, requiredText: alternative) == null)
             {
                 return match;
             }
@@ -2195,7 +2194,7 @@ public class NOcrDb
         }
     }
 
-    private NOcrChar? GetExactMatchSingle(NikseBitmap2 bitmap, int topMargin, BaselinePlacement placement = BaselinePlacement.Unknown)
+    private NOcrChar? GetExactMatchSingle(NikseBitmap2 bitmap, int topMargin, BaselinePlacement placement = BaselinePlacement.Unknown, string? requiredText = null)
     {
         var index = _exactSizeIndex;
         if (index == null)
@@ -2230,7 +2229,8 @@ public class NOcrDb
 
         foreach (var oc in candidates)
         {
-            if ((Math.Abs(oc.MarginTop - topMargin) < 5 || MatchesByBaseline(bitmap, oc, placement)) &&
+            if ((requiredText == null || oc.Text == requiredText) &&
+                (Math.Abs(oc.MarginTop - topMargin) < 5 || MatchesByBaseline(bitmap, oc, placement)) &&
                 FitsBaselinePlacement(oc, placement) && IsMatch(bitmap, oc, 0))
             {
                 return oc;
