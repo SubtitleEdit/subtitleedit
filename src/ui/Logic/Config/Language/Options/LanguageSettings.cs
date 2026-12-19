@@ -600,7 +600,7 @@ public class LanguageSettings
         WaveformShowCps = "Show chars/sec";
         WaveformShowBookmarks = "Show bookmarks";
         WaveformFocusOnMouseOver = "Focus on mouse over";
-        WaveformCenterVideoPositionAlsoWhenPaused = "Center video position also while paused";
+        WaveformCenterVideoPositionAlsoWhenPaused = "Keep playhead centered also while paused";
         WaveformSelectCurrentSubtitleWhilePaused = "Select current subtitle also while paused";
         WaveformRememberZoom = "Remember zoom (horizontal and vertical)";
         WaveformShowToolbar = "Show toolbar";

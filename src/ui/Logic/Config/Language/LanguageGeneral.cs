@@ -1870,7 +1870,7 @@ public class LanguageGeneral
         Volume = "Volume";
         Warning = "Warning";
         Waveform = "Waveform";
-        WaveformCenterOnVideoPosition = "Waveform center on video position";
+        WaveformCenterOnVideoPosition = "Toggle centered playhead";
         WaveformPasteFromClipboard = "Paste from clipboard";
         WaveformSpectrogram = "Waveform/spectrogram";
         Width = "Width";
