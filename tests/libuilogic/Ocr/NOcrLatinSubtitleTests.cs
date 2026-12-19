@@ -758,6 +758,34 @@ public class NOcrLatinSubtitleTests
         }
     }
 
+    // Two-color splitter output from PGS cues. Include the real characters that
+    // previously won the match so training a similar shape cannot displace them.
+    [Theory]
+    [InlineData("italic-w", "w", 20, true)]
+    [InlineData("ae", "æ", 8, false)]
+    [InlineData("italic-apostrophe-s", "'s", 1, true)]
+    [InlineData("italic-zero", "0", 0, true)]
+    [InlineData("italic-capital-o", "O", 0, true)]
+    [InlineData("slashed-o", "Ø", 0, false)]
+    [InlineData("italic-one", "1", 1, true)]
+    [InlineData("italic-capital-b", "B", 5, true)]
+    [InlineData("italic-eight", "8", 4, true)]
+    [InlineData("italic-capital-j", "J", 1, true)]
+    [InlineData("italic-l", "l", 0, true)]
+    [InlineData("italic-capital-i", "I", 1, true)]
+    [InlineData("slash", "/", 0, true)]
+    [InlineData("italic-fly-period", "fly.", 0, true)]
+    [InlineData("e-circumflex-dot", "ệ", 0, false)]
+    [InlineData("a-breve-acute", "ắ", 0, false)]
+    [InlineData("a-circumflex-acute", "ấ", 0, false)]
+    public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
+        using var image = SKBitmap.Decode(path);
+        Assert.NotNull(image);
+        Check(LoadLatin(), text, top, italic, new NikseBitmap2(image));
+    }
+
     private static NikseBitmap2 FromMask(string mask)
     {
         var rows = mask.ReplaceLineEndings("\n").Split('\n');
@@ -778,8 +806,10 @@ public class NOcrLatinSubtitleTests
     }
 
     private static void Check(NOcrDb db, string text, int top, bool italic, string mask)
+        => Check(db, text, top, italic, FromMask(mask));
+
+    private static void Check(NOcrDb db, string text, int top, bool italic, NikseBitmap2 bitmap)
     {
-        var bitmap = FromMask(mask);
         var item = new ImageSplitterItem2(0, 0, bitmap) { Top = top };
         foreach (var batch in new[] { true, false })
         {
