@@ -909,7 +909,7 @@ public partial class MainViewModel :
     private const double PlayheadResyncThresholdSeconds = 0.5; // drift beyond this = real discontinuity -> snap
     private const double PlayheadDriftCorrection = 0.05; // gentle pull toward mpv when its clock is live
 
-    // "Center video position also while paused": paused centering/selection only reacts to
+    // "Keep playhead centered also while paused": paused centering/selection only reacts to
     // position *changes*, so they track the last seen play-head position between timer ticks.
     private double _pausedCenterLastSeconds = -1;
 
