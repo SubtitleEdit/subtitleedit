@@ -31,8 +31,14 @@ public class BatchConvertAutoTranslateEngineTests
         var remove = view.GetLogicalDescendants().OfType<Button>().Single(b => b.Command == vm.RemoveFirstTargetLanguageCommand);
         Assert.False(remove.IsVisible);
 
+        var italian = new TranslationPair("Italian", "it");
         var french = new TranslationPair("French", "fr");
         var german = new TranslationPair("German", "de");
+        vm.TargetLanguages.Clear();
+        vm.TargetLanguages.Add(italian);
+        vm.TargetLanguages.Add(french);
+        vm.TargetLanguages.Add(german);
+        vm.SelectedTargetLanguage = italian;
         vm.ExtraTargetLanguages.Add(new ExtraTargetLanguageItem { SelectedLanguage = french });
         vm.ExtraTargetLanguages.Add(new ExtraTargetLanguageItem { SelectedLanguage = german });
         Assert.True(remove.IsVisible);
