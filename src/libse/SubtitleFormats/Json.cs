@@ -524,6 +524,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 text = text.Trim('[', ']').Trim();
                 int onCount = 0;
                 bool keepNext = false;
+                bool inString = false;
                 var sb = new StringBuilder();
                 foreach (var c in text)
                 {
@@ -536,6 +537,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     {
                         sb.Append(c);
                         keepNext = true;
+                    }
+                    else if (c == '"')
+                    {
+                        sb.Append(c);
+                        inString = !inString;
+                    }
+                    else if (inString)
+                    {
+                        // Braces and commas inside a string are text, not structure.
+                        sb.Append(c);
                     }
                     else if (c == '{')
                     {

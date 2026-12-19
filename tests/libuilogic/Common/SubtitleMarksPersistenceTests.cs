@@ -64,6 +64,24 @@ public class SubtitleMarksPersistenceTests : IDisposable
         Assert.Equal("third", loaded.Paragraphs[2].Bookmark);
     }
 
+    [Theory]
+    [InlineData("stray } brace")]
+    [InlineData("stray { brace")]
+    [InlineData("quote \" then }, {")]
+    public void Bookmark_WithBracesInText_DoesNotLoseLaterBookmarks(string text)
+    {
+        var subtitle = MakeSubtitle(1, 2, 3);
+        subtitle.Paragraphs[0].Bookmark = text;
+        subtitle.Paragraphs[1].Bookmark = "second";
+        subtitle.Paragraphs[2].Bookmark = "third";
+        new SubtitleMarksPersistence(subtitle, _fileName).Save();
+
+        var loaded = MakeSubtitle(1, 2, 3);
+        new SubtitleMarksPersistence(loaded, _fileName).Load();
+
+        Assert.Equal(new[] { text, "second", "third" }, loaded.Paragraphs.Select(p => p.Bookmark));
+    }
+
     [Fact]
     public void BookmarkColor_OutOfRange_IsIgnored()
     {
