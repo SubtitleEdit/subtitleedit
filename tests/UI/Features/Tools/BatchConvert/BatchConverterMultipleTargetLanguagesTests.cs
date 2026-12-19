@@ -300,6 +300,38 @@ Hello world.
     }
 
     [Fact]
+    public async Task FilteredFirstTarget_NoLanguageCodeOverwrite_PreservesSource()
+    {
+        await Run(Se.Language.General.NoLanguageCode, async (dir, converter) =>
+        {
+            var config = MakeConfig(new TaggingTranslator(), "en", "fr");
+            config.Overwrite = true;
+            converter.Initialize(config, [Path.Combine(dir.FullName, "movie.srt")]);
+
+            await ConvertFile(converter, dir);
+
+            Assert.Equal("Hello world.", ReadText(dir, "movie.srt"));
+            Assert.Equal("[fr] Hello world.", ReadText(dir, "movie.fr.srt"));
+        });
+    }
+
+    [Fact]
+    public async Task SingleTarget_NoLanguageCodeOverwrite_StillTranslatesInPlace()
+    {
+        await Run(Se.Language.General.NoLanguageCode, async (dir, converter) =>
+        {
+            var config = MakeConfig(new TaggingTranslator(), "fr");
+            config.Overwrite = true;
+            converter.Initialize(config, [Path.Combine(dir.FullName, "movie.srt")]);
+
+            await ConvertFile(converter, dir);
+
+            Assert.Equal("[fr] Hello world.", ReadText(dir, "movie.srt"));
+            Assert.Single(dir.GetFiles());
+        });
+    }
+
+    [Fact]
     public async Task FirstTargetMatchesSource_OnlyTranslatesRemainingLanguage()
     {
         await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>

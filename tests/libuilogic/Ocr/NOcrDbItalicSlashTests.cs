@@ -74,10 +74,34 @@ public class NOcrDbItalicSlashTests
     }
 
     [Fact]
-    public void SameBarInDifferentWords_ResolvesAfterCacheLookup()
+    public void DistinctSerifCapitalI_AfterLowercase_KeepsExactMatch()
     {
         var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        var serif = Draw(16, 30, (c, p) =>
+        {
+            c.DrawRect(5, 0, 6, 30, p);
+            c.DrawRect(0, 0, 16, 4, p);
+            c.DrawRect(0, 26, 16, 4, p);
+        });
         db.Add(Entry("l", Bar(), 0));
+        db.Add(Entry("I", serif, 0));
+        db.Add(Entry("c", Ring(), 10));
+        var parent = new NikseBitmap2(100, 40);
+        var first = new ImageSplitterItem2(0, 10, Ring()) { Top = 10 };
+        var capital = new ImageSplitterItem2(25, 0, serif) { Top = 0 };
+
+        // The cI in McIntyre must survive contextual disambiguation.
+        Assert.Equal("I", db.GetMatch(parent, [capital], capital, 0, true, 25)?.Text);
+        Assert.Equal("I", db.GetMatch(parent, [first, capital], capital, 0, true, 25)?.Text);
+    }
+
+    [Theory]
+    [InlineData(0, "l")]
+    [InlineData(10, "I")] // A bar trained at another vertical position isn't an exact alternative.
+    public void SameBarInDifferentWords_ResolvesAfterCacheLookup(int lowercaseTop, string expectedMiddle)
+    {
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry("l", Bar(), lowercaseTop));
         db.Add(Entry("I", Bar(), 0)); // most recently trained entry wins the exact match
         db.Add(Entry("o", Ring(), 10));
         var parent = new NikseBitmap2(100, 40);
@@ -86,7 +110,7 @@ public class NOcrDbItalicSlashTests
         var last = new ImageSplitterItem2(35, 10, Ring()) { Top = 10 };
 
         Assert.Equal("I", db.GetMatch(parent, [bar], bar, 0, true, 25)?.Text);
-        Assert.Equal("l", db.GetMatch(parent, [first, bar, last], bar, 0, true, 25)?.Text);
+        Assert.Equal(expectedMiddle, db.GetMatch(parent, [first, bar, last], bar, 0, true, 25)?.Text);
         Assert.Equal("I", db.GetMatch(parent, [bar], bar, 0, true, 25)?.Text);
     }
 
