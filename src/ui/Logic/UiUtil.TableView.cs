@@ -14,7 +14,7 @@ namespace Nikse.SubtitleEdit.Logic;
 
 public static partial class UiUtil
 {
-    private static bool _fluent2HeaderLineRemoved;
+    private static bool _fluent2HeaderHandlerRegistered;
 
     /// <summary>
     /// Makes Fluent 2's TableView cheaper and fits it to SE's own grid lines. Call once at startup
@@ -37,17 +37,24 @@ public static partial class UiUtil
             application.Resources[typeof(TableViewRow)] = LeanTableViewRowTheme;
         }
 
-        if (_fluent2HeaderLineRemoved)
+        if (_fluent2HeaderHandlerRegistered)
         {
             return;
         }
 
-        _fluent2HeaderLineRemoved = true;
+        _fluent2HeaderHandlerRegistered = true;
         TemplatedControl.TemplateAppliedEvent.AddClassHandler<TableView>((_, e) =>
         {
             if (e.NameScope.Find<Border>("PART_HeaderRow") is { } headerRow)
             {
                 headerRow.BorderThickness = new Thickness(0);
+            }
+
+            // Fluent 2 reserves at least 40 DIPs even for a single short line (#17809).
+            // Let the tallest header set the height, including its font and padding.
+            if (e.NameScope.Find<ScrollViewer>("PART_HeaderScroller")?.Content is TableViewColumnHeadersPresenter headers)
+            {
+                headers.MinHeight = 0;
             }
         });
     }
