@@ -68,7 +68,9 @@ public class SubtitleMarksPersistenceTests : IDisposable
     [InlineData("stray } brace")]
     [InlineData("stray { brace")]
     [InlineData("quote \" then }, {")]
-    public void Bookmark_WithBracesInText_DoesNotLoseLaterBookmarks(string text)
+    [InlineData("ends with backslash \\")]
+    [InlineData("backslash before quote \\\"}, end")]
+    public void Bookmark_WithSpecialCharactersInText_RoundTrips(string text)
     {
         var subtitle = MakeSubtitle(1, 2, 3);
         subtitle.Paragraphs[0].Bookmark = text;

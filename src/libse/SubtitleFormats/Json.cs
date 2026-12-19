@@ -307,7 +307,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             if (res.StartsWith('"'))
             { // text
                 res = ConvertJsonSpecialCharacters(res);
-                res = res.Replace("\\\"", "@__1");
+                // Mask escaped backslashes first, so the closing quote after one is not read as escaped.
+                res = res.Replace("\\\\", "\u0001").Replace("\\\"", "@__1");
                 int endIndex = res.IndexOf("\"}", StringComparison.Ordinal);
                 if (endIndex == -1)
                 {
@@ -335,7 +336,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 if (res.Length > 1)
                 {
-                    return res.Substring(1, endIndex - 1).Replace("@__1", "\\\"");
+                    return res.Substring(1, endIndex - 1).Replace("@__1", "\\\"").Replace("\u0001", "\\\\");
                 }
 
                 return string.Empty;
