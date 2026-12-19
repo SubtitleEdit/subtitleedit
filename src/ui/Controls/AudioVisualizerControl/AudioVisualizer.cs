@@ -1013,6 +1013,21 @@ public partial class AudioVisualizer : Control
         };
     }
 
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        // Wheel, slider and shortcuts all change ZoomFactor. While paused the cursor
+        // timer only recenters on a seek, so adjust the view here without seeking.
+        if (change.Property == ZoomFactorProperty && GetIsVideoPlaying != null &&
+            Se.Settings.Waveform.CenterVideoPosition && WavePeaks?.SampleRate > 0 &&
+            Bounds.Width > 0 && ZoomFactor > 0 &&
+            (GetIsVideoPlaying() || (Se.Settings.Waveform.CenterVideoPositionAlsoWhenPaused && !IsEditingWithPointer)))
+        {
+            CenterOnPosition(CurrentVideoPositionSeconds);
+        }
+    }
+
     private void OnKeyUp(object? sender, KeyEventArgs e)
     {
         _isCtrlDown = e.KeyModifiers.HasFlag(KeyModifiers.Control);
