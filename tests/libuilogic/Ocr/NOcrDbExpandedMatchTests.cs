@@ -39,6 +39,7 @@ public class NOcrDbExpandedMatchTests
 
     [Theory]
     [InlineData(0, true)]
+    [InlineData(1, true)]
     [InlineData(3, false)]
     public void ScaledWordFragment_RequiresACloseMatch(int wrongPoints, bool expected)
     {
@@ -62,6 +63,10 @@ public class NOcrDbExpandedMatchTests
 
         db.Add(entry);
         Assert.Equal(expected, db.GetMatchExpanded(parent, letters[0], 0, letters) != null);
+
+        // Inside "saludos" an initial capital requires a perfect fit.
+        letters.Insert(0, new ImageSplitterItem2(0, 0, MakeSolidBitmap(1, 33)));
+        Assert.Equal(wrongPoints == 0, db.GetMatchExpanded(parent, letters[1], 1, letters) != null);
     }
 
     [Fact]

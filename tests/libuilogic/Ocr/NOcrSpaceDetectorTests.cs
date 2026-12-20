@@ -16,6 +16,32 @@ public class NOcrSpaceDetectorTests
         string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 9).Select(c => c.Text));
 
     [Theory]
+    [InlineData("¿")]
+    [InlineData("¡")]
+    public void OpeningPunctuation_RemovesOnlyTightGap(string mark)
+    {
+        Assert.Equal(mark + "A", Fix(Mark(mark, 0, 40), new(" "), Mark("A", 18, 38)));
+        Assert.Equal(mark + " A", Fix(Mark(mark, 0, 40), new(" "), Mark("A", 25, 38)));
+    }
+
+    [Fact]
+    public void SmallPeriod_UsesPrecedingLetterHeight()
+    {
+        Assert.Equal("d.", Fix(Mark("d", 0, 40), new(" "), Mark(".", 18, 6)));
+        Assert.Equal("d .", Fix(Mark("d", 0, 40), new(" "), Mark(".", 25, 6)));
+    }
+
+    [Theory]
+    [InlineData(2, "ÍA AN")]
+    [InlineData(9, "ÍAAN")]
+    public void AdjacentCapitals_CompareGapWithBothNeighbours(int tracking, string expected)
+    {
+        var matches = new List<NOcrChar> { Mark("Í", 0, 49), Mark("A", 9 + tracking, 38),
+            Mark("A", 29 + tracking, 38), Mark("N", 38 + 2 * tracking, 38) };
+        Assert.Equal(expected, string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(matches, 13).Select(c => c.Text)));
+    }
+
+    [Theory]
     [InlineData(".", 9)]
     [InlineData("!", 43)]
     public void TightPunctuation_DropsOnlyTheNarrowGap(string text, int height)
