@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.Controls.Presenters;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using System;
 using Nikse.SubtitleEdit.Controls;
 using Nikse.SubtitleEdit.Features.Files.Compare;
@@ -634,12 +635,11 @@ public class FixCommonErrorsWindow : Window
                 _vm.SelectAndScrollTo(item);
             }
         };
-        // AlwaysSelected picks row 0 as soon as the list fills (before step 2 is laid out, so
-        // that scroll goes nowhere); clicking row 0 afterwards is then no selection change and
-        // SelectionChanged never fires. Follow the clicked row on every tap as well.
+        // AlwaysSelected preselects the first fix, so clicking it won't raise SelectionChanged.
         dataGridFixes.AddHandler(InputElement.TappedEvent, (_, e) =>
         {
-            if ((e.Source as StyledElement)?.DataContext is FixDisplayItem item)
+            // Bound cells can have the displayed value as their data context.
+            if ((e.Source as Visual)?.FindAncestorOfType<TableViewRow>(includeSelf: true)?.DataContext is FixDisplayItem item)
             {
                 _vm.SelectAndScrollTo(item);
             }
