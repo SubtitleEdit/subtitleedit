@@ -6,6 +6,7 @@ namespace Nikse.SubtitleEdit.Logic;
 public interface IFindService
 {
     string SearchText { get; set; }
+    string GetSearchTextForDialog(string selectedText = "", bool trimSelection = false);
     int CurrentLineNumber { get; set; }
     int CurrentTextIndex { get; set; }
     string CurrentTextFound { get; set; }

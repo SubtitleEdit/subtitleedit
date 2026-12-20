@@ -9,7 +9,18 @@ namespace Nikse.SubtitleEdit.Logic;
 
 public partial class FindService : IFindService
 {
-    public string SearchText { get; set; } = string.Empty;
+    // F3 still uses the active pattern even when the dialog must not restore it.
+    private List<string>? _historyAtSearch;
+    public string SearchText
+    {
+        get => field;
+        set
+        {
+            field = value;
+            _historyAtSearch = Se.Settings.Tools.RememberFindHistory ? Se.Settings.Tools.FindHistory : null;
+        }
+    } = string.Empty;
+
     public int CurrentLineNumber { get; set; } = -1;
     public int CurrentTextIndex { get; set; } = -1;
     public string CurrentTextFound { get; set; } = string.Empty;
@@ -23,7 +34,6 @@ public partial class FindService : IFindService
 
     private List<string> _textLines = new List<string>();
     private List<string>? _originalTextLines;
-    private readonly List<string> _searchHistory = new List<string>();
     private const int MaxSearchHistoryItems = 10;
 
     // ReplaceAll/Count/FindAll call into regex mode once per line; caching the last-built Regex
@@ -49,7 +59,21 @@ public partial class FindService : IFindService
         return _cachedRegex;
     }
 
-    public IReadOnlyList<string> SearchHistory => _searchHistory.AsReadOnly();
+    // Use the live list so a service created before history was cleared cannot restore it.
+    public IReadOnlyList<string> SearchHistory => Se.Settings.Tools.FindHistory.AsReadOnly();
+
+    // A match selected by Find isn't a fresh user selection. Don't use it to bring back
+    // a forgotten search, or turn a regex into the literal text it matched.
+    public string GetSearchTextForDialog(string selectedText = "", bool trimSelection = false)
+    {
+        var comparison = CurrentFindMode == FindMode.CaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (selectedText.Length > 0 && !string.Equals(selectedText, CurrentTextFound, comparison))
+        {
+            return trimSelection ? selectedText.Trim() : selectedText;
+        }
+
+        return _historyAtSearch == Se.Settings.Tools.FindHistory ? SearchText : string.Empty;
+    }
 
     /// <summary>
     /// Whole word (not regex) ignores white space at the edges of the find text: a word copied with
@@ -96,14 +120,6 @@ public partial class FindService : IFindService
         }
 
         return replaceText;
-    }
-
-    public FindService()
-    {
-        foreach (var findHistory in Se.Settings.Tools.FindHistory)
-        {
-            _searchHistory.Add(findHistory);
-        }
     }
 
     public void Initialize(List<string> textLines, int currentLineNumber, bool wholeWord, FindMode findMode, List<string>? originalTextLines = null)
@@ -389,8 +405,7 @@ public partial class FindService : IFindService
 
     public void RemoveFromSearchHistory(string searchText)
     {
-        _searchHistory.Remove(searchText);
-        Se.Settings.Tools.FindHistory = _searchHistory;
+        Se.Settings.Tools.FindHistory.Remove(searchText);
     }
 
     private void ResetSearchState()
@@ -403,26 +418,26 @@ public partial class FindService : IFindService
 
     private void AddToSearchHistory(string searchText)
     {
-        if (string.IsNullOrEmpty(searchText))
+        if (!Se.Settings.Tools.RememberFindHistory || string.IsNullOrEmpty(searchText))
         {
             return;
         }
 
         searchText = RegexUtils.EscapeNewLines(searchText);
 
+        var history = Se.Settings.Tools.FindHistory;
+
         // Remove if already exists to move it to top
-        _searchHistory.Remove(searchText);
+        history.Remove(searchText);
 
         // Add to beginning of list (most recent first)
-        _searchHistory.Insert(0, searchText);
+        history.Insert(0, searchText);
 
         // Trim to max items
-        while (_searchHistory.Count > MaxSearchHistoryItems)
+        while (history.Count > MaxSearchHistoryItems)
         {
-            _searchHistory.RemoveAt(_searchHistory.Count - 1);
+            history.RemoveAt(history.Count - 1);
         }
-
-        Se.Settings.Tools.FindHistory = _searchHistory;
     }
 
     // Within a line the main text is searched before the original text, so a search resuming

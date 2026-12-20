@@ -121,6 +121,7 @@ public class LanguageSettings
     public string TitleBarFullFileName { get; set; }
     public string ShowRecentFiles { get; set; }
     public string OpenLastFileOnStart { get; set; }
+    public string RememberFindHistory { get; set; }
     public string AutoSave { get; set; }
     public string CheckSubtitleFileChangedOutside { get; set; }
     public string ConfirmOverwriteSubtitleFileChangedOutside { get; set; }
@@ -553,6 +554,7 @@ public class LanguageSettings
         TitleBarFullFileName = "Show full file path in title bar";
         ShowRecentFiles = "Show recent files (for reopen)";
         OpenLastFileOnStart = "Open last recent file on start";
+        RememberFindHistory = "Remember find and replace history";
         AutoSave = "Auto-save (save the open file while editing)";
         CheckSubtitleFileChangedOutside = "Check for subtitle file changed by another program when activating window";
         ConfirmOverwriteSubtitleFileChangedOutside = "Ask before overwriting subtitle file changed by another program";
