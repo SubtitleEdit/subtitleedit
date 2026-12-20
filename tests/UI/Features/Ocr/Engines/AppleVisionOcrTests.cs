@@ -87,8 +87,10 @@ public class AppleVisionOcrTests
         Assert.Equal("It's a beautiful day.", text);
     }
 
-    [Fact]
-    public void Ocr_TwoLines_KeepsThemInReadingOrder()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Ocr_TwoLines_KeepsThemInReadingOrder(bool fast)
     {
         if (SkipIfUnavailable())
         {
@@ -97,12 +99,13 @@ public class AppleVisionOcrTests
 
         using var bitmap = DrawSubtitle(["- Are you coming with us?", "- No, I will stay here."]);
 
-        var text = AppleVisionOcr.Ocr(bitmap, "en-US", fast: false, CancellationToken.None);
+        var text = AppleVisionOcr.Ocr(bitmap, "en-US", fast, CancellationToken.None);
         var lines = text.Split(Environment.NewLine);
 
+        // Fast recognition can omit a dialogue dash. Check both complete sentences in order.
         Assert.Equal(2, lines.Length);
-        Assert.StartsWith("- Are you coming", lines[0]);
-        Assert.StartsWith("- No, I will stay", lines[1]);
+        Assert.Equal("Are you coming with us?", lines[0].TrimStart('-', ' '));
+        Assert.Equal("No, I will stay here.", lines[1].TrimStart('-', ' '));
     }
 
     [Fact]
@@ -120,9 +123,9 @@ public class AppleVisionOcrTests
         using var transparent = DrawSubtitle(["It's a beautiful day."]);
         using var onBlack = DrawSubtitle(["It's a beautiful day."], transparentBackground: false);
 
-        Assert.Equal(
-            AppleVisionOcr.Ocr(onBlack, "en-US", fast: false, CancellationToken.None),
-            AppleVisionOcr.Ocr(transparent, "en-US", fast: false, CancellationToken.None));
+        var text = AppleVisionOcr.Ocr(onBlack, "en-US", fast: false, CancellationToken.None);
+        Assert.Equal("It's a beautiful day.", text);
+        Assert.Equal(text, AppleVisionOcr.Ocr(transparent, "en-US", fast: false, CancellationToken.None));
     }
 
     [Fact]
