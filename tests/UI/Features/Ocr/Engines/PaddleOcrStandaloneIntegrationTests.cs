@@ -9,17 +9,17 @@ using SkiaSharp;
 namespace UITests.Features.Ocr.Engines;
 
 /// <summary>
-/// End-to-end run against the real bundled PaddleOCR standalone binary: renders subtitle-like
-/// bitmaps, OCRs them through <see cref="PaddleOcr.OcrBatch"/>, and checks every line comes
-/// back against its own index.
+/// Verify that <see cref="PaddleOcr.OcrBatch"/> reports each subtitle against its own index
+/// when a standalone request uses the bundled binary or the macOS Python fallback.
 /// <para>
-/// Skipped unless the engine and models are actually installed - they are a ~450 MB download,
-/// so CI and a fresh clone just skip. Install them from Subtitle Edit (OCR window > download
-/// Paddle OCR) or unpack the release archives into <c>Se.PaddleOcrFolder</c>.
+/// The OCR cases require the models in <c>Se.PaddleOcrModelsFolder</c>. On macOS install
+/// paddleocr and paddlepaddle and put the CLI on PATH. On Windows and Linux install the
+/// standalone engine through Subtitle Edit's OCR window.
 /// </para>
 /// </summary>
 public class PaddleOcrStandaloneIntegrationTests
 {
+    private const string Mode = "mobile";
     private static readonly string[] Lines =
     {
         "My mommy always said",
@@ -27,6 +27,32 @@ public class PaddleOcrStandaloneIntegrationTests
         "No real ones",
         "but there are.",
     };
+
+    [Fact]
+    public void StandalonePath_OnlyAcceptsTheCurrentPlatformsBinary()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var windows = Path.Combine(folder.FullName, "paddleocr.exe");
+            var linux = Path.Combine(folder.FullName, "paddleocr.bin");
+            File.WriteAllText(windows, "");
+            File.WriteAllText(linux, "");
+
+            var expected = OperatingSystem.IsWindows() ? windows : OperatingSystem.IsLinux() ? linux : null;
+            Assert.Equal(expected, PaddleOcr.GetStandalonePath(folder.FullName));
+
+            if (expected != null)
+            {
+                File.Delete(expected);
+                Assert.Null(PaddleOcr.GetStandalonePath(folder.FullName));
+            }
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
 
     [Fact]
     public async Task OcrBatch_Standalone_ReportsEveryLineAgainstItsOwnIndex()
@@ -43,21 +69,7 @@ public class PaddleOcrStandaloneIntegrationTests
 
         inputs.Add(new PaddleOcrBatchInput { Index = Lines.Length, Bitmap = RenderLine(string.Empty) });
 
-        var reported = new List<PaddleOcrBatchProgress>();
-        var progress = new SyncProgress<PaddleOcrBatchProgress>(p =>
-        {
-            lock (reported)
-            {
-                reported.Add(p);
-            }
-        });
-
-        var ocr = new PaddleOcr();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(10));
-        await ocr.OcrBatch(OcrEngineType.PaddleOcrStandalone, inputs, "en",
-            Se.Settings.Ocr.PaddleOcrMode, progress, cts.Token);
-
-        Assert.Equal(string.Empty, ocr.Error);
+        var reported = await RunBatchAsync(inputs, TimeSpan.FromMinutes(10));
 
         // Every image reported exactly once, and the text landed on the index it belongs to -
         // the engine's worker pool does not finish images in order, so this is the property
@@ -83,20 +95,12 @@ public class PaddleOcrStandaloneIntegrationTests
         // A 1x1 transparent image gives the detector nothing to find. PaddleOCR still writes a
         // result file for it, so the run comes back reported-and-clean rather than idling out in
         // the poll loop and then failing as "no results".
-        var inputs = new List<PaddleOcrBatchInput>
-        {
-            new() { Index = 0, Bitmap = new SKBitmap(1, 1, true) },
-        };
-
-        var reported = new List<PaddleOcrBatchProgress>();
-        var ocr = new PaddleOcr();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        await ocr.OcrBatch(OcrEngineType.PaddleOcrStandalone, inputs, "en",
-            Se.Settings.Ocr.PaddleOcrMode, new SyncProgress<PaddleOcrBatchProgress>(reported.Add), cts.Token);
+        var bitmap = new SKBitmap(1, 1);
+        bitmap.Erase(SKColors.Transparent);
+        var reported = await RunBatchAsync([new() { Index = 0, Bitmap = bitmap }], TimeSpan.FromMinutes(5));
 
         Assert.Single(reported);
         Assert.Equal(string.Empty, reported[0].Text);
-        Assert.Equal(string.Empty, ocr.Error);
     }
 
     /// <summary>
@@ -126,21 +130,8 @@ public class PaddleOcrStandaloneIntegrationTests
             batchImages.Add(new PaddleOcrBatchInput { Index = i, Bitmap = imageSubtitle.GetBitmap(i) });
         }
 
-        var reported = new List<PaddleOcrBatchProgress>();
-        var ocr = new PaddleOcr();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(10));
-        await ocr.OcrBatch(OcrEngineType.PaddleOcrStandalone, batchImages, "en",
-            Se.Settings.Ocr.PaddleOcrMode,
-            new SyncProgress<PaddleOcrBatchProgress>(p =>
-            {
-                lock (reported)
-                {
-                    reported.Add(p);
-                }
-            }),
-            cts.Token);
+        var reported = await RunBatchAsync(batchImages, TimeSpan.FromMinutes(10));
 
-        Assert.Equal(string.Empty, ocr.Error);
         Assert.Equal(imageSubtitle.Count, reported.Count);
         Assert.Equal(Enumerable.Range(0, imageSubtitle.Count), reported.Select(r => r.Index).OrderBy(i => i));
 
@@ -149,18 +140,52 @@ public class PaddleOcrStandaloneIntegrationTests
         Assert.Contains(reported, r => !string.IsNullOrWhiteSpace(r.Text));
     }
 
+    private static async Task<List<PaddleOcrBatchProgress>> RunBatchAsync(List<PaddleOcrBatchInput> inputs, TimeSpan timeout)
+    {
+        var reported = new List<PaddleOcrBatchProgress>();
+        var progress = new SyncProgress<PaddleOcrBatchProgress>(p =>
+        {
+            lock (reported)
+            {
+                reported.Add(p);
+            }
+        });
+
+        try
+        {
+            var ocr = new PaddleOcr();
+            using var cts = new CancellationTokenSource(timeout);
+            await ocr.OcrBatch(OcrEngineType.PaddleOcrStandalone, inputs, "en", Mode, progress, cts.Token);
+            Assert.Equal(string.Empty, ocr.Error);
+            return reported;
+        }
+        finally
+        {
+            foreach (var input in inputs)
+            {
+                input.Bitmap?.Dispose();
+            }
+        }
+    }
+
     private static void SkipIfEngineMissing()
     {
-        var exe = Path.Combine(Se.PaddleOcrFolder, "paddleocr.exe");
-        var bin = Path.Combine(Se.PaddleOcrFolder, "paddleocr.bin");
-        if (!File.Exists(exe) && !File.Exists(bin))
+        if (OperatingSystem.IsMacOS())
+        {
+            if (!File.Exists(PaddleOcr.GetPaddleOcrPythonPath()))
+            {
+                Assert.Skip("PaddleOCR Python CLI not installed for the macOS fallback.");
+            }
+        }
+        else if (PaddleOcr.GetStandalonePath(Se.PaddleOcrFolder) == null)
         {
             Assert.Skip($"PaddleOCR standalone engine not installed in {Se.PaddleOcrFolder}");
         }
 
-        if (!Directory.Exists(Se.PaddleOcrModelsFolder))
+        if (!Directory.Exists(Path.Combine(Se.PaddleOcrModelsFolder, "det", PaddleOcr.GetDetectionName("en", Mode))) ||
+            !Directory.Exists(Path.Combine(Se.PaddleOcrModelsFolder, "rec", PaddleOcr.GetRecName("en", Mode))))
         {
-            Assert.Skip($"PaddleOCR models not installed in {Se.PaddleOcrModelsFolder}");
+            Assert.Skip($"PaddleOCR English mobile models not installed in {Se.PaddleOcrModelsFolder}");
         }
     }
 
