@@ -63,6 +63,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
     // OK and Export are disabled while a preview is parsing: the caller (and Export) read the
     // same MatroskaFile, and the caller disposes it once the dialog closes.
     private int _previewsRunning;
+    private volatile bool _closing;
 
     // Building the preview of a PGS track parses every cue - the exact same work the caller would
     // otherwise redo right after OK, for a second (and unprogressed) "parsing Matroska file" wait
@@ -123,7 +124,13 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         return _previewBluRayTrackNumber == trackNumber ? _previewBluRaySubtitles : null;
     }
 
-    private bool IsFileFree() => _previewsRunning == 0 && !IsExporting;
+    internal bool DeferCloseForPreview()
+    {
+        _closing = true;
+        return _previewsRunning > 0;
+    }
+
+    private bool IsFileFree() => !_closing && _previewsRunning == 0 && !IsExporting;
     private bool CanOpen() => IsFileFree() && TracksGrid.SelectedItems is { Count: 1 };
     private bool CanExport() => IsFileFree() && TracksGrid.SelectedItems is { Count: > 0 };
 
@@ -299,19 +306,13 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         {
             WriteTrack(track, tempFile, reportProgress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            File.Move(tempFile, fileName, overwrite: !batch);
             if (extension == ".sub")
             {
-                try
-                {
-                    File.Move(Path.ChangeExtension(tempFile, ".idx"), Path.ChangeExtension(fileName, ".idx"), overwrite: !batch);
-                }
-                catch when (batch)
-                {
-                    // This .sub was newly created. Don't leave half of a VobSub pair behind.
-                    File.Delete(fileName);
-                    throw;
-                }
+                CommitVobSub(tempFile, fileName, batch);
+            }
+            else
+            {
+                File.Move(tempFile, fileName, overwrite: !batch);
             }
         }
         finally
@@ -322,6 +323,56 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 File.Delete(Path.ChangeExtension(tempFile, ".idx"));
             }
         }
+    }
+
+    internal static void CommitVobSub(string tempFile, string fileName, bool batch)
+    {
+        // Keep the old .sub until the matching index has also been committed.
+        // Leave the backup available for recovery if restoring it fails.
+        var backup = !batch && File.Exists(fileName) ? tempFile + ".bak" : null;
+        if (backup != null)
+        {
+            File.Replace(tempFile, fileName, backup);
+        }
+        else
+        {
+            File.Move(tempFile, fileName);
+        }
+
+        try
+        {
+            // Save As only confirms replacing the .sub. Don't replace an unrelated, lone index.
+            File.Move(Path.ChangeExtension(tempFile, ".idx"), Path.ChangeExtension(fileName, ".idx"), overwrite: backup != null);
+        }
+        catch
+        {
+            if (backup != null)
+            {
+                File.Move(backup, fileName, overwrite: true);
+            }
+            else
+            {
+                File.Delete(fileName);
+            }
+
+            throw;
+        }
+
+        if (backup != null)
+        {
+            File.Delete(backup);
+        }
+    }
+
+    internal static DvdSubtitleLanguage GetVobSubLanguage(string? language)
+    {
+        var code = language?.Split('-')[0] ?? string.Empty;
+        if (code.Length == 3)
+        {
+            code = Iso639Dash2LanguageCode.GetTwoLetterCodeFromThreeLetterCode(code);
+        }
+
+        return DvdSubtitleLanguage.GetLanguageOrNull(code) ?? DvdSubtitleLanguage.GetLanguageOrNull("  ")!;
     }
 
     private void WriteTrack(MatroskaTrackInfo trackInfo, string fileName, Action<int, int> reportProgress, CancellationToken cancellationToken)
@@ -351,6 +402,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 var ip = new ImageParameter
                 {
                     Bitmap = bitmap,
+                    IsForced = item.IsForced,
                     StartTime = TimeSpan.FromMilliseconds(item.StartTimeCode.TotalMilliseconds),
                     EndTime = TimeSpan.FromMilliseconds(item.EndTimeCode.TotalMilliseconds),
                     ScreenWidth = (int)Math.Round(screenSize.Width, MidpointRounding.AwayFromZero),
@@ -386,7 +438,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 screenHeight = idx.ScreenHeight;
             }
 
-            using var exportHandler = new ExportHandlerVobSub();
+            using var exportHandler = new ExportHandlerVobSub { Language = GetVobSubLanguage(trackInfo.Language) };
             exportHandler.WriteHeader(fileName, new ImageParameter
             {
                 ScreenWidth = screenWidth,
@@ -411,6 +463,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 exportHandler.WriteParagraph(new ImageParameter
                 {
                     Bitmap = packBitmap,
+                    IsForced = pack.IsForced,
                     StartTime = pack.StartTime,
                     EndTime = pack.EndTime,
                     ScreenWidth = screenWidth,
@@ -430,6 +483,11 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
             {
                 // LoadMatroskaTextSubtitle has no TextST branch and leaves the raw payload as text.
                 Utilities.ParseMatroskaTextSt(trackInfo, subtitles, subtitle);
+            }
+
+            if (subtitle.Paragraphs.Count == 0)
+            {
+                throw new InvalidDataException(Se.Language.General.NoSubtitlesFound);
             }
 
             File.WriteAllText(fileName, GetTextFormat(trackInfo)!.ToText(subtitle, string.Empty), Encoding.UTF8);
@@ -511,7 +569,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         var token = ++_trackChangeToken;
 
         Rows.Clear();
-        if (trackInfo == null || matroskaFile == null)
+        if (_closing || trackInfo == null || matroskaFile == null)
         {
             SubtitleCountText = string.Empty;
             return;
@@ -527,6 +585,10 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         {
             _previewsRunning--;
             NotifyFileFreeChanged();
+            if (_closing && _previewsRunning == 0)
+            {
+                Close();
+            }
         }
     }
 
@@ -543,7 +605,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         {
             // A newer selection arrived while we were waiting for the previous preview to finish;
             // let that newer call build the preview instead.
-            if (token != _trackChangeToken)
+            if (_closing || token != _trackChangeToken)
             {
                 return;
             }
@@ -566,14 +628,21 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                     ProgressValue = 0;
                     ProgressText = Se.Language.Main.ParsingMatroskaFile;
                     IsParsing = true;
-                    progress = (position, total) =>
-                    {
-                        if (total > 0)
-                        {
-                            UpdateProgress(position * 100.0 / total);
-                        }
-                    };
                 }
+
+                var showProgress = IsParsing;
+                progress = (position, total) =>
+                {
+                    if (_closing)
+                    {
+                        throw new OperationCanceledException();
+                    }
+
+                    if (showProgress && total > 0)
+                    {
+                        UpdateProgress(position * 100.0 / total);
+                    }
+                };
             }
 
             try
@@ -581,7 +650,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 var preview = await Task.Run(() => BuildPreview(trackInfo, matroskaFile, progress));
 
                 // Discard the result if the user moved on to another track meanwhile.
-                if (token != _trackChangeToken)
+                if (_closing || token != _trackChangeToken)
                 {
                     return;
                 }
@@ -602,6 +671,10 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 }
 
                 SubtitleCountText = FormatSubtitleCount(preview.Count, preview.ForcedCount);
+            }
+            catch (OperationCanceledException) when (_closing)
+            {
+                // The caller can dispose the stream once the last preview has returned.
             }
             catch (Exception exception)
             {

@@ -36,6 +36,12 @@ public class PickMatroskaTrackWindow : Window
                 return;
             }
 
+            if (vm.DeferCloseForPreview())
+            {
+                e.Cancel = true;
+                return;
+            }
+
             UiUtil.SaveWindowPosition(this);
         };
         Loaded += delegate { UiUtil.RestoreWindowPosition(this); };

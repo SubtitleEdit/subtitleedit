@@ -30,8 +30,82 @@ public class PickMatroskaTrackExportTests
         public Task OpenFolderWithFileSelected(Window window, string selectedFile) => throw new NotSupportedException();
     }
 
-    [AvaloniaFact]
-    public async Task InitialPreview_LargeMkvUsesTheInlineProgressBarOnlyOnce()
+    [Theory]
+    [InlineData("fre", "fr")]
+    [InlineData("de-AT", "de")]
+    [InlineData("HEB", "iw")]
+    [InlineData("und", "  ")]
+    [InlineData(null, "  ")]
+    public void VobSubLanguage_UsesDvdCodes(string? language, string expected)
+    {
+        Assert.Equal(expected, PickMatroskaTrackViewModel.GetVobSubLanguage(language).Code);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void CommitVobSub_IndexFailureRestoresDestination(bool existingSub, bool batch)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var temp = Path.Combine(folder.FullName, "temp.sub");
+            var target = Path.Combine(folder.FullName, "saved.sub");
+            File.WriteAllText(temp, "new");
+            if (existingSub)
+            {
+                File.WriteAllText(target, "original");
+            }
+
+            var index = Path.ChangeExtension(target, ".idx");
+            File.WriteAllText(index, "original index");
+            // Missing staged index forces the second move to fail after the .sub is in place.
+            Assert.ThrowsAny<IOException>(() => PickMatroskaTrackViewModel.CommitVobSub(temp, target, batch));
+            Assert.Equal(existingSub, File.Exists(target));
+            if (existingSub)
+            {
+                Assert.Equal("original", File.ReadAllText(target));
+            }
+
+            Assert.Equal("original index", File.ReadAllText(index));
+            Assert.Equal(existingSub ? 2 : 1, folder.GetFiles().Length);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void CommitVobSub_SaveAsReplacesBothFiles()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var temp = Path.Combine(folder.FullName, "temp.sub");
+            var target = Path.Combine(folder.FullName, "saved.sub");
+            foreach (var extension in new[] { ".sub", ".idx" })
+            {
+                File.WriteAllText(Path.ChangeExtension(temp, extension), "new" + extension);
+                File.WriteAllText(Path.ChangeExtension(target, extension), "old" + extension);
+            }
+
+            PickMatroskaTrackViewModel.CommitVobSub(temp, target, batch: false);
+            Assert.Equal("new.sub", File.ReadAllText(target));
+            Assert.Equal("new.idx", File.ReadAllText(Path.ChangeExtension(target, ".idx")));
+            Assert.Equal(2, folder.GetFiles().Length);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InitialPreview_LargeMkvUsesTheInlineProgressBarOnlyOnce(bool closeDuringRead)
     {
         using var settings = new SettingsScope("General.WindowPositions");
         Se.Settings.General.WindowPositions = [];
@@ -60,11 +134,30 @@ public class PickMatroskaTrackExportTests
                 {
                     progress.Add((bar.Value, vm.ProgressText, window.OwnedWindows.Count,
                         vm.OkCommand.CanExecute(null), vm.ExportCommand.CanExecute(null)));
+                    if (closeDuringRead && progress.Count == 1)
+                    {
+                        window.Close();
+                        Assert.True(window.IsVisible);
+                    }
                 }
             };
 
             window.Show();
             Dispatcher.UIThread.RunJobs();
+            if (closeDuringRead)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                while (window.IsVisible)
+                {
+                    await Task.Delay(10, timeout.Token);
+                }
+
+                Assert.NotEmpty(progress);
+                Assert.False(vm.IsParsing);
+                Assert.Empty(vm.Rows);
+                return;
+            }
+
             await WaitForPreview();
             Assert.Contains(progress, p => p.Value > 0 && p.Value < 100);
             Assert.All(progress, p =>
@@ -118,7 +211,9 @@ public class PickMatroskaTrackExportTests
         services.AddSingleton<IFolderHelper>(destination);
         using var provider = services.BuildServiceProvider();
         var vm = provider.GetRequiredService<PickMatroskaTrackViewModel>();
-        vm.Initialize(mkv, mkv.GetTracks(subtitleOnly: true), mkv.Path);
+        var tracks = mkv.GetTracks(subtitleOnly: true);
+        tracks.Single(t => t.CodecId == MatroskaTrackType.VobSub).Language = "fra";
+        vm.Initialize(mkv, tracks, mkv.Path);
         var window = new PickMatroskaTrackWindow(vm);
         try
         {
@@ -173,9 +268,11 @@ public class PickMatroskaTrackExportTests
 
             Assert.Equal(100, progress.Last());
             var sup = Assert.Single(folder.GetFiles("*.sup"));
-            Assert.Equal(2, BluRaySupParser.ParseBluRaySup(sup.FullName, new StringBuilder()).Count);
+            var cues = BluRaySupParser.ParseBluRaySup(sup.FullName, new StringBuilder());
+            Assert.Equal(2, cues.Count);
             if (!multiple)
             {
+                Assert.True(cues[0].IsForced);
                 Assert.Equal("chosen.sup", sup.Name);
                 Assert.Single(folder.GetFiles());
                 return;
@@ -185,6 +282,7 @@ public class PickMatroskaTrackExportTests
             Assert.True(sub.Length > 0);
             var idx = Path.ChangeExtension(sub.FullName, ".idx");
             Assert.Contains("timestamp:", File.ReadAllText(idx));
+            Assert.Contains("id: fr, index: 0", File.ReadAllText(idx));
 
             // A previous .sup or even just the .idx of a VobSub pair must be left alone.
             sub.Delete();
@@ -211,6 +309,11 @@ public class PickMatroskaTrackExportTests
             }
 
             Assert.Equal(!multiple, vm.OkCommand.CanExecute(null));
+            if (!multiple)
+            {
+                vm.GetPreParsedBluRaySubtitles(vm.SelectedTrack!.TrackNumber)![0].PcsObjects[0].IsForced = true;
+            }
+
             var export = vm.ExportCommand.ExecuteAsync(null);
             while (!export.IsCompleted && window.OwnedWindows.Count == 0)
             {
