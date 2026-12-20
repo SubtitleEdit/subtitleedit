@@ -19,6 +19,7 @@ public class EditSectionHeightAfterApplySettingsTests
     [AvaloniaFact]
     public void ApplySettings_KeepsDraggedEditSectionHeight()
     {
+        using var scope = new SettingsScope("Appearance.CurrentLayoutPositions");
         var (window, vm) = CreateMainViewModel();
         try
         {
