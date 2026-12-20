@@ -15,22 +15,34 @@ namespace UITests.Features.Tools.BeautifyTimeCodes;
 /// </summary>
 public class BeautifyTimeCodesFrameRateTests
 {
-    [Fact]
-    public void Initialize_WithoutVideo_UsesProjectFrameRate()
+    [Theory]
+    [InlineData(23.976, 23.976)]
+    [InlineData(0, 25)]
+    public void Ok_WithoutVideo_SnapsToProjectRateOrFallback(double projectRate, double expectedRate)
     {
         using var _ = new SettingsScope("General.CurrentFrameRate");
-        Se.Settings.General.CurrentFrameRate = 23.976;
+        Se.Settings.General.CurrentFrameRate = projectRate;
 
         var lines = new List<SubtitleLineViewModel>
         {
-            new(new Paragraph("First", 1013, 3987), new SubRip()) { Number = 1 },
+            new(new Paragraph("First", 1535, 3987), new SubRip()) { Number = 1 },
             new(new Paragraph("Second", 4007, 6499), new SubRip()) { Number = 2 },
         };
 
         var vm = new BeautifyTimeCodesViewModel(new StubWindowService());
         vm.Initialize(lines, new AudioVisualizer(), string.Empty);
 
-        Assert.Contains("23.976", vm.StatsLine);
-        Assert.DoesNotContain(": 25 ", vm.StatsLine);
+        vm.OkCommand.Execute(null);
+
+        var rows = vm.GetBeautifiedSubtitles();
+        Assert.Equal(2, rows.Count);
+        foreach (var row in rows)
+        {
+            foreach (var time in new[] { row.StartTime, row.EndTime })
+            {
+                var frame = time.TotalSeconds * expectedRate;
+                Assert.InRange(Math.Abs(frame - Math.Round(frame)), 0, 0.03);
+            }
+        }
     }
 }
