@@ -36413,12 +36413,11 @@ public partial class MainViewModel :
                     HandleShiftArrowSelection(GetSubtitleGridPageStep(false));
                     return;
                 }
-                // Plain PageUp/PageDown moves the selection a page, like every desktop list control
-                // (and like SE 4's ListView) - TableView's virtualizing panel ignores the page keys,
-                // so they only scrolled and left the selected row behind (#13060).
+                // Let assigned shortcuts win (#17825). Otherwise move the selection a page
+                // because TableView's virtualizing panel only scrolls the view (#13060).
                 else if ((keyEventArgs.Key == Key.PageDown || keyEventArgs.Key == Key.PageUp) &&
                          keyEventArgs.KeyModifiers == KeyModifiers.None &&
-                         Subtitles.Count > 0)
+                         Subtitles.Count > 0 && !IsSubtitleGridChordBoundToShortcut(keyEventArgs))
                 {
                     keyEventArgs.Handled = true;
                     var current = SelectedSubtitleIndex ?? 0;
@@ -36460,16 +36459,10 @@ public partial class MainViewModel :
                     return;
                 }
                 else if (keyEventArgs.Key == Key.Enter && keyEventArgs.KeyModifiers == KeyModifiers.None &&
-                         _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGrid) == null &&
-                         _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGridAndTextBox) == null &&
-                         _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower) == null)
+                         !IsSubtitleGridChordBoundToShortcut(keyEventArgs))
                 {
                     // A user-assigned bare Return shortcut wins over the built-in "go to subtitle and set
                     // video position" Enter handling, so the shortcut reaches dispatch below (#12734).
-                    // Probed with the same CheckShortcuts calls the dispatch itself uses - grid
-                    // categories right below, General at the end of the handler - so a Return
-                    // bound only in the waveform or text-box context does not disable the
-                    // built-in Enter behavior here.
                     if (Se.Settings.General.SubtitleEnterKeyAction == SubtitleEnterKeyActionType.GoToSubtitleAndSetVideoPosition.ToString())
                     {
                         keyEventArgs.Handled = true;
@@ -36569,6 +36562,12 @@ public partial class MainViewModel :
             }
         }
     }
+
+    // Match grid dispatch so a text-box-only or waveform-only binding leaves grid navigation intact.
+    private bool IsSubtitleGridChordBoundToShortcut(KeyEventArgs keyEventArgs) =>
+        _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGrid) != null ||
+        _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGridAndTextBox) != null ||
+        _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower) != null;
 
     // True when the current chord would reach a shortcut from a focused edit box - the same
     // three categories the text-box dispatch at the end of OnKeyDownHandler consults.
