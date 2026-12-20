@@ -127,22 +127,45 @@ public static class TextToImageGenerator
         }
     }
 
+    internal static void DrawPreviewBackground(SKCanvas canvas, int width, int height, int backgroundIndex)
+    {
+        if (backgroundIndex == 2)
+        {
+            canvas.Clear(new SKColor(232, 233, 236));
+        }
+        else if (backgroundIndex == 1)
+        {
+            const int cell = 24;
+            canvas.Clear(new SKColor(70, 70, 70));
+            using var paint = new SKPaint { Color = new SKColor(100, 100, 100) };
+            for (var y = 0; y < height; y += cell)
+            {
+                for (var x = (y / cell) % 2 * cell; x < width; x += cell * 2)
+                {
+                    canvas.DrawRect(x, y, cell, cell, paint);
+                }
+            }
+        }
+        else
+        {
+            canvas.Clear(new SKColor(40, 40, 40));
+            using var border = new SKPaint { Color = new SKColor(90, 90, 90), Style = SKPaintStyle.Stroke, StrokeWidth = 2 };
+            canvas.DrawRect(1, 1, width - 2, height - 2, border);
+        }
+    }
+
     /// <summary>
     /// Places a generated text bitmap onto a video-frame-proportioned canvas, positioned by the
     /// CEA/ASSA numpad alignment (1-9) and the margins, so the preview reflects the style layout.
     /// </summary>
-    public static SKBitmap ComposeOnPreviewFrame(SKBitmap textBitmap, int alignment, int marginLeft, int marginRight, int marginVertical)
+    public static SKBitmap ComposeOnPreviewFrame(SKBitmap textBitmap, int alignment, int marginLeft, int marginRight, int marginVertical, int backgroundIndex = 0)
     {
         var frameWidth = Math.Max(640, textBitmap.Width + 160);
         var frameHeight = Math.Max((int)Math.Round(frameWidth * 9.0 / 16.0), textBitmap.Height + 60);
 
         var frame = new SKBitmap(frameWidth, frameHeight);
         using var canvas = new SKCanvas(frame);
-        canvas.Clear(new SKColor(40, 40, 40)); // represent the video frame
-        using (var border = new SKPaint { Color = new SKColor(90, 90, 90), Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
-        {
-            canvas.DrawRect(1, 1, frameWidth - 2, frameHeight - 2, border);
-        }
+        DrawPreviewBackground(canvas, frameWidth, frameHeight, backgroundIndex);
 
         // numpad alignment: 1/4/7 left, 2/5/8 center, 3/6/9 right; 1/2/3 bottom, 4/5/6 middle, 7/8/9 top
         var isLeft = alignment == 1 || alignment == 4 || alignment == 7;

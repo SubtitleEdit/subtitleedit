@@ -1474,35 +1474,13 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
     }
 
     /// <summary>
-    /// The libass render (transparent) on the chosen preview background, with a thin frame.
+    /// The libass render (transparent) on the chosen preview background.
     /// </summary>
     internal static SKBitmap ComposeOnBackground(SKBitmap bitmap, int backgroundIndex)
     {
-        if (backgroundIndex is not (1 or 2))
-        {
-            return NonAssaPreviewRenderer.ComposeOnDarkFrame(bitmap);
-        }
-
         var frame = new SKBitmap(bitmap.Width, bitmap.Height);
         using var canvas = new SKCanvas(frame);
-        if (backgroundIndex == 2)
-        {
-            canvas.Clear(new SKColor(232, 233, 236));
-        }
-        else
-        {
-            const int cell = 24;
-            canvas.Clear(new SKColor(70, 70, 70));
-            using var paint = new SKPaint { Color = new SKColor(100, 100, 100) };
-            for (var y = 0; y < bitmap.Height; y += cell)
-            {
-                for (var x = (y / cell) % 2 * cell; x < bitmap.Width; x += cell * 2)
-                {
-                    canvas.DrawRect(x, y, cell, cell, paint);
-                }
-            }
-        }
-
+        TextToImageGenerator.DrawPreviewBackground(canvas, bitmap.Width, bitmap.Height, backgroundIndex);
         canvas.DrawBitmap(bitmap, 0, 0);
         return frame;
     }
@@ -1576,13 +1554,14 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
                 }
                 else
                 {
-                    UpdatePreviewSkia(style);
+                    using var frame = RenderSkiaPreview(style);
+                    ImagePreview = frame.ToAvaloniaBitmap();
                 }
             });
         });
     }
 
-    private void UpdatePreviewSkia(StyleDisplay style)
+    internal SKBitmap RenderSkiaPreview(StyleDisplay style)
     {
         var text = EffectivePreviewText.Replace("\\N", "\n").Replace("\\n", "\n");
 
@@ -1657,11 +1636,11 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
                 isStrikeout: style.Strikeout);
         }
 
-        // A 500 ms timer re-renders this for as long as the dialog is open, and ToAvaloniaBitmap
-        // copies the pixels out, so both native bitmaps must go or the preview leaks ~1 MB a tick.
-        using var frame = TextToImageGenerator.ComposeOnPreviewFrame(bitmap, GetAlignment(style), style.MarginLeft, style.MarginRight, style.MarginVertical);
-        ImagePreview = frame.ToAvaloniaBitmap();
-        bitmap.Dispose();
+        using (bitmap)
+        {
+            return TextToImageGenerator.ComposeOnPreviewFrame(bitmap, GetAlignment(style),
+                style.MarginLeft, style.MarginRight, style.MarginVertical, PreviewBackgroundIndex);
+        }
     }
 
     private static int GetPlayResY(string? header)
