@@ -20,6 +20,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
         {
             var result = new List<CopyPasteBlock>();
             var input = new StringBuilder();
+            var delimiter = Environment.NewLine + _separator + Environment.NewLine;
             var paragraphs = new List<Paragraph>();
             var formattings = new List<Formatting>();
             var sourceTexts = new List<string>();
@@ -30,7 +31,8 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                 var text = f.SetTagsAndReturnTrimmed(TranslationHelper.PreTranslate(p.Text, sourceLanguage), sourceLanguage);
                 while (text.Contains(Environment.NewLine + Environment.NewLine))
                     text = text.Replace(Environment.NewLine + Environment.NewLine, Environment.NewLine);
-                if (input.Length + text.Length + 3 >= maxBlockSize)
+                // A single oversized subtitle still needs its own non-empty block.
+                if (input.Length > 0 && input.Length + delimiter.Length + text.Length > maxBlockSize)
                 {
                     result.Add(new CopyPasteBlock { TargetText = input.ToString().Trim(), Paragraphs = paragraphs, Formattings = formattings, SourceTexts = sourceTexts });
                     input.Clear();
@@ -39,7 +41,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                     sourceTexts = new List<string>();
                 }
                 if (input.Length > 0)
-                    input.Append(Environment.NewLine + _separator + Environment.NewLine);
+                    input.Append(delimiter);
                 input.Append(text);
                 paragraphs.Add(p);
                 formattings.Add(f);
@@ -171,9 +173,42 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
             return new TranslationPair(name, code, code);
         }
 
+        public static string RemoveDeepLFooter(string text)
+        {
+            // DeepL appends a localized attribution as a separate final paragraph.
+            var trimmed = text.TrimEnd();
+            var start = trimmed.LastIndexOf('\n');
+            if (start < 0 || !trimmed[..start].TrimEnd('\r', ' ', '\t').EndsWith('\n'))
+            {
+                return text;
+            }
+
+            var footer = trimmed[(start + 1)..];
+            return footer.Contains("DeepL.com (", StringComparison.OrdinalIgnoreCase) && footer.EndsWith(')')
+                ? trimmed[..start].TrimEnd()
+                : text;
+        }
+
+        private List<string> GetSegments(string target) =>
+            SplitOnSeparator(RemoveDeepLFooter(target)).Select(CleanSegment).Where(p => p.Length > 0).ToList();
+
+        private static bool IsPlaceholder(string segment) => segment.Trim('.', '…', ' ').Length == 0;
+
+        public (int Received, int Expected) GetSegmentCounts(string target, CopyPasteBlock block)
+        {
+            var segments = GetSegments(target);
+            if (segments.Count == block.Paragraphs.Count || !block.Formattings.Any(f => f.KeepsOriginalText))
+            {
+                return (segments.Count, block.Paragraphs.Count);
+            }
+
+            // A translator can legitimately omit placeholders for non-dialogue cues.
+            return (segments.Count(s => !IsPlaceholder(s)), block.Formattings.Count(f => !f.KeepsOriginalText));
+        }
+
         public List<string> GetTranslationResult(string targetLanguage, string target, CopyPasteBlock block)
         {
-            var segments = SplitOnSeparator(target).Select(CleanSegment).Where(p => p.Length > 0).ToList();
+            var segments = GetSegments(target);
 
             var sourceTexts = block.SourceTexts.Count == block.Paragraphs.Count
                 ? block.SourceTexts
@@ -189,7 +224,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                 textIndices = textIndices
                     .Where(i => !(block.Formattings.Count > i && block.Formattings[i].KeepsOriginalText))
                     .ToList();
-                var withoutPlaceholders = segments.Where(p => p.Trim('.', '…', ' ').Length > 0).ToList();
+                var withoutPlaceholders = segments.Where(p => !IsPlaceholder(p)).ToList();
                 if (textIndices.Count > 0 && withoutPlaceholders.Count > 0)
                 {
                     aligned = AlignToLineCount(withoutPlaceholders, textIndices.Select(i => sourceTexts[i]).ToList());

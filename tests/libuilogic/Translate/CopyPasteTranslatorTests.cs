@@ -19,6 +19,59 @@ public class CopyPasteTranslatorTests
     }
 
     [Fact]
+    public void TruncatedDeepLBlock_ReportsMissingCuesBeforeAlignment()
+    {
+        var paragraphs = MakeParagraphs(Enumerable.Range(1, 24).Select(i => $"Original subtitle {i}.").ToArray());
+        var translator = new CopyPasteTranslator(paragraphs, "(...)");
+        var translated = string.Join("\n(...)\n", Enumerable.Range(1, 13).Select(i => $"Untertitel {i}."))
+            + "\n(...)\nFreust du dich schon auf...\n\nÜbersetzt mit DeepL.com (kostenlose Version)";
+
+        Assert.Equal((14, 24), translator.GetSegmentCounts(translated, SingleBlock(translator)));
+    }
+
+    [Theory]
+    [InlineData("\n", "Übersetzt mit DeepL.com (kostenlose Version)")]
+    [InlineData("\r\n", "Translated with DeepL.com (free version)")]
+    public void DeepLFooter_RemovedFromCompleteTranslation(string newline, string footer)
+    {
+        var translator = new CopyPasteTranslator(MakeParagraphs("Hello.", "Goodbye."), Separator);
+        var translated = string.Join(newline, "Hallo.", Separator, "Tschüss.", "", footer, "");
+        var block = SingleBlock(translator);
+        Assert.Equal((2, 2), translator.GetSegmentCounts(translated, block));
+        Assert.Equal(new[] { "Hallo.", "Tschüss." }, translator.GetTranslationResult("", translated, block));
+    }
+
+    [Fact]
+    public void DeepLReference_InDialogueIsPreserved()
+    {
+        const string text = "Visit DeepL.com (free version)\n\nAnother paragraph.";
+        Assert.Equal(text, CopyPasteTranslator.RemoveDeepLFooter(text));
+    }
+
+    [Fact]
+    public void Retry_ResumesAtFirstUntranslatedCueAndCountsFullDelimiter()
+    {
+        var paragraphs = MakeParagraphs("Already done.", new string('a', 220), new string('b', 225), new string('c', 451));
+        var translator = new CopyPasteTranslator(paragraphs, "(...)");
+        var blocks = translator.BuildBlocks(450, "", 1);
+        Assert.Equal(3, blocks.Count);
+        Assert.Equal(paragraphs.Skip(1), blocks.SelectMany(b => b.Paragraphs));
+        Assert.All(blocks, b => Assert.Single(b.Paragraphs));
+    }
+
+    [Fact]
+    public void BuildBlocks_ExactFitAndOversizedFirstCue_DoNotProduceEmptyBlocks()
+    {
+        var paragraphs = MakeParagraphs(new string('a', 500), "First.", "Last.");
+        var translator = new CopyPasteTranslator(paragraphs, "(...)");
+        var exact = string.Join(Environment.NewLine, "First.", "(...)", "Last.");
+        var blocks = translator.BuildBlocks(exact.Length, "", 0);
+        Assert.Equal(2, blocks.Count);
+        Assert.Single(blocks[0].Paragraphs);
+        Assert.Equal(exact, blocks[1].TargetText);
+    }
+
+    [Fact]
     public void GetTranslationResult_SecondBlock_DoesNotGetFirstBlocksFormatting()
     {
         var paragraphs = MakeParagraphs(
@@ -158,6 +211,7 @@ public class CopyPasteTranslatorTests
         var translated = "Første linje.\n@\nTredje linje.".Replace("\n", Environment.NewLine);
         var result = translator.GetTranslationResult(string.Empty, translated, block);
 
+        Assert.Equal((2, 2), translator.GetSegmentCounts(translated, block));
         Assert.Equal(new[] { "Første linje.", string.Empty, "Tredje linje." }, result);
     }
 

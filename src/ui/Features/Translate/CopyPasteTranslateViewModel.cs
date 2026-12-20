@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
@@ -114,6 +115,37 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
             if (!result.OkPressed)
             {
                 return;
+            }
+
+            var (received, expected) = translator.GetSegmentCounts(result.TranslatedText, block);
+            if (received != expected)
+            {
+                var language = Se.Language.Translate;
+                var retrySize = block.TargetText.Length > 450 ? 450 : Math.Max(100, block.TargetText.Length / 2);
+                var canSplit = block.Paragraphs.Count > 1 && retrySize < block.TargetText.Length;
+                var choice = await MessageBox.Show(Window, language.TranslateViaCopyPaste,
+                    string.Format(language.BlockCountMismatch, received, expected),
+                    MessageBoxButtons.Cancel, MessageBoxIcon.Warning,
+                    canSplit ? string.Format(language.RetryWithBlockSize, retrySize) : Se.Language.General.Retry,
+                    received > 0 ? language.AlignAnyway : null);
+
+                if (choice == MessageBoxResult.Custom1)
+                {
+                    if (canSplit)
+                    {
+                        MaxBlockSize = retrySize;
+                        blocks.RemoveRange(i, blocks.Count - i);
+                        blocks.AddRange(translator.BuildBlocks(retrySize, string.Empty, index - startIndex));
+                    }
+
+                    i--;
+                    continue;
+                }
+
+                if (choice != MessageBoxResult.Custom2)
+                {
+                    return;
+                }
             }
 
             previousTranslatedText = result.TranslatedText;
