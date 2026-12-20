@@ -48,16 +48,17 @@ public class PickMatroskaTrackWindow : Window
         var subtitleView = EditorChrome.MakePickerListSection(Se.Language.General.Preview, MakeSubtitleView(vm), labelSubtitleCount);
 
         var buttonExport = EditorChrome.MakeTextToolButton("fa-solid fa-file-export", Se.Language.General.ExportDotDotDot, vm.ExportCommand);
-        buttonExport.WithBindIsVisible(nameof(vm.IsExporting), InverseBooleanConverter.Instance);
+        buttonExport.WithBindIsVisible(nameof(vm.IsProgressVisible), InverseBooleanConverter.Instance);
         var progressBar = UiUtil.MakeProgressBar(6);
         progressBar.Bind(ProgressBar.ValueProperty, new Binding(nameof(vm.ProgressValue)));
-        progressBar.WithPlatformProgress(this, nameof(vm.IsExporting));
+        progressBar.Bind(ProgressBar.IsIndeterminateProperty, new Binding(nameof(vm.IsProgressIndeterminate)));
+        progressBar.WithPlatformProgress(this, nameof(vm.IsProgressVisible));
         var progress = new StackPanel
         {
             Spacing = 4,
             Children = { EditorChrome.MakeBoundHint(nameof(vm.ProgressText)), progressBar },
         };
-        progress.Bind(IsVisibleProperty, new Binding(nameof(vm.IsExporting)));
+        progress.Bind(IsVisibleProperty, new Binding(nameof(vm.IsProgressVisible)));
         var exportPanel = new Grid { Children = { buttonExport, progress } };
         var buttonOk = EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand));
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);

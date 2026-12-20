@@ -33,9 +33,13 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
     [ObservableProperty] private MatroskaTrackInfoDisplay? _selectedTrack;
     [ObservableProperty] private ObservableCollection<MatroskaSubtitleCueDisplay> _rows;
     [ObservableProperty] private string _subtitleCountText;
-    [ObservableProperty] private bool _isExporting;
-    [ObservableProperty] private int _progressValue;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsProgressVisible))] private bool _isExporting;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsProgressVisible), nameof(IsProgressIndeterminate))] private bool _isParsing;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsProgressIndeterminate))] private int _progressValue;
     [ObservableProperty] private string _progressText = string.Empty;
+
+    public bool IsProgressVisible => IsParsing || IsExporting;
+    public bool IsProgressIndeterminate => IsParsing && ProgressValue == 0;
 
     public Window? Window { get; set; }
     public TableView TracksGrid { get; set; }
@@ -60,18 +64,14 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
     // same MatroskaFile, and the caller disposes it once the dialog closes.
     private int _previewsRunning;
 
-    // GetSubtitle reads (and caches) the whole cluster data on its first call; that is the only
-    // slow part, so the progress window is only shown until that initial read has completed.
-    private bool _clusterLoaded;
-
     // Building the preview of a PGS track parses every cue - the exact same work the caller would
     // otherwise redo right after OK, for a second (and unprogressed) "parsing Matroska file" wait
     // on the very same data. Keep the parsed list so the caller can pick it up instead. (#14161)
     private List<BluRaySupParser.PcsData>? _previewBluRaySubtitles;
     private int _previewBluRayTrackNumber = -1;
 
-    // Only bother with the progress window for files large enough that the read is noticeable.
-    private const long MatroskaProgressWindowMinFileSize = 25 * 1024 * 1024; // 25 MB
+    // Only show parsing progress for files large enough that the initial read is noticeable.
+    private const long MatroskaProgressMinFileSize = 25 * 1024 * 1024; // 25 MB
 
     public PickMatroskaTrackViewModel(IFileHelper fileHelper, IWindowService windowService, IFolderHelper folderHelper)
     {
@@ -161,13 +161,13 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         }
 
         List<SavedFileItem> files;
-        ProgressValue = 0;
-        ProgressText = Se.Language.General.SavingDotDotDot;
         IsExporting = true;
         NotifyFileFreeChanged();
         await _fileLock.WaitAsync();
         try
         {
+            ProgressValue = 0;
+            ProgressText = Se.Language.General.SavingDotDotDot;
             files = await Task.Run(() => ExportTracks(tracks, destination, cancellationToken), cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -202,11 +202,21 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         }
     }
 
+    // Both workers hold _fileLock. Publish whole percentages in order so a late update
+    // from parsing cannot overwrite progress for the next export.
+    private void UpdateProgress(double percent)
+    {
+        var value = (int)Math.Clamp(percent, 0, 100);
+        if (value > ProgressValue)
+        {
+            Dispatcher.UIThread.Invoke(() => ProgressValue = value);
+        }
+    }
+
     private List<SavedFileItem> ExportTracks(List<MatroskaTrackInfo> tracks, string destination, CancellationToken cancellationToken)
     {
         var files = new List<SavedFileItem>();
         var batch = tracks.Count > 1;
-        var lastPercent = 0;
         for (var i = 0; i < tracks.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -215,14 +225,8 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
 
             void ReportProgress(int done, int total)
             {
-                // Give each track one share of the bar. Publish whole percentages in order
-                // so no queued progress can arrive after the results dialog opens.
-                var percent = (int)((i + (double)done / total) * 100 / tracks.Count);
-                if (percent > lastPercent)
-                {
-                    lastPercent = percent;
-                    Dispatcher.UIThread.Invoke(() => ProgressValue = percent);
-                }
+                // Give each track one share of the bar.
+                UpdateProgress((i + (double)done / total) * 100 / tracks.Count);
             }
 
             try
@@ -497,7 +501,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
 
     /// <summary>
     /// Builds the preview for the selected track. The actual parsing (which, on the first call,
-    /// reads the whole file's cluster data) runs off the UI thread with a progress window so the
+    /// reads the whole file's cluster data) runs off the UI thread with inline progress so the
     /// dialog no longer freezes when picking a track in a large multi-subtitle file (#12193).
     /// </summary>
     private async Task TrackChangedAsync()
@@ -544,8 +548,8 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 return;
             }
 
-            PleaseWaitViewModel? pleaseWaitVm = null;
-            if (!_clusterLoaded)
+            MatroskaFile.LoadMatroskaCallback? progress = null;
+            if (!matroskaFile.IsSubtitleDataLoaded)
             {
                 long fileSize = 0;
                 try
@@ -557,18 +561,24 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                     // ignore - just means no size-based gating
                 }
 
-                if (fileSize >= MatroskaProgressWindowMinFileSize && Window != null)
+                if (fileSize >= MatroskaProgressMinFileSize)
                 {
-                    pleaseWaitVm = _windowService.ShowWindow<PleaseWaitWindow, PleaseWaitViewModel>(Window);
-                    pleaseWaitVm.StatusText = Se.Language.Main.ParsingMatroskaFile;
+                    ProgressValue = 0;
+                    ProgressText = Se.Language.Main.ParsingMatroskaFile;
+                    IsParsing = true;
+                    progress = (position, total) =>
+                    {
+                        if (total > 0)
+                        {
+                            UpdateProgress(position * 100.0 / total);
+                        }
+                    };
                 }
             }
 
             try
             {
-                var vm = pleaseWaitVm;
-                var preview = await Task.Run(() => BuildPreview(trackInfo, matroskaFile, vm));
-                _clusterLoaded = true;
+                var preview = await Task.Run(() => BuildPreview(trackInfo, matroskaFile, progress));
 
                 // Discard the result if the user moved on to another track meanwhile.
                 if (token != _trackChangeToken)
@@ -600,7 +610,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
             }
             finally
             {
-                pleaseWaitVm?.Close();
+                IsParsing = false;
             }
         }
         finally
@@ -614,16 +624,14 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
     /// not touch any UI controls - the Avalonia <see cref="Bitmap"/> objects it creates are decoded
     /// here, but the <see cref="Image"/> controls that host them are built on the UI thread.
     /// </summary>
-    private static PreviewResult BuildPreview(MatroskaTrackInfo trackInfo, MatroskaFile matroskaFile, PleaseWaitViewModel? pleaseWaitVm)
+    private static PreviewResult BuildPreview(MatroskaTrackInfo trackInfo, MatroskaFile matroskaFile, MatroskaFile.LoadMatroskaCallback? progress)
     {
         var cues = new List<PreviewCueData>();
         var count = 0;
         int? forcedCount = null;
         List<BluRaySupParser.PcsData>? bluRaySubtitles = null;
 
-        MatroskaFile.LoadMatroskaCallback? callback =
-            pleaseWaitVm != null ? (position, total) => pleaseWaitVm.ReportProgress(position, total) : null;
-        var subtitles = matroskaFile.GetSubtitle(trackInfo.TrackNumber, callback);
+        var subtitles = matroskaFile.GetSubtitle(trackInfo.TrackNumber, progress);
         if (subtitles == null)
         {
             return new PreviewResult(0, null, cues, null);

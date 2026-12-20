@@ -30,6 +30,77 @@ public class PickMatroskaTrackExportTests
         public Task OpenFolderWithFileSelected(Window window, string selectedFile) => throw new NotSupportedException();
     }
 
+    [AvaloniaFact]
+    public async Task InitialPreview_LargeMkvUsesTheInlineProgressBarOnlyOnce()
+    {
+        using var settings = new SettingsScope("General.WindowPositions");
+        Se.Settings.General.WindowPositions = [];
+        var services = new ServiceCollection();
+        services.AddSubtitleEditServices();
+        using var provider = services.BuildServiceProvider();
+        var vm = provider.GetRequiredService<PickMatroskaTrackViewModel>();
+        var path = Path.GetTempFileName();
+        try
+        {
+            // Pad beyond the declared MKV segment to trigger the large-file UI without a large fixture.
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "Files", "sample_MKV_VobSub_PGS.mkv"), path, overwrite: true);
+            using (var stream = File.OpenWrite(path))
+            {
+                stream.SetLength(25 * 1024 * 1024);
+            }
+
+            using var mkv = new MatroskaFile(path);
+            vm.Initialize(mkv, mkv.GetTracks(subtitleOnly: true), path);
+            var window = new PickMatroskaTrackWindow(vm);
+            var bar = window.GetLogicalDescendants().OfType<ProgressBar>().Single();
+            var progress = new List<(double Value, string Status, int Popups, bool CanOpen, bool CanExport)>();
+            bar.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ProgressBar.ValueProperty && bar.IsEffectivelyVisible)
+                {
+                    progress.Add((bar.Value, vm.ProgressText, window.OwnedWindows.Count,
+                        vm.OkCommand.CanExecute(null), vm.ExportCommand.CanExecute(null)));
+                }
+            };
+
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            await WaitForPreview();
+            Assert.Contains(progress, p => p.Value > 0 && p.Value < 100);
+            Assert.All(progress, p =>
+            {
+                Assert.Equal(Se.Language.Main.ParsingMatroskaFile, p.Status);
+                Assert.Equal(0, p.Popups);
+                Assert.False(p.CanOpen);
+                Assert.False(p.CanExport);
+            });
+            Assert.False(bar.IsEffectivelyVisible);
+
+            progress.Clear();
+            vm.TracksGrid.SelectedIndex = 1;
+            Assert.False(bar.IsEffectivelyVisible);
+            await WaitForPreview();
+            Assert.Empty(progress);
+            Assert.True(vm.OkCommand.CanExecute(null));
+        }
+        finally
+        {
+            vm.Window?.Close();
+            File.Delete(path);
+        }
+
+        async Task WaitForPreview()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (!vm.ExportCommand.CanExecute(null))
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            Assert.NotEmpty(vm.Rows);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(true, false)]
