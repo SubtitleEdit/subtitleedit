@@ -26,10 +26,12 @@ public class TimelineTracksAllLayoutsTests
     [InlineData(true, true)]
     public void RowsAreIndependentAndRepeatedSettingsRestoresKeepTheWaveformHeight(bool subtitles, bool video)
     {
-        using var scope = new SettingsScope("General.LayoutNumber", "Waveform.ShowTimelineTracks", "Waveform.TimelineShowThumbnails");
+        using var scope = new SettingsScope("General.LayoutNumber", "Waveform.ShowTimelineTracks", "Waveform.TimelineShowThumbnails",
+            "Waveform.TimelineThumbnailHeight");
         Se.Settings.General.LayoutNumber = 1;
         Se.Settings.Waveform.ShowTimelineTracks = subtitles;
         Se.Settings.Waveform.TimelineShowThumbnails = video;
+        Se.Settings.Waveform.TimelineThumbnailHeight = 54;
         var (window, vm) = CreateMainViewModel();
         try
         {
@@ -39,6 +41,9 @@ public class TimelineTracksAllLayoutsTests
             Settle(window);
             for (var i = 0; i < 2; i++)
             {
+                // Settings are updated before the old layout is saved and rebuilt.
+                Se.Settings.Waveform.TimelineThumbnailHeight = i == 0 ? 120 : 20;
+                extra = TimelineTracks.GetTotalHeight(subtitles ? 1 : 0, video);
                 var positions = InitLayout.SaveLayoutPositions((Grid)vm.ContentGrid.Children[0]);
                 InitLayout.MakeLayout(vm.MainView!, vm, 1);
                 InitLayout.RestoreLayoutPositions(positions, (Grid)vm.ContentGrid.Children[0]);

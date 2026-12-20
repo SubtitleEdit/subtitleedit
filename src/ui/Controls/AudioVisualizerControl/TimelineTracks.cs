@@ -40,7 +40,7 @@ public enum TimelineTrackGrouping
 /// </summary>
 public class TimelineTracks : Control, IDisposable
 {
-    public const double VideoRowHeight = TimelineThumbnailCache.ThumbnailHeight;
+    public static double VideoRowHeight => Se.Settings.Waveform.TimelineThumbnailHeight;
     public const double RowGap = 2;
 
     public const int MinFontSize = 8;
@@ -69,7 +69,7 @@ public class TimelineTracks : Control, IDisposable
     internal const int MaxGroupTracks = 6;
 
     // 16:9 at the row height - how much room a frame needs before the next one may start.
-    private const double ThumbnailSlotWidth = 96;
+    private static double ThumbnailSlotWidth => Math.Round(VideoRowHeight * 16 / 9);
 
     // Distances between filmstrip frames in seconds. Fixed steps (rather than "one frame per
     // slot width") keep every frame at a time that survives scrolling and small zoom changes,
@@ -694,7 +694,7 @@ public class TimelineTracks : Control, IDisposable
 
             for (var tile = Math.Max(firstTile, (long)Math.Ceiling(endSeconds / step)); tile * step < aheadEndSeconds; tile++)
             {
-                _thumbnails.Get(videoFileName, GetFilmstripFrameMilliseconds(tile, step), toleranceMilliseconds);
+                _thumbnails.Get(videoFileName, GetFilmstripFrameMilliseconds(tile, step), toleranceMilliseconds, (int)row.Height);
             }
         }
 
@@ -704,7 +704,7 @@ public class TimelineTracks : Control, IDisposable
             var tileRect = new Rect(x, row.Y, Math.Max(1, tileWidth - 1), row.Height);
             context.DrawRectangle(_tileBrush, null, tileRect);
 
-            var bitmap = _thumbnails.Get(videoFileName, GetFilmstripFrameMilliseconds(tile, step), toleranceMilliseconds);
+            var bitmap = _thumbnails.Get(videoFileName, GetFilmstripFrameMilliseconds(tile, step), toleranceMilliseconds, (int)row.Height);
             if (bitmap == null || bitmap.Size.Height <= 0)
             {
                 continue;
