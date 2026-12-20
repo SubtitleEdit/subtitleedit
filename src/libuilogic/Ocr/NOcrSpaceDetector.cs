@@ -95,6 +95,25 @@ public class NOcrSpaceDetector
             var right = matches[i];
             var hasSpace = matches[i - 1].Text == " ";
             var leftIndex = i - (hasSpace ? 2 : 1);
+            // Two capital A's are closest at their feet. A word gap there
+            // can fall just short of the threshold for a tall accented line.
+            // Check the tracking on both sides before separating a pair.
+            if (!hasSpace && i >= 2 && i + 1 < matches.Count &&
+                right.Text == "A" && matches[i - 1].Text == "A" &&
+                matches[i - 2].ImageSplitterItem is { NikseBitmap: { } prev } before &&
+                matches[i - 1].ImageSplitterItem is { NikseBitmap: { } first } a1 &&
+                right.ImageSplitterItem is { NikseBitmap: { } second } a2 &&
+                matches[i + 1].ImageSplitterItem is { NikseBitmap: not null } after)
+            {
+                var spaceWidth = a2.X - a1.X - first.Width;
+                var tracking = Math.Max(a1.X - before.X - prev.Width, after.X - a2.X - second.Width);
+                if (spaceWidth >= Math.Max(first.Height * 0.25, pixelsAreSpace * 0.8) && spaceWidth > 2 * tracking)
+                {
+                    matches.Insert(i, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = spaceWidth } });
+                    continue;
+                }
+            }
+
             if (leftIndex < 0 || !IsItalicLetterOrDigit(right))
             {
                 continue;
@@ -235,7 +254,8 @@ public class NOcrSpaceDetector
             {
                 (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
-                (_, ".") when IsAlphanumeric(left) => b.Height * 1.2,
+                ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
+                (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
                 (_, "!") when IsAlphanumeric(left) => b.Height * 0.25,
                 _ => 0,
             };

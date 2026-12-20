@@ -9,6 +9,20 @@ namespace LibUiLogicTests.Ocr;
 /// </summary>
 public class SplitterMarkLineTests
 {
+    [Fact]
+    public void AccentSeparatedByThreeRows_BelongsToLowerLine()
+    {
+        var letters = Split(112, 30, (canvas, paint) =>
+        {
+            canvas.DrawRect(20, 0, 20, 50, paint);
+            canvas.DrawRect(24, 52, 8, 8, paint);
+            canvas.DrawRect(20, 63, 20, 49, paint);
+        });
+
+        Assert.Equal(2, GlyphLineCount(letters));
+        Assert.Equal(new[] { 50, 60 }, letters.Where(l => l.NikseBitmap != null).Select(l => l.NikseBitmap!.Height));
+    }
+
     private static List<ImageSplitterItem2> Split(int height, int minLineHeight, Action<SKCanvas, SKPaint> draw)
     {
         var bmp = new SKBitmap(700, height);

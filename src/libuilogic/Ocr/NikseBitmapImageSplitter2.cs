@@ -458,6 +458,16 @@ public class NikseBitmapImageSplitter2
 
             lineBitmaps = splitOld.Count > splitBlankLines.Count ? splitOld : splitBlankLines;
 
+            // When the gap between lines is narrower than the gap under an accent,
+            // the three-row split can attach the accent to the preceding line.
+            if (splitOld.Count == 2 && splitThreeBlankLines.Count == 2 && splitFourBlankLines.Count == 1 &&
+                splitOld[0].NikseBitmap?.Height >= minLineHeight && splitBlankLines[1].NikseBitmap?.Height >= minLineHeight &&
+                splitOld[1].Y + 3 < splitBlankLines[1].Y &&
+                splitBlankLines[1].Y - splitOld[1].Y < minLineHeight / 2)
+            {
+                lineBitmaps = splitOld;
+            }
+
             // Gate on the height of the actual content, not the bitmap: the VobSub decoder
             // leaves up to seven transparent rows under the text, and one DVD-sized line plus
             // that margin clears 2.2 x minLineHeight - which sent one-line images through the

@@ -800,12 +800,55 @@ public class NOcrLatinSubtitleTests
     [InlineData("o-acute", "ó", 0, false)]
     [InlineData("a-ring", "å", 0, false)]
     [InlineData("italic-open-counter-o", "o", 10, true)]
+    [InlineData("inverted-question", "¿", 10, false)]
+    [InlineData("inverted-question-wide", "¿", 11, false)]
+    [InlineData("inverted-exclamation", "¡", 9, false)]
+    [InlineData("inverted-exclamation-thin", "¡", 9, false)]
+    [InlineData("capital-i-acute", "Í", 0, false)]
+    [InlineData("u-acute", "ú", 1, false)]
+    [InlineData("lower-i", "i", 1, false)]
+    [InlineData("lower-k", "k", 0, false)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
         using var image = SKBitmap.Decode(path);
         Assert.NotNull(image);
         Check(LoadLatin(), text, top, italic, new NikseBitmap2(image));
+    }
+
+    private static ImageSplitterItem2 Letter(string name, int top)
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"word-{name}.png"));
+        return new ImageSplitterItem2(0, top, new NikseBitmap2(image)) { Top = top };
+    }
+
+    [Fact]
+    public void SpanishHint_ResolvesInitialBarInContextEvenAfterCacheHit()
+    {
+        var db = LoadLatin();
+        var bar = Letter("bar", 0);
+        List<ImageSplitterItem2> name = [bar, Letter("s", 9), Letter("a", 9), Letter("b", 0), Letter("e", 9), Letter("l", 0)];
+        string? Read(List<ImageSplitterItem2> letters) =>
+            db.GetMatch(bar.NikseBitmap!, letters, bar, 0, true, 25, lastDitch: true)?.Text;
+
+        Assert.Equal("l", Read(name));
+        db.SetLanguageHint("es-MX");
+        Assert.Equal("I", Read(name));
+        Assert.Equal("l", Read([bar, Letter("a", 9), Letter("s", 9)]));
+        db.SetLanguageHint("fr");
+        Assert.Equal("l", Read(name));
+        db.SetLanguageHint("spa");
+        Assert.Equal("I", Read(name));
+    }
+
+    [Fact]
+    public void KilometresPerHour_SlashIsNotAnItalicBar()
+    {
+        var slash = Letter("slash", 0);
+        List<ImageSplitterItem2> letters = [Letter("k", 0), Letter("m", 9), slash, Letter("h", 0)];
+        var match = LoadLatin().GetMatch(slash.NikseBitmap!, letters, slash, 0, true, 25, lastDitch: true);
+        Assert.Equal("/", match?.Text);
+        Assert.False(match!.Italic);
     }
 
     private static NikseBitmap2 FromMask(string mask)

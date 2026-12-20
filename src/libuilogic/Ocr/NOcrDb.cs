@@ -20,14 +20,17 @@ public class NOcrDb
     private const int MinLinesForSingleMatch = 1;
 
     private bool _preferGraveI;
+    private bool _spanish;
 
     // Italian and Vietnamese use ì regularly. Language only breaks ties for
     // ambiguous marks, since a subtitle can switch languages mid-sentence.
     public void SetLanguageHint(string? language)
     {
-        var preferGraveI = language?.Split('-', '_')[0].ToLowerInvariant() is "it" or "ita" or "vi" or "vie";
+        var code = language?.Split('-', '_')[0].ToLowerInvariant();
+        var preferGraveI = code is "it" or "ita" or "vi" or "vie";
         lock (_lock)
         {
+            _spanish = code is "es" or "spa";
             if (_preferGraveI != preferGraveI)
             {
                 _preferGraveI = preferGraveI;
@@ -47,6 +50,7 @@ public class NOcrDb
         FileName = fileName;
 
         _preferGraveI = db._preferGraveI;
+        _spanish = db._spanish;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
         OcrCharactersExpanded = new List<NOcrChar>(db.OcrCharactersExpanded);
     }
@@ -436,6 +440,13 @@ public class NOcrDb
         // ("Indo" fitted "ladu" in "Enceladus"). Require a close fit when scaling it.
         if (oc.Text.Length >= 3 && oc.Text.Length == oc.ExpandCount && oc.Text.All(char.IsLetter))
         {
+            // A scaled capital at the start of a fragment inside a word is
+            // particularly suspect ("saludos" read as "saIndos").
+            if (listIndex > 0 && list[listIndex - 1].NikseBitmap != null && char.IsUpper(oc.Text[0]))
+            {
+                return errors == 0;
+            }
+
             return errors <= points / 100;
         }
 
@@ -639,6 +650,13 @@ public class NOcrDb
         // The second half of an expanded opening quote looks like a lone
         // apostrophe when queried independently of its first half.
         var quoted = (previous is "'" or "’") && Adjacent(-2) == "\"";
+        if (match.Italic && previous == "m" && Adjacent(1) == "h" && Adjacent(-2) == "k" &&
+            bitmap.Width * 4 > bitmap.Height && OcrCharacters.Any(c => c.Text == "/"))
+        {
+            // The slash in km/h can fit a slanted bar.
+            return new NOcrChar(match) { Text = "/", Italic = false };
+        }
+
         // A speaker label or caption may be entirely in capitals. Do this
         // before looking at a single neighbor, whose raw case can be wrong.
         if (text == "l" && IsCapitalWord())
@@ -665,7 +683,7 @@ public class NOcrDb
             // Both bars in "you'II" belong to the contraction.
             text = "l";
         }
-        else if (quoted || (previous is "" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
+        else if (quoted || (previous is "" or "¿" or "¡" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
         {
             var next = Adjacent(1);
             if (next.Length > 0 && next[0] is '\'' or '’')
@@ -674,6 +692,11 @@ public class NOcrDb
                 // apostrophe haven't been disambiguated yet.
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 text = ChooseBarLetter("", next, after, () => false);
+            }
+            else if (_spanish && next is "d" or "g" or "m" or "n" or "r" or "s" or "S" or "o" &&
+                     IsSpanishCapitalIWord(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                text = "I";
             }
             else if (text == "l" && next is "" or "s" or "S" or "t" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-")
             {
@@ -735,7 +758,7 @@ public class NOcrDb
             }
 
             // A single preceding capital is also common in names like "Al".
-            return capitals >= 2 || capitals == 1 && Adjacent(1) == "N";
+            return capitals >= 2 || capitals == 1 && (Adjacent(1) == "N" || _spanish && Adjacent(-1) == "T");
         }
 
         // Preserve the unit in measurements such as "2 l".
@@ -752,6 +775,16 @@ public class NOcrDb
         }
 
         return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
+    }
+
+    // A Spanish word cannot start with l followed by these consonant
+    // clusters. Keep real l + vowel words, ll and foreign contractions.
+    private static bool IsSpanishCapitalIWord(string after)
+    {
+        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('S', 's');
+        return word is "d" or "r" or "owa" ||
+               word is ['d' or 'g' or 'm' or 'n' or 'r' or 's', 'a' or 'e' or 'i' or 'o' or 'u' or 'á' or 'é' or 'í' or 'ó' or 'ú', ..] ||
+               word is ['n', 'c' or 'd' or 'f' or 'g' or 'm' or 's' or 't' or 'v', ..] or ['m', 'p' or 'b', ..];
     }
 
     private static bool IsCapitalIWord(string after)
@@ -864,7 +897,9 @@ public class NOcrDb
 
         var previous = GetAdjacentText(parentBitmap, list, index - 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         var next = GetAdjacentText(parentBitmap, list, index + 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
-        if (previous.Length > 0 && char.IsDigit(previous[^1]) || next.Length > 0 && char.IsDigit(next[0]))
+        // Keep the unit intact even if every surrounding letter is italic.
+        if (previous.Length > 0 && char.IsDigit(previous[^1]) || next.Length > 0 && char.IsDigit(next[0]) ||
+            previous == "m" && next == "h" && GetAdjacentText(parentBitmap, list, index - 2, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor) == "k")
         {
             return match;
         }
