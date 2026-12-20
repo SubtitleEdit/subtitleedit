@@ -68,7 +68,7 @@ public sealed partial class App
         };
         table.KeyUp += (_, e) =>
         {
-            if (table.SelectedIndex >= 0 && e.Key is Key.Up or Key.Down or Key.Enter or Key.Home or Key.End)
+            if (table.SelectedIndex >= 0 && e.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Enter or Key.Home or Key.End)
                 PickRow(table.SelectedIndex);
         };
         return table;
