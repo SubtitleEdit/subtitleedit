@@ -29,18 +29,44 @@ public class AppleVisionRevisionTests
         Assert.Equal(failed, languages.IsValueCreated);
     }
 
-    [Fact]
-    public void FastRetry_HonorsCancellationAfterAccurateRequest()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FastRetry_HonorsCancellationBeforeRetry(bool cancelDuringLanguageLookup)
     {
         using var cts = new CancellationTokenSource();
-        var languages = new Lazy<List<string>>(() => ["en-US"]);
+        var languages = new Lazy<List<string>>(() =>
+        {
+            cts.Cancel();
+            return ["en-US"];
+        });
         Assert.Throws<OperationCanceledException>(() =>
             AppleVisionRecognizer.RecognizeWithFallback("en-US", languages, cts.Token, fast =>
             {
                 Assert.False(fast);
-                cts.Cancel();
+                if (!cancelDuringLanguageLookup)
+                {
+                    cts.Cancel();
+                }
+
                 return null;
             }));
+        Assert.Equal(cancelDuringLanguageLookup, languages.IsValueCreated);
+    }
+
+    [Fact]
+    public void FastRetry_StopsAfterBothRequestsFail()
+    {
+        var calls = new List<bool>();
+        var result = AppleVisionRecognizer.RecognizeWithFallback("en-US", new(() => ["en-US"]),
+            CancellationToken.None, fast =>
+            {
+                calls.Add(fast);
+                return null;
+            });
+
+        Assert.Equal(new[] { false, true }, calls);
+        Assert.Empty(result);
     }
 
     [Theory]

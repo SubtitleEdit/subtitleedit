@@ -305,9 +305,10 @@ public static partial class AppleVisionRecognizer
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return fastLanguages.Value.Contains(languageCode, StringComparer.OrdinalIgnoreCase)
-            ? recognize(true) ?? []
-            : [];
+        // The first lookup calls Vision and can block while another worker initializes it.
+        var supported = fastLanguages.Value.Contains(languageCode, StringComparer.OrdinalIgnoreCase);
+        cancellationToken.ThrowIfCancellationRequested();
+        return supported ? recognize(true) ?? [] : [];
     }
 
     private static List<AppleVisionObservation>? PerformRequest(byte[] png, string? languageCode, bool fast, bool revision2)
