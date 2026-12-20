@@ -18,6 +18,13 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         /// </summary>
         public List<string> IdxLanguageCodes { get; private set; } = new List<string>();
 
+        /// <summary>
+        /// Screen size from the idx "size:" line, or 0 when the idx is missing or has none.
+        /// Passed on to every pack from <see cref="MergeVobSubPacks"/>.
+        /// </summary>
+        public int IdxScreenWidth { get; private set; }
+        public int IdxScreenHeight { get; private set; }
+
         private const int PacketizedElementaryStreamMaximumLength = 2028;
 
         /// <summary>
@@ -49,7 +56,22 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         /// <param name="ms"></param>
         public void Open(Stream ms)
         {
+            Reset(null);
+            ReadPacks(ms);
+        }
+
+        private void Reset(Idx idx)
+        {
             VobSubPacks = new List<VobSubPack>();
+            IdxPalette = idx?.Palette ?? new List<SKColor>();
+            IdxLanguages = idx?.Languages ?? new List<string>();
+            IdxLanguageCodes = idx?.LanguageCodes ?? new List<string>();
+            IdxScreenWidth = idx?.ScreenWidth ?? 0;
+            IdxScreenHeight = idx?.ScreenHeight ?? 0;
+        }
+
+        private void ReadPacks(Stream ms)
+        {
             ms.Position = 0;
             long position = 0;
             while (position + s_minMpeg2SectionLength < ms.Length)
@@ -266,14 +288,10 @@ namespace Nikse.SubtitleEdit.Core.VobSub
 
         public void OpenSubIdx(string vobSubFileName, string idxFileName, int? trackIndex)
         {
-            VobSubPacks = new List<VobSubPack>();
-
-            if (!string.IsNullOrEmpty(idxFileName) && File.Exists(idxFileName))
+            var idx = File.Exists(idxFileName) ? new Idx(idxFileName) : null;
+            Reset(idx);
+            if (idx != null)
             {
-                var idx = new Idx(idxFileName);
-                IdxPalette = idx.Palette;
-                IdxLanguages = idx.Languages;
-                IdxLanguageCodes = idx.LanguageCodes;
                 if (idx.IdxParagraphs.Count > 0)
                 {
                     var buffer = new byte[0x800]; // 2048
@@ -354,8 +372,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 throw new InvalidDataException("Cannot select a VobSub track without its index.");
             }
 
-            // No valid idx file found - just open like vob file
-            Open(vobSubFileName);
+            // An index without timestamps can still supply the palette and screen size.
+            using (var stream = new FileStream(vobSubFileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                ReadPacks(stream);
+            }
         }
 
         /// <summary>
@@ -438,6 +459,15 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             }
 
             FixPackTimes(list);
+
+            if (IdxScreenWidth > 0 && IdxScreenHeight > 0)
+            {
+                foreach (var pack in list)
+                {
+                    pack.ScreenWidth = IdxScreenWidth;
+                    pack.ScreenHeight = IdxScreenHeight;
+                }
+            }
 
             return list;
         }
