@@ -1533,6 +1533,7 @@
       "fixed": "Fixed",
       "numberOfSubtitlesX": "Number of subtitles: {0}",
       "numberOfSubtitlesXForcedY": "Number of subtitles: {0} ({1} forced)",
+      "exportMultipleTracksHint": "Hold {0} or Shift to select multiple tracks for export.",
       "gapMs": "Gap (ms)",
       "useFixedDuration": "Use fixed duration",
       "fixedDurationMs": "Fixed duration (ms)",
