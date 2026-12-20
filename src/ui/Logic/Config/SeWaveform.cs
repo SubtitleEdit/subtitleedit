@@ -115,6 +115,16 @@ public class SeWaveform
     /// <summary>Whether to show the video filmstrip above the waveform.</summary>
     public bool TimelineShowThumbnails { get; set; }
 
+    internal const int MinThumbnailHeight = 20;
+    internal const int MaxThumbnailHeight = 120;
+    internal const int DefaultThumbnailHeight = 54;
+
+    public int TimelineThumbnailHeight
+    {
+        get;
+        set => field = System.Math.Clamp(value, MinThumbnailHeight, MaxThumbnailHeight);
+    } = DefaultThumbnailHeight;
+
     /// <summary>Whether to show subtitle rows above the waveform, independently of the filmstrip.</summary>
     public bool ShowTimelineTracks { get; set; }
     public bool GuessTimeCodeStartFromBeginning { get; set; }

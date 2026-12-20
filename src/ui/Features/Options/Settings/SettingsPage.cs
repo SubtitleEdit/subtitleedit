@@ -977,6 +977,8 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Waveform.ShowOriginalSubtitle, nameof(_vm.WaveformShowOriginalSubtitle)),
             MakeCheckboxSetting(Se.Language.Waveform.ShowTimelineTracks, nameof(_vm.WaveformShowTimelineTracks)),
             MakeCheckboxSetting(Se.Language.Waveform.TimelineShowThumbnails, nameof(_vm.WaveformTimelineShowThumbnails)),
+            new SettingsItem(Se.Language.Waveform.TimelineThumbnailHeight, () => UiUtil.MakeNumericUpDownInt(
+                SeWaveform.MinThumbnailHeight, SeWaveform.MaxThumbnailHeight, SeWaveform.DefaultThumbnailHeight, 120, _vm, nameof(_vm.WaveformTimelineThumbnailHeight))),
             new SettingsItem(Se.Language.Options.Settings.TimelineTrackFontSize, () => UiUtil.MakeNumericUpDownInt(
                 TimelineTracks.MinFontSize, TimelineTracks.MaxFontSize, TimelineTracks.DefaultFontSize, 120, _vm, nameof(_vm.TimelineTrackFontSize))),
             new SettingsItem(Se.Language.Options.Settings.TimelineTrackBarColor, () => UiUtil.MakeColorPickerButton(_vm, nameof(_vm.TimelineTrackBarColor))),
