@@ -18,7 +18,7 @@ internal sealed class NOcrOcrEngine : IOcrEngine
     private const int MaxWrongPixels = 25;
     private readonly NOcrSpaceDetector _spaceDetector = new();
 
-    public NOcrOcrEngine(string nOcrDbPath, IReadOnlySet<string> abbreviations)
+    public NOcrOcrEngine(string nOcrDbPath, IReadOnlySet<string> abbreviations, string? language = null)
     {
         _abbreviations = abbreviations;
         if (!File.Exists(nOcrDbPath))
@@ -28,6 +28,7 @@ internal sealed class NOcrOcrEngine : IOcrEngine
                 "(typically %AppData%\\Subtitle Edit\\OCR\\Latin.nocr or similar).", nOcrDbPath);
         }
         _db = new NOcrDb(nOcrDbPath);
+        _db.SetLanguageHint(language);
         if (_db.TotalCharacterCount == 0)
         {
             throw new InvalidOperationException($"nOCR database is empty: {nOcrDbPath}");
@@ -87,7 +88,8 @@ internal sealed class NOcrOcrEngine : IOcrEngine
             i++;
         }
 
-        matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
+        matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
+        NOcrCaseFixer.FixUppercaseWords(matches);
         return ItalicTextMerger.MergeWithItalicTags(matches, _abbreviations).Trim();
     }
 

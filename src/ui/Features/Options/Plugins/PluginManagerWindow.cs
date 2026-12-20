@@ -52,10 +52,10 @@ public class PluginManagerWindow : Window
             var name = new TextBlock { FontWeight = FontWeight.SemiBold };
             name.Bind(TextBlock.TextProperty, new Binding(nameof(PluginDisplayItem.Name)));
 
-            var version = new TextBlock { FontSize = EditorChrome.ScaledFont(11.5), Foreground = EditorChrome.FaintTextBrush, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
+            var version = new TextBlock { FontSize = EditorChrome.ScaledFont(11.5), Foreground = EditorChrome.DimTextBrush, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
             version.Bind(TextBlock.TextProperty, new Binding(nameof(PluginDisplayItem.Version)));
 
-            var author = new TextBlock { FontSize = EditorChrome.ScaledFont(11.5), Foreground = EditorChrome.FaintTextBrush, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
+            var author = new TextBlock { FontSize = EditorChrome.ScaledFont(11.5), Foreground = EditorChrome.DimTextBrush, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Bottom };
             author.Bind(TextBlock.TextProperty, new Binding(nameof(PluginDisplayItem.Author)));
 
             var titleRow = new StackPanel
@@ -67,7 +67,7 @@ public class PluginManagerWindow : Window
             var description = new TextBlock { FontSize = EditorChrome.FieldFontSize, Foreground = EditorChrome.DimTextBrush, TextWrapping = TextWrapping.Wrap };
             description.Bind(TextBlock.TextProperty, new Binding(nameof(PluginDisplayItem.Description)));
 
-            var status = new TextBlock { FontSize = EditorChrome.ScaledFont(11), Foreground = EditorChrome.FaintTextBrush };
+            var status = new TextBlock { FontSize = EditorChrome.ScaledFont(11), Foreground = EditorChrome.DimTextBrush };
             status.Bind(TextBlock.TextProperty, new Binding(nameof(PluginDisplayItem.StatusText)));
 
             // Shown on the row Update all is downloading right now.

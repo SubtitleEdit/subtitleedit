@@ -19,16 +19,25 @@ public partial class ActorVoiceRow : ObservableObject
     [ObservableProperty] private string _actor;
     [ObservableProperty] private ObservableCollection<Voice> _voices;
     [ObservableProperty] private ObservableCollection<string> _models;
-    [ObservableProperty] private ITtsEngine? _selectedEngine;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAdvancedSettings))] private ITtsEngine? _selectedEngine;
     [ObservableProperty] private Voice? _selectedVoice;
-    [ObservableProperty] private string? _selectedModel;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAdvancedSettings))] private string? _selectedModel;
     [ObservableProperty] private string _instruction;
     [ObservableProperty] private bool _hasModel;
-    [ObservableProperty] private bool _hasInstruction;
-    [ObservableProperty] private bool _hasAdvancedSettings;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private bool _isPlaying;
     [ObservableProperty] private bool _isVoiceComboEnabled;
+
+    public bool HasAdvancedSettings => SelectedEngine is OmniVoiceTtsCpp || SupportsFreeText(SelectedEngine, SelectedModel);
+
+    internal static bool SupportsFreeText(ITtsEngine? engine, string? model) => engine switch
+    {
+        Qwen3TtsCpp => Qwen3TtsCpp.IsVoiceDesignModel(model),
+        Qwen3TtsCrispAsr => Qwen3TtsCrispAsr.IsVoiceDesignModel(model),
+        BreezeTtsAudioCpp => true,
+        OpenAiCompatibleSpeech => OpenAiCompatibleSpeech.SupportsInstructions(model),
+        _ => false,
+    };
 
     public event EventHandler<ITtsEngine?>? EngineChangedByUser;
 

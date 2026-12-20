@@ -5,6 +5,7 @@
     "test": "node tests/editor.cjs",
     "test:documents": "node tests/documents.cjs",
     "package:site": "node package-site.cjs",
+    "test:offline": "node tests/offline-update.cjs && node tests/offline.cjs",
     "test:frames": "node tests/frames.cjs"
   },
   "dependencies": {
@@ -12,6 +13,7 @@
     "mediabunny": "1.66.8"
   },
   "devDependencies": {
-    "playwright-core": "1.66.0"
+    "playwright-core": "1.66.0",
+    "sharp": "0.35.6"
   }
 }

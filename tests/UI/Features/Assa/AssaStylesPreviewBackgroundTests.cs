@@ -4,7 +4,7 @@ using SkiaSharp;
 namespace UITests.Features.Assa;
 
 /// <summary>
-/// Styles dialog preview backgrounds: the transparent libass render on dark, checker or light.
+/// Styles dialog preview backgrounds: libass and Skia renders on dark, checker or light.
 /// </summary>
 public class AssaStylesPreviewBackgroundTests
 {
@@ -30,6 +30,29 @@ public class AssaStylesPreviewBackgroundTests
 
         Assert.NotEqual(composed.GetPixel(5, 5), composed.GetPixel(30, 5));
         Assert.Equal(composed.GetPixel(5, 5), composed.GetPixel(30, 30));
+    }
+
+    [Avalonia.Headless.XUnit.AvaloniaTheory]
+    [InlineData(0, 40, 40)]
+    [InlineData(1, 100, 70)]
+    [InlineData(2, 232, 232)]
+    public void SkiaFallback_UsesSelectedBackground(int backgroundIndex, byte firstRed, byte secondRed)
+    {
+        var settings = Nikse.SubtitleEdit.Logic.Config.Se.Settings.Assa;
+        var previous = settings.StylesPreviewBackground;
+        try
+        {
+            var vm = new AssaStylesViewModel(new Nikse.SubtitleEdit.Logic.Media.FileHelper(), new StubWindowService());
+            vm.PreviewBackgroundIndex = backgroundIndex;
+            using var frame = vm.RenderSkiaPreview(new StyleDisplay { FontName = "Arial", FontSize = 24, ColorPrimary = Avalonia.Media.Colors.White });
+
+            Assert.Equal(firstRed, frame.GetPixel(5, 5).Red);
+            Assert.Equal(secondRed, frame.GetPixel(30, 5).Red);
+        }
+        finally
+        {
+            settings.StylesPreviewBackground = previous;
+        }
     }
 
     [Avalonia.Headless.XUnit.AvaloniaFact]

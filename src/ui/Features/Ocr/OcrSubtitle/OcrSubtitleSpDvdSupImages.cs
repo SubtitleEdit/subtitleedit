@@ -18,7 +18,7 @@ public class OcrSubtitleSpDvdSupImages : IOcrSubtitle
 
     public SKBitmap GetBitmap(int index)
     {
-        return _spList[index].Picture.GetBitmap(null, SKColors.Transparent, SKColors.White, SKColors.Black, SKColors.Black, false);
+        return _spList[index].Picture.GetDvdSupBitmap();
     }
 
     public TimeSpan GetStartTime(int index)

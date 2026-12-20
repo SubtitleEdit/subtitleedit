@@ -3,6 +3,73 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.5.0 (19th of December 2026)
+
+Subtitle Edit 5.5 brings together 21 betas and 8 release candidates.
+Highlights since 5.4.0
+
+More flexible layouts
+* Right-click the waveform in any layout to show video thumbnails and subtitle tracks. Group tracks by actor, style or layer to see where lines overlap.
+* Edit text directly in the subtitle grid or put the text box above or below it.
+* Show Errors and bookmarks in any layout via Settings > Appearance, or assign a shortcut to toggle the panel.
+* Give bookmarks a color and a multi-line note, then find them on the waveform.
+
+New waveform and spectrogram styles
+* Try Pens for individual bars or Ribbon for a continuous outline.
+* Explore two new spectrogram styles, Harmonic Traces and Mel Bands.
+* Assign shortcuts to cycle through waveform styles, spectrogram styles and themes.
+
+Improve time codes
+* Use Tools > Improve time codes to align an existing subtitle with the dialogue while keeping the text intact.
+* Compare the original and proposed timings. Use Shift+F7 and Shift+F8 to step through the lines that need a listen before applying changes.
+* Timing guide at https://subtitleedit.github.io/subtitleedit/features/improve-time-codes.html
+
+OCR
+* nOCR reads Blu-ray and DVD subtitles more accurately, especially italics, accented letters and small text.
+* OCR and Video OCR support more local vision models and OpenAI-compatible servers.
+* Batch OCR keeps VobSub tracks and their languages separate.
+
+Speech to text and translation
+* Try Crisp ASR Parakeet Ultra or Crisp ASR Cohere Transcribe 2 for speech recognition.
+* Run Multiple replace on speech-to-text results.
+* Translate selected lines with a shortcut and use advanced OpenAI-compatible translation in the editor, Batch convert and seconv.
+* Combine the original and translation in one bilingual ASS file using Batch convert.
+
+More improvements and fixes
+* Subtitle Edit starts faster, opens subtitle files more quickly and exports Blu-ray SUP files faster.
+* Search backups and preview the changes before restoring a subtitle.
+* On the waveform, Ctrl+Click sets the end time again. Ctrl+Alt+Click selects multiple subtitles.
+* Keep the playhead centered while zooming, even when playback is paused.
+* Saved shot changes appear on first open even when the waveform or spectrogram needs rebuilding.
+* Switch text direction with Ctrl+Left Shift or Ctrl+Right Shift.
+* Keep ASS alignment and static positioning when splitting subtitles.
+* Try the Brown Forest theme and improved contrast across themes.
+* More reliable saving, including fixes for saving and renaming subtitles on WebDAV.
+* Updated interface translations and spelling dictionaries.
+
+Thank you to everyone who tested the betas and release candidates, sent sample files, reported bugs, translated Subtitle Edit and contributed code!
+
+
+-----------------------------------------------------------------------------------------------------
+
+v5.5.0-rc8 (17th of December 2026)
+
+* Switch subtitle text direction with Ctrl+Left Shift or Ctrl+Right Shift
+* Preserve ASS alignment and static positioning when splitting subtitles
+* Rebalance line breaks after splitting at the cursor
+* Speed up Play Previous, reference row updates and applying duration limits with unchecked fixes
+* Improve name matching across formatting tags and line breaks and add 38 English names
+* Correct OCR errors in multiple languages while protecting names, URLs and file paths
+* Improve Swedish OCR question detection
+* Fix waveform reloading when switching audio tracks or channel mixes
+* Hide the main toolbar when all items are disabled and allow format changes without the toolbar
+* Ask before opening a selected or recent video in layout 15
+* Refresh AI translation models and keep free OpenRouter selections on free models
+* Update speech-to-text recommendations for Russian, Spanish and Danish in the documentation
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0-rc7 (16th of December 2026)
 
 * Keep the start of long right-to-left lines visible in the subtitle grid - thx theAbdoSabbagh

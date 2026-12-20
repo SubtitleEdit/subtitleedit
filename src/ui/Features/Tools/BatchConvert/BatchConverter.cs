@@ -619,7 +619,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var imageToImage = _config.IsTargetFormatImageBased && imageSubtitle != null;
         var targetLanguages = imageToImage || item.Subtitle == null
             ? new List<TranslationPair>()
-            : GetTargetLanguages();
+            : _config.AutoTranslate.GetTargetLanguages();
+        // An empty translation list must not fall back to the configured first target.
+        if (!imageToImage && item.Subtitle != null && _config.AutoTranslate.IsActive && targetLanguages.Count == 0)
+        {
+            return;
+        }
+
         if (targetLanguages.Count <= 1)
         {
             _currentTargetLanguage = targetLanguages.FirstOrDefault();
@@ -688,36 +694,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
     }
 
-    /// <summary>
-    /// The languages to translate into: the "To" language plus any extra ones, without
-    /// duplicates. When the source language is set explicitly, an extra target equal to it is
-    /// skipped - it would only produce a copy of the source.
-    /// </summary>
-    internal List<TranslationPair> GetTargetLanguages()
-    {
-        var result = new List<TranslationPair>();
-        if (!_config.AutoTranslate.IsActive)
-        {
-            return result;
-        }
-
-        result.Add(_config.AutoTranslate.TargetLanguage);
-        var sourceCode = _config.AutoTranslate.SourceLanguage?.Code ?? string.Empty;
-        foreach (var language in _config.AutoTranslate.ExtraTargetLanguages)
-        {
-            if (result.Any(p => p.Code.Equals(language.Code, StringComparison.OrdinalIgnoreCase)) ||
-                language.Code.Equals(sourceCode, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            result.Add(language);
-        }
-
-        return result;
-    }
-
     private TranslationPair CurrentTargetLanguage => _currentTargetLanguage ?? _config.AutoTranslate.TargetLanguage;
+    private bool HasMultipleConfiguredTargets => _config.AutoTranslate.IsActive && _config.AutoTranslate.ExtraTargetLanguages.Count > 0;
 
     private async Task SaveConverted(BatchConvertItem item, IOcrSubtitle? imageSubtitle, CancellationToken cancellationToken)
     {
@@ -1104,6 +1082,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         _nOcrSpaceDetector = new NOcrSpaceDetector();
         var fileName = Path.Combine(Se.OcrFolder, Se.Settings.Ocr.NOcrDatabase + ".nocr");
         var nOcrDb = new NOcrDb(fileName);
+        nOcrDb.SetLanguageHint(sourceLanguage?.TwoLetterCode);
         var totalCount = imageSubtitles.Count;
         var maxWrongPixels = Se.Settings.Ocr.NOcrMaxWrongPixels > 0 ? Se.Settings.Ocr.NOcrMaxWrongPixels : 25;
 
@@ -1271,7 +1250,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             index++;
         }
 
-        matches = NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
+        matches = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
+        NOcrCaseFixer.FixUppercaseWords(matches);
 
         var text = ItalicTextMerger.MergeWithItalicTags(matches, abbreviations).Trim();
         return new Paragraph(text, imageSubtitles.GetStartTime(i).TotalMilliseconds, imageSubtitles.GetEndTime(i).TotalMilliseconds);
@@ -3540,11 +3520,11 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     {
         var nameListLanguage = string.IsNullOrEmpty(language) ? "en_US" : language;
         var nameList = new NameList(Se.DictionariesFolder, nameListLanguage, false, string.Empty);
-        var activeNames = FixNamesLogic
-            .FindNames(subtitle, nameList.GetAllNames(), Se.Settings.Tools.ChangeCasing.ExtraNames, nameListLanguage)
+        var matcher = new FixNamesLogic(nameList.GetAllNames(), Se.Settings.Tools.ChangeCasing.ExtraNames);
+        var activeNames = matcher.FindNames(subtitle, nameListLanguage)
             .Where(n => n.IsChecked)
             .Select(n => n.Name)
-            .ToList();
+            .ToHashSet();
 
         if (activeNames.Count == 0)
         {
@@ -3553,7 +3533,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         foreach (var p in subtitle.Paragraphs)
         {
-            p.Text = FixNamesLogic.ApplyNames(p.Text, activeNames);
+            p.Text = matcher.Apply(p.Text, activeNames);
         }
     }
 
@@ -4399,7 +4379,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var isVobSubSource = IsVobSub(item) && !string.IsNullOrEmpty(item.TrackNumber) &&
                              Path.GetFullPath(outputFileName).Equals(Path.GetFullPath(item.FileName), StringComparison.OrdinalIgnoreCase);
         // Replacing a language tag can select another input. Keep explicit no-suffix saves in place.
-        var isTranslationInput = languagePart.Length > 0 && _translationInputs.Contains(Path.GetFullPath(outputFileName));
+        var isTranslationInput = (languagePart.Length > 0 || HasMultipleConfiguredTargets) &&
+                                 _translationInputs.Contains(Path.GetFullPath(outputFileName));
         if (!isVobSubSource && !isTranslationInput && !_handedOutOutputFileNames.Contains(outputFileName))
         {
             if (targetExtension != string.Empty && !File.Exists(outputFileName) && Directory.Exists(outputFolder))
@@ -4493,10 +4474,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         // the primary subtag carries the language for the two/three-letter mappings.
         var primary = languageCode.Split('-', '_')[0];
 
-        // With several target languages the outputs only differ by their language token, so
-        // "No language code" falls back to two-letter codes instead of "movie.srt", "movie_2.srt".
+        // Keep the language suffix even if filtering out the source leaves just one translation.
         var postFixSetting = Se.Settings.Tools.BatchConvert.LanguagePostFix;
-        if (_targetLanguageCount > 1 &&
+        if (HasMultipleConfiguredTargets &&
             postFixSetting != Se.Language.General.TwoLetterLanguageCode &&
             postFixSetting != Se.Language.General.ThreeLetterLanguageCode &&
             postFixSetting != Se.Language.General.ThreeLetterLanguageCodeBibliographic)
@@ -4617,7 +4597,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         // Compare both sides by their ISO code: LLM translators keep an English display name
         // in Code ("Chinese (Simplified)"), which never equals another target's "zh".
         var language = GetBaseLanguage(target);
-        return GetTargetLanguages().Any(p =>
+        return _config.AutoTranslate.GetTargetLanguages().Any(p =>
             !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
             GetBaseLanguage(p).Equals(language, StringComparison.OrdinalIgnoreCase));
     }
@@ -4629,7 +4609,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     private string GetRegionalTargetToken(TranslationPair target)
     {
         var code = GetTargetLanguageCode(target);
-        var isoCodeIsShared = GetTargetLanguages().Any(p =>
+        var isoCodeIsShared = _config.AutoTranslate.GetTargetLanguages().Any(p =>
             !p.Code.Equals(target.Code, StringComparison.OrdinalIgnoreCase) &&
             GetTargetLanguageCode(p).Equals(code, StringComparison.OrdinalIgnoreCase));
         return isoCodeIsShared ? target.Code : code;

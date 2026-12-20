@@ -12,6 +12,7 @@ using Nikse.SubtitleEdit.Features.Shared.PickMp4Track;
 using Nikse.SubtitleEdit.Features.Shared.PickTsTrack;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -293,28 +294,11 @@ public class EmbeddedSubtitleLoader
         codecId.Equals("S_DVBSUB", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Same pack repair as the main window's VobSub-in-Matroska import.</summary>
-    private static OcrSubtitleVobSub MakeMatroskaVobSub(MatroskaTrackInfo track, List<MatroskaSubtitle> blocks)
+    internal static OcrSubtitleVobSub MakeMatroskaVobSub(MatroskaTrackInfo track, List<MatroskaSubtitle> blocks)
     {
-        var idx = new Core.VobSub.Idx(track.GetCodecPrivate().SplitToLines());
-        var packs = new List<VobSubMergedPack>();
-        foreach (var block in blocks)
-        {
-            var pack = new VobSubMergedPack(block.GetData(track), TimeSpan.FromMilliseconds(block.Start), 32, null!)
-            {
-                EndTime = TimeSpan.FromMilliseconds(block.End),
-            };
-            packs.Add(pack);
-
-            if (packs.Count > 1 && packs[packs.Count - 2].EndTime > pack.StartTime)
-            {
-                packs[packs.Count - 2].EndTime = TimeSpan.FromMilliseconds(pack.StartTime.TotalMilliseconds - 1);
-            }
-        }
-
-        packs.RemoveAll(p => p.SubPicture.SubPictureDateSize <= 2 ||
-                             (p.SubPicture.SubPictureDateSize <= 67 && p.SubPicture.Delay.TotalMilliseconds < 35));
+        var packs = MatroskaImageSubtitleExtractor.ExtractVobSub(track, blocks, out var idx);
         VobSubParser.FixPackTimes(packs);
-        return new OcrSubtitleVobSub(packs, idx.Palette);
+        return new OcrSubtitleVobSub(packs, idx?.Palette);
     }
 
     private async Task<Result> LoadFromMp4(string fileName)

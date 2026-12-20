@@ -168,7 +168,7 @@ public class ShortcutsWindow : Window
                 var count = new TextBlock
                 {
                     FontSize = UiUtil.ScaledFontSize(10),
-                    Opacity = 0.6,
+                    Foreground = EditorChrome.RowDetailBrush,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 };
                 count.Bind(TextBlock.TextProperty, new Binding(nameof(ShortcutGroupTile.Count)));
@@ -249,9 +249,11 @@ public class ShortcutsWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 text.Bind(TextBlock.TextProperty, new Binding(nameof(ShortcutTreeNode.ActiveIn)));
+                text.Bind(TextBlock.FontWeightProperty, new Binding(nameof(ShortcutTreeNode.ActiveInFontWeight)));
 
                 var pill = new Border
                 {
+                    Background = EditorChrome.FieldBrush,
                     BorderBrush = UiUtil.GetBorderBrush(),
                     BorderThickness = new Thickness(1),
                     CornerRadius = new CornerRadius(99),
@@ -261,7 +263,6 @@ public class ShortcutsWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                     Child = text,
                 };
-                pill.Bind(Visual.OpacityProperty, new Binding(nameof(ShortcutTreeNode.ActiveInOpacity)));
                 return pill;
             }),
         };
@@ -282,7 +283,7 @@ public class ShortcutsWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 icon.Bind(Attached.IconProperty, new Binding(nameof(ShortcutTreeNode.GroupIconName)));
-                icon.Bind(TemplatedControl.ForegroundProperty, new Binding(nameof(ShortcutTreeNode.GroupBrush)));
+                icon.Bind(TemplatedControl.ForegroundProperty, new Binding(nameof(ShortcutTreeNode.GroupTextBrush)));
 
                 var square = new Border
                 {
@@ -308,8 +309,7 @@ public class ShortcutsWindow : Window
             Width = new GridLength(categoryWidth),
             CellTemplate = new FuncDataTemplate<ShortcutTreeNode>((_, _) =>
             {
-                // Category name in the group color so the grouping reads at a glance
-                // (text variant: darkened on the light theme for contrast, #12778).
+                // The icon carries the group color. The name sits directly on the row highlight.
                 var text = new TextBlock
                 {
                     FontSize = UiUtil.ScaledFontSize(12),
@@ -318,7 +318,7 @@ public class ShortcutsWindow : Window
                     Margin = new Thickness(2, 0, 14, 0),
                 };
                 text.Bind(TextBlock.TextProperty, new Binding(nameof(ShortcutTreeNode.GroupName)));
-                text.Bind(TextBlock.ForegroundProperty, new Binding(nameof(ShortcutTreeNode.GroupTextBrush)));
+                text.Foreground = EditorChrome.RowDetailBrush;
                 return text;
             }),
         };
@@ -379,7 +379,7 @@ public class ShortcutsWindow : Window
                     Text = Se.Language.Options.Shortcuts.Unassigned,
                     FontSize = UiUtil.ScaledFontSize(11),
                     FontStyle = FontStyle.Italic,
-                    Opacity = 0.45,
+                    Foreground = EditorChrome.RowDetailBrush,
                     HorizontalAlignment = HorizontalAlignment.Right,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
@@ -710,11 +710,11 @@ public class ShortcutsWindow : Window
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":pressed"),
             EditorChrome.PressedBrush, EditorChrome.FieldBorderBrush, EditorChrome.StrongTextBrush));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":checked"),
-            EditorChrome.AccentFillBrush, EditorChrome.AccentFillBrush, Brushes.White));
+            EditorChrome.AccentFillBrush, EditorChrome.AccentFillBrush, EditorChrome.OnAccentBrush));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":checked").Class(":pointerover"),
-            EditorChrome.AccentFillHoverBrush, EditorChrome.AccentFillHoverBrush, Brushes.White));
+            EditorChrome.AccentFillHoverBrush, EditorChrome.AccentFillHoverBrush, EditorChrome.OnAccentBrush));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("keycap").Class(":disabled"),
-            Brushes.Transparent, EditorChrome.LineBrush, EditorChrome.SeparatorBrush));
+            Brushes.Transparent, EditorChrome.LineBrush, EditorChrome.FaintTextBrush));
         // Group tiles: rounded, the soft accent while selected (instead of the theme's full accent).
         foreach (var state in new[] { ":pointerover", ":selected" })
         {
@@ -733,11 +733,6 @@ public class ShortcutsWindow : Window
             .Template().OfType<ContentPresenter>().Name("PART_ContentPresenter"))
         {
             Setters = { new Setter(ContentPresenter.CornerRadiusProperty, new CornerRadius(8)) },
-        });
-
-        styles.Add(new Style(x => x.OfType<ToggleButton>().Class("keycap").Class(":checked").Class(":disabled"))
-        {
-            Setters = { new Setter(Visual.OpacityProperty, 0.45) },
         });
     }
 

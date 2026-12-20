@@ -188,9 +188,15 @@ export function initEditor(api, seekVideo, viewport) {
     app = api;
     seek = seekVideo;
     initFiles(app, documentName, sourceFormat, () => {
-        drafts.flush();
-        saved = revision;
-        showName();
+        // The iPad share sheet can finish after a later edit or document change.
+        const exportedCues = cues;
+        const exportedRevision = revision;
+        return () => {
+            if (cues !== exportedCues || revision !== exportedRevision) return;
+            drafts.flush();
+            saved = revision;
+            showName();
+        };
     });
     drafts = initDrafts(() => {
         if (!cues.length) return null;

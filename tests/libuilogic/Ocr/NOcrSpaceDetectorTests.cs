@@ -9,6 +9,86 @@ namespace LibUiLogicTests.Ocr;
 /// </summary>
 public class NOcrSpaceDetectorTests
 {
+    private static NOcrChar Mark(string text, int x, int height = 9) =>
+        new(text) { ImageSplitterItem = new ImageSplitterItem2(x, 0, new NikseBitmap2(9, height)) };
+
+    private static string Fix(params NOcrChar[] chars) =>
+        string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 9).Select(c => c.Text));
+
+    [Theory]
+    [InlineData("¿")]
+    [InlineData("¡")]
+    public void OpeningPunctuation_RemovesOnlyTightGap(string mark)
+    {
+        Assert.Equal(mark + "A", Fix(Mark(mark, 0, 40), new(" "), Mark("A", 18, 38)));
+        Assert.Equal(mark + " A", Fix(Mark(mark, 0, 40), new(" "), Mark("A", 25, 38)));
+    }
+
+    [Fact]
+    public void SmallPeriod_UsesPrecedingLetterHeight()
+    {
+        Assert.Equal("d.", Fix(Mark("d", 0, 40), new(" "), Mark(".", 18, 6)));
+        Assert.Equal("d .", Fix(Mark("d", 0, 40), new(" "), Mark(".", 25, 6)));
+    }
+
+    [Theory]
+    [InlineData(2, "ÍA AN")]
+    [InlineData(9, "ÍAAN")]
+    public void AdjacentCapitals_CompareGapWithBothNeighbours(int tracking, string expected)
+    {
+        var matches = new List<NOcrChar> { Mark("Í", 0, 49), Mark("A", 9 + tracking, 38),
+            Mark("A", 29 + tracking, 38), Mark("N", 38 + 2 * tracking, 38) };
+        Assert.Equal(expected, string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(matches, 13).Select(c => c.Text)));
+    }
+
+    [Theory]
+    [InlineData(".", 9)]
+    [InlineData("!", 43)]
+    public void TightPunctuation_DropsOnlyTheNarrowGap(string text, int height)
+    {
+        Assert.Equal("a" + text, Fix(Mark("a", 0), new(" "), Mark(text, 19, height)));
+        Assert.Equal("a " + text, Fix(Mark("a", 0), new(" "), Mark(text, 31, height)));
+        Assert.Equal("a ?", Fix(Mark("a", 0), new(" "), Mark("?", 19, height)));
+    }
+
+    [Fact]
+    public void Ellipsis_JoinsDotsAndOnlyAttachesToFollowingWordAtLineStart()
+    {
+        Assert.Equal("...in", Fix(Mark(".", 0), new(" "), Mark(".", 21), new(" "), Mark(".", 43),
+            new(" "), Mark("i", 64), Mark("n", 78)));
+        Assert.Equal("a... b", Fix(Mark("a", 0), Mark(".", 16), Mark(".", 37), new(" "), Mark(".", 58),
+            new(" "), Mark("b", 79)));
+        Assert.Equal("... b", Fix(Mark(".", 0), Mark(".", 21), Mark(".", 42), new(" "), Mark("b", 76)));
+        Assert.Equal(". .", Fix(Mark(".", 0), new(" "), Mark(".", 21)));
+        Assert.Equal(". . .", Fix(Mark(".", 0), new(" "), Mark(".", 21), new(" "), Mark(".", 63)));
+        Assert.Equal(". . .", Fix(Mark(".", 0), new(" "), Mark(".", 42), new(" "), Mark(".", 84)));
+    }
+
+    [Fact]
+    public void StandaloneEllipsis_ThreeSquareQuotesBecomeDotsOnlyOnTheirOwnLine()
+    {
+        var raised = Mark("'", 21);
+        raised.ImageSplitterItem!.Top = 10;
+        Assert.Equal("' ' '", Fix(Mark("'", 0), new(" "), raised, new(" "), Mark("'", 43)));
+        Assert.Equal("...", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 43)));
+        Assert.Equal("a" + Environment.NewLine + "...", Fix(Mark("a", 0), new(Environment.NewLine),
+            Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark(".", 43)));
+        Assert.Equal("' ' 'a", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 43), Mark("a", 59)));
+        Assert.Equal("' ' '", Fix(Mark("'", 0, 16), new(" "), Mark("'", 21, 16), new(" "), Mark("'", 43, 16)));
+        Assert.Equal("' ' '", Fix(Mark("'", 0), new(" "), Mark("'", 21), new(" "), Mark("'", 60)));
+    }
+
+    [Fact]
+    public void DotLine_DoesNotRaiseWordThresholdForOtherLine()
+    {
+        var letters = Line(5, 9, 8);
+        letters.Add(new ImageSplitterItem2(Environment.NewLine));
+        letters.AddRange(Line(35, 3, 4, 12, 3, 13));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var threshold);
+        Assert.Equal(8, threshold);
+        Assert.Equal(new[] { 9, 8, 12, 13 }, SpacesKept(result));
+    }
+
     // One text line: a glyph of the given height, then for each gap a space item and a glyph.
     private static List<ImageSplitterItem2> Line(int height, params int[] gaps)
     {
@@ -168,6 +248,21 @@ public class NOcrSpaceDetectorTests
         Assert.Contains(5, SpacesKept(result));
     }
 
+    [Theory]
+    [InlineData(5, 8, true)]  // "Vijf van": the crossbar reaches over most of the gap
+    [InlineData(2, 8, false)] // a close pair inside a word
+    [InlineData(5, 0, false)] // two full-height stems, as in "ff"
+    public void NarrowF_MeasuresFromStemWhenNextLetterStartsLower(int boxGap, int nextTop, bool keep)
+    {
+        // The arm projects 6 px past the stem. The crossbar leaves just
+        // 1 px extra on the closest row, even when the stems are 11 px apart.
+        var f = Ink(12, 30, (2, 0, 4, 30), (2, 0, 10, 4), (0, 8, 11, 3));
+        var next = Ink(14, 30 - nextTop, (0, 0, 4, 30 - nextTop), (10, 0, 4, 30 - nextTop));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(PairLine(f, 0, next, nextTop, boxGap), out _);
+
+        Assert.Equal(keep, result[^2].SpecialCharacter == " ");
+    }
+
     [Fact]
     public void KernedPair_BoxesAlmostTouching_StaysALetterGap()
     {
@@ -176,6 +271,49 @@ public class NOcrSpaceDetectorTests
 
         Assert.Equal(6, threshold);
         Assert.DoesNotContain(2, SpacesKept(result));
+    }
+
+    [Fact]
+    public void WideCapitalAfterArm_StaysInSameWord()
+    {
+        // The sloping side of A sits under the crossbar of T in "SECRETARY".
+        var t = Ink(24, 30, (10, 0, 4, 30), (0, 0, 24, 4));
+        var a = Ink(26, 30, (10, 0, 6, 15), (0, 15, 26, 15));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(PairLine(t, 0, a, 0, 2), out _);
+
+        Assert.DoesNotContain(2, SpacesKept(result));
+    }
+
+    [Fact]
+    public void HookUnderPreviousLetter_WideClearanceKeepsWordSpace()
+    {
+        var stem = Ink(12, 22, (0, 0, 12, 22));
+        var j = Ink(12, 30, (7, 0, 5, 30), (0, 26, 10, 4));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(PairLine(stem, 0, j, 0, 2), out _);
+
+        Assert.Equal(" ", result[^2].SpecialCharacter);
+    }
+
+    [Theory]
+    [InlineData(0, false)] // full-height T in "To"
+    [InlineData(8, true)]  // x-height r in "maar er"
+    public void ArmOverNextLetter_OnlyShortArmGetsFullClearance(int top, bool keep)
+    {
+        var arm = Ink(14, 30 - top, (0, 0, 4, 30 - top), (0, 0, 14, 4));
+        var next = Ink(14, 22, (0, 5, 14, 17), (8, 0, 6, 5));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(PairLine(arm, top, next, 8, 2), out _);
+
+        Assert.Equal(keep, result[^2].SpecialCharacter == " ");
+    }
+
+    [Fact]
+    public void SlantedStem_WideClearanceKeepsWordSpace()
+    {
+        var stem = Ink(14, 30, (9, 0, 5, 10), (4, 10, 6, 10), (0, 20, 5, 10));
+        var next = Ink(12, 19, (4, 0, 8, 9), (0, 9, 12, 10));
+        var result = new NOcrSpaceDetector().RemoveFalseSpaces(PairLine(stem, 0, next, 11, 2), out _);
+
+        Assert.Equal(" ", result[^2].SpecialCharacter);
     }
 
     [Fact]

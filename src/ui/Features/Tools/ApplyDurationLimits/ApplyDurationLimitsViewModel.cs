@@ -130,7 +130,7 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
     /// so <see cref="Ok"/> can build the result it hands to the caller rather than depending on the
     /// preview timer having ticked.
     /// </summary>
-    private void BuildPreview()
+    internal void BuildPreview()
     {
         if (MinDurationMsOrFrames == null || MaxDurationMsOrFrames == null || _allSubtitles.Count == 0)
         {
@@ -172,7 +172,7 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
             {
                 // Shortening never runs into the next line or a shot change.
                 var newEndTime = TimeSpan.FromMilliseconds(item.StartTime.TotalMilliseconds + maxMs);
-                Update(item, newEndTime);
+                Update(index, item, newEndTime);
                 fixCount++;
             }
 
@@ -196,13 +196,13 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
 
                 if (allowedEndTime >= wantedEndTime)
                 {
-                    Update(item, wantedEndTime);
+                    Update(index, item, wantedEndTime);
                     fixCount++;
                 }
                 else if (allowedEndTime > item.EndTime)
                 {
                     // improved, but not fixed
-                    Update(item, allowedEndTime, Se.Language.Tools.ApplyDurationLimits.OnlyPartialFixed);
+                    Update(index, item, allowedEndTime, Se.Language.Tools.ApplyDurationLimits.OnlyPartialFixed);
                     improveCount++;
                 }
                 else
@@ -282,7 +282,7 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
         return newEndTime;
     }
 
-    private void Update(SubtitleLineViewModel item, TimeSpan newEndTime, string? comment = null)
+    private void Update(int index, SubtitleLineViewModel item, TimeSpan newEndTime, string? comment = null)
     {
         var before = new TimeCode(item.Duration).ToShortDisplayString();
         item.EndTime = newEndTime;
@@ -291,7 +291,7 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
         var fixFormat = Se.Language.Tools.ApplyDurationLimits.ChangedDurationFromXToYCommentZ;
         var fix = string.Format(fixFormat, before, after, comment);
 
-        Fixes.Add(new ApplyDurationLimitItem(true, item.Text, item.Number, fix, item));
+        Fixes.Add(new ApplyDurationLimitItem(true, item.Text, item.Number, fix, item, index));
     }
 
     private void LoadSettings()
@@ -349,7 +349,7 @@ public partial class ApplyDurationLimitsViewModel : ObservableObject, IClosingCl
         // landing between a change and OK left the flag clear and the list still stale.
         // The rebuild below re-creates every fix as applied; remember which rows the user
         // unticked (rows line up with _allSubtitles by index) and put their timing back.
-        var skipIndices = Fixes.Where(f => !f.Apply).Select(f => AllSubtitlesFixed.IndexOf(f.SubtitleLine)).Where(i => i >= 0).ToList();
+        var skipIndices = Fixes.Where(f => !f.Apply).Select(f => f.SourceIndex).ToList();
         _isDirty = false;
         BuildPreview();
         foreach (var index in skipIndices)

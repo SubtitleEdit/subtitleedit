@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "5.5.0-rc7",
+  "version": "v5.5.0",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -641,7 +641,7 @@
     "snapSelectedLinesStartToNextShotChange": "選択行の開始位置を次のシーン切替時に合わせる",
     "snapSelectedLinesToNearestShotChange": "選択行の開始/終了位置を最寄りのシーン切替時に合わせる",
     "solidColor": "単色",
-    "sourceViewX": "字幕構文",
+    "sourceViewX": "ソース表示 - {0}",
     "spacing": "間隔",
     "speechToTextSelectedLines": "選択した行を音声認識 (オプション - 設定を参照)",
     "speechToTextSelectedLinesPromptAlways": "選択した行を音声認識 (常にエンジン/言語をプロンプト表示)",
@@ -1160,10 +1160,10 @@
       "adjustAllTimesHint": "すべての時間を調整 {0}",
       "beautifyTimeCodesHint": "表示タイミングを整形 {0}",
       "burnInHint": "字幕を動画へ焼き込み {0}",
-      "autoTranslateHint": "複数行翻訳",
-      "speechToTextHint": "複数行音声認識",
+      "autoTranslateHint": "自動翻訳 {0}",
+      "speechToTextHint": "音声認識 {0}",
       "settingsHint": "プログラムの設定とパフォーマンス {0}",
-      "layoutHint": "レイアウト変更",
+      "layoutHint": "ツールバーとパネルのレイアウトを変更 {0}",
       "helpHint": "ヘルプサイトを開く {0}",
       "autoBreakHint": "長い行を自動的に改行する {0}",
       "unbreakHint": "複数行の字幕を1行に結合する {0}",
@@ -5594,8 +5594,8 @@
     "gitHub": "Github",
     "donate": "開発者への支援: ",
     "payPal": "PayPal",
-    "gitHubSponsor": "Github sponsor",
-    "or": " or "
+    "gitHubSponsor": "GitHub でスポンサーになる",
+    "or": " または "
   },
   "errorList": {
     "title": "エラー一覧",

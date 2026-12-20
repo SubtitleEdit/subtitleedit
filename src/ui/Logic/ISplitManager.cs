@@ -222,6 +222,7 @@ public class SplitManager : ISplitManager
             first = text.Substring(0, textIndex).Trim();
             second = text.Substring(textIndex).Trim();
 
+            var reflow = false;
             if (lines.Count == 2)
             {
                 var dialogHelper = new DialogSplitMerge { DialogStyle = Configuration.Settings.General.DialogStyle, TwoLetterLanguageCode = languageCode };
@@ -230,13 +231,18 @@ public class SplitManager : ISplitManager
                     first = DialogSplitMerge.RemoveStartDash(first);
                     second = DialogSplitMerge.RemoveStartDash(second);
                 }
+                else
+                {
+                    // A caret cut can leave a single word on one side of the old wrap (#14204).
+                    reflow = true;
+                }
             }
 
             // SE 4 parity (#11245 follow-up): if either half ends up with a single line
             // longer than the configured max, auto-break it. Cursor-split at the middle
             // of a long single-line subtitle would otherwise leave a too-wide line.
-            first = AutoBreakIfTooLong(first, languageCode);
-            second = AutoBreakIfTooLong(second, languageCode);
+            first = WrapAfterSplit(first, languageCode, reflow);
+            second = WrapAfterSplit(second, languageCode, reflow);
         }
         else if (lines.Count == 2)
         {
@@ -356,9 +362,8 @@ public class SplitManager : ISplitManager
 
     // Mirrors SE 4's per-half guard in SplitSelectedParagraph: if any line in `text`
     // (after stripping HTML/ASSA tags for measurement) is over the configured
-    // single-line max length, fold it via Utilities.AutoBreakLine. Otherwise the user
-    // keeps the line breaks they intentionally chose.
-    private static string AutoBreakIfTooLong(string text, string languageCode)
+    // single-line max length, fold it via Utilities.AutoBreakLine.
+    private static string WrapAfterSplit(string text, string languageCode, bool reflow)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -371,11 +376,9 @@ public class SplitManager : ISplitManager
             return text;
         }
 
-        var anyLineTooLong = HtmlUtil.RemoveHtmlTags(text, true)
-            .SplitToLines()
-            .Any(line => line.Length > maxLen);
-
-        return anyLineTooLong ? Utilities.AutoBreakLine(text, languageCode) : text;
+        var lines = HtmlUtil.RemoveHtmlTags(text, true).SplitToLines();
+        var needsWrap = (reflow && lines.Count == 2) || lines.Any(line => line.Length > maxLen);
+        return needsWrap ? Utilities.AutoBreakLine(text, languageCode) : text;
     }
 
     private static readonly (string Open, string Close)[] SimpleHtmlTags =
@@ -462,6 +465,10 @@ public class SplitManager : ISplitManager
         if (!string.IsNullOrEmpty(text2))
         {
             text2 = PropagateAssaTags(text1, text2);
+            if (text1.Contains("{\\", StringComparison.Ordinal) || text2.Contains("{\\", StringComparison.Ordinal))
+            {
+                (text1, text2) = PreserveAssaPlacement(text1, text2);
+            }
         }
 
         return (text1, text2);
@@ -542,7 +549,7 @@ public class SplitManager : ISplitManager
             {
                 if (tag == "r" || tag.StartsWith("r", StringComparison.Ordinal) && !tag.StartsWith("rnd", StringComparison.Ordinal))
                 {
-                    // {\r} / {\rStyle} resets every override
+                    // {\r} / {\rStyle} resets inline formatting
                     bold = italic = underline = fontName = color = null;
                 }
                 else if (tag == "b1")
@@ -615,6 +622,55 @@ public class SplitManager : ISplitManager
         return string.Concat(tagsToAdd) + text2;
     }
 
+    // Alignment and placement apply to the entire event, even after a style reset.
+    // libass takes the first of each. A move occupies the position slot but its
+    // times are event-relative, so copying it would restart the animation.
+    private static (string First, string Second) PreserveAssaPlacement(string first, string second)
+    {
+        static bool IsPlacement(string tag)
+        {
+            var move = tag.StartsWith("move(", StringComparison.Ordinal);
+            if ((!move && !tag.StartsWith("pos(", StringComparison.Ordinal)) || !tag.EndsWith(')'))
+            {
+                return false;
+            }
+
+            var args = tag[(move ? 5 : 4)..^1].Split(',');
+            return (move ? args.Length is 4 or 6 : args.Length == 2) &&
+                   args.All(arg => double.TryParse(arg, System.Globalization.NumberStyles.Float,
+                       System.Globalization.CultureInfo.InvariantCulture, out var value) && double.IsFinite(value));
+        }
+
+        static (string? Alignment, string? Position) ReadPlacement(string text)
+        {
+            string? alignment = null;
+            string? position = null;
+            foreach (var tag in GetAssaBlocks(text).SelectMany(SplitAssaBlock))
+            {
+                if (tag is ['a', 'n', >= '1' and <= '9'])
+                {
+                    alignment ??= tag;
+                }
+                else if (position == null && IsPlacement(tag))
+                {
+                    position = tag;
+                }
+            }
+
+            return (alignment, position);
+        }
+
+        static string Missing(string? tag, string? existing) =>
+            tag == null || tag == existing || tag.StartsWith("move(", StringComparison.Ordinal) ? "" : "{\\" + tag + "}";
+
+        var left = ReadPlacement(first);
+        var right = ReadPlacement(second);
+        var alignment = left.Alignment ?? right.Alignment;
+        var position = left.Position ?? right.Position;
+        return (Missing(alignment, left.Alignment) + Missing(position, left.Position) + first,
+                Missing(alignment, right.Alignment) + Missing(position, right.Position) + second);
+    }
+
     /// <summary>Returns the inner text of every "{\...}" block in order (without the braces).</summary>
     private static IEnumerable<string> GetAssaBlocks(string text)
     {
@@ -638,14 +694,29 @@ public class SplitManager : ISplitManager
         }
     }
 
-    /// <summary>Splits the inner text of an override block into its tags, e.g. "\i1\c&H00ff00&" → ["i1", "c&H00ff00&"].</summary>
+    // Only top-level tags describe static state. Skip a whole transform, including
+    // nested arguments such as \clip(...), without interpreting parentheses in font names.
     private static IEnumerable<string> SplitAssaBlock(string block)
     {
-        var parts = block.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        foreach (var part in parts)
+        var transformDepth = 0;
+        foreach (var part in block.Split('\\', StringSplitOptions.RemoveEmptyEntries))
         {
             var tag = part.Trim();
-            if (tag.Length > 0)
+            if (transformDepth > 0 || tag.StartsWith("t(", StringComparison.Ordinal))
+            {
+                foreach (var c in tag)
+                {
+                    if (c == '(')
+                    {
+                        transformDepth++;
+                    }
+                    else if (c == ')' && transformDepth > 0)
+                    {
+                        transformDepth--;
+                    }
+                }
+            }
+            else if (tag.Length > 0)
             {
                 yield return tag;
             }

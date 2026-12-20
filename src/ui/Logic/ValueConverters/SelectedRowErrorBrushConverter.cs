@@ -18,8 +18,6 @@ public class SelectedRowErrorBrushConverter : IMultiValueConverter
 {
     public static readonly SelectedRowErrorBrushConverter Instance = new();
 
-    private const byte SelectedMinimumAlpha = 160;
-
     // The error color rarely changes, so one cached brush avoids an allocation per cell.
     private static Color _cachedColor;
     private static IBrush? _cachedBrush;
@@ -32,15 +30,24 @@ public class SelectedRowErrorBrushConverter : IMultiValueConverter
         }
 
         var color = brush.Color;
-        if (values[1] is not true || color.A == 0 || color.A >= SelectedMinimumAlpha)
+        if (values[1] is not true || color.A == 0)
         {
             return brush;
         }
 
+        // On light themes red blended with the blue hover highlight becomes too dark
+        // for black text. Keep more of the error color there.
+        byte minimum = UiTheme.IsDarkThemeEnabled() ? (byte)160 : (byte)238;
+        if (color.A >= minimum)
+        {
+            return brush;
+        }
+
+        color = Color.FromArgb(minimum, color.R, color.G, color.B);
         if (_cachedBrush == null || _cachedColor != color)
         {
             _cachedColor = color;
-            _cachedBrush = new ImmutableSolidColorBrush(Color.FromArgb(SelectedMinimumAlpha, color.R, color.G, color.B));
+            _cachedBrush = new ImmutableSolidColorBrush(color);
         }
 
         return _cachedBrush;

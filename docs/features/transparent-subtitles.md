@@ -3,7 +3,6 @@
 Generate a transparent video overlay with rendered subtitles that can be composited over other video.
 
 - **Menu:** Video → Generate transparent video with subtitles...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Transparent subtitles window -->
 ![Transparent Subtitles](../screenshots/transparent-subtitles.png)

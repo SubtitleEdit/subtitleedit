@@ -3,7 +3,6 @@
 Translate subtitles by copying text blocks for translation in an external tool, then pasting back the results.
 
 - **Menu:** Translate → Auto-translate via copy-paste...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Copy/paste translate window -->
 ![Copy/Paste Translate](../screenshots/copy-paste-translate.png)

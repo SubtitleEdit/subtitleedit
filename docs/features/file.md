@@ -27,7 +27,13 @@ Open an existing subtitle file.
 - **Menu:** File → Open
 - **Shortcut:** `Ctrl+O`
 
-The format is detected automatically. A file that no known format claims is tried with the generic importers - plain lines with time codes, CSV, JSON, spreadsheets, and a generic XML importer that finds the repeated element carrying time codes and text in an unknown XML dialect. If that still yields nothing, a `.txt` file goes straight to [Import plain text](import-plain-text.md), as SE 4 did; for other extensions the "unknown subtitle format" error has an **Import plain text** button that sends the file there instead - handy for unsynced lyrics or a script.
+Subtitle Edit detects the format automatically. It also checks for timed text, CSV, JSON, spreadsheets and XML with repeating time and text fields. Unrecognized `.txt` files open in [Import plain text](import-plain-text.md). For other unrecognized files, choose **Import plain text** in the error dialog.
+
+### Choose a subtitle track
+
+When opening a video with several subtitle tracks, select the language and track you want. Text tracks open in the editor. For image tracks, use [OCR](ocr.md) to turn the pictures into editable text. For VobSub files, open the `.idx` file with the matching `.sub` file in the same folder and choose a language if prompted.
+
+To export several subtitle tracks from an MKV, hold **Ctrl** (**Cmd** on macOS) and click the tracks, or use **Shift** to select a range. Choose **Export** and pick a folder. The progress bar shows the current file and overall progress. Select a single track to choose its filename or open it with **OK**.
 
 ### Open (keep video)
 
@@ -292,9 +298,10 @@ View subtitle file statistics (character count, line count, reading speed, etc.)
 
 ## Restore Auto Backup
 
-Restore a previously auto-saved backup of a subtitle file.
-
-- **Menu:** File → Restore auto-backup...
+1. Open **File → Restore auto-backup** and select **Subtitles**.
+2. Search by file name or extension. The newest backups appear first.
+3. Select a backup to preview its lines. If a subtitle is open, check **Differences** against the current version.
+4. Click **Restore auto-backup file**. Use **Save as** to keep the restored copy separate from the original.
 
 The **Settings** tab lists the backups of `Settings.json` (your settings and shortcuts):
 

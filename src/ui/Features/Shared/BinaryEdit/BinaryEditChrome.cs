@@ -55,9 +55,9 @@ internal static class BinaryEditChrome
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("segment").Class(":pointerover"),
             (ContentPresenter.BackgroundProperty, EditorChrome.HoverBrush), (ContentPresenter.ForegroundProperty, EditorChrome.StrongTextBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("segment").Class(":checked"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush), (ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush)));
         styles.Add(Presenter(x => x.OfType<ToggleButton>().Class("segment").Class(":checked").Class(":pointerover"),
-            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, Brushes.White)));
+            (ContentPresenter.BackgroundProperty, EditorChrome.AccentFillHoverBrush), (ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush)));
 
         // Compact seconds field (duration), like the time code field
         styles.Add(new Style(x => x.OfType<Nikse.SubtitleEdit.Controls.SecondsUpDown>())

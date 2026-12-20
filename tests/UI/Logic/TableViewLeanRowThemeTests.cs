@@ -60,6 +60,21 @@ public class TableViewLeanRowThemeTests : IDisposable
         row.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "RootBorder");
 
     [AvaloniaFact]
+    public void ColumnHeader_FitsItsContentAndGrowsWithTheFont()
+    {
+        var (window, grid) = ShowGrid();
+        var header = Assert.Single(grid.GetVisualDescendants().OfType<TableViewColumnHeader>());
+        var normalHeight = header.Bounds.Height;
+        Assert.Equal(header.DesiredSize.Height, normalHeight);
+
+        grid.FontSize = 32;
+        window.UpdateLayout();
+
+        Assert.True(header.Bounds.Height > normalHeight);
+        Assert.Equal(header.DesiredSize.Height, header.Bounds.Height);
+    }
+
+    [AvaloniaFact]
     public void RowsUseTheLeanTemplate_WithoutTemplateGridLines()
     {
         var (_, grid) = ShowGrid();

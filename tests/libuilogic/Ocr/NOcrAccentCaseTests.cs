@@ -32,6 +32,10 @@ public class NOcrAccentCaseTests
     [InlineData("Ì", 31, "ì")] // Italian "così": the grave on "i" reaches about the cap height
     [InlineData("Ì", 40, "Ì")] // on "I" it stands well above it
     [InlineData("ù", 40, "Ù")]
+    [InlineData("Ô", 31, "ô")]
+    [InlineData("Û", 32, "û")]
+    [InlineData("ô", 40, "Ô")]
+    [InlineData("û", 40, "Û")]
     [InlineData("Ò", 32, "ò")]
     public void AccentAbove_CaseFromHeightAboveBaseline(string matched, int height, string expected)
     {

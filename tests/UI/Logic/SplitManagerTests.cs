@@ -15,10 +15,14 @@ public class SplitManagerTests : IDisposable
     // processing) then extended lines it must not touch (CI flake, order-dependent).
     private readonly int _minimumBetweenLinesMs = Se.Settings.General.MinimumBetweenLines.Milliseconds;
     private readonly int _minimumBetweenLinesFrames = Se.Settings.General.MinimumBetweenLines.Frames;
+    private readonly int _maxLength = Configuration.Settings.General.SubtitleLineMaximumLength;
+    private readonly int _mergeLength = Configuration.Settings.General.MergeLinesShorterThan;
     private readonly string _splitBehavior = Se.Settings.Tools.SplitBehavior;
 
     public void Dispose()
     {
+        Configuration.Settings.General.SubtitleLineMaximumLength = _maxLength;
+        Configuration.Settings.General.MergeLinesShorterThan = _mergeLength;
         Se.Settings.Tools.SplitBehavior = _splitBehavior;
         Se.Settings.General.MinimumBetweenLines.Milliseconds = _minimumBetweenLinesMs;
         Se.Settings.General.MinimumBetweenLines.Frames = _minimumBetweenLinesFrames;
@@ -461,6 +465,29 @@ public class SplitManagerTests : IDisposable
         Assert.Equal("How are you", subtitles[1].Text);
     }
 
+    [Theory]
+    [InlineData(@"{\an8\pos(100,200)}A|B", @"{\an8\pos(100,200)}A", @"{\an8}{\pos(100,200)}B")]
+    [InlineData(@"A|{\an7\pos(10.5,20)}B", @"{\an7}{\pos(10.5,20)}A", @"{\an7\pos(10.5,20)}B")]
+    [InlineData(@"{\an8\b1\pos(1,2)}A{\r}|B", @"{\an8\b1\pos(1,2)}A{\r}", @"{\an8}{\pos(1,2)}B")]
+    [InlineData(@"{\an9\i1}A{\rAlt}|B", @"{\an9\i1}A{\rAlt}", @"{\an9}B")]
+    [InlineData(@"{\an8\an2\pos(1,2)\move(1,2,3,4)}A|B", @"{\an8\an2\pos(1,2)\move(1,2,3,4)}A", @"{\an8}{\pos(1,2)}B")]
+    [InlineData(@"{\move(1,2,3,4,0,500)\pos(1,2)}A|B", @"{\move(1,2,3,4,0,500)\pos(1,2)}A", "B")]
+    [InlineData(@"{\an8}A|{\an2}B", @"{\an8}A", @"{\an8}{\an2}B")]
+    [InlineData(@"{\pos(bad)\pos(1,2)}A|B", @"{\pos(bad)\pos(1,2)}A", @"{\pos(1,2)}B")]
+    [InlineData(@"{\an8}A|{\an8}B", @"{\an8}A", @"{\an8}B")]
+    [InlineData(@"{\t(\clip(1,2,3,4)\b1\c&HFF&\an9\pos(1,2)\fs30)\an7}A|B", @"{\t(\clip(1,2,3,4)\b1\c&HFF&\an9\pos(1,2)\fs30)\an7}A", @"{\an7}B")]
+    [InlineData(@"{\fnTest (\an6}A|B", @"{\fnTest (\an6}A", @"{\an6}{\fnTest (}B")]
+    public void Split_AssPlacement_PreservesEventTags(string marked, string first, string second)
+    {
+        var subtitle = MakeSubtitle(marked.Replace("|", ""), 1, 5);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        new SplitManager().Split(subtitles, subtitle, marked.IndexOf('|'), "en");
+
+        Assert.Equal(first, subtitle.Text);
+        Assert.Equal(second, subtitles[1].Text);
+    }
+
     [Fact]
     public void Split_AssaBoldTagActiveInFirstLine_PropagatedToSecondLine()
     {
@@ -666,6 +693,24 @@ public class SplitManagerTests : IDisposable
             $"Expected second half > first half; got {secondDurationMs}ms vs {firstDurationMs}ms");
         // Clamped startFactor of 0.25 means first half is ~1 s out of 4 s.
         Assert.InRange(firstDurationMs, 900, 1100);
+    }
+
+    [Theory]
+    [InlineData("Dok pravite ako vidite da je neka veća,| slobodno\novako ubacite u sredinu i opet zatvorite.", "Dok pravite ako vidite da je neka veća,", "slobodno ovako ubacite\nu sredinu i opet zatvorite.")]
+    [InlineData("Najlakše je da ovako ove spoljne ivice,| ubacite u\nsredinu ovako malo rukom zatvorite i to je to.", "Najlakše je da ovako ove spoljne ivice,", "ubacite u sredinu ovako\nmalo rukom zatvorite i to je to.")]
+    [InlineData("Hello there\nfriend |and goodbye", "Hello there friend", "and goodbye")]
+    public void Split_CaretInsideWrappedLine_ReflowsRemainingText(string marked, string first, string second)
+    {
+        Configuration.Settings.General.SubtitleLineMaximumLength = 42;
+        Configuration.Settings.General.MergeLinesShorterThan = 33;
+        marked = marked.ReplaceLineEndings(Environment.NewLine);
+        var subtitle = MakeSubtitle(marked.Replace("|", ""), 1, 7);
+        var subtitles = new ObservableCollection<SubtitleLineViewModel> { subtitle };
+
+        new SplitManager().Split(subtitles, subtitle, 4, marked.IndexOf('|'), "sr");
+
+        Assert.Equal(first, subtitle.Text.ReplaceLineEndings("\n"));
+        Assert.Equal(second, subtitles[1].Text.ReplaceLineEndings("\n"));
     }
 
     [Fact]

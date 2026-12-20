@@ -3,7 +3,6 @@
 Edit the chapter marks of the loaded video: add them at the video position, import them from the video or a file, export them, and write them back into the video file.
 
 - **Menu:** Video → More → Chapters...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Chapters window -->
 ![Chapters](../screenshots/chapters.png)

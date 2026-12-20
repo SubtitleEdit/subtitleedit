@@ -109,9 +109,15 @@ public class PickAlignmentWindow : Window
         {
             Value = IconNames.Check,
             FontSize = 12,
-            Foreground = Brushes.White,
+            Foreground = EditorChrome.OnAccentBrush,
             VerticalAlignment = VerticalAlignment.Center,
             IsVisible = false,
+        };
+        var label = new TextBlock
+        {
+            Text = text,
+            FontSize = EditorChrome.FieldFontSize,
+            VerticalAlignment = VerticalAlignment.Center,
         };
         var pill = new Border
         {
@@ -124,13 +130,7 @@ public class PickAlignmentWindow : Window
                 Children =
                 {
                     check,
-                    new TextBlock
-                    {
-                        Text = text,
-                        FontSize = EditorChrome.FieldFontSize,
-                        Foreground = Brushes.White,
-                        VerticalAlignment = VerticalAlignment.Center,
-                    },
+                    label,
                 },
             },
         };
@@ -153,7 +153,9 @@ public class PickAlignmentWindow : Window
         {
             var isCurrent = vm.CurrentAlignment == alignment;
             check.IsVisible = isCurrent;
-            pill.Background = isCurrent || button.IsPointerOver || button.IsFocused ? EditorChrome.AccentBrush : SubtitleBoxBrush;
+            var highlighted = isCurrent || button.IsPointerOver || button.IsFocused;
+            pill.Background = highlighted ? EditorChrome.AccentFillBrush : SubtitleBoxBrush;
+            label.Foreground = highlighted ? EditorChrome.OnAccentBrush : Brushes.White;
         }
 
         button.PropertyChanged += (_, e) =>

@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc6",
+  "version": "v5.5.0",
   "translatedBy": "Hack茶ん, 12시27분(@12si27)",
   "cultureName": "ko-KR",
   "general": {
@@ -1557,7 +1557,7 @@
       "paddingLeftRight": "왼쪽/오른쪽 안쪽 여백",
       "paddingTopBottom": "상단/하단 안쪽 여백",
       "previewTitle": "미리 보기 - 현재 크기: {0}x{1}, 목표 크기: {2}x{3}, 확대/축소 비율: {4}%",
-      "titleExportCheetahCaptionOld": "Cheetah Caption Old",
+      "titleExportCheetahCaptionOld": "Cheetah Caption(구버전)",
       "titleExportDvdSup": "DVD sup (MuxMan/Scenarist)",
       "titleExportVobSub": "VobSub(sub/idx)",
       "titleExportImscImage": "IMSC 1.1 이미지 프로필",
@@ -3939,7 +3939,7 @@
       "cpsLineLengthStyleCalcAll": "모든 문자 세기",
       "cpsLineLengthStyleCalcNoSpaceCpsOnly": "공백을 제외한 글자 수를 세되, 초당 문자 수(CPS)에만 적용",
       "cpsLineLengthStyleCalcNoSpace": "공백을 제외한 글자 수 세기",
-      "cpsLineLengthStyleCalcCjk": "CJK 1, Latin 0.5",
+      "cpsLineLengthStyleCalcCjk": "한중일 문자 1, 라틴 문자 0.5",
       "cpsLineLengthStyleCalcCjkNoSpace": "CJK 1, Latin 0.5, 띄어쓰기 0",
       "cpsLineLengthStyleCalcIncludeCompositionCharacters": "구성 문자 포함",
       "cpsLineLengthStyleCalcIncludeCompositionCharactersNotSpace": "공백을 제외하고 구성 문자 포함",

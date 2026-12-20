@@ -46,7 +46,7 @@ public partial class PartsSavedViewModel : ObservableObject
         _folderHelper.OpenFolder(Window, FolderName);
     }
 
-    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscape(e, Window);
+    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/split-subtitle");
 
     internal void Initialize(string outputFolder, int count, Core.SubtitleFormats.SubtitleFormat subtitleFormat)
     {

@@ -1,6 +1,8 @@
 ﻿using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Controls.SyntaxTextEditorControl;
@@ -38,13 +40,13 @@ internal static class RightToLeftHelper
             : FlowDirection.LeftToRight;
     }
 
-    /// <summary>
-    /// Keeps a text box's flow direction following its content while right to left
-    /// mode is enabled: right to left content stays right to left, left to right
-    /// content (for example a Turkish original next to an Arabic working language)
-    /// aligns left to right. Attach once when the text box is created; text set
-    /// while right to left mode is off is left alone.
-    /// </summary>
+    private static readonly AttachedProperty<FlowDirection?> TextDirectionOverrideProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, FlowDirection?>("TextDirectionOverride", typeof(RightToLeftHelper));
+
+    private static FlowDirection GetTextBoxDirection(TextBox box, FlowDirection requested)
+        => box.GetValue(TextDirectionOverrideProperty) ?? GetContentDirection(box.Text, requested);
+
+    // Follow the subtitle until the user chooses a direction for this editor (#16424).
     internal static void FollowContentDirection(TextBox textBox)
     {
         textBox.PropertyChanged += (_, e) =>
@@ -54,9 +56,39 @@ internal static class RightToLeftHelper
                 var requested = Se.Settings.Appearance.RightToLeft
                     ? FlowDirection.RightToLeft
                     : FlowDirection.LeftToRight;
-                textBox.FlowDirection = GetContentDirection(textBox.Text, requested);
+                textBox.FlowDirection = GetTextBoxDirection(textBox, requested);
             }
         };
+
+        // Remember the Shift side even when Ctrl is pressed second. Wait for release so
+        // Ctrl+Shift+S and other shortcuts (including ones handled by the window) cancel it.
+        FlowDirection? shiftDirection = null;
+        var pending = false;
+        textBox.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            shiftDirection = e.Key switch
+            {
+                Key.LeftShift => FlowDirection.LeftToRight,
+                Key.RightShift => FlowDirection.RightToLeft,
+                Key.LeftCtrl or Key.RightCtrl => shiftDirection,
+                _ => null,
+            };
+            pending = e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        textBox.AddHandler(InputElement.KeyUpEvent, (_, e) =>
+        {
+            if (pending && shiftDirection is { } direction &&
+                e.Key is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl)
+            {
+                textBox.SetValue(TextDirectionOverrideProperty, direction);
+                textBox.FlowDirection = direction;
+            }
+
+            shiftDirection = null;
+            pending = false;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        textBox.LostFocus += (_, _) => shiftDirection = null;
     }
 
     private const string MirroredTag = "mirrored";
@@ -160,7 +192,7 @@ internal static class RightToLeftHelper
         }
         else if (visual is TextBox textBox)
         {
-            textBox.FlowDirection = GetContentDirection(textBox.Text, flowDirection);
+            textBox.FlowDirection = GetTextBoxDirection(textBox, flowDirection);
         }
         else if (visual is SyntaxTextView sourceView)
         {

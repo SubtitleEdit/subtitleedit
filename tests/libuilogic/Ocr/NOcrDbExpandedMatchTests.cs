@@ -37,6 +37,38 @@ public class NOcrDbExpandedMatchTests
         return pair;
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(3, false)]
+    public void ScaledWordFragment_RequiresACloseMatch(int wrongPoints, bool expected)
+    {
+        // A few points on the wrong side of an edge can turn "ladu" into
+        // "Indo". Verify that the other three letters cannot mask the error.
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        var entry = new NOcrChar("Indo") { Width = 40, Height = 30, ExpandCount = 4 };
+        var letters = new List<ImageSplitterItem2>();
+        var parent = MakeSolidBitmap(50, 35);
+        for (var i = 0; i < 4; i++)
+        {
+            var x = 5 + i * 10;
+            entry.LinesForeground.Add(new NOcrLine(new OcrPoint(x, 1), new OcrPoint(x, 28)));
+            letters.Add(new ImageSplitterItem2(i * 11, 0, MakeSolidBitmap(11, 33)));
+        }
+
+        if (wrongPoints > 0)
+        {
+            entry.LinesBackground.Add(new NOcrLine(new OcrPoint(3, 1), new OcrPoint(3, wrongPoints)));
+        }
+
+        db.Add(entry);
+        Assert.Equal(expected, db.GetMatchExpanded(parent, letters[0], 0, letters) != null);
+
+        // Inside "saludos" an initial capital requires a perfect fit.
+        letters.Insert(0, new ImageSplitterItem2(0, 0, MakeSolidBitmap(1, 33)));
+        Assert.Equal(wrongPoints == 0, db.GetMatchExpanded(parent, letters[1], 1, letters) != null);
+    }
+
     [Fact]
     public void ScaledExpandedMatch_DoesNotClaimGroupWithWrongMiddle()
     {

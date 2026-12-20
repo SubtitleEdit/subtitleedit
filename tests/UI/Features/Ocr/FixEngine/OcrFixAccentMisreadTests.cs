@@ -285,7 +285,7 @@ public class OcrFixAccentMisreadTests : IDisposable
     public void NordicPhrase_RequiresMatchingContext(string language, string input, string expected)
     {
         var engine = CreateEngine(language, "vi", "modes", "mødes", "år", "är", "du", "gor", "gør");
-        Assert.Equal(expected, engine.FixOcrErrors(0, input, false).GetText());
+        Assert.Equal(expected.ReplaceLineEndings(), engine.FixOcrErrors(0, input, false).GetText().ReplaceLineEndings());
     }
 
     [Theory]

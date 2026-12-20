@@ -40,7 +40,7 @@ public partial class SelectVideoPositionViewModel : ObservableObject
         Window?.Close();
     }
 
-    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscape(e, Window);
+    internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/burn-in", "cut-and-target-file-size");
 
     internal void OnLoaded()
     {

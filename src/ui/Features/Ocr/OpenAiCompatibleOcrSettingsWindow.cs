@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Nikse.SubtitleEdit.Logic;
@@ -62,12 +61,6 @@ public class OpenAiCompatibleOcrSettingsWindow : Window
             EditorChrome.MakeButtonBar(null, UiUtil.MakeButtonCancel(vm.CancelCommand),
                 EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand))));
         UiUtil.FocusOnFirstActivation(this, url);
-        KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Escape)
-            {
-                Close();
-            }
-        };
+        KeyDown += (_, e) => UiUtil.CloseOnEscapeOrShowHelp(e, this, "features/ocr", "openai-compatible-api");
     }
 }

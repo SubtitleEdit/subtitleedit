@@ -112,8 +112,7 @@ public class WordListsWindow : Window
         };
     }
 
-    // Section header with the list's icon on a colored rounded square plus a count badge in the
-    // same color - the glyph style used by the settings and shortcuts windows.
+    // Use the list color for the icon tile and a lighter tint for the count badge.
     private static DockPanel MakePanelTitle(string title, string iconName, string colorHex, Binding countBinding)
     {
         var color = Color.Parse(colorHex);
@@ -133,7 +132,7 @@ public class WordListsWindow : Window
             Width = 20,
             Height = 20,
             CornerRadius = new CornerRadius(5),
-            Background = new SolidColorBrush(color),
+            Background = EditorChrome.WhiteIconBackground(color),
             VerticalAlignment = VerticalAlignment.Center,
             Child = icon,
         };
@@ -147,7 +146,7 @@ public class WordListsWindow : Window
             Children = { glyph, labelTitle },
         };
 
-        var badge = EditorChrome.MakeCountBadge(countBinding, new SolidColorBrush(color), new SolidColorBrush(color, 0.16));
+        var badge = EditorChrome.MakeCountBadge(countBinding, EditorChrome.StrongTextBrush, new SolidColorBrush(color, 0.16));
         badge.Margin = new Thickness(6, 0, 0, 0);
         return EditorChrome.MakeHeaderRow(titlePanel, badge);
     }

@@ -58,7 +58,7 @@ public sealed class DownloadVoicePacksWindow : Window
                 var description = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = EditorChrome.FieldFontSize, Foreground = EditorChrome.DimTextBrush };
                 description.Bind(TextBlock.TextProperty, new Binding(nameof(VoicePackItem.Description)));
 
-                var details = new TextBlock { FontSize = EditorChrome.ScaledFont(11), Foreground = EditorChrome.FaintTextBrush };
+                var details = new TextBlock { FontSize = EditorChrome.ScaledFont(11), Foreground = EditorChrome.DimTextBrush };
                 details.Bind(TextBlock.TextProperty, new Binding(nameof(VoicePackItem.Details)));
 
                 var status = new TextBlock { FontSize = UiUtil.ScaledFontSize(11), Foreground = EditorChrome.SuccessTextBrush };

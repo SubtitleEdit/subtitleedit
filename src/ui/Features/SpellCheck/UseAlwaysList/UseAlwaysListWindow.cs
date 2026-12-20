@@ -240,7 +240,7 @@ public class UseAlwaysListWindow : Window
         table.ItemsSource = vm.Pairs;
         AutomationProperties.SetName(table, Se.Language.SpellCheck.UseAlwaysListHeader);
 
-        var warning = new SolidColorBrush(Color.Parse(WarningColor));
+        var warning = EditorChrome.RowDetailBrush;
 
         table.Columns.Add(new SeTableViewColumn
         {
@@ -270,7 +270,7 @@ public class UseAlwaysListWindow : Window
                 [!TextBlock.TextProperty] = new Binding(nameof(UseAlwaysPairItem.From)),
                 [!TextBlock.OpacityProperty] = new Binding(nameof(UseAlwaysPairItem.IsUnused))
                 {
-                    Converter = new Avalonia.Data.Converters.FuncValueConverter<bool, double>(unused => unused ? 0.6 : 1.0),
+                    Converter = new Avalonia.Data.Converters.FuncValueConverter<bool, double>(unused => unused ? 0.95 : 1.0),
                 },
             }),
         });
@@ -280,7 +280,7 @@ public class UseAlwaysListWindow : Window
             CellTheme = UiUtil.TableViewNoPaddingCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
             Width = new GridLength(34),
-            CellTemplate = new FuncDataTemplate<UseAlwaysPairItem>((_, _) => MakeIcon(IconNames.ArrowRightThick, 14, EditorChrome.FaintTextBrush)),
+            CellTemplate = new FuncDataTemplate<UseAlwaysPairItem>((_, _) => MakeIcon(IconNames.ArrowRightThick, 14, EditorChrome.RowDetailBrush)),
         });
         table.Columns.Add(new SeTableViewColumn
         {

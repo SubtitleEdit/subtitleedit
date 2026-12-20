@@ -183,6 +183,10 @@ internal static partial class EditorChrome
             var onAccent = UiTheme.GetContrastRatio(accent, Colors.White) >= 3.0 ? Colors.White : Colors.Black;
             var (accentFill, accentFillHover) = GetAccentFills(accent, onAccent);
 
+            // Secondary text also appears on the button bar and on hovered rows.
+            var dimText = EnsureContrast(Gray(lightness + (isDark ? 122 : -157)), Shift(baseColor, isDark ? 21 : -29));
+            var faintText = EnsureContrast(Gray(lightness + (isDark ? 95 : -127)), Shift(baseColor, isDark ? 6 : -19));
+
             if (isDark)
             {
                 return new EditorPalette
@@ -203,8 +207,8 @@ internal static partial class EditorChrome
                     Menu = studio?.Menu ?? Shift(baseColor, 12),
                     MenuBorder = studio?.Border ?? Shift(baseColor, 36),
                     StrongText = studio?.Foreground ?? Colors.White,
-                    DimText = Gray(lightness + 122),
-                    FaintText = Gray(lightness + 95),
+                    DimText = dimText,
+                    FaintText = faintText,
                     Icon = Gray(lightness + 151),
                     Thumbnail = Gray(lightness + 187),
                     ThumbnailMuted = Gray(lightness + 73),
@@ -235,14 +239,14 @@ internal static partial class EditorChrome
                 Menu = baseColor,
                 MenuBorder = Shift(baseColor, -47),
                 StrongText = Colors.Black,
-                DimText = Gray(lightness - 157),
-                FaintText = Gray(lightness - 127),
+                DimText = dimText,
+                FaintText = faintText,
                 Icon = Gray(lightness - 179),
                 Thumbnail = Gray(lightness - 177),
                 ThumbnailMuted = Gray(lightness - 59),
                 AccentHover = Shift(accent, 14),
                 AccentSoft = Color.FromArgb(46, accent.R, accent.G, accent.B),
-                BadgeText = accent,
+                BadgeText = EnsureContrast(accent, Mix(Shift(baseColor, -17), accent, 46 / 255.0)),
                 OnAccent = onAccent,
                 AccentFill = accentFill,
                 AccentFillHover = accentFillHover,
@@ -273,6 +277,28 @@ internal static partial class EditorChrome
             }
 
             return (fill, hover);
+        }
+
+        // Keep the original hue, moving towards the more legible endpoint only as far as needed.
+        internal static Color EnsureContrast(Color color, Color background, double minimum = 4.5)
+        {
+            if (UiTheme.GetContrastRatio(color, background) >= minimum)
+            {
+                return color;
+            }
+
+            var target = UiTheme.GetContrastRatio(Colors.Black, background) > UiTheme.GetContrastRatio(Colors.White, background)
+                ? Colors.Black : Colors.White;
+            for (var step = 1; step < 32; step++)
+            {
+                var adjusted = Mix(color, target, step / 32.0);
+                if (UiTheme.GetContrastRatio(adjusted, background) >= minimum)
+                {
+                    return adjusted;
+                }
+            }
+
+            return target;
         }
 
         private static Color Scale(Color color, double factor)

@@ -3,7 +3,6 @@
 Generate speech audio from subtitle text using various TTS engines.
 
 - **Menu:** Video → Text to speech...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Text to Speech window -->
 ![Text to Speech](../screenshots/text-to-speech.png)

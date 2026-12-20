@@ -16,7 +16,7 @@ namespace Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
 public class PromptFileSavedWindow : Window
 {
     // Follow the app theme, also when it changes while the dialog is open
-    private static readonly IBrush OkForeground = EditorChrome.Themed(Color.FromRgb(76, 194, 122), Color.FromRgb(46, 158, 91));
+    private static readonly IBrush OkForeground = EditorChrome.Themed(Color.FromRgb(76, 194, 122), Color.FromRgb(19, 103, 55));
     private static readonly IBrush OkBackground = EditorChrome.Themed(Color.FromArgb(60, 46, 158, 91), Color.FromArgb(36, 46, 158, 91));
 
     public PromptFileSavedWindow(PromptFileSavedViewModel vm)

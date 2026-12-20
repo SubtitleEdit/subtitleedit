@@ -27,7 +27,7 @@ public class SettingsSection
         Id = id;
         Title = title;
         IconName = iconName;
-        Brush = new SolidColorBrush(Color.Parse(colorHex));
+        Brush = EditorChrome.WhiteIconBackground(Color.Parse(colorHex));
         _items = items.ToList();
     }
 

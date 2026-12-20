@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Nikse.SubtitleEdit.Core.ContainerFormats.Matroska;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 
@@ -18,6 +19,24 @@ public class EmbeddedSubtitleLoaderTests
     private static string FilePath(string name) => Path.Combine(AppContext.BaseDirectory, "Files", name);
 
     private static EmbeddedSubtitleLoader MakeLoader() => new(new WindowService(new NullServiceProvider()), null);
+
+    [Fact]
+    public void MakeMatroskaVobSub_UsesPalSizeFromCodecPrivate()
+    {
+        using var mkv = new MatroskaFile(FilePath("sample_MKV_VobSub_PGS.mkv"));
+        var track = mkv.GetTracks(subtitleOnly: true).Single(t => t.CodecId == "S_VOBSUB");
+        var blocks = mkv.GetSubtitle(track.TrackNumber, null);
+
+        var subtitle = EmbeddedSubtitleLoader.MakeMatroskaVobSub(track, blocks);
+
+        Assert.True(subtitle.Count > 0);
+        for (var i = 0; i < subtitle.Count; i++)
+        {
+            var size = subtitle.GetScreenSize(i);
+            Assert.Equal(720, size.Width);
+            Assert.Equal(576, size.Height);
+        }
+    }
 
     [AvaloniaFact]
     public async Task TryLoad_TransportStreamDvb_ReturnsImageTrackTimes()

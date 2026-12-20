@@ -1,5 +1,6 @@
 using Nikse.SubtitleEdit.Core.BluRaySup;
 using Nikse.SubtitleEdit.Core.VobSub;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
 using SeConv.Core;
 using System.Text;
 using Xunit;
@@ -155,5 +156,82 @@ public class ImageOutputAlignmentTest : IDisposable
 
         var untagged = packs[1].SubPicture.ImageDisplayArea;
         Assert.True(untagged.Top > 288, $"untagged line should stay at the bottom, was y={untagged.Top}");
+    }
+
+    [Fact]
+    public async Task OpenSubIdx_PalIdx_PacksReportIdxScreenSize()
+    {
+        // The idx declares "size: 720x576"; the packs used to report a hardcoded 720x480,
+        // which put bottom lines (y > 480) off-screen in OCR and export.
+        var subFile = await Convert(SrtContent, ".srt", "vobsub", "*.sub", (720, 576));
+
+        var parser = new VobSubParser(true);
+        parser.OpenSubIdx(subFile, Path.ChangeExtension(subFile, ".idx"));
+        Assert.Equal(720, parser.IdxScreenWidth);
+        Assert.Equal(576, parser.IdxScreenHeight);
+
+        var packs = parser.MergeVobSubPacks();
+        Assert.NotEmpty(packs);
+        foreach (var pack in packs)
+        {
+            var size = pack.GetScreenSize();
+            Assert.Equal(720, size.Width);
+            Assert.Equal(576, size.Height);
+        }
+    }
+
+    [Fact]
+    public async Task Open_AfterPalIdx_ClearsIndexMetadata()
+    {
+        var subFile = await Convert(SrtContent, ".srt", "vobsub", "*.sub", (720, 576));
+        var parser = new VobSubParser(true);
+        parser.OpenSubIdx(subFile, Path.ChangeExtension(subFile, ".idx"));
+        Assert.Equal(576, parser.IdxScreenHeight);
+        Assert.NotEmpty(parser.IdxPalette);
+
+        parser.Open(subFile);
+
+        Assert.Equal(0, parser.IdxScreenWidth);
+        Assert.Equal(0, parser.IdxScreenHeight);
+        Assert.Empty(parser.IdxPalette);
+        Assert.Empty(parser.IdxLanguages);
+        Assert.Empty(parser.IdxLanguageCodes);
+        var packs = parser.MergeVobSubPacks();
+        Assert.NotEmpty(packs);
+        Assert.All(packs, pack => Assert.Equal(480, pack.GetScreenSize().Height));
+    }
+
+    [Fact]
+    public async Task OpenSubIdx_WithoutTimestamps_PreservesSizeWhenReadingRawPacks()
+    {
+        var subFile = await Convert(SrtContent, ".srt", "vobsub", "*.sub", (720, 576));
+        var idxFile = Path.ChangeExtension(subFile, ".idx");
+        await File.WriteAllTextAsync(idxFile, "size: 720x576\n", TestContext.Current.CancellationToken);
+
+        var parser = new VobSubParser(true);
+        parser.OpenSubIdx(subFile, idxFile);
+
+        var packs = parser.MergeVobSubPacks();
+        Assert.NotEmpty(packs);
+        Assert.All(packs, pack => Assert.Equal(576, pack.GetScreenSize().Height));
+    }
+
+    [Fact]
+    public async Task OpenSubIdx_PalBottomLine_FitsFrameAndKeepsBottomCenterAlignment()
+    {
+        var subFile = await Convert(SrtContent, ".srt", "vobsub", "*.sub", (720, 576));
+        var parser = new VobSubParser(true);
+        parser.OpenSubIdx(subFile, Path.ChangeExtension(subFile, ".idx"));
+        var pack = parser.MergeVobSubPacks()[2];
+        pack.Palette = parser.IdxPalette;
+        using var bitmap = pack.GetBitmap();
+        var area = pack.SubPicture.ImageDisplayArea;
+        var size = pack.GetScreenSize();
+
+        Assert.True(area.Top > 480);
+        Assert.True(area.Top + bitmap.Height <= size.Height);
+        var alignment = OcrAssaAlignment.Detect(bitmap, area.Left, area.Top,
+            (int)size.Width, (int)size.Height, "Plain bottom center", writeAn2Tag: true);
+        Assert.Equal(@"{\an2}Plain bottom center", alignment.Text);
     }
 }

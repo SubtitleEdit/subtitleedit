@@ -19,6 +19,26 @@ public class NOcrDb
     private const int MinLinesForExpandedMatch = 1;
     private const int MinLinesForSingleMatch = 1;
 
+    private bool _preferGraveI;
+    private bool _spanish;
+
+    // Italian and Vietnamese use ì regularly. Language only breaks ties for
+    // ambiguous marks, since a subtitle can switch languages mid-sentence.
+    public void SetLanguageHint(string? language)
+    {
+        var code = language?.Split('-', '_')[0].ToLowerInvariant();
+        var preferGraveI = code is "it" or "ita" or "vi" or "vie";
+        lock (_lock)
+        {
+            _spanish = code is "es" or "spa";
+            if (_preferGraveI != preferGraveI)
+            {
+                _preferGraveI = preferGraveI;
+                InvalidateCaches();
+            }
+        }
+    }
+
     public NOcrDb(string fileName)
     {
         FileName = fileName;
@@ -29,6 +49,8 @@ public class NOcrDb
     {
         FileName = fileName;
 
+        _preferGraveI = db._preferGraveI;
+        _spanish = db._spanish;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
         OcrCharactersExpanded = new List<NOcrChar>(db.OcrCharactersExpanded);
     }
@@ -414,6 +436,20 @@ public class NOcrDb
             }
         }
 
+        // A whole word fragment can hide a wrong letter among many correct points
+        // ("Indo" fitted "ladu" in "Enceladus"). Require a close fit when scaling it.
+        if (oc.Text.Length >= 3 && oc.Text.Length == oc.ExpandCount && oc.Text.All(char.IsLetter))
+        {
+            // A scaled capital at the start of a fragment inside a word is
+            // particularly suspect ("saludos" read as "saIndos").
+            if (listIndex > 0 && list[listIndex - 1].NikseBitmap != null && char.IsUpper(oc.Text[0]))
+            {
+                return errors == 0;
+            }
+
+            return errors <= points / 100;
+        }
+
         return errors <= Math.Max(4, points / 20);
     }
 
@@ -572,8 +608,192 @@ public class NOcrDb
 
         match ??= MatchUnplacedMark(item, placement);
         match = MatchStrokedLInLine(match, list, item, topMargin);
-        match = ResolveItalicSlash(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        if (match is { Text: "I" or "l", ExpandCount: <= 1 })
+        {
+            match = ResolveBar(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        }
+
+        // Batch matching has no configured shear. For an apparent slash
+        // only, check the default slant before accepting it in italic text.
+        match = ResolveItalicSlash(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch,
+            lastDitch && italicFactor == 0 ? 0.2 : italicFactor);
         return PlaceMark(match, placement, item);
+    }
+
+    // A solid bar can be identical in "I" and "l". Resolve it outside the
+    // bitmap cache so that "I" and "playing" can coexist in the same font.
+    private NOcrChar ResolveBar(NOcrChar match, NikseBitmap2 parentBitmap, List<ImageSplitterItem2> list, ImageSplitterItem2 item, int topMargin, bool deepSeek, int maxWrongPixels, bool lastDitch, double italicFactor)
+    {
+        var bitmap = item.NikseBitmap!;
+        var scaled = bitmap.Width != match.Width || bitmap.Height != match.Height;
+        // Context may break a tie between identical bars, but must preserve a distinct trained glyph.
+        if (!scaled && IsMatch(bitmap, match, 0))
+        {
+            var alternative = match.Text == "I" ? "l" : "I";
+            if (GetExactMatchSingle(bitmap, topMargin, requiredText: alternative) == null)
+            {
+                return match;
+            }
+        }
+
+        var index = list.IndexOf(item);
+        if (index < 0)
+        {
+            return match;
+        }
+
+        string Adjacent(int offset) => GetAdjacentText(parentBitmap, list, index + offset, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        string BeyondBars(int direction) => SkipBars(parentBitmap, list, index, direction, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+
+        var text = match.Text;
+        var previous = BeyondBars(-1);
+        // The second half of an expanded opening quote looks like a lone
+        // apostrophe when queried independently of its first half.
+        var quoted = (previous is "'" or "’") && Adjacent(-2) == "\"";
+        if (match.Italic && previous == "m" && Adjacent(1) == "h" && Adjacent(-2) == "k" &&
+            bitmap.Width * 4 > bitmap.Height && OcrCharacters.Any(c => c.Text == "/"))
+        {
+            // The slash in km/h can fit a slanted bar.
+            return new NOcrChar(match) { Text = "/", Italic = false };
+        }
+
+        // A speaker label or caption may be entirely in capitals. Do this
+        // before looking at a single neighbor, whose raw case can be wrong.
+        if (text == "l" && IsCapitalWord())
+        {
+            text = "I";
+        }
+        else if (previous.Length > 0 && char.IsLower(previous[^1]) ||
+                 previous == "0" && index > 0 && list[index - 1].Top > item.Top + bitmap.Height / 8 &&
+                 Adjacent(1) is { Length: > 0 } following && char.IsLower(following[0]))
+        {
+            // A raw zero at x-height becomes an o in the digit fixer ("PoIice").
+            text = "l";
+        }
+        else if (previous.Length > 0 && char.IsUpper(previous[^1]))
+        {
+            var next = BeyondBars(1);
+            if (next.Length > 0 && char.IsLower(next[0]))
+            {
+                text = "l";
+            }
+        }
+        else if (previous is "'" or "’" && BeyondBars(1).Length == 0 && (Adjacent(-1) == "I" || Adjacent(1) == "I"))
+        {
+            // Both bars in "you'II" belong to the contraction.
+            text = "l";
+        }
+        else if (quoted || (previous is "" or "¿" or "¡" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
+        {
+            var next = Adjacent(1);
+            if (next.Length > 0 && next[0] is '\'' or '’')
+            {
+                // I'm / I'll, but also French l'amour. The bars after the
+                // apostrophe haven't been disambiguated yet.
+                var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+                text = ChooseBarLetter("", next, after, () => false);
+            }
+            else if (_spanish && next is "d" or "g" or "m" or "n" or "r" or "s" or "S" or "o" &&
+                     IsSpanishCapitalIWord(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                text = "I";
+            }
+            else if (text == "l" && next is "" or "s" or "S" or "t" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-")
+            {
+                var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+                if (IsCapitalIWord(after) || (next.Length == 0 || char.IsPunctuation(next[0])) && !FollowsNumber())
+                {
+                    text = "I";
+                }
+            }
+            else if (text == "I" && next.Length > 0 &&
+                     (next[0] is 'a' or 'e' or 'i' or 'o' or 'u' || next is "O" or "0" && list[index + 1].Top > item.Top) &&
+                     (scaled || match.Italic && !IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                text = "l";
+            }
+        }
+
+        bool IsCapitalWord()
+        {
+            var capitals = 0;
+            for (var direction = -1; direction <= 1; direction += 2)
+            {
+                for (var i = index + direction; i >= 0 && i < list.Count && list[i].NikseBitmap != null; i += direction)
+                {
+                    var neighbor = Adjacent(i - index);
+                    if (neighbor.Length == 0 || !char.IsLetter(neighbor[0]))
+                    {
+                        break;
+                    }
+
+                    if (list[i].Top > item.Top + Math.Max(2, bitmap.Height / 8))
+                    {
+                        // Allow the short plural suffix on an acronym ("RIBs").
+                        if (direction == 1 && neighbor is "s" or "S" && capitals >= 2 &&
+                            (i + 1 == list.Count || list[i + 1].NikseBitmap == null ||
+                             Adjacent(i + 1 - index) is "." or "," or "!" or "?"))
+                        {
+                            break;
+                        }
+
+                        return false;
+                    }
+
+                    foreach (var c in neighbor)
+                    {
+                        if (c is 'I' or 'l')
+                        {
+                            continue;
+                        }
+
+                        if (!char.IsUpper(c) && c is not ('c' or 'o' or 's' or 'u' or 'v' or 'w' or 'x' or 'z'))
+                        {
+                            return false;
+                        }
+
+                        capitals++;
+                    }
+                }
+            }
+
+            // A single preceding capital is also common in names like "Al".
+            return capitals >= 2 || capitals == 1 && (Adjacent(1) == "N" || _spanish && Adjacent(-1) == "T");
+        }
+
+        // Preserve the unit in measurements such as "2 l".
+        bool FollowsNumber()
+        {
+            var i = index - 1;
+            while (i >= 0 && list[i].SpecialCharacter == " ")
+            {
+                i--;
+            }
+
+            var before = Adjacent(i - index);
+            return before.Length > 0 && char.IsDigit(before[^1]);
+        }
+
+        return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
+    }
+
+    // A Spanish word cannot start with l followed by these consonant
+    // clusters. Keep real l + vowel words, ll and foreign contractions.
+    private static bool IsSpanishCapitalIWord(string after)
+    {
+        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('S', 's');
+        return word is "d" or "r" or "owa" ||
+               word is ['d' or 'g' or 'm' or 'n' or 'r' or 's', 'a' or 'e' or 'i' or 'o' or 'u' or 'á' or 'é' or 'í' or 'ó' or 'ú', ..] ||
+               word is ['n', 'c' or 'd' or 'f' or 'g' or 'm' or 's' or 't' or 'v', ..] or ['m', 'p' or 'b', ..];
+    }
+
+    private static bool IsCapitalIWord(string after)
+    {
+        // Neighbors are raw matches, before the case fixer turns a short S
+        // into s. Stop at punctuation even without a space.
+        var word = new string(after.TakeWhile(c => char.IsLetter(c) || c is '\'' or '’').ToArray())
+            .Replace('’', '\'').Replace('S', 's');
+        return word is "s" or "sn't" or "t" or "t's" or "t'll" or "t'd" or "f" or "n";
     }
 
     /// <summary>
@@ -677,7 +897,9 @@ public class NOcrDb
 
         var previous = GetAdjacentText(parentBitmap, list, index - 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         var next = GetAdjacentText(parentBitmap, list, index + 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
-        if (previous.Length > 0 && char.IsDigit(previous[^1]) || next.Length > 0 && char.IsDigit(next[0]))
+        // Keep the unit intact even if every surrounding letter is italic.
+        if (previous.Length > 0 && char.IsDigit(previous[^1]) || next.Length > 0 && char.IsDigit(next[0]) ||
+            previous == "m" && next == "h" && GetAdjacentText(parentBitmap, list, index - 2, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor) == "k")
         {
             return match;
         }
@@ -754,12 +976,22 @@ public class NOcrDb
             // Bars after the apostrophe are as uncertain as this one: "I'II" is "I'll".
             var contraction = new string(wordAfter.Skip(1).TakeWhile(c => char.IsLetter(c) || c is '/' or '|').ToArray())
                 .Replace('/', 'l').Replace('|', 'l').Replace('I', 'l').ToLowerInvariant();
-            return contraction is "" or "m" or "ll" or "ve" or "d" ? "I" : "l";
+            return contraction is "" or "m" or "ma" or "l" or "ll" or "ve" or "d" ? "I" : "l";
         }
 
         if (char.IsUpper(before))
         {
             return char.IsLower(after) ? "l" : "I";
+        }
+
+        if (before is '[' or '(' && after is 'a' or 'e' or 'i' or 'o' or 'u')
+        {
+            return "l";
+        }
+
+        if (before == '\0' && IsCapitalIWord(wordAfter))
+        {
+            return "I";
         }
 
         if (before == '\0' && char.IsLower(after))
@@ -1050,8 +1282,176 @@ public class NOcrDb
             }
         }
 
+        // A dotted i can fit a slash, an accented I or a j. Check the original
+        // pixels before caching, leaving exact user-trained matches alone.
+        if (single?.Text is "/" or "j" or "í" or "Í" or "ì" or "Ì" &&
+            IsDottedStem(bitmap, out var slanted) && (slanted || single.Text != "/") && OcrCharacters.Any(c => c.Text == "i"))
+        {
+            single = new NOcrChar("i") { Italic = slanted, Width = bitmap.Width, Height = bitmap.Height, MarginTop = topMargin };
+        }
+        else if (single?.Text == "#" && MatchItalicPairEndingInJ(bitmap) is { } pairText)
+        {
+            single = new NOcrChar(pairText) { Italic = true, Width = bitmap.Width, Height = bitmap.Height, MarginTop = topMargin };
+        }
+
         CacheMatch(key, new MatchCacheEntry { SingleMatch = single });
         return ComposeYery(single, list, item, deepSeek, maxWrongPixels, lastDitch);
+    }
+
+    // In italic Dutch text the hook of j curls under i or f, so no vertical
+    // cut separates them. Split the two runs of ink on each row instead.
+    private string? MatchItalicPairEndingInJ(NikseBitmap2 bitmap)
+    {
+        var width = bitmap.Width;
+        var height = bitmap.Height;
+        if (height < 25 || width >= height)
+        {
+            return null;
+        }
+
+        var left = new NikseBitmap2(width, height);
+        var right = new NikseBitmap2(width, height);
+        var belowStem = false;
+        for (var y = 0; y < height; y++)
+        {
+            // Above the stems, f continues through the gap under the dot
+            // of j. Below the stems, even a two-piece hook belongs to j.
+            var runs = 0;
+            var split = width;
+            for (var x = 0; x < width; x++)
+            {
+                if (bitmap.GetAlpha(x, y) > 150 && (x == 0 || bitmap.GetAlpha(x - 1, y) <= 150))
+                {
+                    if (++runs == 2)
+                    {
+                        split = x;
+                    }
+                }
+            }
+
+            // Across the middle both stems must be present and separate.
+            if (runs > 2 || y * 3 >= height && y * 3 < height * 2 && runs != 2)
+            {
+                return null;
+            }
+
+            belowStem |= y * 3 >= height * 2 && runs == 1;
+            for (var x = 0; x < width; x++)
+            {
+                var part = belowStem || x >= split ? right : left;
+                part.SetPixel(x, y, bitmap.GetPixel(x, y));
+            }
+        }
+
+        var first = TrimToInkBox(left, out _, out _);
+        var j = TrimToInkBox(right, out _, out _);
+        if (first == null || j == null || first.Height * 10 > height * 9 ||
+            !HasGapOrNeck(j) || FindBestByText(j, "j", 0.05).Match == null)
+        {
+            return null;
+        }
+
+        if (IsDottedStem(first, out var italic) && italic && OcrCharacters.Any(c => c.Text == "i"))
+        {
+            return "ij";
+        }
+
+        return FindBestByText(first, "f", 0.05).Match != null ? "fj" : null;
+    }
+
+    // Follow both edges of the stem to its last row (a j hooks away).
+    // The dot can be round or square, but unlike an accent it stays centered
+    // above the stem after accounting for the slant.
+    private static bool IsDottedStem(NikseBitmap2 bitmap, out bool slanted)
+    {
+        slanted = false;
+        var height = bitmap.Height;
+        var width = bitmap.Width;
+        if (height < 16 || width * 2 > height)
+        {
+            return false;
+        }
+
+        (int Left, int Right) Bounds(int y)
+        {
+            var left = 0;
+            while (left < width && bitmap.GetAlpha(left, y) <= 150)
+            {
+                left++;
+            }
+
+            var right = width;
+            while (right > left && bitmap.GetAlpha(right - 1, y) <= 150)
+            {
+                right--;
+            }
+
+            return (left, right);
+        }
+
+        var gap = 0;
+        while (gap < height && Bounds(gap).Left < width)
+        {
+            gap++;
+        }
+
+        var stem = gap;
+        while (stem < height && Bounds(stem).Left == width)
+        {
+            stem++;
+        }
+
+        if (gap * 10 < height || gap * 4 > height || stem == gap || stem * 5 < height || stem * 3 > height)
+        {
+            return false;
+        }
+
+        // Skip the short horizontal flag on some upright i stems.
+        var start = height * 2 / 5;
+        var first = Bounds(start);
+        var last = Bounds(height - 1);
+        var stroke = first.Right - first.Left;
+        var slope = (first.Left + first.Right - last.Left - last.Right) / (2.0 * (height - 1 - start));
+        if (stroke * 12 < height || stroke * 5 > height || slope < 0 || slope > 0.45)
+        {
+            return false;
+        }
+
+        slanted = slope > 0.1;
+        var dotWidth = 0;
+        var dotOffset = 0.0;
+        for (var y = 0; y < height; y++)
+        {
+            if (y >= gap && y < start)
+            {
+                continue;
+            }
+
+            var (left, right) = Bounds(y);
+            var expected = first.Left + slope * (start - y);
+            if (y < gap)
+            {
+                dotWidth = Math.Max(dotWidth, right - left);
+                var offset = (left + right - stroke) / 2.0 - expected;
+                if (y == 0)
+                {
+                    dotOffset = offset;
+                }
+
+                // An acute accent moves sideways relative to the stem, even
+                // when its entire width fits within the alignment tolerance.
+                if (Math.Abs(offset) > 1.5 || Math.Abs(offset - dotOffset) > 1.1)
+                {
+                    return false;
+                }
+            }
+            else if (Math.Abs(left - expected) > 1.5 || Math.Abs(right - stroke - expected) > 1.5)
+            {
+                return false;
+            }
+        }
+
+        return dotWidth * 4 >= stroke * 3 && dotWidth * 3 <= stroke * 4;
     }
 
     /// <summary>
@@ -1949,7 +2349,7 @@ public class NOcrDb
         }
     }
 
-    private NOcrChar? GetExactMatchSingle(NikseBitmap2 bitmap, int topMargin, BaselinePlacement placement = BaselinePlacement.Unknown)
+    private NOcrChar? GetExactMatchSingle(NikseBitmap2 bitmap, int topMargin, BaselinePlacement placement = BaselinePlacement.Unknown, string? requiredText = null)
     {
         var index = _exactSizeIndex;
         if (index == null)
@@ -1984,7 +2384,8 @@ public class NOcrDb
 
         foreach (var oc in candidates)
         {
-            if ((Math.Abs(oc.MarginTop - topMargin) < 5 || MatchesByBaseline(bitmap, oc, placement)) &&
+            if ((requiredText == null || oc.Text == requiredText) &&
+                (Math.Abs(oc.MarginTop - topMargin) < 5 || MatchesByBaseline(bitmap, oc, placement)) &&
                 FitsBaselinePlacement(oc, placement) && IsMatch(bitmap, oc, 0))
             {
                 return oc;
@@ -2057,6 +2458,9 @@ public class NOcrDb
             // read "o" as a sparsely trained "ø" and "i" as "ì".
             NOcrChar? best = null;
             var bestRate = double.MaxValue;
+            NOcrChar? scaledBest = null;
+            var scaledRate = double.MaxValue;
+            var bestScore = double.MaxValue;
             NOcrChar? bestUpper = null;
             var bestUpperRate = double.MaxValue;
             NOcrChar? bestLower = null;
@@ -2064,7 +2468,7 @@ public class NOcrDb
             foreach (var oc in OcrCharacters)
             {
                 if (!PassFilter(bitmap, heightToWidthPercent, oc, topMargin, pass, placement) || !FitsBaselinePlacement(oc, placement) ||
-                    !hasRowGap && IsDottedOrAccentedI(oc.Text) || !hasHole && IsRaisedRing(oc.Text))
+                    !hasRowGap && (IsDottedOrAccentedI(oc.Text) || oc.Text == "!") || !hasHole && IsRaisedRing(oc.Text))
                 {
                     continue;
                 }
@@ -2112,16 +2516,32 @@ public class NOcrDb
                         }
                     }
 
+                    // Rank scaled letters separately. Punctuation, numbers and
+                    // joined glyphs have very different size distributions.
+                    var score = rate + ScalingPenalty(scale, bitmap.Height);
+                    if (score < bestScore)
+                    {
+                        scaledBest = oc;
+                        scaledRate = rate;
+                        bestScore = score;
+                    }
+
                     if (rate < bestRate)
                     {
                         best = oc;
                         bestRate = rate;
-                        if (errors == 0 && !IsCaseTwinLetter(oc.Text))
+                        if (rate == 0 && score == 0 && !IsCaseTwinLetter(oc.Text))
                         {
                             break;
                         }
                     }
                 }
+            }
+
+            if (scaledBest != best && CanCompareScale(best, scaledBest))
+            {
+                best = scaledBest;
+                bestRate = scaledRate;
             }
 
             if (best != null && IsCaseTwinLetter(best.Text) && (bestUpper == null || bestLower == null))
@@ -2141,7 +2561,7 @@ public class NOcrDb
             }
 
             best = ResolveCaseTwin(best, bestRate, bestUpper, bestUpperRate, bestLower, bestLowerRate, bitmap.Height, topMargin);
-            best = PreferUnaccented(bitmap, best, bestRate);
+            best = PreferUnaccented(bitmap, best, bestRate, hasRowGap);
 
             if (best != null)
             {
@@ -2569,32 +2989,110 @@ public class NOcrDb
         return false;
     }
 
-    // How much worse (share of wrong points) "i"/"I" may fit and still beat "ì"/"Ì".
-    private const double UnaccentedRateMargin = 0.02;
+    // Scale is a poor guide to case. A taller template can turn ó into Ó,
+    // which then makes the final bar of Hungarian "Jól" look like a capital I.
+    private static bool CanCompareScale(NOcrChar? best, NOcrChar? challenger) =>
+        best?.Text is [var a] && challenger?.Text is [var b] &&
+        a is not ('I' or 'l') && b is not ('I' or 'l') &&
+        (char.IsLower(a) && char.IsLower(b) || char.IsUpper(a) && char.IsUpper(b));
 
-    /// <summary>
-    /// "ì"/"Ì" must clearly beat "i"/"I". Scaled onto the glyph's box they differ only in the
-    /// shape of the mark on top, so the big round dot of a font the database wasn't trained on
-    /// read as a grave ("thìs", "ìs") all through English text. Only the grave "i": it is rare
-    /// (Italian, word-final), while "í", "Á", "Å", ... are everyday letters whose plain twin
-    /// can fit about as well and must not win.
-    /// </summary>
-    private NOcrChar? PreferUnaccented(NikseBitmap2 bitmap, NOcrChar? best, double bestRate)
+    private static double ScalingPenalty(double scale, int height)
     {
-        var plainText = best?.Text switch
-        {
-            "ì" => "i",
-            "Ì" => "I",
-            _ => null,
-        };
+        // Large upscalings hide detail in sparse templates. Allow ordinary
+        // variation, then charge at most half a percentage point at 2x.
+        // Small DVD glyphs routinely need downscaled templates.
+        return height < 24 ? 0 : Math.Clamp(scale - 1.5, 0, 0.5) * 0.01;
+    }
 
-        if (plainText == null)
+    private NOcrChar? PreferUnaccented(NikseBitmap2 bitmap, NOcrChar? best, double bestRate, bool hasRowGap)
+    {
+        // On a large umlaut there should be a gap or neck below the dots.
+        // Keep joined accents unless the plain letter is also a close fit.
+        if (!hasRowGap && bitmap.Height >= 24 && best?.Text is "ä" or "Ä" or "ö" or "Ö" or "ü" or "Ü")
+        {
+            var plain = best.Text.Normalize(NormalizationForm.FormD)[0].ToString();
+            return FindBestByText(bitmap, plain, bestRate + 0.005).Match ?? best;
+        }
+
+        if (best?.Text is "ø" or "Ø")
+        {
+            // A diagonal stroke crosses the middle even in slanted fonts.
+            // Only challenge a hollow ring when a plain O also fits.
+            if (bitmap.Width < 10 || bitmap.Height < 12)
+            {
+                return best;
+            }
+
+            for (var y = bitmap.Height * 2 / 5; y < bitmap.Height * 3 / 5; y++)
+            {
+                for (var x = bitmap.Width * 2 / 5; x < bitmap.Width * 3 / 5; x++)
+                {
+                    if (bitmap.GetAlpha(x, y) > 150)
+                    {
+                        return best;
+                    }
+                }
+            }
+
+            return FindBestByText(bitmap, best.Text == "ø" ? "o" : "O", bestRate + 0.03).Match ?? best;
+        }
+
+        if (best?.Text is not ("ì" or "Ì"))
         {
             return best;
         }
 
-        var (plain, _) = FindBestByText(bitmap, plainText, bestRate + UnaccentedRateMargin);
-        return plain ?? best;
+        // A grave slopes down to the right. A round dot can match the
+        // stem just as well, especially on italic text.
+        var margin = GraveMargin(bitmap);
+        return margin == 0 ? best : FindBestByText(bitmap, best.Text == "ì" ? "i" : "I", bestRate + margin).Match ?? best;
+    }
+
+    private double GraveMargin(NikseBitmap2 bitmap)
+    {
+        var first = -1;
+        var last = -1;
+        for (var y = 0; y < bitmap.Height / 3; y++)
+        {
+            var left = 0;
+            while (left < bitmap.Width && bitmap.GetAlpha(left, y) <= 150)
+            {
+                left++;
+            }
+
+            if (left == bitmap.Width)
+            {
+                if (y >= 4 && first >= 0)
+                {
+                    // Twice the shift of the mark's centre from top to bottom.
+                    if (last - first >= y)
+                    {
+                        return 0;
+                    }
+
+                    if (last <= first)
+                    {
+                        return 0.04;
+                    }
+                }
+
+                break;
+            }
+
+            var right = bitmap.Width - 1;
+            while (bitmap.GetAlpha(right, y) <= 150)
+            {
+                right--;
+            }
+
+            last = left + right;
+            if (first < 0)
+            {
+                first = last;
+            }
+        }
+
+        return _preferGraveI ? 0.005 : 0.02;
     }
 
     private static bool IsCaseTwinLetter(string text) => text.Length == 1 && CaseTwinLetters.Contains(text[0]);

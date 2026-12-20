@@ -9,7 +9,8 @@ internal static class Program
 {
     public static Task Main() => AppBuilder.Configure<App>()
         .WithInterFont()
-        .StartBrowserAppAsync("timeline");
+        // File downloads use the browser directly. Reserve the editor scope for offline access.
+        .StartBrowserAppAsync("timeline", new BrowserPlatformOptions { RegisterAvaloniaServiceWorker = false });
 }
 
 public sealed partial class App : Application

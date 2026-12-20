@@ -909,7 +909,7 @@ public partial class MainViewModel :
     private const double PlayheadResyncThresholdSeconds = 0.5; // drift beyond this = real discontinuity -> snap
     private const double PlayheadDriftCorrection = 0.05; // gentle pull toward mpv when its clock is live
 
-    // "Center video position also while paused": paused centering/selection only reacts to
+    // "Keep playhead centered also while paused": paused centering/selection only reacts to
     // position *changes*, so they track the last seen play-head position between timer ticks.
     private double _pausedCenterLastSeconds = -1;
 
@@ -2049,21 +2049,52 @@ public partial class MainViewModel :
         // the one before - picking "last start before the position" alone restarted the playing
         // subtitle forever. Time order, not list order (the grid may be sorted by text).
         var position = vp.Position;
-        var sorted = Subtitles.OrderBy(s => s.StartTime.TotalMilliseconds).ToList();
-        var currentIndex = sorted.FindLastIndex(s => s.StartTime.TotalSeconds <= position + PlayPreviousNextToleranceSeconds);
-        if (currentIndex < 0)
+        var previous = FindPreviousSubtitle(Subtitles, position);
+        if (previous == null)
         {
             return;
         }
-
-        var previous = position - sorted[currentIndex].StartTime.TotalSeconds > PlayPreviousRestartThresholdSeconds || currentIndex == 0
-            ? sorted[currentIndex]
-            : sorted[currentIndex - 1];
 
         SeekVideoPlayer(vp, previous.StartTime.TotalSeconds);
         PinPlayheadTo(previous.StartTime.TotalSeconds);
         SelectAndScrollToSubtitle(previous);
         PlayVideo(vp);
+    }
+
+    internal static SubtitleLineViewModel? FindPreviousSubtitle(IReadOnlyList<SubtitleLineViewModel> rows, double position)
+    {
+        if (double.IsNaN(position))
+        {
+            return null;
+        }
+
+        // Keep the last two eligible rows in time order. Later grid rows win ties,
+        // matching the stable sort even when the grid is ordered by another column.
+        SubtitleLineViewModel? current = null;
+        SubtitleLineViewModel? previous = null;
+        var cutoff = position + PlayPreviousNextToleranceSeconds;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = rows[i];
+            if (row.StartTime.TotalSeconds > cutoff)
+            {
+                continue;
+            }
+
+            if (current == null || row.StartTime >= current.StartTime)
+            {
+                previous = current;
+                current = row;
+            }
+            else if (previous == null || row.StartTime >= previous.StartTime)
+            {
+                previous = row;
+            }
+        }
+
+        return current == null || previous == null || position - current.StartTime.TotalSeconds > PlayPreviousRestartThresholdSeconds
+            ? current
+            : previous;
     }
 
     // A seek lands on (or a hair off) the requested start, so "at the start" allows this much.
@@ -4097,6 +4128,23 @@ public partial class MainViewModel :
         _referenceMappingDirty = false;
     }
 
+    internal static bool IsInReferenceOrder(IReadOnlyList<SubtitleLineViewModel> rows)
+    {
+        for (var i = 1; i < rows.Count; i++)
+        {
+            var previous = rows[i - 1];
+            var row = rows[i];
+            // Working rows precede reference rows with the same start time.
+            if (previous.StartTime > row.StartTime ||
+                (previous.StartTime == row.StartTime && previous.IsReferenceOnly && !row.IsReferenceOnly))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>
     /// Glides the display-only reference rows back into start-time order among the working rows
     /// after a retime, touching nothing else: the working rows keep their relative order exactly,
@@ -4105,6 +4153,11 @@ public partial class MainViewModel :
     /// </summary>
     private void RepositionReferenceOnlyRows()
     {
+        if (IsInReferenceOrder(Subtitles))
+        {
+            return;
+        }
+
         var referenceRows = Subtitles.Where(p => p.IsReferenceOnly).OrderBy(p => p.StartTime).ToList();
         if (referenceRows.Count == 0)
         {
@@ -29810,40 +29863,7 @@ public partial class MainViewModel :
         var sub = await ExtractMatroskaSubtitleAsync(matroska, matroskaSubtitleInfo.TrackNumber);
         _subtitle.Paragraphs.Clear();
 
-        List<VobSubMergedPack> mergedVobSubPacks = [];
-        var idx = new Core.VobSub.Idx(matroskaSubtitleInfo.GetCodecPrivate().SplitToLines());
-        foreach (var p in sub)
-        {
-            mergedVobSubPacks.Add(new VobSubMergedPack(p.GetData(matroskaSubtitleInfo),
-                TimeSpan.FromMilliseconds(p.Start), 32, null));
-            if (mergedVobSubPacks.Count > 0)
-            {
-                mergedVobSubPacks[mergedVobSubPacks.Count - 1].EndTime = TimeSpan.FromMilliseconds(p.End);
-            }
-
-            // fix overlapping (some versions of Handbrake makes overlapping time codes - thx Hawke)
-            if (mergedVobSubPacks.Count > 1 && mergedVobSubPacks[mergedVobSubPacks.Count - 2].EndTime >
-                mergedVobSubPacks[mergedVobSubPacks.Count - 1].StartTime)
-            {
-                mergedVobSubPacks[mergedVobSubPacks.Count - 2].EndTime =
-                    TimeSpan.FromMilliseconds(
-                        mergedVobSubPacks[mergedVobSubPacks.Count - 1].StartTime.TotalMilliseconds - 1);
-            }
-        }
-
-        // Remove bad packs
-        for (int i = mergedVobSubPacks.Count - 1; i >= 0; i--)
-        {
-            if (mergedVobSubPacks[i].SubPicture.SubPictureDateSize <= 2)
-            {
-                mergedVobSubPacks.RemoveAt(i);
-            }
-            else if (mergedVobSubPacks[i].SubPicture.SubPictureDateSize <= 67 &&
-                     mergedVobSubPacks[i].SubPicture.Delay.TotalMilliseconds < 35)
-            {
-                mergedVobSubPacks.RemoveAt(i);
-            }
-        }
+        var mergedVobSubPacks = MatroskaImageSubtitleExtractor.ExtractVobSub(matroskaSubtitleInfo, sub, out var idx);
 
         // ffmpeg leaves BlockDuration unset (or "unknown") on VobSub tracks it muxes, which
         // left every pack ending where it started; the sub picture's own stop-display delay
@@ -29852,7 +29872,7 @@ public partial class MainViewModel :
 
         Dispatcher.UIThread.Post(async () =>
         {
-            var result = await ShowDialogAsync<OcrWindow, OcrViewModel>(vm => { vm.Initialize(mergedVobSubPacks, idx.Palette, matroskaSubtitleInfo, fileName); });
+            var result = await ShowDialogAsync<OcrWindow, OcrViewModel>(vm => { vm.Initialize(mergedVobSubPacks, idx!.Palette, matroskaSubtitleInfo, fileName); });
 
             if (result.OkPressed)
             {
@@ -30526,6 +30546,29 @@ public partial class MainViewModel :
     }
 
     private readonly SubtitleFileWriter _subtitleFileWriter = new();
+    private DateTime _nextAutoSaveErrorLogUtc;
+
+    private async Task ReportSaveFailureAsync(Exception ex, string fileName, bool isAutoSave, string document)
+    {
+        // A locked file can fail on every auto-save tick while it remains dirty.
+        if (!isAutoSave || DateTime.UtcNow >= _nextAutoSaveErrorLogUtc)
+        {
+            SeLogger.Error(ex, $"{(isAutoSave ? "Auto-save" : "Save")} failed for {document} (0x{ex.HResult:X8})");
+            if (isAutoSave)
+            {
+                _nextAutoSaveErrorLogUtc = DateTime.UtcNow.AddMinutes(1);
+            }
+        }
+
+        var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
+        if (isAutoSave)
+        {
+            ShowStatus(message);
+            return;
+        }
+
+        await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
 
     private async Task<bool> SaveSubtitle(bool isAutoSave = false)
     {
@@ -30616,16 +30659,7 @@ public partial class MainViewModel :
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
-            if (isAutoSave)
-            {
-                // Don't spam modal error dialogs on a timer; surface it in the status bar instead.
-                ShowStatus(message);
-                return false;
-            }
-
-            await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            await ReportSaveFailureAsync(ex, fileName, isAutoSave, "main subtitle");
             return false;
         }
 
@@ -30694,14 +30728,7 @@ public partial class MainViewModel :
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
-            if (isAutoSave)
-            {
-                ShowStatus(message);
-                return false;
-            }
-
-            await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            await ReportSaveFailureAsync(ex, fileName, isAutoSave, "binary subtitle");
             return false;
         }
 
@@ -30798,15 +30825,7 @@ public partial class MainViewModel :
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
-            if (isAutoSave)
-            {
-                ShowStatus(message);
-                return false;
-            }
-
-            await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            await ReportSaveFailureAsync(ex, fileName, isAutoSave, "original subtitle");
             return false;
         }
 
@@ -32373,6 +32392,15 @@ public partial class MainViewModel :
 
         if (cached.WavePeaks == null)
         {
+            // The waveform cache can change between versions or channel mixes
+            // while the same video's edited shot changes remain valid (#17790).
+            if (AudioVisualizer != null)
+            {
+                AudioVisualizer.ShotChanges = cached.ShotChanges;
+                UpdateShotChangesListMenuItem();
+                _updateAudioVisualizer = true;
+            }
+
             // Nothing cached, or the cache file was corrupt and has now been thrown away, so
             // extraction can produce a good one. WaveformAutoGenerate gates whether we
             // auto-extract (on video open and on audio-track switch, #13665); when it is off,
@@ -32457,18 +32485,19 @@ public partial class MainViewModel :
             await Task.Delay(100).ConfigureAwait(false);
         }
 
+        var shotChanges = ShotChangesHelper.FromDisk(videoFileName, trackNumber);
         var needToGenerate = !File.Exists(peakWaveFileName) || (generateSpectrogram && !File.Exists(spectrogramFileName));
 
         if (needToGenerate && autoGenerate || !File.Exists(peakWaveFileName))
         {
-            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, []);
+            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, shotChanges);
         }
 
         ShowStatus(Se.Language.Main.LoadingWaveInfoFromCache);
         var wavePeaks = TryLoadCachedPeaks(peakWaveFileName);
         if (wavePeaks == null)
         {
-            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, []);
+            return new CachedWaveform(peakWaveFileName, spectrogramFileName, null, null, shotChanges);
         }
 
         return new CachedWaveform(
@@ -32476,7 +32505,7 @@ public partial class MainViewModel :
             spectrogramFileName,
             wavePeaks,
             TryLoadCachedSpectrogram(spectrogramFileName),
-            ShotChangesHelper.FromDisk(videoFileName, trackNumber));
+            shotChanges);
     }
 
     private void ShowClickToGenerateWaveformHint(string videoFileName)
@@ -33350,7 +33379,10 @@ public partial class MainViewModel :
                 }
             }
 
-            if (IsCurrent(request))
+            // Check for saved or manually edited cuts on the UI thread, but
+            // keep the ffmpeg timeline probe and process startup on this worker.
+            if (Se.Settings.Waveform.ShotChangesAutoGenerate && IsCurrent(request) &&
+                await Dispatcher.UIThread.InvokeAsync(() => IsCurrent(request) && AudioVisualizer?.ShotChanges.Count == 0))
             {
                 ExtractShotChanges(request);
             }
@@ -36347,12 +36379,11 @@ public partial class MainViewModel :
                     HandleShiftArrowSelection(GetSubtitleGridPageStep(false));
                     return;
                 }
-                // Plain PageUp/PageDown moves the selection a page, like every desktop list control
-                // (and like SE 4's ListView) - TableView's virtualizing panel ignores the page keys,
-                // so they only scrolled and left the selected row behind (#13060).
+                // Let assigned shortcuts win (#17825). Otherwise move the selection a page
+                // because TableView's virtualizing panel only scrolls the view (#13060).
                 else if ((keyEventArgs.Key == Key.PageDown || keyEventArgs.Key == Key.PageUp) &&
                          keyEventArgs.KeyModifiers == KeyModifiers.None &&
-                         Subtitles.Count > 0)
+                         Subtitles.Count > 0 && !IsSubtitleGridChordBoundToShortcut(keyEventArgs))
                 {
                     keyEventArgs.Handled = true;
                     var current = SelectedSubtitleIndex ?? 0;
@@ -36394,16 +36425,10 @@ public partial class MainViewModel :
                     return;
                 }
                 else if (keyEventArgs.Key == Key.Enter && keyEventArgs.KeyModifiers == KeyModifiers.None &&
-                         _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGrid) == null &&
-                         _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGridAndTextBox) == null &&
-                         _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower) == null)
+                         !IsSubtitleGridChordBoundToShortcut(keyEventArgs))
                 {
                     // A user-assigned bare Return shortcut wins over the built-in "go to subtitle and set
                     // video position" Enter handling, so the shortcut reaches dispatch below (#12734).
-                    // Probed with the same CheckShortcuts calls the dispatch itself uses - grid
-                    // categories right below, General at the end of the handler - so a Return
-                    // bound only in the waveform or text-box context does not disable the
-                    // built-in Enter behavior here.
                     if (Se.Settings.General.SubtitleEnterKeyAction == SubtitleEnterKeyActionType.GoToSubtitleAndSetVideoPosition.ToString())
                     {
                         keyEventArgs.Handled = true;
@@ -36503,6 +36528,12 @@ public partial class MainViewModel :
             }
         }
     }
+
+    // Match grid dispatch so a text-box-only or waveform-only binding leaves grid navigation intact.
+    private bool IsSubtitleGridChordBoundToShortcut(KeyEventArgs keyEventArgs) =>
+        _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGrid) != null ||
+        _shortcutManager.CheckShortcuts(keyEventArgs, CategorySubtitleGridAndTextBox) != null ||
+        _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower) != null;
 
     // True when the current chord would reach a shortcut from a focused edit box - the same
     // three categories the text-box dispatch at the end of OnKeyDownHandler consults.

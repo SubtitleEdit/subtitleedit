@@ -3,7 +3,6 @@
 Cut segments from a video file using an audio visualizer and video player.
 
 - **Menu:** Video → More → Cut video...
-- **Shortcut:** Configurable
 
 <!-- Screenshot: Cut video window -->
 ![Cut Video](../screenshots/cut-video.png)

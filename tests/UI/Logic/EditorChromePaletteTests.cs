@@ -17,6 +17,18 @@ public class EditorChromePaletteTests
 {
     private static readonly Color DefaultDark = Color.FromRgb(33, 33, 33);
 
+    [Theory]
+    [InlineData("#7FA8F0")]
+    [InlineData("#F0B429")]
+    [InlineData("#4EC98A")]
+    public void WhiteIconBackground_MeetsContrastAndIsStable(string hex)
+    {
+        var original = Color.Parse(hex);
+        var fill = Assert.IsAssignableFrom<ISolidColorBrush>(EditorChrome.WhiteIconBackground(original)).Color;
+        Assert.True(UiTheme.GetContrastRatio(Colors.White, fill) >= 3);
+        Assert.Equal(fill, EditorChrome.EditorPalette.EnsureContrast(fill, Colors.White, 3));
+    }
+
     [Fact]
     public void DefaultDarkPalette_IsNeutralGray_AndFlushWithTheMainWindow()
     {
@@ -45,7 +57,7 @@ public class EditorChromePaletteTests
         var palette = EditorChrome.EditorPalette.Derive(isDark: true, Color.FromRgb(r, g, b), EditorChrome.FallbackAccent);
 
         Assert.True(UiTheme.GetContrastRatio(palette.DimText, palette.Panel) >= 4.5, "dim text");
-        Assert.True(UiTheme.GetContrastRatio(palette.FaintText, palette.Panel) >= 3.0, "faint text");
+        Assert.True(UiTheme.GetContrastRatio(palette.FaintText, palette.Panel) >= 4.5, "faint text");
         Assert.True(UiTheme.GetContrastRatio(palette.Icon, palette.Panel) >= 3.0, "icons");
         Assert.True(UiTheme.GetContrastRatio(palette.StrongText, palette.Hover) >= 4.5, "hover text");
     }
@@ -59,8 +71,15 @@ public class EditorChromePaletteTests
         var palette = EditorChrome.EditorPalette.Derive(isDark: false, Color.FromRgb(r, g, b), EditorChrome.FallbackAccent);
 
         Assert.True(UiTheme.GetContrastRatio(palette.DimText, palette.Panel) >= 4.5, "dim text");
-        Assert.True(UiTheme.GetContrastRatio(palette.FaintText, palette.Panel) >= 3.0, "faint text");
+        Assert.True(UiTheme.GetContrastRatio(palette.FaintText, palette.Panel) >= 4.5, "faint text");
         Assert.True(UiTheme.GetContrastRatio(palette.Icon, palette.Panel) >= 3.0, "icons");
+
+        var tint = palette.AccentSoft;
+        var bar = palette.ButtonBar;
+        byte Blend(byte background, byte foreground) =>
+            (byte)System.Math.Round((background * (255 - tint.A) + foreground * tint.A) / 255.0);
+        var badge = Color.FromRgb(Blend(bar.R, tint.R), Blend(bar.G, tint.G), Blend(bar.B, tint.B));
+        Assert.True(UiTheme.GetContrastRatio(palette.BadgeText, badge) >= 4.5, "badge text on tinted background");
     }
 
     [Fact]
@@ -84,7 +103,7 @@ public class EditorChromePaletteTests
         Assert.Equal(Colors.White, palette.Field);
         Assert.Equal(Colors.White, palette.Menu);
         Assert.Equal(Colors.Black, palette.StrongText);
-        Assert.Equal(EditorChrome.FallbackAccent, palette.BadgeText);
+        Assert.True(UiTheme.GetContrastRatio(palette.BadgeText, palette.Panel) >= 4.5);
     }
 
     [Fact]

@@ -19,7 +19,7 @@ internal static class OcrEngineFactory
         return engine switch
         {
             "tesseract" or "" => TesseractOcrEngine.Create(options.OcrLanguage ?? "eng"),
-            "nocr" => new NOcrOcrEngine(ResolveOcrDbPath(options, "nocr", ".nocr"), LoadAbbreviations()),
+            "nocr" => new NOcrOcrEngine(ResolveOcrDbPath(options, "nocr", ".nocr"), LoadAbbreviations(), options.OcrLanguage),
             "binaryocr" or "binary" => new BinaryOcrOcrEngine(ResolveOcrDbPath(options, "binaryocr", ".db"), LoadAbbreviations()),
             "ollama" => new OllamaOcrEngine(options.OllamaUrl, options.OllamaModel, options.OcrLanguage, options.OcrPrompt, OcrRetry.From(options)),
             "llamacpp" or "llama.cpp" or "llama" => LlamaCppOcrEngine.Create(options),

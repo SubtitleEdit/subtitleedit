@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Xml;
 
@@ -13,7 +14,6 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
         private readonly HashSet<string> _namesList;
         private readonly HashSet<string> _namesMultiList;
         private readonly HashSet<string> _namesMultiListUppercase;
-        private readonly HashSet<string> _blackList;
 
         // Names from the shipped lists (not the user file) - only these need a blacklist entry to
         // stay removed; a name that only lives in the user file is gone once its node is deleted.
@@ -31,12 +31,15 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
             _namesList = new HashSet<string>();
             _namesMultiList = new HashSet<string>();
             _namesMultiListUppercase = new HashSet<string>();
-            _blackList = new HashSet<string>();
+
             _shippedNames = new HashSet<string>();
 
-            LoadNamesList(GetLocalNamesUserFileName(), null); // e.g: en_names_user.xml (culture sensitive)
-            LoadNamesList(GetLocalNamesFileName(), _shippedNames); // e.g: en_names.xml (culture sensitive)
-            LoadNamesList(GetLocalCultureNamesFileName(), _shippedNames); // e.g: pt_BR_names.xml (region specific)
+            var userNames = new HashSet<string>();
+            var userExclusions = new HashSet<string>();
+            var exclusions = new HashSet<string>();
+            LoadNamesList(GetLocalNamesUserFileName(), userNames, userExclusions);
+            LoadNamesList(GetLocalNamesFileName(), _shippedNames, exclusions); // e.g: en_names.xml (culture sensitive)
+            LoadNamesList(GetLocalCultureNamesFileName(), _shippedNames, exclusions); // e.g: pt_BR_names.xml (region specific)
             if (useOnlineNameList && !string.IsNullOrEmpty(namesUrl))
             {
                 try
@@ -50,22 +53,23 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
             }
             else
             {
-                LoadNamesList(Path.Combine(_dictionaryFolder, "names.xml"), _shippedNames);
+                LoadNamesList(Path.Combine(_dictionaryFolder, "names.xml"), _shippedNames, exclusions);
             }
 
-            foreach (var name in _blackList)
-            {
-                if (_namesList.Contains(name))
-                {
-                    _namesList.Remove(name);
-                }
+            // User exclusions win within the user file. An explicit user addition
+            // can still restore a name excluded by a shipped list (e.g. Bill).
+            exclusions.ExceptWith(userNames);
+            exclusions.UnionWith(userExclusions);
+            _namesList.ExceptWith(exclusions);
+            _namesMultiList.ExceptWith(exclusions);
+            RebuildMultiNameIndex();
+        }
 
-                if (_namesMultiList.Contains(name))
-                {
-                    _namesMultiList.Remove(name);
-                }
-            }
-
+        private void RebuildMultiNameIndex()
+        {
+            _namesMultiListParts = null;
+            _namesMultiListCaseInsensitive = null;
+            _namesMultiListUppercase.Clear();
             foreach (var name in _namesMultiList)
             {
                 _namesMultiListUppercase.Add(name.ToUpperInvariant());
@@ -126,7 +130,7 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
             return Path.Combine(_dictionaryFolder, LanguageName + "_names.xml");
         }
 
-        private void LoadNamesList(string fileNameOrUrl, HashSet<string> loadedNames)
+        private void LoadNamesList(string fileNameOrUrl, HashSet<string> loadedNames, HashSet<string> exclusions)
         {
             if (string.IsNullOrEmpty(fileNameOrUrl) ||
                 !File.Exists(fileNameOrUrl) &&
@@ -141,44 +145,34 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
                 using (var reader = XmlReader.Create(fileNameOrUrl))
                 {
                     reader.MoveToContent();
-                    while (reader.Read())
+                    var inBlacklist = false;
+                    while (!reader.EOF)
                     {
-                        if (reader.NodeType == XmlNodeType.Element && !reader.IsEmptyElement)
+                        if (reader.Name == "blacklist")
                         {
-                            if (reader.Name == "name")
-                            {
-                                var name = reader.ReadElementContentAsString().Trim();
-                                if (name.Length > 0)
-                                {
-                                    loadedNames?.Add(name);
-                                    if (name.Contains(' '))
-                                    {
-                                        _namesMultiList.Add(name);
-                                    }
-                                    else
-                                    {
-                                        _namesList.Add(name);
-                                    }
-                                }
-                            }
-                            else if (reader.Name == "blacklist")
-                            {
-                                while (reader.Read() && reader.NodeType != XmlNodeType.EndElement)
-                                {
-                                    if (reader.NodeType == XmlNodeType.Element && !reader.IsEmptyElement)
-                                    {
-                                        if (reader.Name == "name")
-                                        {
-                                            var name = reader.ReadElementContentAsString().Trim();
-                                            if (name.Length > 0)
-                                            {
-                                                _blackList.Add(name);
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                            inBlacklist = reader.NodeType == XmlNodeType.Element && !reader.IsEmptyElement;
                         }
+                        else if (reader.NodeType == XmlNodeType.Element && reader.Name == "name")
+                        {
+                            // This advances to the following node, which may itself be a name.
+                            var name = reader.ReadElementContentAsString().Trim();
+                            if (name.Length > 0)
+                            {
+                                if (inBlacklist)
+                                {
+                                    exclusions.Add(name);
+                                }
+                                else
+                                {
+                                    loadedNames.Add(name);
+                                    (name.Contains(' ') ? _namesMultiList : _namesList).Add(name);
+                                }
+                            }
+
+                            continue;
+                        }
+
+                        reader.Read();
                     }
                 }
             }
@@ -191,131 +185,83 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
         public bool Remove(string name)
         {
             name = name.Trim();
-            if (name.Length > 1 && _namesList.Contains(name) || _namesMultiList.Contains(name))
+            if (!_namesList.Contains(name) && !_namesMultiList.Contains(name))
             {
-                // Try removing name from both lists
+                return false;
+            }
+
+            try
+            {
+                SaveUserEntry(name, false);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+                return false;
+            }
+
+            if (_namesMultiList.Remove(name))
+            {
+                RebuildMultiNameIndex();
+            }
+            else
+            {
                 _namesList.Remove(name);
-                _namesMultiList.Remove(name);
-                _namesMultiListParts = null;
                 _namesListCaseInsensitive = null;
-                _namesMultiListCaseInsensitive = null;
-
-                var fileName = GetLocalNamesUserFileName();
-                var nameListXml = CreateDocument(fileName);
-
-                if (nameListXml.DocumentElement != null)
-                {
-                    // Blacklist only a shipped name: one the user added (e.g. spell-check "Add to
-                    // names list" followed by Undo) just loses its node - a blacklist entry would
-                    // make adding it again later silently fail to save. (#16472)
-                    if (_shippedNames.Contains(name))
-                    {
-                        var nameNode = nameListXml.CreateElement("name");
-                        nameNode.InnerText = name;
-                        nameListXml.DocumentElement.SelectSingleNode("blacklist")?.AppendChild(nameNode);
-                    }
-
-                    var nodeToRemove = default(XmlNode);
-
-                    // Remove remove-name from name-list
-                    var nameNodes = nameListXml.DocumentElement.SelectNodes("name");
-                    if (nameNodes != null)
-                    {
-                        foreach (XmlNode node in nameNodes)
-                        {
-                            if (node.InnerText.Equals(name, StringComparison.Ordinal))
-                            {
-                                nodeToRemove = node;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (nodeToRemove != null)
-                    {
-                        nameListXml.DocumentElement.RemoveChild(nodeToRemove);
-                    }
-                }
-
-                try
-                {
-                    nameListXml.Save(fileName);
-                    return true;
-                }
-                catch
-                {
-                    System.Diagnostics.Debug.WriteLine("NamesList.Remove failed");
-                }
-            }
-
-            return false;
-        }
-
-        public bool Add(string name)
-        {
-            name = name.RemoveControlCharacters().Trim();
-            if (name.Length == 0 || !name.ContainsLetter())
-            {
-                return false;
-            }
-
-            // An explicit add overrides an earlier removal: blacklisted names are left out of the
-            // lists at load, so TryAdd succeeds and the blacklist entry is dropped below. Refusing
-            // here left the name in the caller's session but never saved it. (#16472)
-            var wasBlacklisted = _blackList.Remove(name);
-            if (!TryAdd(name))
-            {
-                return false;
-            }
-
-            // <two-letter-iso-code>_names_user.xml, e.g "en_names_user.xml"
-            var fileName = GetLocalNamesUserFileName();
-            var nameListXml = CreateDocument(fileName);
-
-            var de = nameListXml.DocumentElement;
-            if (de != null)
-            {
-                if (wasBlacklisted)
-                {
-                    var blacklistNodes = de.SelectNodes("blacklist/name");
-                    var nodesToRemove = new List<XmlNode>();
-                    if (blacklistNodes != null)
-                    {
-                        foreach (XmlNode blacklistNode in blacklistNodes)
-                        {
-                            if (blacklistNode.InnerText.Trim().Equals(name, StringComparison.Ordinal))
-                            {
-                                nodesToRemove.Add(blacklistNode);
-                            }
-                        }
-                    }
-
-                    foreach (var blacklistNode in nodesToRemove)
-                    {
-                        blacklistNode.ParentNode?.RemoveChild(blacklistNode);
-                    }
-                }
-
-                var node = nameListXml.CreateElement("name");
-                node.InnerText = name;
-                de.AppendChild(node);
-                nameListXml.Save(fileName);
             }
 
             return true;
         }
 
-        private bool TryAdd(string name)
+        public bool Add(string name)
         {
-            if (name.Contains(" "))
+            name = name.RemoveControlCharacters().Trim();
+            if (name.Length == 0 || !name.ContainsLetter() || _namesList.Contains(name) || _namesMultiList.Contains(name))
             {
-                _namesMultiListParts = null;
-                _namesListCaseInsensitive = null;
-                _namesMultiListCaseInsensitive = null;
-                return _namesMultiList.Add(name);
+                return false;
             }
 
-            return _namesList.Add(name);
+            SaveUserEntry(name, true);
+            if (name.Contains(' '))
+            {
+                _namesMultiList.Add(name);
+                RebuildMultiNameIndex();
+            }
+            else
+            {
+                _namesList.Add(name);
+                _namesListCaseInsensitive = null;
+            }
+
+            return true;
+        }
+
+        private void SaveUserEntry(string name, bool add)
+        {
+            var fileName = GetLocalNamesUserFileName();
+            var doc = CreateDocument(fileName);
+            var root = doc.DocumentElement;
+            // Match the loader's trimming and remove every copy before writing the new state.
+            foreach (var node in root.SelectNodes("name | blacklist/name").Cast<XmlNode>().ToList())
+            {
+                if (node.InnerText.Trim() == name)
+                {
+                    node.ParentNode.RemoveChild(node);
+                }
+            }
+
+            // Only a shipped name needs an exclusion to stay removed after reload.
+            if (add || _shippedNames.Contains(name))
+            {
+                var parent = add
+                    ? root
+                    : root.SelectSingleNode("blacklist") ?? root.AppendChild(doc.CreateElement("blacklist"));
+                var node = doc.CreateElement("name");
+                node.InnerText = name;
+                parent.AppendChild(node);
+            }
+
+            doc.Save(fileName);
         }
 
         private static XmlDocument CreateDocument(string fileName)
@@ -365,9 +311,17 @@ namespace Nikse.SubtitleEdit.Core.Dictionaries
 
             foreach (var multiWordName in candidates)
             {
-                if (text.FastIndexOf(multiWordName) >= 0)
+                var start = text.IndexOf(multiWordName, StringComparison.Ordinal);
+                while (start >= 0)
                 {
-                    return true;
+                    var end = start + multiWordName.Length;
+                    if ((start == 0 || !char.IsLetterOrDigit(text[start - 1])) &&
+                        (end == text.Length || !char.IsLetterOrDigit(text[end])))
+                    {
+                        return true;
+                    }
+
+                    start = text.IndexOf(multiWordName, start + 1, StringComparison.Ordinal);
                 }
             }
 

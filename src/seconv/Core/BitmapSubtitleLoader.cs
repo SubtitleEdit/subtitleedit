@@ -127,7 +127,7 @@ internal static class BitmapSubtitleLoader
         foreach (var header in headers)
         {
             // ImagePosition is only filled in by GetBitmap - read it after decoding.
-            var bmp = header.Picture.GetBitmap(null, SKColors.Transparent, SKColors.White, SKColors.Black, SKColors.Black, false);
+            var bmp = header.Picture.GetDvdSupBitmap();
             items.Add(new BitmapSubtitleItem(
                 new TimeCode(header.StartTime.TotalMilliseconds),
                 new TimeCode((header.StartTime + header.Picture.Delay).TotalMilliseconds),

@@ -43,7 +43,7 @@ public partial class FixNamesViewModel : ObservableObject, IClosingCleanup
     private Subtitle _subtitle;
     private Subtitle _subtitleBefore;
     private NameList? _nameList;
-    private List<string> _nameListInclMulti;
+    private FixNamesLogic? _matcher;
     private string _language;
 
     public FixNamesViewModel()
@@ -51,7 +51,6 @@ public partial class FixNamesViewModel : ObservableObject, IClosingCleanup
         Names = new ObservableCollection<FixNameItem>();
         Hits = new ObservableCollection<FixNameHitItem>();
 
-        _nameListInclMulti = new List<string>();
         _language = "en_US";
         _subtitleBefore = new Subtitle();
         _subtitle = new Subtitle();
@@ -79,9 +78,8 @@ public partial class FixNamesViewModel : ObservableObject, IClosingCleanup
 
     private void FindAllNames()
     {
-        _nameListInclMulti = _nameList!.GetAllNames(); // Will contains both one word names and multi names
-
-        var names = FixNamesLogic.FindNames(_subtitle, _nameListInclMulti, ExtraNames, _language)
+        _matcher = new FixNamesLogic(_nameList!.GetAllNames(), ExtraNames);
+        var names = _matcher.FindNames(_subtitle, _language)
             .Select(n => new FixNameItem(n.Name, n.IsChecked))
             .ToList();
 
@@ -145,14 +143,16 @@ public partial class FixNamesViewModel : ObservableObject, IClosingCleanup
         }
     }
 
-    internal static List<FixNameHitItem> BuildHits(Subtitle subtitle, string[] activeNames, ISet<int> disabledLines, CancellationToken token = default)
+    internal static List<FixNameHitItem> BuildHits(Subtitle subtitle, string[] activeNames, ISet<int> disabledLines, CancellationToken token = default, FixNamesLogic? matcher = null)
     {
+        matcher ??= new FixNamesLogic(activeNames);
+        var selected = activeNames.ToHashSet();
         var hits = new List<FixNameHitItem>();
 
         foreach (var p in subtitle.Paragraphs)
         {
             token.ThrowIfCancellationRequested();
-            var text = FixNamesLogic.ApplyNames(p.Text, activeNames);
+            var text = matcher.Apply(p.Text, selected);
 
             if (text != p.Text)
             {
@@ -222,7 +222,7 @@ public partial class FixNamesViewModel : ObservableObject, IClosingCleanup
 
     private void GeneratePreview(string[] activeNames, ISet<int> disabledLines, CancellationToken token)
     {
-        var hits = BuildHits(_subtitle, activeNames, disabledLines, token);
+        var hits = BuildHits(_subtitle, activeNames, disabledLines, token, _matcher);
 
         Dispatcher.UIThread.Invoke(() =>
         {
@@ -254,8 +254,9 @@ public partial class FixNamesViewModel : ObservableObject, IClosingCleanup
             return null;
         }
 
-        var names = new[] { name };
-        return Hits.FirstOrDefault(hit => FixNamesLogic.ApplyNames(hit.Before, names) != hit.Before);
+        var matcher = _matcher ?? new FixNamesLogic([name]);
+        var names = new HashSet<string> { name };
+        return Hits.FirstOrDefault(hit => matcher.Apply(hit.Before, names) != hit.Before);
     }
 
     [RelayCommand]

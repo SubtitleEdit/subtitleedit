@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0-rc5",
+  "version": "v5.5.0",
   "translatedBy": "Utku Gogus; Son güncelleme: Ahmet Murat Özhan (14.12.2026)",
   "cultureName": "tr-TR",
   "general": {
@@ -1787,6 +1787,7 @@
       "cueSettingsHint": "Bir satır hizalandığında yazılan satır ayarları, örn. üst-orta için \"line:20%\"",
       "useXTimeStamp": "X-TIMESTAMP-MAP üst bilgi değerini kullan",
       "mergeLines": "Yükleme sırasında aynı metne sahip satırları birleştir",
+      "mergeCuesWithIdenticalTimeCodes": "Yüklerken zaman kodları aynı olan altyazıları birleştir",
       "mergeStyleTags": "Stil etiketlerini birleştir"
     },
 	"ytt": {
@@ -1996,7 +1997,7 @@
       "deleteRuleConfirm": "\"{0}\" kuralı silinsin mi?",
       "findWhat": "Aranan",
       "descriptionOptional": "Açıklama (isteğe bağlı)",
-	  "regularExpressionTooSlowX": "Regular expression gave up after {0} seconds - the rule is skipped, try a simpler pattern",
+	  "regularExpressionTooSlowX": "Düzenli ifade {0} saniye sonra zaman aşımına uğradı. Kural atlandı. Daha basit bir desen deneyin.",
 	  "moveToCategory": "Kategoriye taşı",
 	  "addRules": "Kuralları ekle",
       "addRulesDotDotDot": "Kuralları ekle...",
@@ -3717,7 +3718,7 @@
     "presets": "Ön ayarlar",
     "talkerX": "Konuşmacı {0}",
     "baseModel": "Temel model",
-    "turboModel": "Turbo model",
+    "turboModel": "Turbo modeli",
     "ttsEngineNotInstalled": "{0} yüklü değil",
     "ttsEngineUpdateAvailable": "{0} - güncelleme mevcut",
     "ttsEngineTooOldUpdateRequired": "{0} çok eski - güncelleme gerekiyor",
@@ -3938,7 +3939,7 @@
       "cpsLineLengthStyleCalcAll": "Tüm karakterleri say",
       "cpsLineLengthStyleCalcNoSpaceCpsOnly": "Boşluk hariç tümünü say, sadece Kar/sn",
       "cpsLineLengthStyleCalcNoSpace": "Boşluk hariç tümünü say",
-      "cpsLineLengthStyleCalcCjk": "CJK 1, Latin 0.5",
+      "cpsLineLengthStyleCalcCjk": "CJK 1, Latin 0,5",
       "cpsLineLengthStyleCalcCjkNoSpace": "CJK 1, Latin 0.5, boşluk 0",
       "cpsLineLengthStyleCalcIncludeCompositionCharacters": "Kompozisyon karakterlerini dahil et",
       "cpsLineLengthStyleCalcIncludeCompositionCharactersNotSpace": "Kompozisyon karakterlerini dahil et, boşluğu değil",
@@ -5593,7 +5594,7 @@
     "gitHub": "GitHub",
     "donate": "Bağış yap: ",
     "payPal": "PayPal",
-    "gitHubSponsor": "GitHub sponsor",
+    "gitHubSponsor": "GitHub üzerinden destekle",
     "or": " veya "
   },
   "errorList": {

@@ -1,0 +1,140 @@
+using Nikse.SubtitleEdit.UiLogic.Ocr;
+using SkiaSharp;
+
+namespace LibUiLogicTests.Ocr;
+
+public class NOcrContextTests
+{
+    [Theory]
+    [InlineData("YOSHlKAZU", "YOSHIKAZU")]
+    [InlineData("KOyAMA", "KOYAMA")]
+    [InlineData("#YczY", "#YczY")]
+    [InlineData("Jól", "Jól")]
+    [InlineData("AlI", "AlI")]
+    [InlineData("ABcde", "ABcde")]
+    [InlineData("École", "École")]
+    [InlineData("ABCos XYZl", "ABCOS XYZI")]
+    public void CapitalsRequireEvidenceWithinTheWord(string input, string expected)
+    {
+        var letters = input.Select(c => Letter(c, 32)).ToList();
+        NOcrCaseFixer.FixUppercaseWords(letters);
+        Assert.Equal(expected, string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Fact]
+    public void ManualEntryProtectsOnlyItsOwnWord()
+    {
+        var letters = "HCl HCl".Select(c => Letter(c, 32)).ToList();
+        var manualEntries = new HashSet<ImageSplitterItem2> { letters[2].ImageSplitterItem! };
+
+        NOcrCaseFixer.FixUppercaseWords(letters, manualEntries);
+
+        Assert.Equal("HCl HCI", string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Fact]
+    public void ShortLowercaseLettersStayLowercase()
+    {
+        var letters = new List<NOcrChar> { Letter('A', 32), Letter('B', 32), Letter('s', 23) };
+        NOcrCaseFixer.FixUppercaseWords(letters);
+        Assert.Equal("s", letters[2].Text);
+    }
+
+    private static NOcrChar Letter(char c, int height) => new(c.ToString())
+    {
+        ImageSplitterItem = new ImageSplitterItem2(0, 0, new NikseBitmap2(10, height)),
+    };
+
+    private static NOcrDb Database() => new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+
+    private static NOcrChar Vertical(string text, int size)
+    {
+        var c = new NOcrChar(text) { Width = size, Height = size };
+        c.LinesForeground.Add(new NOcrLine(new OcrPoint(size / 2, size / 2), new OcrPoint(size / 2, size - 1)));
+        return c;
+    }
+
+    [Theory]
+    [InlineData("a", "b", "b")]
+    [InlineData("?", "ß", "?")]
+    [InlineData("d", "d.", "d")]
+    [InlineData("ó", "Ó", "ó")]
+    [InlineData("G", "6", "G")]
+    public void PreferLessScalingForEquallyGoodLetters(string first, string second, string expected)
+    {
+        var bitmap = new NikseBitmap2(48, 48);
+        for (var y = 22; y < 48; y++)
+        {
+            bitmap.SetPixel(24, y, SKColors.White);
+        }
+
+        var db = Database();
+        db.Add(Vertical(second, 36));
+        db.Add(Vertical(first, 24));
+        Assert.Equal(expected, db.GetMatchSingle(bitmap, 0, true, 25)?.Text);
+    }
+
+    [Theory]
+    [InlineData(false, "o")]
+    [InlineData(true, "ø")]
+    public void SlashNeedsCentralInkEvenInMixedText(bool slash, string expected)
+    {
+        var bitmap = new NikseBitmap2(24, 24);
+        for (var y = 0; y < 24; y++)
+        {
+            bitmap.SetPixel(0, y, SKColors.White);
+            if (slash)
+            {
+                bitmap.SetPixel(23 - y, y, SKColors.White);
+            }
+        }
+
+        var db = Database();
+        foreach (var text in new[] { "o", "ø" })
+        {
+            var c = new NOcrChar(text) { Width = 22, Height = 22 };
+            c.LinesForeground.Add(new NOcrLine(new OcrPoint(0, 0), new OcrPoint(0, 20)));
+            db.Add(c);
+        }
+
+        foreach (var language in new[] { "en", "da", "fr" })
+        {
+            db.SetLanguageHint(language);
+            Assert.Equal(expected, db.GetMatchSingle(bitmap, 0, true, 25)?.Text);
+        }
+    }
+
+    [Theory]
+    [InlineData("en", 0, "i")]
+    [InlineData("it", 0, "i")]
+    [InlineData("en", 4, "ì")]
+    [InlineData("vi-VN", 4, "ì")]
+    [InlineData("en", 1, "i")]
+    [InlineData("ita", 1, "ì")]
+    public void LanguageOnlyInfluencesAmbiguousGraves(string language, int shift, string expected)
+    {
+        var bitmap = new NikseBitmap2(24, 24);
+        for (var y = 0; y < 5; y++)
+        {
+            bitmap.SetPixel(9 + shift * y / 4, y, SKColors.White);
+        }
+
+        for (var y = 8; y < 24; y++)
+        {
+            bitmap.SetPixel(12, y, SKColors.White);
+        }
+
+        var db = Database();
+        var plain = Vertical("i", 22);
+        for (var i = 0; i < 7; i++)
+        {
+            plain.LinesForeground.Add(plain.LinesForeground[0]);
+        }
+
+        plain.LinesForeground.Add(new NOcrLine(new OcrPoint(0, 0), new OcrPoint(0, 0)));
+        db.Add(plain);
+        db.Add(Vertical("ì", 22));
+        db.SetLanguageHint(language);
+        Assert.Equal(expected, db.GetMatchSingle(bitmap, 0, true, 25)?.Text);
+    }
+}

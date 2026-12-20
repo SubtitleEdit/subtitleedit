@@ -25,8 +25,7 @@ public class RegexRulesWindow : Window
     private static readonly FontFamily MonoFont = new("Cascadia Mono,Consolas,Menlo,Monaco,monospace");
     private static readonly IBrush ValidBrush = EditorChrome.Themed(Color.Parse("#4ec98a"), Color.Parse("#1f8a52"));
     private static readonly IBrush InvalidBrush = EditorChrome.Themed(Color.Parse("#f07a82"), Color.Parse("#c8323d"));
-    private static readonly IBrush UserBadgeBrush = EditorChrome.Themed(Color.Parse("#7fa8f0"), Color.Parse("#2f5fb8"));
-    private static readonly IValueConverter EnabledToOpacity = new FuncValueConverter<bool, double>(enabled => enabled ? 1.0 : 0.5);
+    private static readonly IValueConverter EnabledToWeight = new FuncValueConverter<bool, FontWeight>(enabled => enabled ? FontWeight.SemiBold : FontWeight.Normal);
 
     private readonly RegexRulesViewModel _vm;
 
@@ -160,7 +159,7 @@ public class RegexRulesWindow : Window
 
         var countBadge = EditorChrome.MakeCountBadge(
             new Binding(nameof(vm.Rules) + ".Count") { Mode = BindingMode.OneWay },
-            EditorChrome.AccentBrush, EditorChrome.AccentSoftBrush);
+            EditorChrome.BadgeTextBrush, EditorChrome.AccentSoftBrush);
 
         var grid = new Grid
         {
@@ -195,6 +194,7 @@ public class RegexRulesWindow : Window
             };
 
             var find = MakeMonoText(nameof(RegexRuleItem.Find));
+            find.Bind(TextBlock.FontWeightProperty, new Binding(nameof(RegexRuleItem.IsEnabled)) { Converter = EnabledToWeight });
             var arrow = new Optris.Icons.Avalonia.Icon
             {
                 Value = IconNames.ArrowRightThick,
@@ -235,7 +235,7 @@ public class RegexRulesWindow : Window
                     Text = Se.Language.Options.WordLists.MyRule,
                     FontSize = UiUtil.ScaledFontSize(10.5),
                     FontWeight = FontWeight.SemiBold,
-                    Foreground = UserBadgeBrush,
+                    Foreground = EditorChrome.RowDetailBrush,
                 },
             };
 
@@ -251,7 +251,6 @@ public class RegexRulesWindow : Window
                     new ColumnDefinition(GridLength.Auto),
                     new ColumnDefinition(GridLength.Auto),
                 },
-                [!Visual.OpacityProperty] = new Binding(nameof(RegexRuleItem.IsEnabled)) { Converter = EnabledToOpacity },
             };
             row.Add(checkBox, 0, 0);
             row.Add(find, 0, 1);
@@ -421,7 +420,7 @@ public class RegexRulesWindow : Window
             AutomationProperties.SetName(target, RegexRulesViewModel.Describe(segments));
         }
 
-        var matchInfo = EditorChrome.MakeCountBadge(new Binding(nameof(vm.MatchInfo)), EditorChrome.AccentBrush, EditorChrome.AccentSoftBrush);
+        var matchInfo = EditorChrome.MakeCountBadge(new Binding(nameof(vm.MatchInfo)), EditorChrome.BadgeTextBrush, EditorChrome.AccentSoftBrush);
         matchInfo.Bind(IsVisibleProperty, new Binding(nameof(vm.MatchInfo)) { Converter = StringConverters.IsNotNullOrEmpty });
 
         var matchesLabel = EditorChrome.MakeDimLabel(l.Matches, new Thickness(0, 2, 0, 0));

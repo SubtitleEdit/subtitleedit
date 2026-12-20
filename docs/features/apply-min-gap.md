@@ -1,6 +1,6 @@
 # Apply Minimum Gap
 
-Set a minimum time gap between consecutive subtitles.
+Shorten the earlier subtitle to leave a gap before the next one. Both start times stay fixed.
 
 - **Menu:** Tools → Apply min. gap between subtitles...
 
@@ -9,6 +9,10 @@ Set a minimum time gap between consecutive subtitles.
 
 ## Options
 
-- **Min. ms between lines / Min. frames between lines** — The minimum time between subtitles. The unit (milliseconds or frames) follows the global *Time code mode* setting (frames in both frame modes).
+Enter the minimum gap in milliseconds or frames, depending on **Time code mode**. In millisecond mode, use the calculator beside the field to convert a frame count at a given frame rate.
 
-The preview list updates live and the status text shows the number of gaps that were fixed.
+For example, with an 80 ms minimum and a 20 ms gap, the earlier subtitle ends 60 ms sooner.
+
+Review the proposed changes before clicking **OK**. Subtitle Edit skips a change if it would leave the earlier subtitle with zero or negative duration. Check very short lines with [Apply duration limits](apply-duration-limits.md).
+
+To reduce long pauses instead, use [Bridge gaps](bridge-gaps.md).

@@ -78,7 +78,7 @@ public class AdvancedEffectCategoryItem
         Category = category;
         Name = name;
         IconName = iconName;
-        Brush = new SolidColorBrush(color);
+        Brush = EditorChrome.WhiteIconBackground(color);
     }
 
     public override string ToString() => Name;

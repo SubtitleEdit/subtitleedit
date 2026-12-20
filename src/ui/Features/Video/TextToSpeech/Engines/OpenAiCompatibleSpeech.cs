@@ -360,7 +360,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
             model,
             voiceId,
             input,
-            Se.Settings.Video.TextToSpeech.OpenAiCompatibleInstructions,
+            TtsInstructionSwap.OpenAiInstructions,
             cancellationToken);
         if (!ok)
         {
@@ -470,6 +470,16 @@ public class OpenAiCompatibleSpeech : ITtsEngine
         return null;
     }
 
+    internal static bool SupportsInstructions(string? model)
+    {
+        if (string.IsNullOrEmpty(model))
+        {
+            model = GetSavedModel(SavedProvider);
+        }
+
+        return !model.StartsWith("tts-1", StringComparison.OrdinalIgnoreCase);
+    }
+
     internal static string BuildRequestJson(string text, string model, string voiceId, string responseFormat = FormatMp3)
     {
         var s = Se.Settings.Video.TextToSpeech;
@@ -489,8 +499,8 @@ public class OpenAiCompatibleSpeech : ITtsEngine
                 writer.WriteNumber("speed", Math.Round(s.OpenAiCompatibleSpeed, 2));
             }
 
-            var instructions = s.OpenAiCompatibleInstructions?.Trim();
-            if (!string.IsNullOrEmpty(instructions) && !model.StartsWith("tts-1", StringComparison.OrdinalIgnoreCase))
+            var instructions = TtsInstructionSwap.OpenAiInstructions.Trim();
+            if (!string.IsNullOrEmpty(instructions) && SupportsInstructions(model))
             {
                 writer.WriteString("instructions", instructions);
             }

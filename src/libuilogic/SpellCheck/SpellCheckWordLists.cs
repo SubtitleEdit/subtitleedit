@@ -56,25 +56,9 @@ public class SpellCheckWordLists
             LoadUseAlwaysList();
         }
 
-        foreach (var namesItem in _names)
+        foreach (var name in _names)
         {
-            _namesListUppercase.Add(namesItem.ToUpperInvariant());
-        }
-
-        if (fiveLetterName.StartsWith("en_", StringComparison.OrdinalIgnoreCase))
-        {
-            foreach (var namesItem in _names)
-            {
-                if (!namesItem.EndsWith('s'))
-                {
-                    _namesListWithApostrophe.Add(namesItem + "'s");
-                    _namesListWithApostrophe.Add(namesItem + "’s");
-                }
-                else if (!namesItem.EndsWith('\''))
-                {
-                    _namesListWithApostrophe.Add(namesItem + "'");
-                }
-            }
+            IndexName(name);
         }
 
         // The two-letter file is read as well as the five-letter one: Utilities.AddToUserDictionary
@@ -267,35 +251,24 @@ public class SpellCheckWordLists
 
     public void RemoveName(string word)
     {
-        // Multi-word names live in the name list's multi-word set, not in _names, so testing
-        // only _names made them impossible to remove at all.
-        if (word == null || word.Length <= 1 ||
-            (!_names.Contains(word) && !_nameList.GetMultiNames().Contains(word)))
+        if (string.IsNullOrWhiteSpace(word))
         {
             return;
         }
 
-        // Persist first: NameList.GetNames() hands out its live set, so _names IS the name
-        // list's own collection. Removing from it here before delegating made NameList.Remove's
-        // "do I know this name?" guard fail, and the blacklist/XML write was skipped entirely -
-        // undoing "add to names list" changed nothing on disk.
-        _nameList.Remove(word);
+        word = word.Trim();
+        if (!_nameList.Remove(word))
+        {
+            return;
+        }
 
-        _names.Remove(word);
-        _namesListUppercase.Remove(word.ToUpperInvariant());
-        if (_languageName.StartsWith("en_", StringComparison.Ordinal) && !word.EndsWith('s'))
+        // _names is the live single-name set. Another spelling may still
+        // supply the same uppercase entry after this one was removed.
+        _namesListUppercase.Clear();
+        _namesListWithApostrophe.Clear();
+        foreach (var name in _names)
         {
-            _names.Remove(word + "s");
-            _namesListUppercase.Remove(word.ToUpperInvariant() + "S");
-        }
-        if (!word.EndsWith('s'))
-        {
-            _namesListWithApostrophe.Remove(word + "'s");
-            _namesListUppercase.Remove(word.ToUpperInvariant() + "'S");
-        }
-        if (!word.EndsWith('\''))
-        {
-            _namesListWithApostrophe.Remove(word + "'");
+            IndexName(name);
         }
 
         // AddName used to index every name for the dash/period part lookup - a plain name like
@@ -374,38 +347,42 @@ public class SpellCheckWordLists
                _userPhraseList.Contains(prev + " " + current);
     }
 
+    private void IndexName(string name)
+    {
+        _namesListUppercase.Add(name.ToUpperInvariant());
+        if (!_languageName.StartsWith("en_", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var suffix = name.EndsWith('s') ? string.Empty : "s";
+        _namesListWithApostrophe.Add(name + "'" + suffix);
+        _namesListWithApostrophe.Add(name + "’" + suffix);
+    }
+
     public bool AddName(string word)
     {
-        if (string.IsNullOrEmpty(word) || _names.Contains(word))
+        if (string.IsNullOrWhiteSpace(word))
         {
             return false;
         }
 
-        _names.Add(word);
-        _namesListUppercase.Add(word.ToUpperInvariant());
-        if (_languageName.StartsWith("en_", StringComparison.Ordinal) && !word.EndsWith('s'))
+        word = word.RemoveControlCharacters().Trim();
+        if (!_nameList.Add(word))
         {
-            _names.Add(word + "s");
-            _namesListUppercase.Add(word.ToUpperInvariant() + "S");
-        }
-        if (!word.EndsWith('s'))
-        {
-            _namesListWithApostrophe.Add(word + "'s");
-            _namesListUppercase.Add(word.ToUpperInvariant() + "'S");
-        }
-        if (!word.EndsWith('\''))
-        {
-            _namesListWithApostrophe.Add(word + "'");
+            return false;
         }
 
-        // Same rule as the start-up load: only names with '.' or '-' get split into parts.
+        if (_names.Contains(word))
+        {
+            IndexName(word);
+        }
+
         if (word.Contains(PeriodAndDash))
         {
             AddWordWithDashesOrPeriods(word);
         }
 
-        var namesList = new NameList(_dictionaryFolder, _languageName, false, string.Empty);
-        namesList.Add(word);
         return true;
     }
 

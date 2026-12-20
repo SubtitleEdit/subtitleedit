@@ -115,16 +115,16 @@
         "speaker_id_map": {},
         "files": {
             "ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "c0697df8a7fb180079cc5ac523f91a8e"
+                "size_bytes": 63221984,
+                "md5_digest": "2ea13b5f01be591a353183f356f8ab20"
             },
             "ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json": {
-                "size_bytes": 5024,
-                "md5_digest": "dd70b31eb5a395907241b1e5367ace3a"
+                "size_bytes": 6084,
+                "md5_digest": "3ad8c5fb2a847629b6fce8ec19bd526a"
             },
             "ar/ar_JO/kareem/medium/MODEL_CARD": {
-                "size_bytes": 283,
-                "md5_digest": "9ec7a4a27b89946848dce9b7f5c53cfd"
+                "size_bytes": 426,
+                "md5_digest": "91af95de33bb38b317f880960ab6f9c3"
             }
         },
         "aliases": []
@@ -414,16 +414,16 @@
         },
         "files": {
             "cy/cy_GB/bu_tts/medium/cy_GB-bu_tts-medium.onnx": {
-                "size_bytes": 77061326,
-                "md5_digest": "81827b7d290b9c478be3b22e07ee028e"
+                "size_bytes": 76764081,
+                "md5_digest": "9d64c472f4605c81a625d089530d0aa8"
             },
             "cy/cy_GB/bu_tts/medium/cy_GB-bu_tts-medium.onnx.json": {
-                "size_bytes": 5145,
-                "md5_digest": "410fcba3c88586d4085be2efd8e57505"
+                "size_bytes": 6504,
+                "md5_digest": "f10ffc70e190d9843e975b6f2358b859"
             },
             "cy/cy_GB/bu_tts/medium/MODEL_CARD": {
-                "size_bytes": 295,
-                "md5_digest": "9d542d9dd85ce1925837a99200332bb5"
+                "size_bytes": 472,
+                "md5_digest": "5d17422742ae2e0cf130d367e0934923"
             }
         },
         "aliases": []
@@ -1064,16 +1064,16 @@
         },
         "files": {
             "de/de_DE/thorsten_emotional/medium/de_DE-thorsten_emotional-medium.onnx": {
-                "size_bytes": 76745905,
-                "md5_digest": "7cc67d24d9d0b34d7a4f6224d16236b9"
+                "size_bytes": 76766131,
+                "md5_digest": "267acacfbc673ee892dd7b0394d1b036"
             },
             "de/de_DE/thorsten_emotional/medium/de_DE-thorsten_emotional-medium.onnx.json": {
-                "size_bytes": 5031,
-                "md5_digest": "1abac7e46522f774217c170da222f2a6"
+                "size_bytes": 6471,
+                "md5_digest": "cf809e0a5a39ff0fa07ad950e3838d55"
             },
             "de/de_DE/thorsten_emotional/medium/MODEL_CARD": {
-                "size_bytes": 302,
-                "md5_digest": "91874c31e5b2e497ecda2ea8e6fda4a7"
+                "size_bytes": 545,
+                "md5_digest": "2b3773730b0e75fcee7daff4d521a27c"
             }
         },
         "aliases": []
@@ -1192,8 +1192,8 @@
                 "md5_digest": "4c0fa2c6763bf49b343cbb4f655a147b"
             },
             "en/en_GB/alan/low/MODEL_CARD": {
-                "size_bytes": 309,
-                "md5_digest": "b116c3cbdebac99ade9af03807cb9301"
+                "size_bytes": 438,
+                "md5_digest": "e7b75df4c9402f362491e5d7b4f18f8e"
             }
         },
         "aliases": [
@@ -1216,16 +1216,16 @@
         "speaker_id_map": {},
         "files": {
             "en/en_GB/alan/medium/en_GB-alan-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "8f6b35eeb8ef6269021c6cb6d2414c9b"
+                "size_bytes": 63221984,
+                "md5_digest": "496b1d420e2623d0bc0649cfdca23650"
             },
             "en/en_GB/alan/medium/en_GB-alan-medium.onnx.json": {
-                "size_bytes": 4888,
-                "md5_digest": "b11d9afd0a8f5372c42a52fbd6e021d4"
+                "size_bytes": 6251,
+                "md5_digest": "7904db70c161a437d9a7182708bf864a"
             },
             "en/en_GB/alan/medium/MODEL_CARD": {
-                "size_bytes": 320,
-                "md5_digest": "24a2232470ca1be071debf53c984666e"
+                "size_bytes": 591,
+                "md5_digest": "0a98fd516217dcb3d414a6d7ce2dbbc6"
             }
         },
         "aliases": []
@@ -1444,16 +1444,16 @@
         },
         "files": {
             "en/en_GB/semaine/medium/en_GB-semaine-medium.onnx": {
-                "size_bytes": 76737711,
-                "md5_digest": "3634c3b388165d3b698ea07ba3cac7d2"
+                "size_bytes": 76757937,
+                "md5_digest": "b6a30fee16689731337fb1f6f0c3534b"
             },
             "en/en_GB/semaine/medium/en_GB-semaine-medium.onnx.json": {
-                "size_bytes": 5076,
-                "md5_digest": "c30f92604f6ce3f378e7211440f13c8f"
+                "size_bytes": 6407,
+                "md5_digest": "e02cfda1ee21125814da53fa2d05efa5"
             },
             "en/en_GB/semaine/medium/MODEL_CARD": {
-                "size_bytes": 332,
-                "md5_digest": "340045a0ec470eaf3bec271ea746f946"
+                "size_bytes": 509,
+                "md5_digest": "32e181701afabc254f4db645d8562395"
             }
         },
         "aliases": []
@@ -1847,16 +1847,16 @@
         "speaker_id_map": {},
         "files": {
             "en/en_US/hfc_male/medium/en_US-hfc_male-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "cd2fda1933f0653d3ddc85e5f30ebdd2"
+                "size_bytes": 63221984,
+                "md5_digest": "41c00fb6a9850c30c3aecfb4c03d1ac6"
             },
             "en/en_US/hfc_male/medium/en_US-hfc_male-medium.onnx.json": {
-                "size_bytes": 5033,
-                "md5_digest": "9b4849dbc1e72f35de7391528dea60d9"
+                "size_bytes": 6383,
+                "md5_digest": "4b14c3d08f6cc9894ec499a6b1842ebb"
             },
             "en/en_US/hfc_male/medium/MODEL_CARD": {
-                "size_bytes": 352,
-                "md5_digest": "0bc174f6fe7a6d795a790110e8bf9096"
+                "size_bytes": 494,
+                "md5_digest": "7b4dd4df25b70c3ffc99d6649372bc98"
             }
         },
         "aliases": []
@@ -2059,16 +2059,16 @@
         "speaker_id_map": {},
         "files": {
             "en/en_US/kusal/medium/en_US-kusal-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "95334de7385a03c5c9de25b920c33492"
+                "size_bytes": 63221984,
+                "md5_digest": "bddef4d1b64369f48f9daf474177f3c1"
             },
             "en/en_US/kusal/medium/en_US-kusal-medium.onnx.json": {
-                "size_bytes": 4884,
-                "md5_digest": "722e434f8e1a768dd6b6fab5b4cfde4d"
+                "size_bytes": 6436,
+                "md5_digest": "34d593f8040f314df1b00e703ed6327f"
             },
             "en/en_US/kusal/medium/MODEL_CARD": {
-                "size_bytes": 279,
-                "md5_digest": "b627e950e8e10a1ec7b30e5f9b312a05"
+                "size_bytes": 421,
+                "md5_digest": "c8fc21016c3f1a6f5fc05f1019c024c0"
             }
         },
         "aliases": []
@@ -2114,16 +2114,16 @@
         },
         "files": {
             "en/en_US/l2arctic/medium/en_US-l2arctic-medium.onnx": {
-                "size_bytes": 76778673,
-                "md5_digest": "a71d8acf9b01676931cd548f739382cd"
+                "size_bytes": 76798899,
+                "md5_digest": "e8c3014db60614418d3e4443b8eeb20c"
             },
             "en/en_US/l2arctic/medium/en_US-l2arctic-medium.onnx.json": {
-                "size_bytes": 5252,
-                "md5_digest": "a0f29a10628f08dccd757aca57ccb163"
+                "size_bytes": 6715,
+                "md5_digest": "96f05aa8049a75b533e8a7a0d816451b"
             },
             "en/en_US/l2arctic/medium/MODEL_CARD": {
-                "size_bytes": 365,
-                "md5_digest": "8d5e9dc31cba2a9b7ee68a2a70e084f2"
+                "size_bytes": 542,
+                "md5_digest": "6264dce5d3fb7f45544b5723907dc297"
             }
         },
         "aliases": []
@@ -4230,16 +4230,16 @@
         "speaker_id_map": {},
         "files": {
             "en/en_US/reza_ibrahim/medium/en_US-reza_ibrahim-medium.onnx": {
-                "size_bytes": 63511038,
-                "md5_digest": "b9d4059c794df8336060fb7f36264a43"
+                "size_bytes": 63221984,
+                "md5_digest": "bb9dacf42149c71e52d3ca840c8bacb8"
             },
             "en/en_US/reza_ibrahim/medium/en_US-reza_ibrahim-medium.onnx.json": {
-                "size_bytes": 4976,
-                "md5_digest": "94aa2ac1bcb4c64f3c4c561d5d5f5676"
+                "size_bytes": 6492,
+                "md5_digest": "5a1bf99060a2525581ab3ebca389d597"
             },
             "en/en_US/reza_ibrahim/medium/MODEL_CARD": {
-                "size_bytes": 635,
-                "md5_digest": "941fdcc93ba4b03298ac2218c7e350fc"
+                "size_bytes": 912,
+                "md5_digest": "d8e86e44bd6854a18323527abffc2962"
             }
         },
         "aliases": []
@@ -4910,16 +4910,16 @@
         "speaker_id_map": {},
         "files": {
             "fa/fa_IR/reza_ibrahim/medium/fa_IR-reza_ibrahim-medium.onnx": {
-                "size_bytes": 63511038,
-                "md5_digest": "b9d4059c794df8336060fb7f36264a43"
+                "size_bytes": 63221984,
+                "md5_digest": "bb9dacf42149c71e52d3ca840c8bacb8"
             },
             "fa/fa_IR/reza_ibrahim/medium/fa_IR-reza_ibrahim-medium.onnx.json": {
-                "size_bytes": 4967,
-                "md5_digest": "2b6d6de83d6ea01f161e992b6a1edc8e"
+                "size_bytes": 6481,
+                "md5_digest": "41e0b8901c6dc80444eb0b850e0d637b"
             },
             "fa/fa_IR/reza_ibrahim/medium/MODEL_CARD": {
-                "size_bytes": 635,
-                "md5_digest": "941fdcc93ba4b03298ac2218c7e350fc"
+                "size_bytes": 777,
+                "md5_digest": "5e1761d6caab36f3112549d1ce40a83a"
             }
         },
         "aliases": []
@@ -5319,16 +5319,16 @@
         },
         "files": {
             "fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx": {
-                "size_bytes": 76733615,
-                "md5_digest": "6837ede9408c7e1b39fa4a126af9e865"
+                "size_bytes": 76753841,
+                "md5_digest": "4ba2957995b89edfef5596b031015efb"
             },
             "fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx.json": {
-                "size_bytes": 4996,
-                "md5_digest": "574571ae93aba72dbd159582981037da"
+                "size_bytes": 6307,
+                "md5_digest": "ac9461ce0b65531a7ebdae949ac66c5b"
             },
             "fr/fr_FR/upmc/medium/MODEL_CARD": {
-                "size_bytes": 316,
-                "md5_digest": "9a49df5c79d89290ac626ebe08f05830"
+                "size_bytes": 653,
+                "md5_digest": "2843d947f4e9df57a3d8218f6c3e3fc8"
             }
         },
         "aliases": []
@@ -5655,16 +5655,16 @@
         "speaker_id_map": {},
         "files": {
             "id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx": {
-                "size_bytes": 62950044,
-                "md5_digest": "17de01db7ac654655436b6e509893c72"
+                "size_bytes": 63221984,
+                "md5_digest": "119c9f6b4169a858a9777b1db9ab880f"
             },
             "id/id_ID/news_tts/medium/id_ID-news_tts-medium.onnx.json": {
-                "size_bytes": 5050,
-                "md5_digest": "c023cfa031cc9ed4cf5dd8d2ef1e48ed"
+                "size_bytes": 6141,
+                "md5_digest": "11024b46b18877e77e8b742f98834ea4"
             },
             "id/id_ID/news_tts/medium/MODEL_CARD": {
-                "size_bytes": 316,
-                "md5_digest": "3479caa1c8372b776fc2f1900186aaba"
+                "size_bytes": 513,
+                "md5_digest": "436e412f4f6eadce597dbc7c02a819a4"
             }
         },
         "aliases": []
@@ -5954,6 +5954,36 @@
             "ja_JA-hi_fi_captain-medium"
         ]
     },
+    "ja_JP-kokoro-medium": {
+        "key": "ja_JP-kokoro-medium",
+        "name": "kokoro",
+        "language": {
+            "code": "ja_JP",
+            "family": "ja",
+            "region": "JP",
+            "name_native": "日本語",
+            "name_english": "Japanese",
+            "country_english": "Japan"
+        },
+        "quality": "medium",
+        "num_speakers": 1,
+        "speaker_id_map": {},
+        "files": {
+            "ja/ja_JP/kokoro/medium/ja_JP-kokoro-medium.onnx": {
+                "size_bytes": 63221984,
+                "md5_digest": "3e387f5de071665a2184e689711b11c3"
+            },
+            "ja/ja_JP/kokoro/medium/ja_JP-kokoro-medium.onnx.json": {
+                "size_bytes": 5994,
+                "md5_digest": "9055bd2abc51d82a980d282731d189c1"
+            },
+            "ja/ja_JP/kokoro/medium/MODEL_CARD": {
+                "size_bytes": 528,
+                "md5_digest": "1ac24dd2e6880ee65500b5db85ad89fb"
+            }
+        },
+        "aliases": []
+    },
     "ka_GE-natia-medium": {
         "key": "ka_GE-natia-medium",
         "name": "natia",
@@ -5970,16 +6000,16 @@
         "speaker_id_map": {},
         "files": {
             "ka/ka_GE/natia/medium/ka_GE-natia-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "83bd40f8d176a83d3d8d605fada2a5e7"
+                "size_bytes": 63221984,
+                "md5_digest": "bc74caa4220bc6b4b8787438e047ec03"
             },
             "ka/ka_GE/natia/medium/ka_GE-natia-medium.onnx.json": {
-                "size_bytes": 4842,
-                "md5_digest": "f992d9a6887cce43e707119e66c0db55"
+                "size_bytes": 6006,
+                "md5_digest": "4c4155360b4323b34f96249ef2050ac5"
             },
             "ka/ka_GE/natia/medium/MODEL_CARD": {
-                "size_bytes": 288,
-                "md5_digest": "81ac71dd5b3dac89bf7762bf7b738c95"
+                "size_bytes": 465,
+                "md5_digest": "d991f4c9180349a57d431f4fdfd38fe9"
             }
         },
         "aliases": []
@@ -6242,16 +6272,16 @@
         "speaker_id_map": {},
         "files": {
             "lb/lb_LU/marylux/medium/lb_LU-marylux-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "966856e665a46cee45cb0cd2c475f8d5"
+                "size_bytes": 63221984,
+                "md5_digest": "d2e1e2b3738bd2cbf478492d9eddfc00"
             },
             "lb/lb_LU/marylux/medium/lb_LU-marylux-medium.onnx.json": {
-                "size_bytes": 4979,
-                "md5_digest": "aea98b0e4fecaa0b3b7adc2048561095"
+                "size_bytes": 6314,
+                "md5_digest": "6a169d29763d885bf9e54fa742246bce"
             },
             "lb/lb_LU/marylux/medium/MODEL_CARD": {
-                "size_bytes": 330,
-                "md5_digest": "1eeb3d600789cdd8b3f23866023d8543"
+                "size_bytes": 507,
+                "md5_digest": "4923cfcc593a7c03bc2a27cae63ec6f1"
             }
         },
         "aliases": []
@@ -6362,16 +6392,85 @@
         "speaker_id_map": {},
         "files": {
             "ml/ml_IN/arjun/medium/ml_IN-arjun-medium.onnx": {
-                "size_bytes": 62950044,
-                "md5_digest": "4f20109c108aa80f46df85ab9cda5daa"
+                "size_bytes": 63221984,
+                "md5_digest": "8edb62ae1ebdac7ab4e4e49b36d669f3"
             },
             "ml/ml_IN/arjun/medium/ml_IN-arjun-medium.onnx.json": {
-                "size_bytes": 5044,
-                "md5_digest": "18454efcad5bb889ee4cb1cb035993f5"
+                "size_bytes": 6243,
+                "md5_digest": "92b2263fd28b3de6a30cdf1a517035f1"
             },
             "ml/ml_IN/arjun/medium/MODEL_CARD": {
-                "size_bytes": 308,
-                "md5_digest": "eb0037396b93f38ffbc093dba42cf8be"
+                "size_bytes": 450,
+                "md5_digest": "7a0ee5b0ef9051b72f2da2b4644e7dff"
+            }
+        },
+        "aliases": []
+    },
+    "ml_IN-google-medium": {
+        "key": "ml_IN-google-medium",
+        "name": "google",
+        "language": {
+            "code": "ml_IN",
+            "family": "ml",
+            "region": "IN",
+            "name_native": "മലയാളം",
+            "name_english": "Malayalam",
+            "country_english": "India"
+        },
+        "quality": "medium",
+        "num_speakers": 38,
+        "speaker_id_map": {
+            "mlf_03182": 0,
+            "mlf_02321": 1,
+            "mlf_06469": 2,
+            "mlf_03228": 3,
+            "mlf_03132": 4,
+            "mlf_03435": 5,
+            "mlf_07754": 6,
+            "mlf_01130": 7,
+            "mlf_06262": 8,
+            "mlf_02879": 9,
+            "mlf_05401": 10,
+            "mlf_04310": 11,
+            "mlf_09549": 12,
+            "mlf_01640": 13,
+            "mlf_02018": 14,
+            "mlf_04674": 15,
+            "mlf_02484": 16,
+            "mlf_02925": 17,
+            "mlf_09845": 18,
+            "mlf_09852": 19,
+            "mlf_08428": 20,
+            "mlm_03048": 21,
+            "mlm_00572": 22,
+            "mlm_09125": 23,
+            "mlm_05535": 24,
+            "mlm_03915": 25,
+            "mlm_02367": 26,
+            "mlm_07330": 27,
+            "mlm_09171": 28,
+            "mlm_08822": 29,
+            "mlm_08777": 30,
+            "mlm_00950": 31,
+            "mlm_02064": 32,
+            "mlm_02501": 33,
+            "mlm_04296": 34,
+            "mlm_02745": 35,
+            "mlm_06515": 36,
+            "mlm_03993": 37
+        },
+        "files": {
+            "ml/ml_IN/google/medium/ml_IN-google-medium.onnx": {
+                "size_bytes": 76827571,
+                "md5_digest": "de9ef254673d8117a64cb4f3589a5b8a"
+            },
+            "ml/ml_IN/google/medium/ml_IN-google-medium.onnx.json": {
+                "size_bytes": 7015,
+                "md5_digest": "508ff02dc48709f3f19e134ae515b922"
+            },
+            "ml/ml_IN/google/medium/MODEL_CARD": {
+                "size_bytes": 473,
+                "md5_digest": "526447f3eadd28013743aab864f9c54d"
             }
         },
         "aliases": []
@@ -6392,16 +6491,16 @@
         "speaker_id_map": {},
         "files": {
             "ml/ml_IN/meera/medium/ml_IN-meera-medium.onnx": {
-                "size_bytes": 62950044,
-                "md5_digest": "3eb7b05d25c1551f7a7cec1e1c153b1f"
+                "size_bytes": 63221984,
+                "md5_digest": "6106fce0778ac06e70a65ca3748db3d2"
             },
             "ml/ml_IN/meera/medium/ml_IN-meera-medium.onnx.json": {
-                "size_bytes": 5045,
-                "md5_digest": "64c2eee28c62e3a072ccc2ea3d812748"
+                "size_bytes": 6218,
+                "md5_digest": "1a7ccc806991a70a81f5c9108d3af662"
             },
             "ml/ml_IN/meera/medium/MODEL_CARD": {
-                "size_bytes": 308,
-                "md5_digest": "626a0c1d744d0ce6ffca95665c526939"
+                "size_bytes": 485,
+                "md5_digest": "8813dfa29c0c444bd29839a3f8c35db2"
             }
         },
         "aliases": []
@@ -7044,36 +7143,6 @@
             "no-talesyntese-medium"
         ]
     },
-    "pl_PL-bass-high": {
-        "key": "pl_PL-bass-high",
-        "name": "bass",
-        "language": {
-            "code": "pl_PL",
-            "family": "pl",
-            "region": "PL",
-            "name_native": "Polski",
-            "name_english": "Polish",
-            "country_english": "Poland"
-        },
-        "quality": "high",
-        "num_speakers": 1,
-        "speaker_id_map": {},
-        "files": {
-            "pl/pl_PL/bass/high/pl_PL-bass-high.onnx": {
-                "size_bytes": 114204024,
-                "md5_digest": "427c7c0975ee21cea29db0f58f827883"
-            },
-            "pl/pl_PL/bass/high/pl_PL-bass-high.onnx.json": {
-                "size_bytes": 4954,
-                "md5_digest": "0a121543c2a697ddb48a74bbdd0fbbe9"
-            },
-            "pl/pl_PL/bass/high/MODEL_CARD": {
-                "size_bytes": 289,
-                "md5_digest": "53b729f8209e4fc98d55c299055d79b5"
-            }
-        },
-        "aliases": []
-    },
     "pl_PL-darkman-medium": {
         "key": "pl_PL-darkman-medium",
         "name": "darkman",
@@ -7150,16 +7219,16 @@
         "speaker_id_map": {},
         "files": {
             "pl/pl_PL/mc_speech/medium/pl_PL-mc_speech-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "a927e2f2c882bb40cbc2e5f3356ce19b"
+                "size_bytes": 63221984,
+                "md5_digest": "7d58732526efb16ee7cc5010c39f6b9d"
             },
             "pl/pl_PL/mc_speech/medium/pl_PL-mc_speech-medium.onnx.json": {
-                "size_bytes": 4961,
-                "md5_digest": "3f506e68bb9531b11e94e5f5dda5dd21"
+                "size_bytes": 6205,
+                "md5_digest": "032e61c354d782253596c684a40187a2"
             },
             "pl/pl_PL/mc_speech/medium/MODEL_CARD": {
-                "size_bytes": 296,
-                "md5_digest": "affe6073af7777237f73d0768103547e"
+                "size_bytes": 438,
+                "md5_digest": "fb025faf3d1f1a017b65ad3a84054ae2"
             }
         },
         "aliases": []
@@ -7454,16 +7523,16 @@
         "speaker_id_map": {},
         "files": {
             "ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "21fbe77fdc68bdc35d7adb6bf4f52199"
+                "size_bytes": 63221984,
+                "md5_digest": "a7e61525daefc165af950d664ce644dd"
             },
             "ru/ru_RU/irina/medium/ru_RU-irina-medium.onnx.json": {
-                "size_bytes": 4765,
-                "md5_digest": "e239bb7f22d5de4a44ec6b1cb6c06bb5"
+                "size_bytes": 6142,
+                "md5_digest": "1a22baddac31c67f5c0a20635a076955"
             },
             "ru/ru_RU/irina/medium/MODEL_CARD": {
-                "size_bytes": 271,
-                "md5_digest": "397e67453b4ea5a95642673d0debb5ba"
+                "size_bytes": 448,
+                "md5_digest": "a7c3cb148c767f0826d6f63bbd43ec34"
             }
         },
         "aliases": [
@@ -7486,16 +7555,16 @@
         "speaker_id_map": {},
         "files": {
             "ru/ru_RU/ruslan/medium/ru_RU-ruslan-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "731eb188e63b4c57320e38047ba2d850"
+                "size_bytes": 63221984,
+                "md5_digest": "6dc14778060ebe7ffb56e7270fb05e53"
             },
             "ru/ru_RU/ruslan/medium/ru_RU-ruslan-medium.onnx.json": {
-                "size_bytes": 4882,
-                "md5_digest": "ae6e273bd38d6ecb05c2d1969b24db0c"
+                "size_bytes": 6216,
+                "md5_digest": "4cfcf3869c529cc61161b70bf9a8dea4"
             },
             "ru/ru_RU/ruslan/medium/MODEL_CARD": {
-                "size_bytes": 313,
-                "md5_digest": "7b50a255192cc1c44358d7cb20ddbb5c"
+                "size_bytes": 455,
+                "md5_digest": "3728440347b1af7edb81d147eedd105a"
             }
         },
         "aliases": []
@@ -7618,16 +7687,16 @@
         "speaker_id_map": {},
         "files": {
             "sq/sq_AL/edon/medium/sq_AL-edon-medium.onnx": {
-                "size_bytes": 63511038,
-                "md5_digest": "01888cba8f112271d2cdb6c9de17aae7"
+                "size_bytes": 63221984,
+                "md5_digest": "580fba4ea36face334664f3764236245"
             },
             "sq/sq_AL/edon/medium/sq_AL-edon-medium.onnx.json": {
-                "size_bytes": 4961,
-                "md5_digest": "ceae64fc2a4411475ef23ebd307d1c53"
+                "size_bytes": 6208,
+                "md5_digest": "0eb4a997a03adb251fa172157fa6057d"
             },
             "sq/sq_AL/edon/medium/MODEL_CARD": {
-                "size_bytes": 280,
-                "md5_digest": "16caa2b0f1ec47cbd61b9d6f66b28a29"
+                "size_bytes": 423,
+                "md5_digest": "61bb02d770d42c03a9c1839fed2db9a1"
             }
         },
         "aliases": []
@@ -7651,16 +7720,16 @@
         },
         "files": {
             "sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx": {
-                "size_bytes": 76733615,
-                "md5_digest": "02c6e27ac7b4dfa84272df89edca9feb"
+                "size_bytes": 76753841,
+                "md5_digest": "a669befda971391a59d1795f46089797"
             },
             "sr/sr_RS/serbski_institut/medium/sr_RS-serbski_institut-medium.onnx.json": {
-                "size_bytes": 4999,
-                "md5_digest": "dacee7595352af9b4d78bb42237bd759"
+                "size_bytes": 6385,
+                "md5_digest": "5a566e7ec7427f6816f3d642e05303a8"
             },
             "sr/sr_RS/serbski_institut/medium/MODEL_CARD": {
-                "size_bytes": 343,
-                "md5_digest": "407a5b8ebef4877405de2e89eb806633"
+                "size_bytes": 485,
+                "md5_digest": "968453e002ed347c82171c502d106a4b"
             }
         },
         "aliases": []
@@ -7856,6 +7925,76 @@
         },
         "aliases": []
     },
+    "te_IN-google-medium": {
+        "key": "te_IN-google-medium",
+        "name": "google",
+        "language": {
+            "code": "te_IN",
+            "family": "te",
+            "region": "IN",
+            "name_native": "తెలుగు",
+            "name_english": "Telugu",
+            "country_english": "India"
+        },
+        "quality": "medium",
+        "num_speakers": 39,
+        "speaker_id_map": {
+            "tef_05691": 0,
+            "tef_08318": 1,
+            "tef_01908": 2,
+            "tef_05994": 3,
+            "tef_06625": 4,
+            "tef_04261": 5,
+            "tef_04830": 6,
+            "tef_07789": 7,
+            "tef_09281": 8,
+            "tef_03689": 9,
+            "tef_06869": 10,
+            "tef_05705": 11,
+            "tef_05181": 12,
+            "tef_09935": 13,
+            "tef_08664": 14,
+            "tef_04213": 15,
+            "tef_06008": 16,
+            "tef_03910": 17,
+            "tef_01033": 18,
+            "tef_06566": 19,
+            "tef_05484": 20,
+            "tef_08712": 21,
+            "tef_06928": 22,
+            "tef_02828": 23,
+            "tem_00682": 24,
+            "tem_03338": 25,
+            "tem_04272": 26,
+            "tem_09015": 27,
+            "tem_02812": 28,
+            "tem_08680": 29,
+            "tem_06359": 30,
+            "tem_02769": 31,
+            "tem_07220": 32,
+            "tem_00974": 33,
+            "tem_05479": 34,
+            "tem_05425": 35,
+            "tem_09222": 36,
+            "tem_04771": 37,
+            "tem_08377": 38
+        },
+        "files": {
+            "te/te_IN/google/medium/te_IN-google-medium.onnx": {
+                "size_bytes": 76829619,
+                "md5_digest": "6401151bf0302399ba1271f3f041700f"
+            },
+            "te/te_IN/google/medium/te_IN-google-medium.onnx.json": {
+                "size_bytes": 6981,
+                "md5_digest": "a8acfc5345989ea84188a55703341ea1"
+            },
+            "te/te_IN/google/medium/MODEL_CARD": {
+                "size_bytes": 470,
+                "md5_digest": "5d5733670f00c4639cc07968111c9d51"
+            }
+        },
+        "aliases": []
+    },
     "te_IN-maya-medium": {
         "key": "te_IN-maya-medium",
         "name": "maya",
@@ -7872,16 +8011,16 @@
         "speaker_id_map": {},
         "files": {
             "te/te_IN/maya/medium/te_IN-maya-medium.onnx": {
-                "size_bytes": 62950044,
-                "md5_digest": "604fa4083118495c0fff55826ffccefe"
+                "size_bytes": 63221984,
+                "md5_digest": "94aecfcf357d8d474b32862eebcf0f84"
             },
             "te/te_IN/maya/medium/te_IN-maya-medium.onnx.json": {
-                "size_bytes": 5040,
-                "md5_digest": "58a134cd3f762e9da9d6bdf72bf3d93c"
+                "size_bytes": 6161,
+                "md5_digest": "9cb2cbb47f1d6ff99b234c8341e94c45"
             },
             "te/te_IN/maya/medium/MODEL_CARD": {
-                "size_bytes": 318,
-                "md5_digest": "c01b34f46af0b9adc394ec01c1db618a"
+                "size_bytes": 495,
+                "md5_digest": "5056303cb17d2ecee67f711e9772ae60"
             }
         },
         "aliases": []
@@ -7992,16 +8131,46 @@
         "speaker_id_map": {},
         "files": {
             "tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx": {
-                "size_bytes": 63201294,
-                "md5_digest": "f51287b350a042dd8d67b2b215145e5a"
+                "size_bytes": 63221984,
+                "md5_digest": "fb614e65cc49fb2041bb2896f6fb0f25"
             },
             "tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx.json": {
-                "size_bytes": 4960,
-                "md5_digest": "683c97d5bf7588abb4d7b9ff556c9466"
+                "size_bytes": 6240,
+                "md5_digest": "d360e44e880c2260a36908545777860c"
             },
             "tr/tr_TR/dfki/medium/MODEL_CARD": {
-                "size_bytes": 319,
-                "md5_digest": "870d6bc19719328699449cb7b4dd56cf"
+                "size_bytes": 642,
+                "md5_digest": "c64a8ec1c5e151e19a6eb2bbda783522"
+            }
+        },
+        "aliases": []
+    },
+    "uk_UA-lada-medium": {
+        "key": "uk_UA-lada-medium",
+        "name": "lada",
+        "language": {
+            "code": "uk_UA",
+            "family": "uk",
+            "region": "UA",
+            "name_native": "украї́нська мо́ва",
+            "name_english": "Ukrainian",
+            "country_english": "Ukraine"
+        },
+        "quality": "medium",
+        "num_speakers": 1,
+        "speaker_id_map": {},
+        "files": {
+            "uk/uk_UA/lada/medium/uk_UA-lada-medium.onnx": {
+                "size_bytes": 63221984,
+                "md5_digest": "749a5da333d48b7336a77808e1628e6c"
+            },
+            "uk/uk_UA/lada/medium/uk_UA-lada-medium.onnx.json": {
+                "size_bytes": 6159,
+                "md5_digest": "0cd87beb6238d2ba40b7c763a32f079d"
+            },
+            "uk/uk_UA/lada/medium/MODEL_CARD": {
+                "size_bytes": 661,
+                "md5_digest": "5170f5e381bd81fb2b08ff54a6ab53b3"
             }
         },
         "aliases": []
@@ -8218,6 +8387,36 @@
             "ur/ur_PK/fasih/medium/MODEL_CARD": {
                 "size_bytes": 3739,
                 "md5_digest": "7b349e7a4b2730c7f644d051e5cbcf89"
+            }
+        },
+        "aliases": []
+    },
+    "uz_UZ-cv30fd02-medium": {
+        "key": "uz_UZ-cv30fd02-medium",
+        "name": "cv30fd02",
+        "language": {
+            "code": "uz_UZ",
+            "family": "uz",
+            "region": "UZ",
+            "name_native": "Oʻzbekcha",
+            "name_english": "Uzbek",
+            "country_english": "Uzbekistan"
+        },
+        "quality": "medium",
+        "num_speakers": 1,
+        "speaker_id_map": {},
+        "files": {
+            "uz/uz_UZ/cv30fd02/medium/uz_UZ-cv30fd02-medium.onnx": {
+                "size_bytes": 63221984,
+                "md5_digest": "ca6264067f439d6186d4476a8493d95f"
+            },
+            "uz/uz_UZ/cv30fd02/medium/uz_UZ-cv30fd02-medium.onnx.json": {
+                "size_bytes": 6190,
+                "md5_digest": "7cd1f4e13927eff4a6988b3fec4b8ce2"
+            },
+            "uz/uz_UZ/cv30fd02/medium/MODEL_CARD": {
+                "size_bytes": 970,
+                "md5_digest": "9633c10d2f9d59df2375cb0bd1bac9a2"
             }
         },
         "aliases": []

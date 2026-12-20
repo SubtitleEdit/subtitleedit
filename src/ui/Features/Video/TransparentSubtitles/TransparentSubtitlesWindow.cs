@@ -177,7 +177,7 @@ public class TransparentSubtitlesWindow : Window
             Setters =
             {
                 new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, EditorChrome.AccentFillBrush),
-                new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, Brushes.White),
+                new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush),
             },
         });
 
@@ -207,7 +207,7 @@ public class TransparentSubtitlesWindow : Window
         });
         Styles.Add(new Style(x => x.OfType<RadioButton>().Class("anchor").Class(":checked").Template().OfType<Ellipse>())
         {
-            Setters = { new Setter(Shape.FillProperty, Brushes.White) },
+            Setters = { new Setter(Shape.FillProperty, EditorChrome.OnAccentBrush) },
         });
 
         // Generate is the window's main action: both halves of the split button in the accent
@@ -223,7 +223,7 @@ public class TransparentSubtitlesWindow : Window
                 Setters =
                 {
                     new Setter(Avalonia.Controls.Presenters.ContentPresenter.BackgroundProperty, hover ? EditorChrome.AccentFillHoverBrush : EditorChrome.AccentFillBrush),
-                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, Brushes.White),
+                    new Setter(Avalonia.Controls.Presenters.ContentPresenter.ForegroundProperty, EditorChrome.OnAccentBrush),
                 },
             });
         }

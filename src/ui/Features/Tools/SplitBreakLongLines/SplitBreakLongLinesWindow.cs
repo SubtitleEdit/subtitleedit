@@ -153,7 +153,7 @@ public class SplitBreakLongLinesWindow : Window
                             Padding = new Thickness(4),
                             Child = new Border
                             {
-                                Background = new SolidColorBrush(Color.FromArgb(0x20, color.R, color.G, color.B)),
+                                Background = new SolidColorBrush(EditorChrome.RowBadgeBackground(color, UiTheme.IsDarkThemeEnabled())),
                                 CornerRadius = new CornerRadius(5),
                                 Padding = new Thickness(7, 2),
                                 HorizontalAlignment = HorizontalAlignment.Left,

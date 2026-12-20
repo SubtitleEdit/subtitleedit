@@ -147,7 +147,7 @@ public static class StatusDots
                 panel.Children.Add(new TextBlock
                 {
                     Text = $"({size})",
-                    Opacity = 0.6,
+                    Foreground = EditorChrome.RowDetailBrush,
                     Margin = new Thickness(6, 0, 0, 0),
                     VerticalAlignment = VerticalAlignment.Center,
                 });

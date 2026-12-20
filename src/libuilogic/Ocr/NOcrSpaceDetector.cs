@@ -33,19 +33,20 @@ public class NOcrSpaceDetector
     /// Removes the space items of <paramref name="letters"/> that are only gaps between letters.
     /// </summary>
     /// <param name="letters">Split with <see cref="SplitPixelsAreSpace"/>.</param>
-    /// <param name="pixelsAreSpace">The threshold used, in pixels (of the first line), for code
+    /// <param name="pixelsAreSpace">The threshold used, in pixels (of the first text-sized line), for code
     /// that still needs a pixel value.</param>
     public List<ImageSplitterItem2> RemoveFalseSpaces(List<ImageSplitterItem2> letters, out int pixelsAreSpace)
     {
         var lines = GetLines(letters);
-        var relativeThreshold = FindRelativeThreshold(letters, lines);
+        var tallest = lines.Max(line => line.Height);
+        var relativeThreshold = FindRelativeThreshold(letters, lines, tallest);
 
         var result = new List<ImageSplitterItem2>(letters.Count);
         pixelsAreSpace = -1;
         foreach (var (start, end, height) in lines)
         {
             var threshold = Math.Max(2, (int)Math.Round(height * relativeThreshold, MidpointRounding.AwayFromZero));
-            if (pixelsAreSpace < 0 && height > 0)
+            if (pixelsAreSpace < 0 && height > 0 && height * 2 >= tallest)
             {
                 pixelsAreSpace = threshold;
             }
@@ -74,6 +75,248 @@ public class NOcrSpaceDetector
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// Recheck gaps once the recognizer knows which letters lean over their neighbours.
+    /// A vertical cut can miss an entire space before j or after f, while the gap
+    /// between the boxes of o and v can split a single italic word.
+    /// </summary>
+    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace) =>
+        FixSpacingAfterRecognition(matches, pixelsAreSpace, null);
+
+    public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace, List<ImageSplitterItem2>? letters)
+    {
+        FixStandaloneEllipses(matches);
+        RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
+        RemoveFalseSpacesAroundPunctuation(matches);
+        for (var i = matches.Count - 1; i > 0; i--)
+        {
+            var right = matches[i];
+            var hasSpace = matches[i - 1].Text == " ";
+            var leftIndex = i - (hasSpace ? 2 : 1);
+            // Two capital A's are closest at their feet. A word gap there
+            // can fall just short of the threshold for a tall accented line.
+            // Check the tracking on both sides before separating a pair.
+            if (!hasSpace && i >= 2 && i + 1 < matches.Count &&
+                right.Text == "A" && matches[i - 1].Text == "A" &&
+                matches[i - 2].ImageSplitterItem is { NikseBitmap: { } prev } before &&
+                matches[i - 1].ImageSplitterItem is { NikseBitmap: { } first } a1 &&
+                right.ImageSplitterItem is { NikseBitmap: { } second } a2 &&
+                matches[i + 1].ImageSplitterItem is { NikseBitmap: not null } after)
+            {
+                var spaceWidth = a2.X - a1.X - first.Width;
+                var tracking = Math.Max(a1.X - before.X - prev.Width, after.X - a2.X - second.Width);
+                if (spaceWidth >= Math.Max(first.Height * 0.25, pixelsAreSpace * 0.8) && spaceWidth > 2 * tracking)
+                {
+                    matches.Insert(i, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = spaceWidth } });
+                    continue;
+                }
+            }
+
+            if (leftIndex < 0 || !IsItalicLetterOrDigit(right))
+            {
+                continue;
+            }
+
+            var left = matches[leftIndex];
+            if (!IsItalicLetterOrDigit(left) || char.IsDigit(left.Text[0]) && char.IsDigit(right.Text[0]))
+            {
+                continue;
+            }
+
+            var a = left.ImageSplitterItem!;
+            // An italic n, m or h may span a stem and a separate arch.
+            // Measure from its last piece on the left and first on the right.
+            if (left.ExpandCount > 1)
+            {
+                if (letters == null)
+                {
+                    continue;
+                }
+
+                var index = letters.IndexOf(a);
+                if (index < 0 || index + left.ExpandCount > letters.Count)
+                {
+                    continue;
+                }
+
+                a = letters[index + left.ExpandCount - 1];
+                if (a.NikseBitmap == null)
+                {
+                    continue;
+                }
+            }
+
+            var b = right.ImageSplitterItem!;
+            var height = Math.Max(a.NikseBitmap!.Height, b.NikseBitmap!.Height);
+
+            // Require both the horizontal clearance and the slanted gap to agree.
+            // One unusually wide gap can inflate the threshold for the whole
+            // image. As with overhangs, accept a large fraction of it here.
+            var body = BodyGap(a, b);
+            // Include the space above x-height letters. Using just their short
+            // boxes makes ordinary kerning look like a word gap ("pr omise").
+            // A descender on one side ("for you") extends below the baseline.
+            var baseline = Math.Min(a.Top + a.NikseBitmap.Height, b.Top + b.NikseBitmap.Height);
+            var lineHeight = Math.Max(height, baseline);
+            if (body < 0 || (hasSpace ? body >= height * 0.25 : body < lineHeight * WideBodyGapShare))
+            {
+                continue;
+            }
+
+            var gap = ItalicEdge(b, right: false) - ItalicEdge(a, right: true) - 1;
+            if (!hasSpace && gap >= Math.Max(height * 0.20, pixelsAreSpace * WideBoxGapShare))
+            {
+                var space = new ImageSplitterItem2(" ") { SpacePixels = (int)Math.Round(gap) };
+                matches.Insert(i, new NOcrChar { Text = " ", ImageSplitterItem = space });
+            }
+            else if (hasSpace && gap >= 0 && gap < height * (left.ExpandCount > 1 ? 0.18 : 0.125) && char.IsLetter(left.Text[0]) && char.IsLetter(right.Text[0]))
+            {
+                matches.RemoveAt(i - 1);
+            }
+        }
+
+        return matches;
+    }
+
+    // With no neighbouring letters to establish the baseline, three dots
+    // can all match raised quotes. Only accept evenly spaced, dot-sized marks
+    // occupying a complete line. The punctuation pass joins the dots.
+    private static void FixStandaloneEllipses(List<NOcrChar> matches)
+    {
+        for (var start = 0; start < matches.Count; start++)
+        {
+            if (start > 0 && matches[start - 1].Text != Environment.NewLine)
+            {
+                continue;
+            }
+
+            var middle = Next(start);
+            var end = Next(middle);
+            if (end >= matches.Count || end + 1 < matches.Count && matches[end + 1].Text != Environment.NewLine ||
+                !IsDot(matches[start]) || !IsDot(matches[middle]) || !IsDot(matches[end]))
+            {
+                continue;
+            }
+
+            var first = matches[start].ImageSplitterItem!;
+            var second = matches[middle].ImageSplitterItem!;
+            var third = matches[end].ImageSplitterItem!;
+            var step = second.X - first.X;
+            if (Aligned(second) && Aligned(third) && step > 0 && step <= first.NikseBitmap!.Width * 4 &&
+                Math.Abs(third.X - second.X - step) <= 2)
+            {
+                matches[start].Text = matches[middle].Text = matches[end].Text = ".";
+            }
+
+            bool Aligned(ImageSplitterItem2 dot) =>
+                Math.Abs(dot.Top - first.Top) <= 1 &&
+                Math.Abs(dot.NikseBitmap!.Height - first.NikseBitmap!.Height) <= 1 &&
+                Math.Abs(dot.NikseBitmap.Width - first.NikseBitmap.Width) <= 1;
+        }
+
+        int Next(int index) => index + 1 < matches.Count && matches[index + 1].Text == " " ? index + 2 : index + 1;
+
+        static bool IsDot(NOcrChar c) => c.Text is "." or "'" or "’" &&
+            c.ImageSplitterItem?.NikseBitmap is { } b && b.Width * 4 >= b.Height * 3 && b.Height * 4 >= b.Width * 3;
+    }
+
+    // Narrow punctuation has more blank space on either side than a letter.
+    // Use the glyph sizes, as the space threshold can vary even within one font.
+    private static void RemoveFalseSpacesAroundPunctuation(List<NOcrChar> matches)
+    {
+        for (var i = 1; i + 1 < matches.Count; i++)
+        {
+            if (matches[i].Text != " ")
+            {
+                continue;
+            }
+
+            var left = matches[i - 1];
+            var right = matches[i + 1];
+            if (left.ExpandCount > 1 || right.ExpandCount > 1 ||
+                left.ImageSplitterItem?.NikseBitmap is not { } a ||
+                right.ImageSplitterItem?.NikseBitmap is not { } b)
+            {
+                continue;
+            }
+
+            var gap = right.ImageSplitterItem.X - left.ImageSplitterItem.X - a.Width;
+            if (gap <= 0)
+            {
+                continue;
+            }
+
+            // Walking forward puts the first two dots together before checking
+            // the third. Only join an ellipsis to the next word at line start.
+            var limit = (left.Text, right.Text) switch
+            {
+                (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
+                (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
+                ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
+                (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
+                (_, "!") when IsAlphanumeric(left) => b.Height * 0.25,
+                _ => 0,
+            };
+
+            if (gap <= limit)
+            {
+                matches.RemoveAt(i);
+            }
+        }
+
+        bool IsEllipsisGap(int i)
+        {
+            if (i >= 2 && matches[i - 2].Text == "." || i + 2 < matches.Count && matches[i + 2].Text == ".")
+            {
+                return true;
+            }
+
+            // In ". . ." verify the second gap too before removing the first.
+            if (i + 3 >= matches.Count || matches[i + 2].Text != " " || matches[i + 3].Text != "." ||
+                matches[i + 3].ImageSplitterItem?.NikseBitmap is not { } last)
+            {
+                return false;
+            }
+
+            var middle = matches[i + 1].ImageSplitterItem!;
+            var gap = matches[i + 3].ImageSplitterItem!.X - middle.X - middle.NikseBitmap!.Width;
+            return gap > 0 && gap <= Math.Min(middle.NikseBitmap.Height, last.Height) * 3;
+        }
+
+        bool StartsWithEllipsis(int i) =>
+            i >= 3 && matches[i - 2].Text == "." && matches[i - 3].Text == "." &&
+            (i == 3 || matches[i - 4].Text == Environment.NewLine);
+
+        static bool IsAlphanumeric(NOcrChar ch) => ch.Text.Length == 1 && char.IsLetterOrDigit(ch.Text[0]);
+    }
+
+    private static bool IsItalicLetterOrDigit(NOcrChar match) =>
+        match is { Italic: true, Text.Length: 1, ImageSplitterItem.NikseBitmap: not null } &&
+        (match.ExpandCount <= 1 || match.Text is "n" or "m" or "h" or "u") &&
+        char.IsLetterOrDigit(match.Text[0]);
+
+    // Project the outermost ink of each row onto the same slant without
+    // allocating a straightened bitmap. Keep the line-relative top offsets.
+    private static double ItalicEdge(ImageSplitterItem2 item, bool right)
+    {
+        var bitmap = item.NikseBitmap!;
+        var edge = right ? double.NegativeInfinity : double.PositiveInfinity;
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = right ? bitmap.Width - 1 : 0; x >= 0 && x < bitmap.Width; x += right ? -1 : 1)
+            {
+                if (bitmap.GetAlpha(x, y) > 150)
+                {
+                    var position = item.X + x + (item.Top + y) * 0.25;
+                    edge = right ? Math.Max(edge, position) : Math.Min(edge, position);
+                    break;
+                }
+            }
+        }
+
+        return edge;
     }
 
     /// <summary>
@@ -143,12 +386,14 @@ public class NOcrSpaceDetector
         return matches;
     }
 
-    private double FindRelativeThreshold(List<ImageSplitterItem2> letters, List<(int Start, int End, int Height)> lines)
+    private double FindRelativeThreshold(List<ImageSplitterItem2> letters, List<(int Start, int End, int Height)> lines, int tallest)
     {
+        // A line of dots has gaps wider than its own height. Including those in
+        // the search can make even word spaces on the text line look too small.
         var gaps = new List<double>();
         foreach (var (start, end, height) in lines)
         {
-            if (height <= 0)
+            if (height <= 0 || height * 2 < tallest)
             {
                 continue;
             }
@@ -213,6 +458,8 @@ public class NOcrSpaceDetector
     private const double WideBodyGapWeight = 0.5;
     private const double WideBoxGapShare = 0.6;
     private const double MinOverhangShare = 0.1;
+    private const double WideBodyGapShare = 0.30;
+    private const double SlantedTopShare = 0.15;
 
     /// <summary>
     /// Width of each gap item of one text line (indexed from <paramref name="start"/>), widened
@@ -225,8 +472,9 @@ public class NOcrSpaceDetector
     /// "j" under its own stem (a bold "f je", "r jou", "t jij": box 0.65-0.8, bodies 1.2-1.7 of
     /// the threshold) - half of the extra counts; a kerned pair never gets that far on the
     /// boxes alone. The body gap of "e?" or "n?" is as wide (the hook of "?" is hollow), but
-    /// neither glyph overhangs, so that pair keeps the quarter. The threshold itself still
-    /// comes from the box gaps.
+    /// neither glyph overhangs, so that pair keeps the quarter. A wide gap across all
+    /// shared rows can count in full for hooks, slanted stems and short arms. The
+    /// threshold itself still comes from the box gaps.
     /// </summary>
     private static double[] GetEffectiveGaps(List<ImageSplitterItem2> letters, int start, int end, int height, int threshold)
     {
@@ -261,11 +509,40 @@ public class NOcrSpaceDetector
                 var body = BodyGap(letters[before], letters[after]);
                 if (body > item.SpacePixels)
                 {
+                    var left = letters[before].NikseBitmap!;
+                    var right = letters[after].NikseBitmap!;
+                    var minOverhang = Math.Max(2, height * MinOverhangShare);
+                    var hook = LeftOverhang(right, right.Height / 2);
                     var weight = BodyGapWeight;
-                    if (item.SpacePixels >= threshold * WideBoxGapShare &&
-                        RightOverhang(letters[before].NikseBitmap!) + LeftOverhang(letters[after].NikseBitmap!) >= Math.Max(2, height * MinOverhangShare))
+                    var arm = RightOverhang(left);
+                    if (arm + hook >= minOverhang)
                     {
-                        weight = WideBodyGapWeight;
+                        // A hooked j or a slanted letter can almost fill a word space
+                        // ("probeer je", "haar jongen"). Trust a wide gap on every
+                        // shared row for these or an x-height arm ("r"). A full-height
+                        // upright T overhangs its neighbour even within "To".
+                        // A wide capital A also has empty space at its upper
+                        // left. Counting it as a hook splits "WAS" and "TA".
+                        var narrowHook = hook >= minOverhang && right.Width * 4 <= right.Height * 3;
+                        if (body >= height * WideBodyGapShare &&
+                            (narrowHook || letters[before].Top >= minOverhang ||
+                             LeftOverhang(left, left.Height / 4) >= left.Height * SlantedTopShare))
+                        {
+                            weight = 1;
+                        }
+                        else if (item.SpacePixels >= threshold * WideBoxGapShare)
+                        {
+                            // The crossbar of a narrow f is level with the top of v
+                            // or w ("Vijf van", "of we"). It hides a word space even
+                            // on the closest shared row. Measure from the stem too.
+                            if (left.Width * 2 <= left.Height && arm >= minOverhang &&
+                                letters[after].Top - letters[before].Top >= minOverhang)
+                            {
+                                body = Math.Max(body, item.SpacePixels + arm);
+                            }
+
+                            weight = WideBodyGapWeight;
+                        }
                     }
 
                     gaps[i - start] = item.SpacePixels + weight * (body - item.SpacePixels);
@@ -299,14 +576,13 @@ public class NOcrSpaceDetector
     }
 
     /// <summary>
-    /// How far the glyph's box reaches left of its ink in the upper half of its rows: the hook
-    /// of "j" and "J" under the stem. Zero for "?", "a", "v" and the tail of "y" (its arms span
-    /// the box).
+    /// How far the glyph extends left of the ink in its first few rows. The upper
+    /// half reveals the hook of "j", the upper quarter the lean of an italic stem.
     /// </summary>
-    private static int LeftOverhang(NikseBitmap2 bitmap)
+    private static int LeftOverhang(NikseBitmap2 bitmap, int rows)
     {
         var left = int.MaxValue;
-        for (var y = 0; y < bitmap.Height / 2; y++)
+        for (var y = 0; y < rows; y++)
         {
             for (var x = 0; x < left && x < bitmap.Width; x++)
             {
