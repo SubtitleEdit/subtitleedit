@@ -42,6 +42,7 @@ public class LanguageSettings
     public string FileTypeAssociations { get; set; }
     public string FileAssociationsRequireAdmin { get; set; }
     public string FileAssociationsRestricted { get; set; }
+    public string FileAssociationsPendingX { get; set; }
     public string OpenWindowsFileAssociations { get; set; }
     public string TextBoxColorTags { get; set; }
     public string TextBoxLiveSpellCheck { get; set; }
@@ -474,6 +475,7 @@ public class LanguageSettings
         FileTypeAssociations = "File type associations";
         FileAssociationsRequireAdmin = "Administrator privileges are required to change file associations.";
         FileAssociationsRestricted = "Security restrictions prevent changes to file associations.";
+        FileAssociationsPendingX = "Choose the default app in Windows Settings for these file types: {0}";
         OpenWindowsFileAssociations = "Open Windows Settings to set file associations manually?";
         TextBoxCenterText = "Center text in subtitle text box";
         TextBoxColorTags = "Color tags (HTML/ASSA) in subtitle text box";

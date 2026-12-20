@@ -36,6 +36,7 @@ public class SettingsWindow : Window
         };
 
         AddHandler(KeyDownEvent, (_, e) => vm.OnPreviewKeyDown(e), RoutingStrategies.Tunnel);
+        Activated += (_, _) => FileTypeAssociationsManager.LoadFileTypeAssociations(vm.FileTypeAssociations, preserveEdits: true);
         Loaded += vm.Onloaded;
         Closing += vm.OnClosing;
     }

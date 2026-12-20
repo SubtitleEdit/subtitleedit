@@ -1,9 +1,11 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+
 namespace Nikse.SubtitleEdit.Features.Options.Settings;
 
-public class FileTypeAssociationViewModel
+public partial class FileTypeAssociationViewModel : ObservableObject
 {
     public string Extension { get; set; } = string.Empty;
-    public bool IsAssociated { get; set; } = false;
-    public string IconPath { get; set; } = string.Empty; // Optional: use if you have images per extension
-    public bool InitialIsAssociated { get; set; } = false;
+    [ObservableProperty] private bool _isAssociated;
+    public string IconPath { get; set; } = string.Empty;
+    public bool InitialIsAssociated { get; set; }
 }
