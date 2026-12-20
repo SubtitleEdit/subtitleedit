@@ -32685,27 +32685,41 @@ public partial class MainViewModel :
             AudioVisualizer.ShowClickToGenerateHint = false;
         }
 
-        var tempWaveFileName = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.wav");
-        var process = WaveFileExtractor.GetCommandLineProcess(videoFileName, trackNumber, tempWaveFileName,
-            "acodec=s16l", out var encoderName);
-
-        // For ffmpeg, ask it for machine-readable progress on stdout so we can show a real percentage
-        // instead of a static "Extracting wave info..." label. We need the total media duration to turn
-        // ffmpeg's "out_time_us" into a percent; read it here on the UI thread.
-        var totalDurationSeconds = 0.0;
-        if (encoderName.StartsWith("FFmpeg", StringComparison.OrdinalIgnoreCase))
+        try
         {
-            totalDurationSeconds = GetVideoPlayerControl()?.VideoPlayer?.Duration ?? 0;
-            if (totalDurationSeconds > 0)
-            {
-                process.StartInfo.Arguments = "-nostats -progress pipe:1 " + process.StartInfo.Arguments;
-                process.StartInfo.RedirectStandardOutput = true;
-            }
-        }
+            var tempWaveFileName = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.wav");
+            var process = WaveFileExtractor.GetCommandLineProcess(videoFileName, trackNumber, tempWaveFileName,
+                "acodec=s16l", out var encoderName);
 
-        var request = new WaveformRequest(videoFileName, trackNumber, _waveformLoadSequence);
-        _ = Task.Run(() => ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName,
-            peakWaveFileName, spectrogramFileName, request, totalDurationSeconds));
+            // For ffmpeg, ask it for machine-readable progress on stdout so we can show a real percentage
+            // instead of a static "Extracting wave info..." label. We need the total media duration to turn
+            // ffmpeg's "out_time_us" into a percent; read it here on the UI thread.
+            var totalDurationSeconds = 0.0;
+            if (encoderName.StartsWith("FFmpeg", StringComparison.OrdinalIgnoreCase))
+            {
+                totalDurationSeconds = GetVideoPlayerControl()?.VideoPlayer?.Duration ?? 0;
+                if (totalDurationSeconds > 0)
+                {
+                    process.StartInfo.Arguments = "-nostats -progress pipe:1 " + process.StartInfo.Arguments;
+                    process.StartInfo.RedirectStandardOutput = true;
+                }
+            }
+
+            var request = new WaveformRequest(videoFileName, trackNumber, _waveformLoadSequence);
+            _ = Task.Run(() => ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName,
+                peakWaveFileName, spectrogramFileName, request, totalDurationSeconds));
+        }
+        catch
+        {
+            // Nothing will remove the entry once the worker is not started, and a load of
+            // this track waits for as long as it is listed.
+            lock (_waveformsBeingGeneratedLock)
+            {
+                _waveformsBeingGenerated.Remove(peakWaveFileName);
+            }
+
+            throw;
+        }
     }
 
     // Handler for clicking the empty waveform (auto-generate off, or ffmpeg was missing when

@@ -8,6 +8,7 @@ using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.Logic.VideoPlayers;
 using SkiaSharp;
 
 namespace UITests.Features.Main;
@@ -117,6 +118,42 @@ public class MainWaveformLoadTests
             window.SuppressSaveChangesPromptOnClose(vm);
             window.Close();
             File.Delete(peak);
+            File.Delete(video);
+        }
+    }
+
+    // A start that fails after the peak file is registered must release it, or every later
+    // visit to the track waits for a cache write that never comes.
+    [AvaloniaFact]
+    public void FailedExtractionStart_DoesNotLeavePeakFilePending()
+    {
+        using var settings = new SettingsScope("General.FfmpegPath", "General.FfmpegUseCenterChannelOnly");
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        var peak = WavePeakGenerator2.GetPeakWaveFileName(video, 1);
+        const BindingFlags flags = BindingFlags.NonPublic | BindingFlags.Instance;
+        var pending = (HashSet<string>)typeof(MainViewModel).GetField("_waveformsBeingGenerated", flags)!.GetValue(vm)!;
+        var control = vm.GetVideoPlayerControl()!;
+        var playerField = control.GetType().GetField("_videoPlayerInstance", flags)!;
+        var originalPlayer = playerField.GetValue(control);
+        try
+        {
+            // Any existing file selects the ffmpeg encoder; nothing is started before the failure.
+            Se.Settings.General.FfmpegPath = video;
+            Se.Settings.General.FfmpegUseCenterChannelOnly = false;
+            playerField.SetValue(control, DispatchProxy.Create<IVideoPlayer, DisposedPlayer>());
+            var start = typeof(MainViewModel).GetMethod("StartWaveformExtraction", flags)!;
+
+            var exception = Assert.Throws<TargetInvocationException>(() => start.Invoke(vm, [video, 1, peak, peak + ".tiles"]));
+
+            Assert.IsType<ObjectDisposedException>(exception.InnerException);
+            Assert.DoesNotContain(peak, pending);
+        }
+        finally
+        {
+            playerField.SetValue(control, originalPlayer);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
             File.Delete(video);
         }
     }
@@ -320,6 +357,13 @@ public class MainWaveformLoadTests
         using var process = Process.Start(startInfo)!;
         process.WaitForExit();
         Assert.Equal(0, process.ExitCode);
+    }
+
+    // Reading the duration of a disposed mpv or VLC player throws.
+    public class DisposedPlayer : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new ObjectDisposedException(nameof(IVideoPlayer));
     }
 
     private static (Window Window, MainViewModel Vm) CreateMainViewModel()
