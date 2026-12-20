@@ -9,13 +9,12 @@ using SkiaSharp;
 namespace UITests.Features.Ocr.Engines;
 
 /// <summary>
-/// End-to-end run against the real bundled PaddleOCR standalone binary: renders subtitle-like
-/// bitmaps, OCRs them through <see cref="PaddleOcr.OcrBatch"/>, and checks every line comes
-/// back against its own index.
+/// Verify that <see cref="PaddleOcr.OcrBatch"/> reports each subtitle against its own index
+/// when a standalone request uses the bundled binary or the macOS Python fallback.
 /// <para>
-/// Skipped unless the engine and models are actually installed - they are a ~450 MB download,
-/// so CI and a fresh clone just skip. Install them from Subtitle Edit (OCR window > download
-/// Paddle OCR) or unpack the release archives into <c>Se.PaddleOcrFolder</c>.
+/// The OCR cases require the models in <c>Se.PaddleOcrModelsFolder</c>. On macOS install
+/// paddleocr and paddlepaddle and put the CLI on PATH. On Windows and Linux install the
+/// standalone engine through Subtitle Edit's OCR window.
 /// </para>
 /// </summary>
 public class PaddleOcrStandaloneIntegrationTests
@@ -27,6 +26,32 @@ public class PaddleOcrStandaloneIntegrationTests
         "No real ones",
         "but there are.",
     };
+
+    [Fact]
+    public void StandalonePath_OnlyAcceptsTheCurrentPlatformsBinary()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var windows = Path.Combine(folder.FullName, "paddleocr.exe");
+            var linux = Path.Combine(folder.FullName, "paddleocr.bin");
+            File.WriteAllText(windows, "");
+            File.WriteAllText(linux, "");
+
+            var expected = OperatingSystem.IsWindows() ? windows : OperatingSystem.IsLinux() ? linux : null;
+            Assert.Equal(expected, PaddleOcr.GetStandalonePath(folder.FullName));
+
+            if (expected != null)
+            {
+                File.Delete(expected);
+                Assert.Null(PaddleOcr.GetStandalonePath(folder.FullName));
+            }
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
 
     [Fact]
     public async Task OcrBatch_Standalone_ReportsEveryLineAgainstItsOwnIndex()
@@ -151,9 +176,14 @@ public class PaddleOcrStandaloneIntegrationTests
 
     private static void SkipIfEngineMissing()
     {
-        var exe = Path.Combine(Se.PaddleOcrFolder, "paddleocr.exe");
-        var bin = Path.Combine(Se.PaddleOcrFolder, "paddleocr.bin");
-        if (!File.Exists(exe) && !File.Exists(bin))
+        if (OperatingSystem.IsMacOS())
+        {
+            if (!File.Exists(PaddleOcr.GetPaddleOcrPythonPath()))
+            {
+                Assert.Skip("PaddleOCR Python CLI not installed for the macOS fallback.");
+            }
+        }
+        else if (PaddleOcr.GetStandalonePath(Se.PaddleOcrFolder) == null)
         {
             Assert.Skip($"PaddleOCR standalone engine not installed in {Se.PaddleOcrFolder}");
         }

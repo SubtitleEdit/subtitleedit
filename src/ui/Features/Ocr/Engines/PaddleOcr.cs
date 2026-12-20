@@ -243,35 +243,13 @@ public partial class PaddleOcr
         // Add all processed items back to the original collection
         _batchFileNames.AddRange(batchFileNamesList);
 
-        // Resolve the executable before building the command line. When the standalone
-        // binary is absent (no standalone build exists on macOS, and batch convert always
-        // requests PaddleOcrStandalone), the run falls back to the pip-installed Python
-        // CLI - and the whole I/O protocol below (result-file polling vs stdout parsing,
-        // cls model, mkldnn) must follow the binary actually launched, not the engine
-        // requested, or the fallback run exits successfully with zero parseable results.
-        // The disk-scanning resolver only runs when neither standalone binary exists.
-        string paddleOcrPath;
-        if (engineType == OcrEngineType.PaddleOcrStandalone)
+        // Batch convert requests standalone even on macOS. Select the Python options
+        // whenever the current platform has no installed standalone executable.
+        var paddleOcrPath = engineType == OcrEngineType.PaddleOcrStandalone ? GetStandalonePath(Se.PaddleOcrFolder) : null;
+        if (paddleOcrPath == null)
         {
-            var standaloneExe = Path.Combine(Se.PaddleOcrFolder, "paddleocr.exe");
-            var standaloneBin = Path.Combine(Se.PaddleOcrFolder, "paddleocr.bin");
-            if (File.Exists(standaloneExe))
-            {
-                paddleOcrPath = standaloneExe;
-            }
-            else if (File.Exists(standaloneBin))
-            {
-                paddleOcrPath = standaloneBin;
-            }
-            else
-            {
-                paddleOcrPath = GetPaddleOcrPytonPath();
-                engineType = OcrEngineType.PaddleOcrPython;
-            }
-        }
-        else
-        {
-            paddleOcrPath = GetPaddleOcrPytonPath();
+            paddleOcrPath = GetPaddleOcrPythonPath();
+            engineType = OcrEngineType.PaddleOcrPython;
         }
 
         // Subtitles are always horizontal, so the Python engine skips text-line
@@ -541,7 +519,14 @@ public partial class PaddleOcr
         }
     }
 
-    private static string GetPaddleOcrPytonPath()
+    internal static string? GetStandalonePath(string folder)
+    {
+        var fileName = OperatingSystem.IsWindows() ? "paddleocr.exe" : OperatingSystem.IsLinux() ? "paddleocr.bin" : null;
+        var path = fileName == null ? null : Path.Combine(folder, fileName);
+        return File.Exists(path) ? path : null;
+    }
+
+    internal static string GetPaddleOcrPythonPath()
     {
         var possiblePaths = new[]
         {
