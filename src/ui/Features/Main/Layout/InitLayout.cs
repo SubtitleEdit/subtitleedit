@@ -23,6 +23,7 @@ public static partial class InitLayout
         public List<double> ColumnWidths { get; set; } = new();
         public List<double> NestedRowHeights { get; set; } = new();
         public List<double> NestedColumnWidths { get; set; } = new();
+        public double EditSectionHeight { get; set; }
 
         // store unit types so we do not convert Star/Auto to fixed pixels on restore
         public List<GridUnitType> RowUnitTypes { get; set; } = new();
@@ -32,6 +33,17 @@ public static partial class InitLayout
     }
 
     private static double TrackHeight(RowDefinition row) => row.GetValue(InitWaveform.TracksProperty)?.VisibleHeight ?? 0;
+
+    private static RowDefinition? FindEditRow(Grid contentGrid)
+    {
+        if (contentGrid.DataContext is not MainViewModel vm || vm.EditSectionRow is not { } row)
+        {
+            return null;
+        }
+
+        // Inline editing keeps the previous row for switching back, but it is no longer on screen.
+        return vm.EditTextBox.ContentControl.GetLogicalAncestors().OfType<Grid>().Any(g => g.RowDefinitions.Contains(row)) ? row : null;
+    }
 
     public static LayoutPositions SaveLayoutPositions(Grid? contentGrid)
     {
@@ -57,10 +69,12 @@ public static partial class InitLayout
         }
 
         // Look for nested grids
+        Grid? savedNestedGrid = null;
         foreach (var child in contentGrid.Children)
         {
             if (child is Border border && border.Child is Grid nestedGrid)
             {
+                savedNestedGrid = nestedGrid;
                 // Save nested grid row heights + unit types
                 foreach (var rowDef in nestedGrid.RowDefinitions)
                 {
@@ -77,6 +91,15 @@ public static partial class InitLayout
 
                 break; // Only process the first nested grid found
             }
+        }
+
+        // In layouts such as 1 and 10 the edit splitter is deeper than the grids above.
+        // Save only a user-set height, not the minimum measured from the labels (#17821).
+        var editRow = FindEditRow(contentGrid);
+        if (editRow != null && editRow.Height.IsAbsolute && editRow.Height.Value > editRow.MinHeight + 0.5 &&
+            !contentGrid.RowDefinitions.Contains(editRow) && savedNestedGrid?.RowDefinitions.Contains(editRow) != true)
+        {
+            positions.EditSectionHeight = editRow.Height.Value;
         }
 
         return positions;
@@ -182,6 +205,13 @@ public static partial class InitLayout
 
                 break; // Only process the first nested grid found
             }
+        }
+
+        var editRow = FindEditRow(contentGrid);
+        if (editRow != null && editRow.Height.IsAbsolute &&
+            positions.EditSectionHeight > editRow.MinHeight && double.IsFinite(positions.EditSectionHeight))
+        {
+            editRow.Height = new GridLength(positions.EditSectionHeight);
         }
     }
 
