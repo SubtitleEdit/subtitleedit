@@ -249,6 +249,28 @@ public class NOcrDbItalicSlashTests
     }
 
     [Fact]
+    public void ItalicKilometresPerHour_PreservesSlash()
+    {
+        var db = Db(italicRing: true);
+        var line = new List<ImageSplitterItem2>();
+        foreach (var c in "km/h")
+        {
+            var width = 16 + line.Count * 5;
+            var bitmap = c == '/' ? Shear(Bar(), Slant) :
+                Shear(Draw(width, 20, (canvas, paint) => canvas.DrawRect(0, 0, width, 20, paint)), Slant);
+            if (c != '/')
+            {
+                db.Add(Entry(c.ToString(), bitmap, 0, italic: true));
+            }
+
+            line.Add(new ImageSplitterItem2(40 * line.Count, 0, bitmap));
+        }
+
+        var match = db.GetMatch(new NikseBitmap2(160, 40), line, line[2], 0, true, 25, italicFactor: Slant);
+        Assert.Equal("/", match?.Text);
+    }
+
+    [Fact]
     public void SlashAmongItalicLetters_IsAnL()
     {
         Assert.Equal("l", MatchMiddle(Db(italicRing: true)));

@@ -650,10 +650,10 @@ public class NOcrDb
         // The second half of an expanded opening quote looks like a lone
         // apostrophe when queried independently of its first half.
         var quoted = (previous is "'" or "’") && Adjacent(-2) == "\"";
-        if (match.Italic && previous == "m" && Adjacent(-2) == "k" && Adjacent(1) == "h" &&
+        if (match.Italic && previous == "m" && Adjacent(1) == "h" && Adjacent(-2) == "k" &&
             bitmap.Width * 4 > bitmap.Height && OcrCharacters.Any(c => c.Text == "/"))
         {
-            // A slash between upright letters in km/h can fit a slanted bar.
+            // The slash in km/h can fit a slanted bar.
             return new NOcrChar(match) { Text = "/", Italic = false };
         }
 
@@ -897,7 +897,9 @@ public class NOcrDb
 
         var previous = GetAdjacentText(parentBitmap, list, index - 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
         var next = GetAdjacentText(parentBitmap, list, index + 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
-        if (previous.Length > 0 && char.IsDigit(previous[^1]) || next.Length > 0 && char.IsDigit(next[0]))
+        // Keep the unit intact even if every surrounding letter is italic.
+        if (previous.Length > 0 && char.IsDigit(previous[^1]) || next.Length > 0 && char.IsDigit(next[0]) ||
+            previous == "m" && next == "h" && GetAdjacentText(parentBitmap, list, index - 2, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor) == "k")
         {
             return match;
         }
