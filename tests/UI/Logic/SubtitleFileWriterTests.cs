@@ -98,16 +98,118 @@ public class SubtitleFileWriterTests : IDisposable
         Assert.Single(_folder.GetFiles());
     }
 
+    [Theory]
+    [InlineData(unchecked((int)0x80070020))]
+    [InlineData(unchecked((int)0x80070021))]
+    public async Task TransientLock_RetriesReplaceUsingSameCompletedFile(int hResult)
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var attempts = 0;
+        var writes = 0;
+        var writer = new SubtitleFileWriter(replace: (source, destination, backup) =>
+        {
+            Assert.Equal("original", File.ReadAllText(destination));
+            if (++attempts < 3)
+            {
+                throw new IOException("Locked", hResult);
+            }
+
+            File.Replace(source, destination, backup);
+        });
+
+        await writer.WriteAsync(path, stream =>
+        {
+            writes++;
+            stream.WriteByte(42);
+        });
+
+        Assert.Equal(3, attempts);
+        Assert.Equal(1, writes);
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task LockingWriterChangesDestination_DoesNotOverwriteExternalEdit()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var attempts = 0;
+        var writer = new SubtitleFileWriter(replace: (source, destination, backup) =>
+        {
+            if (++attempts == 1)
+            {
+                File.WriteAllText(destination, "external edit");
+                throw new IOException("Locked", unchecked((int)0x80070020));
+            }
+
+            File.Replace(source, destination, backup);
+        });
+
+        await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Equal(1, attempts);
+        Assert.Equal("external edit", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task PersistentLock_StopsRetryingAndPreservesOriginal()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var attempts = 0;
+        var error = new IOException("Locked", unchecked((int)0x80070020));
+        var writer = new SubtitleFileWriter(replace: (_, _, _) =>
+        {
+            attempts++;
+            throw error;
+        });
+
+        Assert.Same(error, await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8)));
+        Assert.Equal(4, attempts);
+        Assert.Equal("original", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
     [Fact]
     public async Task ReplaceFailsWithUnrelatedError_PreservesOriginal()
     {
         var path = Path.Combine(_folder.FullName, "movie.srt");
         File.WriteAllText(path, "original");
         var error = new IOException("Disk failure");
-        var writer = new SubtitleFileWriter(replace: (_, _, _) => throw error);
+        var attempts = 0;
+        var writer = new SubtitleFileWriter(replace: (_, _, _) =>
+        {
+            attempts++;
+            throw error;
+        });
 
         Assert.Same(error, await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8)));
+        Assert.Equal(1, attempts);
         Assert.Equal("original", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task SaveAsLock_DoesNotOverwriteFileCreatedDuringRetry()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        var attempts = 0;
+        var writer = new SubtitleFileWriter(move: (source, destination, overwrite) =>
+        {
+            if (++attempts == 1)
+            {
+                File.WriteAllText(destination, "other");
+                throw new IOException("Locked", unchecked((int)0x80070020));
+            }
+
+            File.Move(source, destination, overwrite);
+        });
+
+        await Assert.ThrowsAnyAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Equal(2, attempts);
+        Assert.Equal("other", File.ReadAllText(path));
         Assert.Single(_folder.GetFiles());
     }
 
