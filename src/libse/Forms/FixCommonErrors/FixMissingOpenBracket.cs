@@ -126,6 +126,28 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return input;
         }
 
+        private static bool HasUnclosedOpening(string[] lines, int lineIndex, char closeTag)
+        {
+            var open = GetOpeningPair(closeTag);
+            var balance = 0;
+            for (var i = 0; i < lineIndex; i++)
+            {
+                foreach (var ch in lines[i])
+                {
+                    if (ch == open)
+                    {
+                        balance++;
+                    }
+                    else if (ch == closeTag && balance > 0)
+                    {
+                        balance--;
+                    }
+                }
+            }
+
+            return balance > 0;
+        }
+
         private static bool IsPerLineRestoration(string[] lines) => lines.Length == 1 || lines.All(l => l.HasSentenceEnding());
 
         public void Fix(Subtitle subtitle, IFixCallbacks callbacks)
@@ -149,6 +171,13 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                         var count = lines.Length;
                         for (var j = 0; j < count; j++)
                         {
+                            // skip if an earlier line has an unclosed opening that this line closes
+                            var closeIdx = lines[j].IndexOfAny(new[] { ']', ')' });
+                            if (closeIdx >= 0 && j > 0 && HasUnclosedOpening(lines, j, lines[j][closeIdx]))
+                            {
+                                continue;
+                            }
+
                             lines[j] = RestoreMissingOpenParenthesis(lines[j]);
                         }
 
