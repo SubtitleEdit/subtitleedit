@@ -165,7 +165,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
           | [a-z]:[/\\] | \\\\ | (?:\.{1,2}|~)[/\\]              # drive, UNC or relative path
           | //(?=\w) | /[\w.-]{3,}/(?=[\w.-][\w./-])     # avoid italic /itt/e
           | \\(?=[\w'’-]+\.\w+)                                # root-relative file (\A.txt)
-          | [\w.-]+[/\\](?=[^\s<>"]*\.\w+)                     # directory and filename
+          | [\w.-]+[/\\](?![/\\])(?=[^\s<>"]*(?<!\.)\.\w+)     # directory and filename, not wi//...okay
         ) [^\s<>"“”]+
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Address();

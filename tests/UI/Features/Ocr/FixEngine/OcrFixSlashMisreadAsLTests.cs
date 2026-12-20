@@ -35,6 +35,10 @@ public class OcrFixSlashMisreadAsLTests : IDisposable
     [InlineData("<i>On/y I can tie others.</i>", "<i>Only I can tie others.</i>")]
     [InlineData("<i>a// of them, we// done</i>", "<i>all of them, well done</i>")]
     [InlineData("stop ki//ing", "stop killing")]
+    // An unspaced ellipsis before the next word is not a file extension, so the misread word
+    // must not be protected as a path.
+    [InlineData("<i>We//...done.</i>", "<i>Well...done.</i>")]
+    [InlineData("A private jet wi/I...pick you up", "A private jet will...pick you up")]
     public void FixOcrErrors_SlashMisreadAsL_IsFixed(string input, string expected)
     {
         var engine = CreateEngine();
