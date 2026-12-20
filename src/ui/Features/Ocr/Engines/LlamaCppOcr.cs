@@ -130,8 +130,8 @@ public class LlamaCppOcr : IDisposable
             }
 
             using var response = JsonDocument.Parse(json);
-            var resultText = response.RootElement.GetProperty("choices")[0].GetProperty("message")
-                .GetProperty("content").GetString() ?? string.Empty;
+            var resultText = ReadContent(response.RootElement.GetProperty("choices")[0].GetProperty("message")
+                .GetProperty("content"));
 
             // sanitize
             resultText = resultText.Trim();
@@ -160,6 +160,30 @@ public class LlamaCppOcr : IDisposable
             SeLogger.Error(ex, "Error calling chat completions for OCR");
             return string.Empty;
         }
+    }
+
+    // Some compatible servers answer with typed parts instead of one string; only the text
+    // parts are the reading (a reasoning model also sends its thinking).
+    private static string ReadContent(JsonElement content)
+    {
+        if (content.ValueKind != JsonValueKind.Array)
+        {
+            return content.GetString() ?? string.Empty;
+        }
+
+        var text = new StringBuilder();
+        foreach (var part in content.EnumerateArray())
+        {
+            if (part.ValueKind == JsonValueKind.Object &&
+                part.TryGetProperty("text", out var value) && value.ValueKind == JsonValueKind.String &&
+                (!part.TryGetProperty("type", out var type) ||
+                 (type.ValueKind == JsonValueKind.String && type.ValueEquals("text"))))
+            {
+                text.Append(value.GetString());
+            }
+        }
+
+        return text.ToString();
     }
 
     /// <summary>
