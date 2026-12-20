@@ -131,6 +131,29 @@ public class SubtitleFileWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task LockingWriterChangesDestination_DoesNotOverwriteExternalEdit()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.srt");
+        File.WriteAllText(path, "original");
+        var attempts = 0;
+        var writer = new SubtitleFileWriter(replace: (source, destination, backup) =>
+        {
+            if (++attempts == 1)
+            {
+                File.WriteAllText(destination, "external edit");
+                throw new IOException("Locked", unchecked((int)0x80070020));
+            }
+
+            File.Replace(source, destination, backup);
+        });
+
+        await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Equal(1, attempts);
+        Assert.Equal("external edit", File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
     public async Task PersistentLock_StopsRetryingAndPreservesOriginal()
     {
         var path = Path.Combine(_folder.FullName, "movie.srt");

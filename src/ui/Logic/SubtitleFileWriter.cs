@@ -81,7 +81,7 @@ internal sealed class SubtitleFileWriter(
             await RetryFileLockAsync(() =>
             {
                 using var check = target.Open(FileMode.Open, FileAccess.Write, FileShare.Read);
-            });
+            }, target);
         }
 
         var temp = Path.Combine(target.DirectoryName!, Path.GetRandomFileName());
@@ -109,13 +109,13 @@ internal sealed class SubtitleFileWriter(
 
                 try
                 {
-                    await RetryFileLockAsync(() => (replace ?? File.Replace)(temp, target.FullName, null));
+                    await RetryFileLockAsync(() => (replace ?? File.Replace)(temp, target.FullName, null), target);
                 }
                 catch (Exception ex) when (CanRetryCommit(ex) && File.Exists(temp) && File.Exists(target.FullName))
                 {
                     // Some WebDAV drives report "file not found" for ReplaceFile even when
                     // both files exist (#17725). Rename without truncating the original.
-                    await RetryFileLockAsync(() => (move ?? File.Move)(temp, target.FullName, true));
+                    await RetryFileLockAsync(() => (move ?? File.Move)(temp, target.FullName, true), target);
                 }
             }
             else
@@ -141,7 +141,7 @@ internal sealed class SubtitleFileWriter(
     }
 
     // Retry only the blocked operation so Save As keeps its no-overwrite guarantee (#17828).
-    private static async Task RetryFileLockAsync(Action operation)
+    private static async Task RetryFileLockAsync(Action operation, FileInfo? existingTarget = null)
     {
         const int sharingViolation = unchecked((int)0x80070020);
         const int lockViolation = unchecked((int)0x80070021);
@@ -155,6 +155,17 @@ internal sealed class SubtitleFileWriter(
             catch (IOException ex) when (retry < 3 && ex.HResult is sharingViolation or lockViolation)
             {
                 await Task.Delay(50 << retry);
+                if (existingTarget != null)
+                {
+                    // The lock holder may have saved its own edits. Compare fresh metadata
+                    // with the snapshot cached by target.Exists before the first attempt.
+                    var current = new FileInfo(existingTarget.FullName);
+                    if (!current.Exists || current.Length != existingTarget.Length ||
+                        current.LastWriteTimeUtc != existingTarget.LastWriteTimeUtc)
+                    {
+                        throw;
+                    }
+                }
             }
         }
     }
