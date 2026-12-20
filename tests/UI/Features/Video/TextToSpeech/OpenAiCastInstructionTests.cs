@@ -66,19 +66,21 @@ public class OpenAiCastInstructionTests
     }
 
     [Fact]
-    public async Task FailedSynthesisRestoresEngineDefault()
+    public async Task FailedSynthesisKeepsOverrideLocalToRequest()
     {
         using var scope = new SettingsScope("Video.TextToSpeech.OpenAiCompatibleInstructions");
         var settings = Se.Settings.Video.TextToSpeech;
         settings.OpenAiCompatibleInstructions = "Global";
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            TtsInstructionSwap.RunAsync<string>(new OpenAiCompatibleSpeech(null!), "Speak softly", () =>
+            TtsInstructionSwap.RunAsync<string>(new OpenAiCompatibleSpeech(null!), "Speak softly", async () =>
             {
-                Assert.Equal("Speak softly", settings.OpenAiCompatibleInstructions);
+                await Task.Yield();
+                Assert.Equal("Speak softly", TtsInstructionSwap.OpenAiInstructions);
+                Assert.Equal("Global", settings.OpenAiCompatibleInstructions);
                 throw new InvalidOperationException();
             }));
 
-        Assert.Equal("Global", settings.OpenAiCompatibleInstructions);
+        Assert.Equal("Global", TtsInstructionSwap.OpenAiInstructions);
     }
 }

@@ -360,7 +360,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
             model,
             voiceId,
             input,
-            Se.Settings.Video.TextToSpeech.OpenAiCompatibleInstructions,
+            TtsInstructionSwap.OpenAiInstructions,
             cancellationToken);
         if (!ok)
         {
@@ -499,7 +499,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
                 writer.WriteNumber("speed", Math.Round(s.OpenAiCompatibleSpeed, 2));
             }
 
-            var instructions = s.OpenAiCompatibleInstructions?.Trim();
+            var instructions = TtsInstructionSwap.OpenAiInstructions.Trim();
             if (!string.IsNullOrEmpty(instructions) && SupportsInstructions(model))
             {
                 writer.WriteString("instructions", instructions);
