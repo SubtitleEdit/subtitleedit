@@ -470,6 +470,16 @@ public class OpenAiCompatibleSpeech : ITtsEngine
         return null;
     }
 
+    internal static bool SupportsInstructions(string? model)
+    {
+        if (string.IsNullOrEmpty(model))
+        {
+            model = GetSavedModel(SavedProvider);
+        }
+
+        return !model.StartsWith("tts-1", StringComparison.OrdinalIgnoreCase);
+    }
+
     internal static string BuildRequestJson(string text, string model, string voiceId, string responseFormat = FormatMp3)
     {
         var s = Se.Settings.Video.TextToSpeech;
@@ -490,7 +500,7 @@ public class OpenAiCompatibleSpeech : ITtsEngine
             }
 
             var instructions = s.OpenAiCompatibleInstructions?.Trim();
-            if (!string.IsNullOrEmpty(instructions) && !model.StartsWith("tts-1", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(instructions) && SupportsInstructions(model))
             {
                 writer.WriteString("instructions", instructions);
             }

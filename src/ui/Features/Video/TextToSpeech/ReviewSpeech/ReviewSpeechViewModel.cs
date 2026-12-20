@@ -2361,10 +2361,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
         var engine = SelectedEngine;
         var model = SelectedModel;
 
-        IsInstructionTextVisible =
-            (engine is Qwen3TtsCpp && Qwen3TtsCpp.IsVoiceDesignModel(model))
-            || (engine is Qwen3TtsCrispAsr && Qwen3TtsCrispAsr.IsVoiceDesignModel(model))
-            || engine is BreezeTtsAudioCpp;
+        IsInstructionTextVisible = ActorVoiceRow.SupportsFreeText(engine, model);
         IsInstructionPickerVisible = engine is OmniVoiceTtsCpp;
         HasInstruction = IsInstructionTextVisible || IsInstructionPickerVisible;
 

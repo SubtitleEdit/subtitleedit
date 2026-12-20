@@ -60,6 +60,12 @@ public static class TtsInstructionSwap
                 var prevQwen = s.Qwen3TtsCppInstruction ?? string.Empty;
                 s.Qwen3TtsCppInstruction = instruction ?? string.Empty;
                 return prevQwen;
+            // OpenAI-compatible defaults live in the engine settings, outside the main
+            // instruction panel. Blank rows and unmapped lines inherit those settings.
+            case OpenAiCompatibleSpeech when !string.IsNullOrWhiteSpace(instruction):
+                var prevOpenAi = s.OpenAiCompatibleInstructions ?? string.Empty;
+                s.OpenAiCompatibleInstructions = instruction;
+                return prevOpenAi;
             case BreezeTtsAudioCpp:
                 var prevBreeze = s.BreezeTtsAudioCppInstruction ?? string.Empty;
                 s.BreezeTtsAudioCppInstruction = instruction ?? string.Empty;
@@ -86,6 +92,9 @@ public static class TtsInstructionSwap
             case Qwen3TtsCpp:
             case Qwen3TtsCrispAsr:
                 s.Qwen3TtsCppInstruction = previous;
+                break;
+            case OpenAiCompatibleSpeech:
+                s.OpenAiCompatibleInstructions = previous;
                 break;
             case BreezeTtsAudioCpp:
                 s.BreezeTtsAudioCppInstruction = previous;

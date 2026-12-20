@@ -13,7 +13,7 @@ using Nikse.SubtitleEdit.Logic;
 namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech.ActorVoices;
 
 // Per-row advanced settings dialog. Shows the controls that don't fit neatly in a grid cell:
-//   - free-text voice instruction (Qwen3 VoiceDesign)
+//   - free-text voice instruction
 //   - OmniVoice keyword picker (gender/age/pitch/accent/whisper) which composes into Instruction
 // On OK, the user's edits are reflected in the result so the caller can copy them back to the row.
 public partial class ActorVoiceRowSettingsViewModel : ObservableObject
@@ -69,15 +69,7 @@ public partial class ActorVoiceRowSettingsViewModel : ObservableObject
         VoiceName = row.SelectedVoice?.Name ?? string.Empty;
         Instruction = row.Instruction ?? string.Empty;
 
-        // Qwen3 free-text instruction only does anything on the VoiceDesign model — Base models
-        // ignore it. Don't show it for the other Qwen3 models. OmniVoice always uses the keyword
-        // picker, but the picker is informational (disabled with a note) when a cloned voice is
-        // selected because omnivoice-tts ignores --instruct in that case.
-        IsInstructionTextVisible =
-            (row.SelectedEngine is Qwen3TtsCpp && Qwen3TtsCpp.IsVoiceDesignModel(row.SelectedModel))
-            || (row.SelectedEngine is Qwen3TtsCrispAsr && Qwen3TtsCrispAsr.IsVoiceDesignModel(row.SelectedModel))
-            || row.SelectedEngine is BreezeTtsAudioCpp;
-
+        IsInstructionTextVisible = ActorVoiceRow.SupportsFreeText(row.SelectedEngine, row.SelectedModel);
         IsOmniVoicePickerVisible = row.SelectedEngine is OmniVoiceTtsCpp;
         var isDefaultOmniVoice = row.SelectedVoice?.EngineVoice is OmniVoice ov && string.IsNullOrEmpty(ov.FilePath);
         IsOmniVoicePickerEnabled = IsOmniVoicePickerVisible && isDefaultOmniVoice;
