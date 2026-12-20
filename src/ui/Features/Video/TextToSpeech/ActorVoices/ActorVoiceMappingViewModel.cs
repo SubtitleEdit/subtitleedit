@@ -111,8 +111,6 @@ public partial class ActorVoiceMappingViewModel : ObservableObject
 
             engineForRow ??= fallbackEngine ?? Engines.FirstOrDefault();
             row.Instruction = instruction;
-            row.HasInstruction = EngineSupportsInstruction(engineForRow);
-            row.HasAdvancedSettings = HasAdvancedSettingsForRow(engineForRow, modelName);
             row.HasModel = engineForRow?.HasModel ?? false;
             // Don't pre-seed row.SelectedModel here: when Rows.Add binds the ComboBox, Models is
             // still empty, so Avalonia's SelectingItemsControl resets SelectedItem to null and
@@ -124,12 +122,6 @@ public partial class ActorVoiceMappingViewModel : ObservableObject
                 if (args.PropertyName == nameof(ActorVoiceRow.SelectedVoice))
                 {
                     UpdateStatus();
-                }
-                else if (args.PropertyName == nameof(ActorVoiceRow.SelectedModel))
-                {
-                    // Qwen3 only takes voice instructions on the VoiceDesign model. When the user
-                    // flips models the row's "..." button has to enable/disable accordingly.
-                    row.HasAdvancedSettings = HasAdvancedSettingsForRow(row.SelectedEngine, row.SelectedModel);
                 }
             };
 
@@ -151,8 +143,6 @@ public partial class ActorVoiceMappingViewModel : ObservableObject
             row.SelectedVoice = null;
             row.SelectedModel = null;
             row.HasModel = false;
-            row.HasInstruction = false;
-            row.HasAdvancedSettings = false;
             return;
         }
 
@@ -188,8 +178,6 @@ public partial class ActorVoiceMappingViewModel : ObservableObject
                 row.SelectedVoice = pickedVoice;
                 row.SelectedModel = pickedModel;
                 row.HasModel = engine.HasModel && models.Length > 0;
-                row.HasInstruction = EngineSupportsInstruction(engine);
-                row.HasAdvancedSettings = HasAdvancedSettingsForRow(engine, pickedModel);
                 row.IsVoiceComboEnabled = voices.Length > 1;
                 UpdateStatus();
 
@@ -306,34 +294,6 @@ public partial class ActorVoiceMappingViewModel : ObservableObject
         }
 
         return voices.First();
-    }
-
-    private static bool EngineSupportsInstruction(ITtsEngine? engine)
-    {
-        // Mirrors the engines that opt into RefreshInstructionVisibility in the main TTS VM. We
-        // expose the field unconditionally for these engines - the cast dialog doesn't know which
-        // sub-model the row will use, and an unused instruction is harmless.
-        return engine is Qwen3TtsCpp or Qwen3TtsCrispAsr or OmniVoiceTtsCpp or BreezeTtsAudioCpp;
-    }
-
-    // True when opening the row-settings sub-window would actually surface usable controls for
-    // this engine+model+voice combination. Used to disable the row's "..." button so users don't
-    // open an empty dialog.
-    //   - Qwen3:     only if the VoiceDesign model is selected (other Qwen3 models ignore the
-    //                instruction field)
-    //   - OmniVoice: always (cloned voices still get the disabled picker with a note)
-    //   - Breeze:    always (voice design or delivery direction)
-    //   - others:    never
-    private static bool HasAdvancedSettingsForRow(ITtsEngine? engine, string? model)
-    {
-        return engine switch
-        {
-            Qwen3TtsCpp => Qwen3TtsCpp.IsVoiceDesignModel(model),
-            Qwen3TtsCrispAsr => Qwen3TtsCrispAsr.IsVoiceDesignModel(model),
-            OmniVoiceTtsCpp => true,
-            BreezeTtsAudioCpp => true,
-            _ => false,
-        };
     }
 
     [RelayCommand]
@@ -456,7 +416,7 @@ public partial class ActorVoiceMappingViewModel : ObservableObject
     private async Task ShowRowSettings(ActorVoiceRow? row)
     {
         if (row?.SelectedEngine == null || Window == null
-            || !HasAdvancedSettingsForRow(row.SelectedEngine, row.SelectedModel))
+            || !row.HasAdvancedSettings)
         {
             return;
         }

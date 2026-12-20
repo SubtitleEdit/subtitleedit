@@ -59,7 +59,7 @@ internal sealed class SubtitleFileWriter(
         await _gate.WaitAsync();
         try
         {
-            await Task.Run(() => Write(path, write));
+            await Task.Run(() => WriteFileAsync(path, write));
         }
         finally
         {
@@ -67,7 +67,7 @@ internal sealed class SubtitleFileWriter(
         }
     }
 
-    private void Write(string path, Action<Stream> write)
+    private async Task WriteFileAsync(string path, Action<Stream> write)
     {
         var target = new FileInfo(path);
         if (target.LinkTarget != null)
@@ -78,7 +78,10 @@ internal sealed class SubtitleFileWriter(
         // Replacing a directory entry on Unix can bypass a read-only file's permissions.
         if (target.Exists)
         {
-            using var check = target.Open(FileMode.Open, FileAccess.Write, FileShare.Read);
+            await RetryFileLockAsync(() =>
+            {
+                using var check = target.Open(FileMode.Open, FileAccess.Write, FileShare.Read);
+            }, target);
         }
 
         var temp = Path.Combine(target.DirectoryName!, Path.GetRandomFileName());
@@ -106,26 +109,26 @@ internal sealed class SubtitleFileWriter(
 
                 try
                 {
-                    (replace ?? File.Replace)(temp, target.FullName, null);
+                    await RetryFileLockAsync(() => (replace ?? File.Replace)(temp, target.FullName, null), target);
                 }
                 catch (Exception ex) when (CanRetryCommit(ex) && File.Exists(temp) && File.Exists(target.FullName))
                 {
                     // Some WebDAV drives report "file not found" for ReplaceFile even when
                     // both files exist (#17725). Rename without truncating the original.
-                    (move ?? File.Move)(temp, target.FullName, true);
+                    await RetryFileLockAsync(() => (move ?? File.Move)(temp, target.FullName, true), target);
                 }
             }
             else
             {
                 try
                 {
-                    (move ?? File.Move)(temp, target.FullName, false);
+                    await RetryFileLockAsync(() => (move ?? File.Move)(temp, target.FullName, false));
                 }
                 catch (Exception ex) when (CanRetryCommit(ex))
                 {
                     // A provider without rename support can still create a new file.
                     // Never overwrite a destination that appeared during Save As.
-                    File.Copy(temp, target.FullName, overwrite: false);
+                    await RetryFileLockAsync(() => File.Copy(temp, target.FullName, overwrite: false));
                     TryDelete(temp);
                 }
             }
@@ -134,6 +137,36 @@ internal sealed class SubtitleFileWriter(
         {
             TryDelete(temp);
             throw;
+        }
+    }
+
+    // Retry only the blocked operation so Save As keeps its no-overwrite guarantee (#17828).
+    private static async Task RetryFileLockAsync(Action operation, FileInfo? existingTarget = null)
+    {
+        const int sharingViolation = unchecked((int)0x80070020);
+        const int lockViolation = unchecked((int)0x80070021);
+        for (var retry = 0; ; retry++)
+        {
+            try
+            {
+                operation();
+                return;
+            }
+            catch (IOException ex) when (retry < 3 && ex.HResult is sharingViolation or lockViolation)
+            {
+                await Task.Delay(50 << retry);
+                if (existingTarget != null)
+                {
+                    // The lock holder may have saved its own edits. Compare fresh metadata
+                    // with the snapshot cached by target.Exists before the first attempt.
+                    var current = new FileInfo(existingTarget.FullName);
+                    if (!current.Exists || current.Length != existingTarget.Length ||
+                        current.LastWriteTimeUtc != existingTarget.LastWriteTimeUtc)
+                    {
+                        throw;
+                    }
+                }
+            }
         }
     }
 

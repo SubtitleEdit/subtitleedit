@@ -24,6 +24,12 @@ public static class TtsInstructionSwap
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
+    // The main Test Voice action can read and save settings outside the gate. Keep
+    // OpenAI overrides local to the worker task so they never reach those settings.
+    private static readonly AsyncLocal<string?> OpenAiOverride = new();
+    internal static string OpenAiInstructions =>
+        OpenAiOverride.Value ?? Se.Settings.Video.TextToSpeech.OpenAiCompatibleInstructions ?? string.Empty;
+
     // Runs `speak` with the given instruction temporarily applied to Se.Settings. Returns
     // whatever `speak` returns. Settings are always restored, even when `speak` throws.
     public static async Task<T> RunAsync<T>(ITtsEngine? engine, string? instruction, Func<Task<T>> speak)
@@ -37,6 +43,15 @@ public static class TtsInstructionSwap
             // file checks), and awaiting it from a command handler runs all of that on the UI
             // thread. That is how the CrispASR --help probe froze the whole app in #12878, and
             // even without a deadlock it stalls the window for as long as a server takes to spawn.
+            if (engine is OpenAiCompatibleSpeech)
+            {
+                return await Task.Run(() =>
+                {
+                    OpenAiOverride.Value = string.IsNullOrWhiteSpace(instruction) ? null : instruction;
+                    return speak();
+                });
+            }
+
             return await Task.Run(speak);
         }
         finally

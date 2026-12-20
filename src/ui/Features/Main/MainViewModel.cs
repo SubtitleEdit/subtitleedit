@@ -30579,6 +30579,29 @@ public partial class MainViewModel :
     }
 
     private readonly SubtitleFileWriter _subtitleFileWriter = new();
+    private DateTime _nextAutoSaveErrorLogUtc;
+
+    private async Task ReportSaveFailureAsync(Exception ex, string fileName, bool isAutoSave, string document)
+    {
+        // A locked file can fail on every auto-save tick while it remains dirty.
+        if (!isAutoSave || DateTime.UtcNow >= _nextAutoSaveErrorLogUtc)
+        {
+            SeLogger.Error(ex, $"{(isAutoSave ? "Auto-save" : "Save")} failed for {document} (0x{ex.HResult:X8})");
+            if (isAutoSave)
+            {
+                _nextAutoSaveErrorLogUtc = DateTime.UtcNow.AddMinutes(1);
+            }
+        }
+
+        var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
+        if (isAutoSave)
+        {
+            ShowStatus(message);
+            return;
+        }
+
+        await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+    }
 
     private async Task<bool> SaveSubtitle(bool isAutoSave = false)
     {
@@ -30669,16 +30692,7 @@ public partial class MainViewModel :
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
-            if (isAutoSave)
-            {
-                // Don't spam modal error dialogs on a timer; surface it in the status bar instead.
-                ShowStatus(message);
-                return false;
-            }
-
-            await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            await ReportSaveFailureAsync(ex, fileName, isAutoSave, "main subtitle");
             return false;
         }
 
@@ -30747,14 +30761,7 @@ public partial class MainViewModel :
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
-            if (isAutoSave)
-            {
-                ShowStatus(message);
-                return false;
-            }
-
-            await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            await ReportSaveFailureAsync(ex, fileName, isAutoSave, "binary subtitle");
             return false;
         }
 
@@ -30851,15 +30858,7 @@ public partial class MainViewModel :
         }
         catch (Exception ex)
         {
-            var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
-            if (isAutoSave)
-            {
-                ShowStatus(message);
-                return false;
-            }
-
-            await MessageBox.Show(Window!, Se.Language.General.Error, message, MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            await ReportSaveFailureAsync(ex, fileName, isAutoSave, "original subtitle");
             return false;
         }
 

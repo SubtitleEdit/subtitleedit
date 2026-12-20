@@ -33,6 +33,8 @@ Subtitle Edit detects the format automatically. It also checks for timed text, C
 
 When opening a video with several subtitle tracks, select the language and track you want. Text tracks open in the editor. For image tracks, use [OCR](ocr.md) to turn the pictures into editable text. For VobSub files, open the `.idx` file with the matching `.sub` file in the same folder and choose a language if prompted.
 
+To export several subtitle tracks from an MKV, hold **Ctrl** (**Cmd** on macOS) and click the tracks, or use **Shift** to select a range. Choose **Export** and pick a folder. The progress bar shows the current file and overall progress. Select a single track to choose its filename or open it with **OK**.
+
 ### Open (keep video)
 
 Open a subtitle file while keeping the currently loaded video.
