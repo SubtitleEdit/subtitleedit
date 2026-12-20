@@ -1,0 +1,162 @@
+using System.Text;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Nikse.SubtitleEdit;
+using Nikse.SubtitleEdit.Core.BluRaySup;
+using Nikse.SubtitleEdit.Core.ContainerFormats.Matroska;
+using Nikse.SubtitleEdit.Features.Shared.PickMatroskaTrack;
+using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
+using Nikse.SubtitleEdit.Features.Shared.PromptFilesSaved;
+using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
+
+namespace UITests.Features.Shared;
+
+public class PickMatroskaTrackExportTests
+{
+    private sealed class Destination(string folder) : StubFileHelper, IFolderHelper
+    {
+        public override Task<string> PickSaveSubtitleFile(Visual sender, string extension, string suggestedFileName, string title)
+            => Task.FromResult(Path.Combine(folder, "chosen" + extension));
+
+        public Task<string> PickFolderAsync(Window window, string title, string? suggestedStartFolder = null) => Task.FromResult(folder);
+        public Task OpenFolder(Window window, string folder) => throw new NotSupportedException();
+        public Task OpenFolderWithFileSelected(Window window, string selectedFile) => throw new NotSupportedException();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Export_ShowsProgressAndWritesSelectedTracks(bool multiple, bool cancel)
+    {
+        using var settings = new SettingsScope("General.WindowPositions");
+        Se.Settings.General.WindowPositions = [];
+        using var mkv = new MatroskaFile(Path.Combine(AppContext.BaseDirectory, "Files", "sample_MKV_VobSub_PGS.mkv"));
+        var folder = Directory.CreateTempSubdirectory();
+        var destination = new Destination(folder.FullName);
+        var services = new ServiceCollection();
+        services.AddSubtitleEditServices();
+        services.AddSingleton<IFileHelper>(destination);
+        services.AddSingleton<IFolderHelper>(destination);
+        using var provider = services.BuildServiceProvider();
+        var vm = provider.GetRequiredService<PickMatroskaTrackViewModel>();
+        vm.Initialize(mkv, mkv.GetTracks(subtitleOnly: true), mkv.Path);
+        var window = new PickMatroskaTrackWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            if (multiple)
+            {
+                window.UpdateLayout();
+                var row = vm.TracksGrid.ContainerFromIndex(1)!;
+                var point = row.TranslatePoint(new Point(18, row.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Left, RawInputModifiers.Shift);
+                window.MouseUp(point, MouseButton.Left, RawInputModifiers.Shift);
+                Assert.Equal(2, vm.TracksGrid.Selection.Count);
+            }
+            else
+            {
+                vm.TracksGrid.SelectedItem = vm.Tracks.Single(t => t.Codec == MatroskaTrackType.BluRay);
+            }
+
+            var bar = window.GetLogicalDescendants().OfType<ProgressBar>().Single();
+            var progress = new List<double>();
+            bar.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ProgressBar.ValueProperty && bar.IsEffectivelyVisible && vm.IsExporting)
+                {
+                    progress.Add(bar.Value);
+                    if (cancel)
+                    {
+                        vm.CancelCommand.Execute(null);
+                    }
+                }
+            };
+
+            var chosen = Path.Combine(folder.FullName, "chosen.sup");
+            if (cancel)
+            {
+                File.WriteAllText(chosen, "original");
+            }
+
+            await Export();
+            Assert.Contains(progress, value => value > 0 && value < 100);
+            Assert.Equal(progress.Order(), progress);
+            Assert.False(bar.IsEffectivelyVisible);
+            if (cancel)
+            {
+                Assert.True(window.IsVisible);
+                Assert.True(vm.ExportCommand.CanExecute(null));
+                Assert.Equal("original", File.ReadAllText(chosen));
+                Assert.Single(folder.GetFiles());
+                return;
+            }
+
+            Assert.Equal(100, progress.Last());
+            var sup = Assert.Single(folder.GetFiles("*.sup"));
+            Assert.Equal(2, BluRaySupParser.ParseBluRaySup(sup.FullName, new StringBuilder()).Count);
+            if (!multiple)
+            {
+                Assert.Equal("chosen.sup", sup.Name);
+                Assert.Single(folder.GetFiles());
+                return;
+            }
+
+            var sub = Assert.Single(folder.GetFiles("*.sub"));
+            Assert.True(sub.Length > 0);
+            var idx = Path.ChangeExtension(sub.FullName, ".idx");
+            Assert.Contains("timestamp:", File.ReadAllText(idx));
+
+            // A previous .sup or even just the .idx of a VobSub pair must be left alone.
+            sub.Delete();
+            File.WriteAllText(idx, "existing index");
+            File.WriteAllText(sup.FullName, "existing PGS");
+            await Export();
+            Assert.Equal("existing index", File.ReadAllText(idx));
+            Assert.Equal("existing PGS", File.ReadAllText(sup.FullName));
+            Assert.Equal(2, folder.GetFiles("*.sup").Length);
+            Assert.Equal(2, folder.GetFiles("*.idx").Length);
+        }
+        finally
+        {
+            window.Close();
+            folder.Delete(recursive: true);
+        }
+
+        async Task Export()
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (!vm.ExportCommand.CanExecute(null)) // Wait for the preview to release the MKV.
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            Assert.Equal(!multiple, vm.OkCommand.CanExecute(null));
+            var export = vm.ExportCommand.ExecuteAsync(null);
+            while (!export.IsCompleted && window.OwnedWindows.Count == 0)
+            {
+                await Task.Delay(10, timeout.Token);
+            }
+
+            if (cancel)
+            {
+                Assert.Empty(window.OwnedWindows);
+                await export;
+                return;
+            }
+
+            var result = Assert.Single(window.OwnedWindows);
+            result.Close();
+            await export.WaitAsync(timeout.Token);
+            Assert.IsType(multiple ? typeof(PromptFilesSavedWindow) : typeof(PromptFileSavedWindow), result);
+        }
+    }
+}

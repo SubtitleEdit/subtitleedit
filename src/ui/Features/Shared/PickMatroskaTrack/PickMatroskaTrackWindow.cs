@@ -6,7 +6,9 @@ using Avalonia.Layout;
 using Avalonia.Threading;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Platform.Progress;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
+using System;
 using System.Globalization;
 
 namespace Nikse.SubtitleEdit.Features.Shared.PickMatroskaTrack;
@@ -24,20 +26,43 @@ public class PickMatroskaTrackWindow : Window
         MinHeight = 600;
         CanResize = true;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Closing += delegate { UiUtil.SaveWindowPosition(this); };
+        Closing += (_, e) =>
+        {
+            // The caller disposes the MKV as soon as the picker closes.
+            if (vm.IsExporting)
+            {
+                e.Cancel = true;
+                vm.ExportCommand.Cancel();
+                return;
+            }
+
+            UiUtil.SaveWindowPosition(this);
+        };
         Loaded += delegate { UiUtil.RestoreWindowPosition(this); };
         EditorChrome.ApplyWindow(this, EditorWindowStyles.Picker);
         DataContext = vm;
 
-        var tracksView = EditorChrome.MakePickerListSection(Se.Language.Video.EmbeddedTracks, MakeTracksView(vm));
+        var hint = string.Format(Se.Language.File.Import.ExportMultipleTracksHint, OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl");
+        var tracksView = EditorChrome.MakePickerListSection(Se.Language.Video.EmbeddedTracks, MakeTracksView(vm), below: EditorChrome.MakeHint(hint));
         var labelSubtitleCount = EditorChrome.MakeBoundHint(nameof(vm.SubtitleCountText));
         var subtitleView = EditorChrome.MakePickerListSection(Se.Language.General.Preview, MakeSubtitleView(vm), labelSubtitleCount);
 
         var buttonExport = EditorChrome.MakeTextToolButton("fa-solid fa-file-export", Se.Language.General.ExportDotDotDot, vm.ExportCommand);
+        buttonExport.WithBindIsVisible(nameof(vm.IsExporting), InverseBooleanConverter.Instance);
+        var progressBar = UiUtil.MakeProgressBar(6);
+        progressBar.Bind(ProgressBar.ValueProperty, new Binding(nameof(vm.ProgressValue)));
+        progressBar.WithPlatformProgress(this, nameof(vm.IsExporting));
+        var progress = new StackPanel
+        {
+            Spacing = 4,
+            Children = { EditorChrome.MakeBoundHint(nameof(vm.ProgressText)), progressBar },
+        };
+        progress.Bind(IsVisibleProperty, new Binding(nameof(vm.IsExporting)));
+        var exportPanel = new Grid { Children = { buttonExport, progress } };
         var buttonOk = EditorChrome.AsPrimary(UiUtil.MakeButtonOk(vm.OkCommand));
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
 
-        Content = EditorChrome.MakeRoot(EditorChrome.MakeTwoPanes(tracksView, subtitleView), EditorChrome.MakeButtonBar(buttonExport, buttonCancel, buttonOk));
+        Content = EditorChrome.MakeRoot(EditorChrome.MakeTwoPanes(tracksView, subtitleView), EditorChrome.MakeButtonBar(exportPanel, buttonCancel, buttonOk));
 
         //KeyDown += (_, e) => vm.OnKeyDown(e);
         AddHandler(KeyDownEvent, vm.OnKeyDownHandler, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, handledEventsToo: false);
@@ -56,7 +81,8 @@ public class PickMatroskaTrackWindow : Window
     private static TableView MakeTracksView(PickMatroskaTrackViewModel vm)
     {
         var booleanToCheckMarkConverter = new BooleanToCheckMarkConverter();
-        var dataGridTracks = TableViewExtras.MakeTableView(multiSelect: false);
+        var dataGridTracks = TableViewExtras.MakeTableView();
+        dataGridTracks.Bind(IsEnabledProperty, new Binding(nameof(vm.IsExporting)) { Converter = InverseBooleanConverter.Instance });
         dataGridTracks.WithAccessibleName(Se.Language.General.SelectSubtitle);
         dataGridTracks.Width = double.NaN;
         dataGridTracks.Height = double.NaN;
