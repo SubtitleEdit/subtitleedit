@@ -87,6 +87,7 @@ public class OpenAiCompatibleOcrTests
         public string? Url;
         public string? Body;
         public HttpStatusCode Status = HttpStatusCode.OK;
+        public string Response = """{"choices":[{"message":{"content":"Hello\nworld"}}],"content":"ignore"}""";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
@@ -95,9 +96,7 @@ public class OpenAiCompatibleOcrTests
             Body = await request.Content!.ReadAsStringAsync(token);
             return new HttpResponseMessage(Status)
             {
-                Content = new StringContent(Status == HttpStatusCode.OK
-                    ? """{"choices":[{"message":{"content":"Hello\nworld"}}],"content":"ignore"}"""
-                    : "Invalid credentials: secret"),
+                Content = new StringContent(Status == HttpStatusCode.OK ? Response : "Invalid credentials: secret"),
             };
         }
     }
@@ -137,5 +136,23 @@ public class OpenAiCompatibleOcrTests
         await engine.Ocr(image, "http://localhost:8080/v1/chat/completions", "glmocr", "English", "", CancellationToken.None);
         Assert.Null(handler.Authorization);
         Assert.Empty(engine.Error);
+    }
+
+    // Some compatible servers answer with typed content parts instead of one string.
+    [Theory]
+    [InlineData("""[{"type":"thinking","thinking":[{"type":"text","text":"Two lines."}]},{"type":"text","text":"Hello\n"},{"type":"text","text":"world"}]""", "Hello\nworld")]
+    [InlineData("""[{"text":"Hello"}]""", "Hello")]
+    [InlineData("[]", "")]
+    [InlineData("null", "")]
+    public async Task ReadsContentReturnedAsParts(string content, string expected)
+    {
+        var handler = new Handler { Response = """{"choices":[{"message":{"content":""" + content + "}}]}" };
+        using var engine = new LlamaCppOcr(new HttpClient(handler), 1);
+        using var image = new SKBitmap(8, 8);
+
+        var text = await engine.Ocr(image, "http://localhost:8080/v1/chat/completions", "vision", "English", "", CancellationToken.None);
+
+        Assert.Empty(engine.Error);
+        Assert.Equal(expected.ReplaceLineEndings(), text.ReplaceLineEndings());
     }
 }
