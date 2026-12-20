@@ -36338,9 +36338,15 @@ public partial class MainViewModel :
                         return;
                     }
 
-                    if (!Se.Settings.Tools.AllowSingleLetterShortcutsInTextbox && !AlwaysAllowedSingleKeyShortcuts.Contains(key) && isBareKeyChord)
+                    // Let the normal shortcut dispatch consume bound keypad keys in subtitle editors
+                    // (#17855). Use the logical key so NumLock-off navigation stays with the editor.
+                    var isEditorNumPadKey = keyEventArgs.KeyModifiers == KeyModifiers.None &&
+                        keyEventArgs.Key is (>= Key.NumPad0 and <= Key.NumPad9 or Key.Add or Key.Subtract or Key.Multiply or Key.Divide) &&
+                        (EditTextBox.IsFocused || EditTextBoxOriginal.IsFocused);
+                    if (isBareKeyChord && !isEditorNumPadKey && !Se.Settings.Tools.AllowSingleLetterShortcutsInTextbox &&
+                        !AlwaysAllowedSingleKeyShortcuts.Contains(key))
                     {
-                        return; // allow single key shortcuts in text input if enabled in settings, or if it's not an allowed single key shortcut
+                        return;
                     }
                 }
             }
