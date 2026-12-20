@@ -3953,6 +3953,7 @@
       "fileTypeAssociations": "File type associations",
       "fileAssociationsRequireAdmin": "Administrator privileges are required to change file associations.",
       "fileAssociationsRestricted": "Security restrictions prevent changes to file associations.",
+      "fileAssociationsPendingX": "Choose the default app in Windows Settings for these file types: {0}",
       "openWindowsFileAssociations": "Open Windows Settings to set file associations manually?",
       "textBoxColorTags": "Color tags (HTML/ASSA) in subtitle text box",
       "textBoxLiveSpellCheck": "Live spell check in subtitle text box",

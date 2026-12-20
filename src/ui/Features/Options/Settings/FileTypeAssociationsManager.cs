@@ -13,19 +13,37 @@ namespace Nikse.SubtitleEdit.Features.Options.Settings;
 
 public static class FileTypeAssociationsManager
 {
-    public static void LoadFileTypeAssociations(IEnumerable<FileTypeAssociationViewModel> fileTypeAssociations)
+    public static void LoadFileTypeAssociations(IEnumerable<FileTypeAssociationViewModel> items, bool preserveEdits = false)
     {
-        if (!OperatingSystem.IsWindows())
+        if (OperatingSystem.IsWindows())
         {
-            return;
+            Refresh(items, FileTypeAssociationsHelper.IsDefault, preserveEdits);
+        }
+    }
+
+    internal static List<string> Refresh(IEnumerable<FileTypeAssociationViewModel> items,
+        Func<string, bool> isDefault, bool preserveEdits = false)
+    {
+        var unresolved = new List<string>();
+        foreach (var item in items)
+        {
+            var edited = item.IsAssociated != item.InitialIsAssociated;
+            if (edited && preserveEdits)
+            {
+                continue;
+            }
+
+            var actual = isDefault(item.Extension);
+            if (edited && actual != item.IsAssociated)
+            {
+                unresolved.Add(item.Extension);
+            }
+
+            item.InitialIsAssociated = actual;
+            item.IsAssociated = actual;
         }
 
-        foreach (var item in fileTypeAssociations)
-        {
-            GetIconPath(item);
-            item.IsAssociated = FileTypeAssociationsHelper.IsDefault(item.Extension, "SubtitleEdit5");
-            item.InitialIsAssociated = item.IsAssociated;
-        }
+        return unresolved;
     }
 
     public static async Task SaveFileTypeAssociationsAsync(
@@ -37,65 +55,31 @@ public static class FileTypeAssociationsManager
             return;
         }
 
-        var changed = fileTypeAssociations
-            .Where(item => item.IsAssociated != item.InitialIsAssociated)
-            .ToList();
-
-        if (changed.Count == 0)
+        var items = fileTypeAssociations.ToList();
+        if (!items.Any(item => item.IsAssociated != item.InitialIsAssociated))
         {
             return;
         }
-
-        var exeFileName = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName;
-        if (string.IsNullOrEmpty(exeFileName) || !File.Exists(exeFileName))
-        {
-            return;
-        }
-
-        // Resolve icon paths on the UI thread (AssetLoader is an Avalonia call).
-        var work = changed
-            .Select(item => (
-                item.Extension,
-                item.IsAssociated,
-                IconPath: item.IsAssociated ? GetIconPath(item) : string.Empty))
-            .ToList();
 
         try
         {
-            await Task.Run(() =>
-            {
-                foreach (var item in work)
-                {
-                    if (item.IsAssociated)
-                    {
-                        FileTypeAssociationsHelper.SetFileAssociation(item.Extension, exeFileName, "SubtitleEdit5", item.IconPath);
-                    }
-                    else
-                    {
-                        FileTypeAssociationsHelper.DeleteFileAssociation(item.Extension, "SubtitleEdit5");
-                    }
-                }
+            var exePath = Environment.ProcessPath ?? throw new InvalidOperationException("Cannot locate Subtitle Edit.");
+            // Resolve Avalonia assets on the UI thread before updating the registry.
+            var formats = items.Select(item => (item.Extension, GetIconPath(item))).ToList();
+            await FileTypeAssociationsHelper.RegisterAsync(exePath, formats);
 
-                FileTypeAssociationsHelper.Refresh();
-            });
-
-            foreach (var item in changed)
+            var unresolved = Refresh(items, FileTypeAssociationsHelper.IsDefault);
+            if (unresolved.Count > 0)
             {
-                item.InitialIsAssociated = item.IsAssociated;
+                await ShowFileAssociationMessageAsync(window,
+                    string.Format(Se.Language.Options.Settings.FileAssociationsPendingX, string.Join(", ", unresolved)),
+                    openSettings: true, registered: true);
             }
         }
-        catch (UnauthorizedAccessException ex)
+        catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException)
         {
-            Se.LogError(ex, "SaveFileTypeAssociations - Unauthorized access");
-            await ShowFileAssociationErrorAsync(
-                window,
-                Se.Language.Options.Settings.FileAssociationsRequireAdmin,
-                openSettings: true);
-        }
-        catch (System.Security.SecurityException ex)
-        {
-            Se.LogError(ex, "SaveFileTypeAssociations - Security exception");
-            await ShowFileAssociationErrorAsync(
+            Se.LogError(ex, "SaveFileTypeAssociations - Access denied");
+            await ShowFileAssociationMessageAsync(
                 window,
                 Se.Language.Options.Settings.FileAssociationsRestricted,
                 openSettings: true);
@@ -103,7 +87,7 @@ public static class FileTypeAssociationsManager
         catch (Exception ex)
         {
             Se.LogError(ex, "SaveFileTypeAssociations - Unexpected error");
-            await ShowFileAssociationErrorAsync(
+            await ShowFileAssociationMessageAsync(
                 window,
                 string.Format(Se.Language.General.ErrorX, ex.Message),
                 openSettings: false);
@@ -141,10 +125,10 @@ public static class FileTypeAssociationsManager
         return File.Exists(iconFileName) ? iconFileName : string.Empty;
     }
 
-    private static async Task ShowFileAssociationErrorAsync(
+    private static async Task ShowFileAssociationMessageAsync(
         Window? window,
         string message,
-        bool openSettings)
+        bool openSettings, bool registered = false)
     {
         if (window == null || window.IsClosing())
         {
@@ -170,13 +154,15 @@ public static class FileTypeAssociationsManager
             {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
-                    FileName = "ms-settings:defaultapps",
+                    FileName = registered && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22621)
+                        ? "ms-settings:defaultapps?registeredAppUser=SubtitleEdit5"
+                        : "ms-settings:defaultapps",
                     UseShellExecute = true,
                 });
             }
             catch (Exception ex)
             {
-                Se.LogError(ex, "ShowFileAssociationErrorAsync - OpenWindowsDefaultAppsSettings");
+                Se.LogError(ex, "ShowFileAssociationMessageAsync - OpenWindowsDefaultAppsSettings");
             }
         }
     }

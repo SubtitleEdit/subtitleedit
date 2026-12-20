@@ -1,139 +1,79 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
+using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Logic.Platform.Windows;
 
+[SupportedOSPlatform("windows")]
 internal static partial class FileTypeAssociationsHelper
 {
-    // Shell notification constants
+    private const string AppName = "SubtitleEdit5";
+    private const string CapabilitiesPath = @"Software\SubtitleEdit5\Capabilities";
     private const int SHCNE_ASSOCCHANGED = 0x08000000;
-    private const uint SHCNF_IDLIST = 0x0000;
     private const uint SHCNF_FLUSH = 0x1000;
+    private const int S_FALSE = 1;
+    private const uint ASSOCSTR_EXECUTABLE = 2;
 
-    [LibraryImport("Shell32.dll", SetLastError = true)]
+    [LibraryImport("Shell32.dll")]
     private static partial void SHChangeNotify(int eventId, uint flags, nint item1, nint item2);
 
-    /// <summary>
-    /// Checks if the app is currently the default handler for a specific extension.
-    /// It checks both the ProgID and the "UserChoice" (the Windows 10+ standard).
-    /// </summary>
-    internal static bool IsDefault(string ext, string appName)
+    [LibraryImport("Shlwapi.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static unsafe partial int AssocQueryStringW(uint flags, uint query, string extension,
+        string verb, char* output, ref uint length);
+
+    // Ask the shell so an "Open with" choice using a different ProgID also counts.
+    internal static unsafe bool IsDefault(string extension)
     {
-#pragma warning disable CA1416
-        try
-        {
-            string progId = $"{appName}{ext}";
-
-            // 1. Check Modern "UserChoice" (Windows 10/11)
-            // This key is read-only for apps, but we can read it to see who won the 'war'.
-            using (var userChoice = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{ext}\UserChoice"))
-            {
-                // UserChoice is authoritative when present: it is what Explorer's "Always open
-                // with" writes. Only falling through on a MATCH meant that after the user
-                // reassigned the extension to another app, the legacy Software\Classes default -
-                // which SE wrote itself when it registered - still answered "yes, SE is default".
-                var progIdValue = userChoice?.GetValue("Progid") as string;
-                if (!string.IsNullOrEmpty(progIdValue))
-                {
-                    return progIdValue == progId;
-                }
-            }
-
-            // 2. Fallback: Check the old-school Software\Classes
-            using (var key = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{ext}"))
-            {
-                var val = key?.GetValue("") as string;
-                return val == progId;
-            }
-        }
-        catch
+        uint length = 0;
+        if (AssocQueryStringW(0, ASSOCSTR_EXECUTABLE, extension, "open", null, ref length) != S_FALSE || length == 0)
         {
             return false;
         }
-#pragma warning restore CA1416
+
+        fixed (char* buffer = new char[length])
+        {
+            return AssocQueryStringW(0, ASSOCSTR_EXECUTABLE, extension, "open", buffer, ref length) == 0 &&
+                   string.Equals(new string(buffer), Environment.ProcessPath, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
-    /// <summary>
-    /// Registers the file association using both the legacy ProgID method 
-    /// and the modern OpenWithProgids fallback.
-    /// </summary>
-    internal static void SetFileAssociation(string ext, string exePath, string appName, string iconPath = "")
+    // Register the available handlers independently of the user's chosen defaults.
+    internal static Task RegisterAsync(string exePath, IEnumerable<(string Extension, string IconPath)> formats)
     {
-#pragma warning disable CA1416
-        string progId = $"{appName}{ext}";
-        string friendlyName = $"{GetFriendlyName(ext)} Subtitle File";
-
-        // --- STEP 1: Old-School ProgID Registration ---
-        // This defines WHAT your app is (Icon, Command, Name)
-        using (var rootKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{progId}"))
+        return Task.Run(() =>
         {
-            rootKey.SetValue("", friendlyName);
-
-            using (var iconKey = rootKey.CreateSubKey("DefaultIcon"))
-            {
-                var iconValue = !string.IsNullOrEmpty(iconPath) && File.Exists(iconPath)
-                    ? $"\"{iconPath}\",0"
-                    : $"\"{exePath}\",0";
-                iconKey.SetValue("", iconValue);
-            }
-
-            using (var cmdKey = rootKey.CreateSubKey(@"shell\open\command"))
-            {
-                cmdKey.SetValue("", $"\"{exePath}\" \"%1\"");
-            }
-        }
-
-        // --- STEP 2: Extension Mapping ---
-        using (var extKey = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{ext}"))
-        {
-            // Set as default (Old school - works on Win7 and fresh Win10 installs)
-            extKey.SetValue("", progId);
-
-            // --- STEP 3: Modern Fallback (OpenWithProgids) ---
-            // This tells Windows 10/11: "I am capable of opening this." 
-            // Even if Windows denies the "Default" status, you'll be in the 'Open With' menu.
-            using (var openWith = extKey.CreateSubKey("OpenWithProgids"))
-            {
-                openWith.SetValue(progId, Array.Empty<byte>(), RegistryValueKind.Binary);
-            }
-        }
-
-        Refresh();
-#pragma warning restore CA1416
+            WriteRegistration(Registry.CurrentUser, exePath, formats);
+            SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSH, nint.Zero, nint.Zero);
+        });
     }
 
-    /// <summary>
-    /// Cleans up registry entries for the specific app/extension pair.
-    /// </summary>
-    internal static void DeleteFileAssociation(string ext, string appName)
+    internal static void WriteRegistration(RegistryKey root, string exePath, IEnumerable<(string Extension, string IconPath)> formats)
     {
-#pragma warning disable CA1416
-        string progId = $"{appName}{ext}";
-
-        // Delete the ProgID definition
-        Registry.CurrentUser.DeleteSubKeyTree($@"Software\Classes\{progId}", false);
-
-        // Remove from the extension mapping
-        using (var extKey = Registry.CurrentUser.OpenSubKey($@"Software\Classes\{ext}", true))
+        using var capabilities = root.CreateSubKey(CapabilitiesPath);
+        capabilities.SetValue("ApplicationName", "Subtitle Edit");
+        capabilities.SetValue("ApplicationDescription", "Subtitle editor");
+        capabilities.SetValue("ApplicationIcon", $"\"{exePath}\",0");
+        using var associations = capabilities.CreateSubKey("FileAssociations");
+        foreach (var (ext, iconPath) in formats)
         {
-            if (extKey != null)
-            {
-                if (extKey.GetValue("")?.ToString() == progId)
-                {
-                    extKey.DeleteValue("");
-                }
-
-                using (var openWith = extKey.OpenSubKey("OpenWithProgids", true))
-                {
-                    openWith?.DeleteValue(progId, false);
-                }
-            }
+            var progId = AppName + ext;
+            using var handler = root.CreateSubKey($@"Software\Classes\{progId}");
+            handler.SetValue("", $"{GetFriendlyName(ext)} Subtitle File");
+            using var icon = handler.CreateSubKey("DefaultIcon");
+            icon.SetValue("", $"\"{(File.Exists(iconPath) ? iconPath : exePath)}\",0");
+            using var command = handler.CreateSubKey(@"shell\open\command");
+            command.SetValue("", $"\"{exePath}\" \"%1\"");
+            using var openWith = root.CreateSubKey($@"Software\Classes\{ext}\OpenWithProgids");
+            openWith.SetValue(progId, Array.Empty<byte>(), RegistryValueKind.None);
+            associations.SetValue(ext, progId);
         }
 
-        Refresh();
-#pragma warning restore CA1416
+        using var apps = root.CreateSubKey(@"Software\RegisteredApplications");
+        apps.SetValue(AppName, CapabilitiesPath);
     }
 
     private static string GetFriendlyName(string ext) => ext.ToLowerInvariant() switch
@@ -145,10 +85,4 @@ internal static partial class FileTypeAssociationsHelper
         ".sup" => "Blu-ray PGS",
         _ => ext.TrimStart('.').ToUpper()
     };
-
-    internal static void Refresh()
-    {
-        // Flush the shell cache so icons change immediately
-        SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_FLUSH | SHCNF_IDLIST, nint.Zero, nint.Zero);
-    }
 }
