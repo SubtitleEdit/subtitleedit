@@ -10,6 +10,9 @@ public class LanguageTranslate
     public string ReCopyTextToClipboard { get; set; }
     public string BlockXOfY { get; set; }
     public string TextInClipboardIsSameAsSourceText { get; set; }
+    public string BlockCountMismatch { get; set; }
+    public string RetryWithBlockSize { get; set; }
+    public string AlignAnyway { get; set; }
     public string TextInClipboardIsSameAsPreviousBlock { get; set; }
     public string LineMerge { get; set; }
     public string DelayInSecondsBetweenRequests { get; set; }
@@ -109,6 +112,9 @@ public class LanguageTranslate
         ReCopyTextToClipboard = "Re-copy text to clipboard (for translator/AI)";
         BlockXOfY = "Block {0} of {1}";
         TextInClipboardIsSameAsSourceText = "The text in clipboard is the same as the source text, please try again.";
+        BlockCountMismatch = "Received {0} translated segments for {1} subtitles. The translation may be incomplete or the separators may have changed. Aligning the text could put dialogue on the wrong subtitles.";
+        RetryWithBlockSize = "Retry with {0} characters";
+        AlignAnyway = "Align anyway";
         TextInClipboardIsSameAsPreviousBlock = "The text in clipboard is the translation of the previous block - copy the translation of this block, then try again.";
         LineMerge = "Line merge";
         DelayInSecondsBetweenRequests = "Delay in seconds between requests";

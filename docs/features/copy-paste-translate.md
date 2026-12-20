@@ -19,6 +19,14 @@ Translate subtitles by copying text blocks for translation in an external tool, 
 8. Repeat for all blocks
 9. Click **OK** to apply all translations
 
+## When the translation looks incomplete
+
+If the number of translated segments differs from the number of subtitles, Subtitle Edit pauses before changing the block. **Retry** copies the current block again, offering a smaller size when possible. The new size also applies to the remaining subtitles. Earlier translations stay in place.
+
+Choose **Align anyway** only if you have checked that the translation is complete and the translator changed the separators. **Cancel** returns to the grid without applying the current block.
+
+If a service cuts off long pastes, try a maximum of 450 characters. Subtitle Edit counts separators and line breaks toward the limit and keeps each subtitle intact, even if a single subtitle exceeds it.
+
 ## Settings
 
 - **Max block size** — Maximum number of characters per block (default 5000, range 100–500,000). Smaller blocks generally give more reliable translations.

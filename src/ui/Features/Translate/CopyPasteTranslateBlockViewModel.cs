@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Translate;
 using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Translate;
@@ -46,9 +47,9 @@ public partial class CopyPasteTranslateBlockViewModel : ObservableObject
             return;
         }
 
-        TranslatedText = await ClipboardHelper.GetTextAsync(Window) ?? string.Empty;
+        TranslatedText = CopyPasteTranslator.RemoveDeepLFooter(await ClipboardHelper.GetTextAsync(Window) ?? string.Empty);
 
-        if (TranslatedText == string.Empty)
+        if (string.IsNullOrWhiteSpace(TranslatedText))
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.General.NoTextInClipboard,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
