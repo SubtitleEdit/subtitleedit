@@ -30,9 +30,9 @@ namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 /// </summary>
 internal sealed class TimelineThumbnailCache
 {
-    public const int ThumbnailHeight = 54;
-
     private const int MaxCachedThumbnails = 600;
+    // Approximate decoded RGBA storage. Large thumbnails should not multiply the cache footprint.
+    private const int MaxCachedBytes = 16 * 1024 * 1024;
     private const int MaxPendingRequests = 48;
     private const int MaxConsecutiveFailures = 5;
     private const int FfmpegTimeoutMs = 15_000;
@@ -43,6 +43,8 @@ internal sealed class TimelineThumbnailCache
     private readonly Dictionary<long, Bitmap?> _thumbnails = new();
     private readonly List<(long Milliseconds, long ToleranceMilliseconds)> _pending = new();
     private string _videoFileName = string.Empty;
+    private int _thumbnailHeight;
+    private long _cachedBytes;
     private int _generation;
     private int _consecutiveFailures;
     private bool _workerRunning;
@@ -80,7 +82,7 @@ internal sealed class TimelineThumbnailCache
     /// the file is left alone. A keyframe up to <paramref name="toleranceMilliseconds"/> before
     /// the spot is good enough.
     /// </summary>
-    public Bitmap? Get(string? videoFileName, long milliseconds, long toleranceMilliseconds)
+    public Bitmap? Get(string? videoFileName, long milliseconds, long toleranceMilliseconds, int thumbnailHeight)
     {
         if (string.IsNullOrEmpty(videoFileName))
         {
@@ -89,13 +91,14 @@ internal sealed class TimelineThumbnailCache
 
         lock (_lock)
         {
-            if (!string.Equals(videoFileName, _videoFileName, StringComparison.Ordinal))
+            if (!string.Equals(videoFileName, _videoFileName, StringComparison.Ordinal) || thumbnailHeight != _thumbnailHeight)
             {
                 // Bitmaps are only dropped, never disposed: one may be part of the frame the
                 // compositor is drawing right now.
-                _thumbnails.Clear();
+                ClearThumbnails();
                 _pending.Clear();
                 _videoFileName = videoFileName;
+                _thumbnailHeight = thumbnailHeight;
                 _consecutiveFailures = 0;
                 _generation++;
             }
@@ -123,6 +126,12 @@ internal sealed class TimelineThumbnailCache
         return null;
     }
 
+    private void ClearThumbnails()
+    {
+        _thumbnails.Clear();
+        _cachedBytes = 0;
+    }
+
     // Called with _lock held
     private void StartWorkerIfNeeded()
     {
@@ -140,6 +149,7 @@ internal sealed class TimelineThumbnailCache
             string videoFileName;
             long milliseconds;
             long toleranceMilliseconds;
+            int thumbnailHeight;
             int generation;
             lock (_lock)
             {
@@ -152,29 +162,34 @@ internal sealed class TimelineThumbnailCache
                 (milliseconds, toleranceMilliseconds) = _pending[^1];
                 _pending.RemoveAt(_pending.Count - 1);
                 videoFileName = _videoFileName;
+                thumbnailHeight = _thumbnailHeight;
                 generation = _generation;
             }
 
             var failed = false;
-            var bitmap = ExtractKeyframe(videoFileName, milliseconds, toleranceMilliseconds) ??
-                         ExtractFrame(videoFileName, milliseconds, out failed);
+            var bitmap = ExtractKeyframe(videoFileName, milliseconds, toleranceMilliseconds, thumbnailHeight) ??
+                         ExtractFrame(videoFileName, milliseconds, thumbnailHeight, out failed);
 
             lock (_lock)
             {
                 if (generation != _generation)
                 {
-                    continue; // another video was opened meanwhile
+                    continue; // the video or thumbnail height changed
                 }
 
-                if (_thumbnails.Count >= MaxCachedThumbnails)
+                // A redraw can request the same frame again while ffmpeg is running.
+                _pending.RemoveAll(p => p.Milliseconds == milliseconds);
+                var bytes = bitmap == null ? 0 : 4L * bitmap.PixelSize.Width * bitmap.PixelSize.Height;
+                if (_thumbnails.Count >= MaxCachedThumbnails || _cachedBytes + bytes > MaxCachedBytes)
                 {
-                    _thumbnails.Clear();
+                    ClearThumbnails();
                 }
 
                 // No picture without a failure is a spot past the end of the video - the view
                 // runs past it for a short clip, and zoomed in at the end. Those must not count:
                 // they are taken first (newest request first), and five of them used to switch
                 // the filmstrip off for the rest of the video.
+                _cachedBytes += bytes;
                 _thumbnails[milliseconds] = bitmap;
                 if (bitmap != null)
                 {
@@ -203,7 +218,7 @@ internal sealed class TimelineThumbnailCache
     /// when ffmpeg gives nothing, or the keyframe is more than
     /// <paramref name="toleranceMilliseconds"/> away.
     /// </summary>
-    private static Bitmap? ExtractKeyframe(string videoFileName, long milliseconds, long toleranceMilliseconds)
+    private static Bitmap? ExtractKeyframe(string videoFileName, long milliseconds, long toleranceMilliseconds, int thumbnailHeight)
     {
         if (!File.Exists(videoFileName))
         {
@@ -215,7 +230,7 @@ internal sealed class TimelineThumbnailCache
         // showinfo logs its time relative to the seek point (negative when before it).
         var arguments = $"-hide_banner -nostats -noaccurate_seek -skip_frame nokey -threads 1 -ss {ToFfmpegSeconds(videoFileName, milliseconds)} " +
                         $"-i \"{videoFileName}\" -frames:v 1 -an -sn -dn " +
-                        $"-vf showinfo,scale=-2:{ThumbnailHeight} -f image2pipe -c:v png -";
+                        $"-vf showinfo,scale=-2:{thumbnailHeight} -f image2pipe -c:v png -";
         var bitmap = RunFfmpeg(arguments, readLog: true, out _, out var log);
         if (bitmap == null)
         {
@@ -234,7 +249,7 @@ internal sealed class TimelineThumbnailCache
     }
 
     /// <summary>The exact frame at <paramref name="milliseconds"/>, decoded on one thread.</summary>
-    private static Bitmap? ExtractFrame(string videoFileName, long milliseconds, out bool failed)
+    private static Bitmap? ExtractFrame(string videoFileName, long milliseconds, int thumbnailHeight, out bool failed)
     {
         failed = true;
         if (!File.Exists(videoFileName))
@@ -244,7 +259,7 @@ internal sealed class TimelineThumbnailCache
 
         // stderr is silenced rather than redirected, so only one pipe has to be drained
         var arguments = $"-v quiet -threads 1 -ss {ToFfmpegSeconds(videoFileName, milliseconds)} -i \"{videoFileName}\" -frames:v 1 -an -sn -dn " +
-                        $"-vf scale=-2:{ThumbnailHeight} -f image2pipe -c:v png -";
+                        $"-vf scale=-2:{thumbnailHeight} -f image2pipe -c:v png -";
         return RunFfmpeg(arguments, readLog: false, out failed, out _);
     }
 
