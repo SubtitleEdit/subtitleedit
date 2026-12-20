@@ -56,7 +56,22 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         /// <param name="ms"></param>
         public void Open(Stream ms)
         {
+            Reset(null);
+            ReadPacks(ms);
+        }
+
+        private void Reset(Idx idx)
+        {
             VobSubPacks = new List<VobSubPack>();
+            IdxPalette = idx?.Palette ?? new List<SKColor>();
+            IdxLanguages = idx?.Languages ?? new List<string>();
+            IdxLanguageCodes = idx?.LanguageCodes ?? new List<string>();
+            IdxScreenWidth = idx?.ScreenWidth ?? 0;
+            IdxScreenHeight = idx?.ScreenHeight ?? 0;
+        }
+
+        private void ReadPacks(Stream ms)
+        {
             ms.Position = 0;
             long position = 0;
             while (position + s_minMpeg2SectionLength < ms.Length)
@@ -273,18 +288,10 @@ namespace Nikse.SubtitleEdit.Core.VobSub
 
         public void OpenSubIdx(string vobSubFileName, string idxFileName, int? trackIndex)
         {
-            VobSubPacks = new List<VobSubPack>();
-            IdxScreenWidth = 0;
-            IdxScreenHeight = 0;
-
-            if (!string.IsNullOrEmpty(idxFileName) && File.Exists(idxFileName))
+            var idx = File.Exists(idxFileName) ? new Idx(idxFileName) : null;
+            Reset(idx);
+            if (idx != null)
             {
-                var idx = new Idx(idxFileName);
-                IdxPalette = idx.Palette;
-                IdxLanguages = idx.Languages;
-                IdxLanguageCodes = idx.LanguageCodes;
-                IdxScreenWidth = idx.ScreenWidth;
-                IdxScreenHeight = idx.ScreenHeight;
                 if (idx.IdxParagraphs.Count > 0)
                 {
                     var buffer = new byte[0x800]; // 2048
@@ -365,8 +372,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 throw new InvalidDataException("Cannot select a VobSub track without its index.");
             }
 
-            // No valid idx file found - just open like vob file
-            Open(vobSubFileName);
+            // An index without timestamps can still supply the palette and screen size.
+            using (var stream = new FileStream(vobSubFileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            {
+                ReadPacks(stream);
+            }
         }
 
         /// <summary>

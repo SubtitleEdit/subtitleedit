@@ -29863,44 +29863,7 @@ public partial class MainViewModel :
         var sub = await ExtractMatroskaSubtitleAsync(matroska, matroskaSubtitleInfo.TrackNumber);
         _subtitle.Paragraphs.Clear();
 
-        List<VobSubMergedPack> mergedVobSubPacks = [];
-        var idx = new Core.VobSub.Idx(matroskaSubtitleInfo.GetCodecPrivate().SplitToLines());
-        foreach (var p in sub)
-        {
-            mergedVobSubPacks.Add(new VobSubMergedPack(p.GetData(matroskaSubtitleInfo),
-                TimeSpan.FromMilliseconds(p.Start), 32, null)
-            {
-                ScreenWidth = idx.ScreenWidth,
-                ScreenHeight = idx.ScreenHeight,
-            });
-            if (mergedVobSubPacks.Count > 0)
-            {
-                mergedVobSubPacks[mergedVobSubPacks.Count - 1].EndTime = TimeSpan.FromMilliseconds(p.End);
-            }
-
-            // fix overlapping (some versions of Handbrake makes overlapping time codes - thx Hawke)
-            if (mergedVobSubPacks.Count > 1 && mergedVobSubPacks[mergedVobSubPacks.Count - 2].EndTime >
-                mergedVobSubPacks[mergedVobSubPacks.Count - 1].StartTime)
-            {
-                mergedVobSubPacks[mergedVobSubPacks.Count - 2].EndTime =
-                    TimeSpan.FromMilliseconds(
-                        mergedVobSubPacks[mergedVobSubPacks.Count - 1].StartTime.TotalMilliseconds - 1);
-            }
-        }
-
-        // Remove bad packs
-        for (int i = mergedVobSubPacks.Count - 1; i >= 0; i--)
-        {
-            if (mergedVobSubPacks[i].SubPicture.SubPictureDateSize <= 2)
-            {
-                mergedVobSubPacks.RemoveAt(i);
-            }
-            else if (mergedVobSubPacks[i].SubPicture.SubPictureDateSize <= 67 &&
-                     mergedVobSubPacks[i].SubPicture.Delay.TotalMilliseconds < 35)
-            {
-                mergedVobSubPacks.RemoveAt(i);
-            }
-        }
+        var mergedVobSubPacks = MatroskaImageSubtitleExtractor.ExtractVobSub(matroskaSubtitleInfo, sub, out var idx);
 
         // ffmpeg leaves BlockDuration unset (or "unknown") on VobSub tracks it muxes, which
         // left every pack ending where it started; the sub picture's own stop-display delay
@@ -29909,7 +29872,7 @@ public partial class MainViewModel :
 
         Dispatcher.UIThread.Post(async () =>
         {
-            var result = await ShowDialogAsync<OcrWindow, OcrViewModel>(vm => { vm.Initialize(mergedVobSubPacks, idx.Palette, matroskaSubtitleInfo, fileName); });
+            var result = await ShowDialogAsync<OcrWindow, OcrViewModel>(vm => { vm.Initialize(mergedVobSubPacks, idx!.Palette, matroskaSubtitleInfo, fileName); });
 
             if (result.OkPressed)
             {
