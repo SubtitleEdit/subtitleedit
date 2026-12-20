@@ -52,7 +52,8 @@ public class FixCommonOcrErrorsTests : IDisposable
         public OcrFixLineResult FixOcrErrors(int index, string text, bool doTryToGuessUnknownWords)
             => new(index, _fixedText);
 
-        public void Initialize(Subtitle subtitle, string threeLetterIsoLanguageName, SpellCheckDictionaryDisplay spellCheckDictionary) { }
+        public void Initialize(Subtitle subtitle, string threeLetterIsoLanguageName, SpellCheckDictionaryDisplay spellCheckDictionary,
+            bool useBuiltInReplaceList = true, bool useUserReplaceList = true) { }
         public void Unload() { }
         public bool IsLoaded() => true;
         public List<string> GetSpellCheckSuggestions(string word) => new();

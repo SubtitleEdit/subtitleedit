@@ -42,6 +42,8 @@ public class LanguageOcr
     public string OcrSelectedLines { get; set; }
     public string FillSelectedLinesWithClipboard { get; set; }
     public string ShowImage { get; set; }
+    public string UseBuiltInOcrReplaceList { get; set; }
+    public string UseUserOcrReplaceList { get; set; }
     public string PromptForUknownWords { get; set; }
     public string VideoPreview { get; set; }
     public string TryToGuessUnknownWords { get; set; }
@@ -256,6 +258,8 @@ public class LanguageOcr
         OcrSelectedLines = "OCR selected lines";
         FillSelectedLinesWithClipboard = "Fill selected lines with clipboard text";
         ShowImage = "Show image";
+        UseBuiltInOcrReplaceList = "Use built-in OCR replace list";
+        UseUserOcrReplaceList = "Use personal OCR replace list";
         PromptForUknownWords = "Prompt for unknown words";
         VideoPreview = "Video preview";
         TryToGuessUnknownWords = "Try to guess unknown words";

@@ -69,6 +69,11 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
         public string ErrorMessage { get; set; }
 
         public OcrFixReplaceList2(string replaceListXmlFileName)
+            : this(replaceListXmlFileName, true, true)
+        {
+        }
+
+        private OcrFixReplaceList2(string replaceListXmlFileName, bool useBuiltInReplaceList, bool useUserReplaceList)
         {
             ErrorMessage = string.Empty;
             _replaceListXmlFileName = replaceListXmlFileName;
@@ -86,8 +91,9 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             _partialWordReplaceList = new List<KeyValuePair<string, string>>();
             _regExList = new Dictionary<string, string>();
 
-            var doc = LoadXmlReplaceListDocument();
-            var userDoc = LoadXmlReplaceListUserDocument();
+            // Filter only the rules for this run. Edits must still read the complete user file.
+            var doc = useBuiltInReplaceList ? LoadXmlReplaceListDocument() : new XmlDocument();
+            var userDoc = useUserReplaceList ? LoadXmlReplaceListUserDocument() : new XmlDocument();
 
             WordReplaceList = LoadReplaceList(doc, "WholeWords", _imageMatcherWords);
             _partialWordAlwaysReplaceList = LoadReplaceList(doc, "PartialWordsAlways");
@@ -277,9 +283,10 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             return finds;
         }
 
-        public static OcrFixReplaceList2 FromLanguageId(string languageId)
+        public static OcrFixReplaceList2 FromLanguageId(string languageId, bool useBuiltInReplaceList = true, bool useUserReplaceList = true)
         {
-            return new OcrFixReplaceList2(Path.Combine(SpellCheckConfig.DictionariesFolder(), languageId + ReplaceListFileNamePostFix));
+            var fileName = Path.Combine(SpellCheckConfig.DictionariesFolder(), languageId + ReplaceListFileNamePostFix);
+            return new OcrFixReplaceList2(fileName, useBuiltInReplaceList, useUserReplaceList);
         }
 
         /// <summary>The "_User" sibling of a replace-list file name.</summary>

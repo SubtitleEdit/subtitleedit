@@ -1051,6 +1051,18 @@ public class OcrWindow : Window
 
         var switchFixOcrErrors = EditorChrome.MakeSwitchRow(nameof(vm.DoFixOcrErrors), Se.Language.General.FixOcrErrors);
         switchFixOcrErrors.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsDictionaryLoaded)));
+        var replaceLists = new StackPanel
+        {
+            Spacing = 2,
+            Margin = new Thickness(16, 0, 0, 0),
+            [!IsVisibleProperty] = new Binding(nameof(vm.IsDictionaryLoaded)),
+            [!IsEnabledProperty] = new Binding(nameof(vm.DoFixOcrErrors)),
+            Children =
+            {
+                EditorChrome.MakeSwitchRow(nameof(vm.UseBuiltInOcrReplaceList), Se.Language.Ocr.UseBuiltInOcrReplaceList),
+                EditorChrome.MakeSwitchRow(nameof(vm.UseUserOcrReplaceList), Se.Language.Ocr.UseUserOcrReplaceList),
+            }
+        };
         var switchPromptForUnknownWords = EditorChrome.MakeSwitchRow(nameof(vm.DoPromptForUnknownWords), Se.Language.Ocr.PromptForUknownWords);
         switchPromptForUnknownWords.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsDictionaryLoaded)));
         var switchTryToGuessUnknownWords = EditorChrome.MakeSwitchRow(nameof(vm.DoTryToGuessUnknownWords), Se.Language.Ocr.TryToGuessUnknownWords);
@@ -1069,6 +1081,7 @@ public class OcrWindow : Window
             {
                 panelDictionary,
                 switchFixOcrErrors,
+                replaceLists,
                 switchPromptForUnknownWords,
                 switchTryToGuessUnknownWords,
                 switchAutoBreak,

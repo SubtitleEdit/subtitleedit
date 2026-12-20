@@ -186,6 +186,8 @@ public partial class OcrViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<SpellCheckDictionaryDisplay> _dictionaries;
     [ObservableProperty] private SpellCheckDictionaryDisplay? _selectedDictionary;
     [ObservableProperty] private bool _doFixOcrErrors;
+    [ObservableProperty] private bool _useBuiltInOcrReplaceList;
+    [ObservableProperty] private bool _useUserOcrReplaceList;
     [ObservableProperty] private bool _doPromptForUnknownWords;
     [ObservableProperty] private bool _doTryToGuessUnknownWords;
     [ObservableProperty] private bool _doAutoBreak;
@@ -393,6 +395,8 @@ public partial class OcrViewModel : ObservableObject
             }
 
             DoFixOcrErrors = ocr.DoFixOcrErrors;
+            UseBuiltInOcrReplaceList = ocr.UseBuiltInOcrReplaceList;
+            UseUserOcrReplaceList = ocr.UseUserOcrReplaceList;
             DoPromptForUnknownWords = ocr.DoPromptForUnknownWords;
             DoTryToGuessUnknownWords = ocr.DoTryToGuessUnknownWords;
             DoAutoBreak = ocr.DoAutoBreak;
@@ -430,6 +434,8 @@ public partial class OcrViewModel : ObservableObject
         ocr.TesseractLastLanguage = SelectedTesseractDictionaryItem?.Code ?? "eng";
         ocr.TesseractEngineMode = SelectedTesseractEngineMode?.Oem ?? 3;
         ocr.DoFixOcrErrors = DoFixOcrErrors;
+        ocr.UseBuiltInOcrReplaceList = UseBuiltInOcrReplaceList;
+        ocr.UseUserOcrReplaceList = UseUserOcrReplaceList;
         ocr.DoPromptForUnknownWords = DoPromptForUnknownWords;
         ocr.DoTryToGuessUnknownWords = DoTryToGuessUnknownWords;
         ocr.DoAutoBreak = DoAutoBreak;
@@ -2725,7 +2731,8 @@ public partial class OcrViewModel : ObservableObject
                 _fixEngineSubtitle.Paragraphs.Add(new Paragraph(new TimeCode(ocrItem.StartTime), new TimeCode(ocrItem.EndTime), ocrItem.Text));
             }
 
-            _ocrFixEngine.Initialize(_fixEngineSubtitle, threeLetterCode, SelectedDictionary);
+            _ocrFixEngine.Initialize(_fixEngineSubtitle, threeLetterCode, SelectedDictionary,
+                UseBuiltInOcrReplaceList, UseUserOcrReplaceList);
 
             // nOCR and binary image compare write "*" for a glyph they could not match, and can
             // fit a slanted "l"/"i"/"I" to "/" or an apostrophe to "#"; text engines never do,

@@ -10,7 +10,8 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine;
 
 public interface IOcrFixEngine
 {
-    void Initialize(Subtitle subtitle, string threeLetterIsoLanguageName, SpellCheckDictionaryDisplay spellCheckDictionary);
+    void Initialize(Subtitle subtitle, string threeLetterIsoLanguageName, SpellCheckDictionaryDisplay spellCheckDictionary,
+        bool useBuiltInReplaceList = true, bool useUserReplaceList = true);
     OcrFixLineResult FixOcrErrors(int index, string text, bool doTryToGuessUnknownWords);
     void Unload();
     bool IsLoaded();
@@ -72,7 +73,8 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         _fiveLetterName = string.Empty;
     }
 
-    void IOcrFixEngine.Initialize(Subtitle subtitle, string threeLetterIsoLanguageName, SpellCheckDictionaryDisplay spellCheckDictionary)
+    void IOcrFixEngine.Initialize(Subtitle subtitle, string threeLetterIsoLanguageName, SpellCheckDictionaryDisplay spellCheckDictionary,
+        bool useBuiltInReplaceList, bool useUserReplaceList)
     {
         _isLoaded = true;
         var twoLetterIsoLanguageName = Iso639Dash2LanguageCode.GetTwoLetterCodeFromThreeLetterCode(threeLetterIsoLanguageName);
@@ -91,7 +93,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
 
         var names = ReloadNames();
         _wordSplitList = StringWithoutSpaceSplitToWords.LoadWordSplitList(SpellCheckConfig.DictionariesFolder(), _threeLetterIsoLanguageName, names);
-        _ocrFixReplaceList = OcrFixReplaceList2.FromLanguageId(_threeLetterIsoLanguageName);
+        _ocrFixReplaceList = OcrFixReplaceList2.FromLanguageId(_threeLetterIsoLanguageName, useBuiltInReplaceList, useUserReplaceList);
         _abbreviations = AbbreviationList.Load(SpellCheckConfig.DictionariesFolder(), _fiveLetterName);
     }
 

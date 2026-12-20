@@ -74,6 +74,8 @@ public class SeOcr
     public bool DoAutoBreak { get; set; }
     public bool CaptureAssaPosition { get; set; }
     public bool DoFixOcrErrors { get; set; }
+    public bool UseBuiltInOcrReplaceList { get; set; }
+    public bool UseUserOcrReplaceList { get; set; }
     public string LastLanguageDictionaryFile { get; set; }
 
     /// <summary>
@@ -153,6 +155,8 @@ public class SeOcr
             ? Features.Ocr.Engines.AppleVisionOcr.StaticName
             : "nOCR";
         DoFixOcrErrors = true;
+        UseBuiltInOcrReplaceList = true;
+        UseUserOcrReplaceList = true;
         DoTryToGuessUnknownWords = true;
         DoAutoBreak = true;
 

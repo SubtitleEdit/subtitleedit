@@ -4877,6 +4877,8 @@
     "ocrSelectedLines": "OCR selected lines",
     "fillSelectedLinesWithClipboard": "Fill selected lines with clipboard text",
     "showImage": "Show image",
+    "useBuiltInOcrReplaceList": "Use built-in OCR replace list",
+    "useUserOcrReplaceList": "Use personal OCR replace list",
     "promptForUknownWords": "Prompt for unknown words",
     "videoPreview": "Video preview",
     "tryToGuessUnknownWords": "Try to guess unknown words",
