@@ -142,6 +142,8 @@ public class OpenAiCompatibleOcrTests
     [Theory]
     [InlineData("""[{"type":"thinking","thinking":[{"type":"text","text":"Two lines."}]},{"type":"text","text":"Hello\n"},{"type":"text","text":"world"}]""", "Hello\nworld")]
     [InlineData("""[{"text":"Hello"}]""", "Hello")]
+    [InlineData("""[{"type":5,"text":"bad"},{"type":"text","text":"OK"}]""", "OK")]
+    [InlineData("""[{"type":"thinking","text":"hidden"},{"type":"text","text":"Hel"},{"text":"lo"}]""", "Hello")]
     [InlineData("[]", "")]
     [InlineData("null", "")]
     public async Task ReadsContentReturnedAsParts(string content, string expected)

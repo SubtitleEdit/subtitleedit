@@ -176,7 +176,8 @@ public class LlamaCppOcr : IDisposable
         {
             if (part.ValueKind == JsonValueKind.Object &&
                 part.TryGetProperty("text", out var value) && value.ValueKind == JsonValueKind.String &&
-                (!part.TryGetProperty("type", out var type) || type.ValueEquals("text")))
+                (!part.TryGetProperty("type", out var type) ||
+                 (type.ValueKind == JsonValueKind.String && type.ValueEquals("text"))))
             {
                 text.Append(value.GetString());
             }
