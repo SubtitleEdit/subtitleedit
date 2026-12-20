@@ -1,4 +1,4 @@
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -40,7 +40,7 @@ public enum TimelineTrackGrouping
 /// </summary>
 public class TimelineTracks : Control, IDisposable
 {
-    public const double VideoRowHeight = TimelineThumbnailCache.ThumbnailHeight;
+    public static double VideoRowHeight => TimelineThumbnailCache.ThumbnailHeight;
     public const double RowGap = 2;
 
     public const int MinFontSize = 8;
@@ -69,7 +69,7 @@ public class TimelineTracks : Control, IDisposable
     internal const int MaxGroupTracks = 6;
 
     // 16:9 at the row height - how much room a frame needs before the next one may start.
-    private const double ThumbnailSlotWidth = 96;
+    private static double ThumbnailSlotWidth => System.Math.Round(VideoRowHeight * 16.0 / 9.0);
 
     // Distances between filmstrip frames in seconds. Fixed steps (rather than "one frame per
     // slot width") keep every frame at a time that survives scrolling and small zoom changes,
@@ -95,6 +95,7 @@ public class TimelineTracks : Control, IDisposable
     private readonly DispatcherTimer _trackTimer;
     private TimelineTrackGrouping _grouping;
     private bool _showVideoRow = true;
+        private bool _showSubtitleTracks = true;
 
     private AudioVisualizer? _source;
     private bool _hooked;
@@ -267,7 +268,9 @@ public class TimelineTracks : Control, IDisposable
     /// Whether the filmstrip row is there at all. Without it no frames are extracted, which
     /// matters on a slow disk or a network share, and the subtitle rows move up into its place.
     /// </summary>
-    public bool ShowVideoRow
+    public bool ShowSubtitleTracks { get => _showSubtitleTracks; set { if (_showSubtitleTracks == value) return; _showSubtitleTracks = value; Height = GetTotalHeight(_tracks.Count, _showVideoRow, _showSubtitleTracks); InvalidateVisual(); } }
+
+        public bool ShowVideoRow
     {
         get => _showVideoRow;
         set
@@ -279,7 +282,7 @@ public class TimelineTracks : Control, IDisposable
 
             _showVideoRow = value;
             var before = Height;
-            Height = GetTotalHeight(_tracks.Count, _showVideoRow);
+            Height = GetTotalHeight(_tracks.Count, _showVideoRow, _showSubtitleTracks);
             InvalidateVisual();
             if (IsVisible && Math.Abs(Height - before) > 0.5)
             {
@@ -300,9 +303,9 @@ public class TimelineTracks : Control, IDisposable
 
     private static double GetRowHeight(int trackCount) => trackCount > 2 ? CompactSubtitleRowHeight : SubtitleRowHeight;
 
-    internal static double GetTotalHeight(int trackCount, bool showVideoRow = true)
+    internal static double GetTotalHeight(int trackCount, bool showVideoRow = true, bool showSubtitleTracks = true)
     {
-        return (showVideoRow ? VideoRowHeight + RowGap : 0) + trackCount * (GetRowHeight(trackCount) + RowGap);
+        return (showVideoRow ? VideoRowHeight + RowGap : 0) + (showSubtitleTracks ? trackCount * (GetRowHeight(trackCount) + RowGap) : 0);
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -650,7 +653,7 @@ public class TimelineTracks : Control, IDisposable
 
             if (_showSubtitleRows)
             {
-                DrawSubtitles(context, source, width, startSeconds, pixelsPerSecond);
+                if (_showSubtitleTracks) DrawSubtitles(context, source, width, startSeconds, pixelsPerSecond);
             }
 
             DrawLabels(context, width);

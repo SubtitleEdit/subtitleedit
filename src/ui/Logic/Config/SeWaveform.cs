@@ -114,6 +114,7 @@ public class SeWaveform
 
     /// <summary>Whether to show the video filmstrip above the waveform.</summary>
     public bool TimelineShowThumbnails { get; set; }
+        public int TimelineThumbnailHeight { get; set; }
 
     /// <summary>Whether to show subtitle rows above the waveform, independently of the filmstrip.</summary>
     public bool ShowTimelineTracks { get; set; }
@@ -174,6 +175,7 @@ public class SeWaveform
         ShowOriginalSubtitle = false;
         TimelineTrackGrouping = "None";
         TimelineShowThumbnails = false;
+            TimelineThumbnailHeight = 54;
         DrawGridLines = false;
         RememberZoom = false;
         ZoomFactor = 1.0;

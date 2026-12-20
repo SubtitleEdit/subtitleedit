@@ -374,6 +374,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _waveformShowOriginalSubtitle;
     [ObservableProperty] private bool _waveformShowTimelineTracks;
     [ObservableProperty] private bool _waveformTimelineShowThumbnails;
+        [ObservableProperty] private int _waveformTimelineThumbnailHeight;
 
     [ObservableProperty] private bool _waveformFocusTextboxAfterInsertNew;
     [ObservableProperty] private string _waveformSpaceInfo;
@@ -1179,6 +1180,7 @@ public partial class SettingsViewModel : ObservableObject
         WaveformShowOriginalSubtitle = Se.Settings.Waveform.ShowOriginalSubtitle;
         WaveformShowTimelineTracks = Se.Settings.Waveform.ShowTimelineTracks;
         WaveformTimelineShowThumbnails = Se.Settings.Waveform.TimelineShowThumbnails;
+            WaveformTimelineThumbnailHeight = Se.Settings.Waveform.TimelineThumbnailHeight;
 
         SelectedWaveformDrawStyle = InitWaveform.GetWaveformDrawStyleName(
             InitWaveform.GetWaveformDrawStyle(Se.Settings.Waveform.WaveformDrawStyle));
@@ -2127,6 +2129,7 @@ public partial class SettingsViewModel : ObservableObject
         Se.Settings.Waveform.ShowOriginalSubtitle = WaveformShowOriginalSubtitle;
         Se.Settings.Waveform.ShowTimelineTracks = WaveformShowTimelineTracks;
         Se.Settings.Waveform.TimelineShowThumbnails = WaveformTimelineShowThumbnails;
+            Se.Settings.Waveform.TimelineThumbnailHeight = WaveformTimelineThumbnailHeight;
         Se.Settings.Waveform.ToolbarItems = _waveformToolbarItems;
 
         Se.Settings.Waveform.WaveformTextFontSize = WaveformTextFontSize;

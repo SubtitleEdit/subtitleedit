@@ -1,4 +1,4 @@
-using Avalonia.Media.Imaging;
+﻿using Avalonia.Media.Imaging;
 using Nikse.SubtitleEdit.Logic.Media;
 using System;
 using System.Collections.Generic;
@@ -30,7 +30,10 @@ namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 /// </summary>
 internal sealed class TimelineThumbnailCache
 {
-    public const int ThumbnailHeight = 54;
+    public const int MinThumbnailHeight = 20;
+        public const int MaxThumbnailHeight = 120;
+        public const int DefaultThumbnailHeight = 54;
+        public static int ThumbnailHeight => System.Math.Clamp(Nikse.SubtitleEdit.Logic.Config.Se.Settings.Waveform.TimelineThumbnailHeight, MinThumbnailHeight, MaxThumbnailHeight);
 
     private const int MaxCachedThumbnails = 600;
     private const int MaxPendingRequests = 48;
@@ -43,6 +46,7 @@ internal sealed class TimelineThumbnailCache
     private readonly Dictionary<long, Bitmap?> _thumbnails = new();
     private readonly List<(long Milliseconds, long ToleranceMilliseconds)> _pending = new();
     private string _videoFileName = string.Empty;
+        private int _thumbnailHeight = DefaultThumbnailHeight;
     private int _generation;
     private int _consecutiveFailures;
     private bool _workerRunning;
@@ -89,13 +93,15 @@ internal sealed class TimelineThumbnailCache
 
         lock (_lock)
         {
-            if (!string.Equals(videoFileName, _videoFileName, StringComparison.Ordinal))
+            var currentHeight = ThumbnailHeight;
+                if (!string.Equals(videoFileName, _videoFileName, StringComparison.Ordinal) || currentHeight != _thumbnailHeight)
             {
                 // Bitmaps are only dropped, never disposed: one may be part of the frame the
                 // compositor is drawing right now.
                 _thumbnails.Clear();
                 _pending.Clear();
                 _videoFileName = videoFileName;
+                    _thumbnailHeight = currentHeight;
                 _consecutiveFailures = 0;
                 _generation++;
             }

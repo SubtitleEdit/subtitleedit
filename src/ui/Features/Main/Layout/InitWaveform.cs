@@ -565,6 +565,7 @@ public class InitWaveform
                 NoneLabel = Se.Language.General.None,
                 Grouping = Enum.TryParse<TimelineTrackGrouping>(settings.TimelineTrackGrouping, out var grouping) ? grouping : TimelineTrackGrouping.None,
                 ShowVideoRow = settings.TimelineShowThumbnails,
+                    ShowSubtitleTracks = settings.ShowTimelineTracks,
             };
             timelineTracks = tracks;
             GrowContainingRowWithTracks(vm, mainGrid, tracks);
