@@ -172,6 +172,77 @@ public class SubtitleFileWriterTests : IDisposable
         Assert.Single(_folder.GetFiles());
     }
 
+    private static IOException CannotRemoveOriginal() =>
+        new("Unable to remove the file to be replaced", unchecked((int)0x80070497));
+
+    [Fact]
+    public async Task CannotRemoveOriginal_BacksUpBeforeWritingCompletedBytes()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.ass");
+        File.WriteAllText(path, "original subtitle", Encoding.Unicode);
+        var original = File.ReadAllBytes(path);
+        var writer = new SubtitleFileWriter(replace: (_, _, _) => throw CannotRemoveOriginal());
+
+        await writer.WriteAsync(path, stream => stream.WriteByte(42));
+
+        Assert.Equal(new byte[] { 42 }, File.ReadAllBytes(path));
+        var backup = Assert.Single(_folder.GetFiles("movie.ass.*.bak"));
+        Assert.Equal(original, File.ReadAllBytes(backup.FullName));
+        Assert.Equal(2, _folder.GetFiles().Length);
+    }
+
+    [Fact]
+    public async Task CannotRemoveOriginal_BackupCollisionLeavesBothFilesIntact()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.ass");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(replace: (source, destination, _) =>
+        {
+            File.WriteAllText($"{destination}.{Path.GetFileName(source)}.bak", "previous");
+            throw CannotRemoveOriginal();
+        });
+
+        await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+
+        Assert.Equal("original", File.ReadAllText(path));
+        Assert.Equal("previous", File.ReadAllText(Assert.Single(_folder.GetFiles("*.bak")).FullName));
+        Assert.Equal(2, _folder.GetFiles().Length);
+    }
+
+    [Theory]
+    [InlineData("external edit")]
+    [InlineData("new text")]
+    public async Task CannotRemoveOriginal_DoesNotOverwriteExternalEdit(string edit)
+    {
+        var path = Path.Combine(_folder.FullName, "movie.ass");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(replace: (_, destination, _) =>
+        {
+            File.WriteAllText(destination, edit);
+            File.SetLastWriteTimeUtc(destination, DateTime.UtcNow.AddMinutes(-1));
+            throw CannotRemoveOriginal();
+        });
+
+        await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Equal(edit, File.ReadAllText(path));
+        Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task CannotRemoveOriginal_DoesNotRecreateMissingDestination()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.ass");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(replace: (_, destination, _) =>
+        {
+            File.Delete(destination);
+            throw CannotRemoveOriginal();
+        });
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Empty(_folder.GetFiles());
+    }
+
     [Fact]
     public async Task ReplaceFailsWithUnrelatedError_PreservesOriginal()
     {
