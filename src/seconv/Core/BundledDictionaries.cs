@@ -12,9 +12,9 @@ internal static class BundledDictionaries
 {
     private const string ResourceName = "SeConv.Dictionaries.zip";
     private const int MoveAttempts = 10;
-    private static readonly FolderCache Folder = new(ExtractBundle, message => Console.Error.WriteLine(message));
 
-    public static string GetFolder() => Folder.GetFolder();
+    internal static FolderCache CreateCache(Action<string>? warn = null) =>
+        new(ExtractBundle, warn ?? (message => Console.Error.WriteLine(message)));
 
     internal sealed class FolderCache(Func<string> extract, Action<string> warn)
     {
