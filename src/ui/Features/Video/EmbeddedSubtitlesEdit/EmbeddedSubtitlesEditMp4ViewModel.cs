@@ -307,15 +307,7 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
             ? Se.Settings.Video.BurnIn.OutputFolder
             : Path.GetDirectoryName(videoFileName) ?? string.Empty;
 
-        var fileName = Path.Combine(dir, nameNoExt + suffix + ext);
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(dir, $"{nameNoExt}{suffix}_{i}{ext}");
-            i++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(dir, nameNoExt, suffix, ext);
     }
 
     [RelayCommand]

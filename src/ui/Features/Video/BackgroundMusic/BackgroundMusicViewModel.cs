@@ -495,7 +495,7 @@ public partial class BackgroundMusicViewModel : ObservableObject
         var l = Se.Language.Video.BackgroundMusic;
         var suggested = string.IsNullOrEmpty(_videoFileName)
             ? "background-music.wav"
-            : Path.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty, Path.GetFileNameWithoutExtension(_videoFileName) + "_music.wav");
+            : FileNameLengthHelper.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty, Path.GetFileNameWithoutExtension(_videoFileName), "_music.wav");
         var fileName = await _fileHelper.PickSaveFile(Window, ".wav", suggested, l.SaveAudioTitle);
         if (string.IsNullOrEmpty(fileName))
         {
@@ -534,7 +534,7 @@ public partial class BackgroundMusicViewModel : ObservableObject
             extension = ".mkv";
         }
 
-        var suggested = Path.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty, Path.GetFileNameWithoutExtension(_videoFileName) + "_music" + extension);
+        var suggested = FileNameLengthHelper.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty, Path.GetFileNameWithoutExtension(_videoFileName), "_music" + extension);
         var outputFileName = await _fileHelper.PickSaveFile(Window, extension, suggested, Se.Language.General.SaveVideoAsVideoTitle);
         if (string.IsNullOrEmpty(outputFileName))
         {

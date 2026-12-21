@@ -1,4 +1,5 @@
-﻿using Avalonia;
+﻿using Nikse.SubtitleEdit.UiLogic.Media;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -822,28 +823,8 @@ public partial class TransparentSubtitlesViewModel : ObservableObject
                               !string.IsNullOrEmpty(transparent.OutputFolder) &&
                               Directory.Exists(transparent.OutputFolder);
 
-        var fileName = Path.Combine(Path.GetDirectoryName(videoFileName)!, nameNoExt + suffix + ext);
-        if (useOutputFolder)
-        {
-            fileName = Path.Combine(transparent.OutputFolder, nameNoExt + suffix + ext);
-        }
-
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            if (useOutputFolder)
-            {
-                fileName = Path.Combine(transparent.OutputFolder, $"{nameNoExt}{suffix}_{i}{ext}");
-            }
-            else
-            {
-                fileName = Path.Combine(Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath(), $"{nameNoExt}{suffix}_{i}{ext}");
-            }
-
-            i++;
-        }
-
-        return fileName;
+        var outputFolder = useOutputFolder ? transparent.OutputFolder : Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
+        return MediaOutputPath.Available(outputFolder, nameNoExt, suffix, ext);
     }
 
     public static int CalculateFontSize(int videoWidth, int videoHeight, double factor, int minSize = 8,
