@@ -351,4 +351,15 @@ public class OutputFileNameTest : IDisposable
         Assert.Equal(Path.Combine(_tempRoot, stem[..246] + "_2.id.vtt"),
             SubtitleConverter.ResolveOutputFileName(stem + ".srt", opts, "id"));
     }
+
+    [Fact]
+    public void DvdStreamNumberFitsWithoutClobberingIndex()
+    {
+        var stem = new string('a', 251);
+        var path = Path.Combine(_tempRoot, stem + ".sub");
+        var first = VobSubExtractor.InsertStreamIndex(path, 12);
+        Assert.Equal(stem[..248] + ".12.sub", Path.GetFileName(first));
+        File.WriteAllText(Path.ChangeExtension(first, ".idx"), "keep");
+        Assert.Equal(stem[..246] + "_2.12.sub", Path.GetFileName(VobSubExtractor.InsertStreamIndex(path, 12)));
+    }
 }

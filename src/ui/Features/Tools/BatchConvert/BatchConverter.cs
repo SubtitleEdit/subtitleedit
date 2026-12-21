@@ -4376,22 +4376,27 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
 
         // A template can include non-language metadata such as a transport stream PID.
-        // Keep the entire ending when shortening the source title.
+        // Keep the entire ending on shortening, without changing overwrite or track
+        // decisions for names which already contain a language.
         var sourceStem = Path.GetFileNameWithoutExtension(item.FileName);
-        if (item.OutputFileNameIncludesLanguage && fileName.StartsWith(sourceStem, StringComparison.Ordinal))
+        var title = item.OutputFileNameIncludesLanguage && fileName.StartsWith(sourceStem, StringComparison.Ordinal)
+            ? sourceStem
+            : SubtitleFileNameLanguage.Parse(fileName, includeEnglishNames: true).BaseName;
+        var tags = fileName[title.Length..];
+
+        string Candidate(string discriminator)
         {
-            languagePart = fileName[sourceStem.Length..] + languagePart;
-            fileName = sourceStem;
-        }
-        else if (languagePart.Length == 0)
-        {
-            var parsed = SubtitleFileNameLanguage.Parse(fileName, includeEnglishNames: true);
-            languagePart = fileName[parsed.BaseName.Length..];
-            fileName = parsed.BaseName;
+            var suffix = discriminator + languagePart + targetExtension;
+            var name = FileNameLengthHelper.Fit(title, tags + suffix);
+            if (tags.Length > 0 && name != fileName + suffix)
+            {
+                name = FileNameLengthHelper.Fit(title, discriminator + tags + languagePart + targetExtension);
+            }
+
+            return Path.Combine(outputFolder, name);
         }
 
-        string Candidate(string discriminator) =>
-            FileNameLengthHelper.Combine(outputFolder, fileName, discriminator + languagePart + targetExtension);
+        bool HasIndex(string path) => targetExtension == ".sub" && Path.Exists(Path.ChangeExtension(path, ".idx"));
 
         var outputFileName = Candidate(string.Empty);
         var shortened = Path.GetFileName(outputFileName) != fileName + languagePart + targetExtension;
@@ -4401,7 +4406,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         // Replacing a language tag can select another input. Keep explicit no-suffix saves in place.
         var isTranslationInput = (languagePart.Length > 0 || HasMultipleConfiguredTargets) &&
                                  _translationInputs.Contains(Path.GetFullPath(outputFileName));
-        if (!isVobSubSource && !isTranslationInput && !_handedOutOutputFileNames.Contains(outputFileName))
+        if (!isVobSubSource && !isTranslationInput && !_handedOutOutputFileNames.Contains(outputFileName) &&
+            (!shortened || !HasIndex(outputFileName)))
         {
             if (targetExtension != string.Empty && !File.Exists(outputFileName) && Directory.Exists(outputFolder))
             {
@@ -4430,7 +4436,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         if (!string.IsNullOrEmpty(item.TrackNumber) && languagePart.Length > 0)
         {
             var withTrack = Candidate(".#" + item.TrackNumber);
-            if (!File.Exists(withTrack) && !Directory.Exists(withTrack) && !_handedOutOutputFileNames.Contains(withTrack))
+            if (!Path.Exists(withTrack) && !HasIndex(withTrack) && !_handedOutOutputFileNames.Contains(withTrack))
             {
                 return TakeOutputFileName(withTrack);
             }
@@ -4443,7 +4449,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         {
             outputFileName = Candidate($"_{counter}");
             counter++;
-        } while (File.Exists(outputFileName) || Directory.Exists(outputFileName) || _handedOutOutputFileNames.Contains(outputFileName));
+        } while (Path.Exists(outputFileName) || HasIndex(outputFileName) || _handedOutOutputFileNames.Contains(outputFileName));
 
         return TakeOutputFileName(outputFileName);
     }

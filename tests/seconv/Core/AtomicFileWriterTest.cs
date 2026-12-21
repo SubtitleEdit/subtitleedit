@@ -25,6 +25,34 @@ public class AtomicFileWriterTest : IDisposable
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void MaximumLengthTarget_RemainsIntactOnFailure(bool viaPath)
+    {
+        var path = Path.Combine(_folder, new string('a', 251) + ".sub");
+        File.WriteAllText(path, "old");
+        if (viaPath)
+        {
+            Assert.Throws<InvalidOperationException>(() => AtomicFileWriter.WriteViaTempPath(path, temp =>
+            {
+                File.WriteAllText(temp, "partial");
+                throw new InvalidOperationException();
+            }, ".idx"));
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() => AtomicFileWriter.Write(path, stream =>
+            {
+                stream.Write("partial"u8);
+                throw new InvalidOperationException();
+            }));
+        }
+
+        Assert.Equal("old", File.ReadAllText(path));
+        Assert.Single(Directory.GetFiles(_folder));
+    }
+
     [Fact]
     public void Write_InterruptedMidWrite_KeepsOldContentAndLeavesNoTempFile()
     {

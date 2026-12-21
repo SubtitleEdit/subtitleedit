@@ -12,8 +12,8 @@ namespace SeConv.Core;
 internal static class AtomicFileWriter
 {
     // Temp files being written right now. The temp names have no leading dot (#17404), so a hard
-    // stop mid-write (second Ctrl+C, SIGTERM) would leave a visible "name.xxx.tmp" or
-    // "name.tmp_xxx.sup" next to the output; these are deleted when the process exits.
+    // stop mid-write (second Ctrl+C, SIGTERM) would leave a visible "se-xxx.tmp" or
+    // "se-xxx.sup" next to the output; these are deleted when the process exits.
     private static readonly ConcurrentDictionary<string, byte> ActiveTempFiles = new(StringComparer.Ordinal);
 
     static AtomicFileWriter()
@@ -66,7 +66,7 @@ internal static class AtomicFileWriter
         // Same folder, so the rename stays on one volume and is atomic. No leading dot: on some
         // macOS volumes (SMB shares, cloud folders) a new dot-file gets a real hidden flag, which
         // the rename then carries over to the output (issue #17404).
-        var tempPath = Path.Combine(directory, Path.GetFileName(target) + "." + Path.GetRandomFileName().Replace('.', '_') + ".tmp");
+        var tempPath = Path.Combine(directory, "se-" + Guid.NewGuid().ToString("N") + ".tmp");
         FileStream tempStream;
         try
         {
@@ -121,7 +121,7 @@ internal static class AtomicFileWriter
         // Ends in the target's own extension: VobSubWriter derives the .idx name from it.
         // No leading dot, see Write (issue #17404).
         var tempPath = Path.Combine(directory,
-            Path.GetFileNameWithoutExtension(target) + ".tmp_" + Path.GetRandomFileName().Replace('.', '_') + Path.GetExtension(target));
+            "se-" + Guid.NewGuid().ToString("N") + Path.GetExtension(target));
         try
         {
             // Reserve the name; also tells whether the folder is writable at all.

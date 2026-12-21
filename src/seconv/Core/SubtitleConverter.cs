@@ -496,7 +496,7 @@ internal class SubtitleConverter
             var outputFolder = string.IsNullOrEmpty(options.OutputFolder)
                 ? Path.GetDirectoryName(first) ?? Directory.GetCurrentDirectory()
                 : options.OutputFolder;
-            outputBase = Path.Combine(outputFolder, stem + ".sub");
+            outputBase = FileNameLengthHelper.Combine(outputFolder, stem, ".sub");
         }
 
         // Overwrite check is best-effort against the base path. Multi-stream DVDs land
@@ -1362,6 +1362,9 @@ internal class SubtitleConverter
     {
         bool TryReserve(string path) => usedNames == null || usedNames.Add(Path.GetFullPath(path));
 
+        bool Taken(string path) => Path.Exists(path) ||
+            (path.EndsWith(".sub", StringComparison.OrdinalIgnoreCase) && Path.Exists(Path.ChangeExtension(path, ".idx")));
+
         string folder;
         string stem;
         string extension;
@@ -1411,7 +1414,7 @@ internal class SubtitleConverter
                 path = FileNameLengthHelper.Combine(folder, stem, ending);
                 // A shortened name may refer to a different source, even with --overwrite.
                 var canOverwrite = options.Overwrite && Path.GetFileName(path) == stem + ending;
-                return (canOverwrite || !Path.Exists(path)) && TryReserve(path);
+                return (canOverwrite || !Taken(path)) && TryReserve(path);
             }
 
             if (TryGenerated(append + language + extension, out var output))
@@ -1436,7 +1439,7 @@ internal class SubtitleConverter
                 // the extension when producing a new shortened name.
                 candidate = FileNameLengthHelper.Combine(folder, stem, $"{append}_{i}{language}{extension}");
             }
-            if (!Path.Exists(candidate) && TryReserve(candidate))
+            if (!Taken(candidate) && TryReserve(candidate))
             {
                 return candidate;
             }
