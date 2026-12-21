@@ -36182,9 +36182,10 @@ public partial class MainViewModel :
                 return;
             }
 
-            // While the menu bar owns keyboard focus, let it handle its own arrow/Enter navigation
-            // instead of consuming those keys as shortcuts.
-            if (IsMainMenuFocused())
+            // A focused menu bar can still receive bound arrow shortcuts when no drop-down is open (#15720).
+            var menuFocused = IsMainMenuFocused();
+            if (menuFocused && (k is not (Key.Left or Key.Right) || keyEventArgs.KeyModifiers == KeyModifiers.None ||
+                                Menu.Items.OfType<MenuItem>().Any(item => item.IsSubMenuOpen)))
             {
                 return;
             }
@@ -36199,6 +36200,12 @@ public partial class MainViewModel :
             _shortcutManager.OnKeyPressed(this, keyEventArgs);
             if (_shortcutManager.ActiveKeyCount == 0)
             {
+                return;
+            }
+
+            if (menuFocused && _shortcutManager.CheckShortcuts(keyEventArgs, CategoryGeneralLower) == null)
+            {
+                _shortcutManager.ClearKeys();
                 return;
             }
 
@@ -36599,7 +36606,7 @@ public partial class MainViewModel :
         // and which control held focus, since that is the last moment before Avalonia takes it.
         if (e.Key is Key.LeftAlt or Key.RightAlt && e.Route == RoutingStrategies.Tunnel)
         {
-            _mainMenuActiveBeforeAltRelease = Menu is { IsOpen: true } || IsMainMenuFocused();
+            _mainMenuActiveBeforeAltRelease = Menu is { IsOpen: true };
             _focusBeforeAltChord = Window?.FocusManager?.GetFocusedElement() as Control;
         }
 
