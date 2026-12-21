@@ -53,6 +53,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -4044,36 +4045,65 @@ public partial class OcrViewModel : ObservableObject
             return;
         }
 
-        // WordIndex is an offset into the fixed line the OCR engine built, not into item.Text, and
-        // the two can differ in length (French spacing inserts a character per "!?:;"). The two
-        // branches below already bounds-check; this one did not, and threw out of the OCR run.
-        var idx = unknownWord.Word.WordIndex;
-        if (idx >= 0 && idx <= item.Text.Length && item.Text.Substring(idx).StartsWith(unknownWord.Word.FixedWord))
+        var replacement = ReplaceOcrWord(item.Text, unknownWord.Word.WordIndex, unknownWord.Word.FixedWord, word);
+        if (replacement != null)
         {
-            item.Text = item.Text.Remove(idx, unknownWord.Word.FixedWord.Length).Insert(idx, word);
-        }
-        else if (idx + 1 < item.Text.Length && item.Text.Substring(idx + 1).StartsWith(unknownWord.Word.FixedWord))
-        {
-            item.Text = item.Text.Remove(idx + 1, unknownWord.Word.FixedWord.Length).Insert(idx + 1, word);
-        }
-        else if (idx - 1 >= 0 && item.Text.Substring(idx - 1).StartsWith(unknownWord.Word.FixedWord))
-        {
-            item.Text = item.Text.Remove(idx - 1, unknownWord.Word.FixedWord.Length).Insert(idx - 1, word);
+            item.Text = replacement;
         }
         else
         {
-            // fallback, try to find the word in text using regex using word boundary 
-            var regex = new Regex(RegexUtils.BuildWholeWordPattern(unknownWord.Word.FixedWord));
-            var match = regex.Match(item.Text);
-            if (match.Success)
+            Se.LogError($"OCR-replace: Could not find word '{unknownWord.Word.FixedWord}' in text '{item.Text}' to replace with '{word}' at index {unknownWord.Word.WordIndex}");
+        }
+    }
+
+    internal static string? ReplaceOcrWord(string text, int index, string original, string replacement)
+    {
+        // OCR spacing fixes can shift the word relative to the displayed text.
+        var matchedLength = 0;
+        bool Matches(int offset)
+        {
+            if ((uint)offset > (uint)text.Length)
             {
-                item.Text = item.Text.Remove(match.Index, unknownWord.Word.FixedWord.Length).Insert(match.Index, word);
+                return false;
+            }
+
+            var suffix = text.AsSpan(offset);
+            // A combining mark after an ordinal prefix can belong to its last letter.
+            if (suffix.StartsWith(original, StringComparison.Ordinal) &&
+                (suffix.Length == original.Length || char.IsAscii(suffix[original.Length])))
+            {
+                matchedLength = original.Length;
+                return true;
+            }
+
+            // Equivalent spellings such as é and e + combining acute differ in length.
+            return CultureInfo.CurrentCulture.CompareInfo.IsPrefix(suffix, original, CompareOptions.None, out matchedLength);
+        }
+
+        if (!Matches(index))
+        {
+            if (Matches(index + 1))
+            {
+                index++;
+            }
+            else if (Matches(index - 1))
+            {
+                index--;
             }
             else
             {
-                Se.LogError($"OCR-replace: Could not find word '{unknownWord.Word.FixedWord}' in text '{item.Text}' to replace with '{word}' at index {unknownWord.Word.WordIndex}");
+                var match = Regex.Match(text, RegexUtils.BuildWholeWordPattern(original));
+                if (!match.Success)
+                {
+                    return null;
+                }
+
+                index = match.Index;
+                matchedLength = match.Length;
             }
         }
+
+        return string.Concat(text.AsSpan(0, index), replacement.AsSpan(), text.AsSpan(index + matchedLength));
     }
 
     public class OcrFixLineResultTemp
