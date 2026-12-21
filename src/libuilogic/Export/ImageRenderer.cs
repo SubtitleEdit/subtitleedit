@@ -576,6 +576,7 @@ public static class ImageRenderer
                 }
             }
             var maxLineWidth = lineWidths.Length > 0 ? lineWidths.Max() : 0f;
+            var contentAlignment = ip.ResolvedContentAlignment;
 
             // Draw one box per line, aligned the same way as text rendering
             var currentY = padTop + firstLineTopInBitmap;
@@ -583,7 +584,7 @@ public static class ImageRenderer
             {
                 var lineWidth = lineWidths[li];
                 var lineHeight = lineMetrics[li].Ascent + lineMetrics[li].Descent;
-                var textX = GetLineStartX(ip.ResolvedContentAlignment, padLeft + textLeftInBitmap, maxLineWidth, lineWidth);
+                var textX = GetLineStartX(contentAlignment, padLeft + textLeftInBitmap, maxLineWidth, lineWidth);
 
                 canvas.DrawRoundRect(
                     new SKRoundRect(new SKRect(textX - padLeft, currentY - padTop, textX + lineWidth + padRight, currentY + lineHeight + padBottom), radius, radius),
@@ -638,6 +639,7 @@ public static class ImageRenderer
             }
         }
         var maxLineWidth = lineWidths.Length > 0 ? lineWidths.Max() : 0f;
+        var contentAlignment = ip.ResolvedContentAlignment;
 
         var lineIndex = 0;
 
@@ -658,7 +660,7 @@ public static class ImageRenderer
             // always draws from x rightwards, so the RTL flag changes the segment order
             // but not which edge the lines share - and the box behind the text already
             // used the visual edge (issue #14696).
-            currentX = GetLineStartX(ip.ResolvedContentAlignment, textStartX, maxLineWidth, lineWidth);
+            currentX = GetLineStartX(contentAlignment, textStartX, maxLineWidth, lineWidth);
 
             for (var i = 0; i < segmentsToRender.Count; i++)
             {
@@ -802,6 +804,7 @@ public static class ImageRenderer
         }
 
         var maxLineWidth = lineWidths.Length > 0 ? lineWidths.Max() : 0f;
+        var contentAlignment = ip.ResolvedContentAlignment;
 
         // Collect the glyph outline path of the whole subtitle plus per-segment draw records.
         // Edge-tracing effects (strokes, glow, extrude, bevel) work on the combined path; fills
@@ -817,7 +820,7 @@ public static class ImageRenderer
             var lineWidth = lineWidths[li];
             var currentY = baselines[li];
 
-            var currentX = GetLineStartX(ip.ResolvedContentAlignment, textStartX, maxLineWidth, lineWidth);
+            var currentX = GetLineStartX(contentAlignment, textStartX, maxLineWidth, lineWidth);
 
             for (var i = 0; i < segmentsToRender.Count; i++)
             {
@@ -929,6 +932,7 @@ public static class ImageRenderer
         }
 
         var maxLineWidth = lineWidths.Count > 0 ? lineWidths.Max() : 0f;
+        var contentAlignment = ip.ResolvedContentAlignment;
 
         // Arc: bend maps to a circle radius derived from the widest line, so the same value
         // gives the same visual bend regardless of text length or resolution.
@@ -949,7 +953,7 @@ public static class ImageRenderer
         for (var li = 0; li < lineGlyphs.Count; li++)
         {
             var lineWidth = lineWidths[li];
-            var lineLeft = GetLineStartX(ip.ResolvedContentAlignment, textStartX, maxLineWidth, lineWidth);
+            var lineLeft = GetLineStartX(contentAlignment, textStartX, maxLineWidth, lineWidth);
 
             var baseline = textStartY + baselines[li];
 

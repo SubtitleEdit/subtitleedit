@@ -12,4 +12,5 @@ public enum ExportContentAlignment
     /// so the values already saved in profiles keep their meaning.
     /// </summary>
     FromAlignment,
+    LeftDialogOnly,
 }
