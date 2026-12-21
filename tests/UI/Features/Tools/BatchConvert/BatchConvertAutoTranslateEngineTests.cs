@@ -22,6 +22,24 @@ namespace UITests.Features.Tools.BatchConvert;
 /// </summary>
 public class BatchConvertAutoTranslateEngineTests
 {
+    [AvaloniaTheory]
+    [InlineData("zho_Hans", "zho_Hant")]
+    [InlineData("zho_Hant", "zho_Hans")]
+    public void ReopenBatch_PreservesNllbScripts(string source, string target)
+    {
+        using var scope = new SettingsScope("Tools.BatchConvert");
+        Se.Settings.Tools.BatchConvert = new SeBatchConvert();
+        var vm = MakeViewModel();
+        vm.SelectedAutoTranslator = vm.AutoTranslators.OfType<NoLanguageLeftBehindServe>().Single();
+        vm.SelectedSourceLanguage = vm.SourceLanguages.Single(p => p.Code == source);
+        vm.SelectedTargetLanguage = vm.TargetLanguages.Single(p => p.Code == target);
+        vm.StoreTranslationLanguages(Se.Settings.Tools.BatchConvert);
+
+        var reopened = MakeViewModel();
+        Assert.Equal(source, reopened.SelectedSourceLanguage?.Code);
+        Assert.Equal(target, reopened.SelectedTargetLanguage?.Code);
+    }
+
     [AvaloniaFact]
     public void RemoveFirstTarget_PromotesNextAndKeepsLastTarget()
     {

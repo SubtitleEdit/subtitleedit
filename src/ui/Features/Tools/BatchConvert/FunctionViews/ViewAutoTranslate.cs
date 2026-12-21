@@ -28,7 +28,6 @@ public static class ViewAutoTranslate
         cbEngines.DataContext = vm;
         cbEngines.Bind(ComboBox.ItemsSourceProperty, new Binding(nameof(vm.AutoTranslators)));
         cbEngines.Bind(ComboBox.SelectedItemProperty, new Binding(nameof(vm.SelectedAutoTranslator)) { Mode = BindingMode.TwoWay });
-        cbEngines.SelectionChanged += (s, e) => vm.OnAutoTranslatorChanged();
 
         // Install-status dots for the engines Subtitle Edit downloads itself, same as in the
         // Auto-translate window. Re-assigning the template is what re-evaluates them, so the view
