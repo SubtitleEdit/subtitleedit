@@ -7118,13 +7118,7 @@ public partial class MainViewModel :
         // SE4 parity: inserting mid-video may collide with existing lines - warn instead of
         // silently interleaving overlapping lines.
         var firstStartTime = subtitle.Paragraphs[0].StartTime.TotalMilliseconds;
-        var hasOverlap = subtitle.Paragraphs.Select(p => new
-        {
-            Start = p.StartTime.TotalMilliseconds - firstStartTime + videoPosition * 1000.0,
-            End = p.EndTime.TotalMilliseconds - firstStartTime + videoPosition * 1000.0,
-        }).Any(n => Subtitles.Any(p =>
-            n.Start < p.EndTime.TotalMilliseconds && n.End > p.StartTime.TotalMilliseconds));
-        if (hasOverlap)
+        if (HasInsertionOverlap(Subtitles, subtitle.Paragraphs, firstStartTime, videoPosition * 1000.0))
         {
             var answer = await MessageBox.Show(Window, Se.Language.General.Warning,
                 Se.Language.Main.PromptInsertSubtitleOverlap, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
@@ -7145,6 +7139,65 @@ public partial class MainViewModel :
 
         Renumber();
         _updateAudioVisualizer = true;
+    }
+
+    internal static bool HasInsertionOverlap(ObservableCollection<SubtitleLineViewModel> existing,
+        List<Paragraph> incoming, double firstStartTime, double positionMs)
+    {
+        if (incoming.Count == 0 || existing.Count == 0)
+        {
+            return false;
+        }
+
+        // Check the first cue while detecting non-chronological grids. This keeps
+        // early hits cheap and only permits stopping at a future row in a sorted grid.
+        var firstEnd = incoming[0].EndTime.TotalMilliseconds - firstStartTime + positionMs;
+        var sorted = true;
+        var lastStart = TimeSpan.MinValue;
+        for (var i = 0; i < existing.Count; i++)
+        {
+            var row = existing[i];
+            if (positionMs < row.EndTime.TotalMilliseconds && firstEnd > row.StartTime.TotalMilliseconds)
+            {
+                return true;
+            }
+
+            sorted &= row.StartTime >= lastStart;
+            lastStart = row.StartTime;
+        }
+
+        var cursor = 0;
+        var previousStart = positionMs;
+        for (var i = 1; i < incoming.Count; i++)
+        {
+            var line = incoming[i];
+            var start = line.StartTime.TotalMilliseconds - firstStartTime + positionMs;
+            var end = line.EndTime.TotalMilliseconds - firstStartTime + positionMs;
+            // Earlier incoming lines may overlap rows already passed.
+            if (!sorted || start < previousStart)
+            {
+                cursor = 0;
+            }
+
+            previousStart = start;
+            while (cursor < existing.Count)
+            {
+                var row = existing[cursor];
+                if (sorted && end <= row.StartTime.TotalMilliseconds)
+                {
+                    break;
+                }
+
+                if (start < row.EndTime.TotalMilliseconds && end > row.StartTime.TotalMilliseconds)
+                {
+                    return true;
+                }
+
+                cursor++;
+            }
+        }
+
+        return false;
     }
 
     [RelayCommand]
