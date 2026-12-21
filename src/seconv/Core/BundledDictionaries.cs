@@ -12,21 +12,53 @@ internal static class BundledDictionaries
 {
     private const string ResourceName = "SeConv.Dictionaries.zip";
     private const int MoveAttempts = 10;
-    private static readonly Lazy<string> Folder = new(ExtractBundle);
+    private static readonly FolderCache Folder = new(ExtractBundle, message => Console.Error.WriteLine(message));
 
-    public static string GetFolder() => Folder.Value;
+    public static string GetFolder() => Folder.GetFolder();
+
+    internal sealed class FolderCache(Func<string> extract, Action<string> warn)
+    {
+        private readonly Lock _gate = new();
+        private string? _folder;
+        private bool _warned;
+
+        public string GetFolder()
+        {
+            lock (_gate)
+            {
+                if (_folder != null && Directory.Exists(_folder))
+                {
+                    return _folder;
+                }
+
+                _folder = null;
+                try
+                {
+                    _folder = extract();
+                    _warned = false;
+                    return _folder;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+                {
+                    // Several OCR components request dictionaries during a single conversion.
+                    if (!_warned)
+                    {
+                        warn($"Warning: Could not load bundled dictionaries: {ex.Message} " +
+                             "Continuing without them. Use --dictionary-folder to supply dictionaries.");
+                        _warned = true;
+                    }
+
+                    return string.Empty;
+                }
+            }
+        }
+    }
 
     private static string ExtractBundle()
     {
-        try
-        {
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName);
-            return stream == null ? string.Empty : Extract(stream, Path.GetTempPath());
-        }
-        catch
-        {
-            return string.Empty;
-        }
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidDataException($"Missing embedded resource {ResourceName}.");
+        return Extract(stream, Path.GetTempPath());
     }
 
     internal static string Extract(Stream stream, string root) => Extract(stream, root, Directory.Move);
@@ -63,8 +95,7 @@ internal static class BundledDictionaries
                 }
                 catch (IOException) when (attempt < MoveAttempts)
                 {
-                    // A scanner or indexer can briefly hold a just-extracted file. Giving up
-                    // leaves this whole process without dictionaries.
+                    // A scanner or indexer can briefly hold a just-extracted file.
                     Thread.Sleep(100);
                 }
             }
@@ -75,7 +106,15 @@ internal static class BundledDictionaries
         {
             if (Directory.Exists(staging))
             {
-                Directory.Delete(staging, recursive: true);
+                try
+                {
+                    Directory.Delete(staging, recursive: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Preserve the original failure or the bundle published by a concurrent job.
+                    Console.Error.WriteLine($"Warning: Could not remove dictionary staging folder '{staging}': {ex.Message}");
+                }
             }
         }
     }

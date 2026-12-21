@@ -7,6 +7,52 @@ namespace SeConvTests.Core;
 public class BundledDictionariesTest
 {
     [Fact]
+    public void GetFolder_WarnsOnceDuringFailureThenCachesOnlySuccessfulExtraction()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var warnings = new List<string>();
+            var attempts = 0;
+            var cache = new BundledDictionaries.FolderCache(
+                () => ++attempts <= 2 ? throw new IOException("Folder locked") : root.FullName,
+                warnings.Add);
+
+            Assert.Empty(cache.GetFolder());
+            Assert.Empty(cache.GetFolder());
+            var warning = Assert.Single(warnings);
+            Assert.Contains("Folder locked", warning);
+            Assert.Contains("--dictionary-folder", warning);
+
+            Parallel.For(0, 12, _ => Assert.Equal(root.FullName, cache.GetFolder()));
+            Assert.Equal(3, attempts);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GetFolder_RecreatesRemovedBundle()
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var cache = new BundledDictionaries.FolderCache(
+                () => root.CreateSubdirectory("bundle").FullName, Assert.Fail);
+            var folder = cache.GetFolder();
+            Directory.Delete(folder);
+            Assert.Equal(folder, cache.GetFolder());
+            Assert.True(Directory.Exists(folder));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public void ConcurrentConversions_KeepCompleteBundlesEvenWhenVersionsHaveTheSameSize()
     {
         var root = Directory.CreateTempSubdirectory();
@@ -78,7 +124,7 @@ public class BundledDictionariesTest
             else
             {
                 Assert.Throws<IOException>(() => BundledDictionaries.Extract(stream, root.FullName, Move));
-                Assert.True(attempts > 1);
+                Assert.Equal(10, attempts);
                 Assert.Empty(root.GetDirectories());
             }
         }
