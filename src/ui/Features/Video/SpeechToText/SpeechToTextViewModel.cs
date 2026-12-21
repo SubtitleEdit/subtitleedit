@@ -5338,12 +5338,14 @@ public partial class SpeechToTextViewModel : ObservableObject
                 TryParseWhisperProgress(match.Groups["value"].Value, out var pct))
             {
                 progress = pct;
+                // Keep segments on either side of a progress title on separate lines.
+                return "\n";
             }
 
             return string.Empty;
         });
 
-        return (text, progress);
+        return (text.Trim('\n'), progress);
     }
 
     private static bool TryParseWhisperProgress(string text, out int pct)

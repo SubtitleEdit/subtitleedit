@@ -18,6 +18,16 @@ public class SpeechToTextConsoleOutputTests
     }
 
     [Fact]
+    public void TitleBetweenSegments_PreservesLineBoundary()
+    {
+        const string next = "[20:21.000 --> 20:22.000]  はい。";
+        var (text, progress) = SpeechToTextViewModel.ParseConsoleOutput(Transcript + "\u001b]0; 13% | x\a" + next);
+
+        Assert.Equal(Transcript + "\n" + next, text);
+        Assert.Equal(13, progress);
+    }
+
+    [Fact]
     public void TitleOnly_ReportsLatestProgressWithoutLogText()
     {
         var (text, progress) = SpeechToTextViewModel.ParseConsoleOutput("\u001b]0; 12% | x\a\u001b]0; 13% | y\a");
