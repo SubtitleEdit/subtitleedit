@@ -9,6 +9,7 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Shared.Undocked;
 using Nikse.SubtitleEdit.Logic;
 using System.Reflection;
 using System.Text;
@@ -31,12 +32,46 @@ public class AccessibleNamesTests
         // Needs a video/file and starts work in the constructor.
     ];
 
+    private static void CloseWindow(Window window)
+    {
+        DrainJobs();
+        // The undocked windows normally turn a user close into a minimize.
+        switch (window.DataContext)
+        {
+            case AudioVisualizerUndockedViewModel audio:
+                audio.AllowClose = true;
+                break;
+            case VideoPlayerUndockedViewModel video:
+                video.AllowClose = true;
+                break;
+        }
+
+        window.Close();
+        DrainJobs();
+        Assert.False(window.IsVisible, window.GetType().Name);
+    }
+
+    [AvaloniaFact]
+    public void Cleanup_ClosesBothUndockedWindows()
+    {
+        using var settings = new FreshSettings();
+        Window[] windows = [new AudioVisualizerUndockedWindow(new()), new VideoPlayerUndockedWindow(new())];
+        foreach (var window in windows)
+        {
+            window.Show();
+            CloseWindow(window);
+            Assert.Null(window.PlatformImpl);
+        }
+    }
+
     [AvaloniaFact]
     public void EveryInputInEveryWindow_HasAnAccessibleName()
     {
+        using var settings = new FreshSettings();
         var services = new ServiceCollection();
         services.AddSubtitleEditServices();
-        Locator.Services = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider();
+        Locator.Services = provider;
 
         var windowTypes = typeof(UiUtil).Assembly.GetTypes()
             .Where(t => typeof(Window).IsAssignableFrom(t) && !t.IsAbstract && !SkippedWindows.Contains(t.Name))
@@ -56,7 +91,7 @@ public class AccessibleNamesTests
             }
 
             object? vm;
-            Window window;
+            Window? window = null;
             try
             {
                 vm = Locator.Services.GetService(ctor.GetParameters()[0].ParameterType);
@@ -72,6 +107,11 @@ public class AccessibleNamesTests
             }
             catch (Exception e)
             {
+                if (window != null)
+                {
+                    CloseWindow(window);
+                }
+
                 skipped.Add($"{type.Name} ({(e as TargetInvocationException)?.InnerException?.GetType().Name ?? e.GetType().Name})");
                 continue;
             }
@@ -108,9 +148,7 @@ public class AccessibleNamesTests
             }
             finally
             {
-                DrainJobs();
-                window.Close();
-                DrainJobs();
+                CloseWindow(window);
             }
         }
 
