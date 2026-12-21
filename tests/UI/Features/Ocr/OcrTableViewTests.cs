@@ -24,7 +24,7 @@ namespace UITests.Features.Ocr;
 /// replaced provided: columns declared, rows realized and virtualized, cell templates
 /// resolving images, and selection round-tripping to the view model.
 /// </summary>
-public class OcrTableViewTests
+public class OcrTableViewTests : TestWithFreshSettings
 {
     private sealed class FakeOcrSubtitle : IOcrSubtitle
     {

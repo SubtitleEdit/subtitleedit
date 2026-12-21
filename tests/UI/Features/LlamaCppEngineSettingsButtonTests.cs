@@ -18,13 +18,13 @@ namespace UITests.Features;
 /// is invisible until the window is actually constructed. These tests assert the button reaches the
 /// logical tree and is effectively visible, which a build alone cannot prove.
 /// </summary>
-public class LlamaCppEngineSettingsButtonTests : IDisposable
+public class LlamaCppEngineSettingsButtonTests : TestWithFreshSettings
 {
     // Every window opened by a test is closed again in Dispose: if a test stops early, an
     // unclosed window would outlive the test and race with the headless session teardown.
     private readonly List<Window> _windows = new();
 
-    public void Dispose()
+    protected override void CleanUp()
     {
         foreach (var window in _windows)
         {

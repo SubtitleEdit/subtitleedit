@@ -23,7 +23,7 @@ namespace UITests.Features.Translate;
 /// every other run, in either window, starts with them cleared: another engine, or llama.cpp against
 /// an external server, does not run that model.
 /// </summary>
-public class AutoTranslateLlamaCppModelValuesTests
+public class AutoTranslateLlamaCppModelValuesTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

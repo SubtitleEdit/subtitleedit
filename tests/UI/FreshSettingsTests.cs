@@ -5,6 +5,25 @@ namespace UITests;
 
 public class FreshSettingsTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Dispose_WorksWithAndWithoutASavedFile(bool save)
+    {
+        string path;
+        using (new FreshSettings())
+        {
+            path = Se.GetSettingsFilePath();
+            if (save)
+            {
+                Se.SaveSettings();
+                Assert.True(File.Exists(path));
+            }
+        }
+
+        Assert.False(File.Exists(path));
+    }
+
     [Fact]
     public void Dispose_RestoresOriginalObjectsAndSettingsFileAfterAnException()
     {

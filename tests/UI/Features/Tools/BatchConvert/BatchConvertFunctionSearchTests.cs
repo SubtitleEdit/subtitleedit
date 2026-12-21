@@ -12,7 +12,7 @@ namespace UITests.Features.Tools.BatchConvert;
 /// The functions list can be narrowed with the search box in the "Options" header, and its
 /// rows are 24 px rather than the checkbox theme's fixed 32 px.
 /// </summary>
-public class BatchConvertFunctionSearchTests
+public class BatchConvertFunctionSearchTests : TestWithFreshSettings
 {
     private static BatchConvertViewModel MakeViewModel()
     {

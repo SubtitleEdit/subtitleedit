@@ -10,7 +10,7 @@ namespace UITests.Features.Translate;
 /// <summary>
 /// The lines show source and translation side by side, under the names of their languages.
 /// </summary>
-public class AutoTranslateColumnsTests
+public class AutoTranslateColumnsTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

@@ -10,7 +10,7 @@ namespace UITests.Logic;
 /// where a space followed, so Replace all skipped "você," "você." and "você" at a line end and
 /// reported a single replacement. Whole word (not regex) now ignores white space at the edges.
 /// </summary>
-public class FindServiceWholeWordTrimTests
+public class FindServiceWholeWordTrimTests : TestWithFreshSettings
 {
     private static List<string> Lines() =>
     [

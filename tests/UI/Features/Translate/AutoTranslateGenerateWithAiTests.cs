@@ -23,7 +23,7 @@ namespace UITests.Features.Translate;
 /// that server and Subtitle Edit starts no model of its own, so the generator must not reach for the
 /// local one either; and the dialog's Extra request JSON goes into its requests as into a run's.
 /// </summary>
-public class AutoTranslateGenerateWithAiTests
+public class AutoTranslateGenerateWithAiTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

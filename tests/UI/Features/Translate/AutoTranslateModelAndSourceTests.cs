@@ -17,7 +17,7 @@ namespace UITests.Features.Translate;
 /// #14926 follow-ups in the auto-translate window: the engines' known models are offered in a
 /// drop-down, and a source language that cannot be detected no longer defaults to English.
 /// </summary>
-public class AutoTranslateModelAndSourceTests
+public class AutoTranslateModelAndSourceTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {
