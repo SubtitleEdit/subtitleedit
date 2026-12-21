@@ -26,7 +26,7 @@ public sealed class FfmpegPreviewSubtitle
     public readonly record struct StyleRun(int Start, int Length, bool Italic, bool Bold, Color? Color = null);
 
     /// <param name="Alignment">The line's own "\an" (1-9), null for the style's alignment.</param>
-    public sealed record Line(double StartSeconds, double EndSeconds, string Text, StyleRun[] Runs, bool Secondary, int? Alignment = null);
+    public sealed record Line(double StartSeconds, double EndSeconds, string Text, StyleRun[] Runs, bool Secondary, int? Alignment = null, TextStyle? Style = null);
 
     /// <summary>
     /// How a block of text is drawn. Sizes are in the units of <see cref="SeVideo.MpvPreviewFontSize"/>
@@ -159,29 +159,40 @@ public sealed class FfmpegPreviewSubtitle
     public TextStyle? SecondaryStyle { get; }
 
     /// <summary>
-    /// The style to draw the subtitle with instead of the mpv preview settings - set by
-    /// <see cref="BuildStyled"/>, for a preview of how the subtitle itself will look (burn-in).
+    /// Fallback style for burn-in. Its presence also confines the preview to the video picture.
     /// </summary>
     public TextStyle? PrimaryStyle { get; }
 
-    /// <summary>
-    /// Snapshot of an ASSA subtitle drawn with its own style (that of its first line, scaled from
-    /// its PlayResY) rather than the mpv preview settings: the burn-in preview, which mpv shows by
-    /// rendering the very ASSA the video is burned with (issue #17537).
-    /// </summary>
+    /// <summary>Resolve each burn-in line's ASSA style once per distinct name (#17863).</summary>
     public static FfmpegPreviewSubtitle BuildStyled(Subtitle assaSubtitle)
     {
-        var lines = new List<Line>(assaSubtitle.Paragraphs.Count);
-        Add(lines, assaSubtitle.Paragraphs, false, false);
         var header = assaSubtitle.Header;
-        var styleName = assaSubtitle.Paragraphs.FirstOrDefault()?.Extra;
-        if (string.IsNullOrEmpty(styleName))
+        if (string.IsNullOrEmpty(header))
         {
-            styleName = "Default";
+            return Build(assaSubtitle, null, false);
         }
 
-        var style = string.IsNullOrEmpty(header) ? null : TextStyle.FromHeader(styleName, header, "auto");
-        return new FfmpegPreviewSubtitle(lines.OrderBy(l => l.StartSeconds).ToArray(), null, style);
+        var names = AdvancedSubStationAlpha.GetStylesFromHeader(header).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var styles = new Dictionary<string, TextStyle>(StringComparer.OrdinalIgnoreCase);
+        var lines = new List<Line>(assaSubtitle.Paragraphs.Count);
+        Add(lines, assaSubtitle.Paragraphs, false, false, ResolveStyle);
+        return new FfmpegPreviewSubtitle(lines.OrderBy(l => l.StartSeconds).ToArray(), null, lines.FirstOrDefault()?.Style);
+
+        TextStyle ResolveStyle(string? name)
+        {
+            if (string.IsNullOrEmpty(name) || !names.Contains(name))
+            {
+                name = "Default";
+            }
+
+            if (!styles.TryGetValue(name, out var style))
+            {
+                style = TextStyle.FromHeader(name, header, "auto");
+                styles.Add(name, style);
+            }
+
+            return style;
+        }
     }
 
     /// <summary>
@@ -202,7 +213,7 @@ public sealed class FfmpegPreviewSubtitle
         return new FfmpegPreviewSubtitle(lines.OrderBy(l => l.StartSeconds).ToArray(), secondaryStyle);
     }
 
-    private static void Add(List<Line> lines, IEnumerable<Paragraph> paragraphs, bool secondary, bool smpteMode)
+    private static void Add(List<Line> lines, IEnumerable<Paragraph> paragraphs, bool secondary, bool smpteMode, Func<string?, TextStyle>? resolveStyle = null)
     {
         foreach (var paragraph in paragraphs)
         {
@@ -213,7 +224,7 @@ public sealed class FfmpegPreviewSubtitle
                 continue;
             }
 
-            lines.Add(new Line(p.StartTime.TotalSeconds, p.EndTime.TotalSeconds, text, runs, secondary, alignment));
+            lines.Add(new Line(p.StartTime.TotalSeconds, p.EndTime.TotalSeconds, text, runs, secondary, alignment, resolveStyle?.Invoke(p.Extra)));
         }
     }
 
