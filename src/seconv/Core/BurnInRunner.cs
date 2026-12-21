@@ -228,7 +228,7 @@ internal static class BurnInRunner
         var workFolder = Path.Combine(Path.GetTempPath(), "seconv-burn-in-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(workFolder);
 
-        // ffmpeg encodes to a hidden sibling that keeps the video extension (ffmpeg picks the
+        // ffmpeg encodes to a temporary sibling that keeps the video extension (ffmpeg picks the
         // container from it), renamed over the output only on success - so a failed or cancelled
         // encode never costs an earlier output that --overwrite was about to replace.
         var stagingFileName = MediaOutputPath.Staging(outputFileName, Path.GetExtension(outputFileName));

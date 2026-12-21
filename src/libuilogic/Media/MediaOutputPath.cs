@@ -17,5 +17,5 @@ public static class MediaOutputPath
 
     // Keep staging on the target volume and retain the extension used by ffmpeg.
     public static string Staging(string output, string extension) =>
-        Path.Combine(Path.GetDirectoryName(output) ?? string.Empty, $".se-{Guid.NewGuid():N}{extension}");
+        Path.Combine(Path.GetDirectoryName(output) ?? string.Empty, $"se-{Guid.NewGuid():N}{extension}");
 }

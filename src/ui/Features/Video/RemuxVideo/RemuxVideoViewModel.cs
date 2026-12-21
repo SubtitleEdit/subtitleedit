@@ -718,8 +718,15 @@ public partial class RemuxVideoViewModel : ObservableObject
     internal static bool IsSuggestedOutput(string input, string output)
     {
         var name = Path.GetFileNameWithoutExtension(output);
-        var index = name.LastIndexOf("_remuxed", StringComparison.Ordinal);
-        return index >= 0 && (name.Length == index + 8 || name[index + 8] == '_') &&
+        const string suffix = "_remuxed";
+        var index = name.LastIndexOf(suffix, StringComparison.Ordinal);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var counter = name.AsSpan(index + suffix.Length);
+        return (counter.IsEmpty || (counter[0] == '_' && int.TryParse(counter[1..], out var n) && n >= 2)) &&
                string.Equals(Path.GetDirectoryName(input), Path.GetDirectoryName(output), StringComparison.OrdinalIgnoreCase) &&
                Path.GetFileName(output) == FileNameLengthHelper.Fit(Path.GetFileNameWithoutExtension(input),
                    name[index..] + Path.GetExtension(output));

@@ -236,7 +236,7 @@ public class BurnInVideoTest : IDisposable
 
         Assert.False(result.Success);
         Assert.Equal("earlier output", await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken));
-        Assert.DoesNotContain(Directory.GetFiles(_tempRoot), f => Path.GetFileName(f).StartsWith(".in_burn-in.", StringComparison.Ordinal));
+        Assert.DoesNotContain(Directory.GetFiles(_tempRoot), f => Path.GetFileName(f).StartsWith("se-", StringComparison.Ordinal));
     }
 
     [Theory]

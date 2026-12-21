@@ -40,6 +40,7 @@ public class MediaOutputPathTests
         var path = MediaOutputPath.Staging(target, ".mkv");
         Assert.Equal("folder", Path.GetDirectoryName(path));
         Assert.EndsWith(".mkv", path);
+        Assert.False(Path.GetFileName(path).StartsWith('.'));
         Assert.True(Path.GetFileName(path).Length < 50);
         Assert.NotEqual(path, MediaOutputPath.Staging(target, ".mkv"));
     }
