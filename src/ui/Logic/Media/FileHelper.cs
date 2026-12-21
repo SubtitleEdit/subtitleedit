@@ -310,6 +310,8 @@ namespace Nikse.SubtitleEdit.Logic.Media
         {
             var topLevel = TopLevel.GetTopLevel(sender)!;
             var allowedExtensions = GetFormatExtensions(currentFormat);
+            var originalPath = suggestedFileName;
+            suggestedFileName = SubtitleFileNameLimit.Suggest(suggestedFileName, currentFormat.Extension);
             var options = new FilePickerSaveOptions
             {
                 Title = title,
@@ -320,7 +322,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 DefaultExtension = currentFormat.Extension.TrimStart('.')
             };
 
-            await SetSuggestedStartLocation(topLevel, options, suggestedFileName);
+            await SetSuggestedStartLocation(topLevel, options, originalPath);
 
             for (var attempt = 0; ; attempt++)
             {
@@ -350,6 +352,8 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var filePickerFileTypes = MakeSaveFilePickerAllFileTypes(currentFormat);
             var defaultChoice = filePickerFileTypes
                 .FirstOrDefault(f => f.Name == currentFormat.Name);
+            var originalPath = suggestedFileName;
+            suggestedFileName = SubtitleFileNameLimit.Suggest(suggestedFileName, currentFormat.Extension);
             var options = new FilePickerSaveOptions
             {
                 Title = title,
@@ -364,7 +368,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 SuggestedFileType = defaultChoice,
             };
 
-            await SetSuggestedStartLocation(topLevel, options, suggestedFileName);
+            await SetSuggestedStartLocation(topLevel, options, originalPath);
 
             for (var attempt = 0; ; attempt++)
             {
