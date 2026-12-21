@@ -14335,7 +14335,7 @@ public partial class MainViewModel :
             AudioVisualizer.ShotChanges = result.FfmpegLines.Select(p => p.Seconds).ToList();
             UpdateShotChangesListMenuItem();
             _updateAudioVisualizer = true;
-            ShotChangesHelper.SaveShotChanges(_videoFileName, AudioVisualizer.ShotChanges, _audioTrack?.FfIndex ?? -1);
+            SaveShotChangesToDisk(AudioVisualizer.ShotChanges);
             ShowStatus(string.Format(Se.Language.Main.XShotChangedLoaded, AudioVisualizer.ShotChanges.Count));
         }
     }
@@ -14363,19 +14363,7 @@ public partial class MainViewModel :
             var shotChanges = result.ShotChanges.Select(p => p.Seconds).ToList();
             AudioVisualizer.ShotChanges = shotChanges;
 
-            // Deleting/clearing in the list must reach the disk too, or the removed shot
-            // changes are back the next time the video is opened.
-            if (!string.IsNullOrEmpty(_videoFileName))
-            {
-                if (shotChanges.Count == 0)
-                {
-                    ShotChangesHelper.DeleteShotChanges(_videoFileName, _audioTrack?.FfIndex ?? -1);
-                }
-                else
-                {
-                    ShotChangesHelper.SaveShotChanges(_videoFileName, shotChanges, _audioTrack?.FfIndex ?? -1);
-                }
-            }
+            SaveShotChangesToDisk(shotChanges);
         }
 
         if (result.GoToPressed && result.SelectedShotChange != null)
@@ -14401,10 +14389,6 @@ public partial class MainViewModel :
         if (idx >= 0)
         {
             RemoveShotChange(idx);
-            if (AudioVisualizer.ShotChanges.Count == 0)
-            {
-                ShotChangesHelper.DeleteShotChanges(_videoFileName, _audioTrack?.FfIndex ?? -1);
-            }
         }
         else
         {
@@ -14413,7 +14397,7 @@ public partial class MainViewModel :
             list.Add(cp);
             list.Sort();
             AudioVisualizer.ShotChanges = list;
-            ShotChangesHelper.SaveShotChanges(_videoFileName, list, _audioTrack?.FfIndex ?? -1);
+            SaveShotChangesToDisk(list);
         }
 
         UpdateShotChangesListMenuItem();
@@ -28956,13 +28940,19 @@ public partial class MainViewModel :
             return;
         }
 
-        if (shotChanges.Count == 0)
+        // A manual edit supersedes detection for this load, without invalidating
+        // pending audio peaks. Serialize with the worker's final check and write.
+        Volatile.Write(ref _editedShotChangesSequence, Volatile.Read(ref _waveformLoadSequence));
+        lock (_shotChangesSaveLock)
         {
-            ShotChangesHelper.DeleteShotChanges(_videoFileName, _audioTrack?.FfIndex ?? -1);
-        }
-        else
-        {
-            ShotChangesHelper.SaveShotChanges(_videoFileName, shotChanges, _audioTrack?.FfIndex ?? -1);
+            if (shotChanges.Count == 0)
+            {
+                ShotChangesHelper.DeleteShotChanges(_videoFileName, _audioTrack?.FfIndex ?? -1);
+            }
+            else
+            {
+                ShotChangesHelper.SaveShotChanges(_videoFileName, shotChanges, _audioTrack?.FfIndex ?? -1);
+            }
         }
     }
 
@@ -28979,10 +28969,7 @@ public partial class MainViewModel :
             temp.RemoveAt(idx);
             AudioVisualizer.ShotChanges = temp;
 
-            if (!string.IsNullOrEmpty(_videoFileName))
-            {
-                ShotChangesHelper.SaveShotChanges(_videoFileName, temp, _audioTrack?.FfIndex ?? -1);
-            }
+            SaveShotChangesToDisk(temp);
         }
     }
 
@@ -32283,6 +32270,11 @@ public partial class MainViewModel :
     // the user switched audio track again, or opened another video - does not apply its result
     // over the newer one.
     private int _waveformLoadSequence;
+    private int _editedShotChangesSequence = -1;
+    private readonly Lock _shotChangesSaveLock = new();
+
+    private bool CanUpdateShotChanges(WaveformRequest request) =>
+        IsCurrent(request) && request.Sequence != Volatile.Read(ref _editedShotChangesSequence);
 
     internal readonly record struct WaveformRequest(string Video, int Track, int Sequence);
 
@@ -32354,7 +32346,7 @@ public partial class MainViewModel :
         {
             // The waveform cache can change between versions or channel mixes
             // while the same video's edited shot changes remain valid (#17790).
-            if (AudioVisualizer != null)
+            if (AudioVisualizer != null && CanUpdateShotChanges(request))
             {
                 AudioVisualizer.ShotChanges = cached.ShotChanges;
                 UpdateShotChangesListMenuItem();
@@ -32407,11 +32399,14 @@ public partial class MainViewModel :
 
             InitializeWaveformDisplayMode();
 
-            AudioVisualizer.ShotChanges = cached.ShotChanges;
-            UpdateShotChangesListMenuItem();
-            if (AudioVisualizer.ShotChanges.Count == 0)
+            if (CanUpdateShotChanges(request))
             {
-                ExtractShotChanges(request);
+                AudioVisualizer.ShotChanges = cached.ShotChanges;
+                UpdateShotChangesListMenuItem();
+                if (AudioVisualizer.ShotChanges.Count == 0)
+                {
+                    ExtractShotChanges(request);
+                }
             }
 
             // Session-restore on startup sets the video position to the last-edited
@@ -33356,7 +33351,7 @@ public partial class MainViewModel :
             // Check for saved or manually edited cuts on the UI thread, but
             // keep the ffmpeg timeline probe and process startup on this worker.
             if (Se.Settings.Waveform.ShotChangesAutoGenerate && IsCurrent(request) &&
-                await Dispatcher.UIThread.InvokeAsync(() => IsCurrent(request) && AudioVisualizer?.ShotChanges.Count == 0))
+                await Dispatcher.UIThread.InvokeAsync(() => CanUpdateShotChanges(request) && AudioVisualizer?.ShotChanges.Count == 0))
             {
                 ExtractShotChanges(request);
             }
@@ -33432,7 +33427,7 @@ public partial class MainViewModel :
     private void ExtractShotChanges(WaveformRequest request)
     {
         var videoFileName = request.Video;
-        if (!Se.Settings.Waveform.ShotChangesAutoGenerate)
+        if (!Se.Settings.Waveform.ShotChangesAutoGenerate || !CanUpdateShotChanges(request))
         {
             return;
         }
@@ -33498,7 +33493,7 @@ public partial class MainViewModel :
             var publishedCount = 0;
             while (!ffmpegProcess.HasExited)
             {
-                if (_videoOpenTokenSource.IsCancellationRequested)
+                if (_videoOpenTokenSource.IsCancellationRequested || !CanUpdateShotChanges(request))
                 {
                     try
                     {
@@ -33520,7 +33515,7 @@ public partial class MainViewModel :
                 await Task.Delay(100, CancellationToken.None).ConfigureAwait(false);
             }
 
-            if (!_videoOpenTokenSource.IsCancellationRequested)
+            if (!_videoOpenTokenSource.IsCancellationRequested && CanUpdateShotChanges(request))
             {
                 PublishShotChanges(request, collected, publishedCount);
 
@@ -33530,9 +33525,20 @@ public partial class MainViewModel :
                     finalList = new List<double>(collected);
                 }
 
-                ShotChangesHelper.SaveShotChanges(videoFileName, finalList, request.Track);
+                SaveDetectedShotChanges(request, finalList);
             }
         });
+    }
+
+    internal void SaveDetectedShotChanges(WaveformRequest request, List<double> finalList)
+    {
+        lock (_shotChangesSaveLock)
+        {
+            if (CanUpdateShotChanges(request))
+            {
+                ShotChangesHelper.SaveShotChanges(request.Video, finalList, request.Track);
+            }
+        }
     }
 
     /// <summary>
@@ -33541,7 +33547,7 @@ public partial class MainViewModel :
     /// callback thread writes to. No-op (returns <paramref name="publishedCount"/>) when
     /// nothing new arrived since the last publish.
     /// </summary>
-    private int PublishShotChanges(WaveformRequest request, List<double> collected, int publishedCount)
+    internal int PublishShotChanges(WaveformRequest request, List<double> collected, int publishedCount)
     {
         List<double> snapshot;
         lock (collected)
@@ -33556,7 +33562,7 @@ public partial class MainViewModel :
 
         PostWaveformUpdate(request, () =>
         {
-            if (AudioVisualizer != null)
+            if (CanUpdateShotChanges(request) && AudioVisualizer != null)
             {
                 AudioVisualizer.ShotChanges = snapshot;
                 _updateAudioVisualizer = true;

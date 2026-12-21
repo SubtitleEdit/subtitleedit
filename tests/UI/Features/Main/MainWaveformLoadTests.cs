@@ -20,6 +20,49 @@ namespace UITests.Features.Main;
 /// </summary>
 public class MainWaveformLoadTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ManualShotEdit_WinsOverQueuedDetectionAndFinalSave(bool removeLast)
+    {
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        File.WriteAllBytes(video, Guid.NewGuid().ToByteArray().Concat(new byte[70_000]).ToArray());
+        try
+        {
+            typeof(MainViewModel).GetField("_videoFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(vm, video);
+            var request = vm.BeginWaveformLoad(video, -1);
+            var av = vm.AudioVisualizer!;
+            vm.PublishShotChanges(request, [1], 0);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(1, Assert.Single(av.ShotChanges));
+
+            vm.PublishShotChanges(request, [1, 3], 1);
+            av.CurrentVideoPositionSeconds = removeLast ? 1 : 2;
+            vm.ToggleShotChangesAtVideoPositionCommand.Execute(null);
+            double[] expected = removeLast ? [] : [1, 2];
+            Assert.Equal(expected, av.ShotChanges);
+
+            Dispatcher.UIThread.RunJobs();
+            vm.SaveDetectedShotChanges(request, [1, 3]);
+            Assert.Equal(expected, ShotChangesHelper.FromDisk(video));
+            Assert.Equal(expected, av.ShotChanges);
+
+            // A new load can still detect and persist cuts.
+            var next = vm.BeginWaveformLoad(video, -1);
+            vm.SaveDetectedShotChanges(next, [4]);
+            Assert.Equal(4, Assert.Single(ShotChangesHelper.FromDisk(video)));
+        }
+        finally
+        {
+            ShotChangesHelper.DeleteShotChanges(video, -1);
+            File.Delete(video);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task MissingWaveform_RestoresSavedShotChangesOnFirstOpen()
     {
