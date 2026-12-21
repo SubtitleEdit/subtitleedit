@@ -70,7 +70,7 @@ public class AssaDrawCanvasUndoTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowGrid = oldGrid;
         }
     }
@@ -99,7 +99,7 @@ public class AssaDrawCanvasUndoTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowGrid = oldGrid;
         }
     }
@@ -132,7 +132,7 @@ public class AssaDrawCanvasUndoTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowGrid = oldGrid;
         }
     }
@@ -161,7 +161,7 @@ public class AssaDrawCanvasUndoTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowGrid = oldGrid;
         }
     }

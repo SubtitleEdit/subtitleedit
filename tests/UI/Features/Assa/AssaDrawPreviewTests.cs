@@ -112,7 +112,7 @@ public class AssaDrawPreviewTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowPreview = false;
         }
     }

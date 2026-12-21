@@ -263,7 +263,7 @@ public class AssaDrawKeyboardSelectionTests
         {
             if (!closed)
             {
-                window.Close();
+                window.CloseAfterTest();
             }
         }
     }
@@ -374,7 +374,7 @@ public class AssaDrawKeyboardSelectionTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowGrid = oldGrid;
         }
     }

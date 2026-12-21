@@ -77,7 +77,7 @@ public class AssaDrawColorPickerTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             File.Delete(png);
         }
     }
@@ -108,7 +108,7 @@ public class AssaDrawColorPickerTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             File.Delete(png);
         }
     }
@@ -141,7 +141,7 @@ public class AssaDrawColorPickerTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
             DrawSettings.ShowGrid = oldGrid;
         }
     }

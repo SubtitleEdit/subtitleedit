@@ -40,7 +40,14 @@ public class CompareEditTests : IDisposable
     {
         foreach (var window in _windows)
         {
-            window.Close();
+            if (window is CompareWindow compare)
+            {
+                compare.CloseAfterTest();
+            }
+            else
+            {
+                window.Close();
+            }
         }
 
         _windows.Clear();

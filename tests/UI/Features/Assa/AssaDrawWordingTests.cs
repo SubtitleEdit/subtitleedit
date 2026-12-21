@@ -49,7 +49,7 @@ public class AssaDrawWordingTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
