@@ -5648,7 +5648,8 @@
     "exportAsExcel": "Fișier Excel (.xlsx)...",
     "exportAsHtml": "Pagină web (.html)...",
     "exportFileX": "Fișier: {0}",
-    "exportGeneratedX": "Generat: {0}",
+    "exportGeneratedX": "Generat: {0}", 
+        "textBoxButtonShowBold": "Caseta de text: afi?eaza butonul aldin",
     "exportMadeWithSubtitleEdit": "Realizat cu Subtitle Edit"
   }
 }
