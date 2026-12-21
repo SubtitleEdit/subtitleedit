@@ -479,17 +479,24 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         /// last one. Also used for VobSub tracks read out of a Matroska file, whose container
         /// block durations are often missing or (with ffmpeg) an "unknown" marker.
         /// </summary>
-        public static void FixPackTimes(List<VobSubMergedPack> list)
+        public static void FixPackTimes(List<VobSubMergedPack> list) => FixPackTimes(list, onlyMissing: false);
+
+        public static void FixPackTimes(List<VobSubMergedPack> list, bool onlyMissing)
         {
             for (int i = 0; i < list.Count; i++)
             {
                 VobSubMergedPack pack = list[i];
+                if (onlyMissing && pack.EndTime > pack.StartTime)
+                {
+                    continue;
+                }
+
                 if (pack.SubPicture.Delay.TotalMilliseconds > 0)
                 {
                     pack.EndTime = pack.StartTime.Add(pack.SubPicture.Delay);
                 }
 
-                if (pack.EndTime < pack.StartTime || pack.EndTime.TotalMilliseconds - pack.StartTime.TotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
+                if (pack.EndTime <= pack.StartTime || pack.EndTime.TotalMilliseconds - pack.StartTime.TotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
                 {
                     if (i + 1 < list.Count)
                     {

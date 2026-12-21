@@ -18,6 +18,19 @@ public class VobSubMergedPackTest
     }
 
     [Fact]
+    public void FixPackTimes_OnlyMissing_PreservesExplicitDurationsAndRepairsZero()
+    {
+        var timed = CreatePack();
+        timed.EndTime = TimeSpan.FromSeconds(30);
+        var missing = CreatePack();
+
+        VobSubParser.FixPackTimes(new List<VobSubMergedPack> { timed, missing }, onlyMissing: true);
+
+        Assert.Equal(TimeSpan.FromSeconds(30), timed.EndTime);
+        Assert.Equal(TimeSpan.FromSeconds(3), missing.EndTime);
+    }
+
+    [Fact]
     public void GetScreenSizeDefaultsToNtsc()
     {
         var size = CreatePack().GetScreenSize();
