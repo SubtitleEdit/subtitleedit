@@ -43,6 +43,10 @@ internal sealed class FreshSettings : IDisposable
         settings.Proxy = _original.Proxy;
         settings.BeautifyTimeCodes = _original.BeautifyTimeCodes;
         settings.RemoveTextForHearingImpaired = _original.RemoveTextForHearingImpaired;
-        File.Delete(_file);
+        // The assembly fixture reserves a directory name but only a save creates it.
+        if (File.Exists(_file))
+        {
+            File.Delete(_file);
+        }
     }
 }
