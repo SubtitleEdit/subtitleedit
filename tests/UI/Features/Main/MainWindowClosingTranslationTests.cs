@@ -17,6 +17,7 @@ public class MainWindowClosingTranslationTests
     [AvaloniaFact]
     public void OnlyOriginalChanged_FirstClosePromptIsForOriginal()
     {
+        using var layout = new MainLayoutScope();
         var services = new ServiceCollection();
         services.AddSubtitleEditServices();
         Locator.Services = services.BuildServiceProvider();

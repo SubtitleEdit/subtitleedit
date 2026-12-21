@@ -16,16 +16,22 @@ namespace UITests.Features.Main;
 /// </summary>
 public class ApplySettingsKeepsSelectionTests : IDisposable
 {
+    private readonly MainLayoutScope _layout = new();
     private readonly List<Window> _windows = new();
 
     public void Dispose()
     {
-        foreach (var window in _windows)
+        try
         {
-            window.Close();
+            foreach (var window in _windows)
+            {
+                window.Close();
+            }
         }
-
-        _windows.Clear();
+        finally
+        {
+            _layout.Dispose();
+        }
     }
 
     [AvaloniaFact]

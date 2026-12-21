@@ -96,6 +96,7 @@ public class SubtitleOpenFirstRowDeleteTests : IDisposable
     public async Task DeleteRemovesTheFirstRowOfTheFirstOpenedFile()
     {
         var (window, vm) = ShowEmptyMainWindow();
+        using var prompt = new SettingsScope("General.PromptBeforeDelete");
         Se.Settings.General.PromptBeforeDelete = false;
 
         await vm.SubtitleOpen(WriteSrt("first.srt"), skipLoadVideo: true);
