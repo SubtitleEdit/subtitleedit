@@ -67,6 +67,7 @@ public class AssaDrawPreviewTests
     [AvaloniaFact]
     public void ShowPreview_RendersDrawingAtCanvasSize_AndClearsWithShapes()
     {
+        var oldPreview = DrawSettings.ShowPreview;
         var oldSePath = Se.Settings.General.FfmpegPath;
         var oldLibSePath = Configuration.Settings.General.FFmpegLocation;
         try
@@ -75,6 +76,7 @@ public class AssaDrawPreviewTests
         }
         finally
         {
+            DrawSettings.ShowPreview = oldPreview;
             Se.Settings.General.FfmpegPath = oldSePath;
             Configuration.Settings.General.FFmpegLocation = oldLibSePath;
         }
@@ -113,7 +115,6 @@ public class AssaDrawPreviewTests
         finally
         {
             window.CloseAfterTest();
-            DrawSettings.ShowPreview = false;
         }
     }
 }

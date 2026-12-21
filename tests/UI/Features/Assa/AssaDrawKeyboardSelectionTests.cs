@@ -374,8 +374,7 @@ public class AssaDrawKeyboardSelectionTests
         }
         finally
         {
-            window.CloseAfterTest();
-            DrawSettings.ShowGrid = oldGrid;
+            window.CloseAfterTest(() => DrawSettings.ShowGrid = oldGrid);
         }
     }
 

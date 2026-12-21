@@ -34,9 +34,15 @@ public class CompareGutterMenuTests : IDisposable
 
     public void Dispose()
     {
-        _window?.CloseAfterTest();
-        Se.Settings.File.Compare = _savedSettings;
-        _windowPositions.Dispose();
+        try
+        {
+            _window?.CloseAfterTest();
+        }
+        finally
+        {
+            Se.Settings.File.Compare = _savedSettings;
+            _windowPositions.Dispose();
+        }
     }
 
     [AvaloniaFact]
