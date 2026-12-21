@@ -12,7 +12,7 @@ internal static class OcrEngineFactory
     public static IOcrEngine Create(ConversionOptions options)
     {
         IReadOnlySet<string> LoadAbbreviations() => ItalicTextMerger.LoadAbbreviations(
-            string.IsNullOrEmpty(options.DictionaryFolder) ? BundledDictionaries.GetFolder() : options.DictionaryFolder,
+            options.GetDictionaryFolder(),
             options.OcrLanguage);
 
         var engine = (options.OcrEngine ?? "tesseract").Trim().ToLowerInvariant();

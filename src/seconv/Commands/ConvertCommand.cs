@@ -754,7 +754,7 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
             // --profile <name> selects a named overlay from the same file.
             var imageStyle = new ImageExportStyle();
             var advancedSettings = new SeLlamaCppAdvanced(); // the dialog's defaults, overlaid by tools.llamaCppAdvanced
-            var settingsWarnings = new List<string>();
+            var commandWarnings = new List<string>();
             if (!string.IsNullOrWhiteSpace(settings.SettingsPath))
             {
                 try
@@ -772,7 +772,7 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
                         // Also recorded in the result warnings below, so --quiet and --json
                         // consumers see it too — the typo-produces-default-output failure this
                         // warning exists for hits scripted runs hardest.
-                        settingsWarnings.Add(
+                        commandWarnings.Add(
                             $"Ignoring unknown key(s) in --settings file: {string.Join(", ", unknownKeys)}. " +
                             "Check for typos, or update seconv if the key was added in a newer version.");
                         if (!silent)
@@ -993,7 +993,7 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
                     else
                     {
                         const string warning = "--burn-in-video: could not read the video's size; pass --resolution:<WxH> so style sizes match the video.";
-                        settingsWarnings.Add(warning);
+                        commandWarnings.Add(warning);
                         if (!silent)
                         {
                             AnsiConsole.MarkupLineInterpolated($"[yellow]Warning: {warning}[/]");
@@ -1103,6 +1103,7 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
                 OcrLanguage = settings.OcrLanguage,
                 OcrDb = settings.OcrDb,
                 DictionaryFolder = settings.DictionaryFolder,
+                DictionaryCache = BundledDictionaries.CreateCache(settings.Json ? commandWarnings.Add : null),
                 TimeCodesOnly = settings.TimeCodesOnly,
                 // Same for VobSub/DVD sup: nOCR and BinaryOCR need the transparent original, or
                 // every line is one opaque blob read as "*".
@@ -1164,12 +1165,12 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
             var result = await converter.ConvertAsync(options);
             stopwatch.Stop();
 
-            // Surface settings-file warnings in the machine-readable output too; in non-silent
+            // Surface command warnings in the machine-readable output too; in non-silent
             // mode they were already printed above, but --quiet/--json would otherwise drop
             // them entirely (the silent-typo failure from issue #12437).
-            if (settingsWarnings.Count > 0 && silent)
+            if (commandWarnings.Count > 0 && silent)
             {
-                result.Warnings.InsertRange(0, settingsWarnings);
+                result.Warnings.InsertRange(0, commandWarnings);
             }
 
             var elapsed = FormatElapsed(stopwatch.Elapsed);

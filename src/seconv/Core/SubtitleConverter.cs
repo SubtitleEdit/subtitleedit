@@ -1234,8 +1234,7 @@ internal class SubtitleConverter
             // Wire the shared spell-check / OCR-fix engine (libuilogic) to seconv's options so the
             // "Fix common OCR errors" pass can run headless. Use --dictionary-folder when given, else
             // fall back to the dictionaries bundled into seconv (English out of the box) (#11744).
-            SpellCheckConfig.DictionariesFolder = () =>
-                !string.IsNullOrEmpty(options.DictionaryFolder) ? options.DictionaryFolder : BundledDictionaries.GetFolder();
+            SpellCheckConfig.DictionariesFolder = options.GetDictionaryFolder;
             SpellCheckConfig.UseWordSplitList = () => Configuration.Settings.Tools.OcrUseWordSplitList;
             SpellCheckConfig.TreatInApostropheAsIng = () => false;
 
@@ -1620,6 +1619,11 @@ internal record class ConversionOptions
 
     /// <summary>Folder with Hunspell dictionaries + *_OCRFixReplaceList.xml, enabling the "Fix common OCR errors" pass.</summary>
     public string? DictionaryFolder { get; init; }
+
+    public BundledDictionaries.FolderCache DictionaryCache { get; init; } = BundledDictionaries.CreateCache();
+
+    public string GetDictionaryFolder() =>
+        string.IsNullOrEmpty(DictionaryFolder) ? DictionaryCache.GetFolder() : DictionaryFolder;
 
     /// <summary>
     /// When true, image-based sources (Blu-Ray <c>.sup</c>, VobSub <c>.sub</c>+<c>.idx</c>,
