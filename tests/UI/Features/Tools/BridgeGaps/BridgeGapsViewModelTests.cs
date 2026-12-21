@@ -65,6 +65,33 @@ public class BridgeGapsViewModelTests : IDisposable
     };
 
     [AvaloniaFact]
+    public void SelectedLines_OnlyBridgesAdjacentPairsWithinEachRange()
+    {
+        var rows = Enumerable.Range(0, 7).Select(i => new SubtitleLineViewModel
+        {
+            Number = i + 1,
+            StartTime = TimeSpan.FromMilliseconds(i * 1000),
+            EndTime = TimeSpan.FromMilliseconds(i * 1000 + 600),
+        }).ToList();
+        var before = rows.Select(row => (row.StartTime, row.EndTime)).ToArray();
+        var vm = MakeViewModel(frameMode: false);
+        vm.InitializeSelectedLines(rows, new HashSet<SubtitleLineViewModel> { rows[5], rows[4], rows[2], rows[1] });
+        vm.BridgeGapsSmallerThanMsOrFrames = 2000;
+        vm.MinGapMsOrFrames = 100;
+        vm.PercentForLeft = 50;
+        vm.OkCommand.Execute(null);
+
+        Assert.Equal(new[] { 2, 3, 5, 6 }, vm.Subtitles.Select(row => row.Number));
+        Assert.Empty(vm.Subtitles[1].InfoText);
+        Assert.Equal(before, rows.Select(row => (row.StartTime, row.EndTime)));
+
+        vm.ApplySelectedTimes();
+
+        Assert.Equal(new double[] { 0, 1000, 1850, 3000, 4000, 4850, 6000 }, rows.Select(row => row.StartTime.TotalMilliseconds));
+        Assert.Equal(new double[] { 600, 1750, 2600, 3600, 4750, 5600, 6600 }, rows.Select(row => row.EndTime.TotalMilliseconds));
+    }
+
+    [AvaloniaFact]
     public void ImmediateOk_PublishesLatestTimingBeforeReturning()
     {
         var vm = MakeViewModel(frameMode: false);

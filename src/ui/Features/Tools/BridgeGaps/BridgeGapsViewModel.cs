@@ -41,6 +41,8 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
 
     private readonly DispatcherTimer _timerUpdatePreview = new() { Interval = System.TimeSpan.FromMilliseconds(500) };
     private bool _dirty;
+    private readonly List<SubtitleLineViewModel> _selectedRows = new();
+    private readonly HashSet<int> _skipGapAfter = new();
     private readonly IWindowService _windowService;
 
     public BridgeGapsViewModel(IWindowService windowService)
@@ -90,7 +92,7 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
         var maxMs = IsFrameMode ? SubtitleFormat.FramesToMilliseconds(BridgeGapsSmallerThanMsOrFrames) : BridgeGapsSmallerThanMsOrFrames;
 
         var allSubtitles = new ObservableCollection<SubtitleLineViewModel>(AllSubtitles.Select(p => new SubtitleLineViewModel(p)));
-        var fixedCount = DurationsBridgeGaps2.BridgeGaps(allSubtitles, minMsBetweenLines, PercentForLeft, maxMs, fixedIndexes, infoById, Configuration.Settings.General.UseTimeFormatHHMMSSFF);
+        var fixedCount = DurationsBridgeGaps2.BridgeGaps(allSubtitles, minMsBetweenLines, PercentForLeft, maxMs, fixedIndexes, infoById, Configuration.Settings.General.UseTimeFormatHHMMSSFF, _skipGapAfter);
 
         Subtitles.Clear();
         foreach (var line in allSubtitles)
@@ -100,6 +102,11 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
 
         for (var i = 0; i < Subtitles.Count - 1; i++)
         {
+            if (_skipGapAfter.Contains(i))
+            {
+                continue;
+            }
+
             var cur = Subtitles[i];
             if (!infoById.TryGetValue(cur.SubtitleLineViewModel.Id.ToString(), out var info))
             {
@@ -121,6 +128,33 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
         AllSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
         _dirty = true;
         _timerUpdatePreview.Start();
+    }
+
+    public void InitializeSelectedLines(IEnumerable<SubtitleLineViewModel> rows, IReadOnlySet<SubtitleLineViewModel> selected)
+    {
+        // Keep grid order and mark breaks so separate selections never become neighbours.
+        foreach (var row in rows)
+        {
+            if (selected.Contains(row))
+            {
+                _selectedRows.Add(row);
+            }
+            else if (_selectedRows.Count > 0)
+            {
+                _skipGapAfter.Add(_selectedRows.Count - 1);
+            }
+        }
+
+        Initialize(_selectedRows);
+    }
+
+    public void ApplySelectedTimes()
+    {
+        for (var i = 0; i < _selectedRows.Count; i++)
+        {
+            var preview = Subtitles[i];
+            _selectedRows[i].SetTimes(preview.StartTime, preview.EndTime);
+        }
     }
 
     private void LoadSettings()
