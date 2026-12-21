@@ -815,17 +815,11 @@ public partial class CutVideoViewModel : ObservableObject
 
             // Never write over an existing file: with movie.mkv + movie.srt and an output named
             // movie.mp4 this silently replaced the user's original movie.srt with the cut one.
-            var fileName = Path.ChangeExtension(outputVideoFileName, format.Extension);
-            var i = 2;
-            while (File.Exists(fileName))
-            {
-                fileName = Path.Combine(
-                    Path.GetDirectoryName(outputVideoFileName) ?? string.Empty,
-                    $"{Path.GetFileNameWithoutExtension(outputVideoFileName)}_{i}{format.Extension}");
-                i++;
-            }
-
-            File.WriteAllText(fileName, format.ToText(cut, string.Empty));
+            var fileName = MediaOutputPath.Available(Path.GetDirectoryName(outputVideoFileName) ?? string.Empty,
+                Path.GetFileNameWithoutExtension(outputVideoFileName), string.Empty, format.Extension);
+            using var stream = new FileStream(fileName, FileMode.CreateNew, FileAccess.Write);
+            using var writer = new StreamWriter(stream);
+            writer.Write(format.ToText(cut, string.Empty));
             return fileName;
         }
         catch (Exception exception)
@@ -873,16 +867,7 @@ public partial class CutVideoViewModel : ObservableObject
             ? Se.Settings.Video.BurnIn.OutputFolder
             : Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
 
-        var fileName = Path.Combine(outputFolder, nameNoExt + suffix + ext);
-
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(outputFolder, $"{nameNoExt}{suffix}_{i}{ext}");
-            i++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(outputFolder, nameNoExt, suffix, ext);
     }
 
     public static int CalculateFontSize(int videoWidth, int videoHeight, double factor, int minSize = 8,

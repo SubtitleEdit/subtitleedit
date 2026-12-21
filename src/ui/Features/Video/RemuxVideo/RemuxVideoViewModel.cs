@@ -541,10 +541,8 @@ public partial class RemuxVideoViewModel : ObservableObject
             // A name that was suggested here is suggested again for the new extension, so it
             // steps past files that exist. Swapping the extension alone could land on an earlier
             // "x_remuxed.mkv", which "-y" then overwrote without a word - and Cancel deleted.
-            var suggestedName = Path.GetFileNameWithoutExtension(VideoFileName ?? string.Empty) + "_remuxed";
             var isSuggestedName = !string.IsNullOrWhiteSpace(VideoFileName) &&
-                                  (name == suggestedName || name.StartsWith(suggestedName + "_", StringComparison.Ordinal)) &&
-                                  string.Equals(dir, Path.GetDirectoryName(VideoFileName) ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+                                  IsSuggestedOutput(VideoFileName, OutputFileName);
             OutputFileName = isSuggestedName
                 ? MakeOutputFileName(VideoFileName!, value)
                 : Path.Combine(dir, name + value);
@@ -717,6 +715,16 @@ public partial class RemuxVideoViewModel : ObservableObject
         string.Equals(extension, ".mp4", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(extension, ".mov", StringComparison.OrdinalIgnoreCase);
 
+    internal static bool IsSuggestedOutput(string input, string output)
+    {
+        var name = Path.GetFileNameWithoutExtension(output);
+        var index = name.LastIndexOf("_remuxed", StringComparison.Ordinal);
+        return index >= 0 && (name.Length == index + 8 || name[index + 8] == '_') &&
+               string.Equals(Path.GetDirectoryName(input), Path.GetDirectoryName(output), StringComparison.OrdinalIgnoreCase) &&
+               Path.GetFileName(output) == FileNameLengthHelper.Fit(Path.GetFileNameWithoutExtension(input),
+                   name[index..] + Path.GetExtension(output));
+    }
+
     private static string MakeOutputFileName(string videoFileName, string extension)
     {
         if (string.IsNullOrWhiteSpace(videoFileName))
@@ -726,16 +734,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
         var dir = Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
         var nameNoExt = Path.GetFileNameWithoutExtension(videoFileName);
-        var fileName = Path.Combine(dir, nameNoExt + "_remuxed" + extension);
-
-        var count = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(dir, $"{nameNoExt}_remuxed_{count.ToString(CultureInfo.InvariantCulture)}{extension}");
-            count++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(dir, nameNoExt, "_remuxed", extension);
     }
 
     [RelayCommand]
@@ -1242,7 +1241,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
         var captionFiles = isMpg || isMp4WithCaptions ? subFiles : new List<RemuxFileItem>();
         var ffmpegOutputFileName = captionFiles.Count > 0
-            ? Path.Combine(Path.GetDirectoryName(fullOutput) ?? string.Empty, Path.GetFileNameWithoutExtension(fullOutput) + ".se-temp" + SelectedOutputFormat)
+            ? MediaOutputPath.Staging(fullOutput, SelectedOutputFormat)
             : OutputFileName;
         DispatcherTimer? elapsedTimer = null;
         Stopwatch? stopwatch = null;

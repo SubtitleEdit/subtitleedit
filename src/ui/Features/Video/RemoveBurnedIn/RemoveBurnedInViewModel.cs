@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
@@ -225,8 +226,8 @@ public partial class RemoveBurnedInViewModel : ObservableObject
         var extension = Path.GetExtension(videoFileName).ToLowerInvariant() is ".mp4" or ".mkv" or ".mov"
             ? Path.GetExtension(videoFileName)
             : ".mkv";
-        OutputFileName = Path.Combine(Path.GetDirectoryName(videoFileName) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(videoFileName) + ".no-subs" + extension);
+        OutputFileName = FileNameLengthHelper.Combine(Path.GetDirectoryName(videoFileName) ?? string.Empty,
+            Path.GetFileNameWithoutExtension(videoFileName), ".no-subs" + extension);
     }
 
     private void Hook(RemoveBurnedInLineItem item)

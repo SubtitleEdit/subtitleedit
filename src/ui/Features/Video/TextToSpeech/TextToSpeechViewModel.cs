@@ -3346,14 +3346,15 @@ public partial class TextToSpeechViewModel : ObservableObject
         }
 
         ProgressText = Se.Language.Video.TextToSpeech.AddingAudioToVideoFileDotDotDot;
-        var outputFileName = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(audioFileName) + videoExt);
+        var outputFileName = FileNameLengthHelper.Combine(outputFolder, Path.GetFileNameWithoutExtension(audioFileName), videoExt);
 
         // Never let the output collide with the source video: picking the video's own folder as
         // the output folder can make the paths identical, and ffmpeg runs with -y - depending on
         // the build that either aborts or *truncates the user's source video* before reading it.
-        if (string.Equals(Path.GetFullPath(outputFileName), Path.GetFullPath(_videoFileName), StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(Path.GetFullPath(outputFileName), Path.GetFullPath(_videoFileName), StringComparison.OrdinalIgnoreCase) ||
+            (Path.GetFileName(outputFileName) != Path.GetFileNameWithoutExtension(audioFileName) + videoExt && Path.Exists(outputFileName)))
         {
-            outputFileName = Path.Combine(outputFolder, Path.GetFileNameWithoutExtension(audioFileName) + "_tts" + videoExt);
+            outputFileName = MediaOutputPath.Available(outputFolder, Path.GetFileNameWithoutExtension(audioFileName), "_tts", videoExt);
         }
 
         var useCustomAudioEncoding = !string.IsNullOrEmpty(Se.Settings.Video.TextToSpeech.CustomAudioEncoding);

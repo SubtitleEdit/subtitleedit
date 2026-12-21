@@ -1588,16 +1588,7 @@ public partial class BurnInViewModel : ObservableObject
             ? Se.Settings.Video.BurnIn.OutputFolder
             : Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
 
-        var fileName = Path.Combine(outputFolder, nameNoExt + suffix + ext);
-
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(outputFolder, $"{nameNoExt}{suffix}_{i}{ext}");
-            i++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(outputFolder, nameNoExt, suffix, ext);
     }
 
     public static int CalculateFontSize(int videoWidth, int videoHeight, double factor, int minSize = 8, int maxSize = 2000)
@@ -1940,13 +1931,7 @@ public partial class BurnInViewModel : ObservableObject
             var path = Path.GetDirectoryName(VideoFileName) ?? string.Empty;
             var ext = VideoExtensions.Contains(SelectedVideoExtension) ? SelectedVideoExtension : ".mkv";
 
-            var suggestedFileName = Path.Combine(path, nameNoExt + ext);
-            var i = 2;
-            while (File.Exists(suggestedFileName))
-            {
-                suggestedFileName = Path.Combine(path, $"{nameNoExt}_{i}{ext}");
-                i++;
-            }
+            var suggestedFileName = MediaOutputPath.Available(path, nameNoExt, string.Empty, ext);
 
             // Offer all supported containers in the "Save as type" dropdown, with the selected one first (the default).
             var fileTypes = VideoExtensions

@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System.Diagnostics;
 using System.Globalization;
 using Nikse.SubtitleEdit.Core.Common;
@@ -21,11 +22,14 @@ internal static class BurnInRunner
     /// </summary>
     public const string DefaultWebmFfmpegArgs = "-c:v libvpx-vp9 -crf 32 -b:v 0 -pix_fmt yuv420p -c:a libopus";
 
+    private static bool IsShortened(string assaFileName, string videoFileName, string output) =>
+        Path.GetFileName(output) != Path.GetFileNameWithoutExtension(assaFileName) + "_burn-in" + Path.GetExtension(videoFileName);
+
     /// <summary>"out/movie.ass" + "in/movie.mp4" -> "out/movie_burn-in.mp4".</summary>
     public static string GetOutputFileName(string assaFileName, string videoFileName)
     {
         var folder = Path.GetDirectoryName(Path.GetFullPath(assaFileName)) ?? string.Empty;
-        return Path.Combine(folder, Path.GetFileNameWithoutExtension(assaFileName) + "_burn-in" + Path.GetExtension(videoFileName));
+        return FileNameLengthHelper.Combine(folder, Path.GetFileNameWithoutExtension(assaFileName), "_burn-in" + Path.GetExtension(videoFileName));
     }
 
     /// <summary>Names accepted by <c>--burn-in-effects</c>; one per effect in the UI's Burn in &gt; Effects.</summary>
@@ -198,6 +202,11 @@ internal static class BurnInRunner
             throw new InvalidOperationException($"Burn-in output would replace the input video: {outputFileName}");
         }
 
+        if (File.Exists(outputFileName) && IsShortened(assaFileName, videoFileName, outputFileName))
+        {
+            throw new InvalidOperationException($"Shortened burn-in name conflicts with an existing file: {outputFileName}");
+        }
+
         if (File.Exists(outputFileName) && !overwrite)
         {
             throw new InvalidOperationException($"Output file already exists: {outputFileName}. Pass --overwrite to replace it.");
@@ -222,9 +231,7 @@ internal static class BurnInRunner
         // ffmpeg encodes to a hidden sibling that keeps the video extension (ffmpeg picks the
         // container from it), renamed over the output only on success - so a failed or cancelled
         // encode never costs an earlier output that --overwrite was about to replace.
-        var stagingFileName = Path.Combine(
-            Path.GetDirectoryName(outputFileName) ?? string.Empty,
-            "." + Path.GetFileNameWithoutExtension(outputFileName) + "." + Path.GetRandomFileName().Replace(".", string.Empty) + Path.GetExtension(outputFileName));
+        var stagingFileName = MediaOutputPath.Staging(outputFileName, Path.GetExtension(outputFileName));
         using var process = new Process
         {
             StartInfo =
@@ -305,7 +312,7 @@ internal static class BurnInRunner
                 throw new InvalidOperationException($"ffmpeg burn-in failed (exit code {process.ExitCode}):{Environment.NewLine}{log}");
             }
 
-            File.Move(stagingFileName, outputFileName, overwrite: true);
+            File.Move(stagingFileName, outputFileName, overwrite && !IsShortened(assaFileName, videoFileName, outputFileName));
             if (progress != null && totalSeconds > 0)
             {
                 progress(totalSeconds, totalSeconds);

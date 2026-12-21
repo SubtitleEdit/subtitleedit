@@ -33,6 +33,17 @@ public class BurnInVideoTest : IDisposable
     }
 
     [Fact]
+    public void LongBurnInOutputKeepsSuffixAndVideoExtension()
+    {
+        var title = new string('a', 251);
+        var output = BurnInRunner.GetOutputFileName(Path.Combine(_tempRoot, title + ".ass"), "clip.webm");
+        Assert.Equal(Path.Combine(_tempRoot, title[..242] + "_burn-in.webm"), output);
+        File.WriteAllText(output, "keep");
+        Assert.Throws<InvalidOperationException>(() => BurnInRunner.EnsureOutputWritable(
+            Path.Combine(_tempRoot, title + ".ass"), "clip.webm", overwrite: true));
+    }
+
+    [Fact]
     public void GetOutputFileName_UsesSubtitleNameAndVideoExtension()
     {
         var output = BurnInRunner.GetOutputFileName(Path.Combine(_tempRoot, "movie.ass"), Path.Combine("elsewhere", "clip.mkv"));

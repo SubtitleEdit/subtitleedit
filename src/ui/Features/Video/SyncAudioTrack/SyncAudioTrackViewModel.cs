@@ -166,8 +166,8 @@ public partial class SyncAudioTrackViewModel : ObservableObject
         }
 
         var extension = Path.GetExtension(_videoFileName);
-        var suggestedName = Path.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(_videoFileName) + "_synced" + extension);
+        var suggestedName = FileNameLengthHelper.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty,
+            Path.GetFileNameWithoutExtension(_videoFileName), "_synced" + extension);
         var outputFileName = await _fileHelper.PickSaveFile(Window, extension, suggestedName, Se.Language.Video.SyncAudioTrackSaveVideoDotDotDot);
         if (string.IsNullOrEmpty(outputFileName))
         {

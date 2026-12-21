@@ -69,15 +69,7 @@ public partial class WriteChaptersToVideoViewModel : ObservableObject, IClosingC
         var name = Path.GetFileNameWithoutExtension(videoFileName);
         var extension = Path.GetExtension(videoFileName);
 
-        var candidate = Path.Combine(directory, $"{name}_chapters{extension}");
-        var counter = 2;
-        while (File.Exists(candidate))
-        {
-            candidate = Path.Combine(directory, $"{name}_chapters_{counter}{extension}");
-            counter++;
-        }
-
-        return candidate;
+        return MediaOutputPath.Available(directory, name, "_chapters", extension);
     }
 
     [RelayCommand]

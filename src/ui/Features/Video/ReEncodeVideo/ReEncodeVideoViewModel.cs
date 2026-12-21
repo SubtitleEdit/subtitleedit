@@ -446,16 +446,7 @@ public partial class ReEncodeVideoViewModel : ObservableObject
     {
         var nameNoExt = Path.GetFileNameWithoutExtension(videoFileName);
         var folder = Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
-        var fileName = Path.Combine(folder, nameNoExt + "_reencoded" + SelectedVideoExtension);
-
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(folder, nameNoExt + "_reencoded_" + i.ToString(CultureInfo.InvariantCulture) + SelectedVideoExtension);
-            i++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(folder, nameNoExt, "_reencoded", SelectedVideoExtension);
     }
 
     [RelayCommand]
