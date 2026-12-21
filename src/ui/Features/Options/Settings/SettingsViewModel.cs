@@ -123,6 +123,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _titleBarFullFileName;
     [ObservableProperty] private bool _showRecentFiles;
     [ObservableProperty] private bool _openLastFileOnStart;
+    [ObservableProperty] private bool _rememberFindHistory;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMsMode))]
     [NotifyPropertyChangedFor(nameof(MinGapLabel))]
@@ -985,6 +986,7 @@ public partial class SettingsViewModel : ObservableObject
         TitleBarFullFileName = general.TitleBarFullFileName;
         ShowRecentFiles = Se.Settings.File.ShowRecentFiles;
         OpenLastFileOnStart = Se.Settings.File.OpenLastFileOnStart;
+        RememberFindHistory = Se.Settings.Tools.RememberFindHistory;
         AutoSave = general.AutoSave;
         CheckSubtitleFileChangedOutside = general.CheckSubtitleFileChangedOutside;
         ConfirmOverwriteSubtitleFileChangedOutside = general.ConfirmOverwriteSubtitleFileChangedOutside;
@@ -1945,6 +1947,7 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         Se.Settings.File.OpenLastFileOnStart = OpenLastFileOnStart;
+        Se.Settings.Tools.RememberFindHistory = RememberFindHistory;
         general.AutoSave = AutoSave;
         general.CheckSubtitleFileChangedOutside = CheckSubtitleFileChangedOutside;
         general.ConfirmOverwriteSubtitleFileChangedOutside = ConfirmOverwriteSubtitleFileChangedOutside;

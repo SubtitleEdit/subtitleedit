@@ -104,7 +104,7 @@ public partial class AutoTranslateViewModel : IFindResult
         {
             WindowService.KeepTopmostWhileOwnerActive(window, owner);
             _findViewModel = vm;
-            vm.InitializeFindData(_findService, GetFindLines(), _findService.SearchText ?? string.Empty, this);
+            vm.InitializeFindData(_findService, GetFindLines(), _findService.GetSearchTextForDialog(), this);
             window.KeyDown += async (_, e) =>
             {
                 if (e.Handled)
@@ -170,7 +170,7 @@ public partial class AutoTranslateViewModel : IFindResult
         {
             WindowService.KeepTopmostWhileOwnerActive(window, owner);
             _replaceViewModel = vm;
-            vm.InitializeFindData(_findService, GetFindLines(), _findService.SearchText ?? string.Empty, this);
+            vm.InitializeFindData(_findService, GetFindLines(), _findService.GetSearchTextForDialog(), this);
             if (activeFindVm != null && !string.IsNullOrEmpty(activeFindVm.SearchText))
             {
                 vm.SearchText = activeFindVm.SearchText;
@@ -271,7 +271,7 @@ public partial class AutoTranslateViewModel : IFindResult
     public void RequestFindData()
     {
         var lines = GetFindLines();
-        _findViewModel?.InitializeFindData(_findService, lines, _findService.SearchText, this);
+        _findViewModel?.InitializeFindData(_findService, lines, _findService.GetSearchTextForDialog(), this);
         _replaceViewModel?.RefreshSubtitles(lines);
     }
 

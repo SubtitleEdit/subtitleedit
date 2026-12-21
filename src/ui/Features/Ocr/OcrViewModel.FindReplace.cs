@@ -216,12 +216,13 @@ public partial class OcrViewModel : IFindResult
     private string GetInitialSearchText()
     {
         var selectedText = EditTextBox?.SelectedText ?? string.Empty;
-        if (!string.IsNullOrEmpty(selectedText) && selectedText.IndexOfAny(['\r', '\n']) < 0)
+        if (string.IsNullOrEmpty(selectedText) || selectedText.IndexOfAny(['\r', '\n']) >= 0)
         {
-            return selectedText.Trim();
+            return _findService.GetSearchTextForDialog();
         }
 
-        return _findService.SearchText ?? string.Empty;
+        // OCR prefers the selected text itself, unless it would restore a forgotten match.
+        return _findService.GetSearchTextForDialog(selectedText).Length > 0 ? selectedText.Trim() : string.Empty;
     }
 
     private List<string> GetFindLines()
@@ -255,7 +256,7 @@ public partial class OcrViewModel : IFindResult
     public void RequestFindData()
     {
         var lines = GetFindLines();
-        _findViewModel?.InitializeFindData(_findService, lines, _findService.SearchText, this);
+        _findViewModel?.InitializeFindData(_findService, lines, _findService.GetSearchTextForDialog(), this);
         _replaceViewModel?.RefreshSubtitles(lines);
     }
 

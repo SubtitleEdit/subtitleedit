@@ -205,7 +205,30 @@ public class SeTools
     /// </summary>
     public bool GoogleCloudSttDynamicBatching { get; set; } = true;
 
-    public List<string> FindHistory { get; set; } = new List<string>();
+    // Runtime only. A reset or settings import invalidates prefill in existing dialogs.
+    internal Guid FindHistoryRevision { get; private set; } = Guid.NewGuid();
+
+    public bool RememberFindHistory
+    {
+        get => field;
+        set
+        {
+            field = value;
+            if (!value)
+            {
+                FindHistory.Clear();
+                FindHistoryRevision = Guid.NewGuid();
+            }
+        }
+    } = true;
+
+    // A settings file can list the saved terms before or after the switch.
+    public List<string> FindHistory
+    {
+        get => field;
+        set => field = RememberFindHistory ? value ?? [] : [];
+    } = new List<string>();
+
     public bool AllowSingleLetterShortcutsInTextbox { get; set; }
 
     /// <summary>

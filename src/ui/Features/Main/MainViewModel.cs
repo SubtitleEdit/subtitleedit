@@ -16466,6 +16466,12 @@ public partial class MainViewModel :
         // editing was lost on Apply and on OK after Apply (issue #14421).
         var selectedIndex = SubtitleGrid.SelectedIndex;
 
+        if (!Se.Settings.Tools.RememberFindHistory)
+        {
+            _findViewModel?.SearchHistory.Clear();
+            _replaceViewModel?.SearchHistory.Clear();
+        }
+
         // An import or a reset can change the interface language, which Options > Language
         // applies at once but this path never did - the old language stayed until a restart
         // (#15944). The layout and toolbar rebuilds below pick up the new strings.
@@ -20263,22 +20269,8 @@ public partial class MainViewModel :
             WindowService.KeepTopmostWhileOwnerActive(window, Window!);
             _findViewModel = vm;
 
-            var selectedText = string.Empty;
             var textBox = GetFindTextBox(EditTextBoxOriginal.IsFocused);
-            if (textBox != null && !string.IsNullOrEmpty(textBox.SelectedText))
-            {
-                selectedText = textBox.SelectedText;
-            }
-
-            if ((string.IsNullOrEmpty(selectedText) || string.Equals(selectedText, _findService.CurrentTextFound, _findService.CurrentFindMode == FindMode.CaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-                && !string.IsNullOrEmpty(_findService.SearchText))
-            {
-                selectedText = _findService.SearchText; // last search pattern - may have significant edge spaces
-            }
-            else
-            {
-                selectedText = selectedText.Trim();
-            }
+            var selectedText = _findService.GetSearchTextForDialog(textBox?.SelectedText ?? string.Empty, trimSelection: true);
 
             vm.InitializeFindData(_findService, subs, selectedText, this, origs);
             window.AddHandler(InputElement.KeyDownEvent, _shortcutManager.OnKeyPressed, RoutingStrategies.Tunnel);
@@ -20342,7 +20334,7 @@ public partial class MainViewModel :
 
         if (_findViewModel != null)
         {
-            _findViewModel.InitializeFindData(_findService, subs, _findService.SearchText, this, origs);
+            _findViewModel.InitializeFindData(_findService, subs, _findService.GetSearchTextForDialog(), this, origs);
         }
 
         if (_replaceViewModel != null)
@@ -20651,18 +20643,8 @@ public partial class MainViewModel :
             WindowService.KeepTopmostWhileOwnerActive(window, Window!);
             _replaceViewModel = vm;
 
-            var selectedText = string.Empty;
             var textBox = GetFindTextBox(EditTextBoxOriginal.IsFocused);
-            if (textBox != null && !string.IsNullOrEmpty(textBox.SelectedText))
-            {
-                selectedText = textBox.SelectedText;
-            }
-
-            if ((string.IsNullOrEmpty(selectedText) || string.Equals(selectedText, _findService.CurrentTextFound, _findService.CurrentFindMode == FindMode.CaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-                && !string.IsNullOrEmpty(_findService.SearchText))
-            {
-                selectedText = _findService.SearchText;
-            }
+            var selectedText = _findService.GetSearchTextForDialog(textBox?.SelectedText ?? string.Empty);
 
             vm.InitializeFindData(_findService, subs, selectedText, this, origs, CanEditOriginal);
             if (!string.IsNullOrEmpty(findSearchText))
