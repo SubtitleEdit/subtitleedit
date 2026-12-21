@@ -65,6 +65,35 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
             @"^(an\d|a\d+|q\d|pos\([^)]*\)|move\([^)]*\)|org\([^)]*\)|fade?\([^)]*\)|i?clip\([^)]*\))\s*$",
             RegexOptions.Compiled);
 
+        internal static bool HasFontMarkup(string text) => text.Contains("<font ", StringComparison.OrdinalIgnoreCase);
+
+        private static bool TryUnwrapFont(string text, out string font, out string content)
+        {
+            font = content = string.Empty;
+            const string close = "</font>";
+            if (!text.StartsWith("<font ", StringComparison.OrdinalIgnoreCase) ||
+                !text.EndsWith(close, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var end = text.IndexOf('>');
+            if (end >= text.Length - close.Length)
+            {
+                return false;
+            }
+
+            font = text[..(end + 1)];
+            content = text[(end + 1)..^close.Length];
+            // Repeated identical wrappers on separate lines style the entire cue (#17860).
+            if (HasFontMarkup(content))
+            {
+                content = content.Replace(close + Environment.NewLine + font, Environment.NewLine);
+            }
+
+            return !HasFontMarkup(content) && !content.Contains(close, StringComparison.OrdinalIgnoreCase);
+        }
+
         public string SetTagsAndReturnTrimmed(string input, string sourceLanguage)
         {
             if (string.IsNullOrWhiteSpace(HtmlUtil.RemoveHtmlTags(input, true).Replace("♪", string.Empty).Replace("♫", string.Empty)) ||
@@ -147,14 +176,15 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                 text = text.Substring(3, text.Length - 7);
             }
 
-            // font tags
-            var idxOfGt = text.IndexOf('>');
-            if (text.StartsWith("<font ", StringComparison.Ordinal) && text.EndsWith("</font>", StringComparison.Ordinal) &&
-                Utilities.CountTagInText(text, "</font>") == 1 && idxOfGt < text.IndexOf("</font>", StringComparison.Ordinal))
+            if (TryUnwrapFont(text, out var font, out var content))
             {
-                Font = text.Substring(0, idxOfGt + 1);
-                text = text.Remove(0, idxOfGt + 1);
-                text = text.Remove(text.Length - "</font>".Length);
+                Font = font;
+                text = content;
+            }
+            else if (HasFontMarkup(text))
+            {
+                // Preserve the boundaries between differently styled speakers.
+                return text;
             }
 
             // Square brackets
