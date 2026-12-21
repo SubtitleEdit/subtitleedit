@@ -46,6 +46,18 @@ public class SpeechToTextConsoleOutputTests
     }
 
     [Theory]
+    [InlineData("\a", "")]
+    [InlineData("Operation finished in:  0:00:56.698 \a", "Operation finished in:  0:00:56.698 ")]
+    [InlineData("\u001b[32m" + Transcript + "\u001b[0m\a", Transcript)]
+    public void CompletionBell_IsRemovedWithoutChangingVisibleText(string input, string expected)
+    {
+        var (text, progress) = SpeechToTextViewModel.ParseConsoleOutput(input);
+
+        Assert.Equal(expected, text);
+        Assert.Null(progress);
+    }
+
+    [Theory]
     [InlineData(Transcript)]
     [InlineData(" 12% | 1219/9886")]
     [InlineData("[00:20:20.070 --> 00:20:20.470]  □ 100% 日本語")]
