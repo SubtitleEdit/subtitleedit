@@ -49,6 +49,13 @@ public class MainWaveformLoadTests
             Assert.Equal(expected, ShotChangesHelper.FromDisk(video));
             Assert.Equal(expected, av.ShotChanges);
 
+            // A late cache hit can still supply peaks, but its cuts predate the edit.
+            var peaks = new WavePeakData2(1, [new WavePeak2(10, -10)]);
+            vm.PostCachedWaveform(request, new("a.wav", "a.spec", peaks, null, [1, 3]));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(peaks, av.WavePeaks);
+            Assert.Equal(expected, av.ShotChanges);
+
             // A new load can still detect and persist cuts.
             var next = vm.BeginWaveformLoad(video, -1);
             vm.SaveDetectedShotChanges(next, [4]);
