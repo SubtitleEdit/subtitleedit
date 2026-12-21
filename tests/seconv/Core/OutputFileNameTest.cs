@@ -328,4 +328,27 @@ public class OutputFileNameTest : IDisposable
         Assert.Equal(Path.Combine(_tempRoot, "video.forced.vtt"), forced);
         Assert.Equal(Path.Combine(_tempRoot, "video.dvb_pid301.vtt"), dvb);
     }
+
+    [Fact]
+    public void LongOutputs_ProtectExistingFilesAndKeepTrackAndForcedTokens()
+    {
+        var stem = new string('a', 250);
+        var used = new HashSet<string>();
+        var opts = Opts(overwrite: true);
+        var existing = Path.Combine(_tempRoot, stem[..241] + ".id.forced.vtt");
+        File.WriteAllText(existing, "keep");
+        var track = SubtitleConverter.ResolveOutputFileName(stem + ".mkv", opts, "id.forced", 4, used);
+        Assert.Equal(Path.Combine(_tempRoot, stem[..238] + ".#4.id.forced.vtt"), track);
+        Assert.Equal("keep", File.ReadAllText(existing));
+    }
+
+    [Fact]
+    public void LongTranslation_ReservesCounterBeforeLanguage()
+    {
+        var stem = new string('a', 248);
+        var opts = Opts() with { TranslateTo = "id" };
+        File.WriteAllText(Path.Combine(_tempRoot, stem + ".id.vtt"), "keep");
+        Assert.Equal(Path.Combine(_tempRoot, stem[..246] + "_2.id.vtt"),
+            SubtitleConverter.ResolveOutputFileName(stem + ".srt", opts, "id"));
+    }
 }
