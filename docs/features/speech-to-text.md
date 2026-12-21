@@ -90,7 +90,7 @@ Overall WER pools the errors across all 2,549 reference words, including both En
 
 ### VibeVoice ASR
 
-In **Speech to text**, select **Crisp ASR** and choose **VibeVoice ASR** as the backend. Download one of the [VibeVoice ASR models](https://huggingface.co/cstr/vibevoice-asr-GGUF) (Q4_K, Q8_0 or F16). The model adds speaker labels automatically. To suggest spellings for names and places, add `--context "Names: Katherine, Bristol"` to the command-line parameters.
+In **Speech to text**, select **Crisp ASR** and choose **VibeVoice ASR** as the backend. Use [CrispASR 0.8.24](https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.24) or newer for timed speaker turns. Download one of the [VibeVoice ASR models](https://huggingface.co/cstr/vibevoice-asr-GGUF) (Q4_K, Q8_0 or F16). The model adds speaker labels automatically. To suggest spellings for names and places, add `--context "Names: Katherine, Bristol"` to the command-line parameters.
 
 Check the labels and cue lengths before exporting. In a 56-second test with two synthetic voices, the labels switched halfway through the recording. A separate Danish test produced one 14-second cue for three sentences.
 

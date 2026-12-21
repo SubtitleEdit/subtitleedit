@@ -58,6 +58,7 @@ public class CrispAsrEngineTests
             engine.Models.Select(model => model.Name));
         Assert.All(engine.Models, model =>
         {
+            Assert.Equal(new Version(0, 8, 24), engine.GetMinimumCrispAsrVersion(model));
             Assert.True(model.TranscribeOnly);
             Assert.True(model.Bytes > int.MaxValue);
             Assert.Equal($"https://huggingface.co/cstr/vibevoice-asr-GGUF/resolve/main/{model.Name}", Assert.Single(model.Urls));

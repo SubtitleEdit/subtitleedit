@@ -1,5 +1,6 @@
 using Nikse.SubtitleEdit.UiLogic.AudioToText;
 using Nikse.SubtitleEdit.Logic.Config;
+using System;
 using System.Collections.Generic;
 using System.IO;
 
@@ -12,6 +13,10 @@ public class CrispAsrVibeVoice : CrispAsrDiarizingEngine
     public override string BackendName => "vibevoice";
     public override string DefaultLanguage => "auto";
     public override bool IncludeLanguage => true;
+
+    // Earlier versions return raw JSON instead of timed, speaker-labelled segments.
+    private static readonly Version MinimumVersion = new(0, 8, 24);
+    public override Version? GetMinimumCrispAsrVersion(WhisperModel model) => MinimumVersion;
 
     // Language tags from https://huggingface.co/microsoft/VibeVoice-ASR-HF
     public override List<WhisperLanguage> Languages =>
