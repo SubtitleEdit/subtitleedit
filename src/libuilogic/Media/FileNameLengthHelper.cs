@@ -8,9 +8,9 @@ namespace Nikse.SubtitleEdit.UiLogic.Media;
 
 public static class FileNameLengthHelper
 {
-    internal enum Unit { Utf8Bytes, Utf16Units, UnicodeScalars }
+    public enum Unit { Utf8Bytes, Utf16Units, UnicodeScalars }
 
-    internal static Unit PlatformUnit => OperatingSystem.IsWindows() ? Unit.Utf16Units :
+    public static Unit PlatformUnit => OperatingSystem.IsWindows() ? Unit.Utf16Units :
         OperatingSystem.IsMacOS() ? Unit.UnicodeScalars : Unit.Utf8Bytes;
 
     private static int Measure(ReadOnlySpan<char> value, Unit unit)
@@ -46,7 +46,7 @@ public static class FileNameLengthHelper
     }
 
     // Reserve the extension even when the native picker supplies it itself.
-    internal static string Suggest(string path, string extension)
+    public static string Suggest(string path, string extension)
     {
         var name = Path.GetFileName(path);
         var hasExtension = extension.Length > 0 && name.EndsWith(extension, StringComparison.OrdinalIgnoreCase);
@@ -71,7 +71,7 @@ public static class FileNameLengthHelper
         return shortened + name[baseLength..];
     }
 
-    internal static string FitStem(string stem, string suffix, Unit unit, int limit = 255)
+    public static string FitStem(string stem, string suffix, Unit unit, int limit = 255)
     {
         var remaining = limit - Measure(suffix, unit);
         if (Measure(stem, unit) <= remaining)
