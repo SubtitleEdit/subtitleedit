@@ -175,16 +175,21 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
 
         public static string RemoveDeepLFooter(string text)
         {
-            // DeepL appends a localized attribution as a separate final paragraph.
             var trimmed = text.TrimEnd();
             var start = trimmed.LastIndexOf('\n');
-            if (start < 0 || !trimmed[..start].TrimEnd('\r', ' ', '\t').EndsWith('\n'))
+            var footer = trimmed[(start + 1)..].TrimStart();
+
+            // A truncated paste can put the attribution directly after a separator.
+            // Without a blank line, require a known attribution to avoid stripping dialogue.
+            if (footer.Equals("Translated with DeepL.com (free version)", StringComparison.OrdinalIgnoreCase) ||
+                footer.Equals("Übersetzt mit DeepL.com (kostenlose Version)", StringComparison.OrdinalIgnoreCase))
             {
-                return text;
+                return start < 0 ? string.Empty : trimmed[..start].TrimEnd();
             }
 
-            var footer = trimmed[(start + 1)..];
-            return footer.Contains("DeepL.com (", StringComparison.OrdinalIgnoreCase) && footer.EndsWith(')')
+            // Other localized attributions are separate paragraphs.
+            return start >= 0 && trimmed[..start].TrimEnd('\r', ' ', '\t').EndsWith('\n') &&
+                   footer.Contains("DeepL.com (", StringComparison.OrdinalIgnoreCase) && footer.EndsWith(')')
                 ? trimmed[..start].TrimEnd()
                 : text;
         }

@@ -285,6 +285,8 @@ public class PickMatroskaTrackExportTests
             var sup = Assert.Single(folder.GetFiles("*.sup"));
             var cues = BluRaySupParser.ParseBluRaySup(sup.FullName, new StringBuilder());
             Assert.Equal(2, cues.Count);
+            // The source PCS declares 25 fps (0x30). An unset export rate defaults to 23.976.
+            Assert.All(cues, cue => Assert.Equal(0x30, cue.FramesPerSecondType));
             if (!multiple)
             {
                 Assert.True(cues[0].IsForced);
