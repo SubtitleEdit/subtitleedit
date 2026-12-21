@@ -38,7 +38,7 @@ public static class StylesDialogHelper
 
     internal static Grid MakeListSection(string currentTitleProperty, Control actions, TableView table, bool isLibrary, Control? subHeader = null)
     {
-        var title = isLibrary ? Se.Language.Assa.StyleLibrary : Se.Language.Assa.StylesInFile;
+        var title = isLibrary ? Se.Language.Assa.StylesSaved : Se.Language.Assa.StylesInFile;
         var header = new StackPanel { Margin = new Thickness(14, isLibrary ? 12 : 10, 10, 8) };
         var titleText = EditorChrome.MakeSectionHeader(title);
         titleText.Bind(TextBlock.ForegroundProperty, new Binding(currentTitleProperty)

@@ -50,7 +50,7 @@ public class AssaStylesFirstSavedStyleTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal("SavedA", vm.CurrentStyle?.Name);
-            Assert.Equal(Se.Language.Assa.StyleLibrary, vm.CurrentTitle);
+            Assert.Equal(Se.Language.Assa.StylesSaved, vm.CurrentTitle);
             window.Close();
         }
         finally

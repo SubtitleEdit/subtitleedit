@@ -232,7 +232,7 @@ public class SsaStylesWindow : Window
         flyout.Opening += vm.FilesContextMenuOpening;
         dataGrid.ContextFlyout = flyout;
         UiUtil.AttachMacContextFlyoutHandler(dataGrid);
-        AddMenuItem(flyout, vm, Se.Language.Assa.CopyToStyleLibrary, vm.FileCopyToStorageCommand, nameof(vm.IsFileStyleSelected));
+        AddMenuItem(flyout, vm, Se.Language.Assa.CopyToStorageStyles, vm.FileCopyToStorageCommand, nameof(vm.IsFileStyleSelected));
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.FileRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.FileRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.TakeUsagesFromDotDotDot, vm.FileTakeUsagesFromCommand, nameof(vm.IsTakeUsagesFromVisible));
@@ -245,7 +245,7 @@ public class SsaStylesWindow : Window
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.General.Delete, vm.FileRemoveCommand, 24));
         actions.Children.Add(MakeMoreButton(() =>
         [
-            MenuItem(Se.Language.Assa.CopyToStyleLibrary, "fa-solid fa-arrow-down", vm.FileCopyToStorageCommand, vm.IsFileStyleSelected),
+            MenuItem(Se.Language.Assa.CopyToStorageStyles, "fa-solid fa-arrow-down", vm.FileCopyToStorageCommand, vm.IsFileStyleSelected),
             new Separator(),
             MenuItem(Se.Language.General.Import, "fa-solid fa-file-import", vm.FileImportCommand),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.FileExportCommand),
@@ -262,7 +262,7 @@ public class SsaStylesWindow : Window
         // No header sorting: the storage style order is persisted to settings in
         // list order on OK, so the collection order is not presentation-only.
         var dataGrid = TableViewExtras.MakeTableView();
-        AutomationProperties.SetName(dataGrid, Se.Language.Assa.StyleLibrary);
+        AutomationProperties.SetName(dataGrid, Se.Language.Assa.StylesSaved);
         dataGrid.DataContext = vm;
         dataGrid.ItemsSource = vm.StorageStyles;
         dataGrid.Columns.Add(Column(Se.Language.General.Name, nameof(StyleDisplay.Name), new GridLength(1, GridUnitType.Star)));
@@ -393,7 +393,7 @@ public class SsaStylesWindow : Window
     {
         Binding Pick(object file, object saved) => new Binding(nameof(vm.CurrentTitle))
         {
-            Converter = new FuncValueConverter<string, object>(title => title == Se.Language.Assa.StyleLibrary ? saved : file),
+            Converter = new FuncValueConverter<string, object>(title => title == Se.Language.Assa.StylesSaved ? saved : file),
         };
 
         var icon = new Optris.Icons.Avalonia.Icon { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };

@@ -1749,7 +1749,7 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
 
         var selectedStyle = SelectedStorageStyle;
         CurrentStyle = selectedStyle;
-        CurrentTitle = Se.Language.Assa.StyleLibrary;
+        CurrentTitle = Se.Language.Assa.StylesSaved;
         SelectedBorderType = selectedStyle?.BorderStyle ?? BorderTypes[0];
         IsStorageStyleSelected = selectedStyle != null;
         IsSetStyleAsDefaultVisible = StorageStyleGrid.SelectedItems?.Count == 1;
