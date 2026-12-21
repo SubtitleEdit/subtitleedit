@@ -65,6 +65,34 @@ public class FfmpegSoftwareControlOverlayTests
     }
 
     [AvaloniaFact]
+    public void BuildOverlay_UsesLineStylesAndHonorsAlignmentOverrides()
+    {
+        var sign = Style(8) with { Primary = Colors.Yellow, Margin = 20 };
+        var top = Line("sign") with { Style = sign };
+        var bottom = Line("speech") with { Style = Style() };
+        var moved = Line("another sign", alignment: 2) with { Style = sign };
+        var blocks = FfmpegSoftwareControl.BuildOverlay([top, moved, bottom], VideoRect, VideoRect, Style(), null).Blocks;
+
+        Assert.Equal(3, blocks.Count);
+        Assert.Equal(VideoRect.Y + 50, blocks[0].Origin.Y, 3);
+        Assert.Equal(VideoRect.Bottom - 50, blocks[1].Origin.Y + blocks[1].Text.Height, 3);
+        Assert.Equal(Colors.Yellow, ((ISolidColorBrush)blocks[1].Paint.Fill).Color);
+        Assert.Equal(Colors.White, ((ISolidColorBrush)blocks[2].Paint.Fill).Color);
+        Assert.Equal(blocks[1].Origin.Y, blocks[2].Origin.Y + blocks[2].Text.Height, 3);
+    }
+
+    [AvaloniaFact]
+    public void BuildOverlay_SeparateMarginsDoNotPushLinesFurtherInward()
+    {
+        var inner = Line("inner") with { Style = Style(8) with { Margin = 100 } };
+        var outer = Line("outer") with { Style = Style(8) with { Margin = 10 } };
+        var blocks = FfmpegSoftwareControl.BuildOverlay([inner, outer], VideoRect, VideoRect, Style(), null).Blocks;
+
+        Assert.Equal(VideoRect.Y + 250, blocks[0].Origin.Y, 3);
+        Assert.Equal(VideoRect.Y + 25, blocks[1].Origin.Y, 3);
+    }
+
+    [AvaloniaFact]
     public void BuildOverlay_SameSpot_Stacks()
     {
         var secondary = Style() with { FontSize = 40 };
