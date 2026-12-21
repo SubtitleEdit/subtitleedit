@@ -2209,12 +2209,18 @@ public partial class SpeechToTextViewModel : ObservableObject
         if (currentItem.Status == Se.Language.General.Converted)
         {
             var languageCode = AddLanguageCodeToFileName ? GetFileNameLanguageCode(transcribedSubtitle) : null;
-            var subtitleFileName = GetSubtitleFileName(currentItem.InputVideoFileName, languageCode, _batchOutputFolder);
-            var format = new SubRip();
-            var text = format.ToText(transcribedSubtitle, string.Empty);
-            File.WriteAllText(subtitleFileName, text);
-            LastBatchSubtitleFileName = subtitleFileName;
-            currentItem.OutputSubtitleFileName = subtitleFileName;
+            var text = new SubRip().ToText(transcribedSubtitle, string.Empty);
+            try
+            {
+                var path = WriteBatchSubtitle(currentItem.InputVideoFileName, languageCode, _batchOutputFolder, text);
+                LastBatchSubtitleFileName = path;
+                currentItem.OutputSubtitleFileName = path;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                currentItem.Status = Se.Language.General.Error;
+                SeLogger.Error(ex, $"Unable to save batch subtitles for {currentItem.InputVideoFileName}");
+            }
         }
 
         // Delete temp files from the just-finished item so disk usage doesn't grow across long batches
@@ -2388,26 +2394,68 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     public static string GetSubtitleFileName(string videoFileName, string? languageCode, string? outputFolder = null)
     {
-        // For document portal video paths the output goes to the folder picked in
-        // Transcribe() - only the granted video file name itself can exist in such a folder.
-        var path = !string.IsNullOrEmpty(outputFolder) && DocumentPortal.IsPortalPath(videoFileName)
-            ? outputFolder
-            : Path.GetDirectoryName(videoFileName);
-        var fileName = Path.GetFileNameWithoutExtension(videoFileName);
-        // "video.en.srt" style - the language token must stay right before the
-        // extension for media players to pick it up, so the collision counter
-        // goes on the base name: "video_2.en.srt".
-        var languagePart = string.IsNullOrWhiteSpace(languageCode) ? string.Empty : "." + languageCode;
-        var extension = ".srt";
-        var subtitleFileName = Path.Combine(path!, fileName + languagePart + extension);
-        int count = 2;
-        while (File.Exists(subtitleFileName))
+        return FindSubtitleFileName(videoFileName, languageCode, outputFolder, path => !File.Exists(path));
+    }
+
+    internal static string WriteBatchSubtitle(string videoFileName, string? languageCode, string? outputFolder, string text)
+    {
+        FileStream? stream = null;
+        var path = FindSubtitleFileName(videoFileName, languageCode, outputFolder, candidate =>
         {
-            subtitleFileName = Path.Combine(path!, fileName + "_" + count + languagePart + extension);
-            count++;
+            try
+            {
+                stream = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write);
+                return true;
+            }
+            catch (IOException ex) when (ex is not PathTooLongException && File.Exists(candidate))
+            {
+                return false;
+            }
+        });
+
+        using (stream)
+        using (var writer = new StreamWriter(stream!))
+        {
+            writer.Write(text);
         }
 
-        return subtitleFileName;
+        return path;
+    }
+
+    internal static string FindSubtitleFileName(string videoFileName, string? languageCode, string? outputFolder,
+        Func<string, bool> tryClaim)
+    {
+        // Only the granted video name can exist in a document portal video folder.
+        var folder = !string.IsNullOrEmpty(outputFolder) && DocumentPortal.IsPortalPath(videoFileName)
+            ? outputFolder
+            : Path.GetDirectoryName(videoFileName);
+        var stem = Path.GetFileNameWithoutExtension(videoFileName);
+        var ending = string.IsNullOrWhiteSpace(languageCode) ? ".srt" : "." + languageCode + ".srt";
+        var unit = SubtitleFileNameLimit.PlatformUnit;
+        var limit = 255;
+        var count = 1;
+        while (true)
+        {
+            // Reserve the entire suffix again when the counter gains a digit.
+            var suffix = count == 1 ? ending : "_" + count + ending;
+            var name = SubtitleFileNameLimit.FitStem(stem, suffix, unit, limit) + suffix;
+            var candidate = Path.Combine(folder!, name);
+            try
+            {
+                if (tryClaim(candidate))
+                {
+                    return candidate;
+                }
+
+                count++;
+            }
+            catch (PathTooLongException) when (limit > 32)
+            {
+                // A mounted filesystem may impose a tighter byte limit than the host.
+                unit = SubtitleFileNameLimit.Unit.Utf8Bytes;
+                limit = Math.Min(limit - 1, Encoding.UTF8.GetByteCount(name) - 1);
+            }
+        }
     }
 
     /// <summary>
