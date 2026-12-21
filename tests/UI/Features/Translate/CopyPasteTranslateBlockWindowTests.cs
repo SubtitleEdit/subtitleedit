@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Features.Translate;
 
 namespace UITests.Features.Translate;
@@ -17,6 +18,83 @@ namespace UITests.Features.Translate;
 /// </summary>
 public class CopyPasteTranslateBlockWindowTests
 {
+    [AvaloniaFact]
+    public void ProviderSelection_UpdatesBlockSizeAndRestoresManualOverride()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var windows = new WindowService(services);
+        var original = Se.Settings.AutoTranslate;
+        try
+        {
+            var settings = Se.Settings.AutoTranslate = new SeAutoTranslate();
+            var vm = new CopyPasteTranslateViewModel(windows);
+            Assert.Equal("DeepL", vm.SelectedProvider.Name);
+            Assert.Equal(1450, vm.MaxBlockSize);
+
+            foreach (var provider in vm.Providers.Where(p => p.Url != null))
+            {
+                vm.SelectedProvider = provider;
+                Assert.Equal("@@@", vm.LineSeparator);
+                Assert.True(vm.OpenWebsiteCommand.CanExecute(null));
+                Assert.Equal(Uri.UriSchemeHttps, new Uri(provider.Url!).Scheme);
+                Assert.NotNull(provider.CharacterLimit);
+                Assert.Equal(provider.CharacterLimit - 50, vm.MaxBlockSize);
+            }
+
+            vm.LineSeparator = "(...)";
+            vm.SelectedProvider = vm.Providers.Single(p => p.Name == "Baidu Translate");
+            Assert.Equal(950, vm.MaxBlockSize);
+            vm.MaxBlockSize = 450;
+            vm.StorePreferences(settings);
+            var reopened = new CopyPasteTranslateViewModel(windows);
+            Assert.Equal("Baidu Translate", reopened.SelectedProvider.Name);
+            Assert.Equal(450, reopened.MaxBlockSize);
+            Assert.Equal("(...)", reopened.LineSeparator);
+
+            settings.CopyPasteProvider = "Removed provider";
+            var fallback = new CopyPasteTranslateViewModel(windows);
+            Assert.Equal("Custom", fallback.SelectedProvider.Name);
+            Assert.Equal(450, fallback.MaxBlockSize);
+
+            settings.CopyPasteProvider = null;
+            settings.CopyPasteMaxBlockSize = 5000;
+            var legacy = new CopyPasteTranslateViewModel(windows);
+            Assert.False(legacy.OpenWebsiteCommand.CanExecute(null));
+            Assert.Equal(5000, legacy.MaxBlockSize);
+        }
+        finally
+        {
+            Se.Settings.AutoTranslate = original;
+        }
+    }
+
+    [AvaloniaFact]
+    public void ClearingBlockSize_UsesSelectedProviderPreset()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var vm = new CopyPasteTranslateViewModel(new WindowService(services));
+        var window = new CopyPasteTranslateWindow(vm);
+        try
+        {
+            window.Show();
+            var provider = window.GetLogicalDescendants().OfType<ComboBox>().Single();
+            var size = window.GetLogicalDescendants().OfType<NumericUpDown>().Single();
+            provider.SelectedItem = vm.Providers.Single(p => p.Name == "Google Translate");
+            provider.SelectedItem = vm.Providers.Single(p => p.Name == "Microsoft Bing");
+            Assert.Equal(950m, size.Value);
+            size.Value = 450;
+            Assert.Equal(450, vm.MaxBlockSize);
+            size.Value = null;
+            var settings = new SeAutoTranslate();
+            vm.StorePreferences(settings);
+            Assert.Equal(950, settings.CopyPasteMaxBlockSize);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task IncompletePaste_RetryStartsAtSelectedCueAndPreservesEarlierRows()
     {
