@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -2330,10 +2330,11 @@ public static partial class InitListViewAndEditBox
         // no seed label here - SubtitleTextInfoHelper.FillLineLengthPanel writes the
         // "Single line length" label into index 0 itself (and reuses the text blocks)
 
-        var buttonPanel = new StackPanel
+        var buttonPanel = new WrapPanel
         {
             Orientation = Orientation.Vertical,
-            Spacing = 3,
+            ItemSpacing = 3,
+            LineSpacing = 3,
             Margin = new Thickness(6,3,3,3)
         };
 
@@ -2353,6 +2354,12 @@ public static partial class InitListViewAndEditBox
         {
             var italicButton = UiUtil.MakeButton(vm.ToggleLinesItalicOrSelectedTextCommand, IconNames.Italic, Se.Language.Main.ItalicHint);
             buttonPanel.Children.Add(italicButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonBold)
+        {
+            var boldButton = UiUtil.MakeButton(vm.ToggleLinesBoldOrSelectedTextCommand, IconNames.Bold, Se.Language.Main.BoldHint);
+            buttonPanel.Children.Add(boldButton);
         }
 
         if (Se.Settings.Appearance.TextBoxShowButtonColor)

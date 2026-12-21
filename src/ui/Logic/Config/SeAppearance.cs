@@ -1,4 +1,4 @@
-﻿using Avalonia.Media;
+using Avalonia.Media;
 using static Nikse.SubtitleEdit.Features.Main.Layout.InitLayout;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
@@ -144,6 +144,7 @@ public class SeAppearance
     public bool TextBoxShowButtonAutoBreak { get; set; }
     public bool TextBoxShowButtonUnbreak { get; set; }
     public bool TextBoxShowButtonItalic { get; set; }
+    public bool TextBoxShowButtonBold { get; set; }
     public bool TextBoxShowButtonColor { get; set; }
     public bool TextBoxShowButtonRemoveFormatting { get; set; }
     public bool TextBoxShowButtonAiAssistant { get; set; }
@@ -164,7 +165,7 @@ public class SeAppearance
         FontName = System.OperatingSystem.IsMacOS() ? "Helvetica Neue" : "Default";
         SubtitleTextBoxAndGridFontName = "Default";
         SubtitleGridFontSize = 13d;
-        SubtitleGridTextSingleLineSeparator = " ⏎ "; // "<br />";
+        SubtitleGridTextSingleLineSeparator = " ? "; // "<br />";
         SubtitleGridTextDisplay = nameof(Features.Options.Settings.SubtitleGridTextDisplayMode.Clip);
         SubtitleEditBoxPosition = nameof(Features.Options.Settings.SubtitleEditBoxPosition.Below);
         SubtitleTextBoxFontSize = 15d;
@@ -235,6 +236,7 @@ public class SeAppearance
         TextBoxShowButtonAutoBreak = true;
         TextBoxShowButtonUnbreak = true;
         TextBoxShowButtonItalic = false;
+        TextBoxShowButtonBold = false;
         TextBoxShowButtonColor = false;
         TextBoxShowButtonRemoveFormatting = false;
         TextBoxShowButtonAiAssistant = true;

@@ -1,4 +1,4 @@
-ï»¿namespace Nikse.SubtitleEdit.Logic.Config.Language.Main;
+namespace Nikse.SubtitleEdit.Logic.Config.Language.Main;
 
 public class LanguageMain
 {
@@ -42,6 +42,7 @@ public class LanguageMain
     public string CopyTextFromOriginalToCurrent { get; set; }
     public string InsertedXTextsFromSubtitleY { get; set; }
     public string ItalicHint { get; set; }
+    public string BoldHint { get; set; }
     public string QcBookmarks { get; set; }
     public string QcIssues { get; set; }
     public string QcNoBookmarks { get; set; }
@@ -255,6 +256,7 @@ public class LanguageMain
         CopyTextFromOriginalToCurrent = "Copy text from original to current subtitle";
         InsertedXTextsFromSubtitleY = "Inserted {0} texts from subtitle file \"{1}\"";
         ItalicHint = "Italic selected lines/text";
+        BoldHint = "Bold selected lines/text";
         QcBookmarks = "Bookmarks";
         QcIssues = "Issues";
         QcNoBookmarks = "No bookmarks yet - add one with the + button.";
@@ -353,7 +355,7 @@ public class LanguageMain
         PastedXLinesOverSelectedLines = "Pasted {0} line(s) over the selected lines";
         PastedXOfYLinesOverSelectedLines = "Pasted {0} of {1} line(s) over the selected lines - the rest did not fit the selection";
         InsertedXLinesFromClipboard = "Inserted {0} line(s) from the clipboard";
-        OpenOriginalDifferentNumberOfSubtitlesXY = "The original subtitle file does not have the same number of subtitles as the current subtitle file.\n\nâ€¢ Original subtitles: {0}\nâ€¢ Current subtitles: {1}";
+        OpenOriginalDifferentNumberOfSubtitlesXY = "The original subtitle file does not have the same number of subtitles as the current subtitle file.\n\n• Original subtitles: {0}\n• Current subtitles: {1}";
         OriginalTextReadOnly = "Original text (read-only)";
         OriginalTextEditMode = "Original text (edit mode)";
         OriginalIsReadOnlyNotSaved = "The original subtitle is a read-only reference and was not saved";
