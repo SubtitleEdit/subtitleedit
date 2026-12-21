@@ -27,6 +27,67 @@ namespace Nikse.SubtitleEdit.Features.Assa;
 public static class StylesDialogHelper
 {
 
+    internal static readonly IBrush SavedBrush = new SolidColorBrush(Color.FromRgb(240, 168, 48));
+
+    internal static Button MakeLibraryImportButton(ICommand command)
+    {
+        var button = EditorChrome.CreateToolButton("fa-solid fa-file-import", Se.Language.Assa.ImportStyles, command, 24);
+        button.Margin = new Thickness(0, 0, 6, 0);
+        return button;
+    }
+
+    internal static Grid MakeListSection(string currentTitleProperty, Control actions, TableView table, bool isLibrary, Control? subHeader = null)
+    {
+        var title = isLibrary ? Se.Language.Assa.StylesSaved : Se.Language.Assa.StylesInFile;
+        var header = new StackPanel { Margin = new Thickness(14, isLibrary ? 12 : 10, 10, 8) };
+        var titleText = EditorChrome.MakeSectionHeader(title);
+        titleText.Bind(TextBlock.ForegroundProperty, new Binding(currentTitleProperty)
+        {
+            Converter = new FuncValueConverter<string, IBrush>(current => current == title ? (isLibrary ? SavedBrush : EditorChrome.AccentBrush) : EditorChrome.DimTextBrush),
+        });
+        // Let the actions wrap on narrow splitters and keep the category picker full width.
+        titleText.Margin = new Thickness(0, 0, 12, 0);
+        titleText.TextWrapping = TextWrapping.Wrap;
+        header.Children.Add(new WrapPanel { Children = { titleText, actions } });
+        if (subHeader != null)
+        {
+            subHeader.Margin = new Thickness(0, 6, 0, 0);
+            header.Children.Add(subHeader);
+        }
+
+        var grid = new Grid
+        {
+            RowDefinitions =
+            {
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(GridLength.Auto),
+                new RowDefinition(new GridLength(1, GridUnitType.Star)),
+            },
+        };
+        grid.Add(new Border
+        {
+            Child = header,
+            BorderBrush = EditorChrome.LineBrush,
+            BorderThickness = new Thickness(0, isLibrary ? 1 : 0, 0, 0),
+        }, 0, 0);
+
+        if (isLibrary)
+        {
+            grid.Add(new TextBlock
+            {
+                Text = string.Format(Se.Language.Assa.StyleLibraryHint, UiUtil.RemoveAccessKey(Se.Language.General.Ok), Se.Language.Assa.CopyToFileStyles),
+                FontSize = EditorChrome.FieldFontSize,
+                Foreground = EditorChrome.DimTextBrush,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(14, 0, 10, 8),
+            }, 1, 0);
+        }
+
+        table.Margin = new Thickness(8, 0, 8, 8);
+        grid.Add(table, 2, 0);
+        return grid;
+    }
+
     /// <summary>
     /// Default and smallest width of the style lists pane, left of the splitter. The lists
     /// show name, font name, size, usages/category and a color sample, so a narrow pane
