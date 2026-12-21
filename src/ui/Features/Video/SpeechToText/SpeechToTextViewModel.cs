@@ -224,8 +224,9 @@ public partial class SpeechToTextViewModel : ObservableObject
     private static readonly Regex WhisperProgress = new(@"^\s*(\d{1,3})%\s*\|", RegexOptions.Compiled);
 
     // OSC strings end in BEL or ST. CSI sequences (e.g. console colors) end in a final byte.
+    // Faster-Whisper-XXL also emits a standalone BEL when transcription finishes.
     private static readonly Regex TerminalSequence = new(
-        @"\x1b\](?<command>\d*);(?<value>[^\x07\x1b]*)(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]",
+        @"\x1b\](?<command>\d*);(?<value>[^\x07\x1b]*)(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x07",
         RegexOptions.Compiled);
 
     // whisper.cpp --print-progress; the function-name prefix differs between versions (#15836).
@@ -5382,7 +5383,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     // Faster-Whisper-XXL can write a terminal title and a transcript in one event (#17883).
     internal static (string Text, int? Progress) ParseConsoleOutput(string data)
     {
-        if (!data.Contains('\x1b'))
+        if (data.AsSpan().IndexOfAny('\x1b', '\a') < 0)
         {
             return (data, null);
         }
