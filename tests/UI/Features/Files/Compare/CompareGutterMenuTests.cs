@@ -24,7 +24,7 @@ public class CompareGutterMenuTests : IDisposable
 
     // A closed CompareWindow saves its size for the next one - see CompareEditTests.
     private readonly SettingsScope _windowPositions = new("General.WindowPositions");
-    private Window? _window;
+    private CompareWindow? _window;
 
     public CompareGutterMenuTests()
     {
@@ -34,9 +34,15 @@ public class CompareGutterMenuTests : IDisposable
 
     public void Dispose()
     {
-        _window?.Close();
-        Se.Settings.File.Compare = _savedSettings;
-        _windowPositions.Dispose();
+        try
+        {
+            _window?.CloseAfterTest();
+        }
+        finally
+        {
+            Se.Settings.File.Compare = _savedSettings;
+            _windowPositions.Dispose();
+        }
     }
 
     [AvaloniaFact]

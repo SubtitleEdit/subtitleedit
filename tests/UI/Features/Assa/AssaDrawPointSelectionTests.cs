@@ -71,7 +71,7 @@ public class AssaDrawPointSelectionTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -94,7 +94,7 @@ public class AssaDrawPointSelectionTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 }
