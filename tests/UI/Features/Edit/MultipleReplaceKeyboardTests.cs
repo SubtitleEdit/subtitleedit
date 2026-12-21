@@ -24,14 +24,27 @@ public class MultipleReplaceKeyboardTests : IDisposable
     // A window left open keeps the application-wide focus, so a later test's key press would go to it.
     private readonly List<Window> _windows = new();
 
+    private readonly SettingsScope _settings = new("Edit.MultipleReplace", "General.WindowPositions");
+
+    public MultipleReplaceKeyboardTests()
+    {
+        Se.Settings.Edit.MultipleReplace = new();
+        Se.Settings.General.WindowPositions = new();
+    }
+
     public void Dispose()
     {
-        foreach (var window in _windows)
+        try
         {
-            window.Close();
+            foreach (var window in _windows)
+            {
+                window.Close();
+            }
         }
-
-        _windows.Clear();
+        finally
+        {
+            _settings.Dispose();
+        }
     }
 
     private sealed class NullServiceProvider : IServiceProvider
@@ -80,7 +93,7 @@ public class MultipleReplaceKeyboardTests : IDisposable
 
     // Opening the window can mark the preview dirty again, and that second pass rebuilds the
     // rows - so wait until the fixes have stopped changing.
-    private static void WaitForPreview(MultipleReplaceViewModel vm, int expectedFixes)
+    private static void WaitForPreview(MultipleReplaceViewModel vm, int expectedFixes, string? firstAfter = null)
     {
         var lastChange = Environment.TickCount64;
         void OnChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => lastChange = Environment.TickCount64;
@@ -91,13 +104,17 @@ public class MultipleReplaceKeyboardTests : IDisposable
             while (Environment.TickCount64 < end)
             {
                 Dispatcher.UIThread.RunJobs();
-                if (vm.Fixes.Count == expectedFixes && Environment.TickCount64 - lastChange > 200)
+                if (vm.Fixes.Count == expectedFixes &&
+                    (firstAfter == null || vm.Fixes[0].After == firstAfter) &&
+                    Environment.TickCount64 - lastChange > 200)
                 {
                     return;
                 }
 
                 Thread.Sleep(20);
             }
+
+            Assert.Fail($"Preview did not settle with {expectedFixes} fixes. Found {vm.Fixes.Count}.");
         }
         finally
         {
@@ -244,18 +261,29 @@ public class MultipleReplaceKeyboardTests : IDisposable
         Assert.Same(vm.Nodes[0], vm.SelectedCategory);
     }
 
-    [AvaloniaFact]
-    public void F3_StepsThroughThePreview_WithoutMovingTheFocus()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void F3_StepsThroughThePreview_WithoutMovingTheFocus(bool editRule)
     {
         var (vm, window) = Open();
         ClickRule(window, vm, 0);
-        var selectedBefore = vm.SelectedFix;
+        if (editRule)
+        {
+            vm.SelectedNode!.ReplaceWith = "edited";
+            vm.RuleTextChanged(null, null!);
+        }
+
+        // Clicking a rule can recycle cells and queue a new preview even without an edit.
+        // Wait for that pass before navigating and capture the starting index on those rows.
+        WaitForPreview(vm, 3, editRule ? "edited one" : "x one");
+        var startIndex = vm.SelectedFix == null ? -1 : vm.Fixes.IndexOf(vm.SelectedFix);
 
         Press(window, PhysicalKey.F3);
         var first = vm.SelectedFix;
         Assert.NotNull(first);
         var firstIndex = vm.Fixes.IndexOf(first!);
-        Assert.Equal(selectedBefore == null ? 0 : vm.Fixes.IndexOf(selectedBefore) + 1, firstIndex);
+        Assert.Equal(startIndex + 1, firstIndex);
 
         Press(window, PhysicalKey.F3);
         Assert.Equal(firstIndex + 1, vm.Fixes.IndexOf(vm.SelectedFix!));
