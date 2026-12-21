@@ -65,6 +65,51 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
             @"^(an\d|a\d+|q\d|pos\([^)]*\)|move\([^)]*\)|org\([^)]*\)|fade?\([^)]*\)|i?clip\([^)]*\))\s*$",
             RegexOptions.Compiled);
 
+        internal static bool HasFontMarkup(string text) => text.Contains("<font ", StringComparison.OrdinalIgnoreCase);
+
+        private static bool TryUnwrapFont(string text, out string font, out string content)
+        {
+            font = content = string.Empty;
+            const string close = "</font>";
+            if (!text.StartsWith("<font ", StringComparison.OrdinalIgnoreCase) ||
+                !text.EndsWith(close, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var end = text.IndexOf('>');
+            if (end >= text.Length - close.Length)
+            {
+                return false;
+            }
+
+            font = text[..(end + 1)];
+            content = text[(end + 1)..^close.Length];
+            // Repeated identical wrappers on separate lines style the entire cue (#17860).
+            if (HasFontMarkup(content))
+            {
+                content = content.Replace(close + Environment.NewLine + font, Environment.NewLine);
+            }
+
+            return !HasFontMarkup(content) && !content.Contains(close, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private string ExtractItalics(string text)
+        {
+            if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && text.Contains("</i>" + Environment.NewLine + "<i>") && Utilities.GetNumberOfLines(text) == 2 && Utilities.CountTagInText(text, "<i>") == 2)
+            {
+                ItalicTwoLines = true;
+                text = HtmlUtil.RemoveOpenCloseTags(text, HtmlUtil.TagItalic);
+            }
+            else if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && Utilities.CountTagInText(text, "<i>") == 1)
+            {
+                Italic = true;
+                text = text.Substring(3, text.Length - 7);
+            }
+
+            return text;
+        }
+
         public string SetTagsAndReturnTrimmed(string input, string sourceLanguage)
         {
             if (string.IsNullOrWhiteSpace(HtmlUtil.RemoveHtmlTags(input, true).Replace("♪", string.Empty).Replace("♫", string.Empty)) ||
@@ -135,26 +180,16 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                 HasReset = true;
             }
 
-            // Italic tags
-            if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && text.Contains("</i>" + Environment.NewLine + "<i>") && Utilities.GetNumberOfLines(text) == 2 && Utilities.CountTagInText(text, "<i>") == 2)
+            text = ExtractItalics(text);
+            if (TryUnwrapFont(text, out var font, out var content))
             {
-                ItalicTwoLines = true;
-                text = HtmlUtil.RemoveOpenCloseTags(text, HtmlUtil.TagItalic);
+                Font = font;
+                text = Italic || ItalicTwoLines ? content : ExtractItalics(content);
             }
-            else if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && Utilities.CountTagInText(text, "<i>") == 1)
+            else if (HasFontMarkup(text))
             {
-                Italic = true;
-                text = text.Substring(3, text.Length - 7);
-            }
-
-            // font tags
-            var idxOfGt = text.IndexOf('>');
-            if (text.StartsWith("<font ", StringComparison.Ordinal) && text.EndsWith("</font>", StringComparison.Ordinal) &&
-                Utilities.CountTagInText(text, "</font>") == 1 && idxOfGt < text.IndexOf("</font>", StringComparison.Ordinal))
-            {
-                Font = text.Substring(0, idxOfGt + 1);
-                text = text.Remove(0, idxOfGt + 1);
-                text = text.Remove(text.Length - "</font>".Length);
+                // Preserve the boundaries between differently styled speakers.
+                return text;
             }
 
             // Square brackets
