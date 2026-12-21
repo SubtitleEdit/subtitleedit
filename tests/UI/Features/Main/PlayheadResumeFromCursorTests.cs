@@ -134,7 +134,7 @@ public class PlayheadResumeFromCursorTests : IDisposable
     [InlineData(false, 1)]
     public void PlayFromSelection_SeeksFromSelectedRowAndClearsLoop(bool next, int expected)
     {
-        var (vm, _, player) = MakeViewModelWithPlayer(cursorSeconds: 10, rawSeconds: 10);
+        var (vm, vp, player) = MakeViewModelWithPlayer(cursorSeconds: 10, rawSeconds: 10);
         vm.Subtitles.Clear();
         for (var i = 1; i <= 3; i++)
         {
@@ -146,7 +146,10 @@ public class PlayheadResumeFromCursorTests : IDisposable
         vm.PlayNextAndLoopCommand.Execute(null);
         Assert.NotNull(GetField<object>(vm, "_playSelectionItem"));
         player.LandSeek();
+        // Keep both clocks away from row 2 so playhead-based navigation would fail.
         player.SetObservedPosition(10);
+        vp.SetPositionDisplayOnly(10);
+        Assert.Same(vm.Subtitles[1], vm.SubtitleGrid.SelectedItem);
 
         var command = next ? vm.PlayNextFromSelectionCommand : vm.PlayPreviousFromSelectionCommand;
         var shortcut = Assert.Single(ShortcutsMain.GetAllShortcuts(vm), s => s.Action == command);
@@ -157,6 +160,12 @@ public class PlayheadResumeFromCursorTests : IDisposable
         Assert.Equal((double)expected, player.SeekTarget);
         Assert.True(player.IsPlaying);
         Assert.Null(GetField<object>(vm, "_playSelectionItem"));
+
+        // At the first or last row, repeating the command must leave playback alone.
+        var seeks = player.SeekCount;
+        shortcut.Action.Execute(null);
+        Assert.Equal(seeks, player.SeekCount);
+        Assert.True(player.IsPlaying);
     }
 
     [AvaloniaFact]
