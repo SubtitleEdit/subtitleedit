@@ -162,6 +162,8 @@ public class MergeAndSplitHelperTests
     }
 
     [Theory]
+    [InlineData("<b>-</b> <font color='yellow'>The train</font> <font color='green'>The door.</font>",
+                "<b>-</b> <font color='yellow'>Toget</font> <font color='green'>Døren.</font>")]
     [InlineData("- <font color='yellow'>The train</font>\n- <font color='green'>The door.</font>",
                 "- <font color='yellow'>Toget</font>\n- <font color='green'>Døren.</font>")]
     [InlineData("<font color='yellow'>The train</font>… <font color='green'>The door.</font>!",

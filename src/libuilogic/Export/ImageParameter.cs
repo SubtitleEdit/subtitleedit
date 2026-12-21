@@ -210,15 +210,16 @@ public class ImageParameter
 
     private static bool HasSpeakerLabel(string line)
     {
-        var text = HtmlUtil.RemoveHtmlTags(line, true);
+        var text = HtmlUtil.RemoveHtmlTags(line, true).Trim();
         var colon = text.IndexOf(':');
         if (colon <= 0 || colon == text.Length - 1)
         {
             return false;
         }
 
-        // A time or ratio in the sentence is not a speaker prefix.
+        // Exclude times, ratios and URL schemes even when preceded by words.
         return !(char.IsDigit(text[colon - 1]) && char.IsDigit(text[colon + 1])) &&
+               !text.AsSpan(colon + 1).StartsWith("//", StringComparison.Ordinal) &&
                text[..colon].Any(char.IsLetter);
     }
 

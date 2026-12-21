@@ -6,6 +6,7 @@ public class ExportContentAlignmentDialogTests
 {
     [Theory]
     [InlineData("- Are you ready?\n- Yes.", "en", ExportContentAlignment.Left)]
+    [InlineData("Visit https://example.org.\nThen https://example.net.", "en", ExportContentAlignment.Center)]
     [InlineData("Depart at 10:30.\nArrive at 11:30.", "en", ExportContentAlignment.Center)]
     [InlineData("Sam: Ready?\nDepart at 10:30.", "en", ExportContentAlignment.Center)]
     [InlineData("10:30.\n11:30.", "en", ExportContentAlignment.Center)]
