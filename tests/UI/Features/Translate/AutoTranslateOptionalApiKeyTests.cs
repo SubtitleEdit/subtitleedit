@@ -18,7 +18,7 @@ namespace UITests.Features.Translate;
 /// shown but empty. An engine that also runs without a key has to be let through: the OpenAI
 /// Compatible engine was not, so a local server that asks for no key needed dummy text in the box.
 /// </summary>
-public class AutoTranslateOptionalApiKeyTests
+public class AutoTranslateOptionalApiKeyTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

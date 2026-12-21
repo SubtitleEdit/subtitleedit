@@ -11,7 +11,7 @@ namespace UITests.Features.Video.SpeechToText;
 /// anime.ja is fine-tuned on transcription only and ignores the translate task, so "Translate to
 /// English" produced Japanese (#15223). Selecting it hides and clears the option.
 /// </summary>
-public class SpeechToTextTranscribeOnlyModelTests
+public class SpeechToTextTranscribeOnlyModelTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

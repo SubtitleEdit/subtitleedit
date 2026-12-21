@@ -21,7 +21,7 @@ namespace UITests.Features.Translate;
 /// spread over adjacent rows reaches the engine as one text - while unselected rows stay untouched
 /// and the selection survives, so a single grid is enough to work through a subtitle in parts.
 /// </summary>
-public class AutoTranslateSelectedRowsTests
+public class AutoTranslateSelectedRowsTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

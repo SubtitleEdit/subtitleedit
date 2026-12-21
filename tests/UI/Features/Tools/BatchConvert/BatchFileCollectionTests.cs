@@ -9,7 +9,7 @@ using System.Collections.Specialized;
 
 namespace UITests.Features.Tools.BatchConvert;
 
-public class BatchFileCollectionTests
+public class BatchFileCollectionTests : TestWithFreshSettings
 {
     [Fact]
     public void RemoveSelection_PreservesGridOrderAndFilteredOutTracks()

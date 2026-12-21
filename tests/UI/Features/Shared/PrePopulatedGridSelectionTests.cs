@@ -17,7 +17,7 @@ namespace UITests.Features.Shared;
 /// but the view model's selection still null - so the buttons gated on "is anything selected"
 /// stayed disabled, and detail panes stayed blank, until the user clicked another row and back.
 /// </summary>
-public class PrePopulatedGridSelectionTests
+public class PrePopulatedGridSelectionTests : TestWithFreshSettings
 {
     private static List<SubtitleLineViewModel> MakeLines(params string[] texts)
     {

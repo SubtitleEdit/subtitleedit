@@ -20,7 +20,7 @@ namespace UITests.Features.Tools.BatchConvert;
 /// that works in the Auto-translate window can still be missing here - and the "Advanced..." button
 /// is only useful if its visibility actually follows the selected engine.
 /// </summary>
-public class BatchConvertAutoTranslateEngineTests
+public class BatchConvertAutoTranslateEngineTests : TestWithFreshSettings
 {
     [AvaloniaTheory]
     [InlineData("zho_Hans", "zho_Hant")]

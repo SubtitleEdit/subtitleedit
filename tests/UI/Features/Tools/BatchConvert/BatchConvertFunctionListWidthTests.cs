@@ -14,7 +14,7 @@ namespace UITests.Features.Tools.BatchConvert;
 /// The function list was a fixed 360 px, which fits the English names but cut Russian, Bulgarian
 /// and French ones off with an ellipsis (#15901). It now widens to the longest name.
 /// </summary>
-public class BatchConvertFunctionListWidthTests
+public class BatchConvertFunctionListWidthTests : TestWithFreshSettings
 {
     [AvaloniaFact]
     public void LongTranslatedFunctionName_IsNotTrimmed()

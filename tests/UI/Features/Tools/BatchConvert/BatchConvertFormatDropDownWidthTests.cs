@@ -10,7 +10,7 @@ using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Tools.BatchConvert;
 
-public class BatchConvertFormatDropDownWidthTests
+public class BatchConvertFormatDropDownWidthTests : TestWithFreshSettings
 {
     [AvaloniaFact]
     public void TargetFormatDropDown_KeepsItsWidthWhileScrolling()

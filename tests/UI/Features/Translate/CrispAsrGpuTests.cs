@@ -22,7 +22,7 @@ namespace UITests.Features.Translate;
 /// The CrispASR build choice for MADLAD: picking a build on install, switching it through the
 /// engine gear, and keeping it on update, since speech-to-text runs the same binary (issue #16532).
 /// </summary>
-public class CrispAsrGpuTests
+public class CrispAsrGpuTests : TestWithFreshSettings
 {
     [AvaloniaTheory]
     [InlineData(MessageBoxResult.Custom1, "")]

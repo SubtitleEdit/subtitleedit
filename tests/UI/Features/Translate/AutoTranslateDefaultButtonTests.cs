@@ -19,7 +19,7 @@ namespace UITests.Features.Translate;
 /// AcceptButton though, so the accent was all it was - Enter did nothing until the button was
 /// tabbed to or clicked. Enter now runs the accented button, and it starts out focused.
 /// </summary>
-public class AutoTranslateDefaultButtonTests
+public class AutoTranslateDefaultButtonTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {
