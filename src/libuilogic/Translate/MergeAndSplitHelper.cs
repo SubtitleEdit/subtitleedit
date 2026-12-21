@@ -182,6 +182,12 @@ public static partial class MergeAndSplitHelper
         for (var i = 0; i < parts.Length; i += 2)
         {
             var spoken = parts[i].Trim();
+            // A model translating an isolated reply can drop its speaker dash (#17860).
+            if (spoken.Length > 1 && DialogDashes.Contains(spoken[0]) && char.IsWhiteSpace(spoken[1]))
+            {
+                spoken = spoken[1..].TrimStart();
+            }
+
             if (spoken.Length == 0)
             {
                 continue;
@@ -203,7 +209,8 @@ public static partial class MergeAndSplitHelper
                 return 0;
             }
 
-            parts[i] = parts[i].Replace(spoken, formatting.ReAddFormatting(result));
+            var start = parts[i].TrimEnd().Length - spoken.Length;
+            parts[i] = parts[i][..start] + formatting.ReAddFormatting(result) + parts[i][(start + spoken.Length)..];
         }
 
         var translated = outer.ReAddFormatting(string.Concat(parts));
