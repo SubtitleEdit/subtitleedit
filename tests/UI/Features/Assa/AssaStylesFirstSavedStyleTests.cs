@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -48,13 +50,42 @@ public class AssaStylesFirstSavedStyleTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Equal("SavedA", vm.CurrentStyle?.Name);
-            Assert.Equal(Se.Language.Assa.StylesSaved, vm.CurrentTitle);
+            Assert.Equal(Se.Language.Assa.StyleLibrary, vm.CurrentTitle);
             window.Close();
         }
         finally
         {
             Se.Settings.Assa.StoredStyles.Clear();
             Se.Settings.Assa.StoredStyles.AddRange(saved);
+        }
+    }
+
+    [AvaloniaFact]
+    public void NarrowLibrary_ShowsImportAndLeavesRoomForStyles()
+    {
+        var previousWidth = Se.Settings.Assa.StylesListsWidth;
+        Se.Settings.Assa.StylesListsWidth = (int)StylesDialogHelper.MinListsWidth;
+        var vm = new AssaStylesViewModel(new FileHelper(), new StubWindowService());
+        vm.Initialize(new Subtitle { Header = AdvancedSubStationAlpha.DefaultHeader }, new AdvancedSubStationAlpha(), "a.ass", "Default", null);
+        var window = new AssaStylesWindow(vm) { Width = 1050, Height = 600 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var import = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Command == vm.StorageImportCommand);
+            var icon = Assert.IsType<Optris.Icons.Avalonia.Icon>(import.Content);
+            Assert.Equal("fa-solid fa-file-import", icon.Value);
+            Assert.Equal(Se.Language.Assa.ImportStyles, Avalonia.Automation.AutomationProperties.GetName(import));
+            Assert.True(import.IsEffectivelyVisible);
+            var position = import.TranslatePoint(default, window)!.Value;
+            Assert.InRange(position.X + import.Bounds.Width, 1, StylesDialogHelper.MinListsWidth);
+            Assert.True(vm.StorageStyleGrid.Bounds.Height >= 60);
+        }
+        finally
+        {
+            window.Close();
+            Se.Settings.Assa.StylesListsWidth = previousWidth;
         }
     }
 }

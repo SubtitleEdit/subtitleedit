@@ -346,7 +346,10 @@ public class LanguageAssa
     public string BackgroundBoxSideBar { get; set; }
 
     public string StylesInFile { get; set; }
-    public string StylesSaved { get; set; }
+    public string StyleLibrary { get; set; }
+    public string ImportStyles { get; set; }
+    public string StyleLibraryHint { get; set; }
+    public string CopyToStyleLibrary { get; set; }
     public string StylesSummary { get; set; }
     public string StylesTransform { get; set; }
     public string StylesEditing { get; set; }
@@ -379,7 +382,6 @@ public class LanguageAssa
     public string Timer { get; set; }
     public string OriginalScript { get; set; }
     public string Graphics { get; set; }
-    public string CopyToStorageStyles { get; set; }
     public string CopyToFileStyles { get; set; }
     public string StyleXAlreadyExistsInStorage { get; set; }
     public string StyleXAlreadyExistsInFile { get; set; }
@@ -902,7 +904,10 @@ public class LanguageAssa
         BackgroundBoxSideBar = "Side bar";
 
         StylesInFile = "Styles in file";
-        StylesSaved = "Styles saved";
+        StyleLibrary = "Style library";
+        ImportStyles = "Import styles";
+        StyleLibraryHint = "Click {0} to save styles for reuse. For this file, choose “{1}” (↑) and assign it to your lines.";
+        CopyToStyleLibrary = "Copy to style library";
         StylesSummary = "{0} styles in file · {1} saved";
         StylesTransform = "Transform";
         StylesEditing = "Editing";
@@ -935,7 +940,6 @@ public class LanguageAssa
         Timer = "Timer";
         OriginalScript = "Original script";
         Graphics = "Graphics";
-        CopyToStorageStyles = "Copy to storage styles";
         CopyToFileStyles = "Copy to file styles";
         StyleXAlreadyExistsInStorage = "A style named \"{0}\" already exists in storage.\n\nOverwrite it, or keep both (the copy gets a new name)?";
         StyleXAlreadyExistsInFile = "A style named \"{0}\" already exists in the file.\n\nOverwrite it, or keep both (the copy gets a new name)?";

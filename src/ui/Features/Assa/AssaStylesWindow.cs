@@ -30,7 +30,6 @@ public class AssaStylesWindow : Window
     private static readonly IBrush DefaultStarBrush = EditorChrome.Themed(Color.FromRgb(255, 214, 64), Color.FromRgb(109, 66, 0));
 
     // Which list the edited style comes from: file styles in the editor accent, saved styles in amber
-    private static readonly IBrush SavedBrush = new SolidColorBrush(Color.FromRgb(240, 168, 48));
     private static readonly IBrush SavedSoftBrush = new SolidColorBrush(Color.FromArgb(46, 240, 168, 48));
 
     public AssaStylesWindow(AssaStylesViewModel vm)
@@ -193,57 +192,6 @@ public class AssaStylesWindow : Window
         return item;
     }
 
-    /// <summary>
-    /// A list section: header with actions, then the table filling the rest.
-    /// </summary>
-    private static Grid MakeListSection(string title, Control actions, Control? subHeader, TableView table, bool first)
-    {
-        // Title on its own line; under it the actions, after the category picker for saved styles
-        var tools = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-        DockPanel.SetDock(actions, Dock.Right);
-        actions.HorizontalAlignment = subHeader == null ? HorizontalAlignment.Left : HorizontalAlignment.Right;
-        if (subHeader == null)
-        {
-            DockPanel.SetDock(actions, Dock.Left);
-        }
-
-        tools.Children.Add(actions);
-        if (subHeader != null)
-        {
-            subHeader.Margin = new Thickness(0, 0, 8, 0);
-            tools.Children.Add(subHeader);
-        }
-
-        var header = new StackPanel { Margin = new Thickness(14, first ? 10 : 12, 10, 8) };
-        var titleText = EditorChrome.MakeSectionHeader(title);
-        titleText.Bind(TextBlock.ForegroundProperty, new Binding(nameof(AssaStylesViewModel.CurrentTitle))
-        {
-            Converter = new FuncValueConverter<string, IBrush>(current => current == title ? (title == Se.Language.Assa.StylesSaved ? SavedBrush : EditorChrome.AccentBrush) : EditorChrome.DimTextBrush),
-        });
-        header.Children.Add(titleText);
-        header.Children.Add(tools);
-
-        var grid = new Grid
-        {
-            RowDefinitions =
-            {
-                new RowDefinition(GridLength.Auto),
-                new RowDefinition(GridLength.Auto),
-                new RowDefinition(new GridLength(1, GridUnitType.Star)),
-            },
-        };
-        grid.Add(new Border
-        {
-            Child = header,
-            BorderBrush = EditorChrome.LineBrush,
-            BorderThickness = new Thickness(0, first ? 0 : 1, 0, 0),
-        }, 0, 0);
-
-        table.Margin = new Thickness(8, 0, 8, 8);
-        grid.Add(table, 2, 0);
-        return grid;
-    }
-
     private static Grid MakeFileStyles(AssaStylesViewModel vm)
     {
         // No header sorting: ASSA styles are written to the file header in list
@@ -292,7 +240,7 @@ public class AssaStylesWindow : Window
         flyout.Opening += vm.FilesContextMenuOpening;
         dataGrid.ContextFlyout = flyout;
         UiUtil.AttachMacContextFlyoutHandler(dataGrid);
-        AddMenuItem(flyout, vm, Se.Language.Assa.CopyToStorageStyles, vm.FileCopyToStorageCommand, nameof(vm.IsFileStyleSelected));
+        AddMenuItem(flyout, vm, Se.Language.Assa.CopyToStyleLibrary, vm.FileCopyToStorageCommand, nameof(vm.IsFileStyleSelected));
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.FileRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.FileRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.TakeUsagesFromDotDotDot, vm.FileTakeUsagesFromCommand, nameof(vm.IsTakeUsagesFromVisible));
@@ -305,7 +253,7 @@ public class AssaStylesWindow : Window
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.General.Delete, vm.FileRemoveCommand, 24));
         actions.Children.Add(MakeMoreButton(() =>
         [
-            MenuItem(Se.Language.Assa.CopyToStorageStyles, "fa-solid fa-arrow-down", vm.FileCopyToStorageCommand, vm.IsFileStyleSelected),
+            MenuItem(Se.Language.Assa.CopyToStyleLibrary, "fa-solid fa-arrow-down", vm.FileCopyToStorageCommand, vm.IsFileStyleSelected),
             new Separator(),
             MenuItem(Se.Language.General.Import, "fa-solid fa-file-import", vm.FileImportCommand),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.FileExportCommand),
@@ -314,7 +262,7 @@ public class AssaStylesWindow : Window
             MenuItem(Se.Language.Assa.ReplaceStyleWithDotDotDot, null, vm.FileReplaceWithCommand, vm.IsFileStyleSelected),
         ]));
 
-        return MakeListSection(Se.Language.Assa.StylesInFile, actions, null, dataGrid, first: true);
+        return StylesDialogHelper.MakeListSection(nameof(vm.CurrentTitle), actions, dataGrid, isLibrary: false);
     }
 
     private static void AddMenuItem(MenuFlyout flyout, AssaStylesViewModel vm, string header, System.Windows.Input.ICommand command, string isVisibleProperty)
@@ -372,7 +320,7 @@ public class AssaStylesWindow : Window
         // No header sorting: the storage style order is persisted to settings in
         // list order on OK, so the collection order is not presentation-only.
         var dataGrid = TableViewExtras.MakeTableView();
-        AutomationProperties.SetName(dataGrid, Se.Language.Assa.StylesSaved);
+        AutomationProperties.SetName(dataGrid, Se.Language.Assa.StyleLibrary);
         dataGrid.DataContext = vm;
         dataGrid.ItemsSource = vm.StorageStylesView;
 
@@ -435,6 +383,7 @@ public class AssaStylesWindow : Window
         StylesDialogHelper.AddMoveMenuItems(flyout, vm, nameof(vm.IsMoveVisible), vm.StorageMoveUpCommand, vm.StorageMoveDownCommand, vm.StorageMoveToTopCommand, vm.StorageMoveToBottomCommand);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+        actions.Children.Add(StylesDialogHelper.MakeLibraryImportButton(vm.StorageImportCommand));
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-arrow-up", Se.Language.Assa.CopyToFileStyles, vm.StorageCopyToFilesCommand, 24));
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-plus", Se.Language.General.New, vm.StorageNewCommand, 24));
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.General.Delete, vm.StorageRemoveCommand, 24));
@@ -444,11 +393,10 @@ public class AssaStylesWindow : Window
             MenuItem(Se.Language.Assa.SetStyleAsDefault, "fa-solid fa-star", vm.StorageSetDefaultCommand, vm.IsStorageStyleSelected),
             MenuItem(Se.Language.Assa.MoveToCategoryDotDotDot, null, vm.MoveToCategoryCommand, vm.IsStorageStyleSelected),
             new Separator(),
-            MenuItem(Se.Language.General.Import, "fa-solid fa-file-import", vm.StorageImportCommand),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.StorageExportCommand),
         ]));
 
-        return MakeListSection(Se.Language.Assa.StylesSaved, actions, categoryPicker, dataGrid, first: false);
+        return StylesDialogHelper.MakeListSection(nameof(vm.CurrentTitle), actions, dataGrid, isLibrary: true, subHeader: categoryPicker);
     }
 
     private static Border MakeEditorPanel(AssaStylesViewModel vm)
@@ -507,19 +455,19 @@ public class AssaStylesWindow : Window
 
     /// <summary>
     /// What is being edited, above the editor: "Editing Default" with an "In file" (blue) or
-    /// "Saved" (amber) badge - changing a saved style does not change the subtitle, and the
+    /// "Style library" (amber) badge - changing a saved style does not change the subtitle, and the
     /// other way round, so this has to be hard to miss.
     /// </summary>
     private static Border MakeEditingBanner(AssaStylesViewModel vm)
     {
         Binding Pick(object file, object saved) => new Binding(nameof(vm.CurrentTitle))
         {
-            Converter = new FuncValueConverter<string, object>(title => title == Se.Language.Assa.StylesSaved ? saved : file),
+            Converter = new FuncValueConverter<string, object>(title => title == Se.Language.Assa.StyleLibrary ? saved : file),
         };
 
         var icon = new Optris.Icons.Avalonia.Icon { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
         icon.Bind(Optris.Icons.Avalonia.Icon.ValueProperty, Pick("fa-solid fa-file-lines", "fa-solid fa-bookmark"));
-        icon.Bind(Optris.Icons.Avalonia.Icon.ForegroundProperty, Pick(EditorChrome.AccentBrush, SavedBrush));
+        icon.Bind(Optris.Icons.Avalonia.Icon.ForegroundProperty, Pick(EditorChrome.AccentBrush, StylesDialogHelper.SavedBrush));
 
         var editing = new TextBlock
         {
@@ -549,7 +497,7 @@ public class AssaStylesWindow : Window
             Padding = new Thickness(9, 2),
             VerticalAlignment = VerticalAlignment.Center,
         };
-        badge.Bind(Border.BackgroundProperty, Pick(EditorChrome.AccentFillBrush, SavedBrush));
+        badge.Bind(Border.BackgroundProperty, Pick(EditorChrome.AccentFillBrush, StylesDialogHelper.SavedBrush));
         badgeText.Bind(TextBlock.ForegroundProperty, Pick(EditorChrome.OnAccentBrush, new SolidColorBrush(Color.FromRgb(60, 38, 0))));
 
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -566,7 +514,7 @@ public class AssaStylesWindow : Window
             [!Border.IsVisibleProperty] = new Binding(nameof(vm.CurrentStyle)) { Converter = ObjectConverters.IsNotNull },
         };
         banner.Bind(Border.BackgroundProperty, Pick(EditorChrome.AccentSoftBrush, SavedSoftBrush));
-        banner.Bind(Border.BorderBrushProperty, Pick(EditorChrome.AccentBrush, SavedBrush));
+        banner.Bind(Border.BorderBrushProperty, Pick(EditorChrome.AccentBrush, StylesDialogHelper.SavedBrush));
         AutomationProperties.SetName(banner, Se.Language.Assa.StylesEditing);
         return banner;
     }
