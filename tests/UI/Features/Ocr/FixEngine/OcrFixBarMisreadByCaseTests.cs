@@ -28,6 +28,9 @@ public class OcrFixBarMisreadByCaseTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Deel lll.", "Deel III.")]
+    [InlineData("Karel Vll, deel Vlll.", "Karel VII, deel VIII.")]
+    [InlineData("<i>Xll en Xlll</i>", "<i>XII en XIII</i>")]
     [InlineData("hier is CowsIip.", "hier is Cowslip.")]
     [InlineData("<i>Begrepen, Turkey-controI.</i>", "<i>Begrepen, Turkey-control.</i>")]
     [InlineData("<i>HeinkeIs, 20 plus.</i>", "<i>Heinkels, 20 plus.</i>")]
@@ -51,6 +54,9 @@ public class OcrFixBarMisreadByCaseTests : IDisposable
     }
 
     [Theory]
+    [InlineData("Vl Xl ll Il VI XI II")]
+    [InlineData("All Ill Will I'll he'll llll Vllll Xlls")]
+    [InlineData("Vll.txt deel.Xll Vll2 3Xll")]
     [InlineData("Ik zie McIntyre.")] // Mc/Mac keep their capital
     [InlineData("MacIsaac komt.")]
     [InlineData("Deel Il is klaar.")] // a roman numeral, and Italian "Il": capital first, bar last
@@ -69,6 +75,7 @@ public class OcrFixBarMisreadByCaseTests : IDisposable
     [Theory]
     [InlineData("hier is CowsIip.")]
     [InlineData("JUNl 1940")]
+    [InlineData("lll Vll Vlll Xll Xlll")]
     public void FixOcrErrors_TextEngineOutput_IsLeftAlone(string input)
     {
         var engine = CreateEngine(fixImageMatcherMisreads: false);
@@ -76,6 +83,14 @@ public class OcrFixBarMisreadByCaseTests : IDisposable
         var result = engine.FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
 
         Assert.Equal(input, result.GetText());
+    }
+
+    [Fact]
+    public void FixOcrErrors_KnownRomanNumeralCandidate_IsLeftAlone()
+    {
+        var engine = CreateEngine(knownWord: "Vll");
+
+        Assert.Equal("Vll", engine.FixOcrErrors(0, "Vll", doTryToGuessUnknownWords: false).GetText());
     }
 
     [Fact]
@@ -88,14 +103,14 @@ public class OcrFixBarMisreadByCaseTests : IDisposable
         Assert.Equal("Turkey-control", result.GetText());
     }
 
-    private static IOcrFixEngine CreateEngine(bool fixImageMatcherMisreads = true)
+    private static IOcrFixEngine CreateEngine(bool fixImageMatcherMisreads = true, string? knownWord = null)
     {
-        IOcrFixEngine engine = new OcrFixEngine(new FakeSpellChecker()) { FixImageMatcherMisreads = fixImageMatcherMisreads };
+        IOcrFixEngine engine = new OcrFixEngine(new FakeSpellChecker(knownWord)) { FixImageMatcherMisreads = fixImageMatcherMisreads };
         engine.Initialize(new Subtitle(), "nld", new SpellCheckDictionaryDisplay());
         return engine;
     }
 
-    private sealed class FakeSpellChecker : ISpellChecker
+    private sealed class FakeSpellChecker(string? knownWord) : ISpellChecker
     {
         private static readonly HashSet<string> Words = new(StringComparer.Ordinal)
         {
@@ -113,7 +128,7 @@ public class OcrFixBarMisreadByCaseTests : IDisposable
                 return true;
             }
 
-            return Words.Contains(word) || Words.Contains(word.ToLowerInvariant());
+            return word == knownWord || Words.Contains(word) || Words.Contains(word.ToLowerInvariant());
         }
 
         public List<string> GetSuggestions(string word) => new();

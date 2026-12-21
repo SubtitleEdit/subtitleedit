@@ -1177,7 +1177,8 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         // "FIight"); an "l" among capitals is an "I" ("JUNl", "lFF", "AUSTRALlERS"). Names that
         // no dictionary has ("Cowslip", "Heinkels") only get this shape rule - the word was
         // unknown before it too, and a real word never has that case pattern (Mc/Mac aside).
-        if (!isWordCorrect && FixImageMatcherMisreads && TryFixBarMisreadByCase(result, out var barFixed))
+        if (!isWordCorrect && FixImageMatcherMisreads &&
+            (TryFixRomanNumeral(result, splitLine, index, out var barFixed) || TryFixBarMisreadByCase(result, out barFixed)))
         {
             result = barFixed;
             word.GuessUsed = true;
@@ -1244,6 +1245,21 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     }
 
     private const int MaxOverhangRightHalf = 3;
+
+    // These numerals lack enough capitals for the general case rule (#17766).
+    // Require multiple misread bars and a whole token to avoid ambiguous Vl, Xl and Il.
+    private static bool TryFixRomanNumeral(string word, OcrFixLineResult line, int index, out string fixedWord)
+    {
+        fixedWord = word;
+        if (word is not ("lll" or "Vll" or "Vlll" or "Xll" or "Xlll") ||
+            !IsStandaloneWord(line, index) || IsPartOfDottedName(line, index))
+        {
+            return false;
+        }
+
+        fixedWord = word.Replace('l', 'I');
+        return true;
+    }
 
     /// <summary>
     /// Per run of letters in <paramref name="word"/>: in a run of capitals (two or more besides the
