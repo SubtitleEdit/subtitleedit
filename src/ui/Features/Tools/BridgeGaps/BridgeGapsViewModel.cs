@@ -122,37 +122,39 @@ public partial class BridgeGapsViewModel : ObservableObject, IClosingCleanup
         StatusText = string.Format(Se.Language.Tools.BridgeGaps.NumberOfSmallGapsBridgedX, fixedCount);
     }
 
-    public void Initialize(List<SubtitleLineViewModel> subtitles)
+    public void Initialize(IEnumerable<SubtitleLineViewModel> subtitles, IReadOnlySet<SubtitleLineViewModel>? selected = null)
     {
+        _selectedRows.Clear();
+        _skipGapAfter.Clear();
+        if (selected != null)
+        {
+            // Keep grid order and mark breaks so separate selections never become neighbours.
+            foreach (var row in subtitles)
+            {
+                if (selected.Contains(row))
+                {
+                    _selectedRows.Add(row);
+                }
+                else if (_selectedRows.Count > 0)
+                {
+                    _skipGapAfter.Add(_selectedRows.Count - 1);
+                }
+            }
+
+            subtitles = _selectedRows;
+        }
+
         AllSubtitles.Clear();
         AllSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
         _dirty = true;
         _timerUpdatePreview.Start();
     }
 
-    public void InitializeSelectedLines(IEnumerable<SubtitleLineViewModel> rows, IReadOnlySet<SubtitleLineViewModel> selected)
-    {
-        // Keep grid order and mark breaks so separate selections never become neighbours.
-        foreach (var row in rows)
-        {
-            if (selected.Contains(row))
-            {
-                _selectedRows.Add(row);
-            }
-            else if (_selectedRows.Count > 0)
-            {
-                _skipGapAfter.Add(_selectedRows.Count - 1);
-            }
-        }
-
-        Initialize(_selectedRows);
-    }
-
     public void ApplySelectedTimes()
     {
         for (var i = 0; i < _selectedRows.Count; i++)
         {
-            var preview = Subtitles[i];
+            var preview = Subtitles[i].SubtitleLineViewModel;
             _selectedRows[i].SetTimes(preview.StartTime, preview.EndTime);
         }
     }

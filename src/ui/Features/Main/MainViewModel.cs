@@ -9794,7 +9794,7 @@ public partial class MainViewModel :
 
         var toolApply = BeginToolApply(Se.Language.Main.Menu.BridgeGaps);
         var result = await ShowDialogAsync<BridgeGapsWindow, BridgeGapsViewModel>(
-            vm => vm.InitializeSelectedLines(Subtitles, selected));
+            vm => vm.Initialize(Subtitles, selected));
         if (result.OkPressed)
         {
             EndToolApply(toolApply, result.ApplySelectedTimes);
@@ -9817,7 +9817,7 @@ public partial class MainViewModel :
 
         var toolApply = BeginToolApply(Se.Language.Main.Menu.BridgeGaps);
         var before = CaptureGridPosition();
-        var result = await ShowDialogAsync<BridgeGapsWindow, BridgeGapsViewModel>(vm => { vm.Initialize(Subtitles.Select(p => new SubtitleLineViewModel(p)).ToList()); });
+        var result = await ShowDialogAsync<BridgeGapsWindow, BridgeGapsViewModel>(vm => vm.Initialize(Subtitles));
 
         if (result.OkPressed)
         {
@@ -12507,7 +12507,7 @@ public partial class MainViewModel :
         }
 
         subtitle.Renumber();
-        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.InitializeSelectedLines(_videoFileName, subtitle, SelectedSubtitleFormat, _audioTrack?.FfIndex ?? -1); });
+        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.Initialize(_videoFileName, subtitle, SelectedSubtitleFormat, _audioTrack?.FfIndex ?? -1); });
     }
 
     [RelayCommand]

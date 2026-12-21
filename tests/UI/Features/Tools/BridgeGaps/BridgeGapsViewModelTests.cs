@@ -75,7 +75,7 @@ public class BridgeGapsViewModelTests : IDisposable
         }).ToList();
         var before = rows.Select(row => (row.StartTime, row.EndTime)).ToArray();
         var vm = MakeViewModel(frameMode: false);
-        vm.InitializeSelectedLines(rows, new HashSet<SubtitleLineViewModel> { rows[5], rows[4], rows[2], rows[1] });
+        vm.Initialize(rows, new HashSet<SubtitleLineViewModel> { rows[5], rows[4], rows[2], rows[1] });
         vm.BridgeGapsSmallerThanMsOrFrames = 2000;
         vm.MinGapMsOrFrames = 100;
         vm.PercentForLeft = 50;
