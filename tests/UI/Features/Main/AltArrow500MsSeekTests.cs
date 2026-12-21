@@ -16,14 +16,6 @@ using System.Reflection;
 
 namespace UITests.Features.Main;
 
-/// <summary>
-/// Alt+Left / Alt+Right are bound to "Video, 500 ms back/forward" by default (#15720), but the
-/// seek was dead in common focus states: the edit text box and a stale main-menu focus both
-/// swallowed the chord before the shortcut dispatch could run. These tests drive the real
-/// <see cref="MainViewModel.OnKeyDownHandler"/> with real key events in each focus state and
-/// assert on the position the seek actually reaches in the (test) player - the same player
-/// double the playhead tests use, wired through the real VideoPlayerControl.
-/// </summary>
 public class AltArrow500MsSeekTests : IDisposable
 {
     private readonly List<SeShortCut> _shortcuts = Se.Settings.Shortcuts.ToList();
@@ -31,8 +23,6 @@ public class AltArrow500MsSeekTests : IDisposable
 
     public AltArrow500MsSeekTests()
     {
-        // The shipped default: modified arrow chords keep their caret meaning in a text box
-        // unless the user opted in. The Alt+Arrow seek must work under this default too.
         Se.Settings.Tools.AllowTextNavigationShortcutsInTextbox = false;
     }
 
@@ -81,7 +71,7 @@ public class AltArrow500MsSeekTests : IDisposable
     [AvaloniaTheory]
     [InlineData(Key.Left, 9.5)]
     [InlineData(Key.Right, 10.5)]
-    public void AltArrow_WithEditTextBoxFocused_Seeks500Ms(Key key, double expectedSeconds)
+    public void AltArrow_WithEditTextBoxFocused_PreservesMacWordNavigation(Key key, double expectedSeconds)
     {
         var (window, vm) = CreateMainViewModel();
         try
@@ -92,8 +82,8 @@ public class AltArrow500MsSeekTests : IDisposable
             var e = Press(key, KeyModifiers.Alt);
             vm.OnKeyDownHandler(window, e);
 
-            Assert.True(e.Handled);
-            Assert.Equal(expectedSeconds, player.Position, 3);
+            Assert.Equal(!OperatingSystem.IsMacOS(), e.Handled);
+            Assert.Equal(OperatingSystem.IsMacOS() ? 10 : expectedSeconds, player.Position, 3);
         }
         finally
         {
@@ -464,7 +454,11 @@ public class AltArrow500MsSeekTests : IDisposable
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
-        return (window, (MainViewModel)view.DataContext!);
+        var vm = (MainViewModel)view.DataContext!;
+        // macOS normally hides the in-window menu in favor of the native one.
+        vm.Menu.IsVisible = true;
+        Dispatcher.UIThread.RunJobs();
+        return (window, vm);
     }
 
     private static void CloseWindow(Window window, MainViewModel vm)
