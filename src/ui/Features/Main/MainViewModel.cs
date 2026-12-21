@@ -9784,6 +9784,24 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
+    private async Task ShowBridgeGapsSelectedLines()
+    {
+        var selected = SubtitleGridSelectedItems.Cast<SubtitleLineViewModel>().ToHashSet();
+        if (Window == null || selected.Count == 0)
+        {
+            return;
+        }
+
+        var toolApply = BeginToolApply(Se.Language.Main.Menu.BridgeGaps);
+        var result = await ShowDialogAsync<BridgeGapsWindow, BridgeGapsViewModel>(
+            vm => vm.Initialize(Subtitles, selected));
+        if (result.OkPressed)
+        {
+            EndToolApply(toolApply, result.ApplySelectedTimes);
+        }
+    }
+
+    [RelayCommand]
     private async Task ShowBridgeGaps()
     {
         if (Window == null)
@@ -9799,7 +9817,7 @@ public partial class MainViewModel :
 
         var toolApply = BeginToolApply(Se.Language.Main.Menu.BridgeGaps);
         var before = CaptureGridPosition();
-        var result = await ShowDialogAsync<BridgeGapsWindow, BridgeGapsViewModel>(vm => { vm.Initialize(Subtitles.Select(p => new SubtitleLineViewModel(p)).ToList()); });
+        var result = await ShowDialogAsync<BridgeGapsWindow, BridgeGapsViewModel>(vm => vm.Initialize(Subtitles));
 
         if (result.OkPressed)
         {

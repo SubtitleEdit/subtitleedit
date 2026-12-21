@@ -16,7 +16,8 @@ public static class DurationsBridgeGaps2
         int percentageForPrevious, 
         double maxMs, 
         List<int> fixedIndexes, Dictionary<string, string> dic,
-        bool useFrames)
+        bool useFrames,
+        IReadOnlySet<int>? skipGapAfter = null)
     {
         var fixedCount = 0;
         if (minMsBetweenLines > maxMs)
@@ -29,6 +30,11 @@ public static class DurationsBridgeGaps2
         var count = subtitles.Count - 1;
         for (var i = 0; i < count; i++)
         {
+            if (skipGapAfter?.Contains(i) == true)
+            {
+                continue;
+            }
+
             var cur = subtitles[i];
             var next = subtitles[i + 1];
 

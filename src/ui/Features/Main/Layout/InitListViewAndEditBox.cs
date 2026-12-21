@@ -1495,6 +1495,12 @@ public static partial class InitListViewAndEditBox
                 },
                 new MenuItem
                 {
+                    Header = Se.Language.Main.Menu.BridgeGaps,
+                    Command = vm.ShowBridgeGapsSelectedLinesCommand,
+                    DataContext = vm,
+                },
+                new MenuItem
+                {
                     Header = Se.Language.Main.Menu.BeautifyTimeCodes,
                     Command = vm.ShowBeautifyTimeCodesSelectedLinesCommand,
                     DataContext = vm,
