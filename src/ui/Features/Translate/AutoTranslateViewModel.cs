@@ -812,9 +812,14 @@ public partial class AutoTranslateViewModel : ObservableObject
     // treating the translation as an error or automatically sending it again.
     internal static bool IsUnchangedTranslation(TranslateRow row)
     {
-        return row.Text.Trim() == row.TranslatedText.Trim() &&
-               HtmlUtil.RemoveHtmlTags(row.Text, true).Any(char.IsLetter) &&
+        // Translators can rewrap the same words or reorder equivalent formatting tags.
+        var source = HtmlUtil.RemoveHtmlTags(row.Text, true);
+        var translation = HtmlUtil.RemoveHtmlTags(row.TranslatedText, true);
+        return (source == translation || Words(source).SequenceEqual(Words(translation))) &&
+               source.EnumerateRunes().Any(Rune.IsLetter) &&
                !MergeAndSplitHelper.IsKeptUntranslated(row.Text);
+
+        static string[] Words(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
     }
 
     private void RefreshUnchangedTranslations(IEnumerable<TranslateRow>? changedRows = null)

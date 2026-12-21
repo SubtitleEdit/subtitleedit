@@ -309,6 +309,11 @@ public class AutoTranslateSelectedRowsTests
     }
 
     [Theory]
+    [InlineData("<i><font color='red'>Hello!</font></i>", "<font color='red'><i>Hello!</i></font>", true)]
+    [InlineData("<font color='red'>The train</font>\n<font color='red'>is late.</font>", "<font color='red'>The train is late.</font>", true)]
+    [InlineData(@"{\an8}Hello.", "Hello.", true)]
+    [InlineData("<i>Hello!</i>", "Hello?", false)]
+    [InlineData("Now here", "Nowhere", false)]
     [InlineData("Hello.", " Hello. ", true)]
     [InlineData("Hello.", "Hej.", false)]
     [InlineData("<i>123</i>", "<i>123</i>", false)]

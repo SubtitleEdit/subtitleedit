@@ -195,7 +195,9 @@ public static partial class MergeAndSplitHelper
 
             var formatting = new Formatting();
             var input = formatting.SetTagsAndReturnTrimmed(spoken, TextRulesLanguage(source.Code));
-            if (formatting.KeepsOriginalText)
+            // Dashes and punctuation outside a font tag form separate runs. Keep them
+            // in place even when the engine returns nothing for punctuation alone.
+            if (formatting.KeepsOriginalText || !HtmlUtil.RemoveHtmlTags(input, true).EnumerateRunes().Any(Rune.IsLetterOrDigit))
             {
                 continue;
             }

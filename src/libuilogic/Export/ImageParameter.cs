@@ -205,7 +205,22 @@ public class ImageParameter
         var helper = new DialogSplitMerge { TwoLetterLanguageCode = TwoLetterLanguageCode };
         // SE 4.x also recognized two lines with speaker labels instead of dialog dashes.
         return helper.IsDialog(lines) ||
-               (lines.Count == 2 && lines[0].HasSentenceEnding() && lines[0].Contains(':') && lines[1].Contains(':'));
+               (lines.Count == 2 && lines[0].HasSentenceEnding() && HasSpeakerLabel(lines[0]) && HasSpeakerLabel(lines[1]));
+    }
+
+    private static bool HasSpeakerLabel(string line)
+    {
+        var text = HtmlUtil.RemoveHtmlTags(line, true).Trim();
+        var colon = text.IndexOf(':');
+        if (colon <= 0 || colon == text.Length - 1)
+        {
+            return false;
+        }
+
+        // Exclude times, ratios and URL schemes even when preceded by words.
+        return !(char.IsDigit(text[colon - 1]) && char.IsDigit(text[colon + 1])) &&
+               !text.AsSpan(colon + 1).StartsWith("//", StringComparison.Ordinal) &&
+               text[..colon].Any(char.IsLetter);
     }
 
     public BluRayContentAlignment BluRayContentAlignment => Alignment switch
