@@ -11,6 +11,7 @@ namespace SeConv.Core;
 internal static class BundledDictionaries
 {
     private const string ResourceName = "SeConv.Dictionaries.zip";
+    private const int MoveAttempts = 10;
     private static readonly Lazy<string> Folder = new(ExtractBundle);
 
     public static string GetFolder() => Folder.Value;
@@ -28,7 +29,9 @@ internal static class BundledDictionaries
         }
     }
 
-    internal static string Extract(Stream stream, string root)
+    internal static string Extract(Stream stream, string root) => Extract(stream, root, Directory.Move);
+
+    internal static string Extract(Stream stream, string root, Action<string, string> move)
     {
         // Never delete another conversion's dictionaries, even across versions.
         // Equal-length bundles can contain different OCR replacement lists.
@@ -46,13 +49,24 @@ internal static class BundledDictionaries
             stream.Position = 0;
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
             zip.ExtractToDirectory(staging);
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                Directory.Move(staging, dir);
-            }
-            catch (IOException) when (Directory.Exists(dir))
-            {
-                // Another process finished extracting this same bundle first.
+                try
+                {
+                    move(staging, dir);
+                    break;
+                }
+                catch (IOException) when (Directory.Exists(dir))
+                {
+                    // Another process finished extracting this same bundle first.
+                    break;
+                }
+                catch (IOException) when (attempt < MoveAttempts)
+                {
+                    // A scanner or indexer can briefly hold a just-extracted file. Giving up
+                    // leaves this whole process without dictionaries.
+                    Thread.Sleep(100);
+                }
             }
 
             return dir;
