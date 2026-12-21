@@ -4403,7 +4403,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                                  _translationInputs.Contains(Path.GetFullPath(outputFileName));
         if (!isVobSubSource && !isTranslationInput && !_handedOutOutputFileNames.Contains(outputFileName))
         {
-            if (targetExtension != string.Empty && !Path.Exists(outputFileName) && Directory.Exists(outputFolder))
+            if (targetExtension != string.Empty && !File.Exists(outputFileName) && Directory.Exists(outputFolder))
             {
                 return TakeOutputFileName(outputFileName);
             }
