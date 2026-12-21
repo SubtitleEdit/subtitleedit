@@ -1,4 +1,5 @@
-﻿using Avalonia.Controls;
+﻿using Nikse.SubtitleEdit.UiLogic.Media;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -136,7 +137,7 @@ https://github.com/SubtitleEdit/subtitleedit
         var suggestFileName = "statistics.txt";
         if (!string.IsNullOrEmpty(_fileName))
         {
-            suggestFileName = System.IO.Path.GetFileNameWithoutExtension(_fileName) + "_statistics.txt";
+            suggestFileName = FileNameLengthHelper.Fit(System.IO.Path.GetFileNameWithoutExtension(_fileName), "_statistics.txt");
         }
 
         var textFileName = await _fileHelper.PickSaveFile(Window!, ".txt", suggestFileName, Se.Language.General.SaveFileAsTitle);

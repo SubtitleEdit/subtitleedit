@@ -3662,7 +3662,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         }
 
         var folder = Path.GetDirectoryName(sourceFileName);
-        var name = Path.GetFileNameWithoutExtension(sourceFileName) + ".wav";
+        var name = FileNameLengthHelper.Fit(Path.GetFileNameWithoutExtension(sourceFileName), ".wav");
         return string.IsNullOrEmpty(folder) ? name : Path.Combine(folder, name);
     }
 
