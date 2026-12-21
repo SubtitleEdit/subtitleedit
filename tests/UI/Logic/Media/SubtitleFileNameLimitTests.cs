@@ -1,4 +1,3 @@
-using Nikse.SubtitleEdit.Logic.Media;
 using static Nikse.SubtitleEdit.Logic.Media.SubtitleFileNameLimit;
 
 namespace UITests.Logic.Media;
@@ -35,6 +34,7 @@ public class SubtitleFileNameLimitTests
 
     [Theory]
     [InlineData(".id", ".srt")]
+    [InlineData("_10.id", ".srt")]
     [InlineData(".ja.SRT", ".srt")]
     [InlineData(".pt-BR.forced", ".vtt")]
     public void SuggestionPreservesSuffixAndReservesExtension(string suffix, string extension)

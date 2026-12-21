@@ -46,9 +46,18 @@ internal static class SubtitleFileNameLimit
         }
 
         var parsed = SubtitleFileNameLanguage.Parse(stem, includeEnglishNames: true);
-        var suffix = stem[parsed.BaseName.Length..] + extension;
-        var shortened = FitStem(parsed.BaseName, suffix, PlatformUnit);
-        return shortened + name[parsed.BaseName.Length..];
+        var baseLength = parsed.BaseName.Length;
+        // A previous batch save may already have inserted a counter before the language.
+        var underscore = parsed.BaseName.LastIndexOf('_');
+        if (underscore > 0 && int.TryParse(parsed.BaseName.AsSpan(underscore + 1),
+                NumberStyles.None, CultureInfo.InvariantCulture, out var counter) && counter >= 2)
+        {
+            baseLength = underscore;
+        }
+
+        var suffix = stem[baseLength..] + extension;
+        var shortened = FitStem(stem[..baseLength], suffix, PlatformUnit);
+        return shortened + name[baseLength..];
     }
 
     internal static string FitStem(string stem, string suffix, Unit unit, int limit = 255)

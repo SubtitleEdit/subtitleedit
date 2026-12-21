@@ -2433,6 +2433,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         var ending = string.IsNullOrWhiteSpace(languageCode) ? ".srt" : "." + languageCode + ".srt";
         var unit = SubtitleFileNameLimit.PlatformUnit;
         var limit = 255;
+        var lengthRetries = 0;
         var count = 1;
         while (true)
         {
@@ -2451,9 +2452,16 @@ public partial class SpeechToTextViewModel : ObservableObject
             }
             catch (PathTooLongException) when (limit > 32)
             {
-                // A mounted filesystem may impose a tighter byte limit than the host.
+                // Try a byte budget on mounted volumes. Keep close misses precise, then
+                // back off quickly if the directory itself might be too long.
                 unit = SubtitleFileNameLimit.Unit.Utf8Bytes;
-                limit = Math.Min(limit - 1, Encoding.UTF8.GetByteCount(name) - 1);
+                var bytes = Encoding.UTF8.GetByteCount(name);
+                var step = ++lengthRetries <= 4 ? 1 : 32;
+                limit = Math.Min(limit, bytes - step);
+                if (limit <= Encoding.UTF8.GetByteCount(suffix))
+                {
+                    throw;
+                }
             }
         }
     }

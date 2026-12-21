@@ -91,4 +91,17 @@ public class SpeechToTextSubtitleFileNameTests : IDisposable
             path => Path.GetFileName(path).Length > 252 ? throw new PathTooLongException() : true);
         Assert.Equal(Video(stem[..245] + ".ja.srt"), result);
     }
+
+    [Fact]
+    public void DirectoryTooLong_StopsRetrying()
+    {
+        var attempts = 0;
+        Assert.Throws<PathTooLongException>(() => SpeechToTextViewModel.FindSubtitleFileName(
+            Video(new string('a', 248) + ".mp4"), "id", null, _ =>
+            {
+                attempts++;
+                throw new PathTooLongException();
+            }));
+        Assert.InRange(attempts, 2, 14);
+    }
 }
