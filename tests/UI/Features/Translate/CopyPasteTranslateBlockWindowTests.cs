@@ -69,6 +69,33 @@ public class CopyPasteTranslateBlockWindowTests
     }
 
     [AvaloniaFact]
+    public void ClearingBlockSize_UsesSelectedProviderPreset()
+    {
+        using var services = new ServiceCollection().BuildServiceProvider();
+        var vm = new CopyPasteTranslateViewModel(new WindowService(services));
+        var window = new CopyPasteTranslateWindow(vm);
+        try
+        {
+            window.Show();
+            var provider = window.GetLogicalDescendants().OfType<ComboBox>().Single();
+            var size = window.GetLogicalDescendants().OfType<NumericUpDown>().Single();
+            provider.SelectedItem = vm.Providers.Single(p => p.Name == "Google Translate");
+            provider.SelectedItem = vm.Providers.Single(p => p.Name == "Microsoft Bing");
+            Assert.Equal(950m, size.Value);
+            size.Value = 450;
+            Assert.Equal(450, vm.MaxBlockSize);
+            size.Value = null;
+            var settings = new SeAutoTranslate();
+            vm.StorePreferences(settings);
+            Assert.Equal(950, settings.CopyPasteMaxBlockSize);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task IncompletePaste_RetryStartsAtSelectedCueAndPreservesEarlierRows()
     {
         using var services = new ServiceCollection().AddTransient<CopyPasteTranslateBlockViewModel>().BuildServiceProvider();

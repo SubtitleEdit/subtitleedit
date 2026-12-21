@@ -10,14 +10,12 @@ Translate subtitles by copying text blocks for translation in an external tool, 
 ## How to Use
 
 1. Open **Translate → Auto-translate via copy-paste...**
-2. Set the **Max block size** — maximum block size in characters
-3. Set the **Line separator** — character(s) used between subtitle lines in the copied text
-4. Click **Translate** to start; the next block of subtitle text is copied to the clipboard
-5. Paste the text into your preferred translation tool (e.g., Google Translate, DeepL website)
-6. Copy the translated text
-7. Paste the translated text back into the dialog and confirm
-8. Repeat for all blocks
-9. Click **OK** to apply all translations
+2. Choose a **Provider** and click **Open website** to open it in your browser. For another website or a desktop tool, choose **Custom** and open the translator yourself.
+3. Check **Max block size** and **Line separator**. If your settings are from an older version, try `@@@` for the separator.
+4. Click **Translate** to copy the first block to the clipboard.
+5. Paste the block into the translator. Keep the line breaks if the site asks whether to merge them.
+6. Copy the translation and paste it back into Subtitle Edit. Confirm the result and repeat for each remaining block.
+7. Click **OK** to apply the translations and save the selected provider, block size and separator.
 
 ## When the translation looks incomplete
 
@@ -29,8 +27,9 @@ If a service cuts off long pastes, try a maximum of 450 characters. Subtitle Edi
 
 ## Settings
 
-- **Max block size** — Maximum number of characters per block (default 5000, range 100–500,000). Smaller blocks generally give more reliable translations.
-- **Line separator** — The separator inserted between subtitle lines in the clipboard text (default: `(...)`)
+New installations start with DeepL, **1,450** characters and `@@@` on a separate line between subtitles. Subtitle Edit keeps your existing block size and separator when you upgrade.
+
+Choosing a website sets the block size to 50 characters below its observed signed-out limit. These limits can change or vary by account. You can edit the size from 100 to 500,000 characters. Choosing **Custom** keeps the current size. Changing providers leaves the separator unchanged.
 
 ## Keyboard Shortcuts
 

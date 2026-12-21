@@ -44,12 +44,14 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(OpenWebsiteCommand))]
     private CopyPasteProvider _selectedProvider;
 
+    private int SuggestedBlockSize => SelectedProvider?.CharacterLimit - 50 ?? SeAutoTranslate.DefaultCopyPasteMaxBlockSize;
+
     partial void OnSelectedProviderChanged(CopyPasteProvider value)
     {
-        if (value?.CharacterLimit is int limit)
+        if (value?.CharacterLimit != null)
         {
             // Leave room for differences in how sites count line endings.
-            MaxBlockSize = limit - 50;
+            MaxBlockSize = SuggestedBlockSize;
         }
     }
 
@@ -93,10 +95,7 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
     internal void StorePreferences(SeAutoTranslate settings)
     {
         settings.CopyPasteProvider = SelectedProvider.Name;
-        if (MaxBlockSize.HasValue)
-        {
-            settings.CopyPasteMaxBlockSize = MaxBlockSize.Value;
-        }
+        settings.CopyPasteMaxBlockSize = MaxBlockSize ?? SuggestedBlockSize;
 
         settings.CopyPasteLineSeparator = LineSeparator ?? SeAutoTranslate.DefaultCopyPasteLineSeparator;
     }
@@ -148,7 +147,7 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
 
         var translator = new CopyPasteTranslator(paragraphs, LineSeparator);
 
-        var blocks = translator.BuildBlocks(MaxBlockSize ?? SeAutoTranslate.DefaultCopyPasteMaxBlockSize, string.Empty, 0);
+        var blocks = translator.BuildBlocks(MaxBlockSize ?? SuggestedBlockSize, string.Empty, 0);
         var previousTranslatedText = string.Empty;
         for (var i = 0; i < blocks.Count; i++)
         {

@@ -85,7 +85,9 @@ public class CopyPasteTranslateWindow : Window
         compactOpen.VerticalAlignment = VerticalAlignment.Bottom;
         compactOpen.IsVisible = false;
 
-        var size = UiUtil.MakeNumericUpDownInt(100, 500_000, SeAutoTranslate.DefaultCopyPasteMaxBlockSize, double.NaN, vm, nameof(vm.MaxBlockSize));
+        var size = UiUtil.MakeNumericUpDownInt(100, 500_000, SeAutoTranslate.DefaultCopyPasteMaxBlockSize, double.NaN, vm);
+        // Keep a cleared field null so the active provider supplies the fallback.
+        size.Bind(NumericUpDown.ValueProperty, new Binding(nameof(vm.MaxBlockSize)) { Source = vm, Mode = BindingMode.TwoWay });
         size.HorizontalAlignment = HorizontalAlignment.Stretch;
         size.Classes.Add("field");
 
