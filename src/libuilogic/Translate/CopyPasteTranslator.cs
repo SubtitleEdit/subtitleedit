@@ -194,10 +194,30 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
 
         private static bool IsPlaceholder(string segment) => segment.Trim('.', '…', ' ').Length == 0;
 
+        private static bool CanMapDirectly(List<string> segments, CopyPasteBlock block)
+        {
+            if (segments.Count != block.Paragraphs.Count)
+            {
+                return false;
+            }
+
+            // ReAddFormatting restores non-dialogue cues verbatim. Mapping dialogue
+            // onto one of those rows would silently discard the translation.
+            for (var i = 0; i < segments.Count && i < block.Formattings.Count; i++)
+            {
+                if (block.Formattings[i].KeepsOriginalText && !IsPlaceholder(segments[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         public (int Received, int Expected) GetSegmentCounts(string target, CopyPasteBlock block)
         {
             var segments = GetSegments(target);
-            if (segments.Count == block.Paragraphs.Count || !block.Formattings.Any(f => f.KeepsOriginalText))
+            if (CanMapDirectly(segments, block) || !block.Formattings.Any(f => f.KeepsOriginalText))
             {
                 return (segments.Count, block.Paragraphs.Count);
             }
@@ -214,12 +234,10 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                 ? block.SourceTexts
                 : block.Paragraphs.Select(p => HtmlUtil.RemoveHtmlTags(p.Text, true)).ToList();
 
-            // Fallback only: when the translation has one segment per paragraph it is used as is.
-            // Otherwise the "..." placeholders sent for lines with nothing to translate (which
-            // translators like to drop) are left out, and the rest is merged/split to fit.
+            // If placeholders moved or disappeared, align only the dialogue.
             var textIndices = Enumerable.Range(0, block.Paragraphs.Count).ToList();
             var aligned = segments;
-            if (segments.Count != block.Paragraphs.Count && segments.Count > 0)
+            if (segments.Count > 0 && !CanMapDirectly(segments, block))
             {
                 textIndices = textIndices
                     .Where(i => !(block.Formattings.Count > i && block.Formattings[i].KeepsOriginalText))

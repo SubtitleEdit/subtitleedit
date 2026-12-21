@@ -18,6 +18,27 @@ public class CopyPasteTranslatorTests
         return paragraphs;
     }
 
+    [Theory]
+    [InlineData("Bonjour\n@\nAu revoir\n@\n...")]
+    [InlineData("…\n@\nBonjour\n@\nAu revoir")]
+    public void MovedPlaceholder_PreservesDialogueAndMusicCue(string translated)
+    {
+        var translator = new CopyPasteTranslator(MakeParagraphs("Hello", "♪", "Bye"), Separator);
+        var block = SingleBlock(translator);
+
+        Assert.Equal((2, 2), translator.GetSegmentCounts(translated, block));
+        Assert.Equal(new[] { "Bonjour", "♪", "Au revoir" }, translator.GetTranslationResult("", translated, block));
+    }
+
+    [Fact]
+    public void MissingPlaceholderWithExtraDialogue_ReportsMismatch()
+    {
+        var translator = new CopyPasteTranslator(MakeParagraphs("Hello", "", "Bye"), Separator);
+        var block = SingleBlock(translator);
+
+        Assert.Equal((3, 2), translator.GetSegmentCounts("Bonjour\n@\nAu\n@\nrevoir", block));
+    }
+
     [Fact]
     public void TruncatedDeepLBlock_ReportsMissingCuesBeforeAlignment()
     {

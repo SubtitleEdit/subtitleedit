@@ -427,6 +427,9 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 throw new InvalidDataException(Se.Language.General.NoSubtitlesFound);
             }
 
+            // FFmpeg can leave BlockDuration unknown. Preserve explicit container
+            // timings and recover missing ones before encoding the stop commands.
+            VobSubParser.FixPackTimes(packs, onlyMissing: true);
             var screenSize = packs[0].GetScreenSize();
             var screenWidth = (int)Math.Round(screenSize.Width, MidpointRounding.AwayFromZero);
             var screenHeight = (int)Math.Round(screenSize.Height, MidpointRounding.AwayFromZero);
