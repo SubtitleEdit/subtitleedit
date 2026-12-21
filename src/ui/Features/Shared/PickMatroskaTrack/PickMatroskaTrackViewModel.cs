@@ -405,6 +405,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 {
                     Bitmap = bitmap,
                     IsForced = item.IsForced,
+                    FramesPerSecond = BluRaySupPicture.GetFrameRate(item.FramesPerSecondType),
                     StartTime = TimeSpan.FromMilliseconds(item.StartTimeCode.TotalMilliseconds),
                     EndTime = TimeSpan.FromMilliseconds(item.EndTimeCode.TotalMilliseconds),
                     ScreenWidth = (int)Math.Round(screenSize.Width, MidpointRounding.AwayFromZero),
