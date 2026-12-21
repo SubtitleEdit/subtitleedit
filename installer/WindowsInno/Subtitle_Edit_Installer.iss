@@ -321,13 +321,22 @@ end;
 
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  DataDir: String;
 begin
   if CurStep = ssPostInstall then
   begin
-    ForceDirectories(ExpandConstant('{userappdata}\Subtitle Edit'));
-    SaveStringToFile(
-      ExpandConstant('{userappdata}\Subtitle Edit\SetupLanguage.txt'),
-      ActiveLanguage, False);
+    // Match Se.DataFolder: installations outside Program Files use the executable directory.
+    DataDir := ExpandConstant('{app}');
+    if (Pos(Lowercase(ExpandConstant('{commonpf}')), Lowercase(DataDir)) = 1) or
+       (Pos(Lowercase(ExpandConstant('{commonpf32}')), Lowercase(DataDir)) = 1) then
+      DataDir := ExpandConstant('{userappdata}\Subtitle Edit');
+
+    if not FileExists(DataDir + '\Settings.json') then
+    begin
+      ForceDirectories(DataDir);
+      SaveStringToFile(DataDir + '\SetupLanguage.txt', ActiveLanguage, False);
+    end;
   end;
 end;
 
