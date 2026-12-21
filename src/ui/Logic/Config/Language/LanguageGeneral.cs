@@ -1536,10 +1536,10 @@ public class LanguageGeneral
         Play = "Play";
         PlayFromStartOfVideo = "Play from start of video";
         PlayFromJustBeforeText = "Play from just before text";
-        PlayNext = "Play next";
+        PlayNext = "Play next from video position (and continue)";
         PlayNextAndStop = "Play next (and stop)";
         PlayNextAndLoop = "Play next (and loop)";
-        PlayPrevious = "Play previous";
+        PlayPrevious = "Play previous from video position (and continue)";
         PlayPreviousAndStop = "Play previous (and stop)";
         PlayPreviousAndLoop = "Play previous (and loop)";
         PlaySelectedLines = "Play selected lines";
