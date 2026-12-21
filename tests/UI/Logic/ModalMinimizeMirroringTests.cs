@@ -20,24 +20,32 @@ namespace UITests.Logic;
 // assertion.
 public class ModalMinimizeMirroringTests : IDisposable
 {
+    private readonly TestWindows _windows = new();
+
     public ModalMinimizeMirroringTests()
     {
         WindowService.ResetUndockedTopmostSuspensionsForTests();
-        WindowService.ResetOpenModalsForTests();
     }
 
     public void Dispose()
     {
-        WindowService.ResetUndockedTopmostSuspensionsForTests();
-        WindowService.ResetOpenModalsForTests();
+        try
+        {
+            _windows.Dispose();
+            Assert.False(WindowService.IsModalDialogOpen);
+        }
+        finally
+        {
+            WindowService.ResetUndockedTopmostSuspensionsForTests();
+        }
     }
 
-    private static (Window Owner, Window Dialog, Task DialogTask) OpenModal(WindowState ownerState = WindowState.Normal)
+    private (Window Owner, Window Dialog, Task DialogTask) OpenModal(WindowState ownerState = WindowState.Normal)
     {
-        var owner = new Window { WindowState = ownerState };
+        var owner = _windows.Track(new Window { WindowState = ownerState });
         owner.Show();
 
-        var dialog = new Window();
+        var dialog = _windows.Track(new Window());
         var dialogTask = WindowService.ShowModalAsync(owner, dialog);
         Dispatcher.UIThread.RunJobs();
 
@@ -168,7 +176,7 @@ public class ModalMinimizeMirroringTests : IDisposable
     {
         var (owner, dialog, _) = OpenModal();
 
-        var topDialog = new Window();
+        var topDialog = _windows.Track(new Window());
         _ = WindowService.ShowModalAsync(dialog, topDialog);
         Dispatcher.UIThread.RunJobs();
 
@@ -292,7 +300,7 @@ public class ModalMinimizeMirroringTests : IDisposable
     {
         var (owner, dialog, _) = OpenModal();
 
-        var topDialog = new Window();
+        var topDialog = _windows.Track(new Window());
         _ = WindowService.ShowModalAsync(dialog, topDialog);
         Dispatcher.UIThread.RunJobs();
 

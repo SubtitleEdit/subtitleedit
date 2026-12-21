@@ -14,17 +14,25 @@ namespace UITests.Logic;
 // callbacks directly to simulate the OS foreground churn that steals activation.
 public class ModalForegroundEnforcementTests : IDisposable
 {
+    private readonly TestWindows _windows = new();
+
     public ModalForegroundEnforcementTests()
     {
         WindowService.ResetUndockedTopmostSuspensionsForTests();
-        WindowService.ResetOpenModalsForTests();
     }
 
     public void Dispose()
     {
-        WindowService.RegisterUndockedTopmostSetter(null);
-        WindowService.ResetUndockedTopmostSuspensionsForTests();
-        WindowService.ResetOpenModalsForTests();
+        try
+        {
+            _windows.Dispose();
+            Assert.False(WindowService.IsModalDialogOpen);
+        }
+        finally
+        {
+            WindowService.RegisterUndockedTopmostSetter(null);
+            WindowService.ResetUndockedTopmostSuspensionsForTests();
+        }
     }
 
     // Raises the same platform callbacks the OS raises when it moves foreground between two
@@ -50,12 +58,12 @@ public class ModalForegroundEnforcementTests : IDisposable
         RaisePlatformEvent(to, "Activated");
     }
 
-    private static (Window Owner, Window Dialog, Task DialogTask) OpenModal()
+    private (Window Owner, Window Dialog, Task DialogTask) OpenModal()
     {
-        var owner = new Window();
+        var owner = _windows.Track(new Window());
         owner.Show();
 
-        var dialog = new Window();
+        var dialog = _windows.Track(new Window());
         var dialogTask = WindowService.ShowModalAsync(owner, dialog);
         Dispatcher.UIThread.RunJobs();
 
@@ -81,10 +89,10 @@ public class ModalForegroundEnforcementTests : IDisposable
     [AvaloniaFact]
     public void ShowModalAsyncWithResult_ReturnsTheDialogResult()
     {
-        var owner = new Window();
+        var owner = _windows.Track(new Window());
         owner.Show();
 
-        var dialog = new Window();
+        var dialog = _windows.Track(new Window());
         var dialogTask = WindowService.ShowModalAsync<string>(owner, dialog);
         Dispatcher.UIThread.RunJobs();
 
@@ -163,14 +171,14 @@ public class ModalForegroundEnforcementTests : IDisposable
     // keyboard under the dialog while its title bar still looks active (#13405 beta-9 feedback).
     // These tests cover the focus half.
 
-    private static (Window Owner, TextBox OwnerTextBox, Window Dialog, TextBox DialogTextBox, Task DialogTask) OpenModalWithFocusableContent()
+    private (Window Owner, TextBox OwnerTextBox, Window Dialog, TextBox DialogTextBox, Task DialogTask) OpenModalWithFocusableContent()
     {
         var ownerTextBox = new TextBox();
-        var owner = new Window { Content = ownerTextBox };
+        var owner = _windows.Track(new Window { Content = ownerTextBox });
         owner.Show();
 
         var dialogTextBox = new TextBox();
-        var dialog = new Window { Content = dialogTextBox };
+        var dialog = _windows.Track(new Window { Content = dialogTextBox });
         var dialogTask = WindowService.ShowModalAsync(owner, dialog);
         Dispatcher.UIThread.RunJobs();
         Assert.True(dialog.IsVisible);
@@ -203,10 +211,10 @@ public class ModalForegroundEnforcementTests : IDisposable
         var firstBox = new TextBox();
         var secondBox = new TextBox();
         var ownerTextBox = new TextBox();
-        var owner = new Window { Content = ownerTextBox };
+        var owner = _windows.Track(new Window { Content = ownerTextBox });
         owner.Show();
 
-        var dialog = new Window { Content = new StackPanel { Children = { firstBox, secondBox } } };
+        var dialog = _windows.Track(new Window { Content = new StackPanel { Children = { firstBox, secondBox } } });
         _ = WindowService.ShowModalAsync(owner, dialog);
         Dispatcher.UIThread.RunJobs();
 
@@ -258,7 +266,7 @@ public class ModalForegroundEnforcementTests : IDisposable
 
         // An undocked tool window: enabled, independent, not part of the modal owner chain.
         var independentTextBox = new TextBox();
-        var independent = new Window { Content = independentTextBox };
+        var independent = _windows.Track(new Window { Content = independentTextBox });
         independent.Show();
 
         independentTextBox.Focus();
@@ -274,7 +282,7 @@ public class ModalForegroundEnforcementTests : IDisposable
         var (owner, ownerTextBox, dialog, _, _) = OpenModalWithFocusableContent();
 
         var topTextBox = new TextBox();
-        var topDialog = new Window { Content = topTextBox };
+        var topDialog = _windows.Track(new Window { Content = topTextBox });
         _ = WindowService.ShowModalAsync(dialog, topDialog);
         Dispatcher.UIThread.RunJobs();
         topTextBox.Focus();
