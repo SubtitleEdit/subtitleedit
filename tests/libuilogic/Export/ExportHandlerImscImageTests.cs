@@ -55,6 +55,28 @@ public class ExportHandlerImscImageTests : IDisposable
         return File.ReadAllText(file);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LongImageNamesKeepCounterAndMatchIndex(bool imsc)
+    {
+        var stem = new string('a', 250);
+        var folder = imsc ? _dir : Directory.CreateDirectory(Path.Combine(_dir, stem)).FullName;
+        var index = Path.Combine(folder, imsc ? stem + ".ttml" : "index.dost");
+        var existing = Path.Combine(folder, stem[..246] + "_0001.png");
+        File.WriteAllText(existing, "keep");
+        IExportHandler handler = imsc ? new ExportHandlerImscImage() : new ExportHandlerDost();
+        var cue = Cue(0, "Test", 100, 800);
+        handler.WriteHeader(imsc ? index : folder, cue);
+        handler.WriteParagraph(cue);
+        handler.WriteFooter();
+
+        var actual = stem[..244] + "_2_0001.png";
+        Assert.Equal("keep", File.ReadAllText(existing));
+        Assert.True(File.Exists(Path.Combine(folder, actual)));
+        Assert.Contains(actual, File.ReadAllText(index));
+    }
+
     [Fact]
     public void ProducesConformantImscImageProfileShape()
     {
