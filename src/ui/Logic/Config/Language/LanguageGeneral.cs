@@ -472,9 +472,11 @@ public class LanguageGeneral
     public string PlayFromStartOfVideo { get; set; }
     public string PlayFromJustBeforeText { get; set; }
     public string PlayNext { get; set; }
+    public string PlayNextFromSelection { get; set; }
     public string PlayNextAndStop { get; set; }
     public string PlayNextAndLoop { get; set; }
     public string PlayPrevious { get; set; }
+    public string PlayPreviousFromSelection { get; set; }
     public string PlayPreviousAndStop { get; set; }
     public string PlayPreviousAndLoop { get; set; }
     public string PlaySelectedLines { get; set; }
@@ -1537,9 +1539,11 @@ public class LanguageGeneral
         PlayFromStartOfVideo = "Play from start of video";
         PlayFromJustBeforeText = "Play from just before text";
         PlayNext = "Play next from video position (and continue)";
+        PlayNextFromSelection = "Play next from selection (and continue)";
         PlayNextAndStop = "Play next (and stop)";
         PlayNextAndLoop = "Play next (and loop)";
         PlayPrevious = "Play previous from video position (and continue)";
+        PlayPreviousFromSelection = "Play previous from selection (and continue)";
         PlayPreviousAndStop = "Play previous (and stop)";
         PlayPreviousAndLoop = "Play previous (and loop)";
         PlaySelectedLines = "Play selected lines";

@@ -1945,22 +1945,27 @@ public partial class MainViewModel :
         PlayVideo(vp);
     }
 
+    private enum ParagraphPlayback { Continue, Stop, Loop }
+
+    [RelayCommand]
+    private void PlayNextFromSelection()
+    {
+        PlayNextParagraph(ParagraphPlayback.Continue);
+    }
+
     [RelayCommand]
     private void PlayNextAndStop()
     {
-        PlayNextParagraph(false);
+        PlayNextParagraph(ParagraphPlayback.Stop);
     }
 
     [RelayCommand]
     private void PlayNextAndLoop()
     {
-        PlayNextParagraph(true);
+        PlayNextParagraph(ParagraphPlayback.Loop);
     }
 
-    // Plays the paragraph after the current selection (or after the video position when nothing is
-    // selected), selects it, and either stops at its end (loop=false) or repeats it (loop=true) via
-    // the _playSelectionItem handled in the player position-changed loop.
-    private void PlayNextParagraph(bool loop)
+    private void PlayNextParagraph(ParagraphPlayback mode)
     {
         var vp = GetVideoPlayerControl();
         if (vp == null)
@@ -1982,23 +1987,7 @@ public partial class MainViewModel :
             next = Subtitles.FirstOrDefault(s => s.StartTime.TotalSeconds >= vp.Position);
         }
 
-        if (next == null)
-        {
-            return;
-        }
-
-        vp.VideoPlayer.Pause();
-        // Select synchronously rather than via SelectAndScrollToSubtitle (which posts the selection
-        // to the dispatcher): the grid's SelectionChanged handler calls ResetPlaySelection, so a
-        // deferred selection would null _playSelectionItem *after* we set it and break stop/loop.
-        // Change selection first, then assign _playSelectionItem.
-        SubtitleGrid.SelectedItem = next;
-        SubtitleGrid.ScrollIntoView(next);
-        CenterOrEnsureRowVisibleInSubtitleGrid(next);
-        SeekVideoPlayer(vp, next.StartTime.TotalSeconds);
-        PinPlayheadTo(next.StartTime.TotalSeconds);
-        _playSelectionItem = new PlaySelectionItem(new List<SubtitleLineViewModel> { next }, next.EndTime, loop);
-        PlayVideo(vp);
+        PlayAdjacentParagraph(vp, next, mode);
     }
 
     [RelayCommand]
@@ -2071,21 +2060,24 @@ public partial class MainViewModel :
     private const double PlayPreviousRestartThresholdSeconds = 1.0;
 
     [RelayCommand]
+    private void PlayPreviousFromSelection()
+    {
+        PlayPreviousParagraph(ParagraphPlayback.Continue);
+    }
+
+    [RelayCommand]
     private void PlayPreviousAndStop()
     {
-        PlayPreviousParagraph(false);
+        PlayPreviousParagraph(ParagraphPlayback.Stop);
     }
 
     [RelayCommand]
     private void PlayPreviousAndLoop()
     {
-        PlayPreviousParagraph(true);
+        PlayPreviousParagraph(ParagraphPlayback.Loop);
     }
 
-    // Plays the paragraph before the current selection (or before the video position when nothing is
-    // selected), selects it, and either stops at its end (loop=false) or repeats it (loop=true) via
-    // the _playSelectionItem handled in the player position-changed loop.
-    private void PlayPreviousParagraph(bool loop)
+    private void PlayPreviousParagraph(ParagraphPlayback mode)
     {
         var vp = GetVideoPlayerControl();
         if (vp == null)
@@ -2107,22 +2099,32 @@ public partial class MainViewModel :
             previous = Subtitles.LastOrDefault(s => s.StartTime.TotalSeconds < vp.Position);
         }
 
-        if (previous == null)
+        PlayAdjacentParagraph(vp, previous, mode);
+    }
+
+    private void PlayAdjacentParagraph(VideoPlayerControl vp, SubtitleLineViewModel? target, ParagraphPlayback mode)
+    {
+        if (target == null)
         {
             return;
         }
 
         vp.VideoPlayer.Pause();
-        // Select synchronously rather than via SelectAndScrollToSubtitle (which posts the selection
-        // to the dispatcher): the grid's SelectionChanged handler calls ResetPlaySelection, so a
-        // deferred selection would null _playSelectionItem *after* we set it and break stop/loop.
-        // Mirror PlayNextParagraph — change selection first, then assign _playSelectionItem.
-        SubtitleGrid.SelectedItem = previous;
-        SubtitleGrid.ScrollIntoView(previous);
-        CenterOrEnsureRowVisibleInSubtitleGrid(previous);
-        SeekVideoPlayer(vp, previous.StartTime.TotalSeconds);
-        PinPlayheadTo(previous.StartTime.TotalSeconds);
-        _playSelectionItem = new PlaySelectionItem(new List<SubtitleLineViewModel> { previous }, previous.EndTime, loop);
+        // SelectionChanged resets playback bounds, so select synchronously before setting them.
+        SubtitleGrid.SelectedItem = target;
+        SubtitleGrid.ScrollIntoView(target);
+        CenterOrEnsureRowVisibleInSubtitleGrid(target);
+        SeekVideoPlayer(vp, target.StartTime.TotalSeconds);
+        PinPlayheadTo(target.StartTime.TotalSeconds);
+        if (mode == ParagraphPlayback.Continue)
+        {
+            ResetPlaySelection();
+        }
+        else
+        {
+            _playSelectionItem = new PlaySelectionItem(new List<SubtitleLineViewModel> { target }, target.EndTime, mode == ParagraphPlayback.Loop);
+        }
+
         PlayVideo(vp);
     }
 
@@ -2141,7 +2143,7 @@ public partial class MainViewModel :
         }
         else
         {
-            PlayNextParagraph(false);
+            PlayNextAndStop();
         }
 
         FocusEditTextBoxAndSelectAll();
@@ -2160,7 +2162,7 @@ public partial class MainViewModel :
         }
         else
         {
-            PlayPreviousParagraph(false);
+            PlayPreviousAndStop();
         }
 
         FocusEditTextBoxAndSelectAll();
