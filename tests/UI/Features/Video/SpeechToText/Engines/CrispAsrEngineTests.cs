@@ -24,6 +24,7 @@ public class CrispAsrEngineTests
     }
 
     [Theory]
+    [InlineData(WhisperChoice.CrispAsrVibeVoice, typeof(CrispAsrVibeVoice), "vibevoice")]
     [InlineData(WhisperChoice.CrispAsrOmni, typeof(CrispAsrOmni), "omniasr")]
     [InlineData(WhisperChoice.CrispAsrQwen3, typeof(CrispAsrQwen3), "qwen3")]
     [InlineData(WhisperChoice.CrispAsrKyutai, typeof(CrispAsrKyutai), "kyutai-stt")]
@@ -42,6 +43,25 @@ public class CrispAsrEngineTests
         Assert.IsType(backendType, engine.SelectedBackend);
         Assert.Equal(choice, engine.Choice);
         Assert.Equal(backendName, engine.BackendName);
+    }
+
+    [Fact]
+    public void VibeVoice_OffersOnlyAsrWeightsAndNativeTimings()
+    {
+        var engine = new CrispAsrEngine();
+        Assert.True(engine.TrySelectBackendChoice(WhisperChoice.CrispAsrVibeVoice));
+        Assert.True(engine.HasNativeTimestamps);
+        Assert.True(engine.IncludeLanguage);
+        Assert.Contains(engine.Languages, language => language.Code == "da");
+        Assert.Equal(52, engine.Languages.Select(language => language.Code).Distinct().Count());
+        Assert.Equal(new[] { "vibevoice-asr-q4_k.gguf", "vibevoice-asr-q8_0.gguf", "vibevoice-asr-f16.gguf" },
+            engine.Models.Select(model => model.Name));
+        Assert.All(engine.Models, model =>
+        {
+            Assert.True(model.TranscribeOnly);
+            Assert.True(model.Bytes > int.MaxValue);
+            Assert.Equal($"https://huggingface.co/cstr/vibevoice-asr-GGUF/resolve/main/{model.Name}", Assert.Single(model.Urls));
+        });
     }
 
     [Fact]

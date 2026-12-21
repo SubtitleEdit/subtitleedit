@@ -43,6 +43,7 @@ public class CrispAsrEngine : CrispAsrEngineBase
             new CrispAsrMega(),       // Qwen3-ASR fine-tune for noisy audio, slightly worse on clean speech
             new CrispAsrOmni(),       // broadest coverage (150 listed), accuracy second
             new CrispAsrMossDiarize(),// transcription with speaker labels
+            new CrispAsrVibeVoice(),  // multilingual transcription with speaker labels
             new CrispAsrIndexEcho(),  // Chinese speech -> translated subtitles
         };
 

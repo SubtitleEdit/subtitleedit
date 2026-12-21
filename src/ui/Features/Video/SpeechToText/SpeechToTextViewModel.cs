@@ -667,7 +667,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         UpdateForcedAlignerUi();
         IsBackendSelectionVisible = IsWhisperCppSelected || IsCrispAsrSelected;
         IsForcedAlignerVisible = IsCrispAsrSelected;
-        IsDetectSpeakersVisible = IsCrispAsrSelected && GetEffectiveSelectedEngine() is not CrispAsrMossDiarize;
+        IsDetectSpeakersVisible = IsCrispAsrSelected && ShouldDetectSpeakers(true, GetEffectiveSelectedEngine());
 
         // Index-Echo reads the VAD model itself and only understands Silero.
         IsVadVisible = IsCrispAsrSelected && GetEffectiveSelectedEngine() is not CrispAsrIndexEcho;
@@ -3256,7 +3256,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     /// <summary>
     /// "Detect speakers" is CrispASR's Sortformer pass, so like "Isolate speech" it must not leak
-    /// into other engines. MOSS Diarize writes its own speaker labels - a second pass would put
+    /// into other engines. MOSS Diarize and VibeVoice ASR write their own speaker labels - a second pass would put
     /// two labels on every line.
     /// </summary>
     private bool ShouldDetectSpeakers()
@@ -3266,7 +3266,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     internal static bool ShouldDetectSpeakers(bool doDetectSpeakers, ISpeechToTextEngine engine)
     {
-        return doDetectSpeakers && engine is ICrispAsrEngine and not CrispAsrMossDiarize;
+        return doDetectSpeakers && engine is ICrispAsrEngine and not CrispAsrDiarizingEngine;
     }
 
     /// <summary>

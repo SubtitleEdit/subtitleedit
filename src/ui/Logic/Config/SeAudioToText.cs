@@ -56,6 +56,7 @@ public class SeAudioToText
     public string CommandLineParameterCrispAsrOmni { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrKyutai { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrMega { get; set; } = "--max-len 50 --split-on-punct";
+    public string CommandLineParameterCrispAsrVibeVoice { get; set; } = string.Empty;
     public string CommandLineParameterCrispAsrMossDiarize { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrSenseVoice { get; set; } = "--max-len 50 --split-on-punct";
     public string CommandLineParameterCrispAsrVoxtral { get; set; } = "--max-len 50 --split-on-punct";
