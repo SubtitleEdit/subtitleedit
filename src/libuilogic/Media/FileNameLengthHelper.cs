@@ -4,9 +4,9 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace Nikse.SubtitleEdit.Logic.Media;
+namespace Nikse.SubtitleEdit.UiLogic.Media;
 
-internal static class SubtitleFileNameLimit
+public static class FileNameLengthHelper
 {
     internal enum Unit { Utf8Bytes, Utf16Units, UnicodeScalars }
 
@@ -32,6 +32,17 @@ internal static class SubtitleFileNameLimit
         }
 
         return count;
+    }
+
+    /// <summary>Fit one generated component. Only the stem may be shortened.</summary>
+    public static string Fit(string stem, string suffix, string prefix = "", int limit = 255)
+    {
+        return prefix + FitStem(stem, suffix, PlatformUnit, limit - Measure(prefix, PlatformUnit)) + suffix;
+    }
+
+    public static string Combine(string folder, string stem, string suffix)
+    {
+        return Path.Combine(folder, Fit(stem, suffix));
     }
 
     // Reserve the extension even when the native picker supplies it itself.
@@ -66,6 +77,11 @@ internal static class SubtitleFileNameLimit
         if (Measure(stem, unit) <= remaining)
         {
             return stem;
+        }
+
+        if (remaining < 1)
+        {
+            throw new PathTooLongException("The generated prefix and suffix leave no room for a file name.");
         }
 
         // Keep combining marks, emoji modifiers and joined emoji with their base.
