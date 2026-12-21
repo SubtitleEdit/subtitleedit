@@ -221,7 +221,12 @@ public partial class SpeechToTextViewModel : ObservableObject
     private readonly Regex _timeRegexLong =
         new(@"^\[\d\d:\d\d:\d\d[\.,]\d\d\d --> \d\d:\d\d:\d\d[\.,]\d\d\d]", RegexOptions.Compiled);
 
-    private readonly Regex _pctWhisper = new(@"^\d+%\|", RegexOptions.Compiled);
+    private static readonly Regex WhisperProgress = new(@"^\s*(\d{1,3})%\s*\|", RegexOptions.Compiled);
+
+    // OSC strings end in BEL or ST. CSI sequences (e.g. console colors) end in a final byte.
+    private static readonly Regex TerminalSequence = new(
+        @"\x1b\](?<command>\d*);(?<value>[^\x07\x1b]*)(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]",
+        RegexOptions.Compiled);
 
     // whisper.cpp --print-progress; the function-name prefix differs between versions (#15836).
     private static readonly Regex WhisperCppProgressRegex =
@@ -231,7 +236,6 @@ public partial class SpeechToTextViewModel : ObservableObject
     // per VAD chunk as it is decoded, with plain seconds rather than a time code.
     private static readonly Regex WhisperXTranscriptRegex =
         new(@"^Transcript: \[(\d+(?:\.\d+)?) --> (\d+(?:\.\d+)?)\]", RegexOptions.Compiled);
-    private readonly Regex _pctWhisperFaster = new(@"^\s*\d+%\s*\|", RegexOptions.Compiled);
 
     // Sentence chunks with trailing terminator (+ closing quotes/brackets), or a
     // final unterminated tail. Latin (. ! ?) and CJK (。！？…) terminators.
@@ -5319,9 +5323,49 @@ public partial class SpeechToTextViewModel : ObservableObject
         return true;
     }
 
+    // Faster-Whisper-XXL can write a terminal title and a transcript in one event (#17883).
+    internal static (string Text, int? Progress) ParseConsoleOutput(string data)
+    {
+        if (!data.Contains('\x1b'))
+        {
+            return (data, null);
+        }
+
+        int? progress = null;
+        var text = TerminalSequence.Replace(data, match =>
+        {
+            if (match.Groups["command"].Value is "0" or "2" &&
+                TryParseWhisperProgress(match.Groups["value"].Value, out var pct))
+            {
+                progress = pct;
+            }
+
+            return string.Empty;
+        });
+
+        return (text, progress);
+    }
+
+    private static bool TryParseWhisperProgress(string text, out int pct)
+    {
+        return int.TryParse(WhisperProgress.Match(text).Groups[1].Value, out pct) && pct <= 100;
+    }
+
     private void OutputHandler(object sendingProcess, DataReceivedEventArgs outLine)
     {
         if (string.IsNullOrWhiteSpace(outLine.Data))
+        {
+            return;
+        }
+
+        var (data, progress) = ParseConsoleOutput(outLine.Data);
+        if (progress is { } titlePercent)
+        {
+            _endSeconds = _videoInfo.TotalSeconds * titlePercent / 100.0;
+            _showProgressPct = titlePercent;
+        }
+
+        if (string.IsNullOrWhiteSpace(data))
         {
             return;
         }
@@ -5330,7 +5374,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         // prints anything else, and this must be reported even if no language is selected.
         if (_missingSharedLibrary == null)
         {
-            _missingSharedLibrary = MissingSharedLibrary.GetName(outLine.Data);
+            _missingSharedLibrary = MissingSharedLibrary.GetName(data);
         }
 
         if (SelectedLanguage is not WhisperLanguage language)
@@ -5338,28 +5382,28 @@ public partial class SpeechToTextViewModel : ObservableObject
             return;
         }
 
-        if (outLine.Data.Contains("not all tensors loaded from model file"))
+        if (data.Contains("not all tensors loaded from model file"))
         {
             _incompleteModel = true;
         }
 
-        if (outLine.Data.Contains("error: unknown argument: ", StringComparison.OrdinalIgnoreCase))
+        if (data.Contains("error: unknown argument: ", StringComparison.OrdinalIgnoreCase))
         {
             _unknownArgument = true;
         }
-        else if (outLine.Data.Contains("error: unrecognized argument: ", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("error: unrecognized argument: ", StringComparison.OrdinalIgnoreCase))
         {
             _unknownArgument = true;
         }
-        else if (outLine.Data.Contains("error: unrecognized arguments: ", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("error: unrecognized arguments: ", StringComparison.OrdinalIgnoreCase))
         {
             _unknownArgument = true;
         }
-        else if (outLine.Data.Contains("CUDA failed with error out of memory", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("CUDA failed with error out of memory", StringComparison.OrdinalIgnoreCase))
         {
             _cudaOutOfMemory = true;
         }
-        else if (outLine.Data.Contains("CUBLAS_STATUS_NOT_SUPPORTED", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("CUBLAS_STATUS_NOT_SUPPORTED", StringComparison.OrdinalIgnoreCase))
         {
             // faster-whisper picks float32 when it cannot tell what the GPU supports, and cuBLAS
             // then refuses the matmul with CUBLAS_STATUS_NOT_SUPPORTED - the run dies inside
@@ -5367,18 +5411,18 @@ public partial class SpeechToTextViewModel : ObservableObject
             // result (issue #13902).
             _cudaComputeTypeNotSupported = true;
         }
-        else if (IsNoCudaBuildError(outLine.Data))
+        else if (IsNoCudaBuildError(data))
         {
             _torchWithoutCuda = true;
         }
-        //if (outLine.Data.Contains("running on: CUDA", StringComparison.OrdinalIgnoreCase))
+        //if (data.Contains("running on: CUDA", StringComparison.OrdinalIgnoreCase))
         //{
         //    _runningOnCuda = true;
         //}
 
-        LogToConsole(outLine.Data.Trim() + Environment.NewLine);
+        LogToConsole(data.Trim() + Environment.NewLine);
 
-        foreach (var line in outLine.Data.SplitToLines())
+        foreach (var line in data.SplitToLines())
         {
             if (_timeRegexShort.IsMatch(line))
             {
@@ -5427,25 +5471,10 @@ public partial class SpeechToTextViewModel : ObservableObject
                     }
                 }
             }
-            else if (_pctWhisper.IsMatch(line.TrimStart()))
+            else if (TryParseWhisperProgress(line, out var percent))
             {
-                var arr = line.Split('%');
-                if (arr.Length > 1 && double.TryParse(arr[0], NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture, out var pct))
-                {
-                    _endSeconds = _videoInfo.TotalSeconds * pct / 100.0;
-                    _showProgressPct = pct;
-                }
-            }
-            else if (_pctWhisperFaster.IsMatch(line))
-            {
-                var arr = line.Split('%');
-                if (arr.Length > 1 && double.TryParse(arr[0].Trim(), NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture, out var pct))
-                {
-                    _endSeconds = _videoInfo.TotalSeconds * pct / 100.0;
-                    _showProgressPct = pct;
-                }
+                _endSeconds = _videoInfo.TotalSeconds * percent / 100.0;
+                _showProgressPct = percent;
             }
         }
     }
