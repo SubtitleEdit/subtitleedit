@@ -1,6 +1,7 @@
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace Nikse.SubtitleEdit.Logic;
@@ -106,6 +107,42 @@ public static class SystemUiLanguage
     /// </summary>
     public static string? GetAppleLanguageCode(string? translationName) =>
         string.IsNullOrEmpty(translationName) ? null : AppleCodeByTranslation.GetValueOrDefault(translationName);
+
+    internal static string? GetFirstRunTranslation(string? setupFolder, IEnumerable<string> preferredLanguages)
+    {
+        if (setupFolder != null)
+        {
+            var path = Path.Combine(setupFolder, "SetupLanguage.txt");
+            if (File.Exists(path))
+            {
+                string? code = null;
+                try
+                {
+                    code = File.ReadAllText(path).Trim();
+                    File.Delete(path);
+                }
+                catch (Exception exception)
+                {
+                    Se.LogError(exception, "Could not consume the installer language");
+                }
+
+                // Inno Setup uses compact identifiers and distinguishes pt from ptBR.
+                var tag = code switch
+                {
+                    "pt" => "pt-PT",
+                    "ptBR" => "pt-BR",
+                    "zhTW" => "zh-TW",
+                    _ => code,
+                };
+                if (FindTranslation(tag) is { } translation)
+                {
+                    return translation;
+                }
+            }
+        }
+
+        return FindTranslation(preferredLanguages);
+    }
 
     /// <summary>
     /// Returns the translation name (e.g. "Swedish") for the first preferred language that has
