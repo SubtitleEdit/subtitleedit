@@ -2373,6 +2373,22 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(alignmentButton);
         }
 
+        if (Se.Settings.Appearance.TextBoxShowButtonUnderline)
+        {
+            var underlineButton = UiUtil.MakeButton(vm.ToggleLinesUnderlineOrSelectedTextCommand, IconNames.Underline, Se.Language.Main.UnderlineHint);
+            buttonPanel.Children.Add(underlineButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonSplit)
+        {
+            var splitFlyout = new MenuFlyout();
+            splitFlyout.Items.Add(new MenuItem { Header = Se.Language.General.SplitLineAtVideoAndTextBoxPosition, Command = vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand });
+            splitFlyout.Items.Add(new MenuItem { Header = Se.Language.General.SplitLineAtTextBoxCursorPosition, Command = vm.SplitAtTextBoxCursorPositionCommand });
+            var splitButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.ViewSplitVertical, Se.Language.Main.SplitHint);
+            splitButton.Flyout = splitFlyout;
+            buttonPanel.Children.Add(splitButton);
+        }
+
         if (Se.Settings.Appearance.TextBoxShowButtonColor)
         {
             var colorButton = UiUtil.MakeButton(vm.ShowColorPickerOrSelectedTextCommand, IconNames.Palette, Se.Language.Main.ColorHint);

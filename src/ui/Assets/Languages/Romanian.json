@@ -4294,6 +4294,8 @@
       "textBoxButtonShowItalic": "Casetă de text: afișează butonul italic",
       "textBoxButtonShowBold": "Casetă de text: afișează butonul aldin",
         "textBoxButtonShowAlignment": "Casetă de text: afișează butonul de aliniere",
+        "textBoxButtonShowUnderline": "Casetă de text: afișează butonul subliniat",
+        "textBoxButtonShowSplit": "Casetă de text: afișează butonul de împărțire",
       "textBoxButtonShowColor": "Casetă de text: afișează butonul de culoare",
       "textBoxButtonShowRemoveFormatting": "Casetă de text: afișează butonul de eliminare a formatării",
       "textBoxButtonShowAiAssistant": "Casetă de text: afișează butonul asistentului AI",

@@ -1300,6 +1300,8 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowItalic, nameof(_vm.TextBoxButtonShowItalic)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowBold, nameof(_vm.TextBoxButtonShowBold)),
                 MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAlignment, nameof(_vm.TextBoxButtonShowAlignment)),
+                MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowUnderline, nameof(_vm.TextBoxButtonShowUnderline)),
+                MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowSplit, nameof(_vm.TextBoxButtonShowSplit)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowColor, nameof(_vm.TextBoxButtonShowColor)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRemoveFormatting, nameof(_vm.TextBoxButtonShowRemoveFormatting)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAiAssistant, nameof(_vm.TextBoxButtonShowAiAssistant)),

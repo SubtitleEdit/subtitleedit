@@ -393,6 +393,8 @@ public class LanguageSettings
     public string TextBoxButtonShowItalic { get; set; }
     public string TextBoxButtonShowBold { get; set; }
     public string TextBoxButtonShowAlignment { get; set; }
+    public string TextBoxButtonShowUnderline { get; set; }
+    public string TextBoxButtonShowSplit { get; set; }
     public string TextBoxButtonShowColor { get; set; }
     public string TextBoxButtonShowRemoveFormatting { get; set; }
     public string TextBoxButtonShowAiAssistant { get; set; }
@@ -828,6 +830,8 @@ public class LanguageSettings
         TextBoxButtonShowItalic = "Text box: show italic button";
         TextBoxButtonShowBold = "Text box: show bold button";
         TextBoxButtonShowAlignment = "Text box: show alignment button";
+        TextBoxButtonShowUnderline = "Text box: show underline button";
+        TextBoxButtonShowSplit = "Text box: show split button";
         TextBoxButtonShowColor = "Text box: show color button";
         TextBoxButtonShowRemoveFormatting = "Text box: show remove formatting button";
         TextBoxButtonShowAiAssistant = "Text box: show AI assistant button";
