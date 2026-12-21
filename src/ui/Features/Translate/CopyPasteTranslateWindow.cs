@@ -1,7 +1,9 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Media;
 using Avalonia.Layout;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic;
@@ -55,45 +57,71 @@ public class CopyPasteTranslateWindow : Window
         KeyDown += vm.KeyDown;
     }
 
-    /// <summary>
-    /// Block size and line separator in a toolbar on top.
-    /// </summary>
     private static Border MakeControlsView(CopyPasteTranslateViewModel vm)
     {
-        var numericUpDownMaxBlockSize = UiUtil.MakeNumericUpDownInt(100, 500_000, 5000, 110, vm, nameof(vm.MaxBlockSize));
-        numericUpDownMaxBlockSize.Classes.Add("field");
-        AutomationProperties.SetName(numericUpDownMaxBlockSize, Se.Language.Translate.MaxBlockSize);
+        var language = Se.Language.Translate;
+        var provider = UiUtil.MakeComboBox(vm.Providers, vm, nameof(vm.SelectedProvider));
+        provider.HorizontalAlignment = HorizontalAlignment.Stretch;
+        provider.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        provider.ItemTemplate = new FuncDataTemplate<CopyPasteProvider>((item, _) =>
+        {
+            var row = new DockPanel { LastChildFill = true };
+            if (item.CharacterLimit is int limit)
+            {
+                var description = string.Format(language.ProviderCharacterLimit, limit);
+                var hint = EditorChrome.MakeDimLabel(description, new Thickness(10, 0, 0, 0));
+                DockPanel.SetDock(hint, Dock.Right);
+                row.Children.Add(hint);
+            }
 
-        var textBoxLineSeparator = new TextBox
-        {
-            Width = 80,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-        textBoxLineSeparator.Classes.Add("text");
-        AutomationProperties.SetName(textBoxLineSeparator, Se.Language.Translate.LineSeparator);
-        textBoxLineSeparator.Bind(TextBox.TextProperty, new Binding(nameof(vm.LineSeparator))
-        {
-            Source = vm,
-            Mode = BindingMode.TwoWay
+            row.Children.Add(new TextBlock { Text = item.ToString(), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+            return row;
         });
 
-        var panel = new StackPanel
+        var open = EditorChrome.MakeTextToolButton(IconNames.Web, language.OpenWebsite, vm.OpenWebsiteCommand);
+        open.Bind(ToolTip.TipProperty, new Binding($"{nameof(vm.SelectedProvider)}.{nameof(CopyPasteProvider.Url)}") { Source = vm });
+        open.VerticalAlignment = VerticalAlignment.Bottom;
+        var compactOpen = EditorChrome.CreateToolButton(IconNames.Web, language.OpenWebsite, vm.OpenWebsiteCommand, 32);
+        compactOpen.VerticalAlignment = VerticalAlignment.Bottom;
+        compactOpen.IsVisible = false;
+
+        var size = UiUtil.MakeNumericUpDownInt(100, 500_000, SeAutoTranslate.DefaultCopyPasteMaxBlockSize, double.NaN, vm, nameof(vm.MaxBlockSize));
+        size.HorizontalAlignment = HorizontalAlignment.Stretch;
+        size.Classes.Add("field");
+
+        var separator = new TextBox();
+        separator.Classes.Add("text");
+        separator.Bind(TextBox.TextProperty, new Binding(nameof(vm.LineSeparator)) { Source = vm, Mode = BindingMode.TwoWay });
+
+        var panel = new Grid { ColumnDefinitions = new ColumnDefinitions("3*,Auto,1.3*,1.2*"), ColumnSpacing = 12 };
+        panel.Add(LabeledField(language.Provider, provider), 0, 0);
+        panel.Add(open, 0, 1);
+        panel.Add(compactOpen, 0, 1);
+        panel.SizeChanged += (_, e) =>
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children =
-            {
-                EditorChrome.MakeDimLabel(Se.Language.Translate.MaxBlockSize, new Thickness(4, 0, 0, 0)),
-                numericUpDownMaxBlockSize,
-                EditorChrome.MakeToolbarSeparator(),
-                EditorChrome.MakeDimLabel(Se.Language.Translate.LineSeparator, new Thickness(0)),
-                textBoxLineSeparator,
-            }
+            var compact = e.NewSize.Width < 700;
+            compactOpen.IsVisible = compact;
+            open.IsVisible = !compact;
         };
+        panel.Add(LabeledField(language.MaxBlockSize, size), 0, 2);
+        panel.Add(LabeledField(language.LineSeparator, separator), 0, 3);
 
         var toolbar = EditorChrome.MakeToolbar(panel);
-        toolbar.Padding = new Thickness(12, 8);
+        toolbar.Padding = new Thickness(14, 10, 14, 12);
         return toolbar;
+    }
+
+    private static StackPanel LabeledField(string label, Control field)
+    {
+        AutomationProperties.SetName(field, label);
+        var caption = EditorChrome.MakeDimLabel(label, new Thickness(0));
+        caption.TextWrapping = TextWrapping.Wrap;
+        return new StackPanel
+        {
+            Spacing = 5,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Children = { caption, field }
+        };
     }
 
     private static Border MakeSubtitlesView(CopyPasteTranslateViewModel vm)

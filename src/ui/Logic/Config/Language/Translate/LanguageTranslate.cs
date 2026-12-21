@@ -3,6 +3,9 @@
 public class LanguageTranslate
 {
     public string TranslateViaCopyPaste { get; set; }
+    public string Provider { get; set; }
+    public string OpenWebsite { get; set; }
+    public string ProviderCharacterLimit { get; set; }
     public string MaxBlockSize { get; set; }
     public string LineSeparator { get; set; }
     public string BlockCopyInfo { get; set; }
@@ -105,6 +108,9 @@ public class LanguageTranslate
     public LanguageTranslate()
     {
         TranslateViaCopyPaste = "Auto-translate via copy/paste";
+        Provider = "Provider";
+        OpenWebsite = "Open website";
+        ProviderCharacterLimit = "{0:N0} characters";
         MaxBlockSize = "Max block size";
         LineSeparator = "Line separator";
         BlockCopyInfo = "Go to translator/AI and paste text (already in clipboard), copy result back to clipboard and click the button below.";
