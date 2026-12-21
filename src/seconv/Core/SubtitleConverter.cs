@@ -1407,6 +1407,13 @@ internal class SubtitleConverter
                 var name = SubtitleFileNameLanguage.Parse(stem, includeEnglishNames: true);
                 append = stem[name.BaseName.Length..] + append;
                 stem = name.BaseName;
+                // A custom append can itself end in a language (e.g. ".id").
+                var tagged = SubtitleFileNameLanguage.Parse(stem + append);
+                if (tagged.Language.Length > 0 && tagged.BaseName.Length >= stem.Length)
+                {
+                    language = append[(tagged.BaseName.Length - stem.Length)..];
+                    append = append[..(tagged.BaseName.Length - stem.Length)];
+                }
             }
 
             bool TryGenerated(string ending, out string path)
@@ -1422,7 +1429,7 @@ internal class SubtitleConverter
                 return output;
             }
 
-            if (trackNumber.HasValue && language.Length > 0 &&
+            if (trackNumber.HasValue && !string.IsNullOrEmpty(languageSuffix) &&
                 TryGenerated($"{append}.#{trackNumber.Value}{language}{extension}", out var track))
             {
                 return track;

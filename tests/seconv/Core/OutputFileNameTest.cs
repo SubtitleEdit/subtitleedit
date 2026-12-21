@@ -362,4 +362,15 @@ public class OutputFileNameTest : IDisposable
         File.WriteAllText(Path.ChangeExtension(first, ".idx"), "keep");
         Assert.Equal(stem[..246] + "_2.12.sub", Path.GetFileName(VobSubExtractor.InsertStreamIndex(path, 12)));
     }
+
+    [Fact]
+    public void ShortenedAppendedLanguageComesAfterCounter()
+    {
+        var title = new string('a', 249);
+        var opts = Opts() with { OutputFilenameAppend = ".id" };
+        var first = SubtitleConverter.ResolveOutputFileName(title + ".srt", opts);
+        File.WriteAllText(first, "keep");
+        var second = SubtitleConverter.ResolveOutputFileName(title + ".srt", opts);
+        Assert.Equal(title[..246] + "_2.id.vtt", Path.GetFileName(second));
+    }
 }

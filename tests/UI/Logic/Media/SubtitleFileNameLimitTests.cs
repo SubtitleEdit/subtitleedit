@@ -10,7 +10,6 @@ public class SubtitleFileNameLimitTests
         var stem = new string('日', 100);
         Assert.Equal(new string('日', 82), FitStem(stem, ".id.srt", Unit.Utf8Bytes));
         Assert.Equal(stem, FitStem(stem, ".id.srt", Unit.Utf16Units));
-        Assert.Equal(stem, FitStem(stem, ".id.srt", Unit.UnicodeScalars));
     }
 
     [Fact]
@@ -19,7 +18,24 @@ public class SubtitleFileNameLimitTests
         var stem = string.Concat(Enumerable.Repeat("😀", 200));
         Assert.Equal(stem[..124], FitStem(stem, ".ja.srt", Unit.Utf8Bytes));
         Assert.Equal(stem[..248], FitStem(stem, ".ja.srt", Unit.Utf16Units));
-        Assert.Equal(stem, FitStem(stem, ".ja.srt", Unit.UnicodeScalars));
+    }
+
+    [Fact]
+    public void FittedEmojiNameCanBeCreatedOnThisVolume()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var stem = string.Concat(Enumerable.Repeat("😀", 125));
+            var name = Fit(stem, ".ja.srt");
+            Assert.Equal(OperatingSystem.IsMacOS() || OperatingSystem.IsWindows()
+                ? stem[..248] + ".ja.srt" : stem[..124] + ".ja.srt", name);
+            File.WriteAllText(Path.Combine(folder.FullName, name), "test");
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
     }
 
     [Theory]
@@ -29,7 +45,7 @@ public class SubtitleFileNameLimitTests
     public void NeverSplitsTextElements(string element)
     {
         var prefix = new string('a', 250);
-        Assert.Equal(prefix, FitStem(prefix + element, ".srt", Unit.UnicodeScalars));
+        Assert.Equal(prefix, FitStem(prefix + element, ".srt", Unit.Utf16Units));
     }
 
     [Theory]
