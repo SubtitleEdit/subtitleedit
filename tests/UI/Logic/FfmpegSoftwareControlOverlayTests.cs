@@ -82,6 +82,17 @@ public class FfmpegSoftwareControlOverlayTests
     }
 
     [AvaloniaFact]
+    public void BuildOverlay_SeparateMarginsDoNotPushLinesFurtherInward()
+    {
+        var inner = Line("inner") with { Style = Style(8) with { Margin = 100 } };
+        var outer = Line("outer") with { Style = Style(8) with { Margin = 10 } };
+        var blocks = FfmpegSoftwareControl.BuildOverlay([inner, outer], VideoRect, VideoRect, Style(), null).Blocks;
+
+        Assert.Equal(VideoRect.Y + 250, blocks[0].Origin.Y, 3);
+        Assert.Equal(VideoRect.Y + 25, blocks[1].Origin.Y, 3);
+    }
+
+    [AvaloniaFact]
     public void BuildOverlay_SameSpot_Stacks()
     {
         var secondary = Style() with { FontSize = 40 };
