@@ -15,6 +15,21 @@ public class OcrWordReplacementTests
         Assert.Equal("Hi there!", OcrViewModel.ReplaceOcrWord("Hi thre!", offset, "thre", "there"));
     }
 
+    [Theory]
+    [InlineData("cafe\u0301!", "café")]
+    [InlineData("café!", "cafe\u0301")]
+    [InlineData("café", "cafe\u0301")]
+    public void ReplacesTheFullMatchedSpelling(string text, string original)
+    {
+        Assert.Equal(text.EndsWith('!') ? "tea!" : "tea", OcrViewModel.ReplaceOcrWord(text, 0, original, "tea"));
+    }
+
+    [Fact]
+    public void DoesNotSplitAnAccentedLetter()
+    {
+        Assert.Null(OcrViewModel.ReplaceOcrWord("cafe\u0301!", 0, "cafe", "tea"));
+    }
+
     [Fact]
     public void FallbackOnlyMatchesWholeWords()
     {

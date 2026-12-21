@@ -53,6 +53,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -4058,16 +4059,25 @@ public partial class OcrViewModel : ObservableObject
     internal static string? ReplaceOcrWord(string text, int index, string original, string replacement)
     {
         // OCR spacing fixes can shift the word relative to the displayed text.
+        var matchedLength = 0;
         bool Matches(int offset)
         {
-            if ((uint)offset > (uint)text.Length || original.Length > text.Length - offset)
+            if ((uint)offset > (uint)text.Length)
             {
                 return false;
             }
 
             var suffix = text.AsSpan(offset);
-            return suffix.StartsWith(original, StringComparison.Ordinal) ||
-                   suffix.StartsWith(original, StringComparison.CurrentCulture);
+            // A combining mark after an ordinal prefix can belong to its last letter.
+            if (suffix.StartsWith(original, StringComparison.Ordinal) &&
+                (suffix.Length == original.Length || char.IsAscii(suffix[original.Length])))
+            {
+                matchedLength = original.Length;
+                return true;
+            }
+
+            // Equivalent spellings such as é and e + combining acute differ in length.
+            return CultureInfo.CurrentCulture.CompareInfo.IsPrefix(suffix, original, CompareOptions.None, out matchedLength);
         }
 
         if (!Matches(index))
@@ -4089,10 +4099,11 @@ public partial class OcrViewModel : ObservableObject
                 }
 
                 index = match.Index;
+                matchedLength = match.Length;
             }
         }
 
-        return string.Concat(text.AsSpan(0, index), replacement.AsSpan(), text.AsSpan(index + original.Length));
+        return string.Concat(text.AsSpan(0, index), replacement.AsSpan(), text.AsSpan(index + matchedLength));
     }
 
     public class OcrFixLineResultTemp
