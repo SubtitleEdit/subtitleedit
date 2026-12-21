@@ -3534,7 +3534,7 @@ public partial class MainViewModel :
         }
 
         AddToRecentFiles(true);
-        ResetSubtitle();
+        ResetSubtitle(keepVideo: true);
         ClearOcrImageSource();
         AddToRecentFiles(false);
     }
@@ -3548,7 +3548,7 @@ public partial class MainViewModel :
         _ocrImageSourceHolder.Clear();
     }
 
-    private void ResetSubtitle(SubtitleFormat? format = null)
+    private void ResetSubtitle(SubtitleFormat? format = null, bool keepVideo = false)
     {
         _videoOpenTokenSource?.Cancel();
         ResetPlaySelection();
@@ -3592,6 +3592,10 @@ public partial class MainViewModel :
         if (SelectedSubtitleFormat is AdvancedSubStationAlpha or SubStationAlpha)
         {
             AssaStyleStorageHelper.ApplyDefaultStorageStyle(_subtitle, SelectedSubtitleFormat);
+            if (keepVideo && SelectedSubtitleFormat is AdvancedSubStationAlpha)
+            {
+                SetAssaResolution(true);
+            }
         }
 
         _changeSubtitleHash = GetFastHash();
@@ -31291,7 +31295,13 @@ public partial class MainViewModel :
         // SetSubtitleFormat changes the format programmatically, which bypasses the format-change
         // handler that would inject the default ASSA style. Apply it here so a "Save as" to ASS
         // from a style-less format (e.g. SRT) uses the configured default style, not Arial (#11788).
+        var newAssa = saveAsResult.SubtitleFormat is AdvancedSubStationAlpha &&
+                      !AssaStyleStorageHelper.HasSsaOrAssaStyles(_subtitle.Header);
         AssaStyleStorageHelper.ApplyDefaultStorageStyleForFormatConversion(_subtitle, saveAsResult.SubtitleFormat);
+        if (newAssa)
+        {
+            SetAssaResolution(true);
+        }
 
         var result = await SaveSubtitle();
         AddToRecentFiles(true);
@@ -32751,7 +32761,7 @@ public partial class MainViewModel :
             return;
         }
 
-        if (_mediaInfo == null || _mediaInfo.Dimension.Width <= 0)
+        if (_mediaInfo == null || _mediaInfo.Dimension.Width <= 0 || _mediaInfo.Dimension.Height <= 0)
         {
             return;
         }
