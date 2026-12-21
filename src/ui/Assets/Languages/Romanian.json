@@ -1,4 +1,4 @@
-{
+﻿{
   "title": "Subtitle Edit",
   "version": "v5.5.0",
   "translatedBy": "Tradus de Constantin Popa",
@@ -725,9 +725,9 @@
     "toggleShotChangesAtVideoPosition": "Comută modificările de cadru la poziția din videoclip",
     "toolbar": "Bara de instrumente",
     "tools": "Instrumente",
-    "topCenter": "Partea de sus-centru",
+    "topCenter": "Centru-sus",
     "topLeft": "Stânga sus",
-    "topRight": "În colțul din dreapta sus",
+    "topRight": "Dreapta-sus",
     "top": "Sus",
     "totalAdjustmentX": "Ajustare totală: {0}",
     "translate": "Tradu",
@@ -4293,6 +4293,7 @@
       "textBoxButtonShowUnbreak": "Casetă de text: afișează butonul de unire pe un rând",
       "textBoxButtonShowItalic": "Casetă de text: afișează butonul italic",
       "textBoxButtonShowBold": "Casetă de text: afișează butonul aldin",
+        "textBoxButtonShowAlignment": "Casetă de text: afișează butonul de aliniere",
       "textBoxButtonShowColor": "Casetă de text: afișează butonul de culoare",
       "textBoxButtonShowRemoveFormatting": "Casetă de text: afișează butonul de eliminare a formatării",
       "textBoxButtonShowAiAssistant": "Casetă de text: afișează butonul asistentului AI",

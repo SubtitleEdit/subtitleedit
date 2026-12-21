@@ -2367,6 +2367,12 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(boldButton);
         }
 
+        if (Se.Settings.Appearance.TextBoxShowButtonAlignment)
+        {
+            var alignmentButton = UiUtil.MakeButton(vm.ShowAlignmentPickerCommand, IconNames.AlignHorizontalCenter, Se.Language.Main.AlignmentHint);
+            buttonPanel.Children.Add(alignmentButton);
+        }
+
         if (Se.Settings.Appearance.TextBoxShowButtonColor)
         {
             var colorButton = UiUtil.MakeButton(vm.ShowColorPickerOrSelectedTextCommand, IconNames.Palette, Se.Language.Main.ColorHint);
