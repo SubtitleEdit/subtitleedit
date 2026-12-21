@@ -8,31 +8,15 @@ namespace Nikse.SubtitleEdit.UiLogic.Media;
 
 public static class FileNameLengthHelper
 {
-    public enum Unit { Utf8Bytes, Utf16Units, UnicodeScalars }
+    public enum Unit { Utf8Bytes, Utf16Units }
 
-    public static Unit PlatformUnit => OperatingSystem.IsWindows() ? Unit.Utf16Units :
-        OperatingSystem.IsMacOS() ? Unit.UnicodeScalars : Unit.Utf8Bytes;
+    // Reserve both UTF-16 units of a supplementary character on macOS too.
+    // 125 emoji plus ".srt" fit on the tested Mac volume, 126 do not.
+    public static Unit PlatformUnit => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+        ? Unit.Utf16Units : Unit.Utf8Bytes;
 
-    private static int Measure(ReadOnlySpan<char> value, Unit unit)
-    {
-        if (unit == Unit.Utf8Bytes)
-        {
-            return Encoding.UTF8.GetByteCount(value);
-        }
-
-        if (unit == Unit.Utf16Units)
-        {
-            return value.Length;
-        }
-
-        var count = 0;
-        foreach (var rune in value.EnumerateRunes())
-        {
-            count++;
-        }
-
-        return count;
-    }
+    private static int Measure(ReadOnlySpan<char> value, Unit unit) =>
+        unit == Unit.Utf8Bytes ? Encoding.UTF8.GetByteCount(value) : value.Length;
 
     /// <summary>Fit one generated component. Only the stem may be shortened.</summary>
     public static string Fit(string stem, string suffix, string prefix = "", int limit = 255)

@@ -2,6 +2,7 @@
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Core.VobSub;
 using Nikse.SubtitleEdit.UiLogic.Export;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using Nikse.SubtitleEdit.UiLogic.SpellCheck;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 using Spectre.Console;
@@ -495,7 +496,7 @@ internal class SubtitleConverter
             var outputFolder = string.IsNullOrEmpty(options.OutputFolder)
                 ? Path.GetDirectoryName(first) ?? Directory.GetCurrentDirectory()
                 : options.OutputFolder;
-            outputBase = Path.Combine(outputFolder, stem + ".sub");
+            outputBase = FileNameLengthHelper.Combine(outputFolder, stem, ".sub");
         }
 
         // Overwrite check is best-effort against the base path. Multi-stream DVDs land
@@ -1361,72 +1362,96 @@ internal class SubtitleConverter
     {
         bool TryReserve(string path) => usedNames == null || usedNames.Add(Path.GetFullPath(path));
 
-        string baseName;
-        string ext;
+        bool Taken(string path) => Path.Exists(path) ||
+            (path.EndsWith(".sub", StringComparison.OrdinalIgnoreCase) && Path.Exists(Path.ChangeExtension(path, ".idx")));
+
+        string folder;
+        string stem;
+        string extension;
+        var append = string.Empty;
+        var language = string.Empty;
         if (!string.IsNullOrEmpty(options.OutputFilename))
         {
-            // A relative --output-filename still lands in --output-folder; an absolute
-            // one wins outright.
-            baseName = !string.IsNullOrEmpty(options.OutputFolder) && !Path.IsPathRooted(options.OutputFilename)
+            // Respect the exact destination supplied by the user.
+            var path = !string.IsNullOrEmpty(options.OutputFolder) && !Path.IsPathRooted(options.OutputFilename)
                 ? Path.Combine(options.OutputFolder, options.OutputFilename)
                 : options.OutputFilename;
-            ext = Path.GetExtension(baseName);
+            folder = Path.GetDirectoryName(path) ?? string.Empty;
+            stem = Path.GetFileNameWithoutExtension(path);
+            extension = Path.GetExtension(path);
+            if ((options.Overwrite || !File.Exists(path)) && TryReserve(path))
+            {
+                return path;
+            }
         }
         else
         {
-            var fileName = Path.GetFileNameWithoutExtension(inputFile);
-            var suffix = string.Empty;
-            // Track the actual format extension, which can be empty for directory exports.
-            ext = LibSEIntegration.GetExtensionForFormat(options.Format);
+            folder = string.IsNullOrEmpty(options.OutputFolder)
+                ? Path.GetDirectoryName(inputFile) ?? Directory.GetCurrentDirectory()
+                : options.OutputFolder;
+            stem = Path.GetFileNameWithoutExtension(inputFile);
+            append = options.OutputFilenameAppend ?? string.Empty;
+            extension = LibSEIntegration.GetExtensionForFormat(options.Format);
             if (!trackNumber.HasValue && !string.IsNullOrWhiteSpace(options.TranslateTo) && !string.IsNullOrEmpty(languageSuffix))
             {
-                // Keep the translated suffix with the extension so counters precede the tag.
-                var name = SubtitleFileNameLanguage.Parse(fileName);
-                fileName = name.BaseName;
-                ext = name.TranslationSuffix(languageSuffix) + ext;
+                var name = SubtitleFileNameLanguage.Parse(stem);
+                stem = name.BaseName;
+                extension = name.TranslationSuffix(languageSuffix) + extension;
             }
             else if (!string.IsNullOrEmpty(languageSuffix))
             {
-                suffix = "." + languageSuffix;
+                language = "." + languageSuffix;
+            }
+            else
+            {
+                var name = SubtitleFileNameLanguage.Parse(stem, includeEnglishNames: true);
+                append = stem[name.BaseName.Length..] + append;
+                stem = name.BaseName;
+                // A custom append can itself end in a language (e.g. ".id").
+                var tagged = SubtitleFileNameLanguage.Parse(stem + append);
+                if (tagged.Language.Length > 0 && tagged.BaseName.Length >= stem.Length)
+                {
+                    language = append[(tagged.BaseName.Length - stem.Length)..];
+                    append = append[..(tagged.BaseName.Length - stem.Length)];
+                }
             }
 
-            var outputFolder = string.IsNullOrEmpty(options.OutputFolder)
-                ? Path.GetDirectoryName(inputFile) ?? Directory.GetCurrentDirectory()
-                : options.OutputFolder;
-            baseName = Path.Combine(outputFolder, fileName + options.OutputFilenameAppend + suffix + ext);
-        }
-
-        if ((options.Overwrite || !File.Exists(baseName)) && TryReserve(baseName))
-        {
-            return baseName;
-        }
-
-        var dir = Path.GetDirectoryName(baseName) ?? string.Empty;
-        var baseFileName = Path.GetFileName(baseName);
-        var stem = ext.Length > 0 && baseFileName.EndsWith(ext, StringComparison.OrdinalIgnoreCase)
-            ? baseFileName.Substring(0, baseFileName.Length - ext.Length)
-            : baseFileName;
-
-        // For container collisions, try inserting the track number first
-        if (trackNumber.HasValue && !string.IsNullOrEmpty(languageSuffix))
-        {
-            var fileName = Path.GetFileNameWithoutExtension(inputFile) + options.OutputFilenameAppend;
-            var withTrack = Path.Combine(dir, $"{fileName}.#{trackNumber.Value}.{languageSuffix}{ext}");
-            if ((options.Overwrite || !File.Exists(withTrack)) && TryReserve(withTrack))
+            bool TryGenerated(string ending, out string path)
             {
-                return withTrack;
+                path = FileNameLengthHelper.Combine(folder, stem, ending);
+                // A shortened name may refer to a different source, even with --overwrite.
+                var canOverwrite = options.Overwrite && Path.GetFileName(path) == stem + ending;
+                return (canOverwrite || !Taken(path)) && TryReserve(path);
+            }
+
+            if (TryGenerated(append + language + extension, out var output))
+            {
+                return output;
+            }
+
+            if (trackNumber.HasValue && !string.IsNullOrEmpty(languageSuffix) &&
+                TryGenerated($"{append}.#{trackNumber.Value}{language}{extension}", out var track))
+            {
+                return track;
             }
         }
 
         for (var i = 2; i < 10_000; i++)
         {
-            var candidate = Path.Combine(dir, $"{stem}_{i}{ext}");
-            if (!File.Exists(candidate) && TryReserve(candidate))
+            var ending = $"{append}{language}_{i}{extension}";
+            var candidate = FileNameLengthHelper.Combine(folder, stem, ending);
+            if (language.Length > 0 && Path.GetFileName(candidate) != stem + ending)
+            {
+                // Keep legacy short names, but retain the language immediately before
+                // the extension when producing a new shortened name.
+                candidate = FileNameLengthHelper.Combine(folder, stem, $"{append}_{i}{language}{extension}");
+            }
+            if (!Taken(candidate) && TryReserve(candidate))
             {
                 return candidate;
             }
         }
-        throw new InvalidOperationException($"Could not find a free output filename for: {baseName}");
+        throw new InvalidOperationException($"Could not find a free output filename for: {inputFile}");
     }
 
     /// <summary>
