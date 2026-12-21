@@ -12507,7 +12507,7 @@ public partial class MainViewModel :
         }
 
         subtitle.Renumber();
-        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.Initialize(_videoFileName, subtitle, SelectedSubtitleFormat, _audioTrack?.FfIndex ?? -1); });
+        await ShowDialogAsync<BurnInWindow, BurnInViewModel>(vm => { vm.InitializeSelectedLines(_videoFileName, subtitle, SelectedSubtitleFormat, _audioTrack?.FfIndex ?? -1); });
     }
 
     [RelayCommand]
