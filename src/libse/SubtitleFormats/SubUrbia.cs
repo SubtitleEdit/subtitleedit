@@ -59,16 +59,22 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             _errorCount = 0;
 
-            var sb = new StringBuilder();
-            string allLines = ConcatLines(lines);
-            if (!allLines.Contains("\"subtitles\":", StringComparison.Ordinal))
+            var json = ConcatLinesTrimmed(lines);
+            var tag = json.IndexOf("\"subtitles\":", StringComparison.Ordinal);
+            if (tag < 0)
             {
                 return;
             }
 
-            foreach (string line in sb.ToString().Replace("},{", Environment.NewLine).SplitToLines())
+            var startArray = json.IndexOf('[', tag);
+            var endArray = json.LastIndexOf(']');
+            if (startArray < 0 || endArray <= startArray)
             {
-                string s = line.Trim() + "}";
+                return;
+            }
+
+            foreach (var s in Json.ReadObjectArray(json.Substring(startArray, endArray - startArray + 1)))
+            {
                 string start = Json.ReadTag(s, "start");
                 string end = Json.ReadTag(s, "end");
                 string text = Json.ReadTag(s, "text");
@@ -83,7 +89,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         var p = new Paragraph(Json.DecodeJsonText(text), startMilliseconds, endMilliseconds);
                         if (!string.IsNullOrEmpty(extra))
                         {
-                            p.Extra = extra;
+                            p.Extra = Json.DecodeJsonText(extra);
                         }
 
                         subtitle.Paragraphs.Add(p);
