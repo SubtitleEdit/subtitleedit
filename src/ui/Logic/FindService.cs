@@ -10,20 +10,35 @@ namespace Nikse.SubtitleEdit.Logic;
 public partial class FindService : IFindService
 {
     // F3 still uses the active pattern even when the dialog must not restore it.
-    private List<string>? _historyAtSearch;
+    private Guid? _historyRevisionAtSearch;
     public string SearchText
     {
         get => field;
         set
         {
             field = value;
-            _historyAtSearch = Se.Settings.Tools.RememberFindHistory ? Se.Settings.Tools.FindHistory : null;
+            _historyRevisionAtSearch = Se.Settings.Tools.RememberFindHistory ? Se.Settings.Tools.FindHistoryRevision : null;
         }
     } = string.Empty;
 
     public int CurrentLineNumber { get; set; } = -1;
     public int CurrentTextIndex { get; set; } = -1;
-    public string CurrentTextFound { get; set; } = string.Empty;
+    // A failed F3 clears the active match but leaves the previous selection in the editor.
+    private string _lastMatchedText = string.Empty;
+    private StringComparison _lastMatchComparison;
+    public string CurrentTextFound
+    {
+        get => field;
+        set
+        {
+            field = value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                _lastMatchedText = value;
+                _lastMatchComparison = CurrentFindMode == FindMode.CaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            }
+        }
+    } = string.Empty;
     public bool CurrentMatchInOriginal { get; set; }
     public bool WholeWord { get; set; }
     public FindMode CurrentFindMode { get; set; } = FindMode.CaseInsensitive;
@@ -66,13 +81,12 @@ public partial class FindService : IFindService
     // a forgotten search, or turn a regex into the literal text it matched.
     public string GetSearchTextForDialog(string selectedText = "", bool trimSelection = false)
     {
-        var comparison = CurrentFindMode == FindMode.CaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        if (selectedText.Length > 0 && !string.Equals(selectedText, CurrentTextFound, comparison))
+        if (selectedText.Length > 0 && !string.Equals(selectedText, _lastMatchedText, _lastMatchComparison))
         {
             return trimSelection ? selectedText.Trim() : selectedText;
         }
 
-        return _historyAtSearch == Se.Settings.Tools.FindHistory ? SearchText : string.Empty;
+        return _historyRevisionAtSearch == Se.Settings.Tools.FindHistoryRevision ? SearchText : string.Empty;
     }
 
     /// <summary>
@@ -400,6 +414,7 @@ public partial class FindService : IFindService
 
     public void Reset()
     {
+        _lastMatchedText = string.Empty;
         ResetSearchState();
     }
 

@@ -48,6 +48,7 @@ public class FindHistorySettingsTests
         using var scope = new SettingsScope("Tools");
         Se.Settings.Tools = new SeTools();
         var service = new FindService { SearchText = " no match " };
+        Se.Settings.Tools.FindHistory = [];
         Assert.Equal(" no match ", service.GetSearchTextForDialog());
         service.CurrentFindMode = FindService.FindMode.RegularExpression;
         service.FindNext(@"t.xt", ["text"], 0, 0);
@@ -84,6 +85,30 @@ public class FindHistorySettingsTests
         Assert.Empty(service.GetSearchTextForDialog());
         other.FindNext("new", lines, 0, 0);
         Assert.Equal("new", Assert.Single(service.SearchHistory));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DecliningWrapDoesNotRestoreThePreviousSelection(bool forward)
+    {
+        using var scope = new SettingsScope("Tools");
+        Se.Settings.Tools = new SeTools { RememberFindHistory = false };
+        var service = new FindService { CurrentFindMode = FindService.FindMode.RegularExpression };
+        List<string> lines = ["private"];
+        Assert.Equal(0, service.FindNext("pr.vate", lines, 0, 0));
+        var selection = service.CurrentTextFound;
+
+        var index = forward
+            ? service.FindNext(service.SearchText, lines, 0, selection.Length)
+            : service.FindPrevious(service.SearchText, lines, 0, -1);
+
+        Assert.Equal(-1, index);
+        Assert.Empty(service.CurrentTextFound);
+        Assert.Empty(service.GetSearchTextForDialog(selection));
+        Assert.Equal("other", service.GetSearchTextForDialog("other"));
+        Assert.Equal("pr.vate", service.SearchText);
+        Assert.Empty(service.SearchHistory);
     }
 
     [Theory]

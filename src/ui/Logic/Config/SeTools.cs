@@ -205,6 +205,9 @@ public class SeTools
     /// </summary>
     public bool GoogleCloudSttDynamicBatching { get; set; } = true;
 
+    // Runtime only. A reset or settings import invalidates prefill in existing dialogs.
+    internal Guid FindHistoryRevision { get; private set; } = Guid.NewGuid();
+
     public bool RememberFindHistory
     {
         get => field;
@@ -214,7 +217,7 @@ public class SeTools
             if (!value)
             {
                 FindHistory.Clear();
-                FindHistory = []; // Invalidate the dialog prefill for searches from before the reset.
+                FindHistoryRevision = Guid.NewGuid();
             }
         }
     } = true;
