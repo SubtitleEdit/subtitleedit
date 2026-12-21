@@ -353,13 +353,12 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var options = new FilePickerSaveOptions
             {
                 Title = title,
-                // Pre-fill with the same extension rule the result goes through below
-                // (AddMissingExtension), so under the document portal the granted name is
-                // final-safe when the user keeps the suggestion (see NeedsPortalGrantedName).
+                // KDE may treat a language suffix as the extension (#17880). The document
+                // portal also needs the complete name before granting write access.
                 SuggestedFileName = OperatingSystem.IsMacOS()
                     ? MakeMacSuggestedFileName(suggestedFileName, currentFormat.Extension)
-                    : DocumentPortal.IsSandboxed
-                        ? AddMissingExtension(Path.GetFileName(suggestedFileName), currentFormat.Extension)
+                    : OperatingSystem.IsLinux() || DocumentPortal.IsSandboxed
+                        ? MakeLinuxSuggestedFileName(suggestedFileName, currentFormat.Extension)
                         : Path.GetFileName(suggestedFileName),
                 FileTypeChoices = filePickerFileTypes,
                 SuggestedFileType = defaultChoice,
@@ -440,6 +439,11 @@ namespace Nikse.SubtitleEdit.Logic.Media
         {
             var name = Path.GetFileName(suggestedFileName);
             return DocumentPortal.IsSandboxed ? EnsureExtension(name, allowedExtensions) : name;
+        }
+
+        internal static string MakeLinuxSuggestedFileName(string suggestedFileName, string extension)
+        {
+            return AddMissingExtension(Path.GetFileName(suggestedFileName), extension);
         }
 
         private static string MakeMacSuggestedFileName(string suggestedFileName, string extension)
