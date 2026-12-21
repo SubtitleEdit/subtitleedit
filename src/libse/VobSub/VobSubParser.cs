@@ -500,11 +500,12 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 {
                     if (i + 1 < list.Count)
                     {
-                        pack.EndTime = TimeSpan.FromMilliseconds(list[i + 1].StartTime.TotalMilliseconds - Configuration.Settings.General.MinimumMillisecondsBetweenLines);
-                        if (pack.EndTime.TotalMilliseconds - pack.StartTime.TotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
-                        {
-                            pack.EndTime = TimeSpan.FromMilliseconds(pack.StartTime.TotalMilliseconds + Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds);
-                        }
+                        // One DVD stop-command tick is 1024/90 ms. A short gap between
+                        // cues must not round the inferred duration down to zero.
+                        var settings = Configuration.Settings.General;
+                        var available = (list[i + 1].StartTime - pack.StartTime).TotalMilliseconds - settings.MinimumMillisecondsBetweenLines;
+                        var duration = Math.Max(12, Math.Min(available, settings.SubtitleMaximumDisplayMilliseconds));
+                        pack.EndTime = pack.StartTime.Add(TimeSpan.FromMilliseconds(duration));
                     }
                     else
                     {

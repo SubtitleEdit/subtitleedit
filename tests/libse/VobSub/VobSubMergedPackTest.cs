@@ -4,7 +4,7 @@ namespace LibSETests.VobSub;
 
 public class VobSubMergedPackTest
 {
-    private static VobSubMergedPack CreatePack()
+    private static VobSubMergedPack CreatePack(int startMs = 0)
     {
         var data = new byte[]
         {
@@ -14,7 +14,7 @@ public class VobSubMergedPackTest
             0x00, 0x00, // next sequence address
         };
 
-        return new VobSubMergedPack(data, TimeSpan.Zero, 32, null);
+        return new VobSubMergedPack(data, TimeSpan.FromMilliseconds(startMs), 32, null);
     }
 
     [Fact]
@@ -22,12 +22,23 @@ public class VobSubMergedPackTest
     {
         var timed = CreatePack();
         timed.EndTime = TimeSpan.FromSeconds(30);
-        var missing = CreatePack();
+        var missing = CreatePack(31000);
 
         VobSubParser.FixPackTimes(new List<VobSubMergedPack> { timed, missing }, onlyMissing: true);
 
         Assert.Equal(TimeSpan.FromSeconds(30), timed.EndTime);
-        Assert.Equal(TimeSpan.FromSeconds(3), missing.EndTime);
+        Assert.Equal(TimeSpan.FromSeconds(3), missing.EndTime - missing.StartTime);
+    }
+
+    [Fact]
+    public void FixPackTimes_CloseCues_LeaveAtLeastOneDvdTick()
+    {
+        var missing = CreatePack();
+        var next = CreatePack(1);
+
+        VobSubParser.FixPackTimes(new List<VobSubMergedPack> { missing, next }, onlyMissing: true);
+
+        Assert.Equal(TimeSpan.FromMilliseconds(12), missing.EndTime);
     }
 
     [Fact]
