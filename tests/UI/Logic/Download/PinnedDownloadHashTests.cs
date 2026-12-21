@@ -4,7 +4,7 @@ using Nikse.SubtitleEdit.Logic.Download;
 namespace UITests.Logic.Download;
 
 /// <summary>
-/// ffmpeg, libmpv and libVLC are pinned URLs: every one of them must have a SHA-256 on record,
+/// ffmpeg, Tesseract, libmpv and libVLC are pinned URLs: every one of them must have a SHA-256 on record,
 /// otherwise <see cref="DownloadHashManager.VerifyDownloadAsync(Stream, string?, string, CancellationToken)"/>
 /// silently skips the check after a URL bump - and that hash must have been recorded for the
 /// current URL, otherwise a stale hash fails every download.
@@ -17,6 +17,8 @@ public class PinnedDownloadHashTests
         {
             yield return [url, FfmpegDownloadService.GetHashKey(url)!];
         }
+
+        yield return [TesseractDownloadService.WindowsUrl, DownloadHashManager.Tesseract.Windows];
 
         foreach (var url in LibMpvDownloadService.AllUrls)
         {

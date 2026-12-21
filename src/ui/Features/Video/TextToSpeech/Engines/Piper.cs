@@ -110,11 +110,22 @@ public class Piper : ITtsEngine
 
     public static string GetPiperExecutableFileName()
     {
-        var folder = GetSetPiperFolder();
+        return GetPiperExecutableFileName(GetSetPiperFolder());
+    }
+
+    internal static string GetPiperExecutableFileName(string folder)
+    {
         var packagedPath = Path.Combine(folder, EngineFolderName, ExecutableName);
         if (File.Exists(packagedPath))
         {
             return packagedPath;
+        }
+
+        // Keep the previous packaged engine usable until the user accepts the update.
+        var previousPath = Path.Combine(folder, "engine-1.8.0", ExecutableName);
+        if (File.Exists(previousPath))
+        {
+            return previousPath;
         }
 
         var legacyPath = Path.Combine(folder, ExecutableName);
