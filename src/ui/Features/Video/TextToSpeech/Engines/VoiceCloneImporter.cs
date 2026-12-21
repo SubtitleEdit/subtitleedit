@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System.IO;
 
 namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
@@ -55,19 +56,30 @@ public static class VoiceCloneImporter
     /// </summary>
     public static string GetUniqueDestinationFileName(string folder, string baseName)
     {
-        var candidate = Path.Combine(folder, baseName + ".wav");
-        if (!File.Exists(candidate))
+        for (var number = 0; ; number++)
         {
-            return candidate;
+            var suffix = number == 0 ? ".wav" : $"_{number}.wav";
+            var candidate = FileNameLengthHelper.Combine(folder, baseName, suffix);
+            if (!Path.Exists(candidate) && !Path.Exists(Path.ChangeExtension(candidate, ".txt")))
+            {
+                return candidate;
+            }
+        }
+    }
+
+    // Staged clips and prepared copies must resolve to the same name on every lookup.
+    // Distinguish references whose long titles only differ at the end.
+    internal static string ReferenceName(string stem, string prefix, int reserve = 0)
+    {
+        var limit = 255 - reserve;
+        var name = FileNameLengthHelper.Fit(stem, ".wav", prefix, limit);
+        if (name == prefix + stem + ".wav")
+        {
+            return name;
         }
 
-        var number = 1;
-        do
-        {
-            candidate = Path.Combine(folder, $"{baseName}_{number}.wav");
-            number++;
-        } while (File.Exists(candidate));
-
-        return candidate;
+        var bytes = System.Text.Encoding.UTF8.GetBytes(stem);
+        var key = System.Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..16];
+        return FileNameLengthHelper.Fit(stem, "_" + key + ".wav", prefix, limit);
     }
 }

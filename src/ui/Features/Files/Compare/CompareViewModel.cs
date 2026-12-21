@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using Avalonia;
 ﻿using Avalonia.Controls;
 using Avalonia.Input;
@@ -1640,7 +1641,7 @@ public partial class CompareViewModel : ObservableObject
     [RelayCommand]
     private async Task Export()
     {
-        var targetFileName = string.IsNullOrEmpty(LeftFileName) ? "compare.html" : System.IO.Path.GetFileNameWithoutExtension(LeftFileName) + "-compare.html";
+        var targetFileName = string.IsNullOrEmpty(LeftFileName) ? "compare.html" : FileNameLengthHelper.Fit(System.IO.Path.GetFileNameWithoutExtension(LeftFileName), "-compare.html");
         var fileName = await _fileHelper.PickSaveFile(Window!, ".html", targetFileName, Se.Language.File.SaveCompareHtmlTitle);
         if (string.IsNullOrEmpty(fileName))
         {

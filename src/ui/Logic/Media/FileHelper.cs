@@ -636,6 +636,18 @@ namespace Nikse.SubtitleEdit.Logic.Media
             }
         }
 
+        internal static string SuggestExportName(string path, IReadOnlyList<string> allowedExtensions)
+        {
+            var name = Path.GetFileName(path);
+            var complete = EnsureExtension(name, allowedExtensions);
+            // A picker can supply the extension itself. Reserve it without changing
+            // what the user sees, including an alternate extension already present.
+            var extension = complete.Length > name.Length && complete.StartsWith(name, StringComparison.Ordinal)
+                ? complete[name.Length..]
+                : Path.GetExtension(name);
+            return FileNameLengthHelper.Suggest(name, extension);
+        }
+
         public Task<string> PickSaveFile(
             Visual sender,
             string extension,
@@ -657,7 +669,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var options = new FilePickerSaveOptions
             {
                 Title = title,
-                SuggestedFileName = MakePortalSafeSuggestedFileName(suggestedFileName, allowedExtensions),
+                SuggestedFileName = MakePortalSafeSuggestedFileName(SuggestExportName(suggestedFileName, allowedExtensions), allowedExtensions),
                 FileTypeChoices = MakeSaveFilePickerFileTypes(fileTypes),
                 DefaultExtension = defaultExtension.TrimStart('.'),
             };

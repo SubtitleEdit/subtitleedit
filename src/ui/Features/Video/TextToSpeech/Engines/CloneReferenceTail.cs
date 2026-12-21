@@ -75,7 +75,7 @@ public static class CloneReferenceTail
     public static string GetPreparedFileName(string referenceFileName)
     {
         var folder = Path.GetDirectoryName(referenceFileName) ?? string.Empty;
-        return Path.Combine(folder, PreparedFolderName, Path.GetFileNameWithoutExtension(referenceFileName) + ".wav");
+        return Path.Combine(folder, PreparedFolderName, VoiceCloneImporter.ReferenceName(Path.GetFileNameWithoutExtension(referenceFileName), string.Empty, ".sidon.wav".Length));
     }
 
     /// <summary>
