@@ -197,6 +197,7 @@ public static partial class MergeAndSplitHelper
             await DelayBetweenRequestsIfNeeded(cancellationToken);
             var result = await translator.Translate(input, source.Code, target.Code, cancellationToken);
             _lastTranslateCompletedUtc = DateTime.UtcNow;
+            cancellationToken.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(result))
             {
                 return 0;

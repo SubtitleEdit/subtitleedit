@@ -181,6 +181,43 @@ public class MergeAndSplitHelperTests
     }
 
     [Fact]
+    public async Task RepeatedFontWithNestedItalicsKeepsBothStyles_Issue17860()
+    {
+        const string font = "<font color='green'>";
+        var rows = MakeRows($"{font}<i>The train</i></font>\n{font}<i>is late.</i></font>");
+        using var translator = new RecordingGoogleTranslator();
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, CancellationToken.None);
+
+        Assert.Equal(1, count);
+        Assert.Equal("The train is late.", Assert.Single(translator.Requests));
+        Assert.Equal($"{font}<i>Toget is late.</i></font>", rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task CancelledMixedColorTranslationLeavesCueUntouched_Issue17860()
+    {
+        var rows = MakeRows("Hello.\n<font color='green'>Goodbye.</font>");
+        rows[0].TranslatedText = "Previous translation";
+        using var cancellation = new CancellationTokenSource();
+        var requests = new List<string>();
+        var translator = new CapturingTranslator(text =>
+        {
+            requests.Add(text);
+            cancellation.Cancel();
+        }) { Result = "Hej." };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, cancellation.Token));
+
+        Assert.Equal("Hello.", Assert.Single(requests));
+        Assert.Equal("Previous translation", rows[0].TranslatedText);
+    }
+
+    [Fact]
     public async Task InlineColorDoesNotCrossCueBoundary_Issue17860()
     {
         var rows = MakeRows("The <font color='red'>red</font> train", "is late.");

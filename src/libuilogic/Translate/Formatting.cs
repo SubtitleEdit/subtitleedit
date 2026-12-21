@@ -94,6 +94,22 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
             return !HasFontMarkup(content) && !content.Contains(close, StringComparison.OrdinalIgnoreCase);
         }
 
+        private string ExtractItalics(string text)
+        {
+            if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && text.Contains("</i>" + Environment.NewLine + "<i>") && Utilities.GetNumberOfLines(text) == 2 && Utilities.CountTagInText(text, "<i>") == 2)
+            {
+                ItalicTwoLines = true;
+                text = HtmlUtil.RemoveOpenCloseTags(text, HtmlUtil.TagItalic);
+            }
+            else if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && Utilities.CountTagInText(text, "<i>") == 1)
+            {
+                Italic = true;
+                text = text.Substring(3, text.Length - 7);
+            }
+
+            return text;
+        }
+
         public string SetTagsAndReturnTrimmed(string input, string sourceLanguage)
         {
             if (string.IsNullOrWhiteSpace(HtmlUtil.RemoveHtmlTags(input, true).Replace("♪", string.Empty).Replace("♫", string.Empty)) ||
@@ -164,22 +180,11 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate
                 HasReset = true;
             }
 
-            // Italic tags
-            if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && text.Contains("</i>" + Environment.NewLine + "<i>") && Utilities.GetNumberOfLines(text) == 2 && Utilities.CountTagInText(text, "<i>") == 2)
-            {
-                ItalicTwoLines = true;
-                text = HtmlUtil.RemoveOpenCloseTags(text, HtmlUtil.TagItalic);
-            }
-            else if (text.StartsWith("<i>", StringComparison.Ordinal) && text.EndsWith("</i>", StringComparison.Ordinal) && Utilities.CountTagInText(text, "<i>") == 1)
-            {
-                Italic = true;
-                text = text.Substring(3, text.Length - 7);
-            }
-
+            text = ExtractItalics(text);
             if (TryUnwrapFont(text, out var font, out var content))
             {
                 Font = font;
-                text = content;
+                text = Italic || ItalicTwoLines ? content : ExtractItalics(content);
             }
             else if (HasFontMarkup(text))
             {
