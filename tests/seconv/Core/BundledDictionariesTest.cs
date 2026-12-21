@@ -39,4 +39,52 @@ public class BundledDictionariesTest
             root.Delete(recursive: true);
         }
     }
+
+    // A scanner can briefly hold a just-extracted file, which fails the publishing rename.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(int.MaxValue, false)]
+    public void Extract_RetriesAFailedPublishAndLeavesNoStagingFolder(int failures, bool published)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            using var stream = new MemoryStream();
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                using var data = zip.CreateEntry("en_US.dic").Open();
+                data.WriteByte(1);
+            }
+
+            stream.Position = 0;
+            var attempts = 0;
+            void Move(string from, string to)
+            {
+                if (attempts++ < failures)
+                {
+                    throw new IOException("Access to the path is denied.");
+                }
+
+                Directory.Move(from, to);
+            }
+
+            if (published)
+            {
+                var dir = BundledDictionaries.Extract(stream, root.FullName, Move);
+                Assert.True(File.Exists(Path.Combine(dir, "en_US.dic")));
+                Assert.Equal(failures + 1, attempts);
+                Assert.Single(root.GetDirectories());
+            }
+            else
+            {
+                Assert.Throws<IOException>(() => BundledDictionaries.Extract(stream, root.FullName, Move));
+                Assert.True(attempts > 1);
+                Assert.Empty(root.GetDirectories());
+            }
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
 }
