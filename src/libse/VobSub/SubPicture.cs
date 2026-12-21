@@ -121,6 +121,40 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 }
             }
 
+            // Look for fill between two stretches of the outline on the same
+            // scanline. A separate solid mark can have interior pixels of its own.
+            bool EnclosesFill(int candidate)
+            {
+                for (var row = 0; row < pixels.Length; row += width)
+                {
+                    var seenOutline = false;
+                    var seenFill = false;
+                    for (var x = row; x < row + width; x++)
+                    {
+                        var color = Index(pixels[x]);
+                        if (color == 0)
+                        {
+                            seenOutline = seenFill = false;
+                        }
+                        else if (color == candidate)
+                        {
+                            if (seenFill)
+                            {
+                                return true;
+                            }
+
+                            seenOutline = true;
+                        }
+                        else if (seenOutline && !TouchesBackground(x))
+                        {
+                            seenFill = true;
+                        }
+                    }
+                }
+
+                return false;
+            }
+
             // Require one color to account for over 75% of the exposed
             // pixels, with a second color inside it. Otherwise prefer pattern.
             var outline = 0;
@@ -132,7 +166,7 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 // mark alone is insufficient evidence for inverting the pattern.
                 var otherEdges = totalEdges - edges[i];
                 var otherPixels = total - counts[i];
-                if (edges[i] > 3 * otherEdges && otherPixels > otherEdges)
+                if (edges[i] > 3 * otherEdges && otherPixels > otherEdges && EnclosesFill(i))
                 {
                     outline = i;
                     break;

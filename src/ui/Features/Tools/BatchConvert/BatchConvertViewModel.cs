@@ -568,7 +568,6 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             new CrispAsrMadladTranslate(),
         ];
         SelectedAutoTranslator = AutoTranslators[0];
-        OnAutoTranslatorChanged();
 
         SelectedFromFrameRate = FromFrameRates[0];
         SelectedToFrameRate = ToFrameRates[1];
@@ -833,6 +832,14 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         return displayProfiles.First();
     }
 
+    internal void StoreTranslationLanguages(SeBatchConvert settings)
+    {
+        settings.AutoTranslateEngine = SelectedAutoTranslator.Name;
+        settings.AutoTranslateSourceLanguage = SelectedSourceLanguage?.Code ?? "auto";
+        settings.AutoTranslateTargetLanguage = SelectedTargetLanguage?.Code ?? "en";
+        settings.AutoTranslateExtraTargetLanguages = string.Join(",", GetExtraTargetLanguages().Select(p => p.Code));
+    }
+
     private void SaveSettings()
     {
         Se.Settings.Tools.BatchConvert.TargetFormat = SelectedTargetFormat ?? TargetFormats.First();
@@ -851,10 +858,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         Se.Settings.Tools.BatchConvert.AdjustDurationSeconds = AdjustSeconds;
         Se.Settings.Tools.BatchConvert.AdjustDurationPercentage = AdjustPercent;
 
-        Se.Settings.Tools.BatchConvert.AutoTranslateEngine = SelectedAutoTranslator.Name;
-        Se.Settings.Tools.BatchConvert.AutoTranslateSourceLanguage = SelectedSourceLanguage?.TwoLetterIsoLanguageName ?? "auto";
-        Se.Settings.Tools.BatchConvert.AutoTranslateTargetLanguage = SelectedTargetLanguage?.TwoLetterIsoLanguageName ?? "en";
-        Se.Settings.Tools.BatchConvert.AutoTranslateExtraTargetLanguages = string.Join(",", GetExtraTargetLanguages().Select(p => p.Code));
+        StoreTranslationLanguages(Se.Settings.Tools.BatchConvert);
         Se.Settings.Tools.BatchConvert.LlamaCppUseRemoteServer = LlamaCppUseRemoteServer;
 
         // Change casing
@@ -4599,6 +4603,9 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             ? models.Where(m => !m.CompletionOnly).ToList()
             : models;
     }
+
+    // Settings and presets can select an engine before its ComboBox exists.
+    partial void OnSelectedAutoTranslatorChanged(IAutoTranslator value) => OnAutoTranslatorChanged();
 
     internal void OnAutoTranslatorChanged()
     {
