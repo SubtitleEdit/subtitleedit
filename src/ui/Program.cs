@@ -449,13 +449,13 @@ namespace Nikse.SubtitleEdit
 
         private static void ConfigureApplication(AppBuilder b, ClassicDesktopStyleApplicationLifetime lifetime)
         {
-            // First start on macOS: use the system language instead of always starting in
+            // First start: prefer the installer language, then the system language, then
             // English. Runs here - once Avalonia's platform is up, so the translations can be
             // unpacked from the embedded asset - and before the app menu and the main window's
             // native menu bar are built, since both read the loaded translation once.
-            if (_isFirstRun && OperatingSystem.IsMacOS())
+            if (_isFirstRun)
             {
-                ApplySystemUiLanguage();
+                ApplyFirstRunLanguage();
             }
 
             // Setup Fluent 2 theme
@@ -692,11 +692,12 @@ namespace Nikse.SubtitleEdit
 
         private static bool _isFirstRun;
 
-        private static void ApplySystemUiLanguage()
+        private static void ApplyFirstRunLanguage()
         {
             try
             {
-                var translation = SystemUiLanguage.FindTranslation(SystemUiLanguage.GetPreferredLanguages());
+                var translation = SystemUiLanguage.GetFirstRunTranslation(
+                    OperatingSystem.IsWindows() ? Se.DataFolder : null, SystemUiLanguage.GetPreferredLanguages());
                 if (translation == null || translation == "English")
                 {
                     return;
@@ -719,7 +720,7 @@ namespace Nikse.SubtitleEdit
             }
             catch (Exception exception)
             {
-                Se.LogError(exception, "Could not apply the system UI language");
+                Se.LogError(exception, "Could not apply the initial UI language");
             }
         }
 

@@ -1,13 +1,47 @@
+using System.IO;
 using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Logic;
 
 /// <summary>
-/// First start on macOS picks the UI translation from the system's preferred languages
+/// First start picks the UI translation from the system's preferred languages
 /// instead of always starting in English.
 /// </summary>
 public class SystemUiLanguageTests
 {
+    [Theory]
+    [InlineData("en", "English")]
+    [InlineData("fr", "French")]
+    [InlineData("pt", "Portuguese")]
+    [InlineData("ptBR", "Portuguese (Brazil)")]
+    [InlineData("zh", "ChineseSimplified")]
+    [InlineData("zhTW", "ChineseTraditional")]
+    [InlineData("sk", "German")]
+    public void FirstRunPrefersSupportedInstallerLanguage(string code, string expected)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(folder.FullName, "SetupLanguage.txt");
+            File.WriteAllText(path, code);
+
+            Assert.Equal(expected, SystemUiLanguage.GetFirstRunTranslation(folder.FullName, ["de-DE"]));
+            Assert.False(File.Exists(path));
+            Assert.Equal("German", SystemUiLanguage.GetFirstRunTranslation(folder.FullName, ["de-DE"]));
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Fact]
+    public void WithoutInstallerUsesFirstSupportedSystemLanguage()
+    {
+        Assert.Equal("Swedish", SystemUiLanguage.GetFirstRunTranslation(null, ["sk", "sv_SE.UTF-8", "en"]));
+        Assert.Null(SystemUiLanguage.GetFirstRunTranslation(null, ["sk"]));
+    }
+
     [Theory]
     [InlineData("sv-SE", "Swedish")]
     [InlineData("sv", "Swedish")]

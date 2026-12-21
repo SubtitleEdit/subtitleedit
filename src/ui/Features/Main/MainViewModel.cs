@@ -1343,11 +1343,6 @@ public partial class MainViewModel :
             });
         }
 
-        if (!File.Exists(Se.GetSettingsFilePath()))
-        {
-            FirstLoad();
-        }
-
         _startupFfmpeg = InitializeFfmpegAsync();
         InitializeLibMpv();
         LibVlcDynamicPlayer.LibVlcPath = Se.VlcFolder;
@@ -1455,35 +1450,6 @@ public partial class MainViewModel :
                 // Offline or GitHub unreachable - stay silent and try again next start.
             }
         });
-    }
-
-    private void FirstLoad()
-    {
-        try
-        {
-            var setupLanguageFile = Path.Combine(Se.DataFolder, "SetupLanguage.txt");
-            if (File.Exists(setupLanguageFile))
-            {
-                var languageCode = File.ReadAllText(setupLanguageFile).Trim();
-                var language = Iso639Dash2LanguageCode.List
-                    .FirstOrDefault(p => languageCode.StartsWith(p.ThreeLetterCode, StringComparison.OrdinalIgnoreCase) ||
-                                         languageCode.StartsWith(p.TwoLetterCode, StringComparison.OrdinalIgnoreCase));
-                if (language != null)
-                {
-                    var translationFiles = Directory.GetFiles(Se.TranslationFolder, language.EnglishName + ".json");
-                    if (translationFiles?.Length > 0)
-                    {
-                        Dispatcher.UIThread.Post(async void () => { await LoadLanguage(translationFiles[0]); });
-                    }
-                }
-            }
-
-            File.Delete(setupLanguageFile);
-        }
-        catch
-        {
-            // ignore
-        }
     }
 
     private void SetSubtitleFormat(SubtitleFormat format)
