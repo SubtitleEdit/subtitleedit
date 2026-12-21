@@ -77,13 +77,13 @@ public partial class AudioVisualizerUndockedViewModel : ObservableObject
                 videoPlayer.TogglePlayPause();
                 return;
             }
-            else if (e.Key == Key.Right)
+            else if (e.Key == Key.Right && e.KeyModifiers == KeyModifiers.None)
             {
                 e.Handled = true;
                 videoPlayer.Position += 2;
                 return;
             }
-            else if (e.Key == Key.Left)
+            else if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.None)
             {
                 e.Handled = true;
                 videoPlayer.Position -= 2;

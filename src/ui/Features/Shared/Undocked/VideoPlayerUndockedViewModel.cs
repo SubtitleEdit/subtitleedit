@@ -127,7 +127,7 @@ public partial class VideoPlayerUndockedViewModel : ObservableObject
                 return;
             }
 
-            if (e.Key == Key.Right)
+            if (e.Key == Key.Right && e.KeyModifiers == KeyModifiers.None)
             {
                 e.Handled = true;
                 VideoPlayerControl.Position += 2;
@@ -135,7 +135,7 @@ public partial class VideoPlayerUndockedViewModel : ObservableObject
                 return;
             }
 
-            if (e.Key == Key.Left)
+            if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.None)
             {
                 e.Handled = true;
                 VideoPlayerControl.Position -= 2;
