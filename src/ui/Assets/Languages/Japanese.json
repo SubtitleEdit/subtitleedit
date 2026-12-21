@@ -1,6 +1,6 @@
 {
   "title": "Subtitle Edit",
-  "version": "v5.5.0",
+  "version": "v5.5.0 next",
   "translatedBy": "hisui3393",
   "cultureName": "jp-JP",
   "general": {
@@ -267,7 +267,7 @@
     "fontHeight": "フォントの高さ",
     "fontName": "フォント名",
     "fontNameDotDotDot": "フォント名...",
-    "fontSize": "フォントサイズ",
+    "fontSize": "サイズ",
     "fonts": "フォント",
     "footer": "ステータスバー",
     "forced": "強制",
@@ -758,7 +758,7 @@
     "updatedBy": "更新者",
     "upToDate": "更新日",
     "url": "URL",
-    "usages": "使用方法",
+    "usages": "行数",
     "use": "使用",
     "useAlways": "常に使用",
     "useOnce": "1回のみ使用",
@@ -5650,3 +5650,4 @@
     "exportMadeWithSubtitleEdit": "Subtitle Editで作成"
   }
 }
+
