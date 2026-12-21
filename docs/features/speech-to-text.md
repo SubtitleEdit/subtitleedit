@@ -22,7 +22,7 @@ Subtitle Edit can automatically transcribe audio to text using Whisper-based and
 | Alibaba Qwen3-ASR | All | Online Qwen3-ASR via Alibaba Model Studio (DashScope) |
 | Google Cloud Speech-to-Text | All | Online Google Cloud Speech-to-Text v2 (Chirp models) with word-level timings. Needs a service account key file (JSON) - the v2 API does not accept API keys |
 | Qwen3 ASR CPP | Windows, Linux, macOS | Local Qwen3 ASR engine with downloadable GGUF models |
-| Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, Voxtral |
+| Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, VibeVoice ASR, Omni, Kyutai, SenseVoice, Voxtral |
 
 Engines and models are downloaded automatically on first use.
 
@@ -88,6 +88,22 @@ All three variants ran on the same FLEURS test clips. The sample uses 24 clips e
 
 Overall WER pools the errors across all 2,549 reference words, including both English conditions. F16 and Q8_0 each made 204 word errors, and Q4_K made 202. The lowest WER varied by condition. Over about 20 minutes of audio, wall time including startup and model loading was 174 seconds for F16, 61 seconds for Q8_0, and 78 seconds for Q4_K. In this sample, Q8_0 matched F16's overall accuracy and finished in about a third of the time.
 
+### VibeVoice ASR
+
+In **Speech to text**, select **Crisp ASR** and choose **VibeVoice ASR** as the backend. Use [CrispASR 0.8.24](https://github.com/CrispStrobe/CrispASR/releases/tag/v0.8.24) or newer for timed speaker turns. Download one of the [VibeVoice ASR models](https://huggingface.co/cstr/vibevoice-asr-GGUF) (Q4_K, Q8_0 or F16). The model adds speaker labels automatically. To suggest spellings for names and places, add `--context "Names: Katherine, Bristol"` to the command-line parameters.
+
+Check the labels and cue lengths before exporting. In a 56-second test with two synthetic voices, the labels switched halfway through the recording. A separate Danish test produced one 14-second cue for three sentences.
+
+Both Parakeet models made fewer word errors on this sample. The table shows word error rate (WER) and the number of word edits. Lower is better.
+
+| Model | English (527 words) | Danish (557 words) |
+|-------|--------------------:|-------------------:|
+| VibeVoice ASR 7B Q4_K | 5.88% (31) | 23.52% (131) |
+| Parakeet TDT 0.6B v3 Q8_0 | 4.55% (24) | 18.49% (103) |
+| Parakeet Ultra F16 | 4.17% (22) | 15.80% (88) |
+
+We used the first 24 recordings in archive order from each [FLEURS](https://huggingface.co/datasets/google/fleurs) test archive (`en_us` and `da_dk`). CrispASR 0.8.61 on an Apple M4 with Metal processed each clip separately with the language specified and no context prompt. We compared the transcript text with the original reference, ignoring case and speaker labels and treating punctuation as word boundaries. Written numbers and digits count as different forms. WER sums word edits across clips and divides by the total reference word count. It does not measure speaker identification or subtitle timing.
+
 ### Whisper runtimes compared on an M4 CPU
 
 This smaller comparison uses 12 [FLEURS](https://huggingface.co/datasets/google/fleurs) test clips each for English, Danish, Spanish (Latin America), French and German. The same English clips were also tested with white noise added at +5 dB SNR. English and Danish clips were transcribed individually, while each of the other languages was joined into one recording with short gaps. This is separate from the validation-set benchmark above and does not measure subtitle timing accuracy.
@@ -112,9 +128,9 @@ All Whisper runs used Large v3 Turbo on an Apple M4 CPU with four threads and no
 
 - **Whisper CPP** is shown as a single entry; the CPU / cuBLAS / Vulkan backends are selected from a secondary dropdown when Whisper CPP is selected.
 - **Qwen3 ASR CPP** includes 0.6B and 1.7B model options, plus a forced-aligner model used for timing workflows.
-- **Crisp ASR** is exposed as one engine that wraps multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, Omni, Kyutai, SenseVoice, Voxtral). Pick the backend from the Crisp ASR backend dropdown - see [Crisp ASR backends](#crisp-asr-backends) for what each one is good at, and [Choosing a model](#choosing-a-model) for measured accuracy.
+- **Crisp ASR** is exposed as one engine that wraps multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, VibeVoice ASR, Omni, Kyutai, SenseVoice, Voxtral). Pick the backend from the Crisp ASR backend dropdown - see [Crisp ASR backends](#crisp-asr-backends) for what each one is good at, and [Choosing a model](#choosing-a-model) for measured accuracy.
 - A **Forced aligner** option is shown for Crisp ASR backends and exposes the built-in aligner, Canary CTC, Qwen3, and the wav2vec2 zoo (12 language-specific CTC aligners that run on top of any Crisp ASR backend).
-- **Detect speakers** (Crisp ASR backends, except MOSS Diarize which labels speakers itself) starts each line with the speaker, like `(speaker 0)`, using NVIDIA's Sortformer diarization (up to 8 speakers). The Nemotron-3-Diarization (Sortformer) model (107 MB) is downloaded on first use, and Crisp ASR v0.8.37 or newer is needed. Works best with backends that split lines where the speaker changes, like Parakeet and Cohere.
+- **Detect speakers** (Crisp ASR backends, except MOSS Diarize and VibeVoice ASR, which label speakers themselves) starts each line with the speaker, like `(speaker 0)`, using NVIDIA's Sortformer diarization (up to 8 speakers). The Nemotron-3-Diarization (Sortformer) model (107 MB) is downloaded on first use, and Crisp ASR v0.8.37 or newer is needed. Works best with backends that split lines where the speaker changes, like Parakeet and Cohere.
 - **Purfview Faster Whisper XXL** has a **Multilingual (detect per segment)** language entry below **Auto detect**: the language is detected for every segment instead of once for the whole file, which helps with audio that switches between spoken languages.
 - Automatic language detection: the Whisper engines (Whisper CPP, Purfview Faster Whisper XXL, CTranslate2, WhisperX, Const-me and OpenAI) and every Crisp ASR backend have an **Auto detect** entry at the top of the language list - except MOSS Diarize, which keeps its fixed languages.
 - **Google Cloud Speech-to-Text** is Google's v2 API, which does not take API keys. In the Google Cloud console, create a project with billing, enable the Speech-to-Text API, create a service account with the *Cloud Speech Client* and *Storage Admin* roles, add a JSON key to it and pick that file as the **Key file**. If your organisation does not allow service account keys, leave the key file empty, run `gcloud auth application-default login` and fill in the **Project ID**. The other fields are **Region** (`us` or `eu` for chirp_3, or a specific region for other models), **Model** (`chirp_3`, `chirp_2`, `long`, `latest_long`...), a **Language** hint (leave it empty for automatic detection with the Chirp models), the Cloud Storage **bucket name** long audio is uploaded to (one named `<project>-subtitle-edit-stt` is created on first use, and uploads are deleted after each run), **Dynamic batching** (on by default - about a fifth of the price, but Google gives no latency guarantee) and a timeout.
@@ -135,6 +151,7 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 | **Cohere** | 14 (en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar) | Native timings | 284 MB - 4.30 GB | The default. Cohere Transcribe 2 (2B) is a strong starting point for the languages it supports. It led the noisy English, French and German samples in the [M4 CPU comparison](#whisper-runtimes-compared-on-an-m4-cpu). Transcribe 2 Nano (0.45B) is about twice as fast with a few more errors. VAD is always on. Needs Crisp ASR v0.8.57 or newer |
 | **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 led the Russian results in the [validation-set comparison](#measured-word-error-rate) and is a fast alternative for French, German, Dutch and Polish. GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
 | **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. An option for Arabic dialects, but large and slower than the fast multilingual models. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
+| **[VibeVoice ASR](https://huggingface.co/microsoft/VibeVoice-ASR-HF)** | 51 | Native timings + speaker labels | 4.81 - 16.66 GB | Transcribes dialogue and accepts names and other context. [See accuracy and limitations](#vibevoice-asr) |
 | **MOSS Diarize** | 2 (en, zh) | Native timings + speaker labels | 1.41 - 1.82 GB | Labels who is speaking. This is the backend preselected by the text-to-speech speaker-separation workflow |
 | **Qwen3** | 30 | Needs aligner | 631 MB - 4.7 GB | Strong all-rounder in 0.6B and 1.7B, with an anime / visual-novel Japanese fine-tune. Also supplies the Qwen3 forced-aligner model |
 | **Omni** | 149 | Needs aligner | 1.08 - 3.26 GB | By far the widest language coverage - the place to start for a language no other backend lists. Languages use NLLB-style codes (`eng_Latn`, `cmn_Hans`) |

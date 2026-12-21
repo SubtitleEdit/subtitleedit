@@ -45,6 +45,7 @@ public class SpeakerDiarizationModelTests
         Assert.True(SpeechToTextViewModel.ShouldDetectSpeakers(true, new CrispAsrParakeet()));
         Assert.False(SpeechToTextViewModel.ShouldDetectSpeakers(false, new CrispAsrParakeet()));
         Assert.False(SpeechToTextViewModel.ShouldDetectSpeakers(true, new CrispAsrMossDiarize()));
+        Assert.False(SpeechToTextViewModel.ShouldDetectSpeakers(true, new CrispAsrVibeVoice()));
         Assert.False(SpeechToTextViewModel.ShouldDetectSpeakers(true, new WhisperEngineCpp()));
     }
 }

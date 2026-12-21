@@ -1,0 +1,4 @@
+Microsoft VibeVoice ASR (7B)
+
+Transcribes speech with segment timestamps and speaker labels. Check speaker changes on long recordings.
+Use --context "Names: Katherine, Bristol" to suggest spellings for names and places.
