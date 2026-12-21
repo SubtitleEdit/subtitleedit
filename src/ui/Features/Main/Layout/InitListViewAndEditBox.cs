@@ -2388,7 +2388,7 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(recordSpeechButton);
         }
 
-        textEditGrid.Add(buttonPanel, 1, 2);
+        textEditGrid.Add(new Border { Child = buttonPanel }, 1, 2);
 
         Grid.SetColumn(textEditGrid, 1);
         editGrid.Children.Add(textEditGrid);
