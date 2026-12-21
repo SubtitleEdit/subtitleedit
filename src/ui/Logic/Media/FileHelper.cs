@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -311,7 +312,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var topLevel = TopLevel.GetTopLevel(sender)!;
             var allowedExtensions = GetFormatExtensions(currentFormat);
             var originalPath = suggestedFileName;
-            suggestedFileName = SubtitleFileNameLimit.Suggest(suggestedFileName, currentFormat.Extension);
+            suggestedFileName = FileNameLengthHelper.Suggest(suggestedFileName, currentFormat.Extension);
             var options = new FilePickerSaveOptions
             {
                 Title = title,
@@ -353,7 +354,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var defaultChoice = filePickerFileTypes
                 .FirstOrDefault(f => f.Name == currentFormat.Name);
             var originalPath = suggestedFileName;
-            suggestedFileName = SubtitleFileNameLimit.Suggest(suggestedFileName, currentFormat.Extension);
+            suggestedFileName = FileNameLengthHelper.Suggest(suggestedFileName, currentFormat.Extension);
             var options = new FilePickerSaveOptions
             {
                 Title = title,

@@ -2432,7 +2432,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             : Path.GetDirectoryName(videoFileName);
         var stem = Path.GetFileNameWithoutExtension(videoFileName);
         var ending = string.IsNullOrWhiteSpace(languageCode) ? ".srt" : "." + languageCode + ".srt";
-        var unit = SubtitleFileNameLimit.PlatformUnit;
+        var unit = FileNameLengthHelper.PlatformUnit;
         var limit = 255;
         var lengthRetries = 0;
         var count = 1;
@@ -2440,7 +2440,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         {
             // Reserve the entire suffix again when the counter gains a digit.
             var suffix = count == 1 ? ending : "_" + count + ending;
-            var name = SubtitleFileNameLimit.FitStem(stem, suffix, unit, limit) + suffix;
+            var name = FileNameLengthHelper.FitStem(stem, suffix, unit, limit) + suffix;
             var candidate = Path.Combine(folder!, name);
             try
             {
@@ -2455,7 +2455,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             {
                 // Try a byte budget on mounted volumes. Keep close misses precise, then
                 // back off quickly if the directory itself might be too long.
-                unit = SubtitleFileNameLimit.Unit.Utf8Bytes;
+                unit = FileNameLengthHelper.Unit.Utf8Bytes;
                 var bytes = Encoding.UTF8.GetByteCount(name);
                 var step = ++lengthRetries <= 4 ? 1 : 32;
                 limit = Math.Min(limit, bytes - step);

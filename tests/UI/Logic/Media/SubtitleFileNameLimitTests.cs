@@ -1,4 +1,4 @@
-using static Nikse.SubtitleEdit.Logic.Media.SubtitleFileNameLimit;
+using static Nikse.SubtitleEdit.UiLogic.Media.FileNameLengthHelper;
 
 namespace UITests.Logic.Media;
 
