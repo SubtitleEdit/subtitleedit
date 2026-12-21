@@ -10,6 +10,7 @@ using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -349,7 +350,7 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
             {
                 Lines = part.Paragraphs.Count,
                 Characters = size,
-                FileName = fileNameNoExt + ".Part" + (i + 1) + format.Extension
+                FileName = PartName(fileNameNoExt, i + 1, format.Extension)
             });
         }
 
@@ -373,5 +374,11 @@ public partial class SplitSubtitleViewModel : ObservableObject, IClosingCleanup
             e.Handled = true;
             UiUtil.ShowHelp("features/split-subtitle");
         }
+    }
+
+    internal static string PartName(string stem, int number, string extension)
+    {
+        var title = SubtitleFileNameLanguage.Parse(stem, includeEnglishNames: true).BaseName;
+        return FileNameLengthHelper.Fit(title, stem[title.Length..] + ".Part" + number + extension);
     }
 }

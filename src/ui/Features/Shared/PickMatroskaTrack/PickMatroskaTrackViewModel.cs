@@ -15,6 +15,7 @@ using Nikse.SubtitleEdit.Features.Shared.PromptFilesSaved;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;
@@ -241,7 +242,7 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
                 var extension = GetExportExtension(track);
                 if (batch)
                 {
-                    fileName = GetBatchFileName(destination, track, extension);
+                    fileName = GetBatchFileName(destination, _fileName, track, extension);
                 }
 
                 if (extension == null)
@@ -281,16 +282,17 @@ public partial class PickMatroskaTrackViewModel : ObservableObject
         _ => GetTextFormat(track)?.Extension,
     };
 
-    private string GetBatchFileName(string folder, MatroskaTrackInfo track, string? extension)
+    internal static string GetBatchFileName(string folder, string source, MatroskaTrackInfo track, string? extension)
     {
-        var stem = Path.GetFileNameWithoutExtension(_fileName) + ".#" + track.TrackNumber;
+        var stem = Path.GetFileNameWithoutExtension(source);
+        var number = ".#" + track.TrackNumber;
         // Language is untrusted container metadata. Keep it a single filename component.
         var language = !string.IsNullOrEmpty(track.Language) && track.Language.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')
             ? "." + track.Language : string.Empty;
-        var path = Path.Combine(folder, stem + language + extension);
+        var path = FileNameLengthHelper.Combine(folder, stem, number + language + extension);
         for (var suffix = 2; Path.Exists(path) || (extension == ".sub" && Path.Exists(Path.ChangeExtension(path, ".idx"))); suffix++)
         {
-            path = Path.Combine(folder, stem + "_" + suffix + language + extension);
+            path = FileNameLengthHelper.Combine(folder, stem, number + "_" + suffix + language + extension);
         }
 
         return path;

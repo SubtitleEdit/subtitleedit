@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System.Globalization;
 using System.Text;
 
@@ -49,8 +50,7 @@ public class ExportHandlerImscImage : IExportHandler
         var id = _count;
         _count++;
 
-        var imageFileName = GetImageFileName(_imagePrefix, _count);
-        File.WriteAllBytes(Path.Combine(_folder, imageFileName), param.Bitmap.ToPngArray());
+        var imageFileName = NumberedPng.Write(_folder, _imagePrefix, _count, param.Bitmap.ToPngArray());
 
         GetPlacement(param, out var x, out var y);
         var originX = Pct(x, _width);
@@ -160,7 +160,7 @@ public class ExportHandlerImscImage : IExportHandler
     /// <summary>The cue's PNG, next to the TTML and named after it: "movie_0001.png".</summary>
     public static string GetImageFileName(string ttmlFileNameWithoutExtension, int number)
     {
-        return ttmlFileNameWithoutExtension + "_" + number.ToString("0000", CultureInfo.InvariantCulture) + ".png";
+        return FileNameLengthHelper.Fit(ttmlFileNameWithoutExtension, NumberedPng.Suffix(number));
     }
 
     private static string SecurityElementEscape(string value)

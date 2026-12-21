@@ -611,7 +611,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var options = new FilePickerSaveOptions
             {
                 Title = title,
-                SuggestedFileName = MakePortalSafeSuggestedFileName(suggestedFileName, allowedExtensions),
+                SuggestedFileName = MakePortalSafeSuggestedFileName(FileNameLengthHelper.Suggest(suggestedFileName, extension), allowedExtensions),
                 FileTypeChoices = MakeSaveFilePickerFileTypes(extension, extension),
                 DefaultExtension = extension.TrimStart('.')
             };
