@@ -216,7 +216,7 @@ public partial class AutoTranslateViewModel : ObservableObject
 
     public void Initialize(Subtitle subtitle)
     {
-        _unchangedTranslations.Clear();
+        _processedRows.Clear();
         _dictionaryMatches.Clear();
         _dictionaryAvailability = null;
         _loadingDictionarySetting = true;
@@ -783,9 +783,9 @@ public partial class AutoTranslateViewModel : ObservableObject
     public void OnTranslationEdited(TranslateRow row, string text)
     {
         row.TranslatedText = text;
-        if (_unchangedTranslations.Contains(row))
+        if (_processedRows.Contains(row))
         {
-            RefreshUnchangedTranslations();
+            RefreshUnchangedTranslations([row]);
         }
 
         HasTranslatedSomething = HasUsableTranslation;
@@ -802,6 +802,7 @@ public partial class AutoTranslateViewModel : ObservableObject
         }
     }
 
+    private readonly HashSet<TranslateRow> _processedRows = new();
     private readonly HashSet<TranslateRow> _unchangedTranslations = new();
 
     public bool ShowUnchangedTranslations => !IsProgressEnabled && _unchangedTranslations.Count > 0;
@@ -816,11 +817,63 @@ public partial class AutoTranslateViewModel : ObservableObject
                !MergeAndSplitHelper.IsKeptUntranslated(row.Text);
     }
 
-    private void RefreshUnchangedTranslations()
+    private void RefreshUnchangedTranslations(IEnumerable<TranslateRow>? changedRows = null)
     {
-        _unchangedTranslations.RemoveWhere(row => !IsUnchangedTranslation(row));
+        if (changedRows == null)
+        {
+            _unchangedTranslations.Clear();
+        }
+
+        foreach (var row in changedRows ?? _processedRows)
+        {
+            if (IsUnchangedTranslation(row))
+            {
+                _unchangedTranslations.Add(row);
+            }
+            else
+            {
+                _unchangedTranslations.Remove(row);
+            }
+        }
+
         OnPropertyChanged(nameof(ShowUnchangedTranslations));
         OnPropertyChanged(nameof(UnchangedTranslationsText));
+    }
+
+    [RelayCommand]
+    private void SelectAllUnchangedTranslations()
+    {
+        if (!ShowUnchangedTranslations || RowGrid?.SelectedItems is not { } selection)
+        {
+            return;
+        }
+
+        selection.Clear();
+        foreach (var row in Rows.Where(_unchangedTranslations.Contains))
+        {
+            selection.Add(row);
+        }
+
+        if (RowGrid.SelectedItem is TranslateRow first)
+        {
+            RowGrid.ScrollIntoView(first);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RetryUnchangedTranslations()
+    {
+        if (_translationInProgress || !ShowUnchangedTranslations)
+        {
+            return;
+        }
+
+        // An empty selection means translate the whole file. Only submit flagged rows.
+        var indices = Enumerable.Range(0, Rows.Count).Where(i => _unchangedTranslations.Contains(Rows[i])).ToList();
+        if (indices.Count > 0)
+        {
+            await DoTranslate(onlyCurrentLine: false, indices);
+        }
     }
 
     [RelayCommand]
@@ -1844,22 +1897,17 @@ public partial class AutoTranslateViewModel : ObservableObject
                 // Apply whatever is still queued first, so the final progress/selection below
                 // is the last word instead of being overridden by a stale queued update.
                 TranslateUiUpdates.Flush();
+                _processedRows.UnionWith(completedRows);
                 if (dictionary != null || HasDictionaryMatches)
                 {
                     // Finish using the engine drafts as context before changing the displayed translations.
                     ApplyPostProcessDictionary(completedRows, dictionary);
                 }
-
-                // Check only rows the engine finished, after applying any dictionary corrections.
-                foreach (var row in completedRows)
+                else
                 {
-                    if (IsUnchangedTranslation(row))
-                    {
-                        _unchangedTranslations.Add(row);
-                    }
+                    RefreshUnchangedTranslations(completedRows);
                 }
 
-                RefreshUnchangedTranslations();
                 IsTranslateEnabled = true;
                 IsProgressEnabled = false;
 
@@ -1879,7 +1927,7 @@ public partial class AutoTranslateViewModel : ObservableObject
                     SelectAndScrollToRow(Rows.IndexOf(lastTranslatedRow));
                 }
 
-                if (_autoStart && !_abort && !_translationFailed && HasTranslatedSomething && !HasDictionaryMatches && !ShowUnchangedTranslations)
+                if (_autoStart && !_abort && !_translationFailed && HasTranslatedSomething && !HasDictionaryMatches)
                 {
                     Ok();
                 }

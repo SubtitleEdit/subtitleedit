@@ -85,11 +85,7 @@ public class AutoTranslateWindow : Window
         grid.Add(rows, 3, 0);
         grid.Add(BuildDictionaryReview(vm), 4, 0);
         grid.Add(progress, 5, 0);
-        var review = Group(nameof(vm.ShowUnchangedTranslations),
-            MakePill("fa-solid fa-triangle-exclamation", nameof(vm.UnchangedTranslationsText), EditorChrome.WarningTextBrush),
-            EditorChrome.MakeTextToolButton("fa-solid fa-forward-step", Se.Language.Translate.NextUnchangedTranslation, vm.SelectNextUnchangedTranslationCommand));
-        review.Margin = new Thickness(14, 6, 14, 0);
-        grid.Add(review, 5, 0);
+        grid.Add(BuildUnchangedBadge(vm), 5, 0);
         grid.Add(buttonBar, 6, 0);
 
         Content = grid;
@@ -945,6 +941,34 @@ public class AutoTranslateWindow : Window
     /// "Powered by" and the translate-in-place switch on the left; Translate, Cancel and OK on the
     /// right, the accent on the next step.
     /// </summary>
+    private static Button BuildUnchangedBadge(AutoTranslateViewModel vm)
+    {
+        var language = Se.Language.Translate;
+        var badge = new Button
+        {
+            Content = MakePill("fa-solid fa-triangle-exclamation", nameof(vm.UnchangedTranslationsText), EditorChrome.WarningTextBrush),
+            Command = vm.SelectNextUnchangedTranslationCommand,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(14, 6, 14, 0),
+            Padding = new Thickness(0),
+            BorderThickness = new Thickness(0),
+            Background = Brushes.Transparent,
+            CornerRadius = new CornerRadius(11),
+            ContextMenu = new ContextMenu
+            {
+                Items =
+                {
+                    new MenuItem { Header = language.SelectAllUnchangedLines, Command = vm.SelectAllUnchangedTranslationsCommand },
+                    new MenuItem { Header = language.RetryUnchangedLines, Command = vm.RetryUnchangedTranslationsCommand },
+                },
+            },
+            [!IsVisibleProperty] = new Binding(nameof(vm.ShowUnchangedTranslations)),
+        };
+        ToolTip.SetTip(badge, language.UnchangedLinesHint);
+        AutomationProperties.SetName(badge, language.UnchangedLinesHint);
+        return badge;
+    }
+
     private Border BuildButtonBar(AutoTranslateViewModel vm)
     {
         var poweredByLabel = EditorChrome.MakeDimLabel(Se.Language.General.PoweredBy, new Thickness(0));

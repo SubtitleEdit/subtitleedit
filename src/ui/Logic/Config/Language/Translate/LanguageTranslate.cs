@@ -38,7 +38,9 @@ public class LanguageTranslate
     public string Translating { get; set; }
     public string TranslationComplete { get; set; }
     public string UnchangedTranslationsX { get; set; }
-    public string NextUnchangedTranslation { get; set; }
+    public string UnchangedLinesHint { get; set; }
+    public string SelectAllUnchangedLines { get; set; }
+    public string RetryUnchangedLines { get; set; }
     public string TranslateInPlaceNoOriginal { get; set; }
     public string TranslationCancelled { get; set; }
     public string SwapLanguages { get; set; }
@@ -144,8 +146,10 @@ public class LanguageTranslate
         ReadyToTranslate = "Ready to translate";
         Translating = "Translating...";
         TranslationComplete = "Translation complete";
-        UnchangedTranslationsX = "Lines identical to the source: {0}";
-        NextUnchangedTranslation = "Next unchanged line";
+        UnchangedTranslationsX = "Unchanged lines: {0}";
+        UnchangedLinesHint = "Click to go to the next unchanged line. Right-click to select or retry all unchanged lines.";
+        SelectAllUnchangedLines = "Select all unchanged lines";
+        RetryUnchangedLines = "Retry all unchanged lines";
         TranslateInPlaceNoOriginal = "Translate in place (do not create original)";
         TranslationCancelled = "Translation cancelled";
         SwapLanguages = "Swap source and target languages";
