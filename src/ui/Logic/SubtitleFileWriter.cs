@@ -159,19 +159,24 @@ internal sealed class SubtitleFileWriter(
 
         // Hold the same handle throughout so another writer cannot slip in after the backup.
         var backupPath = $"{target.FullName}.{Path.GetFileName(temp)}.bak";
-        using (var backup = new FileStream(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        var backup = new FileStream(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
         {
-            try
+            using (backup)
             {
                 destination.CopyTo(backup);
+                if (backup.Length != target.Length)
+                {
+                    throw new IOException($"Incomplete backup: {backupPath}");
+                }
+
                 backup.Flush(flushToDisk: true);
             }
-            catch
-            {
-                backup.Dispose();
-                TryDelete(backupPath);
-                throw;
-            }
+        }
+        catch
+        {
+            TryDelete(backupPath);
+            throw;
         }
 
         try

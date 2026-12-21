@@ -209,20 +209,38 @@ public class SubtitleFileWriterTests : IDisposable
         Assert.Equal(2, _folder.GetFiles().Length);
     }
 
-    [Fact]
-    public async Task CannotRemoveOriginal_DoesNotOverwriteExternalEdit()
+    [Theory]
+    [InlineData("external edit")]
+    [InlineData("new text")]
+    public async Task CannotRemoveOriginal_DoesNotOverwriteExternalEdit(string edit)
     {
         var path = Path.Combine(_folder.FullName, "movie.ass");
         File.WriteAllText(path, "original");
         var writer = new SubtitleFileWriter(replace: (_, destination, _) =>
         {
-            File.WriteAllText(destination, "external edit");
+            File.WriteAllText(destination, edit);
+            File.SetLastWriteTimeUtc(destination, DateTime.UtcNow.AddMinutes(-1));
             throw CannotRemoveOriginal();
         });
 
         await Assert.ThrowsAsync<IOException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
-        Assert.Equal("external edit", File.ReadAllText(path));
+        Assert.Equal(edit, File.ReadAllText(path));
         Assert.Single(_folder.GetFiles());
+    }
+
+    [Fact]
+    public async Task CannotRemoveOriginal_DoesNotRecreateMissingDestination()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.ass");
+        File.WriteAllText(path, "original");
+        var writer = new SubtitleFileWriter(replace: (_, destination, _) =>
+        {
+            File.Delete(destination);
+            throw CannotRemoveOriginal();
+        });
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() => writer.WriteTextAsync(path, "edit", Encoding.UTF8));
+        Assert.Empty(_folder.GetFiles());
     }
 
     [Fact]
