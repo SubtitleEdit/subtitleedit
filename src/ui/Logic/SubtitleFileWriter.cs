@@ -107,9 +107,16 @@ internal sealed class SubtitleFileWriter(
                     File.SetUnixFileMode(temp, target.UnixFileMode);
                 }
 
+                const int unableToRemoveReplaced = unchecked((int)0x80070497); // Win32 1175
                 try
                 {
                     await RetryFileLockAsync(() => (replace ?? File.Replace)(temp, target.FullName, null), target);
+                }
+                catch (IOException ex) when (ex.HResult == unableToRemoveReplaced)
+                {
+                    // Windows can deny deletion while still allowing an in-place write (#17887).
+                    OverwriteWithBackup(temp, target);
+                    TryDelete(temp);
                 }
                 catch (Exception ex) when (CanRetryCommit(ex) && File.Exists(temp) && File.Exists(target.FullName))
                 {
@@ -137,6 +144,46 @@ internal sealed class SubtitleFileWriter(
         {
             TryDelete(temp);
             throw;
+        }
+    }
+
+    private static void OverwriteWithBackup(string temp, FileInfo target)
+    {
+        using var source = File.OpenRead(temp);
+        using var destination = target.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+        if (destination.Length != target.Length ||
+            File.GetLastWriteTimeUtc(destination.SafeFileHandle) != target.LastWriteTimeUtc)
+        {
+            throw new IOException($"File changed during save: {target.FullName}");
+        }
+
+        // Hold the same handle throughout so another writer cannot slip in after the backup.
+        var backupPath = $"{target.FullName}.{Path.GetFileName(temp)}.bak";
+        using (var backup = new FileStream(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+        {
+            try
+            {
+                destination.CopyTo(backup);
+                backup.Flush(flushToDisk: true);
+            }
+            catch
+            {
+                backup.Dispose();
+                TryDelete(backupPath);
+                throw;
+            }
+        }
+
+        try
+        {
+            destination.Position = 0;
+            source.CopyTo(destination);
+            destination.SetLength(source.Length);
+            destination.Flush(flushToDisk: true);
+        }
+        catch (IOException ex)
+        {
+            throw new IOException($"{ex.Message} Backup: {backupPath}", ex);
         }
     }
 
