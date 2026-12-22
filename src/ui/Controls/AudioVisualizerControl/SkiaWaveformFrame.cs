@@ -226,6 +226,56 @@ internal sealed class SkiaWaveformDrawOperation : ICustomDrawOperation
     }
 }
 
+/// <summary>
+/// The playhead on the <see cref="TimelineTracks"/>. A draw operation because which device pixels
+/// the line covers depends on the canvas scale, as it does for the waveform's own cursor.
+/// </summary>
+internal sealed class SkiaPlayheadDrawOperation : ICustomDrawOperation
+{
+    private readonly float _x;
+    private readonly SKColor _color;
+    private readonly bool _isOnShotChange;
+
+    public SkiaPlayheadDrawOperation(Rect bounds, float x, SKColor color, bool isOnShotChange)
+    {
+        Bounds = bounds;
+        _x = x;
+        _color = color;
+        _isOnShotChange = isOnShotChange;
+    }
+
+    public Rect Bounds { get; }
+
+    public bool HitTest(Point p) => Bounds.Contains(p);
+
+    public bool Equals(ICustomDrawOperation? other) =>
+        other is SkiaPlayheadDrawOperation o && o.Bounds == Bounds && o._x == _x && o._color == _color && o._isOnShotChange == _isOnShotChange;
+
+    public void Render(ImmediateDrawingContext context)
+    {
+        var leaseFeature = context.TryGetFeature<ISkiaSharpApiLeaseFeature>();
+        if (leaseFeature == null)
+        {
+            return;
+        }
+
+        using var lease = leaseFeature.Lease();
+        var canvas = lease.SkCanvas;
+        var scale = canvas.TotalMatrix.ScaleX;
+        var (left, width) = SkiaWaveformRenderer.GetPlayheadSpan(_x, scale > 0 ? scale : 1);
+        using var paint = new SKPaint { Color = _color, IsAntialias = false };
+        canvas.DrawRect(SKRect.Create(left, 0, width, (float)Bounds.Height), paint);
+        if (_isOnShotChange)
+        {
+            SkiaWaveformRenderer.DrawPlayheadDashes(canvas, left + width / 2, (float)Bounds.Height, paint);
+        }
+    }
+
+    public void Dispose()
+    {
+    }
+}
+
 /// <summary>A "Generate waveform" / "Use empty waveform" button on a timeline without a waveform.</summary>
 public readonly record struct SkiaHintButton(string Text, SKRect Rect, bool IsHovered)
 {

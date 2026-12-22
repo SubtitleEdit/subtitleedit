@@ -68,7 +68,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
     private readonly List<RibbonWaveform.Column> _ribbonColumns = new(2048);
     private readonly SKPath _wavePath = new();
     private readonly SKPathEffect _dashShotChange = SKPathEffect.CreateDash(new[] { 4f, 4f }, 0);
-    private readonly SKPathEffect _dashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
+    private static readonly SKPathEffect DashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
     private readonly SkiaTextCache _textCache = new(typeface, fallbackTypeface);
 
     // Classic uses _upperPoints for its envelope polygon. Fancy uses two vertex pairs
@@ -198,7 +198,22 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
 
     private float X(SkiaWaveformFrame f, double seconds) => (float)((seconds - f.StartSeconds) * f.PixelsPerSecond);
 
-    private float Snap(double x) => (float)(Math.Round(x * _scale) / _scale);
+    private float Snap(double x) => Snap(x, _scale);
+
+    private static float Snap(double x, float scale) => (float)(Math.Round(x * scale) / scale);
+
+    /// <summary>The device pixels a vertical line covers, in DIPs.</summary>
+    private static (float Left, float Width) GetLineSpan(double x, float thickness, float scale)
+    {
+        var width = Math.Max(1 / scale, Snap(thickness, scale));
+        return (Snap(x - width / 2, scale), width);
+    }
+
+    /// <summary>
+    /// The pixels the playhead covers, also used for the part of it on the
+    /// <see cref="TimelineTracks"/>, so the line continues unbroken over both controls (#17932).
+    /// </summary>
+    internal static (float Left, float Width) GetPlayheadSpan(float x, float scale) => GetLineSpan(Math.Max(x, 0.5f), 1, scale);
 
     private void FillRect(SKCanvas canvas, float left, float top, float width, float height, SKColor color)
     {
@@ -214,8 +229,8 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
     /// <summary>A crisp full-height vertical line of <paramref name="thickness"/> DIPs, at least one device pixel.</summary>
     private void VerticalLine(SKCanvas canvas, double x, float top, float bottom, float thickness, SKColor color)
     {
-        var width = Math.Max(1 / _scale, Snap(thickness));
-        FillRect(canvas, Snap(x - width / 2), top, width, bottom - top, color);
+        var (left, width) = GetLineSpan(x, thickness, _scale);
+        FillRect(canvas, left, top, width, bottom - top, color);
     }
 
     private void DrawText(SKCanvas canvas, SkiaTextCache.ShapedText text, float x, float top, SKColor color)
@@ -1250,7 +1265,9 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             if (rounded == cursorX)
             {
                 VerticalLine(canvas, rounded, 0, f.Height, 2, f.ShotChangeColor);
-                VerticalLine(canvas, rounded, 0, f.Height, 1, f.CursorColor);
+                // At the cursor's exact position, which the dashes and the tracks above use too.
+                var (left, width) = GetPlayheadSpan(X(f, f.CursorSeconds), _scale);
+                FillRect(canvas, left, 0, width, f.Height, f.CursorColor);
             }
             else if (_paragraphStartXs.Contains(rounded) || _paragraphEndXs.Contains(rounded))
             {
@@ -1312,17 +1329,24 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             return;
         }
 
+        var (left, width) = GetPlayheadSpan(x, _scale);
         if (!f.CursorOnShotChange)
         {
-            VerticalLine(canvas, Math.Max(x, 0.5f), 0, f.Height, 1, f.CursorColor);
+            FillRect(canvas, left, 0, width, f.Height, f.CursorColor);
             return;
         }
 
-        var snapped = Snap(Math.Max(x, 0.75f));
-        _dash.StrokeWidth = 1.5f;
-        _dash.PathEffect = _dashCursor;
-        _dash.Color = SKColors.LightCyan;
-        canvas.DrawLine(snapped, 0, snapped, f.Height, _dash);
+        DrawPlayheadDashes(canvas, left + width / 2, f.Height, _dash);
+    }
+
+    /// <summary>The dashes that mark a playhead on a shot change, centered on its solid line.</summary>
+    internal static void DrawPlayheadDashes(SKCanvas canvas, float centerX, float height, SKPaint paint)
+    {
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeWidth = 1.5f;
+        paint.PathEffect = DashCursor;
+        paint.Color = SKColors.LightCyan;
+        canvas.DrawLine(centerX, 0, centerX, height, paint);
     }
 
     private void DrawNewSelection(SKCanvas canvas, SkiaWaveformFrame f)
