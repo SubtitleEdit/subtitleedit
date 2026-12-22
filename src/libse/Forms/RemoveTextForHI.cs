@@ -1065,6 +1065,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var st = new StrippableText(text, pre, post);
             var sb = new StringBuilder();
             var parts = st.StrippedText.Trim().SplitToLines();
+            StringBuilder pendingTags = null;
             var lineNumber = 0;
             var removedDialogInFirstLine = false;
             var noOfNamesRemoved = 0;
@@ -1080,6 +1081,26 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
                 if (!StartsAndEndsWithHearImpairedTags(strippedText))
                 {
+                    if (pendingTags != null && pendingTags.Length > 0)
+                    {
+                        // Closing tags belong to the preceding dialogue line, opening
+                        // tags to this one. Drop spans enclosing only removed sounds.
+                        var tags = RemoveEmptyFormattingTags(pendingTags.ToString());
+                        var split = 0;
+                        while (split + 1 < tags.Length && tags[split + 1] == '/')
+                        {
+                            split = tags.IndexOf('>', split) + 1;
+                        }
+
+                        if (split > 0)
+                        {
+                            sb.Insert(sb.Length - Environment.NewLine.Length, tags.Substring(0, split));
+                        }
+
+                        sb.Append(tags, split, tags.Length - split);
+                        pendingTags.Clear();
+                    }
+
                     if (removedDialogInFirstLine && stSub.Pre.Contains("- "))
                     {
                         stSub.Pre = stSub.Pre.Replace("- ", string.Empty);
@@ -1140,14 +1161,16 @@ namespace Nikse.SubtitleEdit.Core.Forms
                         }
                     }
 
-                    if (st.Pre.Contains("<i>") && stSub.Post.Contains("</i>"))
+                    // A formatting span can cross any number of removed lines.
+                    if (s.Contains('<'))
                     {
-                        st.Pre = st.Pre.Replace("<i>", string.Empty);
-                    }
-
-                    if (s.Contains("<i>") && !s.Contains("</i>") && st.Post.Contains("</i>"))
-                    {
-                        st.Post = st.Post.Replace("</i>", string.Empty);
+                        pendingTags ??= new StringBuilder();
+                        AppendFormattingTags(pendingTags, s);
+                        if (sb.Length == 0)
+                        {
+                            st.Pre += pendingTags.ToString();
+                            pendingTags.Clear();
+                        }
                     }
 
                     if (lineNumber == parts.Count - 1)
@@ -1161,6 +1184,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 lineNumber++;
             }
 
+            if (pendingTags != null && pendingTags.Length > 0)
+            {
+                st.Post = pendingTags.ToString() + st.Post;
+            }
+
             if (st.Post.StartsWith('♪') || st.Post.StartsWith('♫'))
             {
                 st.Post = " " + st.Post;
@@ -1168,13 +1196,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             text = st.Pre + sb.ToString().Trim() + st.Post;
 
             text = text.Replace("  ", " ").Trim();
-            text = text.Replace("<i></i>", string.Empty);
-            text = text.Replace("<i> </i>", " ");
-            text = text.Replace("<b></b>", string.Empty);
-            text = text.Replace("<b> </b>", " ");
-            text = text.Replace("<u></u>", string.Empty);
-            text = text.Replace("<u> </u>", " ");
-            text = RemoveEmptyFontTags(text);
+            text = RemoveEmptyFormattingTags(text);
             text = text.Replace("  ", " ").Trim();
             text = RemoveColon(text);
             text = RemoveLineIfAllUppercase(text);
@@ -1581,11 +1603,48 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
         }
 
-        private static string RemoveEmptyFontTags(string text)
+        // Recognize the paired styles stripped from the paragraph edges by StrippableText.
+        private static int FormattingTagLength(string text, int start, out char style, out bool closing)
         {
-            const string opening = "<font";
-            const string closing = "</font>";
-            var first = text.IndexOf(opening, StringComparison.OrdinalIgnoreCase);
+            var rest = text.AsSpan(start);
+            closing = rest.Length > 1 && rest[1] == '/';
+            var name = closing ? 2 : 1;
+            style = rest.Length > name ? char.ToLowerInvariant(rest[name]) : '\0';
+            if (style == 'i' || style == 'b' || style == 'u')
+            {
+                return rest.Length > name + 1 && rest[name + 1] == '>' ? name + 2 : 0;
+            }
+
+            if (closing)
+            {
+                return rest.StartsWith("</font>", StringComparison.OrdinalIgnoreCase) ? "</font>".Length : 0;
+            }
+
+            if (rest.StartsWith("<font", StringComparison.OrdinalIgnoreCase))
+            {
+                var end = FindFontTagEnd(text, start + "<font".Length);
+                return end < 0 ? 0 : end - start + 1;
+            }
+
+            return 0;
+        }
+
+        private static void AppendFormattingTags(StringBuilder result, string line)
+        {
+            for (var i = line.IndexOf('<'); i >= 0; i = line.IndexOf('<', i + 1))
+            {
+                var length = FormattingTagLength(line, i, out _, out _);
+                if (length > 0)
+                {
+                    result.Append(line, i, length);
+                    i += length - 1;
+                }
+            }
+        }
+
+        private static string RemoveEmptyFormattingTags(string text)
+        {
+            var first = text.IndexOf('<');
             if (first < 0)
             {
                 return text;
@@ -1593,38 +1652,33 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
             var result = new StringBuilder(text.Length);
             result.Append(text, 0, first);
-            var pending = new Stack<(int Start, int Length)>();
+            var pending = new Stack<(int Start, int Length, char Style)>();
             var removed = 0;
             for (var i = first; i < text.Length; i++)
             {
                 if (text[i] == '<')
                 {
-                    var rest = text.AsSpan(i);
-                    if (pending.Count > 0 && rest.StartsWith(closing, StringComparison.OrdinalIgnoreCase))
+                    var length = FormattingTagLength(text, i, out var style, out var closing);
+                    if (length > 0 && !closing)
+                    {
+                        pending.Push((result.Length, length, style));
+                        result.Append(text, i, length);
+                        i += length - 1;
+                        continue;
+                    }
+
+                    if (length > 0 && pending.Count > 0 && pending.Peek().Style == style)
                     {
                         // Remove only the opening tag. Its whitespace is already in the output.
                         var tag = pending.Pop();
                         result.Remove(tag.Start, tag.Length);
                         removed++;
-                        i += closing.Length - 1;
+                        i += length - 1;
                         continue;
-                    }
-
-                    if (rest.StartsWith(opening, StringComparison.OrdinalIgnoreCase))
-                    {
-                        var end = FindFontTagEnd(text, i + opening.Length);
-                        if (end >= 0)
-                        {
-                            var length = end - i + 1;
-                            pending.Push((result.Length, length));
-                            result.Append(text, i, length);
-                            i = end;
-                            continue;
-                        }
                     }
                 }
 
-                // Any real content makes every enclosing font tag non-empty.
+                // Any real content makes every enclosing style non-empty.
                 if (!char.IsWhiteSpace(text[i]))
                 {
                     pending.Clear();
@@ -1879,9 +1933,20 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 return true;
             }
 
-            return Settings.RemoveTextBetweenCustomTags &&
-                   Settings.CustomStart.Length > 0 && Settings.CustomEnd.Length > 0 &&
-                   text.StartsWith(Settings.CustomStart, StringComparison.Ordinal) && text.EndsWith(Settings.CustomEnd, StringComparison.Ordinal);
+            if (!Settings.RemoveTextBetweenCustomTags || Settings.CustomStart.Length == 0 || Settings.CustomEnd.Length == 0 ||
+                !text.StartsWith(Settings.CustomStart, StringComparison.Ordinal) || !text.EndsWith(Settings.CustomEnd, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            // A nested cue can span lines, or two separate cues can surround
+            // dialogue. Only discard the whole paragraph if the outer pair spans it.
+            if (!text.Contains('\n') && !text.Contains('\r'))
+            {
+                return true;
+            }
+
+            return FindMatchingEndTag(text, 0, Settings.CustomStart, Settings.CustomEnd) == text.Length - Settings.CustomEnd.Length;
         }
 
         private static bool StartsAndEndsWithHearImpairedTags(string text, char startTag, char endTag)

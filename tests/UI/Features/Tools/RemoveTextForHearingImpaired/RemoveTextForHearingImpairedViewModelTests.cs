@@ -239,6 +239,27 @@ public class RemoveTextForHearingImpairedViewModelTests
         Assert.Empty(vm.Fixes);
     }
 
+    [AvaloniaFact]
+    public void Apply_KeepsOnlyDialogueFontAfterRemovingSoundLine()
+    {
+        const string dialogue = "<font color=\"#22dd44\">Time to go!</font>";
+        var vm = Resolve();
+        var sub = new Subtitle();
+        sub.Paragraphs.Add(new Paragraph("<font color=\"#aabbcc\">* Chime *</font>" + Environment.NewLine + dialogue, 0, 2000));
+        Subtitle? applied = null;
+        vm.Initialize(sub, s => applied = s);
+        vm.IsRemoveCustomOn = true;
+        vm.CustomStart = "*";
+        vm.CustomEnd = "*";
+
+        vm.GeneratePreview();
+        Assert.Equal(dialogue, Assert.Single(vm.Fixes).After);
+        vm.ApplyCommand.Execute(null);
+        Assert.NotNull(applied);
+        Assert.Equal(dialogue, Assert.Single(applied.Paragraphs).Text);
+        Assert.Empty(vm.Fixes);
+    }
+
     [Fact]
     public void RealChange_IsStillAFix()
     {
