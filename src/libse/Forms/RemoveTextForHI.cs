@@ -154,7 +154,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 if (HasHearImpairedTagsAtStartOrEnd(s))
                 {
                     s = RemoveStartEndTags(s);
-                    newText = newText.Substring(0, i + 1) + pre + " " + s;
+                    // A closing tag kept from the cue belongs to the sentence before it.
+                    var closing = pre.IndexOf('<') < 0 ? LeadingClosingTagsLength(s) : 0;
+                    newText = newText.Substring(0, i + 1) + s.Substring(0, closing) + pre + " " + s.Substring(closing);
                     newText = newText.Replace("<i></i>", string.Empty);
                     newText = newText.Replace("<i> </i>", " ").FixExtraSpaces();
                 }
@@ -1103,12 +1105,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                         // Closing tags belong to the preceding dialogue line, opening
                         // tags to this one. Drop spans enclosing only removed sounds.
                         var tags = RemoveEmptyFormattingTags(pendingTags.ToString());
-                        var split = 0;
-                        while (split + 1 < tags.Length && tags[split + 1] == '/')
-                        {
-                            split = tags.IndexOf('>', split) + 1;
-                        }
-
+                        var split = LeadingClosingTagsLength(tags);
                         if (split > 0)
                         {
                             sb.Insert(sb.Length - Environment.NewLine.Length, tags.Substring(0, split));
@@ -1241,6 +1238,16 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             text = RemoveHearImpairedTags(text);
+
+            // A style can have covered nothing but a removed cue. Drop it before the dialog
+            // checks below, or its empty line gets a dash.
+            var withEdges = st.Pre + text + st.Post;
+            var withoutEmptyTags = RemoveEmptyFormattingTags(withEdges);
+            if (withoutEmptyTags != withEdges)
+            {
+                st = new StrippableText(withoutEmptyTags.Trim(), pre, post);
+                text = st.StrippedText;
+            }
 
             // fix 3 lines to two liners - if only two lines
             if (noOfNamesRemoved >= 1 && Utilities.GetNumberOfLines(text) == 3)
@@ -1950,7 +1957,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     index++;
                 }
 
-                newText = s.Remove(0, index);
+                newText = GetUnpairedTags(s.Substring(0, index)) + s.Substring(index).TrimStart(' ');
             }
             else if (Settings.RemoveTextBetweenCustomTags &&
                      s.Length > 0 && Settings.CustomEnd.Length > 0 && Settings.CustomStart.Length > 0 &&
@@ -2116,7 +2123,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 // 'end' is the start index of endTag; remove through the whole end tag, not
                 // just its first character, so multi-character custom tags (e.g. "<<"/">>",
                 // "<i>"/"</i>") are fully stripped instead of leaving the trailing characters.
-                text = text.Remove(start, end - start + endTag.Length);
+                text = RemoveCueKeepingCrossingTags(text, start, end, startTag, endTag, out start);
                 if (start > 3 && text.Length - start > 1 &&
                     text[start] == ':' && text[start - 1] == ' ' && ".?!".Contains(text[start - 2]))
                 {
@@ -2137,6 +2144,67 @@ namespace Nikse.SubtitleEdit.Core.Forms
             while (start >= 0 && text.Length - start - startTag.Length >= endTag.Length);
 
             return text.FixExtraSpaces().TrimEnd();
+        }
+
+        private static string GetUnpairedTags(string text)
+        {
+            if (text.IndexOf('<') < 0)
+            {
+                return string.Empty;
+            }
+
+            var sb = new StringBuilder();
+            AppendFormattingTags(sb, text);
+            return RemoveEmptyFormattingTags(sb.ToString());
+        }
+
+        private static int LeadingClosingTagsLength(string text)
+        {
+            var i = 0;
+            while (i < text.Length && text[i] == '<')
+            {
+                var length = FormattingTagLength(text, i, out _, out var closing);
+                if (length == 0 || !closing)
+                {
+                    break;
+                }
+
+                i += length;
+            }
+
+            return i;
+        }
+
+        /// <summary>
+        /// Removes the sound cue, but keeps a formatting tag inside it whose partner is outside,
+        /// like the "&lt;/i&gt;" in "&lt;i&gt;Hi. [music&lt;/i&gt; playing]".
+        /// </summary>
+        private static string RemoveCueKeepingCrossingTags(string text, int start, int end, string startTag, string endTag, out int position)
+        {
+            var before = text.Substring(0, start);
+            var after = text.Substring(end + endTag.Length);
+            position = start;
+
+            // Custom markers can be formatting tags themselves - then the user wants them gone.
+            var innerStart = start + startTag.Length;
+            if (startTag.IndexOf('<') >= 0 || endTag.IndexOf('<') >= 0 || text.IndexOf('<', innerStart, end - innerStart) < 0)
+            {
+                return before + after;
+            }
+
+            var tags = GetUnpairedTags(text.Substring(innerStart, end - innerStart));
+            if (tags.Length == 0)
+            {
+                return before + after;
+            }
+
+            // Closing tags belong to the text before the cue, opening tags to the text after it.
+            var split = LeadingClosingTagsLength(tags);
+            var textBefore = before.TrimEnd();
+            var textAfter = after.TrimStart();
+            before = textBefore + tags.Substring(0, split) + before.Substring(textBefore.Length);
+            position = before.Length;
+            return before + after.Substring(0, after.Length - textAfter.Length) + tags.Substring(split) + textAfter;
         }
 
         /// <summary>
