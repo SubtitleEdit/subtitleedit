@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Reflection;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -8,6 +10,7 @@ using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.ValueConverters;
 
 namespace UITests.Features.Main;
 
@@ -40,6 +43,85 @@ public class MainOriginalTimeCodesTests
         {
             CloseWindow(window, vm);
         }
+    }
+
+    [AvaloniaFact]
+    public void TheOriginalsStartTimeIsShownNextToItsLabel()
+    {
+        using var _ = new SettingsScope("General.LockOriginalToTranslation");
+        Se.Settings.General.LockOriginalToTranslation = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Translated one", 0, 2000);
+            AddLine(vm, "Translated two", 4000, 6000);
+            ImportOriginal(vm, Original(("Original one", 100, 2100), ("Original two", 4000, 6000)));
+
+            vm.SelectedSubtitle = vm.Subtitles[0];
+            Assert.Equal(Display(100), ShownStartTime(window, vm));
+
+            vm.Subtitles[0].SetOriginalTimeCodes(TimeSpan.FromMilliseconds(250), TimeSpan.FromMilliseconds(2250));
+            Assert.Equal(Display(250), ShownStartTime(window, vm));
+
+            // Without own time codes the original follows the row.
+            vm.SelectedSubtitle = vm.Subtitles[1];
+            Assert.Equal(Display(4000), ShownStartTime(window, vm));
+            vm.Subtitles[1].SetStartTimeKeepDuration(TimeSpan.FromMilliseconds(5000));
+            Assert.Equal(Display(5000), ShownStartTime(window, vm));
+
+            vm.Subtitles[1].OriginalText = string.Empty;
+            Assert.Null(ShownStartTime(window, vm));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+
+        static string Display(int milliseconds)
+        {
+            return (string)TimeSpanToDisplayFullConverter.Instance.Convert(TimeSpan.FromMilliseconds(milliseconds), typeof(string), null, CultureInfo.InvariantCulture);
+        }
+
+        static string? ShownStartTime(Window window, MainViewModel vm)
+        {
+            var startTime = OriginalStartTimeLabel(window, vm);
+            return startTime.IsVisible ? startTime.Text : null;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1500, true)]
+    [InlineData(900, false)]
+    public void TheOriginalsStartTimeIsNeverCutOff(int windowWidth, bool isShown)
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            AddLine(vm, "Translated one", 0, 2000);
+            ImportOriginal(vm, Original(("Original one", 0, 2000)));
+            vm.SelectedSubtitle = vm.Subtitles[0];
+            window.Width = windowWidth;
+
+            var startTime = OriginalStartTimeLabel(window, vm);
+
+            var width = startTime.Bounds.Width;
+            startTime.MaxWidth = double.PositiveInfinity;
+            startTime.Measure(Avalonia.Size.Infinity);
+            var fullWidth = startTime.DesiredSize.Width - startTime.Margin.Left - startTime.Margin.Right;
+            Assert.True(fullWidth > 0);
+            Assert.Equal(isShown ? fullWidth : 0, width, 1.0);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    private static TextBlock OriginalStartTimeLabel(Window window, MainViewModel vm)
+    {
+        Dispatcher.UIThread.RunJobs();
+        var label = window.GetLogicalDescendants().OfType<TextBlock>().Single(p => p.Text == vm.OriginalTextLabel && p.Parent is DockPanel);
+        return ((DockPanel)label.Parent!).Children.OfType<TextBlock>().Single(p => p != label);
     }
 
     [AvaloniaFact]

@@ -2249,9 +2249,32 @@ public static partial class InitListViewAndEditBox
         var textLabelOriginal = new TextBlock
         {
             FontWeight = FontWeight.Bold,
-            Margin = new Thickness(3, 0, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
         };
-        textEditGrid.Add(textLabelOriginal, 0, 1);
+
+        // The start time of the original line, which can differ from the one of the row (#17422).
+        var textStartTimeOriginal = new TextBlock
+        {
+            FontSize = UiUtil.ScaledFontSize(12),
+            [UiUtil.DesignFontSizeProperty] = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(8, 0, 0, 0),
+        };
+        textStartTimeOriginal.Bind(TextBlock.TextProperty, new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.EffectiveOriginalStartTime))
+        {
+            Mode = BindingMode.OneWay,
+            Source = vm,
+            Converter = TimeSpanToDisplayFullConverter.Instance,
+            FallbackValue = string.Empty,
+        });
+        textStartTimeOriginal.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.OriginalText))
+        {
+            Mode = BindingMode.OneWay,
+            Source = vm,
+            Converter = StringConverters.IsNotNullOrEmpty,
+            FallbackValue = false,
+        });
+
         // The label doubles as the read-only indicator - it says "Original text (read-only)"
         // when the original was opened as a reference (issue #13449).
         textLabelOriginal.Bind(TextBlock.TextProperty, new Binding(nameof(vm.OriginalTextLabel))
@@ -2259,7 +2282,7 @@ public static partial class InitListViewAndEditBox
             Mode = BindingMode.OneWay,
             Source = vm
         });
-        textLabelOriginal.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.ShowColumnOriginalText))
+        textLabelOriginal.Bind(ToolTip.TipProperty, new Binding(nameof(vm.OriginalTextLabel))
         {
             Mode = BindingMode.OneWay,
             Source = vm
@@ -2282,8 +2305,27 @@ public static partial class InitListViewAndEditBox
             Mode = BindingMode.OneWay
         });
         ErrorCellForegroundConverter.FollowBackground(textCharsSecLabelOriginal);
-        textEditGrid.Add(textCharsSecLabelOriginal, 0, 1);
-        textCharsSecLabelOriginal.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.ShowColumnOriginalText))
+
+        // When space is short the label is trimmed, and the start time is shown in full or not at all.
+        DockPanel.SetDock(textCharsSecLabelOriginal, Dock.Right);
+        DockPanel.SetDock(textStartTimeOriginal, Dock.Right);
+        var panelLabelOriginal = new DockPanel
+        {
+            Margin = new Thickness(3, 0, 0, 0),
+            Children =
+            {
+                textCharsSecLabelOriginal,
+                new DockPanel
+                {
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Children = { textStartTimeOriginal, textLabelOriginal },
+                },
+            },
+        };
+        panelLabelOriginal.SizeChanged += (_, e) =>
+            textStartTimeOriginal.MaxWidth = e.NewSize.Width < UiUtil.ScaledFontSize(12) * 19 ? 0 : double.PositiveInfinity;
+        textEditGrid.Add(panelLabelOriginal, 0, 1);
+        panelLabelOriginal.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.ShowColumnOriginalText))
         {
             Mode = BindingMode.OneWay,
             Source = vm
@@ -2535,7 +2577,7 @@ public static partial class InitListViewAndEditBox
                     }
                 }
 
-                textLabelOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 3, 0) : new Thickness(3, 0, 0, 0);
+                panelLabelOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 3, 0) : new Thickness(3, 0, 0, 0);
                 textBoxOriginal.Margin = originalOnLeft ? new Thickness(0, 0, 2, 0) : new Thickness(2, 0, 0, 0);
             }
 

@@ -390,6 +390,7 @@ You can undock the video player or audio visualizer into separate windows for mu
 When you open an original subtitle file (**File → Open original...**), the main window enters translation mode:
 - The subtitle grid shows an additional **Original text** column
 - The text editor shows both the original and translation text
+- The start time of the original line is shown next to the **Original text** label above its text box
 - This allows side-by-side translation work
 
 <!-- Screenshot: Main window in translation mode -->

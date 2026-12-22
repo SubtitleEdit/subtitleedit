@@ -78,6 +78,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     private bool _forced;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EffectiveOriginalStartTime))]
     private TimeSpan _startTime;
 
     [ObservableProperty]
@@ -99,9 +100,11 @@ public partial class SubtitleLineViewModel : ObservableObject
     /// original line follows the row.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EffectiveOriginalStartTime))]
     private TimeSpan? _originalStartTime;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EffectiveOriginalStartTime))]
     private TimeSpan? _originalEndTime;
 
     public bool HasOwnOriginalTimeCodes => OriginalStartTime.HasValue && OriginalEndTime.HasValue;
