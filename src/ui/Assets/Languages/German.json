@@ -5402,7 +5402,7 @@
     "stylesInFile": "Stile in der aktuellen Datei",
     "stylesSaved": "Stil-Bibliothek",
     "importStyles": "Stile importieren",
-    "styleLibraryHint": "Click {0} to save styles for reuse. For this file, choose “{1}” (↑) and assign it to your lines.",
+    "styleLibraryHint": "Klicken Sie auf {0}, um Stile zur Wiederverwendung zu speichern. Wählen Sie für diese Datei „{1}“ (↑) und weisen Sie den Stil Ihren Zeilen zu.",
     "stylesSummary": "{0} Stile in Datei · {1} Gespeichert",
     "stylesTransform": "Transformieren",
     "stylesEditing": "Bearbeitung",
