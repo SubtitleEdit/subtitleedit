@@ -315,6 +315,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _textBoxButtonShowUnbreak;
     [ObservableProperty] private bool _textBoxButtonShowItalic;
     [ObservableProperty] private bool _textBoxButtonShowBold;
+    [ObservableProperty] private bool _textBoxButtonShowAlignment;
+    [ObservableProperty] private bool _textBoxButtonShowUnderline;
+    [ObservableProperty] private bool _textBoxButtonShowSplit;
     [ObservableProperty] private bool _textBoxButtonShowColor;
     [ObservableProperty] private bool _textBoxButtonShowRemoveFormatting;
     [ObservableProperty] private bool _textBoxButtonShowAiAssistant;
@@ -1135,6 +1138,9 @@ public partial class SettingsViewModel : ObservableObject
         TextBoxButtonShowUnbreak = appearance.TextBoxShowButtonUnbreak;
         TextBoxButtonShowItalic = appearance.TextBoxShowButtonItalic;
         TextBoxButtonShowBold = appearance.TextBoxShowButtonBold;
+        TextBoxButtonShowAlignment = appearance.TextBoxShowButtonAlignment;
+        TextBoxButtonShowUnderline = appearance.TextBoxShowButtonUnderline;
+        TextBoxButtonShowSplit = appearance.TextBoxShowButtonSplit;
         TextBoxButtonShowColor = appearance.TextBoxShowButtonColor;
         TextBoxButtonShowRemoveFormatting = appearance.TextBoxShowButtonRemoveFormatting;
         TextBoxButtonShowAiAssistant = appearance.TextBoxShowButtonAiAssistant;
@@ -2072,6 +2078,9 @@ public partial class SettingsViewModel : ObservableObject
         appearance.TextBoxShowButtonUnbreak = TextBoxButtonShowUnbreak;
         appearance.TextBoxShowButtonItalic = TextBoxButtonShowItalic;
         appearance.TextBoxShowButtonBold = TextBoxButtonShowBold;
+        appearance.TextBoxShowButtonAlignment = TextBoxButtonShowAlignment;
+        appearance.TextBoxShowButtonUnderline = TextBoxButtonShowUnderline;
+        appearance.TextBoxShowButtonSplit = TextBoxButtonShowSplit;
         appearance.TextBoxShowButtonColor = TextBoxButtonShowColor;
         appearance.TextBoxShowButtonRemoveFormatting = TextBoxButtonShowRemoveFormatting;
         appearance.TextBoxShowButtonAiAssistant = TextBoxButtonShowAiAssistant;
