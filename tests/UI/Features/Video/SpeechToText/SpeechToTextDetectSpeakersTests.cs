@@ -6,7 +6,7 @@ using Nikse.SubtitleEdit.Logic.Media;
 
 namespace UITests.Features.Video.SpeechToText;
 
-public class SpeechToTextDetectSpeakersTests
+public class SpeechToTextDetectSpeakersTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

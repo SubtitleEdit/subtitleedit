@@ -21,7 +21,7 @@ namespace UITests.Features.Translate;
 /// spread over adjacent rows reaches the engine as one text - while unselected rows stay untouched
 /// and the selection survives, so a single grid is enough to work through a subtitle in parts.
 /// </summary>
-public class AutoTranslateSelectedRowsTests
+public class AutoTranslateSelectedRowsTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {
@@ -203,6 +203,126 @@ public class AutoTranslateSelectedRowsTests
             Se.Settings.AutoTranslate.UsePostProcessDictionary = originalSetting;
             window.Close();
         }
+    }
+
+    [AvaloniaFact]
+    public async Task EchoedRows_CanBeReviewedAndCorrected()
+    {
+        var (vm, window, grid, translator) = OpenWindow("First line.", "Skipped.", "Last line.");
+        try
+        {
+            translator.TranslateText = text => text;
+            vm.Rows[1].TranslatedText = vm.Rows[1].Text;
+            Select(vm, grid, 0, 2);
+            await vm.TranslateRowsCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+
+            var next = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Command == vm.SelectNextUnchangedTranslationCommand);
+            Assert.True(next.IsEffectivelyVisible);
+            grid.SelectedItem = vm.Rows[0];
+            window.UpdateLayout();
+            var point = next.TranslatePoint(new Point(next.Bounds.Width / 2, next.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Same(vm.Rows[2], grid.SelectedItem);
+            vm.OnTranslationEdited(vm.Rows[2], "Sidste linje.");
+            vm.OnTranslationEdited(vm.Rows[2], vm.Rows[2].Text);
+            Assert.Equal(string.Format(Se.Language.Translate.UnchangedTranslationsX, 2), vm.UnchangedTranslationsText);
+            vm.OnTranslationEdited(vm.Rows[2], "Sidste linje.");
+            vm.SelectNextUnchangedTranslationCommand.Execute(null);
+            Assert.Same(vm.Rows[0], grid.SelectedItem);
+
+            translator.TranslateText = _ => "Første linje.";
+            await vm.TranslateRowCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+            Assert.False(next.IsEffectivelyVisible);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task BadgeMenu_SelectsAndRetriesOnlyUnchangedRows()
+    {
+        var (vm, window, grid, translator) = OpenWindow("First.", "Middle.", "Last.");
+        try
+        {
+            translator.TranslateText = text => text;
+            Select(vm, grid, 0, 1, 2);
+            await vm.TranslateRowsCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+            vm.OnTranslationEdited(vm.Rows[1], "Midten.");
+
+            var badge = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.Command == vm.SelectNextUnchangedTranslationCommand);
+            window.UpdateLayout();
+            var point = badge.TranslatePoint(new Point(badge.Bounds.Width / 2, badge.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Right, RawInputModifiers.None);
+            window.MouseUp(point, MouseButton.Right, RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(badge.ContextMenu!.IsOpen);
+            var menu = badge.ContextMenu.Items.OfType<MenuItem>().ToArray();
+            badge.ContextMenu.Close();
+            Assert.Equal(string.Format(Se.Language.Translate.UnchangedTranslationsX, 2), vm.UnchangedTranslationsText);
+            menu[0].Command!.Execute(null);
+            Assert.Equal(new[] { vm.Rows[0], vm.Rows[2] }, grid.SelectedItems!.Cast<TranslateRow>());
+
+            Select(vm, grid, 1);
+            translator.Texts.Clear();
+            translator.TranslateText = text => text.ToUpperInvariant();
+            Assert.Same(vm.RetryUnchangedTranslationsCommand, menu[1].Command);
+            await vm.RetryUnchangedTranslationsCommand.ExecuteAsync(null);
+            await WaitUntilDone(vm);
+            Assert.Equal(new[] { "First.", "Last." }, translator.Texts);
+            Assert.Equal("Midten.", vm.Rows[1].TranslatedText);
+            Assert.False(badge.IsEffectivelyVisible);
+
+            await vm.RetryUnchangedTranslationsCommand.ExecuteAsync(null);
+            Assert.True(vm.IsTranslateEnabled);
+            Assert.Equal(2, translator.Texts.Count);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void IntentionallyKeptMusic_IsNotFlagged()
+    {
+        var settings = Configuration.Settings.Tools;
+        var original = settings.AutoTranslateKeepMusicLines;
+        try
+        {
+            settings.AutoTranslateKeepMusicLines = true;
+            var row = new TranslateRow { Text = "♪ A song ♪", TranslatedText = "♪ A song ♪" };
+            Assert.False(AutoTranslateViewModel.IsUnchangedTranslation(row));
+        }
+        finally
+        {
+            settings.AutoTranslateKeepMusicLines = original;
+        }
+    }
+
+    [Theory]
+    [InlineData("<i><font color='red'>Hello!</font></i>", "<font color='red'><i>Hello!</i></font>", true)]
+    [InlineData("<font color='red'>The train</font>\n<font color='red'>is late.</font>", "<font color='red'>The train is late.</font>", true)]
+    [InlineData(@"{\an8}Hello.", "Hello.", true)]
+    [InlineData("<i>Hello!</i>", "Hello?", false)]
+    [InlineData("Now here", "Nowhere", false)]
+    [InlineData("Hello.", " Hello. ", true)]
+    [InlineData("Hello.", "Hej.", false)]
+    [InlineData("<i>123</i>", "<i>123</i>", false)]
+    [InlineData("...", "...", false)]
+    [InlineData("", "", false)]
+    public void UnchangedTranslations_RequireMatchingWords(string source, string translation, bool expected)
+    {
+        var row = new TranslateRow { Text = source, TranslatedText = translation };
+        Assert.Equal(expected, AutoTranslateViewModel.IsUnchangedTranslation(row));
     }
 
     private static async Task WaitUntilDone(AutoTranslateViewModel vm)

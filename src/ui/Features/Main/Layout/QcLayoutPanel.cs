@@ -387,7 +387,11 @@ internal static class QcLayoutPanel
             FontSize = EditorChrome.ScaledFont(11),
             [AutomationProperties.NameProperty] = tip,
         };
-        ToolTip.SetTip(button, tip);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(button, tip);
+        }
+
         return button;
     }
 }

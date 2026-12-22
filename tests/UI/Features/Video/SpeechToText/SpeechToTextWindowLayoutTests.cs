@@ -14,11 +14,11 @@ namespace UITests.Features.Video.SpeechToText;
 /// Google Cloud engine added rows without extending the definitions. The settings now live in
 /// their own scrolling column, with the progress strip and the buttons in rows of their own.
 /// </summary>
-public class SpeechToTextWindowLayoutTests : IDisposable
+public class SpeechToTextWindowLayoutTests : TestWithFreshSettings
 {
     private readonly List<Window> _windows = new();
 
-    public void Dispose()
+    protected override void CleanUp()
     {
         foreach (var window in _windows)
         {

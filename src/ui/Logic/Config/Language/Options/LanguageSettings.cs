@@ -122,6 +122,7 @@ public class LanguageSettings
     public string TitleBarFullFileName { get; set; }
     public string ShowRecentFiles { get; set; }
     public string OpenLastFileOnStart { get; set; }
+    public string RememberFindHistory { get; set; }
     public string AutoSave { get; set; }
     public string CheckSubtitleFileChangedOutside { get; set; }
     public string ConfirmOverwriteSubtitleFileChangedOutside { get; set; }
@@ -390,6 +391,10 @@ public class LanguageSettings
     public string TextBoxButtonShowAutoBreak { get; set; }
     public string TextBoxButtonShowUnbreak { get; set; }
     public string TextBoxButtonShowItalic { get; set; }
+    public string TextBoxButtonShowBold { get; set; }
+    public string TextBoxButtonShowAlignment { get; set; }
+    public string TextBoxButtonShowUnderline { get; set; }
+    public string TextBoxButtonShowSplit { get; set; }
     public string TextBoxButtonShowColor { get; set; }
     public string TextBoxButtonShowRemoveFormatting { get; set; }
     public string TextBoxButtonShowAiAssistant { get; set; }
@@ -555,6 +560,7 @@ public class LanguageSettings
         TitleBarFullFileName = "Show full file path in title bar";
         ShowRecentFiles = "Show recent files (for reopen)";
         OpenLastFileOnStart = "Open last recent file on start";
+        RememberFindHistory = "Remember find and replace history";
         AutoSave = "Auto-save (save the open file while editing)";
         CheckSubtitleFileChangedOutside = "Check for subtitle file changed by another program when activating window";
         ConfirmOverwriteSubtitleFileChangedOutside = "Ask before overwriting subtitle file changed by another program";
@@ -822,6 +828,10 @@ public class LanguageSettings
         TextBoxButtonShowAutoBreak = "Text box: show auto-break button";
         TextBoxButtonShowUnbreak = "Text box: show unbreak button";
         TextBoxButtonShowItalic = "Text box: show italic button";
+        TextBoxButtonShowBold = "Text box: show bold button";
+        TextBoxButtonShowAlignment = "Text box: show alignment button";
+        TextBoxButtonShowUnderline = "Text box: show underline button";
+        TextBoxButtonShowSplit = "Text box: show split button";
         TextBoxButtonShowColor = "Text box: show color button";
         TextBoxButtonShowRemoveFormatting = "Text box: show remove formatting button";
         TextBoxButtonShowAiAssistant = "Text box: show AI assistant button";

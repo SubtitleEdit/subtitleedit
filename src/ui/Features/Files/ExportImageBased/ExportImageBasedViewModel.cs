@@ -154,6 +154,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
     private readonly Lock _generateLock;
     private bool _isCtrlDown;
     private IExportHandler? _exportImageHandler;
+    private string? _dialogLanguage;
     private string? _subtitleFileName;
     private CancellationTokenSource _cancellationTokenSource;
     private readonly System.Timers.Timer _timerUpdatePreview;
@@ -629,6 +630,9 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
         {
             Alignment = ExportTextTags.GetAlignment(subtitle.Text, SelectedAlignment.Alignment),
             ContentAlignment = SelectedContentAlignment.ContentAlignment,
+            TwoLetterLanguageCode = SelectedContentAlignment.ContentAlignment == ExportContentAlignment.LeftDialogOnly
+                ? (_dialogLanguage ??= Subtitles.AutoDetectGoogleLanguageOrNull() ?? string.Empty)
+                : string.Empty,
             PaddingLeftRight = SelectedPaddingLeftRight,
             PaddingTopBottom = SelectedPaddingTopBottom,
             Index = i,
@@ -795,6 +799,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
         _removeAssaCommentBlocks = removeAssaCommentBlocks;
         IsExportButtonVisible = !hideExportButton;
         _exportImageHandler = exportHandler;
+        _dialogLanguage = null;
         _subtitleFileName = subtitleFileName;
         (_scriptWidth, _scriptHeight) = ExportTextTags.GetScriptResolution(subtitleHeader);
 
@@ -1119,7 +1124,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             try
             {
                 var videoFileName =
-                    await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+                    await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _subtitleFileName);
                 if (string.IsNullOrWhiteSpace(videoFileName))
                 {
                     if (e.RemovedItems.Count > 0 && e.RemovedItems[0] is ResolutionItem item)

@@ -404,4 +404,25 @@ Hello world.
     {
         Assert.Equal(expected, BatchConverter.GetTwoLetterLanguageCode(code));
     }
+
+    [Fact]
+    public async Task LongTranslation_RebudgetsCounterWithoutReplacingExistingOutput()
+    {
+        await Run(Se.Language.General.TwoLetterLanguageCode, async (dir, converter) =>
+        {
+            var config = MakeConfig(new TaggingTranslator(), "id");
+            config.Overwrite = true;
+            converter.Initialize(config);
+            var stem = new string('a', 248);
+            var existing = Path.Combine(dir.FullName, stem + ".id.srt");
+            File.WriteAllText(existing, "keep");
+
+            await ConvertFile(converter, dir, stem + "x.srt");
+            await ConvertFile(converter, dir, stem + "y.srt");
+
+            Assert.Equal("keep", File.ReadAllText(existing));
+            Assert.Equal("[id] Hello world.", ReadText(dir, stem[..246] + "_2.id.srt"));
+            Assert.Equal("[id] Hello world.", ReadText(dir, stem[..246] + "_3.id.srt"));
+        });
+    }
 }

@@ -48,6 +48,7 @@ public partial class AssaPropertiesViewModel : ObservableObject
     private readonly IFileHelper _fileHelper;
     private readonly IWindowService _windowService;
     private string _videoFileName;
+    private string _subtitleFileName = string.Empty;
     private int _currentVideoWidth;
     private int _currentVideoHeight;
     private int _currentDisplayWidth;
@@ -188,7 +189,7 @@ public partial class AssaPropertiesViewModel : ObservableObject
 
         if (result.SelectedResolution.ItemType == ResolutionItemType.PickResolution)
         {
-            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: string.IsNullOrEmpty(_videoFileName) ? _subtitleFileName : _videoFileName);
             if (string.IsNullOrWhiteSpace(videoFileName))
             {
                 return;
@@ -296,6 +297,7 @@ public partial class AssaPropertiesViewModel : ObservableObject
         Title = UiUtil.FormatTitleWithFileName(Se.Language.Assa.PropertiesTitleX, fileName);
         Header = subtitle.Header;
         _videoFileName = videoFileName;
+        _subtitleFileName = fileName;
         _currentVideoWidth = videoWidth;
         _currentVideoHeight = videoHeight;
         _currentDisplayWidth = displayWidth;

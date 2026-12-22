@@ -345,7 +345,7 @@ public class Qwen3TtsCrispAsr : ITtsEngine, IPerLineCloneEngine
                 baseName = baseName.Substring(PerLineReferencePrefix.Length);
             }
 
-            var stagedFileName = Path.Combine(voicesFolder, PerLineReferencePrefix + baseName + ".wav");
+            var stagedFileName = Path.Combine(voicesFolder, VoiceCloneImporter.ReferenceName(baseName, PerLineReferencePrefix));
 
             // Regenerate hands back the clip a line was generated from, which IS the staged copy:
             // source and destination are then the same file, and copying a file onto itself only

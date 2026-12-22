@@ -14,7 +14,7 @@ namespace UITests.Features.Tools.BatchConvert;
 /// Regression tests for issue #12839: the ASSA settings window in batch convert always showed
 /// the default styles, and edits typed into the source view were discarded on OK.
 /// </summary>
-public class BatchConvertAssaViewModelTests
+public class BatchConvertAssaViewModelTests : TestWithFreshSettings
 {
     private const string CustomStyleName = "BatchStyle42";
 

@@ -7,8 +7,10 @@ namespace LibSETests.VobSub;
 
 public class SpDvdSupTests
 {
-    [Fact]
-    public void UnoutlinedPattern_WithDetachedMark_DoesNotDisappear()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void UnoutlinedPattern_WithDetachedMark_DoesNotDisappear(int size)
     {
         var path = Path.GetTempFileName();
         try
@@ -21,7 +23,7 @@ public class SpDvdSupTests
                 canvas.Clear(SKColors.Transparent);
                 canvas.DrawRect(20, 8, 40, 32, paint);
                 paint.Color = SKColors.Black;
-                canvas.DrawRect(64, 10, 2, 2, paint);
+                canvas.DrawRect(64, 10, size, size, paint);
                 writer.WriteParagraph(new Paragraph("", 1000, 3000), bitmap, BluRayContentAlignment.BottomCenter);
             }
 

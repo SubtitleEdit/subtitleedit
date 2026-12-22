@@ -3,6 +3,7 @@ using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -118,6 +119,32 @@ public partial class AutoBackupService : IAutoBackupService
 
     internal const string OriginalSuffix = "_original";
 
+    internal static void WriteBackup(string folder, string prefix, string title, string ending, string text)
+    {
+        for (var i = 1; ; i++)
+        {
+            var suffix = i == 1 ? ending : $"_{i}{ending}";
+            var path = Path.Combine(folder, FileNameLengthHelper.Fit(title, suffix, prefix));
+            FileStream stream;
+            try
+            {
+                stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+            }
+            catch (IOException) when (File.Exists(path))
+            {
+                continue;
+            }
+
+            using (stream)
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(text);
+            }
+
+            return;
+        }
+    }
+
     internal static void SaveAutoBackup(Subtitle subtitle, SubtitleFormat saveFormat, DateTime now, string? sourceFileName, string suffix)
     {
         if (subtitle.Paragraphs.Count == 0)
@@ -138,14 +165,14 @@ public partial class AutoBackupService : IAutoBackupService
             }
         }
 
-        var title = string.Empty;
+        var title = Path.GetFileNameWithoutExtension(sourceFileName) ?? string.Empty;
+        var prefix = now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
         if (!string.IsNullOrEmpty(sourceFileName))
         {
-            title = "_" + Path.GetFileNameWithoutExtension(sourceFileName);
+            prefix += "_";
         }
 
-        var fileName = Path.Combine(folder,
-            $"{now.Year:0000}-{now.Month:00}-{now.Day:00}_{now.Hour:00}-{now.Minute:00}-{now.Second:00}{title}{suffix}{saveFormat.Extension}");
+        var extension = saveFormat.Extension;
         // IsTextBased only rules out binary formats; the read-only text formats (WSB, FTE,
         // DlDd, SPU image...) are "text based" but their ToText throws, and the catch below
         // then swallowed it - leaving the user with auto-backup silently doing nothing.
@@ -160,7 +187,7 @@ public partial class AutoBackupService : IAutoBackupService
             try
             {
                 format = new SubRip();
-                fileName = Path.ChangeExtension(fileName, format.Extension);
+                extension = format.Extension;
                 text = format.ToText(subtitle, string.Empty);
             }
             catch
@@ -171,7 +198,7 @@ public partial class AutoBackupService : IAutoBackupService
 
         try
         {
-            File.WriteAllText(fileName, text);
+            WriteBackup(folder, prefix, title, suffix + extension, text);
         }
         catch
         {

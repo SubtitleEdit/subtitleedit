@@ -51,7 +51,7 @@ public static class PerLineReferenceStaging
                 baseName = baseName.Substring(Prefix.Length);
             }
 
-            var stagedFileName = Path.Combine(voicesFolder, Prefix + baseName + ".wav");
+            var stagedFileName = Path.Combine(voicesFolder, VoiceCloneImporter.ReferenceName(baseName, Prefix));
 
             // Regenerate hands back the clip a line was generated from, which IS the staged copy:
             // copying a file onto itself only throws, and it is already in place.

@@ -297,6 +297,7 @@ public class MainReadOnlyOriginalTests
     [AvaloniaFact]
     public async Task RippleDelete_WithReferenceRowAfterTheDeletedLine_ShiftsByTheNextWorkingLine()
     {
+        using var prompt = new SettingsScope("General.PromptBeforeDelete");
         Se.Settings.General.PromptBeforeDelete = false;
         var (window, vm) = CreateMainViewModel();
         try

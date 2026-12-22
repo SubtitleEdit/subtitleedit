@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -287,7 +288,10 @@ public partial class SpeechToTextQualityReportViewModel : ObservableObject
             return;
         }
 
-        await File.WriteAllBytesAsync(fileName, makeContent());
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, makeContent())))
+        {
+            return;
+        }
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>
         {

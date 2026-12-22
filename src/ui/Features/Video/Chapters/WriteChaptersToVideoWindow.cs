@@ -33,6 +33,7 @@ public class WriteChaptersToVideoWindow : Window
         _vm = vm;
         vm.Window = this;
         DataContext = vm;
+        UiUtil.RememberPositionWhenResized(this);
 
         var header = MakeHeader(vm);
 

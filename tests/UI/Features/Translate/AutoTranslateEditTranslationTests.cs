@@ -17,7 +17,7 @@ namespace UITests.Features.Translate;
 /// default button, Escape drops the edit without cancelling the window, and an edited row counts
 /// as a translation so OK becomes available.
 /// </summary>
-public class AutoTranslateEditTranslationTests
+public class AutoTranslateEditTranslationTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

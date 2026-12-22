@@ -309,6 +309,7 @@ public class LanguageSettingsShortcuts
     public string AssaGenerateBackgroundBox { get; set; }
     public string AssaStyles { get; set; }
     public string AssaProperties { get; set; }
+    public string FileFormatProperties { get; set; }
     public string AssaAttachments { get; set; }
     public string RecalculateDurationSelectedLines { get; set; }
     public string SetDurationMaxCpsSelectedLines { get; set; }
@@ -677,6 +678,7 @@ public class LanguageSettingsShortcuts
         AssaStyles = "ASSA styles";
         AssaAttachments = "ASSA attachments";
         AssaProperties = "ASSA properties";
+        FileFormatProperties = "File format properties";
         RecalculateDurationSelectedLines = "Recalculate duration (selected lines)";
         SetDurationMaxCpsSelectedLines = "Set duration to max CPS (selected lines)";
         ToggleWaveformAndSpectrogramHeight = "Cycle waveform/spectrogram divided height";

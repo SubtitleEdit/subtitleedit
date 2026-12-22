@@ -4490,7 +4490,7 @@
       "autoTranslateSelectedLinesNoPrompt": "自动翻译选中行（不提示，使用上次的引擎/语言）",
       "setAssaResolution": "设置 ASSA 分辨率 (PlayResX/PlayResY)",
       "setShortcutForX": "为 “{0}” 设置快捷键",
-      "commandFileNewKeepVideo": "打开（保留视频）",
+      "commandFileNewKeepVideo": "新建（保留视频）",
       "fileOpenOriginal": "打开原始字幕（翻译模式）...",
       "fileCloseOriginal": "关闭原始字幕",
       "fileCloseTranslation": "关闭翻译",

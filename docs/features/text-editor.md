@@ -11,6 +11,20 @@ Type directly in the text editor to modify the subtitle text. Changes are reflec
 
 The editor detects text direction automatically. Press **Ctrl+Left Shift** for left-to-right text or **Ctrl+Right Shift** for right-to-left text. Each editor keeps its own direction as you switch subtitles. This changes only the display, leaving the subtitle text and list layout unchanged.
 
+## Text Box Position
+
+**Options → Settings → Appearance → Subtitle text box position** places the text box:
+
+- **Text box below grid** — The default
+- **Inline editing in grid** — No separate text box or time code boxes; edit the text in the selected row
+- **Text box above grid**
+
+Layouts with a text box of their own (10, 12 and 13) keep their placement.
+
+## Record Speech
+
+Turn on **Text box: show record speech button (microphone to text)** in **Options → Settings → Appearance**. Click the button, or assign a shortcut to **Record speech to text box (start/stop)**, to record from the microphone and click again to stop; the recognized text is inserted at the cursor. Speech to text asks for engine, model and language the first time, and later recordings reuse them. FFmpeg is required.
+
 ## Time Code Boxes
 
 Next to the text box are up/down boxes for the timing of the selected line. Type a value or use the arrows.

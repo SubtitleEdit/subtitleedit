@@ -164,7 +164,10 @@ public partial class FixNetflixErrorsViewModel : ObservableObject, IClosingClean
             return;
         }
 
-        await System.IO.File.WriteAllTextAsync(fileName, csv);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, csv)))
+        {
+            return;
+        }
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>
         {

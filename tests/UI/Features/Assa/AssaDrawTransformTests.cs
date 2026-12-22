@@ -78,7 +78,7 @@ public class AssaDrawTransformTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -104,7 +104,7 @@ public class AssaDrawTransformTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -129,7 +129,7 @@ public class AssaDrawTransformTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -152,7 +152,7 @@ public class AssaDrawTransformTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -251,7 +251,7 @@ public class AssaDrawTransformTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 

@@ -61,6 +61,7 @@ public partial class SetSyncPointViewModel : ObservableObject
     private readonly IVideoPreviewSubtitle _previewSubtitle;
 
     private string? _videoFileName;
+    private string? _subtitleFileName;
 
     // False when the window's player is the EmptyVideoPlayer fallback - no libmpv/libVLC could be
     // loaded. Such a player always reports position 0, so letting it own the sync point pinned the
@@ -136,6 +137,7 @@ public partial class SetSyncPointViewModel : ObservableObject
         }
 
         _videoFileName = videoFileName;
+        _subtitleFileName = subtitleFileName;
         IsVideoVisible = HasVideo;
         SetVideoInFo(videoFileName);
 
@@ -444,7 +446,7 @@ public partial class SetSyncPointViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+        var fileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: string.IsNullOrEmpty(_videoFileName) ? _subtitleFileName : _videoFileName);
         if (string.IsNullOrEmpty(fileName) || !File.Exists(fileName))
         {
             return;

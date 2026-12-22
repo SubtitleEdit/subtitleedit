@@ -128,6 +128,11 @@ public partial class BatchConvertTsSettingsViewModel : ObservableObject
         SetFileNameEndingCaretIndex?.Invoke(index + placeholder.Length);
     }
 
+    // A file from the batch list - its folder is where "get size from video" starts looking.
+    private string? _startFileName;
+
+    public void Initialize(string? startFileName) => _startFileName = startFileName;
+
     /// <summary>Pick a video and take its frame size as the override size (SE4's "..." button).</summary>
     [RelayCommand]
     private async Task GetSizeFromVideo()
@@ -137,7 +142,7 @@ public partial class BatchConvertTsSettingsViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+        var fileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _startFileName);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

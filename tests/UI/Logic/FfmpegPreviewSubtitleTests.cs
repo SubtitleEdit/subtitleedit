@@ -318,6 +318,35 @@ public class FfmpegPreviewSubtitleTests
     }
 
     [Fact]
+    public void BuildStyled_ResolvesStylesBeforeSortingAndKeepsThemAcrossOverlaps()
+    {
+        var assa = MakeSubtitle((2, 4, "sign"), (1, 3, "speech"), (4, 5, "fallback"));
+        assa.Paragraphs[0].Extra = "Sign";
+        assa.Paragraphs[1].Extra = "Default";
+        assa.Paragraphs[2].Extra = "Missing";
+        assa.Header = """
+            [Script Info]
+            PlayResY: 288
+            [V4+ Styles]
+            Format: Name, Fontname, Fontsize, PrimaryColour, Alignment, MarginV
+            Style: Default,Arial,20,&H00FFFFFF,2,10
+            Style: Sign,Impact,30,&H0000FFFF,8,40
+            """;
+
+        var preview = FfmpegPreviewSubtitle.BuildStyled(assa);
+        var speech = Assert.Single(preview.GetActive(1)).Style!;
+        var sign = Assert.Single(preview.GetActive(3)).Style!;
+        Assert.Equal(2, speech.Alignment);
+        Assert.Equal(8, sign.Alignment);
+        Assert.Equal(40m, sign.Margin);
+        Assert.Equal(Colors.Yellow, sign.Primary);
+        var both = preview.GetActive(2);
+        Assert.Same(speech, both[0].Style);
+        Assert.Same(sign, both[1].Style);
+        Assert.Same(speech, Assert.Single(preview.GetActive(4)).Style);
+    }
+
+    [Fact]
     public void Build_HasNoPrimaryStyle()
     {
         Assert.Null(FfmpegPreviewSubtitle.Build(MakeSubtitle((1, 2, "Hi")), null, false).PrimaryStyle);

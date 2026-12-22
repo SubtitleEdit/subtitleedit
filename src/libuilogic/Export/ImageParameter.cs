@@ -1,4 +1,5 @@
 ﻿using Nikse.SubtitleEdit.Core.BluRaySup;
+using Nikse.SubtitleEdit.Core.Common;
 using SkiaSharp;
 
 namespace Nikse.SubtitleEdit.UiLogic.Export;
@@ -11,6 +12,7 @@ public class ImageParameter
     public int PaddingTopBottom { get; set; }
     public SKBitmap Bitmap { get; set; }
     public string Text { get; set; }
+    public string TwoLetterLanguageCode { get; set; } = string.Empty;
     public TimeSpan StartTime { get; set; }
     public TimeSpan EndTime { get; set; }
     public int Index { get; set; }
@@ -180,6 +182,7 @@ public class ImageParameter
     /// </summary>
     public ExportContentAlignment ResolvedContentAlignment => ContentAlignment switch
     {
+        ExportContentAlignment.LeftDialogOnly => IsDialog() ? ExportContentAlignment.Left : ExportContentAlignment.Center,
         ExportContentAlignment.FromAlignment => Alignment switch
         {
             ExportAlignment.TopLeft or ExportAlignment.MiddleLeft or ExportAlignment.BottomLeft
@@ -190,6 +193,35 @@ public class ImageParameter
         },
         _ => ContentAlignment,
     };
+
+    private bool IsDialog()
+    {
+        if (string.IsNullOrEmpty(Text))
+        {
+            return false;
+        }
+
+        var lines = Utilities.RemoveUnneededSpaces(Text, TwoLetterLanguageCode).SplitToLines();
+        var helper = new DialogSplitMerge { TwoLetterLanguageCode = TwoLetterLanguageCode };
+        // SE 4.x also recognized two lines with speaker labels instead of dialog dashes.
+        return helper.IsDialog(lines) ||
+               (lines.Count == 2 && lines[0].HasSentenceEnding() && HasSpeakerLabel(lines[0]) && HasSpeakerLabel(lines[1]));
+    }
+
+    private static bool HasSpeakerLabel(string line)
+    {
+        var text = HtmlUtil.RemoveHtmlTags(line, true).Trim();
+        var colon = text.IndexOf(':');
+        if (colon <= 0 || colon == text.Length - 1)
+        {
+            return false;
+        }
+
+        // Exclude times, ratios and URL schemes even when preceded by words.
+        return !(char.IsDigit(text[colon - 1]) && char.IsDigit(text[colon + 1])) &&
+               !text.AsSpan(colon + 1).StartsWith("//", StringComparison.Ordinal) &&
+               text[..colon].Any(char.IsLetter);
+    }
 
     public BluRayContentAlignment BluRayContentAlignment => Alignment switch
     {

@@ -2,6 +2,7 @@ using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Interfaces;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -15,6 +16,9 @@ internal sealed class SubtitleFileWriter(
 {
     // A manual save can follow an auto-save while the first write is still in flight.
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    // Newest backup this writer made per file, guarded by _gate.
+    private readonly Dictionary<string, string> _backups = new();
 
     internal async Task<bool> WriteBinaryAsync(string fileName, Subtitle subtitle, IBinaryPersistableSubtitle binaryFormat, SubtitleFormat? sourceFormat)
     {
@@ -107,9 +111,16 @@ internal sealed class SubtitleFileWriter(
                     File.SetUnixFileMode(temp, target.UnixFileMode);
                 }
 
+                const int unableToRemoveReplaced = unchecked((int)0x80070497); // Win32 1175
                 try
                 {
                     await RetryFileLockAsync(() => (replace ?? File.Replace)(temp, target.FullName, null), target);
+                }
+                catch (IOException ex) when (ex.HResult == unableToRemoveReplaced)
+                {
+                    // Windows can deny deletion while still allowing an in-place write (#17887).
+                    OverwriteWithBackup(temp, target);
+                    TryDelete(temp);
                 }
                 catch (Exception ex) when (CanRetryCommit(ex) && File.Exists(temp) && File.Exists(target.FullName))
                 {
@@ -138,6 +149,60 @@ internal sealed class SubtitleFileWriter(
             TryDelete(temp);
             throw;
         }
+    }
+
+    private void OverwriteWithBackup(string temp, FileInfo target)
+    {
+        using var source = File.OpenRead(temp);
+        using var destination = target.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+        if (destination.Length != target.Length ||
+            File.GetLastWriteTimeUtc(destination.SafeFileHandle) != target.LastWriteTimeUtc)
+        {
+            throw new IOException($"File changed during save: {target.FullName}");
+        }
+
+        // Hold the same handle throughout so another writer cannot slip in after the backup.
+        var backupPath = $"{target.FullName}.{Path.GetFileName(temp)}.bak";
+        var backup = new FileStream(backupPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using (backup)
+            {
+                destination.CopyTo(backup);
+                if (backup.Length != target.Length)
+                {
+                    throw new IOException($"Incomplete backup: {backupPath}");
+                }
+
+                backup.Flush(flushToDisk: true);
+            }
+        }
+        catch
+        {
+            TryDelete(backupPath);
+            throw;
+        }
+
+        try
+        {
+            destination.Position = 0;
+            source.CopyTo(destination);
+            destination.SetLength(source.Length);
+            destination.Flush(flushToDisk: true);
+        }
+        catch (IOException ex)
+        {
+            throw new IOException($"{ex.Message} Backup: {backupPath}", ex);
+        }
+
+        // Every auto-save of such a file ends up here, so keep only the newest backup.
+        // Backups from other sessions or failed saves are not ours to remove.
+        if (_backups.TryGetValue(target.FullName, out var previousBackup))
+        {
+            TryDelete(previousBackup);
+        }
+
+        _backups[target.FullName] = backupPath;
     }
 
     // Retry only the blocked operation so Save As keeps its no-overwrite guarantee (#17828).

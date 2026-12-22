@@ -28,6 +28,7 @@ public class ExportContentAlignmentDisplay
             new ExportContentAlignmentDisplay(ExportContentAlignment.Center, Se.Language.General.Center),
             new ExportContentAlignmentDisplay(ExportContentAlignment.Right, Se.Language.General.Right),
             new ExportContentAlignmentDisplay(ExportContentAlignment.FromAlignment, "From alignment"),
+            new ExportContentAlignmentDisplay(ExportContentAlignment.LeftDialogOnly, "Left (dialog only)"),
         };
     }
 }

@@ -2,7 +2,7 @@ using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Logic;
 
-public class FindServiceTests
+public class FindServiceTests : TestWithFreshSettings
 {
     // #11956: a regex with \r\n (or \n / \r) must match a line break in the (line-feed) subtitle
     // text. Previously \r\n patterns matched nothing because the text uses \n.

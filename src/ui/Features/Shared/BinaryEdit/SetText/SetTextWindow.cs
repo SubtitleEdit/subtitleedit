@@ -29,6 +29,7 @@ public class SetTextWindow : Window
         BinaryEditChrome.Apply(this);
         vm.Window = this;
         DataContext = vm;
+        UiUtil.RememberPositionWhenResized(this);
 
         var textView = MakeTextView(vm);
         var fontView = MakeFontView(vm);

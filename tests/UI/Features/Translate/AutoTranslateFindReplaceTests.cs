@@ -16,7 +16,7 @@ namespace UITests.Features.Translate;
 /// Find and replace work on the translation column (#16556). There is no text box to hold a caret,
 /// so the last match is the search position; that is what most of these pin down.
 /// </summary>
-public class AutoTranslateFindReplaceTests
+public class AutoTranslateFindReplaceTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

@@ -35,6 +35,36 @@ public class SsaStylesViewModelTests
         return vm;
     }
 
+    [AvaloniaFact]
+    public void NarrowLibrary_ShowsImportAndLeavesRoomForStyles()
+    {
+        var previousWidth = Se.Settings.Assa.StylesListsWidth;
+        Se.Settings.Assa.StylesListsWidth = (int)StylesDialogHelper.MinListsWidth;
+        var vm = MakeInitializedVm();
+        var window = new SsaStylesWindow(vm) { Width = 1050, Height = 600 };
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+
+            var import = Assert.Single(window.GetVisualDescendants().OfType<Button>(), b => b.Command == vm.StorageImportCommand);
+            var icon = Assert.IsType<Optris.Icons.Avalonia.Icon>(import.Content);
+            Assert.Equal("fa-solid fa-file-import", icon.Value);
+            Assert.Equal(Se.Language.Assa.ImportStyles, Avalonia.Automation.AutomationProperties.GetName(import));
+            Assert.True(import.IsEffectivelyVisible);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+                text => text.Text?.Contains(Se.Language.Assa.CopyToFileStyles) == true && text.IsEffectivelyVisible);
+            var position = import.TranslatePoint(default, window)!.Value;
+            Assert.InRange(position.X + import.Bounds.Width, 1, StylesDialogHelper.MinListsWidth);
+            Assert.True(vm.StorageStyleGrid.Bounds.Height >= 60);
+        }
+        finally
+        {
+            window.Close();
+            Se.Settings.Assa.StylesListsWidth = previousWidth;
+        }
+    }
+
     /// <summary>
     /// "Clear" on the file styles also lets go of the current style - the style editor must not
     /// keep editing a style that is no longer in the list.

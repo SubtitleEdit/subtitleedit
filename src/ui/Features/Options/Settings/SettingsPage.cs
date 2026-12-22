@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -550,32 +550,32 @@ public class SettingsPage : UserControl
                 }
             }),
 
-            new SettingsItem(Se.Language.Options.Settings.SingleLineMaxLength, () => MakeNumericUpDownInt(nameof(_vm.SingleLineMaxLength), _vm.RuleValueChanged)),
-            new SettingsItem(Se.Language.Options.Settings.OptimalCharsPerSec, () => MakeNumericUpDown(nameof(_vm.OptimalCharsPerSec), _vm.RuleValueChanged)),
-            new SettingsItem(Se.Language.General.MaxCharsPerSec, () => MakeNumericUpDown(nameof(_vm.MaxCharsPerSec), _vm.RuleValueChanged)),
-            new SettingsItem(Se.Language.Options.Settings.MaxWordsPerMin, () => MakeNumericUpDown(nameof(_vm.MaxWordsPerMin), _vm.RuleValueChanged)),
-            new SettingsItem(Se.Language.Options.Settings.MinDurationMs, () => MakeNumericUpDownInt(nameof(_vm.MinDurationMs), _vm.RuleValueChanged)),
-            new SettingsItem(Se.Language.Options.Settings.MaxDurationMs, () => MakeNumericUpDownInt(nameof(_vm.MaxDurationMs), _vm.RuleValueChanged)),
+            new SettingsItem(Se.Language.Options.Settings.SingleLineMaxLength, () => MakeNumericUpDownInt(nameof(_vm.SingleLineMaxLength), _vm.NumericRuleValueChanged)),
+            new SettingsItem(Se.Language.Options.Settings.OptimalCharsPerSec, () => MakeNumericUpDown(nameof(_vm.OptimalCharsPerSec), _vm.NumericRuleValueChanged)),
+            new SettingsItem(Se.Language.General.MaxCharsPerSec, () => MakeNumericUpDown(nameof(_vm.MaxCharsPerSec), _vm.NumericRuleValueChanged)),
+            new SettingsItem(Se.Language.Options.Settings.MaxWordsPerMin, () => MakeNumericUpDown(nameof(_vm.MaxWordsPerMin), _vm.NumericRuleValueChanged)),
+            new SettingsItem(Se.Language.Options.Settings.MinDurationMs, () => MakeNumericUpDownInt(nameof(_vm.MinDurationMs), _vm.NumericRuleValueChanged)),
+            new SettingsItem(Se.Language.Options.Settings.MaxDurationMs, () => MakeNumericUpDownInt(nameof(_vm.MaxDurationMs), _vm.NumericRuleValueChanged)),
             new SettingsItem(Se.Language.Options.Settings.MinGapMs + " " + Se.Language.Options.Settings.MinGapFrames, _vm, nameof(_vm.MinGapLabel), () => new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 5,
                 Children =
                 {
-                    MakeNumericUpDownInt(nameof(_vm.MinGapMs), _vm.RuleValueChanged)
+                    MakeNumericUpDownInt(nameof(_vm.MinGapMs), _vm.NumericRuleValueChanged)
                         .WithBindIsVisible(_vm, nameof(_vm.IsMsMode)),
                     UiUtil.MakeButtonBrowse(_vm.CalculateMinGapMsCommand,
                             accessibleName: Se.Language.Options.Settings.MinGapCalculateDotDotDot)
                         .WithBindIsVisible(_vm, nameof(_vm.IsMsMode)),
-                    MakeNumericUpDownInt(nameof(_vm.MinGapFrames), _vm.RuleValueChanged)
+                    MakeNumericUpDownInt(nameof(_vm.MinGapFrames), _vm.NumericRuleValueChanged)
                         .WithBindIsVisible(_vm, nameof(_vm.UseFrameMode)),
                 }
             })
             {
                 EnglishLabel = EnglishLabelLookup.English.Options.Settings.MinGapMs + " " + EnglishLabelLookup.English.Options.Settings.MinGapFrames,
             },
-            new SettingsItem(Se.Language.General.MaxNumberOfLines,() => MakeNumericUpDownInt(nameof(_vm.MaxLines), _vm.RuleValueChanged)),
-            new SettingsItem(Se.Language.Options.Settings.UnbreakSubtitlesShortThan, () => MakeNumericUpDownInt(nameof(_vm.UnbreakLinesShorterThan), _vm.RuleValueChanged)),
+            new SettingsItem(Se.Language.General.MaxNumberOfLines,() => MakeNumericUpDownInt(nameof(_vm.MaxLines), _vm.NumericRuleValueChanged)),
+            new SettingsItem(Se.Language.Options.Settings.UnbreakSubtitlesShortThan, () => MakeNumericUpDownInt(nameof(_vm.UnbreakLinesShorterThan), _vm.NumericRuleValueChanged)),
 
             new SettingsItem(Se.Language.Options.Settings.DialogStyle, () => MakeComboBoxDialogStyle()),
             new SettingsItem(Se.Language.Options.Settings.ContinuationStyle, () => new StackPanel
@@ -612,6 +612,7 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowRecentFiles, nameof(_vm.ShowRecentFiles)),
             MakeCheckboxSetting(Se.Language.Options.Settings.OpenLastFileOnStart, nameof(_vm.OpenLastFileOnStart),
                 new Binding(nameof(_vm.ShowRecentFiles)) { Source = _vm }),
+            MakeCheckboxSetting(Se.Language.Options.Settings.RememberFindHistory, nameof(_vm.RememberFindHistory)),
             // (#9382) One row, three values: leave the save encoding alone, or preset it to one of
             // the two UTF-8 variants. A switch plus a second control would be the only mixed row in
             // the window - every other row is either a switch with a button or a named value, and so
@@ -1297,6 +1298,10 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAutoBreak, nameof(_vm.TextBoxButtonShowAutoBreak)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowUnbreak, nameof(_vm.TextBoxButtonShowUnbreak)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowItalic, nameof(_vm.TextBoxButtonShowItalic)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowBold, nameof(_vm.TextBoxButtonShowBold)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowUnderline, nameof(_vm.TextBoxButtonShowUnderline)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAlignment, nameof(_vm.TextBoxButtonShowAlignment)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowSplit, nameof(_vm.TextBoxButtonShowSplit)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowColor, nameof(_vm.TextBoxButtonShowColor)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRemoveFormatting, nameof(_vm.TextBoxButtonShowRemoveFormatting)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAiAssistant, nameof(_vm.TextBoxButtonShowAiAssistant)),

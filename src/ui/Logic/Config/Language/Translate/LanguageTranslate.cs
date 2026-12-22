@@ -3,6 +3,9 @@
 public class LanguageTranslate
 {
     public string TranslateViaCopyPaste { get; set; }
+    public string Provider { get; set; }
+    public string OpenWebsite { get; set; }
+    public string ProviderCharacterLimit { get; set; }
     public string MaxBlockSize { get; set; }
     public string LineSeparator { get; set; }
     public string BlockCopyInfo { get; set; }
@@ -34,6 +37,10 @@ public class LanguageTranslate
     public string ReadyToTranslate { get; set; }
     public string Translating { get; set; }
     public string TranslationComplete { get; set; }
+    public string UnchangedTranslationsX { get; set; }
+    public string UnchangedLinesHint { get; set; }
+    public string SelectAllUnchangedLines { get; set; }
+    public string RetryUnchangedLines { get; set; }
     public string TranslateInPlaceNoOriginal { get; set; }
     public string TranslationCancelled { get; set; }
     public string SwapLanguages { get; set; }
@@ -105,6 +112,9 @@ public class LanguageTranslate
     public LanguageTranslate()
     {
         TranslateViaCopyPaste = "Auto-translate via copy/paste";
+        Provider = "Provider";
+        OpenWebsite = "Open website";
+        ProviderCharacterLimit = "{0:N0} characters";
         MaxBlockSize = "Max block size";
         LineSeparator = "Line separator";
         BlockCopyInfo = "Go to translator/AI and paste text (already in clipboard), copy result back to clipboard and click the button below.";
@@ -136,6 +146,10 @@ public class LanguageTranslate
         ReadyToTranslate = "Ready to translate";
         Translating = "Translating...";
         TranslationComplete = "Translation complete";
+        UnchangedTranslationsX = "Unchanged lines: {0}";
+        UnchangedLinesHint = "Click to go to the next unchanged line. Right-click to select or retry all unchanged lines.";
+        SelectAllUnchangedLines = "Select all unchanged lines";
+        RetryUnchangedLines = "Retry all unchanged lines";
         TranslateInPlaceNoOriginal = "Translate in place (do not create original)";
         TranslationCancelled = "Translation cancelled";
         SwapLanguages = "Swap source and target languages";

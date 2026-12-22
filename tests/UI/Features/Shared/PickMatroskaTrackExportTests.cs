@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.BluRaySup;
 using Nikse.SubtitleEdit.Core.ContainerFormats.Matroska;
+using Nikse.SubtitleEdit.Core.VobSub;
 using Nikse.SubtitleEdit.Features.Shared.PickMatroskaTrack;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
 using Nikse.SubtitleEdit.Features.Shared.PromptFilesSaved;
@@ -195,14 +196,16 @@ public class PickMatroskaTrackExportTests
     }
 
     [AvaloniaTheory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public async Task Export_ShowsProgressAndWritesSelectedTracks(bool multiple, bool cancel)
+    [InlineData(false, false, false)]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task Export_ShowsProgressAndWritesSelectedTracks(bool multiple, bool cancel, bool missingDuration)
     {
         using var settings = new SettingsScope("General.WindowPositions");
         Se.Settings.General.WindowPositions = [];
-        using var mkv = new MatroskaFile(Path.Combine(AppContext.BaseDirectory, "Files", "sample_MKV_VobSub_PGS.mkv"));
+        var sample = missingDuration ? "sample_MKV_ffmpeg_VobSub_no_duration.mkv" : "sample_MKV_VobSub_PGS.mkv";
+        using var mkv = new MatroskaFile(Path.Combine(AppContext.BaseDirectory, "Files", sample));
         var folder = Directory.CreateTempSubdirectory();
         var destination = new Destination(folder.FullName);
         var services = new ServiceCollection();
@@ -230,7 +233,7 @@ public class PickMatroskaTrackExportTests
             }
             else
             {
-                vm.TracksGrid.SelectedItem = vm.Tracks.Single(t => t.Codec == MatroskaTrackType.BluRay);
+                vm.TracksGrid.SelectedItem = vm.Tracks.Single(t => t.Codec == (missingDuration ? MatroskaTrackType.VobSub : MatroskaTrackType.BluRay));
             }
 
             var bar = window.GetLogicalDescendants().OfType<ProgressBar>().Single();
@@ -267,9 +270,23 @@ public class PickMatroskaTrackExportTests
             }
 
             Assert.Equal(100, progress.Last());
+            if (missingDuration)
+            {
+                var parser = new VobSubParser(false);
+                parser.OpenSubIdx(Assert.Single(folder.GetFiles("*.sub")).FullName, Assert.Single(folder.GetFiles("*.idx")).FullName);
+                var packs = parser.MergeVobSubPacks();
+                Assert.Equal(5, packs.Count);
+                // Inspect the written stop commands, before any playback-time fallback.
+                Assert.All(packs, pack => Assert.True(pack.SubPicture.Delay > TimeSpan.Zero));
+                Assert.InRange(packs[^1].SubPicture.Delay.TotalMilliseconds, 2980, 3010);
+                return;
+            }
+
             var sup = Assert.Single(folder.GetFiles("*.sup"));
             var cues = BluRaySupParser.ParseBluRaySup(sup.FullName, new StringBuilder());
             Assert.Equal(2, cues.Count);
+            // The source PCS declares 25 fps (0x30). An unset export rate defaults to 23.976.
+            Assert.All(cues, cue => Assert.Equal(0x30, cue.FramesPerSecondType));
             if (!multiple)
             {
                 Assert.True(cues[0].IsForced);
@@ -309,7 +326,7 @@ public class PickMatroskaTrackExportTests
             }
 
             Assert.Equal(!multiple, vm.OkCommand.CanExecute(null));
-            if (!multiple)
+            if (!multiple && !missingDuration)
             {
                 vm.GetPreParsedBluRaySubtitles(vm.SelectedTrack!.TrackNumber)![0].PcsObjects[0].IsForced = true;
             }

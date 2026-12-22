@@ -27,7 +27,7 @@ Despite being called "Advanced Sub Station Alpha," the file extension remains `.
 - ✅ Karaoke effects support
 
 **Cons:**
-- ❌ No new specification since [v4.00+](http://www.tcax.org/docs/ass-specs.htm) (2002)
+- ❌ No new specification since [v4.00+](https://web.archive.org/web/2020/http://www.tcax.org/docs/ass-specs.htm) (2002)
 - ❌ Limited number of full-featured editors
 - ❌ Poorly chosen file extension
 - ❌ Unintuitive BGR color format and inverted alpha values
@@ -445,11 +445,11 @@ Subtitle Edit can convert many formats to ASS:
 
 ### Libraries and Renderers
 - [libass](https://github.com/libass/libass) — Portable subtitle renderer
-- [VSFilter](https://github.com/HomeOfVapourSynthEvolution/VSFilterMod) — Classic renderer
+- VSFilter — Classic renderer
 - [xy-VSFilter](https://github.com/Cyberbeing/xy-VSFilter) — Enhanced renderer
 
 ### Documentation
-- [ASS v4.00+ Specification](http://www.tcax.org/docs/ass-specs.htm) — Official spec (outdated)
+- [ASS v4.00+ Specification](https://web.archive.org/web/2020/http://www.tcax.org/docs/ass-specs.htm) — Official spec (outdated)
 - [Aegisub ASS Tags](http://docs.aegisub.org/3.2/ASS_Tags/) — Comprehensive tag reference
 - [Matroska Subtitles](https://www.matroska.org/technical/subtitles.html) — Embedding ASS in MKV
 

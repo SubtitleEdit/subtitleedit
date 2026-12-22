@@ -1,6 +1,7 @@
 ﻿using Nikse.SubtitleEdit.Core.BluRaySup;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.VobSub;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using SkiaSharp;
 using Paragraph = Nikse.SubtitleEdit.Core.Common.Paragraph;
 
@@ -157,11 +158,21 @@ internal static class VobSubExtractor
     /// Inserts <paramref name="index"/> before the <c>.sub</c> extension —
     /// <c>movie.sub</c> with index 2 → <c>movie.2.sub</c>.
     /// </summary>
-    private static string InsertStreamIndex(string subOutputPath, int index)
+    internal static string InsertStreamIndex(string subOutputPath, int index)
     {
         var dir = Path.GetDirectoryName(subOutputPath) ?? string.Empty;
         var stem = Path.GetFileNameWithoutExtension(subOutputPath);
-        return Path.Combine(dir, $"{stem}.{index}.sub");
+        var suffix = $".{index}.sub";
+        var path = FileNameLengthHelper.Combine(dir, stem, suffix);
+        if (Path.GetFileName(path) != stem + suffix)
+        {
+            for (var n = 2; Path.Exists(path) || Path.Exists(Path.ChangeExtension(path, ".idx")); n++)
+            {
+                path = FileNameLengthHelper.Combine(dir, stem, $"_{n}{suffix}");
+            }
+        }
+
+        return path;
     }
 
     private static int CopyOneStream(IReadOnlyList<VobSubMergedPack> packs, string outputPath, bool isPal, int streamId, DvdSubtitleLanguage language, IReadOnlyList<SKColor> palette)

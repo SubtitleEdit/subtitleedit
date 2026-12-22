@@ -20,8 +20,12 @@ namespace UITests.Features.Main;
 /// dialog then wrote the stock header back, styles gone), and style names with the SSA "*" prefix
 /// (stripped on the way back, so no name matched the header).
 /// </summary>
-public class AssaStylesDialogKeepsLineStylesTests
+public class AssaStylesDialogKeepsLineStylesTests : IDisposable
 {
+    private readonly MainLayoutScope _layout = new();
+
+    public void Dispose() => _layout.Dispose();
+
     private static readonly string[] LineStyles =
         ["Gothic", "Gothic", "Default", "Default", "Default", "Gothic", "B Gothic", "Default", "Gothic", "Default"];
 

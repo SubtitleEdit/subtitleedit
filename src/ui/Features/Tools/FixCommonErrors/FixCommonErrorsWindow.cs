@@ -11,6 +11,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.Controls.Presenters;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using System;
 using Nikse.SubtitleEdit.Controls;
 using Nikse.SubtitleEdit.Features.Files.Compare;
@@ -634,6 +635,15 @@ public class FixCommonErrorsWindow : Window
                 _vm.SelectAndScrollTo(item);
             }
         };
+        // AlwaysSelected preselects the first fix, so clicking it won't raise SelectionChanged.
+        dataGridFixes.AddHandler(InputElement.TappedEvent, (_, e) =>
+        {
+            // Bound cells can have the displayed value as their data context.
+            if ((e.Source as Visual)?.FindAncestorOfType<TableViewRow>(includeSelf: true)?.DataContext is FixDisplayItem item)
+            {
+                _vm.SelectAndScrollTo(item);
+            }
+        }, handledEventsToo: true);
 
         // Fixes header: select all/none, re-scan and apply - the repeated step 2 action.
         var buttonSelectAll = EditorChrome.MakeTextToolButton("fa-solid fa-square-check", Se.Language.General.SelectAll, _vm.FixesSelectAllCommand);

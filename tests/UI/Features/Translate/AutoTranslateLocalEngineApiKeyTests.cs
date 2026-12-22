@@ -16,7 +16,7 @@ namespace UITests.Features.Translate;
 /// URL setting, so a key only goes to the address it was entered for. The server Subtitle Edit
 /// starts itself asks for no key and is never sent the one saved for an external llama.cpp server.
 /// </summary>
-public class AutoTranslateLocalEngineApiKeyTests
+public class AutoTranslateLocalEngineApiKeyTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

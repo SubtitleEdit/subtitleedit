@@ -45,8 +45,8 @@ public class ExportHandlerDost : IExportHandler
     {
         _count++;
         string numberString = string.Format("{0:0000}", _count);
-        var fileName = Path.Combine(_folderName, Path.GetFileNameWithoutExtension(_folderName).Replace(" ", "_")) + "_" + numberString + ".png";
-        File.WriteAllBytes(fileName, param.Bitmap.ToPngArray());
+        var stem = Path.GetFileNameWithoutExtension(_folderName).Replace(" ", "_");
+        var fileName = NumberedPng.Write(_folderName, stem, _count, param.Bitmap.ToPngArray());
 
         const string paragraphWriteFormat = "{0}\t{1}\t{2}\t{4}\t{5}\t{3}\t0\t0";
 

@@ -25,7 +25,7 @@ public static class AssaStyleStorageHelper
     /// format-switched file can hold an ASSA header while the selected format is SSA (and vice
     /// versa), and both save paths convert the header on write.
     /// </summary>
-    private static bool HasSsaOrAssaStyles(string? header)
+    internal static bool HasSsaOrAssaStyles(string? header)
     {
         return !string.IsNullOrEmpty(header) &&
                (header.Contains("[V4+ Styles]", StringComparison.OrdinalIgnoreCase) ||

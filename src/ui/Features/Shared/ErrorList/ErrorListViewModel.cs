@@ -93,7 +93,10 @@ public partial class ErrorListViewModel : ObservableObject
             return;
         }
 
-        await File.WriteAllBytesAsync(fileName, makeContent());
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, makeContent())))
+        {
+            return;
+        }
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>
         {

@@ -107,10 +107,24 @@ public static partial class MergeAndSplitHelper
             // which decides un-breaking from LanguagesAllowingLineMerging - both are properties
             // of the text being sent, not of the language being requested.
             formattingList = HandleFormatting(tempSubtitle, 0, TextRulesLanguage(source.Code));
+            // Any font markup left after extraction is local to part of a cue. Never
+            // let a sentence split move it (or half of an opening tag) to another cue.
+            var styled = Array.FindIndex(tempSubtitle, row => Formatting.HasFontMarkup(row.Text));
+            if (styled == 0)
+            {
+                return await TranslateFontRuns(tempSubtitle[0].Text, formattingList[0], rows[index], source, target,
+                    autoTranslator, cancellationToken, applyRowUpdate);
+            }
+
+            if (styled > 0)
+            {
+                tempSubtitle = tempSubtitle[..styled];
+            }
+
             noSentenceEndingSource = initialNoSentenceEndingSource;
             mergeResult = TryMergeLines(tempSubtitle, 0, maxChars, ref noSentenceEndingSource, noSentenceEndingTarget,
                 sourceLanguage, joinContinuousRowsWithLineBreak);
-            if (!mergeResult.ReachedEndOfRows || index + count >= rows.Count)
+            if (styled >= 0 || !mergeResult.ReachedEndOfRows || index + count >= rows.Count)
             {
                 break;
             }
@@ -155,6 +169,57 @@ public static partial class MergeAndSplitHelper
         return TrySplitStrategies(rows, target, index, tempSubtitle, formattingList, mergeResult, mergedTranslation, applyRowUpdate);
     }
 
+    [GeneratedRegex(@"(</font>|<font [^>]+>)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex FontTags();
+
+    private static async Task<int> TranslateFontRuns(string text, Formatting outer, TranslateRow row,
+        TranslationPair source, TranslationPair target, IAutoTranslator translator,
+        CancellationToken cancellationToken, Action<Action> applyRowUpdate)
+    {
+        // Captured tags stay at odd indexes. Keep them and the whitespace between speakers
+        // verbatim, and publish the cue only after every text run has translated successfully.
+        var parts = FontTags().Split(text);
+        for (var i = 0; i < parts.Length; i += 2)
+        {
+            var spoken = parts[i].Trim();
+            // A model translating an isolated reply can drop its speaker dash (#17860).
+            if (spoken.Length > 1 && DialogDashes.Contains(spoken[0]) && char.IsWhiteSpace(spoken[1]))
+            {
+                spoken = spoken[1..].TrimStart();
+            }
+
+            if (spoken.Length == 0)
+            {
+                continue;
+            }
+
+            var formatting = new Formatting();
+            var input = formatting.SetTagsAndReturnTrimmed(spoken, TextRulesLanguage(source.Code));
+            // Dashes and punctuation outside a font tag form separate runs. Keep them
+            // in place even when the engine returns nothing for punctuation alone.
+            if (formatting.KeepsOriginalText || !HtmlUtil.RemoveHtmlTags(input, true).EnumerateRunes().Any(Rune.IsLetterOrDigit))
+            {
+                continue;
+            }
+
+            await DelayBetweenRequestsIfNeeded(cancellationToken);
+            var result = await translator.Translate(input, source.Code, target.Code, cancellationToken);
+            _lastTranslateCompletedUtc = DateTime.UtcNow;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(result))
+            {
+                return 0;
+            }
+
+            var start = parts[i].TrimEnd().Length - spoken.Length;
+            parts[i] = parts[i][..start] + formatting.ReAddFormatting(result) + parts[i][(start + spoken.Length)..];
+        }
+
+        var translated = outer.ReAddFormatting(string.Concat(parts));
+        applyRowUpdate(() => row.TranslatedText = translated);
+        return 1;
+    }
+
     private static async Task<int> TranslateChatGptBatch(
         ObservableCollection<TranslateRow> rows, TranslationPair source, TranslationPair target,
         int index, ChatGptTranslate translator, int maxBytes, CancellationToken cancellationToken,
@@ -168,7 +233,7 @@ public static partial class MergeAndSplitHelper
         for (var offset = 0; offset < count; offset++)
         {
             var original = rows[index + offset];
-            if (string.IsNullOrWhiteSpace(original.Text) || IsKeptUntranslated(original.Text))
+            if (string.IsNullOrWhiteSpace(original.Text) || IsKeptUntranslated(original.Text) || Formatting.HasFontMarkup(batchRows[offset].Text))
             {
                 break;
             }

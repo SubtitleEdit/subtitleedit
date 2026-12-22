@@ -67,8 +67,7 @@ public class AssaDrawBackgroundTests
         }
         finally
         {
-            window.Close();
-            File.Delete(png);
+            window.CloseAfterTest(() => File.Delete(png));
         }
     }
 
@@ -85,8 +84,7 @@ public class AssaDrawBackgroundTests
         }
         finally
         {
-            window.Close();
-            File.Delete(fileName);
+            window.CloseAfterTest(() => File.Delete(fileName));
         }
     }
 
@@ -108,9 +106,11 @@ public class AssaDrawBackgroundTests
         }
         finally
         {
-            window.Close();
-            Se.Settings.Assa.DrawBackgroundOpacity = oldOpacity;
-            Se.Settings.Assa.DrawBackgroundStretch = oldStretch;
+            window.CloseAfterTest(() =>
+            {
+                Se.Settings.Assa.DrawBackgroundOpacity = oldOpacity;
+                Se.Settings.Assa.DrawBackgroundStretch = oldStretch;
+            });
         }
     }
 
@@ -153,8 +153,7 @@ public class AssaDrawBackgroundTests
         }
         finally
         {
-            window.Close();
-            File.Delete(png);
+            window.CloseAfterTest(() => File.Delete(png));
         }
     }
 
@@ -192,9 +191,11 @@ public class AssaDrawBackgroundTests
         }
         finally
         {
-            window.Close();
-            File.Delete(png);
-            File.Delete(notAVideo);
+            window.CloseAfterTest(() =>
+            {
+                File.Delete(png);
+                File.Delete(notAVideo);
+            });
         }
     }
 }

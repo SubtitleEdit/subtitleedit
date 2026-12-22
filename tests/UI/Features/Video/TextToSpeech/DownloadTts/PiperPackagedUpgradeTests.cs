@@ -46,7 +46,7 @@ public sealed class PiperPackagedUpgradeTests
             var before = await piper.Speak(text, output, voice, null, null, null, timeout.Token);
             Assert.True(before.Error);
 
-            using (var upgrade = File.OpenRead(Path.Combine(fixtureRoot!, "piper-1.8.0-win-x64.zip")))
+            using (var upgrade = File.OpenRead(Path.Combine(fixtureRoot!, $"piper-{TtsDownloadService.PiperVersion}-win-x64.zip")))
             {
                 DownloadTtsViewModel.InstallPiper(unpacker, upgrade, folder);
             }

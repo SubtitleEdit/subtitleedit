@@ -568,7 +568,6 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             new CrispAsrMadladTranslate(),
         ];
         SelectedAutoTranslator = AutoTranslators[0];
-        OnAutoTranslatorChanged();
 
         SelectedFromFrameRate = FromFrameRates[0];
         SelectedToFrameRate = ToFrameRates[1];
@@ -833,6 +832,14 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         return displayProfiles.First();
     }
 
+    internal void StoreTranslationLanguages(SeBatchConvert settings)
+    {
+        settings.AutoTranslateEngine = SelectedAutoTranslator.Name;
+        settings.AutoTranslateSourceLanguage = SelectedSourceLanguage?.Code ?? "auto";
+        settings.AutoTranslateTargetLanguage = SelectedTargetLanguage?.Code ?? "en";
+        settings.AutoTranslateExtraTargetLanguages = string.Join(",", GetExtraTargetLanguages().Select(p => p.Code));
+    }
+
     private void SaveSettings()
     {
         Se.Settings.Tools.BatchConvert.TargetFormat = SelectedTargetFormat ?? TargetFormats.First();
@@ -851,10 +858,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         Se.Settings.Tools.BatchConvert.AdjustDurationSeconds = AdjustSeconds;
         Se.Settings.Tools.BatchConvert.AdjustDurationPercentage = AdjustPercent;
 
-        Se.Settings.Tools.BatchConvert.AutoTranslateEngine = SelectedAutoTranslator.Name;
-        Se.Settings.Tools.BatchConvert.AutoTranslateSourceLanguage = SelectedSourceLanguage?.TwoLetterIsoLanguageName ?? "auto";
-        Se.Settings.Tools.BatchConvert.AutoTranslateTargetLanguage = SelectedTargetLanguage?.TwoLetterIsoLanguageName ?? "en";
-        Se.Settings.Tools.BatchConvert.AutoTranslateExtraTargetLanguages = string.Join(",", GetExtraTargetLanguages().Select(p => p.Code));
+        StoreTranslationLanguages(Se.Settings.Tools.BatchConvert);
         Se.Settings.Tools.BatchConvert.LlamaCppUseRemoteServer = LlamaCppUseRemoteServer;
 
         // Change casing
@@ -1697,7 +1701,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
                 }
 
                 var end = DateTime.UtcNow.Ticks;
-                var elapsed = new TimeSpan(end - start).TotalMilliseconds;
+                var elapsed = FormatElapsed(new TimeSpan(end - start));
                 var message = failedCount > 0
                     ? string.Format(Se.Language.Tools.BatchConvert.XConvertedYFailedInZ, convertedCount, failedCount, elapsed)
                     : string.Format(Se.Language.General.XFilesConvertedInY, convertedCount, elapsed);
@@ -2865,6 +2869,20 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     /// The path a folder actually points at: the final symlink/junction target for links, the
     /// full path otherwise. Used to detect when two folders in a walk are the same directory.
     /// </summary>
+    /// <summary>"48.2 s", "3:07" or "1:02:05" - the summary used to show raw milliseconds.</summary>
+    internal static string FormatElapsed(TimeSpan elapsed)
+    {
+        if (elapsed.TotalSeconds < 59.95)
+        {
+            return elapsed.TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture) + " s";
+        }
+
+        var rounded = TimeSpan.FromSeconds(Math.Round(elapsed.TotalSeconds));
+        return rounded.TotalHours >= 1
+            ? $"{(int)rounded.TotalHours}:{rounded.Minutes:00}:{rounded.Seconds:00}"
+            : $"{rounded.Minutes}:{rounded.Seconds:00}";
+    }
+
     private static string ResolveFolderKey(string path)
     {
         try
@@ -3579,7 +3597,8 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private async Task ShowTransportStreamSettings()
     {
-        await _windowService.ShowDialogAsync<BatchConvertTsSettingsWindow, BatchConvertTsSettingsViewModel>(Window!);
+        await _windowService.ShowDialogAsync<BatchConvertTsSettingsWindow, BatchConvertTsSettingsViewModel>(Window!,
+            vm => vm.Initialize((SelectedBatchItem ?? BatchItems.FirstOrDefault())?.FileName));
     }
 
     [RelayCommand]
@@ -4599,6 +4618,9 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             ? models.Where(m => !m.CompletionOnly).ToList()
             : models;
     }
+
+    // Settings and presets can select an engine before its ComboBox exists.
+    partial void OnSelectedAutoTranslatorChanged(IAutoTranslator value) => OnAutoTranslatorChanged();
 
     internal void OnAutoTranslatorChanged()
     {

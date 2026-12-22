@@ -14,7 +14,7 @@ namespace UITests.Features.Tools.BatchConvert;
 /// files added mid-run were silently skipped (#15116). The Add/Remove/Clear toolbar buttons are
 /// therefore locked while converting, like the Delete key and the context menu already were.
 /// </summary>
-public class BatchConvertToolbarLockTests
+public class BatchConvertToolbarLockTests : TestWithFreshSettings
 {
     [AvaloniaFact]
     public void FileListButtons_AreEnabledOnOpen_AndLockedWhileControlsAreDisabled()

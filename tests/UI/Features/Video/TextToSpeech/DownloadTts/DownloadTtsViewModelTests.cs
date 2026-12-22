@@ -26,6 +26,21 @@ public sealed class DownloadTtsViewModelTests : IDisposable
     }
 
     [Fact]
+    public void InstallPiper_UsesPreviousPackagedEngineUntilUpgrade()
+    {
+        var previous = Directory.CreateDirectory(Path.Combine(_folder, "engine-1.8.0")).FullName;
+        var executable = Path.Combine(previous, Piper.ExecutableName);
+        File.WriteAllText(executable, "previous runtime");
+        Assert.Equal(executable, Piper.GetPiperExecutableFileName(_folder));
+
+        using var archive = MakeArchive(Piper.ExecutableName);
+        DownloadTtsViewModel.InstallPiper(new ZipUnpacker(), archive, _folder);
+
+        Assert.Equal(Path.Combine(_folder, Piper.EngineFolderName, Piper.ExecutableName),
+            Piper.GetPiperExecutableFileName(_folder));
+    }
+
+    [Fact]
     public void InstallPiper_MissingExecutableLeavesPreviousEngineUsable()
     {
         var engine = Directory.CreateDirectory(Path.Combine(_folder, Piper.EngineFolderName)).FullName;

@@ -52,7 +52,7 @@ public class AssaDrawEnterKeyTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -80,7 +80,7 @@ public class AssaDrawEnterKeyTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 }

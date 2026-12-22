@@ -1,9 +1,50 @@
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.Core;
 
 public class JsonTest
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ObjectSeparatorsInTextRoundTrip(bool subUrbia)
+    {
+        SubtitleFormat format = subUrbia ? new SubUrbia() : new Json();
+        var original = new Subtitle();
+        original.Paragraphs.Add(new Paragraph("quote \"},{ and \\", 1000, 2000) { Extra = @"C:\new" });
+        original.Paragraphs.Add(new Paragraph("second", 3000, 4000));
+
+        var loaded = new Subtitle();
+        format.LoadSubtitle(loaded, [format.ToText(original, string.Empty)], string.Empty);
+
+        Assert.Equal(original.Paragraphs.Select(p => p.Text), loaded.Paragraphs.Select(p => p.Text));
+        if (subUrbia)
+        {
+            Assert.Equal(original.Paragraphs[0].Extra, loaded.Paragraphs[0].Extra);
+        }
+    }
+
+    [Theory]
+    [InlineData("""a\u005c\", suffix""", "a\\\", suffix")]
+    [InlineData("""a\u0022}, suffix""", "a\"}, suffix")]
+    [InlineData("""\u005cn""", @"\n")]
+    [InlineData("""\\u0041""", @"\u0041")]
+    [InlineData("@__1", "@__1")]
+    public void ReadTagDecodesEscapesOnce(string encoded, string expected)
+    {
+        var json = "{\"txt\":\"" + encoded + "\",\"clr\":1}";
+        Assert.Equal(expected, Json.DecodeJsonText(Json.ReadTag(json, "txt")));
+    }
+
+    [Theory]
+    [InlineData(@"a\nb")]
+    [InlineData(@"a\r\nb")]
+    public void DecodeNormalizesEscapedLineBreaks(string encoded)
+    {
+        Assert.Equal("a" + Environment.NewLine + "b", Json.DecodeJsonText(encoded));
+    }
+
     [Fact]
     public void TestUnicodeFirst()
     {

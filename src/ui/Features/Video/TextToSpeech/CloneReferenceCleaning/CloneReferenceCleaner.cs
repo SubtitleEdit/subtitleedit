@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using Avalonia.Controls;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.DownloadTts;
@@ -75,7 +76,7 @@ public static class CloneReferenceCleaner
     /// <returns>False when cleaning failed and the file was left as it was.</returns>
     public static async Task<bool> CleanFileAsync(string fileName, int? sampleRate, CancellationToken cancellationToken)
     {
-        var cleanedFileName = fileName + ".sidon.wav";
+        var cleanedFileName = Path.Combine(Path.GetDirectoryName(fileName) ?? string.Empty, Path.GetRandomFileName() + ".wav");
         try
         {
             await SidonAudioCpp.RestoreFileAsync(fileName, cleanedFileName, cancellationToken);
@@ -106,7 +107,7 @@ public static class CloneReferenceCleaner
         try
         {
             Directory.CreateDirectory(tempFolder);
-            var copyFileName = Path.Combine(tempFolder, Path.GetFileNameWithoutExtension(sourceFileName) + ".wav");
+            var copyFileName = FileNameLengthHelper.Combine(tempFolder, Path.GetFileNameWithoutExtension(sourceFileName), ".wav");
             var arguments = $"-y -i \"{sourceFileName}\" -vn -ac 1 -c:a pcm_s16le \"{copyFileName}\"";
             using (var process = FfmpegGenerator.GetProcess(arguments, (_, _) => { }))
             {
@@ -188,7 +189,7 @@ public static class CloneReferenceCleaner
             return true;
         }
 
-        var resampledFileName = fileName + ".resampled.wav";
+        var resampledFileName = Path.Combine(Path.GetDirectoryName(fileName) ?? string.Empty, Path.GetRandomFileName() + ".wav");
         try
         {
             var arguments = ResampleParameters(cleanedFileName, resampledFileName, sampleRate.Value);

@@ -121,6 +121,127 @@ public class MergeAndSplitHelperTests
     }
 
     [Fact]
+    public async Task GoogleV1_RepeatedFontWrappersStayOutOfMergedSentence_Issue17860()
+    {
+        const string yellow = "<font color=\"yellow\">";
+        var rows = MakeRows(
+            $"{yellow}The station</font>\n{yellow}is very close,</font>",
+            $"{yellow}but the train is late.</font>");
+        using var translator = new RecordingGoogleTranslator();
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, CancellationToken.None);
+
+        Assert.Equal(2, count);
+        Assert.Equal("The station is very close, but the train is late.", Assert.Single(translator.Requests));
+        Assert.StartsWith(yellow + "Stationen", rows[0].TranslatedText);
+        Assert.All(rows, row => Assert.Matches(@"^<font color=""yellow"">[^<>]+</font>$", row.TranslatedText));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DifferentSpeakerColorsStayOnTheirOwnLines_Issue17860(bool single)
+    {
+        var rows = MakeRows("Before.",
+            "<font color='yellow'><i>The train</i></font>\n<font color='green'>The door.</font>", "After.");
+        using var translator = new RecordingGoogleTranslator();
+        var source = new TranslationPair("English", "en");
+        var target = new TranslationPair("Danish", "da");
+
+        Assert.Equal(1, await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, source, target, 0, translator, single, CancellationToken.None));
+        Assert.Equal(1, await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, source, target, 1, translator, single, CancellationToken.None));
+
+        Assert.Equal(new[] { "Before.", "The train", "The door." }, translator.Requests);
+        Assert.Equal("<font color='yellow'><i>Toget</i></font>" + Environment.NewLine +
+                     "<font color='green'>Døren.</font>", rows[1].TranslatedText);
+        Assert.Empty(rows[2].TranslatedText);
+    }
+
+    [Theory]
+    [InlineData("<b>-</b> <font color='yellow'>The train</font> <font color='green'>The door.</font>",
+                "<b>-</b> <font color='yellow'>Toget</font> <font color='green'>Døren.</font>")]
+    [InlineData("- <font color='yellow'>The train</font>\n- <font color='green'>The door.</font>",
+                "- <font color='yellow'>Toget</font>\n- <font color='green'>Døren.</font>")]
+    [InlineData("<font color='yellow'>The train</font>… <font color='green'>The door.</font>!",
+                "<font color='yellow'>Toget</font>… <font color='green'>Døren.</font>!")]
+    [InlineData("<font color='yellow'>The train</font>\n<font color='green'>- The door.</font>",
+                "<font color='yellow'>Toget</font>\n<font color='green'>- Døren.</font>")]
+    [InlineData("The train\n<font color='green'>The door.</font>", "Toget\n<font color='green'>Døren.</font>")]
+    [InlineData("<font color='green'>The train</font>\nThe door.", "<font color='green'>Toget</font>\nDøren.")]
+    [InlineData("<font color='green'>The train</font> <font color='white'>The door.</font>",
+                "<font color='green'>Toget</font> <font color='white'>Døren.</font>")]
+    public async Task ColorChangesPreserveSpeakerSpacing_Issue17860(string input, string expected)
+    {
+        var rows = MakeRows(input);
+        using var translator = new RecordingGoogleTranslator();
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, CancellationToken.None);
+
+        Assert.Equal(1, count);
+        Assert.Equal(new[] { "The train", "The door." }, translator.Requests);
+        Assert.Equal(expected.ReplaceLineEndings(), rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task RepeatedFontWithNestedItalicsKeepsBothStyles_Issue17860()
+    {
+        const string font = "<font color='green'>";
+        var rows = MakeRows($"{font}<i>The train</i></font>\n{font}<i>is late.</i></font>");
+        using var translator = new RecordingGoogleTranslator();
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, CancellationToken.None);
+
+        Assert.Equal(1, count);
+        Assert.Equal("The train is late.", Assert.Single(translator.Requests));
+        Assert.Equal($"{font}<i>Toget is late.</i></font>", rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task CancelledMixedColorTranslationLeavesCueUntouched_Issue17860()
+    {
+        var rows = MakeRows("Hello.\n<font color='green'>Goodbye.</font>");
+        rows[0].TranslatedText = "Previous translation";
+        using var cancellation = new CancellationTokenSource();
+        var requests = new List<string>();
+        var translator = new CapturingTranslator(text =>
+        {
+            requests.Add(text);
+            cancellation.Cancel();
+        }) { Result = "Hej." };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, cancellation.Token));
+
+        Assert.Equal("Hello.", Assert.Single(requests));
+        Assert.Equal("Previous translation", rows[0].TranslatedText);
+    }
+
+    [Fact]
+    public async Task InlineColorDoesNotCrossCueBoundary_Issue17860()
+    {
+        var rows = MakeRows("The <font color='red'>red</font> train", "is late.");
+        using var translator = new RecordingGoogleTranslator();
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, CancellationToken.None);
+
+        Assert.Equal(1, count);
+        Assert.Equal(new[] { "The", "red", "train" }, translator.Requests);
+        Assert.Equal(rows[0].Text, rows[0].TranslatedText);
+        Assert.Empty(rows[1].TranslatedText);
+    }
+
+    [Fact]
     public async Task GoogleV1_KeepsPausesAndSpeakerChangesInARequestThatFits()
     {
         var rows = MakeRows("[SPEAKER_00] : The station.", "[SPEAKER_01] : The train.", "[SPEAKER_01] : The door.");

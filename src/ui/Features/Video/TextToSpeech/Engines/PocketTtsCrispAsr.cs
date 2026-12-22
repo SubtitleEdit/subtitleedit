@@ -425,7 +425,7 @@ public class PocketTtsCrispAsr : ITtsEngine, IPerLineCloneEngine
                 baseName = baseName.Substring(PerLineReferencePrefix.Length);
             }
 
-            var stagedFileName = Path.Combine(GetSetVoicesFolder(), PerLineReferencePrefix + baseName + ".wav");
+            var stagedFileName = Path.Combine(GetSetVoicesFolder(), VoiceCloneImporter.ReferenceName(baseName, PerLineReferencePrefix));
             File.Copy(clipFileName, stagedFileName, overwrite: true);
             return stagedFileName;
         }

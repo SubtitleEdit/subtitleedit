@@ -15,7 +15,7 @@ namespace UITests.Features.Translate;
 /// url, key and model like the regular OpenAI Compatible engine, from its own settings, and speaks
 /// plain OpenAI chat-completions, without the llama.cpp request fields.
 /// </summary>
-public class AutoTranslateOpenAiCompatibleAdvancedTests
+public class AutoTranslateOpenAiCompatibleAdvancedTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

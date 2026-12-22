@@ -60,6 +60,7 @@ public partial class VisualSyncViewModel : ObservableObject
     private readonly IVideoPreviewSubtitle _previewSubtitleRight;
 
     private string? _videoFileName;
+    private string? _subtitleFileName;
     private string? _wavePeaksVideoFileName;
     private bool _closed; // set by OnClosing; stops the posted half of Initialize from starting a pump on a disposed player
     private UiTickPump _positionTimer = new(TimeSpan.FromMilliseconds(150)); // posted ticks, not a DispatcherTimer - see UiTickPump
@@ -135,6 +136,7 @@ public partial class VisualSyncViewModel : ObservableObject
         SetVideoInFo(videoFileName);
         Paragraphs = new ObservableCollection<SubtitleDisplayItem>(paragraphs.Select(p => new SubtitleDisplayItem(p)));
         _videoFileName = videoFileName;
+        _subtitleFileName = subtitleFileName;
         _subtitleLines = paragraphs;
         _sortedLines = null;
 
@@ -664,7 +666,7 @@ public partial class VisualSyncViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+        var fileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: string.IsNullOrEmpty(_videoFileName) ? _subtitleFileName : _videoFileName);
         if (string.IsNullOrEmpty(fileName) || !File.Exists(fileName))
         {
             return;

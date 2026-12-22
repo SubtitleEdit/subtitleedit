@@ -10,15 +10,36 @@ namespace UITests.Logic;
 // owned modal - Avalonia's Hide() cascades to owned windows and ShowDialog refuses a hidden
 // owner - so WindowService.ShowWithWindowsHiddenAsync shows an unowned top-level window and
 // owns the hide/re-show bookkeeping.
-public class ShowWithWindowsHiddenTests
+public class ShowWithWindowsHiddenTests : IDisposable
 {
+    private readonly TestWindows _windows = new();
+
+    public void Dispose() => _windows.Dispose();
+
+    [AvaloniaFact]
+    public void Cleanup_ClosesTheToolBeforeItsHiddenOwnerIsRestored()
+    {
+        var owner = _windows.Track(new Window());
+        owner.Show();
+        var tool = _windows.Track(new Window());
+        var task = WindowService.ShowWithWindowsHiddenAsync(tool, [owner], activateAfterwards: owner);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(owner.IsVisible);
+
+        _windows.Dispose();
+
+        Assert.True(task.IsCompletedSuccessfully);
+        Assert.Null(tool.PlatformImpl);
+        Assert.Null(owner.PlatformImpl);
+    }
+
     [AvaloniaFact]
     public void HidesTheOwnerWhileOpen_AndBringsItBackActivatedOnClose()
     {
-        var owner = new Window();
+        var owner = _windows.Track(new Window());
         owner.Show();
 
-        var tool = new Window();
+        var tool = _windows.Track(new Window());
         var task = WindowService.ShowWithWindowsHiddenAsync(tool, [owner], activateAfterwards: owner);
         Dispatcher.UIThread.RunJobs();
 
@@ -38,13 +59,13 @@ public class ShowWithWindowsHiddenTests
     [AvaloniaFact]
     public void VisibleCompanionsAreHiddenAndRestored_HiddenOnesStayHidden()
     {
-        var owner = new Window();
+        var owner = _windows.Track(new Window());
         owner.Show();
-        var shownCompanion = new Window();
+        var shownCompanion = _windows.Track(new Window());
         shownCompanion.Show();
-        var hiddenCompanion = new Window(); // never shown, e.g. video not undocked
+        var hiddenCompanion = _windows.Track(new Window()); // never shown, e.g. video not undocked
 
-        var tool = new Window();
+        var tool = _windows.Track(new Window());
         var task = WindowService.ShowWithWindowsHiddenAsync(
             tool, [owner, shownCompanion, hiddenCompanion, null], activateAfterwards: owner);
         Dispatcher.UIThread.RunJobs();
@@ -65,11 +86,11 @@ public class ShowWithWindowsHiddenTests
     [AvaloniaFact]
     public void MinimizedOwnerIsRestoredToNormal()
     {
-        var owner = new Window();
+        var owner = _windows.Track(new Window());
         owner.Show();
         owner.WindowState = WindowState.Minimized;
 
-        var tool = new Window();
+        var tool = _windows.Track(new Window());
         var task = WindowService.ShowWithWindowsHiddenAsync(tool, [owner], activateAfterwards: owner);
         Dispatcher.UIThread.RunJobs();
 

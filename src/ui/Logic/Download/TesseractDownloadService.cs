@@ -16,10 +16,10 @@ public interface ITesseractDownloadService
 public class TesseractDownloadService : ITesseractDownloadService
 {
     private readonly HttpClient _httpClient;
-    private const string WindowsUrl = "https://github.com/SubtitleEdit/support-files/releases/download/tesseract555/Tesseract555.zip";
+    internal const string WindowsUrl = "https://github.com/SubtitleEdit/support-files/releases/download/tesseract556/Tesseract556.zip";
 
     /// <summary>Tesseract version behind <see cref="WindowsUrl"/>; stamped into the install folder.</summary>
-    public const string WindowsVersion = "5.5.5";
+    public const string WindowsVersion = "5.5.6";
 
     private const string VersionFileName = "version.txt";
 
@@ -46,6 +46,7 @@ public class TesseractDownloadService : ITesseractDownloadService
     public async Task DownloadTesseract(Stream stream, IProgress<float>? progress, CancellationToken cancellationToken)
     {
         await DownloadHelper.DownloadFileAsync(_httpClient, GetTesseractUrl(), stream, progress, cancellationToken);
+        await DownloadHashManager.VerifyDownloadAsync(stream, DownloadHashManager.Tesseract.Windows, "Tesseract", cancellationToken);
     }
 
     public async Task DownloadTesseractModel(string modelUrl, Stream stream, IProgress<float>? progress, CancellationToken cancellationToken)

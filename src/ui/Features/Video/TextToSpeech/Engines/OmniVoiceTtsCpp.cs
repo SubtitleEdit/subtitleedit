@@ -457,24 +457,6 @@ public class OmniVoiceTtsCpp : ITtsEngine, IPerLineCloneEngine
         }
     }
 
-    private static string GetUniqueDestinationFileName(string folder, string baseName, string extension)
-    {
-        var candidate = Path.Combine(folder, baseName + extension);
-        if (!File.Exists(candidate))
-        {
-            return candidate;
-        }
-
-        var number = 1;
-        do
-        {
-            candidate = Path.Combine(folder, $"{baseName}_{number}{extension}");
-            number++;
-        } while (File.Exists(candidate));
-
-        return candidate;
-    }
-
     public bool ImportVoice(string fileName) => ImportVoice(fileName, transcript: null);
 
     /// <summary>
@@ -491,7 +473,7 @@ public class OmniVoiceTtsCpp : ITtsEngine, IPerLineCloneEngine
 
         var voicesFolder = GetSetVoicesFolder();
         var baseName = Path.GetFileNameWithoutExtension(fileName);
-        var destinationFileName = GetUniqueDestinationFileName(voicesFolder, baseName, ".wav");
+        var destinationFileName = VoiceCloneImporter.GetUniqueDestinationFileName(voicesFolder, baseName);
 
         if (Path.GetExtension(fileName).Equals(".wav", StringComparison.OrdinalIgnoreCase))
         {

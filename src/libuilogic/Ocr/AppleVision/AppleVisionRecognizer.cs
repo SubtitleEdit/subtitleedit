@@ -47,6 +47,9 @@ public static partial class AppleVisionRecognizer
     private static partial IntPtr SendPtrPtrPtr(IntPtr receiver, IntPtr sel, IntPtr a, IntPtr b);
 
     [LibraryImport(LibObjC, EntryPoint = "objc_msgSend")]
+    private static partial byte SendBoolPtrPtr(IntPtr receiver, IntPtr sel, IntPtr a, IntPtr b);
+
+    [LibraryImport(LibObjC, EntryPoint = "objc_msgSend")]
     private static partial IntPtr SendPtrBytesLong(IntPtr receiver, IntPtr sel, byte[] bytes, long length);
 
     [LibraryImport(LibObjC, StringMarshalling = StringMarshalling.Utf8, EntryPoint = "objc_msgSend")]
@@ -142,6 +145,7 @@ public static partial class AppleVisionRecognizer
     }
 
     private static readonly Lazy<List<string>> Revision2Languages = new(() => ReadSupportedLanguageCodes(revision: 2));
+    private static readonly Lazy<List<string>> FastLanguages = new(() => ReadSupportedLanguageCodes(fast: true));
 
     // On Apple silicon running macOS 27.0, accurate revision 3 can fail at
     // model initialization (E5RT error 13). Once that happens a second request
@@ -155,7 +159,7 @@ public static partial class AppleVisionRecognizer
                supported.Value.Contains(languageCode, StringComparer.OrdinalIgnoreCase);
     }
 
-    private static List<string> ReadSupportedLanguageCodes(int? revision = null)
+    private static List<string> ReadSupportedLanguageCodes(int? revision = null, bool fast = false)
     {
         var list = new List<string>();
         if (!IsAvailable())
@@ -176,6 +180,11 @@ public static partial class AppleVisionRecognizer
             if (revision.HasValue)
             {
                 SendVoidLong(request, Sel("setRevision:"), revision.Value);
+            }
+
+            if (fast)
+            {
+                SendVoidLong(request, Sel("setRecognitionLevel:"), RecognitionLevelFast);
             }
 
             var supported = SendPtrPtr(request, Sel("supportedRecognitionLanguagesAndReturnError:"), IntPtr.Zero);
@@ -274,6 +283,36 @@ public static partial class AppleVisionRecognizer
             return new List<AppleVisionObservation>();
         }
 
+        if (UseRevision2(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture, fast, languageCode, Revision2Languages))
+        {
+            return RecognizeWithFallback(languageCode!, FastLanguages, cancellationToken,
+                useFast => PerformRequest(png, languageCode, useFast, revision2: !useFast));
+        }
+
+        return PerformRequest(png, languageCode, fast, revision2: false) ?? [];
+    }
+
+    // On macOS 27.0 even revision 2 can fail to initialize the accurate model (E5RT 13).
+    // Fast uses a separate model. Only a failed native request returns null.
+    internal static List<AppleVisionObservation> RecognizeWithFallback(string languageCode,
+        Lazy<List<string>> fastLanguages, CancellationToken cancellationToken,
+        Func<bool, List<AppleVisionObservation>?> recognize)
+    {
+        var observations = recognize(false);
+        if (observations != null)
+        {
+            return observations;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        // The first lookup calls Vision and can block while another worker initializes it.
+        var supported = fastLanguages.Value.Contains(languageCode, StringComparer.OrdinalIgnoreCase);
+        cancellationToken.ThrowIfCancellationRequested();
+        return supported ? recognize(true) ?? [] : [];
+    }
+
+    private static List<AppleVisionObservation>? PerformRequest(byte[] png, string? languageCode, bool fast, bool revision2)
+    {
         // Every NSString / NSArray / NSData below is autoreleased. Nothing drains the thread's
         // pool for us on a .NET worker thread, so without an explicit pool a batch of a few
         // thousand subtitle images would hold every intermediate object until the process ends.
@@ -288,7 +327,7 @@ public static partial class AppleVisionRecognizer
                 return new List<AppleVisionObservation>();
             }
 
-            if (UseRevision2(Environment.OSVersion.Version, RuntimeInformation.OSArchitecture, fast, languageCode, Revision2Languages))
+            if (revision2)
             {
                 SendVoidLong(request, Sel("setRevision:"), 2);
             }
@@ -319,7 +358,10 @@ public static partial class AppleVisionRecognizer
             }
 
             var requests = SendPtrPtr(Cls("NSArray"), Sel("arrayWithObject:"), request);
-            SendPtrPtrPtr(handler, Sel("performRequests:error:"), requests, IntPtr.Zero);
+            if (SendBoolPtrPtr(handler, Sel("performRequests:error:"), requests, IntPtr.Zero) == 0)
+            {
+                return null;
+            }
 
             // Materialized inside the try: the finally releases the request the enumerator reads.
             return ReadObservations(request).ToList();

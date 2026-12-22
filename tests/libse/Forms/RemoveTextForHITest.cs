@@ -27,6 +27,64 @@ public class RemoveTextForHITest
         return new RemoveTextForHI(settings);
     }
 
+    [Theory]
+    [InlineData("<font color=\"red\">* bell *</font>|<font color=\"blue\">Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!</font>|<font color=\"red\">* bell *</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">* bell *|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|* bell *</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font>|Listen.</font>", "<font color=\"blue\">Hello!|Listen.</font>")]
+    [InlineData("<font color=\"blue\">* bell * <font color=\"red\">* chime *</font>|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font> * chime *</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">\t<font color=\"red\">* bell *</font>|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font>\t</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<FONT color=\"red\">* bell *</FONT>|<font color=\"blue\">Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\"><font color=\"red\">* bell *</font>|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"red\">* bell *</font>|Hello!|<font color=\"blue\">* wind *</font>", "Hello!")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font></font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"red\">* wind|blowing *</font>", "")]
+    [InlineData("<font color='red'><b>*bell*</b></font>|Hello!", "Hello!")]
+    [InlineData("Hello!|<u><font color='red'>*bell*</font></u>", "Hello!")]
+    [InlineData("<b><font color='red'>*bell*</font>|Hello!</b>", "<b>Hello!</b>")]
+    [InlineData("<i>Hello!|<font color='red'>*bell*</font></i>|Listen.", "<i>Hello!</i>|Listen.")]
+    [InlineData("Hello!|<u><font color='red'>*bell*</font>|Listen.</u>", "Hello!|<u>Listen.</u>")]
+    [InlineData("<font color='red'>*bell*|*wind*</font>|Hello!", "Hello!")]
+    [InlineData("*wind|blowing*|Hello!|*bell*", "Hello!")]
+    public void RemoveSoundLine_PreservesDialogueFont(string input, string expected)
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("<font color=\"red\">Hello!|[bell]</font>|<font color=\"red\">[wind]</font>", "<font color=\"red\">Hello!</font>")]
+    [InlineData("<font color=\"red\">[wind]</font>|<font color=\"blue\">[bell]|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"red\">Hello!|[bell]</font>|Listen.", "<font color=\"red\">Hello!</font>|Listen.")]
+    [InlineData("Hello!|<font color=\"blue\">[bell]|Listen.</font>", "Hello!|<font color=\"blue\">Listen.</font>")]
+    public void RemoveMiddleSoundLine_PreservesFontBoundaries(string input, string expected)
+    {
+        var remover = MakeRemover();
+        remover.Settings.RemoveTextBetweenSquares = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("[[sound [[echo]]|continues]]", "")]
+    [InlineData("[[sound [[echo]]]]|Hello!|[[wind]]", "Hello!")]
+    [InlineData("[[sound|continues]]|Hello!|[[wind]]", "Hello!")]
+    public void Custom_MultilineCue_RespectsNestedMarkers(string input, string expected)
+    {
+        var remover = MakeRemover("[[", "]]");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected, remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
     // --- Custom tags: the bug from issue #11850 ---
 
     [Fact]

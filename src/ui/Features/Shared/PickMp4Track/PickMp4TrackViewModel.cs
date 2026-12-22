@@ -294,36 +294,44 @@ public partial class PickMp4TrackViewModel : ObservableObject
                 screenHeight = 480;
             }
 
-            var exportHandler = new ExportHandlerBluRaySup();
-            exportHandler.WriteHeader(fileName, new ImageParameter
+            var saved = await ExportFileWriter.TryWriteAsync(Window, fileName, () =>
             {
-                ScreenWidth = screenWidth,
-                ScreenHeight = screenHeight,
-            });
-            for (var i = 0; i < count; i++)
-            {
-                var subPicture = subPictures[i];
-                var paragraph = paragraphs[i];
-                using var bitmap = subPicture.GetBitmap(palette, SKColors.Transparent, SKColors.Black, SKColors.White, SKColors.Black, false);
-                var ip = new ImageParameter
+                using var exportHandler = new ExportHandlerBluRaySup(); // lets go of the file when a write fails
+                exportHandler.WriteHeader(fileName, new ImageParameter
                 {
-                    Bitmap = bitmap,
-                    StartTime = TimeSpan.FromMilliseconds(paragraph.StartTime.TotalMilliseconds),
-                    EndTime = TimeSpan.FromMilliseconds(paragraph.EndTime.TotalMilliseconds),
                     ScreenWidth = screenWidth,
                     ScreenHeight = screenHeight,
-                    Index = i + 1,
-                    // The bitmap above is cropped to the ink; ImagePosition is where that crop sits.
-                    OverridePosition = subPicture.ImagePosition,
-                };
+                });
+                for (var i = 0; i < count; i++)
+                {
+                    var subPicture = subPictures[i];
+                    var paragraph = paragraphs[i];
+                    using var bitmap = subPicture.GetBitmap(palette, SKColors.Transparent, SKColors.Black, SKColors.White, SKColors.Black, false);
+                    var ip = new ImageParameter
+                    {
+                        Bitmap = bitmap,
+                        StartTime = TimeSpan.FromMilliseconds(paragraph.StartTime.TotalMilliseconds),
+                        EndTime = TimeSpan.FromMilliseconds(paragraph.EndTime.TotalMilliseconds),
+                        ScreenWidth = screenWidth,
+                        ScreenHeight = screenHeight,
+                        Index = i + 1,
+                        // The bitmap above is cropped to the ink; ImagePosition is where that crop sits.
+                        OverridePosition = subPicture.ImagePosition,
+                    };
 
-                // WriteParagraph only writes ImageParameter.Buffer, and CreateParagraph is what
-                // fills it - without this every cue wrote zero bytes and the .sup came out empty.
-                exportHandler.CreateParagraph(ip);
-                exportHandler.WriteParagraph(ip);
+                    // WriteParagraph only writes ImageParameter.Buffer, and CreateParagraph is what
+                    // fills it - without this every cue wrote zero bytes and the .sup came out empty.
+                    exportHandler.CreateParagraph(ip);
+                    exportHandler.WriteParagraph(ip);
+                }
+
+                exportHandler.WriteFooter();
+                return Task.CompletedTask;
+            });
+            if (!saved)
+            {
+                return;
             }
-
-            exportHandler.WriteFooter();
 
             _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window,
                 vm => { vm.Initialize(Se.Language.General.SubtitleFileSaved, string.Format(Se.Language.General.SubtitleFileSavedToX, fileName), fileName, true, true); });
@@ -342,7 +350,10 @@ public partial class PickMp4TrackViewModel : ObservableObject
                 return;
             }
 
-            await File.WriteAllTextAsync(fileName, rawText, Encoding.UTF8);
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllTextAsync(fileName, rawText, Encoding.UTF8)))
+            {
+                return;
+            }
             _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window,
                 vm => { vm.Initialize(Se.Language.General.SubtitleFileSaved, string.Format(Se.Language.General.SubtitleFileSavedToX, fileName), fileName, true, true); });
         }

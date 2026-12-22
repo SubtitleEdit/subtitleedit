@@ -259,18 +259,17 @@ public class FfmpegSoftwareControl : Control
         // As libass: style sizes are in script pixels, and a style without a PlayResY (the mpv
         // preview's) is drawn at 288 script pixels per picture height.
         var scale = videoRect.Height / AdvancedSubStationAlpha.DefaultHeight;
-        var paint = MakePaint(style, scale);
-        var secondaryPaint = secondaryStyle != null ? MakePaint(secondaryStyle, scale) : paint;
 
         // Text placed at the same spot stacks: the primary at the edge, the rest further in.
-        var stacked = new Dictionary<int, double>();
+        var occupied = new Dictionary<int, List<(double Start, double End)>>();
         var blocks = new List<OverlayBlock>(2);
         var groups = active
-            .GroupBy(l => (l.Secondary, Alignment: l.Alignment ?? DefaultAlignment(l.Secondary)))
+            .GroupBy(l => (l.Secondary, Style: l.Style ?? (l.Secondary ? secondaryStyle : null) ?? style,
+                Alignment: l.Alignment ?? l.Style?.Alignment ?? DefaultAlignment(l.Secondary)))
             .OrderBy(g => g.Key.Secondary);
         foreach (var group in groups)
         {
-            blocks.Add(MakeBlock(group.ToList(), group.Key.Secondary ? secondaryPaint : paint, group.Key.Alignment));
+            blocks.Add(MakeBlock(group.ToList(), MakePaint(group.Key.Style, scale), group.Key.Alignment));
         }
 
         return new OverlayCache(active, videoRect, area, style, secondaryStyle, blocks);
@@ -350,14 +349,26 @@ public class FfmpegSoftwareControl : Control
                 };
             }
 
-            stacked.TryGetValue(numpadAlignment, out var stack);
-            stacked[numpadAlignment] = stack + formatted.Height;
-            var y = numpadAlignment switch
+            // Measure inward from the aligned edge. Preserve distinct margins unless
+            // the requested position would overlap a block already placed there.
+            var height = formatted.Height;
+            var centered = numpadAlignment is 4 or 5 or 6;
+            var offset = centered ? (area.Height - height) / 2 : margin;
+            if (!occupied.TryGetValue(numpadAlignment, out var ranges))
             {
-                7 or 8 or 9 => area.Y + margin + stack,
-                4 or 5 or 6 => area.Y + (area.Height - formatted.Height) / 2 + stack,
-                _ => area.Bottom - margin - formatted.Height - stack,
-            };
+                ranges = [];
+                occupied.Add(numpadAlignment, ranges);
+            }
+
+            var index = 0;
+            while (index < ranges.Count && ranges[index].Start < offset + height)
+            {
+                offset = Math.Max(offset, ranges[index].End);
+                index++;
+            }
+
+            ranges.Insert(index, (offset, offset + height));
+            var y = numpadAlignment <= 3 ? area.Bottom - offset - height : area.Y + offset;
 
             var origin = new Point(x, y);
             Geometry? box = null;

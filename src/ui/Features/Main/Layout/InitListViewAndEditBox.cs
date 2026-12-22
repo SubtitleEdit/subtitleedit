@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -1495,6 +1495,12 @@ public static partial class InitListViewAndEditBox
                 },
                 new MenuItem
                 {
+                    Header = Se.Language.Main.Menu.BridgeGaps,
+                    Command = vm.ShowBridgeGapsSelectedLinesCommand,
+                    DataContext = vm,
+                },
+                new MenuItem
+                {
                     Header = Se.Language.Main.Menu.BeautifyTimeCodes,
                     Command = vm.ShowBeautifyTimeCodesSelectedLinesCommand,
                     DataContext = vm,
@@ -2330,11 +2336,11 @@ public static partial class InitListViewAndEditBox
         // no seed label here - SubtitleTextInfoHelper.FillLineLengthPanel writes the
         // "Single line length" label into index 0 itself (and reuses the text blocks)
 
-        var buttonPanel = new StackPanel
+        var buttonPanel = new WrapPanel
         {
             Orientation = Orientation.Vertical,
-            Spacing = 3,
-            Margin = new Thickness(6,3,3,3)
+            ItemSpacing = 3,
+            LineSpacing = 3,
         };
 
         if (Se.Settings.Appearance.TextBoxShowButtonAutoBreak)
@@ -2353,6 +2359,65 @@ public static partial class InitListViewAndEditBox
         {
             var italicButton = UiUtil.MakeButton(vm.ToggleLinesItalicOrSelectedTextCommand, IconNames.Italic, Se.Language.Main.ItalicHint);
             buttonPanel.Children.Add(italicButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonBold)
+        {
+            var boldButton = UiUtil.MakeButton(vm.ToggleLinesBoldOrSelectedTextCommand, IconNames.Bold, Se.Language.Main.BoldHint);
+            buttonPanel.Children.Add(boldButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonUnderline)
+        {
+            var underlineButton = UiUtil.MakeButton(vm.ToggleLinesUnderlineOrSelectedTextCommand, IconNames.Underline, Se.Language.Main.UnderlineHint);
+            buttonPanel.Children.Add(underlineButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonAlignment)
+        {
+            var alignmentButton = UiUtil.MakeButton(vm.ShowAlignmentPickerCommand, IconNames.AlignHorizontalCenter, Se.Language.Main.AlignmentHint);
+            buttonPanel.Children.Add(alignmentButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonSplit)
+        {
+            var splitFlyout = new MenuFlyout();
+            // Not TextBoxContextOpening: that also adds the spell check and YouTube items.
+            splitFlyout.Opening += (_, _) => vm.UpdateTextBoxSplitAtVideoPositionVisible();
+            WindowService.SuspendUndockedTopmostWhileOpen(splitFlyout);
+            var splitVideoItem = new MenuItem { Header = Se.Language.General.SplitLineAtVideoAndTextBoxPosition };
+            splitVideoItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsTextBoxSplitAtCursorAndVideoPositionVisible)) { Source = vm });
+            var splitCursorItem = new MenuItem { Header = Se.Language.General.SplitLineAtTextBoxCursorPosition };
+            splitFlyout.Items.Add(splitVideoItem);
+            splitFlyout.Items.Add(splitCursorItem);
+            var splitButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.ViewSplitVertical, Se.Language.Main.SplitHint);
+
+            // The split commands use the caret of the focused text box (#14434), but by the time a
+            // menu item is clicked the focus has moved to the button. Follow the focus itself, not
+            // the mouse press on the button, so the keyboard and screen readers work too.
+            var originalLastFocused = false;
+            void TrackFocus(object? sender, RoutedEventArgs e) => originalLastFocused = vm.EditTextBoxOriginal.IsFocused;
+            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+            subtitleGrid.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+
+            void Split(System.Windows.Input.ICommand command)
+            {
+                if (originalLastFocused)
+                {
+                    vm.EditTextBoxOriginal.Focus();
+                }
+
+                if (command.CanExecute(null))
+                {
+                    command.Execute(null);
+                }
+            }
+
+            splitVideoItem.Click += (_, _) => Split(vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand);
+            splitCursorItem.Click += (_, _) => Split(vm.SplitAtTextBoxCursorPositionCommand);
+            splitButton.Flyout = splitFlyout;
+            buttonPanel.Children.Add(splitButton);
         }
 
         if (Se.Settings.Appearance.TextBoxShowButtonColor)
@@ -2381,7 +2446,8 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(recordSpeechButton);
         }
 
-        textEditGrid.Add(buttonPanel, 1, 2);
+        // The grid mirrors margins on its direct children in right-to-left mode.
+        textEditGrid.Add(new Border { Child = buttonPanel, Margin = new Thickness(6, 3, 3, 3) }, 1, 2);
 
         Grid.SetColumn(textEditGrid, 1);
         editGrid.Children.Add(textEditGrid);

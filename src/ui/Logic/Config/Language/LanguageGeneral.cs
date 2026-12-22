@@ -187,6 +187,7 @@ public class LanguageGeneral
     public string DeleteLines { get; set; }
     public string DeleteLinesContainingText { get; set; }
     public string DeleteXLinesPrompt { get; set; }
+    public string DeleteXItemsQuestion { get; set; }
     public string Description { get; set; }
     public string Dictionary { get; set; }
     public string DiskSpace { get; set; }
@@ -472,9 +473,11 @@ public class LanguageGeneral
     public string PlayFromStartOfVideo { get; set; }
     public string PlayFromJustBeforeText { get; set; }
     public string PlayNext { get; set; }
+    public string PlayNextFromSelection { get; set; }
     public string PlayNextAndStop { get; set; }
     public string PlayNextAndLoop { get; set; }
     public string PlayPrevious { get; set; }
+    public string PlayPreviousFromSelection { get; set; }
     public string PlayPreviousAndStop { get; set; }
     public string PlayPreviousAndLoop { get; set; }
     public string PlaySelectedLines { get; set; }
@@ -1252,6 +1255,7 @@ public class LanguageGeneral
         DeleteLines = "Delete lines";
         DeleteLinesContainingText = "Delete lines containing text";
         DeleteXLinesPrompt = "Delete {0} lines?";
+        DeleteXItemsQuestion = "Do you want to delete {0} items?";
         Description = "Description";
         Dictionary = "Dictionary";
         DiskSpace = "Disk space";
@@ -1536,10 +1540,12 @@ public class LanguageGeneral
         Play = "Play";
         PlayFromStartOfVideo = "Play from start of video";
         PlayFromJustBeforeText = "Play from just before text";
-        PlayNext = "Play next";
+        PlayNext = "Play next from video position (and continue)";
+        PlayNextFromSelection = "Play next from selection (and continue)";
         PlayNextAndStop = "Play next (and stop)";
         PlayNextAndLoop = "Play next (and loop)";
-        PlayPrevious = "Play previous";
+        PlayPrevious = "Play previous from video position (and continue)";
+        PlayPreviousFromSelection = "Play previous from selection (and continue)";
         PlayPreviousAndStop = "Play previous (and stop)";
         PlayPreviousAndLoop = "Play previous (and loop)";
         PlaySelectedLines = "Play selected lines";

@@ -11,24 +11,59 @@ namespace SeConv.Core;
 internal static class BundledDictionaries
 {
     private const string ResourceName = "SeConv.Dictionaries.zip";
-    private static readonly Lazy<string> Folder = new(ExtractBundle);
+    private const int MoveAttempts = 10;
 
-    public static string GetFolder() => Folder.Value;
+    internal static FolderCache CreateCache(Action<string>? warn = null) =>
+        new(ExtractBundle, warn ?? (message => Console.Error.WriteLine(message)));
 
-    private static string ExtractBundle()
+    internal sealed class FolderCache(Func<string> extract, Action<string> warn)
     {
-        try
+        private readonly Lock _gate = new();
+        private string? _folder;
+        private bool _warned;
+
+        public string GetFolder()
         {
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName);
-            return stream == null ? string.Empty : Extract(stream, Path.GetTempPath());
-        }
-        catch
-        {
-            return string.Empty;
+            lock (_gate)
+            {
+                if (_folder != null && Directory.Exists(_folder))
+                {
+                    return _folder;
+                }
+
+                _folder = null;
+                try
+                {
+                    _folder = extract();
+                    _warned = false;
+                    return _folder;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or NotSupportedException)
+                {
+                    // Several OCR components request dictionaries during a single conversion.
+                    if (!_warned)
+                    {
+                        warn($"Warning: Could not load bundled dictionaries: {ex.Message} " +
+                             "Continuing without them. Use --dictionary-folder to supply dictionaries.");
+                        _warned = true;
+                    }
+
+                    return string.Empty;
+                }
+            }
         }
     }
 
-    internal static string Extract(Stream stream, string root)
+    private static string ExtractBundle()
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidDataException($"Missing embedded resource {ResourceName}.");
+        return Extract(stream, Path.GetTempPath());
+    }
+
+    internal static string Extract(Stream stream, string root) => Extract(stream, root, Directory.Move);
+
+    internal static string Extract(Stream stream, string root, Action<string, string> move)
     {
         // Never delete another conversion's dictionaries, even across versions.
         // Equal-length bundles can contain different OCR replacement lists.
@@ -46,13 +81,23 @@ internal static class BundledDictionaries
             stream.Position = 0;
             using var zip = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
             zip.ExtractToDirectory(staging);
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                Directory.Move(staging, dir);
-            }
-            catch (IOException) when (Directory.Exists(dir))
-            {
-                // Another process finished extracting this same bundle first.
+                try
+                {
+                    move(staging, dir);
+                    break;
+                }
+                catch (IOException) when (Directory.Exists(dir))
+                {
+                    // Another process finished extracting this same bundle first.
+                    break;
+                }
+                catch (IOException) when (attempt < MoveAttempts)
+                {
+                    // A scanner or indexer can briefly hold a just-extracted file.
+                    Thread.Sleep(100);
+                }
             }
 
             return dir;
@@ -61,7 +106,15 @@ internal static class BundledDictionaries
         {
             if (Directory.Exists(staging))
             {
-                Directory.Delete(staging, recursive: true);
+                try
+                {
+                    Directory.Delete(staging, recursive: true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // Preserve the original failure or the bundle published by a concurrent job.
+                    Console.Error.WriteLine($"Warning: Could not remove dictionary staging folder '{staging}': {ex.Message}");
+                }
             }
         }
     }

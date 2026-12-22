@@ -897,7 +897,10 @@ public partial class ReviewSpeechViewModel : ObservableObject
         // against the JSON's folder, and legacy exports with the clips next to the JSON still
         // import fine.
         var audioFolder = Path.Combine(folder, "wav");
-        Directory.CreateDirectory(audioFolder);
+        if (!await ExportFileWriter.TryWriteAsync(Window, audioFolder, () => Task.FromResult(Directory.CreateDirectory(audioFolder))))
+        {
+            return;
+        }
 
         // The recordings cloned voices speak from travel with the session too - see
         // ExportVoiceReference. The folder is only created when there is something to put in it.
@@ -990,7 +993,15 @@ public partial class ReviewSpeechViewModel : ObservableObject
 
             if (!sourceIsTarget && !string.IsNullOrEmpty(targetFileName))
             {
-                File.Copy(sourceFileName, targetFileName, true);
+                var copied = await ExportFileWriter.TryWriteAsync(Window, targetFileName, () =>
+                {
+                    File.Copy(sourceFileName, targetFileName, true);
+                    return Task.CompletedTask;
+                });
+                if (!copied)
+                {
+                    return;
+                }
             }
 
             exportFormat.Items.Add(new TtsImportExportItem
@@ -1020,7 +1031,10 @@ public partial class ReviewSpeechViewModel : ObservableObject
 
         // Export json
         var json = JsonSerializer.Serialize(exportFormat, new JsonSerializerOptions { WriteIndented = true });
-        await File.WriteAllTextAsync(jsonFileName, json);
+        if (!await ExportFileWriter.TryWriteAsync(Window, jsonFileName, () => File.WriteAllTextAsync(jsonFileName, json)))
+        {
+            return;
+        }
 
         if (missingAudioCount > 0)
         {
@@ -1073,12 +1087,12 @@ public partial class ReviewSpeechViewModel : ObservableObject
             // which also covers re-exporting into a folder an older export still owns.
             var baseName = Path.GetFileNameWithoutExtension(source);
             var extension = Path.GetExtension(source);
-            var target = Path.Combine(referenceFolder, baseName + extension);
+            var target = FileNameLengthHelper.Combine(referenceFolder, baseName, extension);
             var suffix = 1;
-            while (File.Exists(target) &&
+            while ((Path.Exists(target) || Path.Exists(Path.ChangeExtension(target, ".txt"))) &&
                    !string.Equals(Path.GetFullPath(target), sourceFullPath, StringComparison.OrdinalIgnoreCase))
             {
-                target = Path.Combine(referenceFolder, $"{baseName}_{suffix}{extension}");
+                target = FileNameLengthHelper.Combine(referenceFolder, baseName, $"_{suffix}{extension}");
                 suffix++;
             }
 
@@ -1086,12 +1100,12 @@ public partial class ReviewSpeechViewModel : ObservableObject
             // same file; copying it onto itself would only throw.
             if (!string.Equals(Path.GetFullPath(target), sourceFullPath, StringComparison.OrdinalIgnoreCase))
             {
-                File.Copy(source, target, true);
+                File.Copy(source, target, false);
 
                 var sourceTranscript = Path.ChangeExtension(source, ".txt");
                 if (File.Exists(sourceTranscript))
                 {
-                    File.Copy(sourceTranscript, Path.ChangeExtension(target, ".txt"), true);
+                    File.Copy(sourceTranscript, Path.ChangeExtension(target, ".txt"), false);
                 }
             }
 

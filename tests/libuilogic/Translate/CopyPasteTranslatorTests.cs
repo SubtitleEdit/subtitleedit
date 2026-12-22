@@ -18,6 +18,27 @@ public class CopyPasteTranslatorTests
         return paragraphs;
     }
 
+    [Theory]
+    [InlineData("Bonjour\n@\nAu revoir\n@\n...")]
+    [InlineData("…\n@\nBonjour\n@\nAu revoir")]
+    public void MovedPlaceholder_PreservesDialogueAndMusicCue(string translated)
+    {
+        var translator = new CopyPasteTranslator(MakeParagraphs("Hello", "♪", "Bye"), Separator);
+        var block = SingleBlock(translator);
+
+        Assert.Equal((2, 2), translator.GetSegmentCounts(translated, block));
+        Assert.Equal(new[] { "Bonjour", "♪", "Au revoir" }, translator.GetTranslationResult("", translated, block));
+    }
+
+    [Fact]
+    public void MissingPlaceholderWithExtraDialogue_ReportsMismatch()
+    {
+        var translator = new CopyPasteTranslator(MakeParagraphs("Hello", "", "Bye"), Separator);
+        var block = SingleBlock(translator);
+
+        Assert.Equal((3, 2), translator.GetSegmentCounts("Bonjour\n@\nAu\n@\nrevoir", block));
+    }
+
     [Fact]
     public void TruncatedDeepLBlock_ReportsMissingCuesBeforeAlignment()
     {
@@ -39,6 +60,32 @@ public class CopyPasteTranslatorTests
         var block = SingleBlock(translator);
         Assert.Equal((2, 2), translator.GetSegmentCounts(translated, block));
         Assert.Equal(new[] { "Hallo.", "Tschüss." }, translator.GetTranslationResult("", translated, block));
+    }
+
+    [Theory]
+    [InlineData("\n", "Translated with DeepL.com (free version)")]
+    [InlineData("\r\n", "Übersetzt mit DeepL.com (kostenlose Version)")]
+    public void DeepLFooter_AfterSeparatorDoesNotHideMissingTranslation(string newline, string footer)
+    {
+        var translator = new CopyPasteTranslator(MakeParagraphs("Hello", "Goodbye"), ".");
+        var translated = string.Join(newline, "Bonjour", ".", footer);
+        var block = SingleBlock(translator);
+
+        Assert.Equal((1, 2), translator.GetSegmentCounts(translated, block));
+        Assert.DoesNotContain("DeepL.com", string.Join(" ", translator.GetTranslationResult("", translated, block)));
+    }
+
+    [Fact]
+    public void DeepLFooter_AloneIsEmpty()
+    {
+        Assert.Empty(CopyPasteTranslator.RemoveDeepLFooter("Translated with DeepL.com (free version)"));
+    }
+
+    [Fact]
+    public void DeepLReference_InFinalDialogueIsPreserved()
+    {
+        const string text = "Bonjour\n.\nVisit DeepL.com (free version)";
+        Assert.Equal(text, CopyPasteTranslator.RemoveDeepLFooter(text));
     }
 
     [Fact]

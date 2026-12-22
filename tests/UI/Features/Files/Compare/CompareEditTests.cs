@@ -38,14 +38,27 @@ public class CompareEditTests : IDisposable
 
     public void Dispose()
     {
-        foreach (var window in _windows)
+        try
         {
-            window.Close();
-        }
+            foreach (var window in _windows)
+            {
+                if (window is CompareWindow compare)
+                {
+                    compare.CloseAfterTest();
+                }
+                else
+                {
+                    window.Close();
+                }
+            }
 
-        _windows.Clear();
-        Se.Settings.File.Compare = _savedSettings;
-        _windowPositions.Dispose();
+            _windows.Clear();
+        }
+        finally
+        {
+            Se.Settings.File.Compare = _savedSettings;
+            _windowPositions.Dispose();
+        }
     }
 
     [AvaloniaFact]

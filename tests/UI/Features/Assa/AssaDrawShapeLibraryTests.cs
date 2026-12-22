@@ -159,7 +159,7 @@ public class AssaDrawShapeLibraryTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 

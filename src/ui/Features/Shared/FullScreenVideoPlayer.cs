@@ -186,10 +186,10 @@ public class FullScreenVideoWindow : Window
                 case Key.Space:
                     videoPlayer.TogglePlayPause();
                     break;
-                case Key.Right:
+                case Key.Right when e.KeyModifiers == KeyModifiers.None:
                     videoPlayer.Position += 2;
                     break;
-                case Key.Left:
+                case Key.Left when e.KeyModifiers == KeyModifiers.None:
                     videoPlayer.Position -= 2;
                     break;
                 case Key.Up when e.KeyModifiers == KeyModifiers.None:

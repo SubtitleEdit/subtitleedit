@@ -89,7 +89,11 @@ public class AiReviewWindow : Window
         var numericDelay = UiUtil.MakeNumericUpDownInt(0, 600, 0, 56, vm, nameof(vm.RequestDelaySeconds))
             .WithAccessibleName(Se.Language.Translate.DelayInSecondsBetweenRequests);
         numericDelay.Classes.Add("field");
-        ToolTip.SetTip(numericDelay, Se.Language.Translate.DelayInSecondsBetweenRequests);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(numericDelay, Se.Language.Translate.DelayInSecondsBetweenRequests);
+        }
+
         var iconDelay = new Optris.Icons.Avalonia.Icon
         {
             Value = "mdi-timer-outline",
@@ -97,7 +101,10 @@ public class AiReviewWindow : Window
             Foreground = EditorChrome.IconBrush,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTip.SetTip(iconDelay, Se.Language.Translate.DelayInSecondsBetweenRequests);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(iconDelay, Se.Language.Translate.DelayInSecondsBetweenRequests);
+        }
 
         var panelOpenAiCompatible = new StackPanel
         {

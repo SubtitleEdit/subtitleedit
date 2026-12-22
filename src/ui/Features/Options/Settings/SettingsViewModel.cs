@@ -123,6 +123,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _titleBarFullFileName;
     [ObservableProperty] private bool _showRecentFiles;
     [ObservableProperty] private bool _openLastFileOnStart;
+    [ObservableProperty] private bool _rememberFindHistory;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsMsMode))]
     [NotifyPropertyChangedFor(nameof(MinGapLabel))]
@@ -313,6 +314,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _textBoxButtonShowAutoBreak;
     [ObservableProperty] private bool _textBoxButtonShowUnbreak;
     [ObservableProperty] private bool _textBoxButtonShowItalic;
+    [ObservableProperty] private bool _textBoxButtonShowBold;
+    [ObservableProperty] private bool _textBoxButtonShowAlignment;
+    [ObservableProperty] private bool _textBoxButtonShowUnderline;
+    [ObservableProperty] private bool _textBoxButtonShowSplit;
     [ObservableProperty] private bool _textBoxButtonShowColor;
     [ObservableProperty] private bool _textBoxButtonShowRemoveFormatting;
     [ObservableProperty] private bool _textBoxButtonShowAiAssistant;
@@ -985,6 +990,7 @@ public partial class SettingsViewModel : ObservableObject
         TitleBarFullFileName = general.TitleBarFullFileName;
         ShowRecentFiles = Se.Settings.File.ShowRecentFiles;
         OpenLastFileOnStart = Se.Settings.File.OpenLastFileOnStart;
+        RememberFindHistory = Se.Settings.Tools.RememberFindHistory;
         AutoSave = general.AutoSave;
         CheckSubtitleFileChangedOutside = general.CheckSubtitleFileChangedOutside;
         ConfirmOverwriteSubtitleFileChangedOutside = general.ConfirmOverwriteSubtitleFileChangedOutside;
@@ -1131,6 +1137,10 @@ public partial class SettingsViewModel : ObservableObject
         TextBoxButtonShowAutoBreak = appearance.TextBoxShowButtonAutoBreak;
         TextBoxButtonShowUnbreak = appearance.TextBoxShowButtonUnbreak;
         TextBoxButtonShowItalic = appearance.TextBoxShowButtonItalic;
+        TextBoxButtonShowBold = appearance.TextBoxShowButtonBold;
+        TextBoxButtonShowAlignment = appearance.TextBoxShowButtonAlignment;
+        TextBoxButtonShowUnderline = appearance.TextBoxShowButtonUnderline;
+        TextBoxButtonShowSplit = appearance.TextBoxShowButtonSplit;
         TextBoxButtonShowColor = appearance.TextBoxShowButtonColor;
         TextBoxButtonShowRemoveFormatting = appearance.TextBoxShowButtonRemoveFormatting;
         TextBoxButtonShowAiAssistant = appearance.TextBoxShowButtonAiAssistant;
@@ -1890,6 +1900,10 @@ public partial class SettingsViewModel : ObservableObject
 
     private void SaveSettings()
     {
+        // The profiles below are rebuilt from _profilesForEdit, so make sure the selected
+        // profile holds the rule values that are about to become the active ones.
+        RuleValueChanged();
+
         var general = Se.Settings.General;
         var appearance = Se.Settings.Appearance;
         var video = Se.Settings.Video;
@@ -1941,6 +1955,7 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         Se.Settings.File.OpenLastFileOnStart = OpenLastFileOnStart;
+        Se.Settings.Tools.RememberFindHistory = RememberFindHistory;
         general.AutoSave = AutoSave;
         general.CheckSubtitleFileChangedOutside = CheckSubtitleFileChangedOutside;
         general.ConfirmOverwriteSubtitleFileChangedOutside = ConfirmOverwriteSubtitleFileChangedOutside;
@@ -2062,6 +2077,10 @@ public partial class SettingsViewModel : ObservableObject
         appearance.TextBoxShowButtonAutoBreak = TextBoxButtonShowAutoBreak;
         appearance.TextBoxShowButtonUnbreak = TextBoxButtonShowUnbreak;
         appearance.TextBoxShowButtonItalic = TextBoxButtonShowItalic;
+        appearance.TextBoxShowButtonBold = TextBoxButtonShowBold;
+        appearance.TextBoxShowButtonAlignment = TextBoxButtonShowAlignment;
+        appearance.TextBoxShowButtonUnderline = TextBoxButtonShowUnderline;
+        appearance.TextBoxShowButtonSplit = TextBoxButtonShowSplit;
         appearance.TextBoxShowButtonColor = TextBoxButtonShowColor;
         appearance.TextBoxShowButtonRemoveFormatting = TextBoxButtonShowRemoveFormatting;
         appearance.TextBoxShowButtonAiAssistant = TextBoxButtonShowAiAssistant;
@@ -3635,6 +3654,18 @@ public partial class SettingsViewModel : ObservableObject
         {
             _skipRuleValueChanged = false;
         }
+    }
+
+    internal void NumericRuleValueChanged()
+    {
+        if (_skipRuleValueChanged)
+        {
+            return;
+        }
+
+        // NumericUpDown raises ValueChanged before its two-way binding writes the new value
+        // back to this view model, so copying right away would store the previous value.
+        Dispatcher.UIThread.Post(RuleValueChanged);
     }
 
     internal void RuleValueChanged()

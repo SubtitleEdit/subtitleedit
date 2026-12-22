@@ -57,7 +57,7 @@ public class AssaDrawLayerColorTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -89,7 +89,7 @@ public class AssaDrawLayerColorTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 }

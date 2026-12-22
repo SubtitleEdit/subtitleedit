@@ -92,8 +92,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             text = text.Replace("<br />", Environment.NewLine);
             text = text.Replace("<br>", Environment.NewLine);
             text = text.Replace("<br/>", Environment.NewLine);
-            text = text.Replace("\\r\\n", Environment.NewLine);
-            text = text.Replace("\\n", Environment.NewLine);
             var sb = new StringBuilder(text.Length);
             var list = text.SplitToLines();
             for (var index = 0; index < list.Count; index++)
@@ -141,8 +139,18 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             case 't': sb.Append('\t'); break;
                             case 'b': sb.Append('\b'); break;
                             case 'f': sb.Append('\f'); break;
-                            case 'n': sb.Append('\n'); break;
-                            case 'r': sb.Append('\r'); break;
+                            case 'n': sb.AppendLine(); break;
+                            case 'r':
+                                if (i + 3 < text.Length && text[i + 2] == '\\' && text[i + 3] == 'n')
+                                {
+                                    sb.AppendLine();
+                                    i += 2;
+                                }
+                                else
+                                {
+                                    sb.Append('\r');
+                                }
+                                break;
                             default: handled = false; break;
                         }
 
@@ -191,20 +199,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             _errorCount = 0;
 
-            var sb = new StringBuilder();
-            foreach (var s in lines)
-            {
-                sb.Append(s);
-            }
-
-            if (!sb.ToString().TrimStart().StartsWith("[{\"", StringComparison.Ordinal))
+            var json = ConcatLinesTrimmed(lines);
+            if (!json.StartsWith("[{\"", StringComparison.Ordinal))
             {
                 return;
             }
 
-            foreach (string line in sb.ToString().Replace("},{", Environment.NewLine).SplitToLines())
+            foreach (var s in ReadObjectArray(json))
             {
-                string s = line.Trim() + "}";
                 string start = ReadTag(s, "start");
                 string end = ReadTag(s, "end");
                 string text = ReadTag(s, "text");
@@ -305,40 +307,22 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             var res = s.Substring(startIndex + 3 + tag.Length).Trim().TrimStart(':').TrimStart();
             if (res.StartsWith('"'))
-            { // text
-                res = ConvertJsonSpecialCharacters(res);
-                res = res.Replace("\\\"", "@__1");
-                int endIndex = res.IndexOf("\"}", StringComparison.Ordinal);
-                if (endIndex == -1)
+            {
+                // Find the closing quote before decoding. A Unicode escape can itself
+                // represent a backslash or quote, and must not affect the string boundary.
+                for (var i = 1; i < res.Length; i++)
                 {
-                    endIndex = res.LastIndexOf('"');
-                }
-                int endAlternate = res.IndexOf("\",", StringComparison.Ordinal);
-                if (endIndex < 0)
-                {
-                    endIndex = endAlternate;
-                }
-                else if (endAlternate > 0 && endAlternate < endIndex)
-                {
-                    endIndex = endAlternate;
+                    if (res[i] == '\\')
+                    {
+                        i++; // Skip the escaped character, including a second backslash.
+                    }
+                    else if (res[i] == '"')
+                    {
+                        return res.Substring(1, i - 1);
+                    }
                 }
 
-                if (endIndex < 0 && res.EndsWith('"'))
-                {
-                    endIndex = res.Length - 1;
-                }
-
-                if (endIndex <= 0)
-                {
-                    return null;
-                }
-
-                if (res.Length > 1)
-                {
-                    return res.Substring(1, endIndex - 1).Replace("@__1", "\\\"");
-                }
-
-                return string.Empty;
+                return null;
             }
             else
             { // number
@@ -524,6 +508,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 text = text.Trim('[', ']').Trim();
                 int onCount = 0;
                 bool keepNext = false;
+                bool inString = false;
                 var sb = new StringBuilder();
                 foreach (var c in text)
                 {
@@ -536,6 +521,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     {
                         sb.Append(c);
                         keepNext = true;
+                    }
+                    else if (c == '"')
+                    {
+                        sb.Append(c);
+                        inString = !inString;
+                    }
+                    else if (inString)
+                    {
+                        // Braces and commas inside a string are text, not structure.
+                        sb.Append(c);
                     }
                     else if (c == '{')
                     {

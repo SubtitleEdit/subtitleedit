@@ -276,6 +276,7 @@ public class DubbingLayoutTests
     [AvaloniaFact]
     public void TheContextMenu_FitsTheSelection()
     {
+        using var layoutScope = new MainLayoutScope();
         var (window, vm) = CreateMainViewModel();
         try
         {
@@ -371,6 +372,7 @@ public class DubbingLayoutTests
         using var _ = new SettingsScope("Appearance.ShowErrorsAndBookmarksPanel", "Video.TextToSpeech.LastActorVoiceMappings");
         Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
         Se.Settings.Video.TextToSpeech.LastActorVoiceMappings = new();
+        using var layoutScope = new MainLayoutScope();
         var (window, vm) = CreateMainViewModel();
         try
         {
@@ -424,6 +426,7 @@ public class DubbingLayoutTests
         using var _ = new SettingsScope("Appearance.ShowErrorsAndBookmarksPanel", "Video.TextToSpeech.LastActorVoiceMappings");
         Se.Settings.Appearance.ShowErrorsAndBookmarksPanel = false;
         Se.Settings.Video.TextToSpeech.LastActorVoiceMappings = new();
+        using var layoutScope = new MainLayoutScope();
         var (window, vm) = CreateMainViewModel();
         try
         {

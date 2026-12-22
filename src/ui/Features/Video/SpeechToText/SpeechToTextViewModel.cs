@@ -221,7 +221,13 @@ public partial class SpeechToTextViewModel : ObservableObject
     private readonly Regex _timeRegexLong =
         new(@"^\[\d\d:\d\d:\d\d[\.,]\d\d\d --> \d\d:\d\d:\d\d[\.,]\d\d\d]", RegexOptions.Compiled);
 
-    private readonly Regex _pctWhisper = new(@"^\d+%\|", RegexOptions.Compiled);
+    private static readonly Regex WhisperProgress = new(@"^\s*(\d{1,3})%\s*\|", RegexOptions.Compiled);
+
+    // OSC strings end in BEL or ST. CSI sequences (e.g. console colors) end in a final byte.
+    // Faster-Whisper-XXL also emits a standalone BEL when transcription finishes.
+    private static readonly Regex TerminalSequence = new(
+        @"\x1b\](?<command>\d*);(?<value>[^\x07\x1b]*)(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x07",
+        RegexOptions.Compiled);
 
     // whisper.cpp --print-progress; the function-name prefix differs between versions (#15836).
     private static readonly Regex WhisperCppProgressRegex =
@@ -231,7 +237,6 @@ public partial class SpeechToTextViewModel : ObservableObject
     // per VAD chunk as it is decoded, with plain seconds rather than a time code.
     private static readonly Regex WhisperXTranscriptRegex =
         new(@"^Transcript: \[(\d+(?:\.\d+)?) --> (\d+(?:\.\d+)?)\]", RegexOptions.Compiled);
-    private readonly Regex _pctWhisperFaster = new(@"^\s*\d+%\s*\|", RegexOptions.Compiled);
 
     // Sentence chunks with trailing terminator (+ closing quotes/brackets), or a
     // final unterminated tail. Latin (. ! ?) and CJK (。！？…) terminators.
@@ -663,7 +668,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         UpdateForcedAlignerUi();
         IsBackendSelectionVisible = IsWhisperCppSelected || IsCrispAsrSelected;
         IsForcedAlignerVisible = IsCrispAsrSelected;
-        IsDetectSpeakersVisible = IsCrispAsrSelected && GetEffectiveSelectedEngine() is not CrispAsrMossDiarize;
+        IsDetectSpeakersVisible = IsCrispAsrSelected && ShouldDetectSpeakers(true, GetEffectiveSelectedEngine());
 
         // Index-Echo reads the VAD model itself and only understands Silero.
         IsVadVisible = IsCrispAsrSelected && GetEffectiveSelectedEngine() is not CrispAsrIndexEcho;
@@ -2205,12 +2210,18 @@ public partial class SpeechToTextViewModel : ObservableObject
         if (currentItem.Status == Se.Language.General.Converted)
         {
             var languageCode = AddLanguageCodeToFileName ? GetFileNameLanguageCode(transcribedSubtitle) : null;
-            var subtitleFileName = GetSubtitleFileName(currentItem.InputVideoFileName, languageCode, _batchOutputFolder);
-            var format = new SubRip();
-            var text = format.ToText(transcribedSubtitle, string.Empty);
-            File.WriteAllText(subtitleFileName, text);
-            LastBatchSubtitleFileName = subtitleFileName;
-            currentItem.OutputSubtitleFileName = subtitleFileName;
+            var text = new SubRip().ToText(transcribedSubtitle, string.Empty);
+            try
+            {
+                var path = WriteBatchSubtitle(currentItem.InputVideoFileName, languageCode, _batchOutputFolder, text);
+                LastBatchSubtitleFileName = path;
+                currentItem.OutputSubtitleFileName = path;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                currentItem.Status = Se.Language.General.Error;
+                SeLogger.Error(ex, $"Unable to save batch subtitles for {currentItem.InputVideoFileName}");
+            }
         }
 
         // Delete temp files from the just-finished item so disk usage doesn't grow across long batches
@@ -2384,26 +2395,76 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     public static string GetSubtitleFileName(string videoFileName, string? languageCode, string? outputFolder = null)
     {
-        // For document portal video paths the output goes to the folder picked in
-        // Transcribe() - only the granted video file name itself can exist in such a folder.
-        var path = !string.IsNullOrEmpty(outputFolder) && DocumentPortal.IsPortalPath(videoFileName)
-            ? outputFolder
-            : Path.GetDirectoryName(videoFileName);
-        var fileName = Path.GetFileNameWithoutExtension(videoFileName);
-        // "video.en.srt" style - the language token must stay right before the
-        // extension for media players to pick it up, so the collision counter
-        // goes on the base name: "video_2.en.srt".
-        var languagePart = string.IsNullOrWhiteSpace(languageCode) ? string.Empty : "." + languageCode;
-        var extension = ".srt";
-        var subtitleFileName = Path.Combine(path!, fileName + languagePart + extension);
-        int count = 2;
-        while (File.Exists(subtitleFileName))
+        return FindSubtitleFileName(videoFileName, languageCode, outputFolder, path => !File.Exists(path));
+    }
+
+    internal static string WriteBatchSubtitle(string videoFileName, string? languageCode, string? outputFolder, string text)
+    {
+        FileStream? stream = null;
+        var path = FindSubtitleFileName(videoFileName, languageCode, outputFolder, candidate =>
         {
-            subtitleFileName = Path.Combine(path!, fileName + "_" + count + languagePart + extension);
-            count++;
+            try
+            {
+                stream = new FileStream(candidate, FileMode.CreateNew, FileAccess.Write);
+                return true;
+            }
+            catch (IOException ex) when (ex is not PathTooLongException && File.Exists(candidate))
+            {
+                return false;
+            }
+        });
+
+        using (stream)
+        using (var writer = new StreamWriter(stream!))
+        {
+            writer.Write(text);
         }
 
-        return subtitleFileName;
+        return path;
+    }
+
+    internal static string FindSubtitleFileName(string videoFileName, string? languageCode, string? outputFolder,
+        Func<string, bool> tryClaim)
+    {
+        // Only the granted video name can exist in a document portal video folder.
+        var folder = !string.IsNullOrEmpty(outputFolder) && DocumentPortal.IsPortalPath(videoFileName)
+            ? outputFolder
+            : Path.GetDirectoryName(videoFileName);
+        var stem = Path.GetFileNameWithoutExtension(videoFileName);
+        var ending = string.IsNullOrWhiteSpace(languageCode) ? ".srt" : "." + languageCode + ".srt";
+        var unit = FileNameLengthHelper.PlatformUnit;
+        var limit = 255;
+        var lengthRetries = 0;
+        var count = 1;
+        while (true)
+        {
+            // Reserve the entire suffix again when the counter gains a digit.
+            var suffix = count == 1 ? ending : "_" + count + ending;
+            var name = FileNameLengthHelper.FitStem(stem, suffix, unit, limit) + suffix;
+            var candidate = Path.Combine(folder!, name);
+            try
+            {
+                if (tryClaim(candidate))
+                {
+                    return candidate;
+                }
+
+                count++;
+            }
+            catch (PathTooLongException) when (limit > 32)
+            {
+                // Try a byte budget on mounted volumes. Keep close misses precise, then
+                // back off quickly if the directory itself might be too long.
+                unit = FileNameLengthHelper.Unit.Utf8Bytes;
+                var bytes = Encoding.UTF8.GetByteCount(name);
+                var step = ++lengthRetries <= 4 ? 1 : 32;
+                limit = Math.Min(limit, bytes - step);
+                if (limit <= Encoding.UTF8.GetByteCount(suffix))
+                {
+                    throw;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -3252,7 +3313,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     /// <summary>
     /// "Detect speakers" is CrispASR's Sortformer pass, so like "Isolate speech" it must not leak
-    /// into other engines. MOSS Diarize writes its own speaker labels - a second pass would put
+    /// into other engines. MOSS Diarize and VibeVoice ASR write their own speaker labels - a second pass would put
     /// two labels on every line.
     /// </summary>
     private bool ShouldDetectSpeakers()
@@ -3262,7 +3323,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     internal static bool ShouldDetectSpeakers(bool doDetectSpeakers, ISpeechToTextEngine engine)
     {
-        return doDetectSpeakers && engine is ICrispAsrEngine and not CrispAsrMossDiarize;
+        return doDetectSpeakers && engine is ICrispAsrEngine and not CrispAsrDiarizingEngine;
     }
 
     /// <summary>
@@ -5319,9 +5380,51 @@ public partial class SpeechToTextViewModel : ObservableObject
         return true;
     }
 
+    // Faster-Whisper-XXL can write a terminal title and a transcript in one event (#17883).
+    internal static (string Text, int? Progress) ParseConsoleOutput(string data)
+    {
+        if (data.AsSpan().IndexOfAny('\x1b', '\a') < 0)
+        {
+            return (data, null);
+        }
+
+        int? progress = null;
+        var text = TerminalSequence.Replace(data, match =>
+        {
+            if (match.Groups["command"].Value is "0" or "2" &&
+                TryParseWhisperProgress(match.Groups["value"].Value, out var pct))
+            {
+                progress = pct;
+                // Keep segments on either side of a progress title on separate lines.
+                return "\n";
+            }
+
+            return string.Empty;
+        });
+
+        return (text.Trim('\n'), progress);
+    }
+
+    private static bool TryParseWhisperProgress(string text, out int pct)
+    {
+        return int.TryParse(WhisperProgress.Match(text).Groups[1].Value, out pct) && pct <= 100;
+    }
+
     private void OutputHandler(object sendingProcess, DataReceivedEventArgs outLine)
     {
         if (string.IsNullOrWhiteSpace(outLine.Data))
+        {
+            return;
+        }
+
+        var (data, progress) = ParseConsoleOutput(outLine.Data);
+        if (progress is { } titlePercent)
+        {
+            _endSeconds = _videoInfo.TotalSeconds * titlePercent / 100.0;
+            _showProgressPct = titlePercent;
+        }
+
+        if (string.IsNullOrWhiteSpace(data))
         {
             return;
         }
@@ -5330,7 +5433,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         // prints anything else, and this must be reported even if no language is selected.
         if (_missingSharedLibrary == null)
         {
-            _missingSharedLibrary = MissingSharedLibrary.GetName(outLine.Data);
+            _missingSharedLibrary = MissingSharedLibrary.GetName(data);
         }
 
         if (SelectedLanguage is not WhisperLanguage language)
@@ -5338,28 +5441,28 @@ public partial class SpeechToTextViewModel : ObservableObject
             return;
         }
 
-        if (outLine.Data.Contains("not all tensors loaded from model file"))
+        if (data.Contains("not all tensors loaded from model file"))
         {
             _incompleteModel = true;
         }
 
-        if (outLine.Data.Contains("error: unknown argument: ", StringComparison.OrdinalIgnoreCase))
+        if (data.Contains("error: unknown argument: ", StringComparison.OrdinalIgnoreCase))
         {
             _unknownArgument = true;
         }
-        else if (outLine.Data.Contains("error: unrecognized argument: ", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("error: unrecognized argument: ", StringComparison.OrdinalIgnoreCase))
         {
             _unknownArgument = true;
         }
-        else if (outLine.Data.Contains("error: unrecognized arguments: ", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("error: unrecognized arguments: ", StringComparison.OrdinalIgnoreCase))
         {
             _unknownArgument = true;
         }
-        else if (outLine.Data.Contains("CUDA failed with error out of memory", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("CUDA failed with error out of memory", StringComparison.OrdinalIgnoreCase))
         {
             _cudaOutOfMemory = true;
         }
-        else if (outLine.Data.Contains("CUBLAS_STATUS_NOT_SUPPORTED", StringComparison.OrdinalIgnoreCase))
+        else if (data.Contains("CUBLAS_STATUS_NOT_SUPPORTED", StringComparison.OrdinalIgnoreCase))
         {
             // faster-whisper picks float32 when it cannot tell what the GPU supports, and cuBLAS
             // then refuses the matmul with CUBLAS_STATUS_NOT_SUPPORTED - the run dies inside
@@ -5367,18 +5470,18 @@ public partial class SpeechToTextViewModel : ObservableObject
             // result (issue #13902).
             _cudaComputeTypeNotSupported = true;
         }
-        else if (IsNoCudaBuildError(outLine.Data))
+        else if (IsNoCudaBuildError(data))
         {
             _torchWithoutCuda = true;
         }
-        //if (outLine.Data.Contains("running on: CUDA", StringComparison.OrdinalIgnoreCase))
+        //if (data.Contains("running on: CUDA", StringComparison.OrdinalIgnoreCase))
         //{
         //    _runningOnCuda = true;
         //}
 
-        LogToConsole(outLine.Data.Trim() + Environment.NewLine);
+        LogToConsole(data.Trim() + Environment.NewLine);
 
-        foreach (var line in outLine.Data.SplitToLines())
+        foreach (var line in data.SplitToLines())
         {
             if (_timeRegexShort.IsMatch(line))
             {
@@ -5427,25 +5530,10 @@ public partial class SpeechToTextViewModel : ObservableObject
                     }
                 }
             }
-            else if (_pctWhisper.IsMatch(line.TrimStart()))
+            else if (TryParseWhisperProgress(line, out var percent))
             {
-                var arr = line.Split('%');
-                if (arr.Length > 1 && double.TryParse(arr[0], NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture, out var pct))
-                {
-                    _endSeconds = _videoInfo.TotalSeconds * pct / 100.0;
-                    _showProgressPct = pct;
-                }
-            }
-            else if (_pctWhisperFaster.IsMatch(line))
-            {
-                var arr = line.Split('%');
-                if (arr.Length > 1 && double.TryParse(arr[0].Trim(), NumberStyles.AllowDecimalPoint,
-                        CultureInfo.InvariantCulture, out var pct))
-                {
-                    _endSeconds = _videoInfo.TotalSeconds * pct / 100.0;
-                    _showProgressPct = pct;
-                }
+                _endSeconds = _videoInfo.TotalSeconds * percent / 100.0;
+                _showProgressPct = percent;
             }
         }
     }

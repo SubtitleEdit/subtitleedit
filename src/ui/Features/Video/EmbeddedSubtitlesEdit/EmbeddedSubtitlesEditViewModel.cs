@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Media;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -310,16 +311,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
             ? Se.Settings.Video.BurnIn.OutputFolder
             : Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
 
-        var fileName = Path.Combine(outputFolder, nameNoExt + suffix + ext);
-
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(outputFolder, $"{nameNoExt}{suffix}_{i}{ext}");
-            i++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(outputFolder, nameNoExt, suffix, ext);
     }
 
     [RelayCommand]

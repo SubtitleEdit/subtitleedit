@@ -12,7 +12,7 @@ namespace UITests.Features.Video.SpeechToText;
 /// engine in the list (CrispASR, default backend Cohere) does not offer it - it used to fall to
 /// English and the English pick was then saved over the remembered language.
 /// </summary>
-public class SpeechToTextRememberedLanguageTests
+public class SpeechToTextRememberedLanguageTests : TestWithFreshSettings
 {
     private sealed class NullServiceProvider : IServiceProvider
     {

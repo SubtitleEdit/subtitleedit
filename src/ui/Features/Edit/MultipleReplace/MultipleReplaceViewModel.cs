@@ -1158,12 +1158,18 @@ public partial class MultipleReplaceViewModel : ObservableObject
         if (fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
             // UTF-8 with BOM so Excel opens non-ASCII rules correctly.
-            await System.IO.File.WriteAllTextAsync(fileName, CsvExporter.Export(export), new System.Text.UTF8Encoding(true));
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, CsvExporter.Export(export), new System.Text.UTF8Encoding(true))))
+            {
+                return;
+            }
         }
         else
         {
             var json = JsonSerializer.Serialize(export, new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-            await System.IO.File.WriteAllTextAsync(fileName, json);
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, json)))
+            {
+                return;
+            }
         }
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window,

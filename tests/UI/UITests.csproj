@@ -44,6 +44,9 @@
     <Content Include="..\libse\Files\sample_BDSUP_multi_image.sup" Link="Files\sample_BDSUP_multi_image.sup">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\libse\Files\sample_MKV_ffmpeg_VobSub_no_duration.mkv" Link="Files\sample_MKV_ffmpeg_VobSub_no_duration.mkv">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\libse\Files\sample_MKV_VobSub_PGS.mkv" Link="Files\sample_MKV_VobSub_PGS.mkv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

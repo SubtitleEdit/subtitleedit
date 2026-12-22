@@ -4,6 +4,7 @@ using Avalonia.Platform.Storage;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -310,6 +311,8 @@ namespace Nikse.SubtitleEdit.Logic.Media
         {
             var topLevel = TopLevel.GetTopLevel(sender)!;
             var allowedExtensions = GetFormatExtensions(currentFormat);
+            var originalPath = suggestedFileName;
+            suggestedFileName = FileNameLengthHelper.Suggest(suggestedFileName, currentFormat.Extension);
             var options = new FilePickerSaveOptions
             {
                 Title = title,
@@ -320,7 +323,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 DefaultExtension = currentFormat.Extension.TrimStart('.')
             };
 
-            await SetSuggestedStartLocation(topLevel, options, suggestedFileName);
+            await SetSuggestedStartLocation(topLevel, options, originalPath);
 
             for (var attempt = 0; ; attempt++)
             {
@@ -350,22 +353,23 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var filePickerFileTypes = MakeSaveFilePickerAllFileTypes(currentFormat);
             var defaultChoice = filePickerFileTypes
                 .FirstOrDefault(f => f.Name == currentFormat.Name);
+            var originalPath = suggestedFileName;
+            suggestedFileName = FileNameLengthHelper.Suggest(suggestedFileName, currentFormat.Extension);
             var options = new FilePickerSaveOptions
             {
                 Title = title,
-                // Pre-fill with the same extension rule the result goes through below
-                // (AddMissingExtension), so under the document portal the granted name is
-                // final-safe when the user keeps the suggestion (see NeedsPortalGrantedName).
+                // KDE may treat a language suffix as the extension (#17880). The document
+                // portal also needs the complete name before granting write access.
                 SuggestedFileName = OperatingSystem.IsMacOS()
                     ? MakeMacSuggestedFileName(suggestedFileName, currentFormat.Extension)
-                    : DocumentPortal.IsSandboxed
-                        ? AddMissingExtension(Path.GetFileName(suggestedFileName), currentFormat.Extension)
+                    : OperatingSystem.IsLinux() || DocumentPortal.IsSandboxed
+                        ? MakeLinuxSuggestedFileName(suggestedFileName, currentFormat.Extension)
                         : Path.GetFileName(suggestedFileName),
                 FileTypeChoices = filePickerFileTypes,
                 SuggestedFileType = defaultChoice,
             };
 
-            await SetSuggestedStartLocation(topLevel, options, suggestedFileName);
+            await SetSuggestedStartLocation(topLevel, options, originalPath);
 
             for (var attempt = 0; ; attempt++)
             {
@@ -440,6 +444,11 @@ namespace Nikse.SubtitleEdit.Logic.Media
         {
             var name = Path.GetFileName(suggestedFileName);
             return DocumentPortal.IsSandboxed ? EnsureExtension(name, allowedExtensions) : name;
+        }
+
+        internal static string MakeLinuxSuggestedFileName(string suggestedFileName, string extension)
+        {
+            return AddMissingExtension(Path.GetFileName(suggestedFileName), extension);
         }
 
         private static string MakeMacSuggestedFileName(string suggestedFileName, string extension)
@@ -602,7 +611,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var options = new FilePickerSaveOptions
             {
                 Title = title,
-                SuggestedFileName = MakePortalSafeSuggestedFileName(suggestedFileName, allowedExtensions),
+                SuggestedFileName = MakePortalSafeSuggestedFileName(FileNameLengthHelper.Suggest(suggestedFileName, extension), allowedExtensions),
                 FileTypeChoices = MakeSaveFilePickerFileTypes(extension, extension),
                 DefaultExtension = extension.TrimStart('.')
             };
@@ -627,6 +636,18 @@ namespace Nikse.SubtitleEdit.Logic.Media
             }
         }
 
+        internal static string SuggestExportName(string path, IReadOnlyList<string> allowedExtensions)
+        {
+            var name = Path.GetFileName(path);
+            var complete = EnsureExtension(name, allowedExtensions);
+            // A picker can supply the extension itself. Reserve it without changing
+            // what the user sees, including an alternate extension already present.
+            var extension = complete.Length > name.Length && complete.StartsWith(name, StringComparison.Ordinal)
+                ? complete[name.Length..]
+                : Path.GetExtension(name);
+            return FileNameLengthHelper.Suggest(name, extension);
+        }
+
         public Task<string> PickSaveFile(
             Visual sender,
             string extension,
@@ -648,7 +669,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             var options = new FilePickerSaveOptions
             {
                 Title = title,
-                SuggestedFileName = MakePortalSafeSuggestedFileName(suggestedFileName, allowedExtensions),
+                SuggestedFileName = MakePortalSafeSuggestedFileName(SuggestExportName(suggestedFileName, allowedExtensions), allowedExtensions),
                 FileTypeChoices = MakeSaveFilePickerFileTypes(fileTypes),
                 DefaultExtension = defaultExtension.TrimStart('.'),
             };

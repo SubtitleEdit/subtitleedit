@@ -15,8 +15,12 @@ namespace UITests.Features;
 /// a right-click on the play-head keeps it, a right-click elsewhere snaps to frames like a
 /// left-click, and the Menu key / Shift+F10 open the menu at the play-head without seeking.
 /// </summary>
-public class WaveformContextMenuPositionTests
+public class WaveformContextMenuPositionTests : IDisposable
 {
+    private readonly TestWindows _windows = new();
+
+    public void Dispose() => _windows.Dispose();
+
     private const int SampleRate = 100; // 100 px per second at zoom 1
 
     private sealed class Harness
@@ -27,7 +31,7 @@ public class WaveformContextMenuPositionTests
         public List<double> MenuPositions { get; } = new();
     }
 
-    private static Harness Build(double playheadSeconds)
+    private Harness Build(double playheadSeconds)
     {
         var peaks = new WavePeak2[SampleRate * 60];
         for (var i = 0; i < peaks.Length; i++)
@@ -42,7 +46,7 @@ public class WaveformContextMenuPositionTests
             StartPositionSeconds = 0,
             ZoomFactor = 1,
         };
-        var window = new Window { Width = 800, Height = 200, Content = av };
+        var window = _windows.Track(new Window { Width = 800, Height = 200, Content = av });
         window.Show();
         Dispatcher.UIThread.RunJobs();
         av.CurrentVideoPositionSeconds = playheadSeconds;
@@ -79,6 +83,19 @@ public class WaveformContextMenuPositionTests
             Se.Settings.General.CurrentFrameRate = oldFps;
             Se.Settings.Waveform.RightClickSelectsSubtitle = oldRightClickSelects;
         }
+    }
+
+    [AvaloniaFact]
+    public void Cleanup_ReleasesWindowWhileContextMenuIsOpen()
+    {
+        var h = Build(2.0);
+        RightClick(h, 202);
+        Assert.True(h.Av.MenuFlyout!.IsOpen);
+
+        _windows.Dispose();
+
+        Assert.False(h.Av.MenuFlyout.IsOpen);
+        Assert.Null(h.Window.PlatformImpl);
     }
 
     [AvaloniaFact]

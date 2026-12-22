@@ -9,7 +9,7 @@ namespace UITests.Features.Edit.Find;
 /// edge spaces are significant in a search pattern and must not be trimmed
 /// away by InitializeFindData (issue #13489).
 /// </summary>
-public class FindViewModelInitializeTests
+public class FindViewModelInitializeTests : TestWithFreshSettings
 {
     private sealed class StubFindResult : IFindResult
     {

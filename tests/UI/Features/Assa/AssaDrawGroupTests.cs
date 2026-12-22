@@ -195,7 +195,7 @@ public class AssaDrawGroupTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -213,7 +213,7 @@ public class AssaDrawGroupTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -398,7 +398,7 @@ public class AssaDrawGroupTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -422,7 +422,7 @@ public class AssaDrawGroupTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -451,7 +451,7 @@ public class AssaDrawGroupTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 
@@ -512,7 +512,7 @@ public class AssaDrawGroupTests
         }
         finally
         {
-            window.Close();
+            window.CloseAfterTest();
         }
     }
 

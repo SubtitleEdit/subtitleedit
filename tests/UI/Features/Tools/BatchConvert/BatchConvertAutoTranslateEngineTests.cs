@@ -20,8 +20,32 @@ namespace UITests.Features.Tools.BatchConvert;
 /// that works in the Auto-translate window can still be missing here - and the "Advanced..." button
 /// is only useful if its visibility actually follows the selected engine.
 /// </summary>
-public class BatchConvertAutoTranslateEngineTests
+public class BatchConvertAutoTranslateEngineTests : TestWithFreshSettings
 {
+    [AvaloniaTheory]
+    [InlineData("zho_Hans", "zho_Hant")]
+    [InlineData("zho_Hant", "zho_Hans")]
+    public void ReopenBatch_PreservesNllbScripts(string source, string target)
+    {
+        using var scope = new SettingsScope("Tools.BatchConvert");
+        Se.Settings.Tools.BatchConvert = new SeBatchConvert();
+        var vm = MakeViewModel();
+        var view = ViewAutoTranslate.Make(vm);
+        var engines = view.GetLogicalDescendants().OfType<ComboBox>()
+            .Single(c => AutomationProperties.GetName(c) == Se.Language.General.Engine);
+        engines.SelectedItem = vm.AutoTranslators.OfType<NoLanguageLeftBehindServe>().Single();
+        vm.SelectedSourceLanguage = vm.SourceLanguages.Single(p => p.Code == source);
+        vm.SelectedTargetLanguage = vm.TargetLanguages.Single(p => p.Code == target);
+        vm.StoreTranslationLanguages(Se.Settings.Tools.BatchConvert);
+
+        var reopened = MakeViewModel();
+        var controls = ViewAutoTranslate.Make(reopened).GetLogicalDescendants().OfType<ComboBox>().ToList();
+        Assert.Contains(controls, c => c.SelectedItem == reopened.SelectedSourceLanguage);
+        Assert.Contains(controls, c => c.SelectedItem == reopened.SelectedTargetLanguage);
+        Assert.Equal(source, reopened.SelectedSourceLanguage?.Code);
+        Assert.Equal(target, reopened.SelectedTargetLanguage?.Code);
+    }
+
     [AvaloniaFact]
     public void RemoveFirstTarget_PromotesNextAndKeepsLastTarget()
     {

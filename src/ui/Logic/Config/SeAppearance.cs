@@ -144,6 +144,10 @@ public class SeAppearance
     public bool TextBoxShowButtonAutoBreak { get; set; }
     public bool TextBoxShowButtonUnbreak { get; set; }
     public bool TextBoxShowButtonItalic { get; set; }
+    public bool TextBoxShowButtonBold { get; set; }
+    public bool TextBoxShowButtonAlignment { get; set; }
+    public bool TextBoxShowButtonUnderline { get; set; }
+    public bool TextBoxShowButtonSplit { get; set; }
     public bool TextBoxShowButtonColor { get; set; }
     public bool TextBoxShowButtonRemoveFormatting { get; set; }
     public bool TextBoxShowButtonAiAssistant { get; set; }
@@ -235,6 +239,10 @@ public class SeAppearance
         TextBoxShowButtonAutoBreak = true;
         TextBoxShowButtonUnbreak = true;
         TextBoxShowButtonItalic = false;
+        TextBoxShowButtonBold = false;
+        TextBoxShowButtonAlignment = false;
+        TextBoxShowButtonUnderline = false;
+        TextBoxShowButtonSplit = false;
         TextBoxShowButtonColor = false;
         TextBoxShowButtonRemoveFormatting = false;
         TextBoxShowButtonAiAssistant = true;

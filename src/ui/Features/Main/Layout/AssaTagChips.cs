@@ -43,7 +43,11 @@ internal static class AssaTagChips
             FontSize = EditorChrome.ScaledFont(11),
             [AutomationProperties.NameProperty] = Se.Language.Main.Menu.AssaApplyCustomOverrideTags.Replace("_", string.Empty),
         };
-        ToolTip.SetTip(addButton, Se.Language.Main.Menu.AssaApplyCustomOverrideTags.Replace("_", string.Empty));
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(addButton, Se.Language.Main.Menu.AssaApplyCustomOverrideTags.Replace("_", string.Empty));
+        }
+
         addButton.Click += async (_, _) => await vm.ShowAssaApplyCustomOverrideTagsCommand.ExecuteAsync(null);
 
         var shown = new List<string>();
@@ -127,7 +131,11 @@ internal static class AssaTagChips
             Foreground = EditorChrome.WarningTextBrush,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        ToolTip.SetTip(remove, Se.Language.Assa.LayoutRemoveTag);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(remove, Se.Language.Assa.LayoutRemoveTag);
+        }
+
         remove.PointerPressed += (_, e) =>
         {
             var line = vm.SelectedSubtitle;

@@ -479,25 +479,33 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         /// last one. Also used for VobSub tracks read out of a Matroska file, whose container
         /// block durations are often missing or (with ffmpeg) an "unknown" marker.
         /// </summary>
-        public static void FixPackTimes(List<VobSubMergedPack> list)
+        public static void FixPackTimes(List<VobSubMergedPack> list) => FixPackTimes(list, onlyMissing: false);
+
+        public static void FixPackTimes(List<VobSubMergedPack> list, bool onlyMissing)
         {
             for (int i = 0; i < list.Count; i++)
             {
                 VobSubMergedPack pack = list[i];
+                if (onlyMissing && pack.EndTime > pack.StartTime)
+                {
+                    continue;
+                }
+
                 if (pack.SubPicture.Delay.TotalMilliseconds > 0)
                 {
                     pack.EndTime = pack.StartTime.Add(pack.SubPicture.Delay);
                 }
 
-                if (pack.EndTime < pack.StartTime || pack.EndTime.TotalMilliseconds - pack.StartTime.TotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
+                if (pack.EndTime <= pack.StartTime || pack.EndTime.TotalMilliseconds - pack.StartTime.TotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
                 {
                     if (i + 1 < list.Count)
                     {
-                        pack.EndTime = TimeSpan.FromMilliseconds(list[i + 1].StartTime.TotalMilliseconds - Configuration.Settings.General.MinimumMillisecondsBetweenLines);
-                        if (pack.EndTime.TotalMilliseconds - pack.StartTime.TotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
-                        {
-                            pack.EndTime = TimeSpan.FromMilliseconds(pack.StartTime.TotalMilliseconds + Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds);
-                        }
+                        // One DVD stop-command tick is 1024/90 ms. A short gap between
+                        // cues must not round the inferred duration down to zero.
+                        var settings = Configuration.Settings.General;
+                        var available = (list[i + 1].StartTime - pack.StartTime).TotalMilliseconds - settings.MinimumMillisecondsBetweenLines;
+                        var duration = Math.Max(12, Math.Min(available, settings.SubtitleMaximumDisplayMilliseconds));
+                        pack.EndTime = pack.StartTime.Add(TimeSpan.FromMilliseconds(duration));
                     }
                     else
                     {

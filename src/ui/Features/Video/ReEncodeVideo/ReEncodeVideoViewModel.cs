@@ -405,7 +405,7 @@ public partial class ReEncodeVideoViewModel : ObservableObject
 
         if (result.SelectedResolution.ItemType == ResolutionItemType.PickResolution)
         {
-            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: VideoFileName);
             if (string.IsNullOrWhiteSpace(videoFileName))
             {
                 return;
@@ -446,16 +446,7 @@ public partial class ReEncodeVideoViewModel : ObservableObject
     {
         var nameNoExt = Path.GetFileNameWithoutExtension(videoFileName);
         var folder = Path.GetDirectoryName(videoFileName) ?? Path.GetTempPath();
-        var fileName = Path.Combine(folder, nameNoExt + "_reencoded" + SelectedVideoExtension);
-
-        var i = 2;
-        while (File.Exists(fileName))
-        {
-            fileName = Path.Combine(folder, nameNoExt + "_reencoded_" + i.ToString(CultureInfo.InvariantCulture) + SelectedVideoExtension);
-            i++;
-        }
-
-        return fileName;
+        return MediaOutputPath.Available(folder, nameNoExt, "_reencoded", SelectedVideoExtension);
     }
 
     [RelayCommand]

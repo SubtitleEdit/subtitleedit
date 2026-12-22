@@ -13,6 +13,7 @@ namespace UITests.Features.Main;
 public class OcrImportVideoLookupTests : IDisposable
 {
     private readonly string _directory;
+    private readonly SettingsScope _settings = new("Video.OpenSearchParentFolder");
 
     public OcrImportVideoLookupTests()
     {
@@ -23,6 +24,7 @@ public class OcrImportVideoLookupTests : IDisposable
 
     public void Dispose()
     {
+        _settings.Dispose();
         if (Directory.Exists(_directory))
         {
             Directory.Delete(_directory, recursive: true);
