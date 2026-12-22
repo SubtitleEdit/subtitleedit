@@ -75,6 +75,9 @@ public partial class MultipleReplaceViewModel : ObservableObject
     // Invoked by the re-usable "Apply" button: applies the checked replacements to the document
     // (subtitle, number applied) without closing the window, so several rounds can be run (#12029).
     public Action<Subtitle, int>? OnApply { get; set; }
+
+    // The text a line has in the main window now, by paragraph id - null for an unknown line.
+    public Func<Guid, string?>? GetCurrentText { get; set; }
     public int TotalReplaced { get; private set; }
 
     private readonly IWindowService _windowService;
@@ -408,6 +411,41 @@ public partial class MultipleReplaceViewModel : ObservableObject
         _dirty = true;
     }
 
+    /// <summary>
+    /// Takes over the lines that were changed in the main window after this window got them. The
+    /// Replace window can stay open next to this one, and "Ok" and "Apply" write back every line,
+    /// so the old text would undo the replacements made there.
+    /// </summary>
+    internal void RefreshTexts()
+    {
+        if (GetCurrentText == null)
+        {
+            return;
+        }
+
+        lock (_previewLock)
+        {
+            Subtitle? refreshed = null;
+            for (var i = 0; i < _subtitle.Paragraphs.Count; i++)
+            {
+                var p = _subtitle.Paragraphs[i];
+                if (p.Id is not { } id || GetCurrentText(id) is not { } text || text == p.Text)
+                {
+                    continue;
+                }
+
+                refreshed ??= new Subtitle(_subtitle, false);
+                refreshed.Paragraphs[i].Text = text;
+            }
+
+            if (refreshed != null)
+            {
+                _subtitle = refreshed;
+                _dirty = true;
+            }
+        }
+    }
+
     private static List<RuleTreeNode> GetNodes()
     {
         var nodes = new List<RuleTreeNode>();
@@ -494,6 +532,7 @@ public partial class MultipleReplaceViewModel : ObservableObject
     [RelayCommand]
     private void Ok()
     {
+        RefreshTexts();
         GeneratePreview();
         UndoUnchecked();
         OkPressed = true;
@@ -503,6 +542,7 @@ public partial class MultipleReplaceViewModel : ObservableObject
     [RelayCommand]
     private void Apply()
     {
+        RefreshTexts();
         GeneratePreview();
         UndoUnchecked();
 

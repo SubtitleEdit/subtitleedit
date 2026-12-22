@@ -115,6 +115,7 @@ public class MultipleReplaceWindow : Window
         UiUtil.FocusOnFirstActivation(this, textBoxNewFind); // initial focus on an input, not an action button - a focused button clicks on bare Space
         Closing += (_, _) => vm.OnClosing();
         Loaded += (_, _) => vm.OnLoaded();
+        Activated += (_, _) => vm.RefreshTexts();
         KeyDown += vm.OnKeyDown;
         AddHandler(KeyDownEvent, vm.OnPreviewKeyDown, RoutingStrategies.Tunnel);
     }

@@ -15883,6 +15883,7 @@ public partial class MainViewModel :
             return;
         }
 
+        var lineByParagraphId = new Dictionary<Guid, SubtitleLineViewModel>();
         var result = await ShowDialogAsync<MultipleReplaceWindow, MultipleReplaceViewModel>(vm =>
         {
             var sub = new Subtitle();
@@ -15903,9 +15904,14 @@ public partial class MainViewModel :
                     BookmarkColor = line.BookmarkColor,
                 };
                 sub.Paragraphs.Add(p);
+                if (p.Id is { } id)
+                {
+                    lineByParagraphId[id] = line;
+                }
             }
 
             vm.Initialize(sub);
+            vm.GetCurrentText = id => lineByParagraphId.GetValueOrDefault(id)?.Text;
         });
 
         if (!result.OkPressed)
@@ -21092,7 +21098,11 @@ public partial class MainViewModel :
         var result =
             await ShowDialogAsync<MultipleReplaceWindow, MultipleReplaceViewModel>(vm =>
             {
-                vm.Initialize(subtitle);
+                // A copy: the auto backup refills "subtitle" with new paragraph ids while the window is open.
+                vm.Initialize(new Subtitle(subtitle, false));
+
+                // Trimmed like ToParagraph, or a line with a trailing line break always looks changed.
+                vm.GetCurrentText = id => rowByParagraphId.GetValueOrDefault(id)?.Text.TrimEnd();
 
                 // "Apply" applies the replacements live without closing, so several rounds can be run (#12029).
                 vm.OnApply = (fixedSubtitle, count) =>
