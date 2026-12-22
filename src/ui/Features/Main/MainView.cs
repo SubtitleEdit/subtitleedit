@@ -85,7 +85,7 @@ public partial class MainView : ViewBase
             {
                 _vm.OnLoaded();
             };
-            _vm.Window.Closed += (_, _) => _vm.StopBackgroundWork();
+            _vm.Window.Closed += (_, _) => _vm.ReleaseAfterClosed();
 
             AttachKeyHandlers(hostWindow, _vm);
 
