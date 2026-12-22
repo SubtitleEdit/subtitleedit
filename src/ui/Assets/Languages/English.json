@@ -1271,6 +1271,7 @@
     "boldHint": "Bold selected lines/text",
     "italicHint": "Italic selected lines/text",
     "underlineHint": "Underline selected lines/text",
+    "splitHint": "Split line",
     "qcBookmarks": "Bookmarks",
     "qcIssues": "Issues",
     "qcNoBookmarks": "No bookmarks yet - add one with the + button.",
