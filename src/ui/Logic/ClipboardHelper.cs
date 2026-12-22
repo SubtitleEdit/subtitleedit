@@ -15,6 +15,8 @@ namespace Nikse.SubtitleEdit.Logic;
 
 public static partial class ClipboardHelper
 {
+    internal static bool UseAvaloniaClipboardOnly { get; set; }
+
     // Win32 API declarations
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -66,7 +68,7 @@ public static partial class ClipboardHelper
 
     public static async Task SetTextAsync(Visual visual, string text)
     {
-        if (OperatingSystem.IsLinux() && Se.Settings.General.LinuxClipboardUseExternalTool &&
+        if (!UseAvaloniaClipboardOnly && OperatingSystem.IsLinux() && Se.Settings.General.LinuxClipboardUseExternalTool &&
             await TrySetTextLinuxExternalToolAsync(text))
         {
             return;
@@ -214,9 +216,13 @@ public static partial class ClipboardHelper
         return string.Empty;
     }
 
-    public static async Task CopyImageToClipboard(Bitmap bitmap)
+    public static async Task CopyImageToClipboard(IClipboard clipboard, Bitmap bitmap)
     {
-        if (OperatingSystem.IsWindows())
+        if (UseAvaloniaClipboardOnly)
+        {
+            await clipboard.SetBitmapAsync(bitmap);
+        }
+        else if (OperatingSystem.IsWindows())
         {
             await CopyImageToClipboardWindows(bitmap);
         }

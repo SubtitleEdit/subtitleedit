@@ -1433,7 +1433,7 @@ public partial class OcrViewModel : ObservableObject
             return;
         }
 
-        await ClipboardHelper.CopyImageToClipboard(item.GetBitmap());
+        await ClipboardHelper.CopyImageToClipboard(Window.Clipboard, item.GetBitmap());
     }
 
     [RelayCommand]
