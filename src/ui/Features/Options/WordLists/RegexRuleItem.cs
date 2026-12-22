@@ -17,6 +17,7 @@ public partial class RegexRuleItem : ObservableObject
 
     public string ReplaceAllFrom { get; }
     public string ReplaceAllTo { get; }
+    public bool CapitalizeAfterPeriod { get; }
 
     /// <summary>A rule from "RegularExpressionsIfSpelledCorrectly": only applied when the dictionary knows the word.</summary>
     public bool IsSpellChecked => SpellCheck.Length > 0;
@@ -28,7 +29,7 @@ public partial class RegexRuleItem : ObservableObject
     private bool _isReverting;
 
     public RegexRuleItem(string find, string replaceWith, bool isUserRule, bool isEnabled,
-        string spellCheck = "", string replaceAllFrom = "", string replaceAllTo = "")
+        string spellCheck = "", string replaceAllFrom = "", string replaceAllTo = "", bool capitalizeAfterPeriod = false)
     {
         _find = find;
         _replaceWith = replaceWith;
@@ -36,11 +37,12 @@ public partial class RegexRuleItem : ObservableObject
         _spellCheck = spellCheck;
         ReplaceAllFrom = replaceAllFrom;
         ReplaceAllTo = replaceAllTo;
+        CapitalizeAfterPeriod = capitalizeAfterPeriod;
         IsUserRule = isUserRule;
     }
 
     public OcrFixRegexRule ToRule() =>
-        new(Find, ReplaceWith, IsUserRule, IsEnabled, SpellCheck, ReplaceAllFrom, ReplaceAllTo);
+        new(Find, ReplaceWith, IsUserRule, IsEnabled, SpellCheck, ReplaceAllFrom, ReplaceAllTo, CapitalizeAfterPeriod);
 
     public void SetEnabledWithoutSaving(bool isEnabled)
     {

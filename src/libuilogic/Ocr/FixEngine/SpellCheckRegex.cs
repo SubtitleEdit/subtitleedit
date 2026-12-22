@@ -19,7 +19,19 @@ public class SpellCheckRegex
     public string SpellCheckWord { get; set; } = string.Empty;
     public string ReplaceAllFrom { get; set; } = string.Empty;
     public string ReplaceAllTo { get; set; } = string.Empty;
+    public bool ImageMatcher { get; set; }
+    public bool CapitalizeAfterPeriod { get; set; }
     public string ReplaceWith { get; set; } = string.Empty;
+
+    // Shared by the OCR engine and the regex editor's replacement preview.
+    public static string FormatSentenceBreak(string replacement)
+    {
+        var separator = replacement.IndexOf(". ", StringComparison.Ordinal);
+        var start = separator + 2;
+        return separator < 0 || start >= replacement.Length
+            ? replacement
+            : replacement[..start] + char.ToUpperInvariant(replacement[start]) + replacement[(start + 1)..];
+    }
 
     /// <summary>
     /// Applies the regex rule to the input text.
@@ -41,6 +53,11 @@ public class SpellCheckRegex
 
         return FindRegEx.Replace(input, match =>
         {
+            if (ImageMatcher && match.Length != input.Length)
+            {
+                return match.Value;
+            }
+
             // A token that is already a correctly spelled word is not an OCR error - leave it
             // alone even when the "fixed" form is also a dictionary word. E.g. Dutch "Al die
             // regels" must not become "AI die regels" just because "AI" is a word too.
@@ -51,6 +68,24 @@ public class SpellCheckRegex
 
             // Convert "$1" or "I$1" into the actual word to check (e.g., "ITEM")
             string wordToCheck = match.Result(SpellCheckWord);
+
+            // For a sentence break, spellCheck supplies the two words separated
+            // by a space. Capitalize only the first letter after the inserted ". ".
+            if (CapitalizeAfterPeriod)
+            {
+                var words = wordToCheck.Split(' ');
+                var replacement = match.Result(ReplaceWith);
+                var separator = replacement.IndexOf(". ", StringComparison.Ordinal);
+                if (words.Length != 2 || words[0].Length == 0 || words[1].Length == 0 ||
+                    separator < 0 || separator + 2 >= replacement.Length ||
+                    !isReplacementWordCorrect(words[0]) || !isReplacementWordCorrect(words[1]))
+                {
+                    return match.Value;
+                }
+
+                wordsToIgnore.Add(match.Value);
+                return FormatSentenceBreak(replacement);
+            }
 
             if (!string.IsNullOrEmpty(ReplaceAllFrom))
             {
@@ -117,6 +152,8 @@ public class SpellCheckRegex
                     Find = find,
                     FindRegEx = new Regex(find, RegexOptions.Compiled),
                     SpellCheckWord = spellCheck,
+                    ImageMatcher = item.Attributes?["imageMatcher"]?.Value == "true",
+                    CapitalizeAfterPeriod = item.Attributes?["capitalizeAfterPeriod"]?.Value == "true",
                     ReplaceWith = replaceWith,
                     ReplaceAllFrom = replaceAllFrom ?? string.Empty,
                     ReplaceAllTo = replaceAllTo ?? string.Empty

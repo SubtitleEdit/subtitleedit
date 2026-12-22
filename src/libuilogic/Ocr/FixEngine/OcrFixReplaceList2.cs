@@ -907,6 +907,11 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 var knownWord = isKnownWord ?? dictionaryWord;
                 foreach (var spellCheckRegex in _regExSpellCheckList)
                 {
+                    if (spellCheckRegex.ImageMatcher)
+                    {
+                        continue;
+                    }
+
                     // Only the "leave the word alone" test is widened by the caller. What the rule
                     // wants to write must still be a dictionary word, or a name or user word would
                     // also be enough to let a rewrite through.
@@ -923,6 +928,24 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             }
 
             return newText;
+        }
+
+        // Only explicitly marked image-matcher rules may run before address protection.
+        internal string FixImageMatcherAddress(string input, Func<string, bool> knownWord, Func<string, bool> dictionaryWord)
+        {
+            foreach (var rule in _regExSpellCheckList)
+            {
+                if (rule.ImageMatcher && rule.CapitalizeAfterPeriod)
+                {
+                    var result = rule.Apply(input, new List<string>(), knownWord, dictionaryWord);
+                    if (result != input)
+                    {
+                        return result;
+                    }
+                }
+            }
+
+            return input;
         }
 
         private bool SkipAddLineEnding(Subtitle subtitle, string from, string toText, int index)
@@ -1744,7 +1767,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                     if (spellCheckFinds.Add(r.Find))
                     {
                         rules.Add(new OcrFixRegexRule(r.Find, r.ReplaceWith, isUser, !removedSpellCheck.Contains(r.Find),
-                            r.SpellCheckWord, r.ReplaceAllFrom, r.ReplaceAllTo));
+                            r.SpellCheckWord, r.ReplaceAllFrom, r.ReplaceAllTo, r.CapitalizeAfterPeriod));
                     }
                 }
             }

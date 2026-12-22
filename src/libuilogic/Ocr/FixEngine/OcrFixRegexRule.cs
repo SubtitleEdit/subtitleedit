@@ -16,11 +16,12 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
         /// <summary>Set on a few shipped spell-checked rules: replace every From with To in the match.</summary>
         public string ReplaceAllFrom { get; }
         public string ReplaceAllTo { get; }
+        public bool CapitalizeAfterPeriod { get; }
 
         public bool IsSpellChecked => SpellCheck.Length > 0;
 
         public OcrFixRegexRule(string find, string replaceWith, bool isUserRule, bool isEnabled,
-            string spellCheck = "", string replaceAllFrom = "", string replaceAllTo = "")
+            string spellCheck = "", string replaceAllFrom = "", string replaceAllTo = "", bool capitalizeAfterPeriod = false)
         {
             Find = find;
             ReplaceWith = replaceWith;
@@ -29,6 +30,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
             SpellCheck = spellCheck ?? string.Empty;
             ReplaceAllFrom = replaceAllFrom ?? string.Empty;
             ReplaceAllTo = replaceAllTo ?? string.Empty;
+            CapitalizeAfterPeriod = capitalizeAfterPeriod;
         }
     }
 }

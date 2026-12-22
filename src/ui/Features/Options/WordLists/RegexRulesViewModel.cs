@@ -81,7 +81,7 @@ public partial class RegexRulesViewModel : ObservableObject
         foreach (var rule in _replaceList.GetRegexRules())
         {
             _allRules.Add(MakeItem(new RegexRuleItem(rule.Find, rule.ReplaceWith, rule.IsUserRule, rule.IsEnabled,
-                rule.SpellCheck, rule.ReplaceAllFrom, rule.ReplaceAllTo)));
+                rule.SpellCheck, rule.ReplaceAllFrom, rule.ReplaceAllTo, rule.CapitalizeAfterPeriod)));
         }
 
         ApplyFilter();
@@ -313,7 +313,13 @@ public partial class RegexRulesViewModel : ObservableObject
                 }
                 else
                 {
-                    output.Add(new RegexTestSegment(match.Result(replaceWith), true));
+                    var result = match.Result(replaceWith);
+                    if (replaceAll?.CapitalizeAfterPeriod == true)
+                    {
+                        result = SpellCheckRegex.FormatSentenceBreak(result);
+                    }
+
+                    output.Add(new RegexTestSegment(result, true));
                 }
 
                 if (spellCheck.Length > 0)
