@@ -60,11 +60,48 @@ namespace Nikse.SubtitleEdit.Core.Forms
         // each match used to allocate-and-compile a fresh Regex. For a 1000-paragraph HI subtitle
         // that's tens of thousands of redundant Regex constructions per "Remove text for HI" run.
         // The interjection set is small and stable across a run, so a process-wide cache is safe.
-        private static readonly ConcurrentDictionary<string, Regex> InterjectionRegexCache = new ConcurrentDictionary<string, Regex>();
+        private static readonly ConcurrentDictionary<(string Word, bool IgnoreCase), Regex> InterjectionRegexCache =
+            new ConcurrentDictionary<(string Word, bool IgnoreCase), Regex>();
 
-        private static Regex GetWordBoundaryRegex(string word)
+        private static Match FindRemovableMatch(InterjectionRemoveContext context, string text, string word)
         {
-            return InterjectionRegexCache.GetOrAdd(word, w => new Regex("\\b" + Regex.Escape(w) + "\\b", RegexOptions.Compiled));
+            var skipList = context.InterjectionsSkipIfStartsWith ?? Array.Empty<string>();
+            var regex = InterjectionRegexCache.GetOrAdd((word, skipList.Count > 0), key =>
+                new Regex("\\b" + Regex.Escape(key.Word) + "\\b", key.IgnoreCase
+                    ? RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant
+                    : RegexOptions.Compiled));
+
+            // Skip phrases ignore case and may repeat the word or overlap. Only remove
+            // the exact spelling being processed by the caller.
+            var protectedUntil = 0;
+            var match = regex.Match(text);
+            while (match.Success)
+            {
+                var remaining = text.AsSpan(match.Index);
+                var exact = remaining.StartsWith(word.AsSpan(), StringComparison.Ordinal);
+                if (HasRequiredPunctuation(context.PunctuationRules, word, text, match.Index))
+                {
+                    foreach (var phrase in skipList)
+                    {
+                        if (remaining.StartsWith(phrase.AsSpan(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            protectedUntil = Math.Max(protectedUntil, match.Index + phrase.Length);
+                        }
+                    }
+
+                    if (exact && match.Index >= protectedUntil)
+                    {
+                        return match;
+                    }
+                }
+
+                // A protected or differently cased multi-word match can overlap the next one.
+                match = exact && match.Index >= protectedUntil
+                    ? match.NextMatch()
+                    : regex.Match(text, match.Index + 1);
+            }
+
+            return Match.Empty;
         }
 
         // Bounds-safe "temp.Substring(start).StartsWith(value)": a removal just above can leave
@@ -194,34 +231,10 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 {
                     if (text.Contains(s))
                     {
-                        var regex = GetWordBoundaryRegex(s);
-                        var match = regex.Match(text);
-                        while (match.Success && !HasRequiredPunctuation(context.PunctuationRules, s, text, match.Index))
-                        {
-                            match = match.NextMatch();
-                        }
-
+                        var match = FindRemovableMatch(context, text, s);
                         if (match.Success)
                         {
                             var index = match.Index;
-
-                            var doSkip = false;
-                            foreach (var skipIfStartsWith in context.InterjectionsSkipIfStartsWith)
-                            {
-                                if (text.AsSpan(index).StartsWith(skipIfStartsWith.AsSpan(), StringComparison.OrdinalIgnoreCase))
-                                {
-                                    doSkip = true;
-                                    break;
-                                }
-                            }
-                            if (doSkip)
-                            {
-                                // Next interjection, not "give up on this paragraph": breaking
-                                // here left doRepeat false, so the enclosing while ended too and
-                                // one skip-listed hit suppressed every other removal in the line.
-                                continue;
-                            }
-
                             var removeAfter = true;
                             var temp = text.Remove(index, s.Length);
 
