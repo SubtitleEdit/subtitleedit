@@ -2582,6 +2582,14 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
         else
         {
+            if (_config.FixMarkup != MarkupFixes.None)
+            {
+                foreach (var fix in SubtitleMarkup.GetCorrections(s, _config.FixMarkup))
+                {
+                    s.Paragraphs[fix.Index].Text = fix.Text;
+                }
+            }
+
             s = DeleteLines(s);
             s = ConvertActors(s);
             s = RemoveFormatting(s);

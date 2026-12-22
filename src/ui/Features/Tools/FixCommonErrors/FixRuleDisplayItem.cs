@@ -94,6 +94,7 @@ public partial class FixRuleDisplayItem : ObservableObject
             new FixInvalidItalicTags(),
             new FixLongDisplayTimes(),
             new FixLongLines(),
+            new FixMarkup(),
             new FixMissingOpenBracket(),
             new FixMissingPeriodsAtEndOfLine(),
             new FixMissingSpaces(),

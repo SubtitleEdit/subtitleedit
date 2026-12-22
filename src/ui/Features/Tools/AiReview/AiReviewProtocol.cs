@@ -1,3 +1,5 @@
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.UiLogic.Translate;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -26,6 +28,82 @@ public record AiReviewChange(int Number, string NewText, string Reason, ReviewCa
 public static class AiReviewProtocol
 {
     private static readonly Regex TagRegex = new Regex(@"<[^>]*>|\{\\[^}]*\}", RegexOptions.Compiled);
+
+    internal static StrippedLine PrepareLine(string text)
+    {
+        var line = StrippedLine.Strip(text);
+        var (prefix, inner, suffix) = SubtitleMarkup.SplitWrappers(line.Text);
+        return new StrippedLine(line.Prefix + prefix, inner, suffix + line.Suffix);
+    }
+
+    internal static string RestoreLine(StrippedLine line, string answer)
+    {
+        if (line.Text.Contains('<') && !line.Text.Contains(@"{\") && !answer.Contains(@"{\"))
+        {
+            answer = RestoreInlineEdit(line.Text, answer);
+        }
+        else if (!TagRegex.IsMatch(line.Text) && answer.Contains('<'))
+        {
+            answer = SubtitleMarkup.RemoveGeneratedWrappers(answer.Trim());
+        }
+
+        return string.IsNullOrWhiteSpace(answer) ? string.Empty : line.Restore(answer);
+    }
+
+    // Keep a spelling correction even when the model dropped or moved inline
+    // formatting. Only project a single word edit onto the original, with the
+    // surrounding text unchanged and no formatting boundary inside that word.
+    private static readonly Regex Word = new Regex(@"\w+", RegexOptions.Compiled);
+
+    private static string RestoreInlineEdit(string original, string answer)
+    {
+        var before = TagRegex.Replace(original, string.Empty);
+        var after = TagRegex.Replace(answer, string.Empty);
+        if (before == after)
+        {
+            return original;
+        }
+
+        var words = Word.Matches(before);
+        var edited = Word.Matches(after);
+        if (words.Count != edited.Count)
+        {
+            return answer;
+        }
+
+        for (var i = 0; i < words.Count; i++)
+        {
+            var oldWord = words[i];
+            var newWord = edited[i];
+            if (oldWord.Value == newWord.Value)
+            {
+                continue;
+            }
+
+            if (!before.AsSpan(0, oldWord.Index).SequenceEqual(after.AsSpan(0, newWord.Index)) ||
+                !before.AsSpan(oldWord.Index + oldWord.Length).SequenceEqual(after.AsSpan(newWord.Index + newWord.Length)))
+            {
+                return answer;
+            }
+
+            var index = oldWord.Index;
+            foreach (var tag in TagRegex.EnumerateMatches(original))
+            {
+                if (tag.Index > index)
+                {
+                    break;
+                }
+
+                index += tag.Length;
+            }
+
+            return original.AsSpan(index).StartsWith(oldWord.Value, StringComparison.Ordinal)
+                ? original[..index] + newWord.Value + original[(index + oldWord.Length)..]
+                : answer;
+        }
+
+        return answer;
+    }
 
     public const string ProtocolText =
         "\n\nThe user message is a JSON object. \"lines\" holds the subtitle lines to review, each with a line number \"n\" and its \"text\" " +

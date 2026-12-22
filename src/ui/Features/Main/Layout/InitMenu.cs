@@ -525,6 +525,11 @@ public static class InitMenu
             },
             new MenuItem
             {
+                Header = Se.Language.Tools.FixMarkup.Title + "...",
+                Command = vm.ShowToolsFixMarkupCommand,
+            },
+            new MenuItem
+            {
                 Header = l.CheckAndFixNetflixErrors,
                 Command = vm.ShowToolsFixNetflixErrorsCommand,
             },

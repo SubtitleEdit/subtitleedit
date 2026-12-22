@@ -20,6 +20,7 @@ public class LanguageFixCommonErrors
     public string FixShortGaps { get; set; }
     public string FixShortGap { get; set; }
     public string FixInvalidItalicTags { get; set; }
+    public string CorrectMarkup { get; set; }
     public string RemoveUnneededSpaces { get; set; }
     public string RemoveUnneededPeriods { get; set; }
     public string FixCommas { get; set; }
@@ -153,6 +154,7 @@ public class LanguageFixCommonErrors
         FixShortGaps = "Fix short gaps";
         FixShortGap = "Fix short gap";
         FixInvalidItalicTags = "Fix invalid italic tags";
+        CorrectMarkup = "Correct markup";
         RemoveUnneededSpaces = "Remove unneeded spaces";
         RemoveUnneededPeriods = "Remove unneeded periods";
         FixCommas = "Fix commas";

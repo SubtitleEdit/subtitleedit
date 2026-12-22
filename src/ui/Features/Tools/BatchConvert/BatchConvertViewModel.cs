@@ -205,6 +205,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     internal Action? RefreshAutoTranslateEngineDots { get; set; }
 
     // Fix common errors
+    public MarkupRepair.MarkupOptions MarkupOptions { get; } = new();
     [ObservableProperty] private FixCommonErrors.ProfileDisplayItem? _fixCommonErrorsProfile;
 
     // Merge lines with same text
@@ -963,7 +964,9 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         Se.Settings.Tools.BatchConvert.BeautifyTimeCodesUseFixedFrameRate = BeautifyTimeCodesUseFixedFrameRate;
         Se.Settings.Tools.BatchConvert.BeautifyTimeCodesFixedFrameRate = SelectedBeautifyTimeCodesFrameRate;
 
-        // Remove formatting
+        // Formatting
+        Se.Settings.Tools.BatchConvert.FixMarkup = MarkupOptions.Selected;
+
         Se.Settings.Tools.BatchConvert.FormattingRemoveAll = FormattingRemoveAll;
         Se.Settings.Tools.BatchConvert.FormattingRemoveItalic = FormattingRemoveItalic;
         Se.Settings.Tools.BatchConvert.FormattingRemoveBold = FormattingRemoveBold;
@@ -1191,6 +1194,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         // 0 and the function inserted no gap at all.
         MinGapMs = Se.Settings.Tools.ApplyMinGapMilliseconds;
 
+        MarkupOptions.Load(Se.Settings.Tools.BatchConvert.FixMarkup);
         FormattingRemoveAll = Se.Settings.Tools.BatchConvert.FormattingRemoveAll;
         FormattingRemoveItalic = Se.Settings.Tools.BatchConvert.FormattingRemoveItalic;
         FormattingRemoveBold = Se.Settings.Tools.BatchConvert.FormattingRemoveBold;
@@ -3971,6 +3975,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
                 AddAlignmentValue = SelectedAlignmentTagOption?.Code ?? "an2",
             },
 
+            FixMarkup = activeFunctions.Contains(BatchConvertFunctionType.FixMarkup) ? MarkupOptions.Selected : MarkupFixes.None,
             RemoveFormatting = new BatchConvertConfig.RemoveFormattingSettings
             {
                 IsActive = activeFunctions.Contains(BatchConvertFunctionType.RemoveFormatting),

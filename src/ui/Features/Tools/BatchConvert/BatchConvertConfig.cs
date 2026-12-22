@@ -46,6 +46,7 @@ public class BatchConvertConfig
     /// <summary>"Force CR+LF on save" (Settings) - text subtitle formats get CR+LF line breaks.</summary>
     public bool ForceCrLf { get; set; }
     public AddFormattingSettings AddFormatting { get; set; }
+    public MarkupFixes FixMarkup { get; set; }
     public RemoveFormattingSettings RemoveFormatting { get; set; }
     public OffsetTimeCodesSettings OffsetTimeCodes { get; set; }
     public AdjustDurationSettings AdjustDuration { get; set; }
