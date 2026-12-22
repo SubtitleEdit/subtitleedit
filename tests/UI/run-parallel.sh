@@ -34,7 +34,7 @@ if [ $build = 1 ]; then
 fi
 
 dll=$PWD/tests/UI/bin/Debug/net10.0/UITests.dll
-rm -rf "$results" && mkdir -p "$results"
+mkdir -p "$results" && rm -f "$results"/*.log "$results"/*.trx || exit 1
 
 dotnet "$dll" -list classes -noColor -noLogo > "$results/list.txt" || { cat "$results/list.txt"; exit 1; }
 grep -E '^[A-Za-z_][A-Za-z0-9_.+]*$' "$results/list.txt" | LC_ALL=C sort -u |
@@ -47,6 +47,8 @@ if [ "$processes" -gt "$count" ]; then processes=$count; fi
 export DOTNET_GCgen0size=0x4000000
 
 pids=()
+# Background processes ignore Ctrl+C, so stop them here.
+trap 'kill ${pids[@]+"${pids[@]}"} 2>/dev/null; exit 130' INT TERM
 for i in $(seq 1 "$processes"); do
   args=()
   while IFS= read -r class; do args+=(-class "$class"); done \
