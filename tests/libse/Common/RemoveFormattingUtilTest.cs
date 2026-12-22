@@ -16,6 +16,7 @@ public class RemoveFormattingUtilTest
         RemoveFormattingType.Bold |
         RemoveFormattingType.Underline |
         RemoveFormattingType.FontName |
+        RemoveFormattingType.FontSize |
         RemoveFormattingType.Alignment |
         RemoveFormattingType.Color;
 
@@ -49,6 +50,7 @@ public class RemoveFormattingUtilTest
     [Fact]
     public void Color_RemovesFontColorAndAssaColor()
     {
+        Assert.Equal("Hi", RemoveFormattingUtil.Remove("<font color=red> Hi </font>", RemoveFormattingType.Color));
         Assert.Equal("Hi", RemoveFormattingUtil.Remove("<font color=\"red\">Hi</font>", RemoveFormattingType.Color));
         Assert.Equal("{\\an8}Hi", RemoveFormattingUtil.Remove("{\\an8}{\\c&H0000FF&}Hi", RemoveFormattingType.Color));
     }
@@ -58,6 +60,49 @@ public class RemoveFormattingUtilTest
     {
         Assert.Equal("Hi", RemoveFormattingUtil.Remove("<font face=\"Arial\">Hi</font>", RemoveFormattingType.FontName));
         Assert.Equal("Hi", RemoveFormattingUtil.Remove("{\\fnArial}Hi", RemoveFormattingType.FontName));
+    }
+
+    [Theory]
+    [InlineData("<font face=\"sans-serif\">Dolor</font>", "Dolor")]
+    [InlineData("<font face=\"sans-serif\" size=\"71\">Lorem.\nIpsum.</font>", "<font size=\"71\">Lorem.\nIpsum.</font>")]
+    [InlineData("<FONT FaCe = 'A.B & Co., 2' COLOR=red>Hi</FONT>", "<FONT COLOR=red>Hi</FONT>")]
+    [InlineData("<font face=sans-serif><font color=red>A</font>B</font>", "<font color=red>A</font>B")]
+    [InlineData("<font color=red><font face='A'>A</font>B</font>", "<font color=red>AB</font>")]
+    [InlineData("<font title='face=Arial' face='A'>face=Arial</font>", "<font title='face=Arial'>face=Arial</font>")]
+    [InlineData(@"{\an8\fnA-B\i1}Hi", @"{\an8\i1}Hi")]
+    [InlineData("<font face=Family(Alt)-Bold>Hi</font>", "Hi")]
+    public void RemoveFontName_PreservesOtherAttributesAndText(string input, string expected)
+    {
+        Assert.Equal(expected, HtmlUtil.RemoveFontName(input));
+    }
+
+    [Theory]
+    [InlineData("<font SIZE = '+2' face='A'>Hi</font>", "<font face='A'>Hi</font>")]
+    [InlineData("<font size=71>Hi</font>", "Hi")]
+    [InlineData(@"{\fs71}Hi{\fs}", "Hi")]
+    [InlineData(@"{\pos(10,20)\fs24.5\i1}Hi{\fs-2\fscx80\fscy90\fsp1}", @"{\pos(10,20)\i1}Hi{\fscx80\fscy90\fsp1}")]
+    [InlineData(@"{\t(0,500,\fs42)}Hi{\t(\fs20\bord2)}", @"Hi{\t(\bord2)}")]
+    [InlineData(@"{\fs 71 }Hi", "Hi")]
+    public void RemoveFontSize_PreservesOtherFormatting(string input, string expected)
+    {
+        Assert.Equal(expected, RemoveFormattingUtil.Remove(input, RemoveFormattingType.FontSize));
+    }
+
+    [Fact]
+    public void CombinedFontRules_KeepColorAndItalics()
+    {
+        const string input = "<font size='71' color='red' face='sans-serif'><i>Hi</i></font>";
+        var rules = RemoveFormattingType.FontName | RemoveFormattingType.FontSize;
+        Assert.Equal("<font color='red'><i>Hi</i></font>", RemoveFormattingUtil.Remove(input, rules));
+        Assert.Equal("<i>Hi</i>", RemoveFormattingUtil.Remove(input, rules | RemoveFormattingType.Color));
+    }
+
+    [Fact]
+    public void SelectiveRules_RemoveEmptyWrappersAndPreserveLiteralAttributes()
+    {
+        Assert.Equal("<i>Hi</i>", RemoveFormattingUtil.Remove("<font ><i>Hi</i></font>", RemoveFormattingType.Bold));
+        Assert.Equal("face=A size=71 color=red", RemoveFormattingUtil.Remove("<font>face=A size=71 color=red</font>", AllNamed));
+        Assert.Equal("color=red without any tag", HtmlUtil.RemoveColorTags(" color=red without any tag "));
     }
 
     [Fact]

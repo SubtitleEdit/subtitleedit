@@ -1335,6 +1335,12 @@ public static partial class InitListViewAndEditBox
                 },
                 new MenuItem
                 {
+                    Header = Se.Language.General.RemoveFontSize,
+                    Command = vm.RemoveFormattingFontSizeCommand,
+                    DataContext = vm,
+                },
+                new MenuItem
+                {
                     Header = Se.Language.General.RemoveAlignment,
                     Command = vm.RemoveFormattingAligmentCommand,
                     DataContext = vm,

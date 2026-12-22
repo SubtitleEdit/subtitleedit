@@ -23,6 +23,7 @@ internal static class RemoveFormattingRunner
         ("RemoveBold", RemoveFormattingType.Bold),
         ("RemoveUnderline", RemoveFormattingType.Underline),
         ("RemoveFontName", RemoveFormattingType.FontName),
+        ("RemoveFontSize", RemoveFormattingType.FontSize),
         ("RemoveAlignment", RemoveFormattingType.Alignment),
         ("RemoveColor", RemoveFormattingType.Color),
     ];
@@ -44,6 +45,7 @@ internal static class RemoveFormattingRunner
             ["RemoveBold"] = "Remove bold",
             ["RemoveUnderline"] = "Remove underline",
             ["RemoveFontName"] = "Remove font name",
+            ["RemoveFontSize"] = "Remove font size",
             ["RemoveAlignment"] = "Remove alignment",
             ["RemoveColor"] = "Remove color",
         };

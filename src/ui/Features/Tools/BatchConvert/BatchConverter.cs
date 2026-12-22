@@ -2918,6 +2918,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         if (s.RemoveUnderline) { types |= RemoveFormattingType.Underline; }
         if (s.RemoveColor) { types |= RemoveFormattingType.Color; }
         if (s.RemoveFontName) { types |= RemoveFormattingType.FontName; }
+        if (s.RemoveFontSize) { types |= RemoveFormattingType.FontSize; }
         if (s.RemoveAlignment) { types |= RemoveFormattingType.Alignment; }
 
         foreach (var p in subtitle.Paragraphs)
