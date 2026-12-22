@@ -3,8 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Nikse.SubtitleEdit.Logic.Config.Language;
 
-// Used for language selection and settings search. Keep the read options in sync
-// with TranslationReader, which loads the initial translation.
+// Used by settings search. Keep the read options in sync with TranslationReader.
 [JsonSourceGenerationOptions(
     PropertyNameCaseInsensitive = true,
     ReadCommentHandling = JsonCommentHandling.Skip,

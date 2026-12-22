@@ -24,7 +24,7 @@ public class SeLanguageJsonContextTests
 
     [Theory]
     [MemberData(nameof(LanguageFileNames))]
-    public void StartupReader_MatchesLanguageSelection(string fileName)
+    public async Task TranslationReaders_MatchGeneratedContext(string fileName)
     {
         using var stream = File.OpenRead(Path.Combine(GetLanguagesFolder(), fileName));
         var expected = JsonSerializer.Deserialize(stream, SeLanguageJsonContext.Default.SeLanguage);
@@ -33,7 +33,28 @@ public class SeLanguageJsonContextTests
 
         Assert.NotNull(expected);
         Assert.NotNull(actual);
-        Assert.Equal(SeLanguage.ToJson(expected), SeLanguage.ToJson(actual));
+        var expectedJson = SeLanguage.ToJson(expected);
+        Assert.Equal(expectedJson, SeLanguage.ToJson(actual));
+
+        stream.Position = 0;
+        var selected = await TranslationReader.ReadAsync(stream);
+        Assert.NotNull(selected);
+        Assert.Equal(expectedJson, SeLanguage.ToJson(selected));
+    }
+
+    [Fact]
+    public void StartupReader_KeepsDefaultsForNullSectionsAndStrings()
+    {
+        using var stream = new MemoryStream("""
+            { "general": { "ok": null, "cancel": "Annuller" }, "main": { "menu": null } }
+            """u8.ToArray());
+
+        var language = TranslationReader.Read(stream);
+
+        Assert.NotNull(language);
+        Assert.Equal(new SeLanguage().General.Ok, language.General.Ok);
+        Assert.Equal("Annuller", language.General.Cancel);
+        Assert.NotNull(language.Main.Menu);
     }
 
     [Fact]

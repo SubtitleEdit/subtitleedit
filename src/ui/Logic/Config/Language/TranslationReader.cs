@@ -3,28 +3,41 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Logic.Config.Language;
 
 internal static class TranslationReader
 {
+    private static readonly JsonDocumentOptions Options = new()
+    {
+        AllowTrailingCommas = true,
+        CommentHandling = JsonCommentHandling.Skip,
+    };
+
     // At startup we read one translation. Building serializer metadata and JIT-compiling
     // thousands of generated accessors costs more than reading the strings once.
     internal static SeLanguage? Read(Stream stream)
     {
-        using var document = JsonDocument.Parse(stream, new JsonDocumentOptions
-        {
-            AllowTrailingCommas = true,
-            CommentHandling = JsonCommentHandling.Skip,
-        });
+        using var document = JsonDocument.Parse(stream, Options);
+        return Read(document.RootElement);
+    }
 
-        if (document.RootElement.ValueKind == JsonValueKind.Null)
+    internal static async Task<SeLanguage?> ReadAsync(Stream stream)
+    {
+        using var document = await JsonDocument.ParseAsync(stream, Options).ConfigureAwait(false);
+        return Read(document.RootElement);
+    }
+
+    private static SeLanguage? Read(JsonElement root)
+    {
+        if (root.ValueKind == JsonValueKind.Null)
         {
             return null;
         }
 
         var language = new SeLanguage();
-        Apply(document.RootElement, language);
+        Apply(root, language);
         return language;
     }
 
@@ -45,7 +58,14 @@ internal static class TranslationReader
                 continue;
             }
 
-            if (property.PropertyType == typeof(string) || value.ValueKind == JsonValueKind.Null)
+            // A null translation is missing. In particular, never replace an entire
+            // section with null since the editor reads its members during startup.
+            if (value.ValueKind == JsonValueKind.Null)
+            {
+                continue;
+            }
+
+            if (property.PropertyType == typeof(string))
             {
                 property.SetValue(target, value.GetString());
             }

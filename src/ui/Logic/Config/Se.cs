@@ -1249,7 +1249,7 @@ public class Se
         try
         {
             await using var stream = System.IO.File.OpenRead(jsonFileName);
-            var language = await JsonSerializer.DeserializeAsync(stream, SeLanguageJsonContext.Default.SeLanguage);
+            var language = await TranslationReader.ReadAsync(stream);
             Language = language ?? new SeLanguage();
             _loadedLanguage = language == null ? null : Path.GetFileNameWithoutExtension(jsonFileName);
             MacDocumentWindow.SyncSystemLanguage(_loadedLanguage ?? "English");
