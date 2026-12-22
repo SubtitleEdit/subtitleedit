@@ -35,6 +35,21 @@ public class RemoveTextForHISpeakerTagsTest
     }
 
     [Theory]
+    [InlineData("<i>Hi. [music</i>|playing]", "<i>Hi.</i>")]
+    [InlineData("<font color=\"red\">JOHN: Hi. [music</font>|playing] I know.", "<font color=\"red\">Hi.</font> I know.")]
+    [InlineData("[music|<b>playing] I know.</b>", "<b>I know.</b>")]
+    [InlineData("What? [music|<i>playing]</i>", "What?")]
+    [InlineData("<i>[music</i>|playing] No!", "No!")]
+    [InlineData("Hi. [<i>music</i>] Yes.", "Hi. Yes.")]
+    [InlineData("Hello there. [music|<b>playing] I know.</b>", "Hello there. <b>I know.</b>")]
+    [InlineData("Hello there. <i>[music</i>|playing] I know.", "Hello there. I know.")]
+    [InlineData("- Yes.|[music|<u>[slam] playing]</u>", "- Yes.")]
+    public void SoundCueCrossingStyleKeepsTagsBalanced(string text, string expected)
+    {
+        Assert.Equal(expected.Replace("|", Environment.NewLine), Remove(text.Replace("|", Environment.NewLine), false));
+    }
+
+    [Theory]
     [InlineData("<i>JOHN: It's 10:30.</i>", "<i>It's 10:30.</i>")]
     [InlineData("<i>John: It's 10:30.</i>", "<i>John: It's 10:30.</i>")]
     public void OnlyUppercaseNamesIgnoresTags(string text, string expected)
