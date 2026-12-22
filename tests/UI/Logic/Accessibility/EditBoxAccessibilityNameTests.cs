@@ -156,6 +156,7 @@ public class EditBoxAccessibilityNameTests : IDisposable
         // Built via the real UiUtil factory, which wires up name forwarding to the
         // inner PART_TextBox (the focused element). Covers the Layer field and every
         // other numeric field in the app.
+        AccessibleLabels.RegisterInnerTextBoxNames(); // the app does this at startup
         var nud = UiUtil.MakeNumericUpDownInt(0, 100, 0, double.NaN, new object());
         AutomationProperties.SetName(nud, "Layer");
 

@@ -28,6 +28,14 @@ All corrections are only applied if the resulting word is found in the dictionar
 
 ## Running Tests
 
+Fastest - several processes at once (macOS/Linux, or Git Bash on Windows):
+
+```bash
+tests/UI/run-parallel.sh
+```
+
+One process:
+
 ```bash
 dotnet test tests/UI/UITests.csproj
 ```

@@ -13,14 +13,13 @@ name: Tests
 # The suite is split over parallel jobs because UITests is nearly all of the run time and
 # cannot parallelize inside one process: every headless test shares one Avalonia dispatcher
 # thread and the static Se.Settings, so tests/xunit.runner.json turns parallelization off.
-# Separate processes have none of that shared state, so UITests is sharded by namespace
-# into three runs of about the same length (measured 10-20: 118 s in one process, 48 s as
-# three). The three filters partition the namespace - Features.Main, the rest of Features
-# except Features.Video, everything else plus Features.Video - so a new test lands in exactly
-# one shard without editing this file. Features.Video moved to ui-other on 11-19, when
-# ui-features had grown to 94 s of tests against 65 s (ui-main) and 49 s (ui-other).
+# Separate processes have none of that shared state, so UITests is split twice: three jobs each
+# take a third of the test classes (--part), and tests/UI/run-parallel.sh runs that third in one
+# process per core. The script asks the test program for its classes and deals them out in turn,
+# so a new class lands in exactly one process without editing this file.
 # The libs job builds the whole solution, so the app and benchmark projects still have to
-# compile; the UI jobs build only UITests and what it references.
+# compile; the UI jobs build only UITests and what it references,
+# without the code analyzers, which the libs job already runs.
 on:
   pull_request:
   push:
@@ -40,23 +39,22 @@ jobs:
           - name: libs
             build: SubtitleEdit.sln
             projects: tests/libse/LibSETests.csproj tests/libuilogic/LibUiLogicTests.csproj tests/seconv/SeConvTests.csproj
-            filter: ''
-          - name: ui-main
+          - name: ui-1
             build: tests/UI/UITests.csproj
-            projects: tests/UI/UITests.csproj
-            filter: FullyQualifiedName~UITests.Features.Main.
-          - name: ui-features
+            build-args: -p:RunAnalyzers=false
+            part: 1/3
+          - name: ui-2
             build: tests/UI/UITests.csproj
-            projects: tests/UI/UITests.csproj
-            filter: FullyQualifiedName~UITests.Features.&FullyQualifiedName!~UITests.Features.Main.&FullyQualifiedName!~UITests.Features.Video
-          - name: ui-other
+            build-args: -p:RunAnalyzers=false
+            part: 2/3
+          - name: ui-3
             build: tests/UI/UITests.csproj
-            projects: tests/UI/UITests.csproj
-            filter: (FullyQualifiedName!~UITests.Features.)|(FullyQualifiedName~UITests.Features.Video)
+            build-args: -p:RunAnalyzers=false
+            part: 3/3
 
     env:
       PROJECTS: ${{ matrix.projects }}
-      FILTER: ${{ matrix.filter }}
+      PART: ${{ matrix.part }}
 
     steps:
       - uses: actions/checkout@v5
@@ -70,16 +68,20 @@ jobs:
         run: dotnet restore ${{ matrix.build }}
 
       - name: Build
-        run: dotnet build ${{ matrix.build }} --no-restore
+        run: dotnet build ${{ matrix.build }} --no-restore ${{ matrix.build-args }}
 
       # Every project runs even when an earlier one fails, so one run reports all failures.
       - name: Test
         id: test
         continue-on-error: true
         run: |
+          if [ -n "$PART" ]; then
+            UITEST_RESULTS=tests/UI/TestResults/parallel tests/UI/run-parallel.sh --no-build --part "$PART"
+            exit
+          fi
           status=0
           for p in $PROJECTS; do
-            dotnet test "$p" --no-build --logger "trx;LogFileName=tests.trx" ${FILTER:+--filter "$FILTER"} || status=1
+            dotnet test "$p" --no-build --logger "trx;LogFileName=tests.trx" || status=1
           done
           exit $status
 
@@ -94,9 +96,13 @@ jobs:
         if: steps.test.outcome == 'failure'
         run: |
           echo "::warning title=Flaky test run::First test run failed; retrying once in a fresh process. Check the test-results artifact for the failure."
+          if [ -n "$PART" ]; then
+            UITEST_RESULTS=tests/UI/TestResults/retry tests/UI/run-parallel.sh --no-build --part "$PART"
+            exit
+          fi
           status=0
           for p in $PROJECTS; do
-            dotnet test "$p" --no-build --logger "trx;LogFileName=tests-retry.trx" ${FILTER:+--filter "$FILTER"} || status=1
+            dotnet test "$p" --no-build --logger "trx;LogFileName=tests-retry.trx" || status=1
           done
           exit $status
 
@@ -109,5 +115,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: test-results-${{ matrix.name }}
-          path: '**/TestResults/*.trx'
+          path: |
+            **/TestResults/**/*.trx
+            tests/UI/TestResults/**/*.log
           if-no-files-found: ignore
