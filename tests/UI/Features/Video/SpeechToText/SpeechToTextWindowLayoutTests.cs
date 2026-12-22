@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Media;
@@ -59,6 +60,27 @@ public class SpeechToTextWindowLayoutTests : TestWithFreshSettings
                 Assert.True(row + span <= rowCount, $"{child.GetType().Name} at row {row} span {span} exceeds {rowCount} rows");
             }
         }
+    }
+
+    /// <summary>
+    /// The audio extraction ends on a timer thread and enables the window from there. The Single and
+    /// Batch buttons threw on that, so a failed extraction never got to its error message.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task ModeButtons_FollowChangesFromATimerThread()
+    {
+        var (window, vm, _) = BuildWindow();
+        var modes = window.GetLogicalDescendants().OfType<Button>()
+            .Where(b => b.Command == vm.SingleModeCommand || b.Command == vm.BatchModeCommand).ToList();
+        Assert.Equal(2, modes.Count);
+
+        await Task.Run(() => vm.IsTranscribeEnabled = false);
+        Dispatcher.UIThread.RunJobs();
+        Assert.All(modes, b => Assert.False(b.IsEnabled));
+
+        await Task.Run(() => vm.IsTranscribeEnabled = true);
+        Dispatcher.UIThread.RunJobs();
+        Assert.All(modes, b => Assert.True(b.IsEnabled));
     }
 
     [AvaloniaFact]

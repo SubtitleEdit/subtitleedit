@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -793,6 +794,14 @@ public class SpeechToTextWindow : Window
 
             void Update()
             {
+                // The audio extraction ends on a timer thread. An exception here stopped it before
+                // it could show why it failed, and the window kept saying "Generating audio file...".
+                if (!Dispatcher.UIThread.CheckAccess())
+                {
+                    Dispatcher.UIThread.Post(Update);
+                    return;
+                }
+
                 button.Classes.Set("active", vm.IsBatchMode == batch);
                 button.IsEnabled = vm.IsTranscribeEnabled;
             }
