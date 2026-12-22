@@ -5,4 +5,5 @@ public enum CompareVisualType
     All,
     ShowOnlyDifferences,
     ShowOnlyDifferencesInText,
+    ShowOnlyOtherDifferences,
 }

@@ -61,6 +61,29 @@ public class CompareEditTests : IDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Opening_DefaultsTo1300AndFitsTheWorkingArea(bool oversized)
+    {
+        var vm = Open(MakeLines(("One", 0)), MakeLines(("One", 0)));
+        var window = new CompareWindow(vm);
+        _windows.Add(window);
+        Assert.Equal(1300, window.Width);
+
+        // Exercise the narrow-screen path even on a wide headless display.
+        var available = window.Screens.Primary!.WorkingArea.Width / window.DesktopScaling;
+        if (oversized)
+        {
+            window.Width = available + 100;
+        }
+
+        window.Show();
+        Settle(window);
+
+        Assert.Equal(oversized ? available : Math.Min(1300, available), window.Bounds.Width, 1);
+    }
+
     [AvaloniaFact]
     public void TakeReference_CopiesTextAndTiming_AndKeepsTheLineId()
     {
@@ -280,6 +303,35 @@ public class CompareEditTests : IDisposable
 
         Assert.Single(vm.Rows);
         Assert.Equal(2, vm.DifferenceCount);
+    }
+
+    [AvaloniaFact]
+    public void OtherDifferences_ShowsTheRowsWithTheSameText()
+    {
+        var left = MakeLines(("One", 0), ("Too", 2000), ("Three", 4000), ("Four", 6000));
+        var right = MakeLines(("One", 0), ("Two", 2500), ("Three", 4500), ("Four", 6000));
+        right[3].Number = 7;
+
+        var vm = Open(left, right);
+        Assert.Equal(2, vm.OtherDifferenceCount);
+
+        vm.ShowOtherDifferencesCommand.Execute(null);
+        Settle();
+
+        Assert.Equal(new[] { "Three", "Four" }, vm.Rows.Select(p => p.Left.Text));
+        Assert.Equal(3, vm.DifferenceCount);
+        Assert.Equal(1, vm.TextDifferenceCount);
+        Assert.Equal(string.Format(Se.Language.File.XNumberOfDifference, 2), vm.StatusText);
+    }
+
+    [AvaloniaFact]
+    public void OtherDifferences_AllLinesRetimed_ReportsCount()
+    {
+        var vm = Open(MakeLines(("One", 0), ("Two", 2000)), MakeLines(("One", 350), ("Two", 2350)));
+        vm.ShowOtherDifferencesCommand.Execute(null);
+        Settle();
+
+        Assert.Equal(string.Format(Se.Language.File.XNumberOfDifference, 2), vm.StatusText);
     }
 
     [AvaloniaFact]
