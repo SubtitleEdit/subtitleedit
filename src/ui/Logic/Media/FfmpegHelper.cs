@@ -101,7 +101,7 @@ public static class FfmpegHelper
             }
         }
 
-        var encoders = ParseEncoderNames(ProbeEncodersOutput(ffmpegPath));
+        var encoders = ParseEncoderNames(ProbeOutput(ffmpegPath, "-encoders"));
         lock (AvailableEncodersLock)
         {
             // Only cache a successful probe - a transient failure should not hide encoders for
@@ -116,7 +116,7 @@ public static class FfmpegHelper
         return encoders;
     }
 
-    private static string ProbeEncodersOutput(string ffmpegPath)
+    private static string ProbeOutput(string ffmpegPath, params string[] arguments)
     {
         try
         {
@@ -129,7 +129,10 @@ public static class FfmpegHelper
                 RedirectStandardError = true,
             };
             psi.ArgumentList.Add("-hide_banner");
-            psi.ArgumentList.Add("-encoders");
+            foreach (var argument in arguments)
+            {
+                psi.ArgumentList.Add(argument);
+            }
 
             using var process = Process.Start(psi);
             if (process == null)
@@ -137,7 +140,7 @@ public static class FfmpegHelper
                 return string.Empty;
             }
 
-            // The encoder list is tens of kilobytes, far past the 4 KB Windows pipe buffer, so
+            // These listings are tens of kilobytes or more, far past the 4 KB Windows pipe buffer, so
             // both streams must be drained while ffmpeg is still writing - waiting first and
             // reading after would deadlock.
             var stdOut = process.StandardOutput.ReadToEndAsync();
@@ -156,9 +159,41 @@ public static class FfmpegHelper
         }
         catch (Exception ex)
         {
-            Se.LogError(ex, $"FfmpegHelper: failed to probe ffmpeg encoders at '{ffmpegPath}'");
+            Se.LogError(ex, $"FfmpegHelper: failed to run ffmpeg {string.Join(' ', arguments)} at '{ffmpegPath}'");
             return string.Empty;
         }
+    }
+
+    /// <summary>
+    /// The input arguments that make this ffmpeg skip audio frames whose format differs from the
+    /// first one, or an empty string when it cannot do that.
+    /// </summary>
+    public static string GetSkipChangedAudioArguments(string ffmpegPath)
+    {
+        return ParseSkipChangedAudioArguments(ProbeOutput(ffmpegPath, "-h", "full"));
+    }
+
+    /// <summary>
+    /// ffmpeg 8.0 replaced the decoder flag "drop_changed" with an option of the same name. The
+    /// help is checked and not the version, as nightly builds have no usable version number.
+    /// </summary>
+    internal static string ParseSkipChangedAudioArguments(string fullHelp)
+    {
+        foreach (var line in fullHelp.Split('\n'))
+        {
+            var text = line.TrimStart();
+            if (text.StartsWith("-drop_changed", StringComparison.Ordinal))
+            {
+                return "-drop_changed:a 1 ";
+            }
+
+            if (text.StartsWith("drop_changed ", StringComparison.Ordinal))
+            {
+                return "-flags:a +drop_changed ";
+            }
+        }
+
+        return string.Empty;
     }
 
     /// <summary>
@@ -291,7 +326,7 @@ public static class FfmpegHelper
                 return string.Empty;
             }
 
-            // Drain both pipes BEFORE waiting, as ProbeEncodersOutput does: a full build's
+            // Drain both pipes BEFORE waiting, as ProbeOutput does: a full build's
             // "configuration:" line runs to several KB, past the 4 KB Windows pipe buffer, and
             // reading only after WaitForExit deadlocks until the timeout kills ffmpeg - which
             // returned empty and let IsSupportedVersion accept any ffmpeg at all.

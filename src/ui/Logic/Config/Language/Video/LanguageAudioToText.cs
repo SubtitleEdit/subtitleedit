@@ -116,6 +116,8 @@ public class LanguageAudioToText
     public string DeleteModelXQuestion { get; set; }
     public string CouldNotDeleteModelX { get; set; }
     public string CouldNotGenerateAudioFileX { get; set; }
+    public string DamagedAudioSkipQuestion { get; set; }
+    public string DamagedAudioOnlyXOfYQuestion { get; set; }
     public string NoVideoFile { get; set; }
     public string NoVideoFileFound { get; set; }
     public string UnableToStartX { get; set; }
@@ -167,6 +169,8 @@ public class LanguageAudioToText
         DeleteModelXQuestion = "Delete the model \"{0}\" ({1})?{2}{2}{3}";
         CouldNotDeleteModelX = "Could not delete the model \"{0}\": {1}";
         CouldNotGenerateAudioFileX = "Could not generate the audio file (ffmpeg exit code {0}).\nPlease check the tools log for the ffmpeg output.";
+        DamagedAudioSkipQuestion = "ffmpeg stopped because the audio format changes in the middle of the file. This usually means that a part of the audio is damaged.\n\nTry again and skip the parts with another format? Speech in them will be missing.";
+        DamagedAudioOnlyXOfYQuestion = "Only {0} of {1} could be read from the damaged audio.\n\nTranscribe this part?";
         NoVideoFile = "No video file";
         NoVideoFileFound = "No video file found!";
         UnableToStartX = "Unable to start {0}";

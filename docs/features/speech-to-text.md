@@ -270,6 +270,14 @@ Use it for audio with loud or constant music: trailers, music videos, action sce
 - There is no progress percentage while the speech is being isolated - only the elapsed time.
 - If the separation fails, the original audio is transcribed instead and the console log says so.
 
+## Damaged audio
+
+A damaged part can make the audio look like another format, for example with 50 channels, and ffmpeg then stops reading the file. Subtitle Edit asks if it should try again and skip those parts. Later subtitles stay in sync, but speech in the skipped parts is missing.
+
+- Sometimes everything after the damage has to be skipped. Subtitle Edit then says how much could be read and asks before it transcribes that part.
+- In batch mode the file is marked as failed. Transcribe it in single mode to get the question.
+- It needs an ffmpeg that can skip such parts.
+
 ## Post-Processing Settings
 
 Click the settings button next to **Post processing** to configure:

@@ -223,6 +223,8 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     private static readonly Regex WhisperProgress = new(@"^\s*(\d{1,3})%\s*\|", RegexOptions.Compiled);
 
+    private static readonly Regex FfmpegProgressTime = new(@"\btime=(\d+:\d\d:\d\d(?:\.\d+)?)", RegexOptions.Compiled);
+
     // OSC strings end in BEL or ST. CSI sequences (e.g. console colors) end in a final byte.
     // Faster-Whisper-XXL also emits a standalone BEL when transcription finishes.
     private static readonly Regex TerminalSequence = new(
@@ -252,6 +254,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     private readonly SleepInhibitorScope _sleepInhibitor = new(Se.Language.Video.AudioToText.Title);
     private Stopwatch _sw = new();
     private StringBuilder _ffmpegLog = new();
+    private bool _skipChangedAudio;
     private readonly Lock _lockObj = new();
     private int _batchIndex = -1;
     private IList<SpeechToTextJobItem> _jobItems = new List<SpeechToTextJobItem>(); // items for the current run: aliases BatchItems in batch mode, a standalone single item otherwise
@@ -3193,6 +3196,33 @@ public partial class SpeechToTextViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// A damaged frame can claim another audio format, e.g. 50 channels. ffmpeg then sets up its
+    /// filters again for that format, and stops for good when they do not support it (#17882).
+    /// </summary>
+    internal static bool StoppedAtChangedAudioFormat(string ffmpegLog)
+    {
+        return ffmpegLog.Contains("Error reinitializing filters", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The length of the audio ffmpeg has written, from the last "time=" of its progress lines.
+    /// </summary>
+    internal static TimeSpan? GetExtractedDuration(string ffmpegLog)
+    {
+        var match = FfmpegProgressTime.Matches(ffmpegLog).LastOrDefault();
+        return match != null && TimeSpan.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var time) ? time : null;
+    }
+
+    /// <summary>
+    /// ffmpeg also reports success when it skipped everything after the damage, because the decoder
+    /// does not always return to the right format.
+    /// </summary>
+    internal static bool IsMuchShorter(TimeSpan extracted, TimeSpan source)
+    {
+        return source - extracted > TimeSpan.FromSeconds(Math.Max(5, source.TotalSeconds * 0.01));
+    }
+
     internal static bool AudioExtractionSucceeded(int exitCode, string audioFileName)
     {
         // FFmpeg can leave a playable but incomplete file after a decoding error.
@@ -3231,6 +3261,10 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             _timerAudioExtract.Stop();
 
+            // HasExited can be true before the last lines of the log have arrived.
+            _audioExtractProcess.WaitForExit();
+            var ffmpegLog = _ffmpegLog.ToString();
+            var ffmpegPath = _audioExtractProcess.StartInfo.FileName;
             var exitCode = _audioExtractProcess.ExitCode;
             if (!AudioExtractionSucceeded(exitCode, _audioFileName))
             {
@@ -3241,7 +3275,7 @@ public partial class SpeechToTextViewModel : ObservableObject
                                      "OS: " + Environment.OSVersion + Environment.NewLine +
                                      "64-bit: " + Environment.Is64BitOperatingSystem + Environment.NewLine +
                                      "ffmpeg exit code: " + exitCode + Environment.NewLine +
-                                     "ffmpeg log: " + _ffmpegLog, force: true);
+                                     "ffmpeg log: " + ffmpegLog, force: true);
 
                 // Tell the user - writing to the tools log only left the run looking
                 // frozen: the progress indicator stayed up and no dialog appeared (#13621).
@@ -3262,6 +3296,9 @@ public partial class SpeechToTextViewModel : ObservableObject
                     return;
                 }
 
+                var canSkipChangedAudio = !_skipChangedAudio && StoppedAtChangedAudioFormat(ffmpegLog) &&
+                                          FfmpegHelper.GetSkipChangedAudioArguments(ffmpegPath).Length > 0;
+
                 Dispatcher.UIThread.Post(async () =>
                 {
                     if (_windowClosing)
@@ -3272,6 +3309,18 @@ public partial class SpeechToTextViewModel : ObservableObject
                     IsTranscribeEnabled = true;
                     HideProgressBar();
                     ProgressText = string.Empty;
+                    if (canSkipChangedAudio)
+                    {
+                        var answer = await MessageBox.Show(Window!, Se.Language.General.Error,
+                            Se.Language.Video.AudioToText.DamagedAudioSkipQuestion, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (answer == MessageBoxResult.Yes && !_windowClosing)
+                        {
+                            RetryAudioExtractionWithoutChangedAudio();
+                        }
+
+                        return;
+                    }
+
                     await ShowToolsLogDialog(Se.Language.General.Error,
                         string.Format(Se.Language.Video.AudioToText.CouldNotGenerateAudioFileX, exitCode));
                 });
@@ -3291,19 +3340,77 @@ public partial class SpeechToTextViewModel : ObservableObject
                 return;
             }
 
-            if (ShouldIsolateSpeech())
+            var source = TimeSpan.FromMilliseconds(_videoInfo.TotalMilliseconds);
+            if (_skipChangedAudio && GetExtractedDuration(ffmpegLog) is { } extracted && IsMuchShorter(extracted, source))
             {
-                StartSpeechIsolation(_audioFileName, _videoFileName);
+                Dispatcher.UIThread.Post(async () =>
+                {
+                    if (_windowClosing)
+                    {
+                        return;
+                    }
+
+                    var answer = await MessageBox.Show(Window!, Se.Language.General.Warning,
+                        string.Format(Se.Language.Video.AudioToText.DamagedAudioOnlyXOfYQuestion,
+                            extracted.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture),
+                            source.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture)),
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                    if (_windowClosing)
+                    {
+                        return;
+                    }
+
+                    if (answer == MessageBoxResult.Yes && !_abort)
+                    {
+                        TranscribeExtractedAudio(_videoFileName);
+                        return;
+                    }
+
+                    IsTranscribeEnabled = true;
+                    HideProgressBar();
+                    ProgressText = string.Empty;
+                });
+
                 return;
             }
 
-            var startOk = TranscribeViaWhisper(_audioFileName, _videoFileName);
-            if (!startOk)
-            {
-                IsTranscribeEnabled = true;
-                ProgressOpacity = 0;
-                Dispatcher.UIThread.Invoke(async () => { await ShowUnableToStartEngineErrorAsync(); });
-            }
+            TranscribeExtractedAudio(_videoFileName);
+        }
+    }
+
+    private void RetryAudioExtractionWithoutChangedAudio()
+    {
+        if (string.IsNullOrEmpty(_videoFileName))
+        {
+            return;
+        }
+
+        IsTranscribeEnabled = false;
+        ShowProgressBar();
+        ProgressText = Se.Language.General.GeneratingAudioFile;
+        _startTicks = DateTime.UtcNow.Ticks;
+        if (!GenerateAudioFile(_videoFileName, _audioTrackNumber, skipChangedAudio: true))
+        {
+            IsTranscribeEnabled = true;
+            HideProgressBar();
+            ProgressText = string.Empty;
+        }
+    }
+
+    private void TranscribeExtractedAudio(string videoFileName)
+    {
+        if (ShouldIsolateSpeech())
+        {
+            StartSpeechIsolation(_audioFileName, videoFileName);
+            return;
+        }
+
+        var startOk = TranscribeViaWhisper(_audioFileName, videoFileName);
+        if (!startOk)
+        {
+            IsTranscribeEnabled = true;
+            ProgressOpacity = 0;
+            Dispatcher.UIThread.Invoke(async () => { await ShowUnableToStartEngineErrorAsync(); });
         }
     }
 
@@ -5320,8 +5427,9 @@ public partial class SpeechToTextViewModel : ObservableObject
         return "--translate ";
     }
 
-    private bool GenerateAudioFile(string videoFileName, int audioTrackNumber)
+    private bool GenerateAudioFile(string videoFileName, int audioTrackNumber, bool skipChangedAudio = false)
     {
+        _skipChangedAudio = skipChangedAudio;
         if (string.IsNullOrEmpty(videoFileName))
         {
             return false;
@@ -5397,6 +5505,12 @@ public partial class SpeechToTextViewModel : ObservableObject
         if (_audioExtractProcess == null)
         {
             return false;
+        }
+
+        if (skipChangedAudio)
+        {
+            var startInfo = _audioExtractProcess.StartInfo;
+            startInfo.Arguments = FfmpegHelper.GetSkipChangedAudioArguments(startInfo.FileName) + startInfo.Arguments;
         }
 
         _audioExtractProcess.ErrorDataReceived += (sender, args) => { _ffmpegLog.AppendLine(args.Data); };
