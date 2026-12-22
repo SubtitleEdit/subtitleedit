@@ -105,15 +105,11 @@ public class BinaryOcrInspectWindow : Window
 
     private static Border MakeControlsView(BinaryOcrInspectViewModel vm)
     {
-        vm.TextBoxNew = BinaryOcrChrome.AsField(UiUtil.MakeTextBox(100, vm, nameof(vm.NewText)))
+        vm.TextBoxNew = BinaryOcrChrome.AsField(OcrCharacterTextBox.Create(vm, nameof(vm.NewText)))
             .WithBindEnabled(nameof(vm.IsEditControlsEnabled))
             .WithAccessibleName(Se.Language.General.Match);
         vm.TextBoxNew.Width = 220;
         vm.TextBoxNew.HorizontalAlignment = HorizontalAlignment.Left;
-        if (!string.IsNullOrEmpty(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName))
-        {
-            vm.TextBoxNew.FontFamily = FontFamilyHelper.Make(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName);
-        }
 
         var image = new Image
         {

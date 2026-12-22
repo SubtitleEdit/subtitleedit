@@ -76,13 +76,9 @@ public class BinaryOcrCharacterHistoryWindow : Window
 
     private static Border MakeDetailsView(BinaryOcrCharacterHistoryViewModel vm)
     {
-        vm.TextBoxNew = BinaryOcrChrome.AsField(UiUtil.MakeTextBox(100, vm, nameof(vm.NewText))).WithAccessibleName(Se.Language.General.Text);
+        vm.TextBoxNew = BinaryOcrChrome.AsField(OcrCharacterTextBox.Create(vm, nameof(vm.NewText))).WithAccessibleName(Se.Language.General.Text);
         vm.TextBoxNew.Width = 220;
         vm.TextBoxNew.HorizontalAlignment = HorizontalAlignment.Left;
-        if (!string.IsNullOrEmpty(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName))
-        {
-            vm.TextBoxNew.FontFamily = FontFamilyHelper.Make(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName);
-        }
         var image = new Image
         {
             Stretch = Stretch.Uniform,
