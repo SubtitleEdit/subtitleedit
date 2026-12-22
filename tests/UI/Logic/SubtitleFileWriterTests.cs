@@ -192,6 +192,25 @@ public class SubtitleFileWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task CannotRemoveOriginal_RepeatedSavesKeepOnlyTheNewestBackup()
+    {
+        var path = Path.Combine(_folder.FullName, "movie.ass");
+        var other = Path.Combine(_folder.FullName, "movie.ass.old.bak");
+        File.WriteAllText(path, "original");
+        File.WriteAllText(other, "not ours");
+        var writer = new SubtitleFileWriter(replace: (_, _, _) => throw CannotRemoveOriginal());
+
+        await writer.WriteTextAsync(path, "first", new UTF8Encoding(false));
+        await writer.WriteTextAsync(path, "second", new UTF8Encoding(false));
+        await writer.WriteTextAsync(path, "third", new UTF8Encoding(false));
+
+        Assert.Equal("third", File.ReadAllText(path));
+        Assert.Equal("not ours", File.ReadAllText(other));
+        var backup = Assert.Single(_folder.GetFiles("*.bak"), f => f.FullName != other);
+        Assert.Equal("second", File.ReadAllText(backup.FullName));
+    }
+
+    [Fact]
     public async Task CannotRemoveOriginal_BackupCollisionLeavesBothFilesIntact()
     {
         var path = Path.Combine(_folder.FullName, "movie.ass");

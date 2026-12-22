@@ -2,6 +2,7 @@ using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Interfaces;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -15,6 +16,9 @@ internal sealed class SubtitleFileWriter(
 {
     // A manual save can follow an auto-save while the first write is still in flight.
     private readonly SemaphoreSlim _gate = new(1, 1);
+
+    // Newest backup this writer made per file, guarded by _gate.
+    private readonly Dictionary<string, string> _backups = new();
 
     internal async Task<bool> WriteBinaryAsync(string fileName, Subtitle subtitle, IBinaryPersistableSubtitle binaryFormat, SubtitleFormat? sourceFormat)
     {
@@ -147,7 +151,7 @@ internal sealed class SubtitleFileWriter(
         }
     }
 
-    private static void OverwriteWithBackup(string temp, FileInfo target)
+    private void OverwriteWithBackup(string temp, FileInfo target)
     {
         using var source = File.OpenRead(temp);
         using var destination = target.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
@@ -190,6 +194,15 @@ internal sealed class SubtitleFileWriter(
         {
             throw new IOException($"{ex.Message} Backup: {backupPath}", ex);
         }
+
+        // Every auto-save of such a file ends up here, so keep only the newest backup.
+        // Backups from other sessions or failed saves are not ours to remove.
+        if (_backups.TryGetValue(target.FullName, out var previousBackup))
+        {
+            TryDelete(previousBackup);
+        }
+
+        _backups[target.FullName] = backupPath;
     }
 
     // Retry only the blocked operation so Save As keeps its no-overwrite guarantee (#17828).

@@ -2,6 +2,7 @@
 using Nikse.SubtitleEdit.Core.Forms.FixCommonErrors;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 #if NET8_0_OR_GREATER
 using System.Buffers;
@@ -208,8 +209,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var removedInFirstLine = false;
             var removedInSecondLine = false;
             var removedFirstLineNotStart = false;
-            foreach (var line in lines)
+            for (; count < lines.Count; count++)
             {
+                var line = lines[count];
                 var indexOfColon = line.IndexOf(':');
                 var isLastColon = count == lines.Count - 1 && !HtmlUtil.RemoveHtmlTags(line).TrimEnd(':').Contains(':');
                 if (indexOfColon <= 0 || IsInsideBrackets(line, indexOfColon) ||
@@ -217,11 +219,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 {
                     newText = (newText + Environment.NewLine + line).Trim();
 
-                    if (newText.EndsWith("</i>", StringComparison.Ordinal) && text.StartsWith("<i>", StringComparison.Ordinal) && !newText.StartsWith("<i>", StringComparison.Ordinal))
+                    if (IsMissingOpeningTag(newText, text, "<i>", "</i>"))
                     {
                         newText = "<i>" + newText;
                     }
-                    else if (newText.EndsWith("</b>", StringComparison.Ordinal) && text.StartsWith("<b>", StringComparison.Ordinal) && !newText.StartsWith("<b>", StringComparison.Ordinal))
+                    else if (IsMissingOpeningTag(newText, text, "<b>", "</b>"))
                     {
                         newText = "<b>" + newText;
                     }
@@ -269,7 +271,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                         var newTextNoHtml = HtmlUtil.RemoveHtmlTags(newText);
                         if (Utilities.CountTagInText(line, ':') == 1)
                         {
-                            if (count == 1 && newText.Length > 1 && removedInFirstLine &&
+                            if (count == 1 && newTextNoHtml.Length > 0 && newText.Length > 1 && removedInFirstLine &&
                                 !".?!♪♫".Contains(newTextNoHtml[newTextNoHtml.Length - 1]) && newText.LineEndsWithHtmlTag(true) &&
                                 !Utilities.IsAllUppercase(line))
                             {
@@ -374,27 +376,12 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                     if (remove)
                                     {
                                         var content = line.Substring(indexOfColon + 1).Trim();
+
+                                        // The name goes, but a style opened in front of it can
+                                        // still cover the dialogue here or on a later line.
+                                        var openTags = GetTagsStillOpen(pre, ref content, lines, count + 1);
                                         if (content.Length > 0)
                                         {
-                                            if (content.StartsWith("</font>") &&
-                                                Utilities.CountTagInText(preStrippable.Pre, "<font ") >
-                                                Utilities.CountTagInText(preStrippable.Pre, "</font>"))
-                                            {
-                                                content = content.Remove(0, "</font>".Length);
-                                            }
-                                            else if (content.StartsWith("</i>") &&
-                                                     Utilities.CountTagInText(preStrippable.Pre, "<i>") >
-                                                     Utilities.CountTagInText(preStrippable.Pre, "</i>"))
-                                            {
-                                                content = content.Remove(0, "</i>".Length);
-                                            }
-                                            else if (content.StartsWith("</b>") &&
-                                                     Utilities.CountTagInText(preStrippable.Pre, "<b>") >
-                                                     Utilities.CountTagInText(preStrippable.Pre, "</b>"))
-                                            {
-                                                content = content.Remove(0, "</b>".Length);
-                                            }
-
                                             if (count == 0 && !string.IsNullOrEmpty(content) && char.ToUpperInvariant(content[0]) != content[0])
                                             {
                                                 content = char.ToUpperInvariant(content[0]) + content.Remove(0, 1);
@@ -405,15 +392,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                             }
 
                                             newText += Environment.NewLine;
-                                            if (pre.Contains("<i>") && content.Contains("</i>"))
-                                            {
-                                                newText += "<i>" + content;
-                                            }
-                                            else if (pre.Contains("<b>") && content.Contains("</b>"))
-                                            {
-                                                newText += "<b>" + content;
-                                            }
-                                            else if (pre.Contains('[') && content.Contains(']'))
+                                            newText += openTags;
+                                            if (pre.Contains('[') && content.Contains(']'))
                                             {
                                                 newText += "[" + content;
                                             }
@@ -435,6 +415,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                                 removedInSecondLine = true;
                                             }
                                         }
+                                        else if (count + 1 < lines.Count)
+                                        {
+                                            // a name on its own line: hand its style to the next line
+                                            lines[count + 1] = openTags + lines[count + 1];
+                                        }
                                     }
 
                                     newText = newText.Trim();
@@ -447,15 +432,15 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                     {
                                         newText = newText.TrimEnd(']');
                                     }
-                                    else if (newText.EndsWith("</i>", StringComparison.Ordinal) && text.StartsWith("<i>", StringComparison.Ordinal) && !newText.StartsWith("<i>", StringComparison.Ordinal))
+                                    else if (IsMissingOpeningTag(newText, text, "<i>", "</i>"))
                                     {
                                         newText = "<i>" + newText;
                                     }
-                                    else if (newText.EndsWith("</b>", StringComparison.Ordinal) && text.StartsWith("<b>", StringComparison.Ordinal) && !newText.StartsWith("<b>", StringComparison.Ordinal))
+                                    else if (IsMissingOpeningTag(newText, text, "<b>", "</b>"))
                                     {
                                         newText = "<b>" + newText;
                                     }
-                                    else if (newText.EndsWith("</u>", StringComparison.Ordinal) && text.StartsWith("<u>", StringComparison.Ordinal) && !newText.StartsWith("<u>", StringComparison.Ordinal))
+                                    else if (IsMissingOpeningTag(newText, text, "<u>", "</u>"))
                                     {
                                         newText = "<u>" + newText;
                                     }
@@ -528,15 +513,15 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                         }
                                     }
                                     newText = (newText + Environment.NewLine + s).Trim();
-                                    if (newText.EndsWith("</i>", StringComparison.Ordinal) && text.StartsWith("<i>", StringComparison.Ordinal) && !newText.StartsWith("<i>", StringComparison.Ordinal))
+                                    if (IsMissingOpeningTag(newText, text, "<i>", "</i>"))
                                     {
                                         newText = "<i>" + newText;
                                     }
-                                    else if (newText.EndsWith("</b>", StringComparison.Ordinal) && text.StartsWith("<b>", StringComparison.Ordinal) && !newText.StartsWith("<b>", StringComparison.Ordinal))
+                                    else if (IsMissingOpeningTag(newText, text, "<b>", "</b>"))
                                     {
                                         newText = "<b>" + newText;
                                     }
-                                    else if ((newText.EndsWith("</u>", StringComparison.Ordinal) && text.StartsWith("<u>", StringComparison.Ordinal) && !newText.StartsWith("<u>", StringComparison.Ordinal)))
+                                    else if (IsMissingOpeningTag(newText, text, "<u>", "</u>"))
                                     {
                                         newText = "<u>" + newText;
                                     }
@@ -554,7 +539,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                     var colonIndex = s2.IndexOf(':');
                                     var start = s2.Substring(0, colonIndex);
 
-                                    if (!Settings.RemoveTextBeforeColonOnlyUppercase || Utilities.IsAllUppercase(start))
+                                    if (!Settings.RemoveTextBeforeColonOnlyUppercase || Utilities.IsAllUppercase(HtmlUtil.RemoveHtmlTags(start, true)))
                                     {
                                         var endIndex = start.LastIndexOfAny(endChars);
                                         if (colonIndex > 0 && colonIndex < s2.Length - 1)
@@ -566,7 +551,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                         }
                                         if (endIndex < 0)
                                         {
-                                            s2 = s2.Remove(0, colonIndex - endIndex);
+                                            var rest = s2.Substring(colonIndex + 1);
+                                            var openTags = GetTagsStillOpen(start, ref rest, lines, count + 1);
+                                            s2 = openTags.Length > 0 ? openTags + rest.TrimStart() : rest;
                                         }
                                         else if (endIndex > 0)
                                         {
@@ -588,7 +575,6 @@ namespace Nikse.SubtitleEdit.Core.Forms
                         }
                     }
                 }
-                count++;
             }
             newText = newText.Trim();
             // a single name that took up a whole line of its own says nothing about the
@@ -653,7 +639,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 // of -1 and threw out of the whole Remove-text-for-HI run.
                 if (insertDash && newText.Contains(Environment.NewLine))
                 {
-                    if (indexOfDialogChar < 0 || indexOfDialogChar > 4)
+                    if ((indexOfDialogChar < 0 || indexOfDialogChar > 4) && !StartsWithDash(newText, 0))
                     {
                         var st = new StrippableText(newText, string.Empty, string.Empty);
                         newText = st.Pre + "- " + st.StrippedText + st.Post;
@@ -666,7 +652,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     {
                         indexOfDialogChar = second.IndexOf("- ", StringComparison.Ordinal);
                     }
-                    if ((indexOfDialogChar < 0 || indexOfDialogChar > 6) && !(second.StartsWith('-') || second.StartsWith("<i>-", StringComparison.Ordinal)))
+                    if ((indexOfDialogChar < 0 || indexOfDialogChar > 6) && !StartsWithDash(second, 0))
                     {
                         var st = new StrippableText(second, string.Empty, string.Empty);
                         second = st.Pre + "- " + st.StrippedText + st.Post;
@@ -950,6 +936,37 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             return newText;
+        }
+
+        private static bool IsMissingOpeningTag(string newText, string text, string opening, string closing)
+        {
+            return newText.EndsWith(closing, StringComparison.Ordinal) &&
+                   text.StartsWith(opening, StringComparison.Ordinal) &&
+                   !newText.StartsWith(opening, StringComparison.Ordinal) &&
+                   Utilities.CountTagInText(newText, closing) > Utilities.CountTagInText(newText, opening);
+        }
+
+        private static bool SecondLineStartsWithDash(string text)
+        {
+            var i = text.IndexOf(Environment.NewLine, StringComparison.Ordinal);
+            return i >= 0 && StartsWithDash(text, i + Environment.NewLine.Length);
+        }
+
+        // True for "-" and for "<i>-", "<font color="red">-" and so on.
+        private static bool StartsWithDash(string text, int i)
+        {
+            while (i < text.Length && text[i] == '<')
+            {
+                var length = FormattingTagLength(text, i, out _, out _);
+                if (length == 0)
+                {
+                    break;
+                }
+
+                i += length;
+            }
+
+            return i < text.Length && text[i] == '-';
         }
 
         private static bool IsInsideBrackets(string text, int targetIndex)
@@ -1264,12 +1281,12 @@ namespace Nikse.SubtitleEdit.Core.Forms
                                 if (!st.Pre.Contains('-') && !text.Contains(Environment.NewLine + "-"))
                                 {
                                     text = "- " + text;
-                                    if (!text.Contains(Environment.NewLine + "<i>- "))
+                                    if (!SecondLineStartsWithDash(text))
                                     {
                                         text = text.Replace(Environment.NewLine, Environment.NewLine + "- ");
                                     }
                                 }
-                                if (!text.Contains(Environment.NewLine + "-") && !text.Contains(Environment.NewLine + "<i>-"))
+                                if (!SecondLineStartsWithDash(text))
                                 {
                                     text = text.Replace(Environment.NewLine, Environment.NewLine + "- ");
                                 }
@@ -1627,6 +1644,106 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             return 0;
+        }
+
+        /// <summary>
+        /// Formatting tags opened in the removed text and closed after it, in
+        /// <paramref name="content"/> or in the lines from <paramref name="nextLine"/> on. Closing
+        /// tags at the start of <paramref name="content"/> that only covered the removed text are cut.
+        /// </summary>
+        private static string GetTagsStillOpen(string removed, ref string content, List<string> lines, int nextLine)
+        {
+            if (removed.IndexOf('<') < 0)
+            {
+                return string.Empty;
+            }
+
+            var open = new List<(string Tag, char Style)>();
+            for (var i = removed.IndexOf('<'); i >= 0; i = removed.IndexOf('<', i + 1))
+            {
+                var length = FormattingTagLength(removed, i, out var style, out var closing);
+                if (length == 0)
+                {
+                    continue;
+                }
+
+                if (!closing)
+                {
+                    open.Add((removed.Substring(i, length), style));
+                }
+                else
+                {
+                    var match = open.FindLastIndex(p => p.Style == style);
+                    if (match >= 0)
+                    {
+                        open.RemoveAt(match);
+                    }
+                }
+
+                i += length - 1;
+            }
+
+            while (open.Count > 0 && content.StartsWith('<'))
+            {
+                var length = FormattingTagLength(content, 0, out var style, out var closing);
+                var match = length > 0 && closing ? open.FindLastIndex(p => p.Style == style) : -1;
+                if (match < 0)
+                {
+                    break;
+                }
+
+                open.RemoveAt(match);
+                content = content.Substring(length).TrimStart();
+            }
+
+            if (open.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            // Keep only the tags that are closed later, innermost first.
+            var kept = new bool[open.Count];
+            var openedLater = new List<char>();
+            for (var line = nextLine - 1; line < lines.Count; line++)
+            {
+                var s = line == nextLine - 1 ? content : lines[line];
+                for (var i = s.IndexOf('<'); i >= 0; i = s.IndexOf('<', i + 1))
+                {
+                    var length = FormattingTagLength(s, i, out var style, out var closing);
+                    if (length == 0)
+                    {
+                        continue;
+                    }
+
+                    if (!closing)
+                    {
+                        openedLater.Add(style);
+                    }
+                    else
+                    {
+                        var later = openedLater.LastIndexOf(style);
+                        if (later >= 0)
+                        {
+                            openedLater.RemoveAt(later);
+                        }
+                        else
+                        {
+                            for (var k = open.Count - 1; k >= 0; k--)
+                            {
+                                if (!kept[k] && open[k].Style == style)
+                                {
+                                    kept[k] = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    i += length - 1;
+                }
+            }
+
+            return string.Concat(open.Where((_, index) => kept[index]).Select(p => p.Tag));
         }
 
         private static void AppendFormattingTags(StringBuilder result, string line)
