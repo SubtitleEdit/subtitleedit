@@ -33,6 +33,21 @@ public class SpeechToTextBatchStatusTests : IDisposable
         return new SpeechToTextJobItem(_file, status, mediaInfo);
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(69, false)] // FFmpeg exceeded the decoding error rate but left a partial file.
+    [InlineData(-1, false)]
+    public void AudioExtractionSucceeded_ExistingFileRequiresSuccessfulExit(int exitCode, bool expected)
+    {
+        Assert.Equal(expected, SpeechToTextViewModel.AudioExtractionSucceeded(exitCode, _file));
+    }
+
+    [Fact]
+    public void AudioExtractionSucceeded_MissingFileIsAnErrorEvenWithZeroExitCode()
+    {
+        Assert.False(SpeechToTextViewModel.AudioExtractionSucceeded(0, _file + ".missing"));
+    }
+
     [Fact]
     public void ResetBatchStatuses_ClearsStatusesFromEarlierRun()
     {
