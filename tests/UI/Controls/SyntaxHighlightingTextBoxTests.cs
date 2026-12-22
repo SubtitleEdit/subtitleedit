@@ -1,6 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Controls;
 
@@ -51,5 +55,26 @@ public class SyntaxHighlightingTextBoxTests : IDisposable
 
         var presenter = textBox.GetVisualDescendants().OfType<TextPresenter>().Single();
         Assert.Same(textBox.FontFeatures, presenter.FontFeatures);
+    }
+
+    [AvaloniaFact]
+    public void LeavesRoomForLeadingGlyphOverhangInsideScrollViewport()
+    {
+        var textBox = new SyntaxHighlightingTextBox
+        {
+            Text = "j",
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap
+        };
+        var window = new Window { Content = textBox, Width = 320, Height = 120 };
+        _windows.Add(window);
+        window.Styles.Add((Styles)AvaloniaXamlLoader.Load(new Uri("avares://SubtitleEdit/Styles.axaml")));
+        window.Show();
+        window.UpdateLayout();
+
+        var presenter = textBox.GetVisualDescendants().OfType<SyntaxHighlightingTextPresenter>().Single();
+        var viewport = presenter.GetVisualAncestors().OfType<ScrollContentPresenter>().First();
+        var origin = presenter.TranslatePoint(default, viewport);
+        Assert.True(origin?.X >= 1, $"Text starts at {origin} inside the clipping viewport.");
     }
 }
