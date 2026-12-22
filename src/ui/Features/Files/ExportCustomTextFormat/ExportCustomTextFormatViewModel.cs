@@ -176,7 +176,10 @@ public partial class ExportCustomTextFormatViewModel : ObservableObject
         // Encoding.UTF8 (which emits a BOM) for both "UTF-8 with BOM" and "UTF-8 without BOM",
         // so writing it directly would always add a BOM.
         var encoding = EncodingHelper.ResolveEncoding(SelectedEncoding?.DisplayName, null);
-        await System.IO.File.WriteAllTextAsync(fileName, PreviewText, encoding);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, PreviewText, encoding)))
+        {
+            return;
+        }
 
         await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>
         {

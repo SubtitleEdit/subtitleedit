@@ -523,7 +523,10 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
                 styles),
             string.Empty);
         var text = s.ToText(new SubStationAlpha());
-        await System.IO.File.WriteAllTextAsync(fileName, text);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, text)))
+        {
+            return;
+        }
     }
 
     [RelayCommand]
@@ -810,7 +813,10 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
                 styles),
             string.Empty);
         var text = s.ToText(new SubStationAlpha());
-        await System.IO.File.WriteAllTextAsync(fileName, text);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, text)))
+        {
+            return;
+        }
     }
 
     [RelayCommand]

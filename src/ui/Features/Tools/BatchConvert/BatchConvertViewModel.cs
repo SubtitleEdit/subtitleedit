@@ -1701,7 +1701,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
                 }
 
                 var end = DateTime.UtcNow.Ticks;
-                var elapsed = new TimeSpan(end - start).TotalMilliseconds;
+                var elapsed = FormatElapsed(new TimeSpan(end - start));
                 var message = failedCount > 0
                     ? string.Format(Se.Language.Tools.BatchConvert.XConvertedYFailedInZ, convertedCount, failedCount, elapsed)
                     : string.Format(Se.Language.General.XFilesConvertedInY, convertedCount, elapsed);
@@ -2869,6 +2869,20 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     /// The path a folder actually points at: the final symlink/junction target for links, the
     /// full path otherwise. Used to detect when two folders in a walk are the same directory.
     /// </summary>
+    /// <summary>"48.2 s", "3:07" or "1:02:05" - the summary used to show raw milliseconds.</summary>
+    internal static string FormatElapsed(TimeSpan elapsed)
+    {
+        if (elapsed.TotalSeconds < 59.95)
+        {
+            return elapsed.TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture) + " s";
+        }
+
+        var rounded = TimeSpan.FromSeconds(Math.Round(elapsed.TotalSeconds));
+        return rounded.TotalHours >= 1
+            ? $"{(int)rounded.TotalHours}:{rounded.Minutes:00}:{rounded.Seconds:00}"
+            : $"{rounded.Minutes}:{rounded.Seconds:00}";
+    }
+
     private static string ResolveFolderKey(string path)
     {
         try
@@ -3583,7 +3597,8 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private async Task ShowTransportStreamSettings()
     {
-        await _windowService.ShowDialogAsync<BatchConvertTsSettingsWindow, BatchConvertTsSettingsViewModel>(Window!);
+        await _windowService.ShowDialogAsync<BatchConvertTsSettingsWindow, BatchConvertTsSettingsViewModel>(Window!,
+            vm => vm.Initialize((SelectedBatchItem ?? BatchItems.FirstOrDefault())?.FileName));
     }
 
     [RelayCommand]

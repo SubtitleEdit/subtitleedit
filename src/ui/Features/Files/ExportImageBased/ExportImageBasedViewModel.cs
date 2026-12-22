@@ -1124,7 +1124,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             try
             {
                 var videoFileName =
-                    await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+                    await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _subtitleFileName);
                 if (string.IsNullOrWhiteSpace(videoFileName))
                 {
                     if (e.RemovedItems.Count > 0 && e.RemovedItems[0] is ResolutionItem item)

@@ -3473,7 +3473,11 @@ public partial class MainViewModel :
 
         var currentDirectory = Directory.GetCurrentDirectory();
         var fileName = Path.Combine(currentDirectory, "English.json");
-        await File.WriteAllTextAsync(fileName, json, Encoding.UTF8);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllTextAsync(fileName, json, Encoding.UTF8)))
+        {
+            _shortcutManager.ClearKeys();
+            return;
+        }
         ShowStatus(string.Format(Se.Language.Main.LanguageFileSavedToX, fileName));
         await _folderHelper.OpenFolderWithFileSelected(Window, fileName);
 
@@ -6232,7 +6236,11 @@ public partial class MainViewModel :
 
         if (!string.IsNullOrEmpty(fileName))
         {
-            await File.WriteAllBytesAsync(fileName, ms.ToArray());
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, ms.ToArray())))
+            {
+                return;
+            }
+
             ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, format.Name, fileName));
             await ShowExportFileSavedPrompt(fileName);
         }
@@ -6264,7 +6272,11 @@ public partial class MainViewModel :
 
         if (!string.IsNullOrEmpty(fileName))
         {
-            await File.WriteAllBytesAsync(fileName, ms.ToArray());
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, ms.ToArray())))
+            {
+                return;
+            }
+
             ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, format.Name, fileName));
             await ShowExportFileSavedPrompt(fileName);
         }
@@ -6296,7 +6308,11 @@ public partial class MainViewModel :
 
         if (!string.IsNullOrEmpty(fileName))
         {
-            await File.WriteAllBytesAsync(fileName, ms.ToArray());
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, ms.ToArray())))
+            {
+                return;
+            }
+
             ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, format.Name, fileName));
             await ShowExportFileSavedPrompt(fileName);
         }
@@ -6343,11 +6359,15 @@ public partial class MainViewModel :
             return;
         }
 
-        using (var ms = new MemoryStream())
+        var saved = await ExportFileWriter.TryWriteAsync(Window, fileName, async () =>
         {
+            using var ms = new MemoryStream();
             cavena.Save(fileName, ms, GetExportSubtitle(), false);
-            ms.Position = 0;
             await File.WriteAllBytesAsync(fileName, ms.ToArray());
+        });
+        if (!saved)
+        {
+            return;
         }
 
         ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, cavena.Name, fileName));
@@ -6396,7 +6416,10 @@ public partial class MainViewModel :
             HearingImpaired = result.HearingImpaired,
             FrameRate = Configuration.Settings.General.CurrentFrameRate,
         };
-        await File.WriteAllBytesAsync(fileName, GetDvbTeletextExportBytes(writer));
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, GetDvbTeletextExportBytes(writer))))
+        {
+            return;
+        }
 
         ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, Se.Language.File.Export.TitleExportDvbTeletext, fileName));
         await ShowExportFileSavedPrompt(fileName);
@@ -6440,10 +6463,16 @@ public partial class MainViewModel :
             return;
         }
 
-        using var ms = new MemoryStream();
-        pac.Save(fileName, ms, GetExportSubtitle(), false);
-        ms.Position = 0;
-        await File.WriteAllBytesAsync(fileName, ms.ToArray());
+        var saved = await ExportFileWriter.TryWriteAsync(Window, fileName, async () =>
+        {
+            using var ms = new MemoryStream();
+            pac.Save(fileName, ms, GetExportSubtitle(), false);
+            await File.WriteAllBytesAsync(fileName, ms.ToArray());
+        });
+        if (!saved)
+        {
+            return;
+        }
 
         ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, pac.Name, fileName));
         await ShowExportFileSavedPrompt(fileName);
@@ -6475,7 +6504,12 @@ public partial class MainViewModel :
 
         if (!string.IsNullOrEmpty(fileName))
         {
-            await File.WriteAllBytesAsync(fileName, ms.ToArray());
+            if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllBytesAsync(fileName, ms.ToArray())))
+            {
+                _shortcutManager.ClearKeys();
+                return;
+            }
+
             ShowStatus(string.Format(Se.Language.Main.FileExportedInFormatXToY, format.Name, fileName));
             await ShowExportFileSavedPrompt(fileName);
         }
@@ -11925,7 +11959,7 @@ public partial class MainViewModel :
         var videoFileName = !string.IsNullOrEmpty(_videoFileName) && File.Exists(_videoFileName) ? _videoFileName : string.Empty;
         if (string.IsNullOrEmpty(videoFileName))
         {
-            videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+            videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: string.IsNullOrEmpty(_videoFileName) ? _subtitleFileName : _videoFileName);
             if (string.IsNullOrEmpty(videoFileName))
             {
                 return;
@@ -14161,6 +14195,8 @@ public partial class MainViewModel :
             return;
         }
 
+        _shortcutManager.ClearKeys(); // opens non-modal, so this window may never see the key up
+
         var ffmpegOk = await RequireFfmpegOk();
         if (!ffmpegOk)
         {
@@ -14192,6 +14228,8 @@ public partial class MainViewModel :
         {
             return;
         }
+
+        _shortcutManager.ClearKeys(); // opens non-modal, so this window may never see the key up
 
         var ffmpegOk = await RequireFfmpegOk();
         if (!ffmpegOk)
@@ -15188,7 +15226,7 @@ public partial class MainViewModel :
         }
 
         var toolApply = BeginToolApply(Se.Language.Main.Menu.ChangeFrameRate);
-        var result = await ShowDialogAsync<ChangeFrameRateWindow, ChangeFrameRateViewModel>(vm => { vm.Initialize(_videoFileName, (double)(_mediaInfo?.FramesRate ?? 0), Se.Settings.General.CurrentFrameRate); });
+        var result = await ShowDialogAsync<ChangeFrameRateWindow, ChangeFrameRateViewModel>(vm => { vm.Initialize(_videoFileName, (double)(_mediaInfo?.FramesRate ?? 0), Se.Settings.General.CurrentFrameRate, _subtitleFileName); });
         if (result.OkPressed)
         {
             EndToolApply(toolApply, () => ChangeFrameRateViewModel.ChangeFrameRate(Subtitles, result.SelectedFromFrameRate, result.SelectedToFrameRate));
@@ -32952,7 +32990,7 @@ public partial class MainViewModel :
     [RelayCommand]
     private async Task GetFrameRateFromVideoFile()
     {
-        var fileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+        var fileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: string.IsNullOrEmpty(_videoFileName) ? _subtitleFileName : _videoFileName);
         if (string.IsNullOrEmpty(fileName))
         {
             _shortcutManager.ClearKeys();

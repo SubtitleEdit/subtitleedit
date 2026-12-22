@@ -1693,7 +1693,10 @@ public partial class CompareViewModel : ObservableObject
         sb.AppendLine("    </table>");
         sb.AppendLine("  </body>");
         sb.AppendLine("</html>");
-        await System.IO.File.WriteAllTextAsync(fileName, sb.ToString());
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, sb.ToString())))
+        {
+            return;
+        }
         await _folderHelper.OpenFolderWithFileSelected(Window!, fileName);
     }
 

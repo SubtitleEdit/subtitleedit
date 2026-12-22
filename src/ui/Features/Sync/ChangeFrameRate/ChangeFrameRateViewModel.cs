@@ -27,6 +27,10 @@ public partial class ChangeFrameRateViewModel : ObservableObject
 
     [ObservableProperty] private bool _hasVideo;
     [ObservableProperty] private string _videoFileName = string.Empty;
+
+    // Its folder is where the "get frame rate from video" pickers start.
+    private string? _startFileName;
+
     [ObservableProperty] private string _videoInfoText = string.Empty;
 
     private static readonly List<double> StandardFrameRates = new List<double> { 23.976, 24, 25, 29.97, 30, 50, 59.94, 60 };
@@ -61,8 +65,9 @@ public partial class ChangeFrameRateViewModel : ObservableObject
     /// <b>from</b>, where the PAL/NTSC-film counterpart beats a no-op conversion. The video line
     /// shows which file the detected rate came from.
     /// </summary>
-    public void Initialize(string? videoFileName, double videoFrameRate, double currentFrameRate)
+    public void Initialize(string? videoFileName, double videoFrameRate, double currentFrameRate, string? subtitleFileName = null)
     {
+        _startFileName = string.IsNullOrEmpty(videoFileName) ? subtitleFileName : videoFileName;
         if (!string.IsNullOrEmpty(videoFileName) && videoFrameRate > 0)
         {
             VideoFileName = videoFileName;
@@ -111,7 +116,7 @@ public partial class ChangeFrameRateViewModel : ObservableObject
             return;
         }
 
-        var videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+        var videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _startFileName);
         if (string.IsNullOrWhiteSpace(videoFileName))
         {
             return;
@@ -137,7 +142,7 @@ public partial class ChangeFrameRateViewModel : ObservableObject
             return;
         }
 
-        var videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+        var videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _startFileName);
         if (string.IsNullOrWhiteSpace(videoFileName))
         {
             return;

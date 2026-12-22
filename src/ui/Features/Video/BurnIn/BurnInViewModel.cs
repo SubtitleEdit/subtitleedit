@@ -1842,7 +1842,7 @@ public partial class BurnInViewModel : ObservableObject
 
         if (result.SelectedResolution.ItemType == ResolutionItemType.PickResolution)
         {
-            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: string.IsNullOrEmpty(VideoFileName) ? _subtitle.FileName : VideoFileName);
             if (string.IsNullOrWhiteSpace(videoFileName))
             {
                 return;

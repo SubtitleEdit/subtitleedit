@@ -426,7 +426,7 @@ public partial class BlankVideoViewModel : ObservableObject
 
         if (result.SelectedResolution.ItemType == ResolutionItemType.PickResolution)
         {
-            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, "Open video file");
+            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, "Open video file", lastOpenedFilePath: _subtitleFileName);
             if (string.IsNullOrWhiteSpace(videoFileName))
             {
                 return;

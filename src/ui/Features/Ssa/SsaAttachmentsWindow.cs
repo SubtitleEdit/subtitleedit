@@ -16,7 +16,7 @@ namespace Nikse.SubtitleEdit.Features.Ssa;
 
 /// <summary>
 /// Fonts and graphics embedded in the SSA script, styled like ASSA draw: actions on top, the list on
-/// the left, the preview on the right.
+/// the left, the preview on the right. Files can be dropped onto the window to attach them.
 /// </summary>
 public class SsaAttachmentsWindow : Window
 {
@@ -63,6 +63,11 @@ public class SsaAttachmentsWindow : Window
         mainGrid.Add(content, 1, 0);
         mainGrid.Add(MakeButtonBar(vm), 2, 0);
         Content = mainGrid;
+
+        // Drop .ttf or image files anywhere on the window to attach them
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, vm.OnDragOver, RoutingStrategies.Bubble);
+        AddHandler(DragDrop.DropEvent, vm.OnDrop, RoutingStrategies.Bubble);
 
         // initial focus on an input, not an action button - a focused button clicks on bare Space
         UiUtil.FocusOnFirstActivation(this, () => { TableViewExtras.FocusRow(attachmentsGrid); });
@@ -237,7 +242,7 @@ public class SsaAttachmentsWindow : Window
 
         grid.Add(dataGrid, 0);
 
-        // Header: title with move/delete actions, then the list
+        // Header: title with move/delete actions; the list; a hint about dropping files
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-arrow-up", Se.Language.General.MoveUp, vm.MoveUpCommand, 24));
         actions.Children.Add(EditorChrome.CreateToolButton("fa-solid fa-arrow-down", Se.Language.General.MoveDown, vm.MoveDownCommand, 24));
@@ -247,10 +252,20 @@ public class SsaAttachmentsWindow : Window
         header.Children.Add(actions);
         header.Children.Add(EditorChrome.MakeSectionHeader(Se.Language.Assa.FontsAndGraphics));
 
-        var panel = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(new GridLength(1, GridUnitType.Star)) } };
+        var hint = new TextBlock
+        {
+            Text = Se.Language.Assa.AttachmentsDropHint,
+            FontSize = EditorChrome.ScaledFont(11.5),
+            Foreground = EditorChrome.FaintTextBrush,
+            Margin = new Thickness(14, 8, 14, 10),
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+        var panel = new Grid { RowDefinitions = { new RowDefinition(GridLength.Auto), new RowDefinition(new GridLength(1, GridUnitType.Star)), new RowDefinition(GridLength.Auto) } };
         grid.Margin = new Thickness(8, 0);
         panel.Add(header, 0, 0);
         panel.Add(grid, 1, 0);
+        panel.Add(hint, 2, 0);
         return new Border
         {
             Child = panel,

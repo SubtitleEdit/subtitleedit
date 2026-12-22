@@ -122,9 +122,12 @@ public partial class ImportImagesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AttachemntsRemoveAll()
+    private async Task AttachemntsRemoveAll()
     {
-        Images.Clear();
+        if (await ClearListPrompt.ConfirmAsync(Window, Images.Count))
+        {
+            Images.Clear();
+        }
     }
 
     private void Close()

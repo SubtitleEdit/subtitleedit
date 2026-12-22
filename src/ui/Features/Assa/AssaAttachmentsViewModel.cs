@@ -377,9 +377,12 @@ public partial class AssaAttachmentsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void AttachemntsRemoveAll()
+    private async Task AttachemntsRemoveAll()
     {
-        Attachments.Clear();
+        if (await ClearListPrompt.ConfirmAsync(Window, Attachments.Count))
+        {
+            Attachments.Clear();
+        }
     }
 
 

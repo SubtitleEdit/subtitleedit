@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
@@ -204,7 +205,10 @@ public partial class ExportPlainTextViewModel : ObservableObject, IClosingCleanu
         // UTF-8 entries to Encoding.UTF8, which emits a preamble - so "UTF-8 without BOM" still
         // wrote a BOM.
         var encoding = EncodingHelper.ResolveEncoding(SelectedEncoding?.DisplayName, null) ?? Encoding.UTF8;
-        await System.IO.File.WriteAllTextAsync(fileName, text, encoding);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, text, encoding)))
+        {
+            return;
+        }
         SaveSettings();
 
         await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>

@@ -24,6 +24,8 @@ public class DvdStudioProPropertiesWindow : Window
         EditorChrome.ApplyWindow(this, EditorWindowStyles.Form);
         vm.Window = this;
         DataContext = vm;
+        Closing += delegate { UiUtil.SaveWindowPosition(this); };
+        Loaded += delegate { UiUtil.RestoreWindowPosition(this); };
 
         var textBoxHeader = EditorChrome.AsTextArea(new TextBox
         {

@@ -1158,7 +1158,7 @@ public partial class BinaryEditViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(videoFileName))
         {
-            videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+            videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: _sourceFileName);
             if (string.IsNullOrEmpty(videoFileName))
             {
                 return;
@@ -2507,12 +2507,14 @@ public partial class BinaryEditViewModel : ObservableObject
             return;
         }
 
-        if (!string.IsNullOrEmpty(VideoPlayerControl.VideoPlayer.FileName))
+        var currentVideoFileName = VideoPlayerControl.VideoPlayer.FileName;
+        if (!string.IsNullOrEmpty(currentVideoFileName))
         {
             VideoPlayerControl.VideoPlayer.CloseFile();
         }
 
-        var videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle);
+        var videoFileName = await _fileHelper.PickOpenVideoFile(Window, Se.Language.General.OpenVideoFileTitle,
+            lastOpenedFilePath: string.IsNullOrEmpty(currentVideoFileName) ? _sourceFileName : currentVideoFileName);
         if (string.IsNullOrEmpty(videoFileName))
         {
             return;
@@ -2582,7 +2584,10 @@ public partial class BinaryEditViewModel : ObservableObject
 
         using var skBitmap = selectedItem.Bitmap.ToSkBitmap();
         var pngBytes = skBitmap.ToPngArray();
-        await System.IO.File.WriteAllBytesAsync(fileName, pngBytes);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllBytesAsync(fileName, pngBytes)))
+        {
+            return;
+        }
     }
 
     [RelayCommand]

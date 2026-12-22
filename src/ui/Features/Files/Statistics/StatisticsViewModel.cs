@@ -1,4 +1,5 @@
-﻿using Nikse.SubtitleEdit.UiLogic.Media;
+﻿using Nikse.SubtitleEdit.Features.Shared;
+using Nikse.SubtitleEdit.UiLogic.Media;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -147,7 +148,10 @@ https://github.com/SubtitleEdit/subtitleedit
         }
 
         var statistic = string.Format(WriteFormat, TextGeneral, TextMostUsedWords, TextMostUsedLines);
-        await System.IO.File.WriteAllTextAsync(textFileName, statistic);
+        if (!await ExportFileWriter.TryWriteAsync(Window, textFileName, () => System.IO.File.WriteAllTextAsync(textFileName, statistic)))
+        {
+            return;
+        }
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window!, vm =>
         {
