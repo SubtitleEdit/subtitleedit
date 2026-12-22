@@ -3148,6 +3148,7 @@ public static class DownloadHashManager
             // so anything older prompts an update instead of being treated as current.
             [IndexTts25AudioCpp.EngineMacArm64] = new[]
             {
+                "93b7444b7538f8d9b6cd8837c2c1d4cfa5ad614e82f297d3b6f55b218cd33f96", // audiocpp-indextts25-macos-arm64.tar.gz (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "f5e2169b7ab665bdd07f1c19bd36a2c4808490a2d25426a1a429351ba2706b2e", // audiocpp-indextts25-macos-arm64.tar.gz (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "90e06674e578b83a5a96ca0ffd90faee3ef612cf78b5589e3141ee5428fc4120", // audiocpp-indextts25-macos-arm64.tar.gz (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "0caea05b7e855678a0f63fa9f949796f4ac8741385a74ea4ec9dd4d5cedb901a", // audiocpp-indextts25-macos-arm64.tar.gz (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
@@ -3175,6 +3176,7 @@ public static class DownloadHashManager
             },
             [IndexTts25AudioCpp.EngineWindowsCpu] = new[]
             {
+                "5033b5f4860c653bbeb06c6e63770b683dfd8901a0f2b0acd0b1b1c953dfe275", // audiocpp-indextts25-windows-x86_64-cpu.zip (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "35cded35f79e3268d6db2c9e7e95cab7820c69aa4bb3ad5a079cd0b91e6da7d6", // audiocpp-indextts25-windows-x86_64-cpu.zip (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "774af8c93731d4b072b81668291a2c63628a7f9dcb116f7f976bf5c1708fc06a", // audiocpp-indextts25-windows-x86_64-cpu.zip (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "9316ce14ac95e0178bcac1680df109ac3543461cd5d06ee4ccd810cf653d9b36", // audiocpp-indextts25-windows-x86_64-cpu.zip (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
@@ -3202,6 +3204,7 @@ public static class DownloadHashManager
             },
             [IndexTts25AudioCpp.EngineWindowsVulkan] = new[]
             {
+                "1b13e8487ae9dd7e016acb752aa05f87e3d060c161564b2eb064e2c08b775efe", // audiocpp-indextts25-windows-x86_64-vulkan.zip (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "62769001ed931fd93b221c73404a5cc03ae54a9697ef118f7da8d28537067ef1", // audiocpp-indextts25-windows-x86_64-vulkan.zip (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "d353e9a75a9456b05ee70a57126ef4ab62cd9c1cf9beb79c12d478166d513275", // audiocpp-indextts25-windows-x86_64-vulkan.zip (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "c22cdc2072026cc08ed977699112e5016806bdccaceb8efa6ea7a3f90702d1db", // audiocpp-indextts25-windows-x86_64-vulkan.zip (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
@@ -3229,6 +3232,7 @@ public static class DownloadHashManager
             },
             [IndexTts25AudioCpp.EngineWindowsCuda] = new[]
             {
+                "a7ee50abed2f930a9217bb0eb426e2a44977144911a814a65382582791a82409", // audiocpp-indextts25-windows-x86_64-cuda.zip (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "ad216cd48cc96448f1d6aa2854b6f9250e4c568de7efc56d10d21deb791c46d6", // audiocpp-indextts25-windows-x86_64-cuda.zip (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "823aad63f2408b5a16ca21f926a86a79a4fdbfd78757906b6e4e1ad2b911fafd", // audiocpp-indextts25-windows-x86_64-cuda.zip (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "da967dc611e874dc6b275a8e4b757555d9b5acaef682387bd2a698403ea56e60", // audiocpp-indextts25-windows-x86_64-cuda.zip (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
@@ -3256,6 +3260,7 @@ public static class DownloadHashManager
             },
             [IndexTts25AudioCpp.EngineLinuxCpu] = new[]
             {
+                "247c27992207bc3e572130f92fed0ff480723683c513cd554bcc4495d0a27791", // audiocpp-indextts25-linux-x86_64.tar.gz (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "cba1bda7cc8d92d41f4957f8eed68a4c5f7a3ae4e21cf7e2354fda426a8e4cad", // audiocpp-indextts25-linux-x86_64.tar.gz (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "e98804fcb700510bd4b3df62ba8d1b822d73d8faffc09ff73932b6f15444893d", // audiocpp-indextts25-linux-x86_64.tar.gz (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "2ff161124e47e8b69dc521111225f71f4988f56ec3bc77f5bb91e8bccb97c420", // audiocpp-indextts25-linux-x86_64.tar.gz (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
@@ -3283,6 +3288,7 @@ public static class DownloadHashManager
             },
             [IndexTts25AudioCpp.EngineLinuxVulkan] = new[]
             {
+                "19700b776e3bbf8e775f6fa0a00187c4cad6174484294062e16628038e36f1d4", // audiocpp-indextts25-linux-x86_64-vulkan.tar.gz (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "03f9b2cf78de146a4e5f15782ddbbfb6effc852bd909bba3dc4b3bd168d9cc65", // audiocpp-indextts25-linux-x86_64-vulkan.tar.gz (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "c57845b38a94f819ae189c1822f99170226504ea86bbc61d083f65f16b36f729", // audiocpp-indextts25-linux-x86_64-vulkan.tar.gz (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "3eaabec7b9ca154a1525a7c6b3be870c0da4166584ed10b99ab78d5e13056c09", // audiocpp-indextts25-linux-x86_64-vulkan.tar.gz (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
@@ -3310,6 +3316,7 @@ public static class DownloadHashManager
             },
             [IndexTts25AudioCpp.EngineLinuxCuda] = new[]
             {
+                "ac7496e781cfe6dc936de0e6e8f41e7758f7bf1c3f7c19ac8d92bebe638a0a9c", // audiocpp-indextts25-linux-x86_64-cuda.tar.gz (2026-12-22, upstream v0.9.9 488cdc6f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "19d63a8625f6e0d7938c33e3e770a69513949b10922e17d1b67011600d6956bb", // audiocpp-indextts25-linux-x86_64-cuda.tar.gz (2026-12-14, upstream v0.9.8-mr3-acemusic d6b1e19f + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "7d8751d7836f78ee0ecf49d6b75963115ef01fe42ebb8ad6e6ee5e66f90444ff", // audiocpp-indextts25-linux-x86_64-cuda.tar.gz (2026-12-09, upstream v0.9.8 423d43fc + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
                 "a74a37758624acf98df19fb3c1c598f7e25e57d5727bf4bcd0af3a8ac0ff3663", // audiocpp-indextts25-linux-x86_64-cuda.tar.gz (2026-11-30, upstream v0.9.7 b913f2e4 + index_tts2 + higgs_audio_tts + fish_audio + fireredtts3 + ace_step + kugelaudio + sidon + breeze_tts + voxtral_tts)
