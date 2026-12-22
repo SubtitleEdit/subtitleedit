@@ -1401,7 +1401,7 @@
     "sortedByStyle": "Sortat după stil",
     "videoBrightnessSetTo": "Luminozitate: {0}",
     "videoContrastSetTo": "Contrast: {0}",
-    "colorHint": "Linii selectate colorate",
+    "colorHint": "Colorează liniile/textul selectat",
     "removeFormattingHint": "Elimină formatarea din liniile selectate",
     "assaResolutionResamplerDone": "Rezoluția ASSA a fost modificată.",
     "snappedXTimesToFrames": "S-au aliniat {0} coduri de timp la cadre la {1:0.###} fps",
