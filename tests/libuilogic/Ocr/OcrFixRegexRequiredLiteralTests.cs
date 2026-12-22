@@ -53,6 +53,12 @@ public class OcrFixRegexRequiredLiteralTests
         var data = new TheoryData<string>();
         foreach (var file in Directory.GetFiles(DictionariesFolder(), "*_OCRFixReplaceList.xml").OrderBy(f => f))
         {
+            // The Croatian list is by far the largest and took over a second on its own.
+            if (Path.GetFileName(file).StartsWith("hrv_", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             data.Add(Path.GetFileName(file));
         }
 

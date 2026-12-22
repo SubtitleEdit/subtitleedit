@@ -17,9 +17,8 @@ name: Tests
 # take a third of the test classes (--part), and tests/UI/run-parallel.sh runs that third in one
 # process per core. The script asks the test program for its classes and deals them out in turn,
 # so a new class lands in exactly one process without editing this file.
-# The libs job builds the whole solution, so the app and benchmark projects still have to
-# compile; the UI jobs build only UITests and what it references,
-# without the code analyzers, which the libs job already runs.
+# The solution job runs no tests: it compiles every project with the code analyzers, so the
+# others build only what they test - the libs job without the app, the UI jobs without analyzers.
 on:
   pull_request:
   push:
@@ -36,9 +35,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: libs
+          - name: solution
             build: SubtitleEdit.sln
-            projects: tests/libse/LibSETests.csproj tests/libuilogic/LibUiLogicTests.csproj tests/seconv/SeConvTests.csproj
+          - name: libs
+            build: tests/LibTests.slnf
+            lib-tests: true
           - name: ui-1
             build: tests/UI/UITests.csproj
             build-args: -p:RunAnalyzers=false
@@ -53,7 +54,6 @@ jobs:
             part: 3/3
 
     env:
-      PROJECTS: ${{ matrix.projects }}
       PART: ${{ matrix.part }}
 
     steps:
@@ -73,17 +73,14 @@ jobs:
       # Every project runs even when an earlier one fails, so one run reports all failures.
       - name: Test
         id: test
+        if: matrix.part || matrix.lib-tests
         continue-on-error: true
         run: |
           if [ -n "$PART" ]; then
             UITEST_RESULTS=tests/UI/TestResults/parallel tests/UI/run-parallel.sh --no-build --part "$PART"
             exit
           fi
-          status=0
-          for p in $PROJECTS; do
-            dotnet test "$p" --no-build --logger "trx;LogFileName=tests.trx" || status=1
-          done
-          exit $status
+          tests/run-lib-tests.sh tests.trx
 
       # The headless UI suite has a contamination failure mode no in-test fix can cover:
       # when a test crashes the shared Avalonia dispatcher thread, every later test that
@@ -100,11 +97,7 @@ jobs:
             UITEST_RESULTS=tests/UI/TestResults/retry tests/UI/run-parallel.sh --no-build --part "$PART"
             exit
           fi
-          status=0
-          for p in $PROJECTS; do
-            dotnet test "$p" --no-build --logger "trx;LogFileName=tests-retry.trx" || status=1
-          done
-          exit $status
+          tests/run-lib-tests.sh tests-retry.trx
 
       # Uploaded whenever the first run failed - also on a green retry, so flakes can be
       # diagnosed without re-running locally. Needs !cancelled(): without a status function

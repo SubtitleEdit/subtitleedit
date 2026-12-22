@@ -1,0 +1,13 @@
+{
+  "solution": {
+    "path": "..\\SubtitleEdit.sln",
+    "projects": [
+      "src\\libse\\LibSE.csproj",
+      "src\\libuilogic\\LibUiLogic.csproj",
+      "src\\seconv\\SeConv.csproj",
+      "tests\\libse\\LibSETests.csproj",
+      "tests\\libuilogic\\LibUiLogicTests.csproj",
+      "tests\\seconv\\SeConvTests.csproj"
+    ]
+  }
+}
