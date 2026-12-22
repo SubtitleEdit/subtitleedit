@@ -1,4 +1,4 @@
-namespace Nikse.SubtitleEdit.Logic;
+﻿namespace Nikse.SubtitleEdit.Logic;
 
 internal class IconNames
 {

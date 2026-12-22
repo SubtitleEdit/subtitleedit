@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -2367,24 +2367,33 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(boldButton);
         }
 
-        if (Se.Settings.Appearance.TextBoxShowButtonAlignment)
-        {
-            var alignmentButton = UiUtil.MakeButton(vm.ShowAlignmentPickerCommand, IconNames.AlignHorizontalCenter, Se.Language.Main.AlignmentHint);
-            buttonPanel.Children.Add(alignmentButton);
-        }
-
         if (Se.Settings.Appearance.TextBoxShowButtonUnderline)
         {
             var underlineButton = UiUtil.MakeButton(vm.ToggleLinesUnderlineOrSelectedTextCommand, IconNames.Underline, Se.Language.Main.UnderlineHint);
             buttonPanel.Children.Add(underlineButton);
         }
 
+        if (Se.Settings.Appearance.TextBoxShowButtonAlignment)
+        {
+            var alignmentButton = UiUtil.MakeButton(vm.ShowAlignmentPickerCommand, IconNames.AlignHorizontalCenter, Se.Language.Main.AlignmentHint);
+            buttonPanel.Children.Add(alignmentButton);
+        }
+
         if (Se.Settings.Appearance.TextBoxShowButtonSplit)
         {
             var splitFlyout = new MenuFlyout();
-            splitFlyout.Items.Add(new MenuItem { Header = Se.Language.General.SplitLineAtVideoAndTextBoxPosition, Command = vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand });
-            splitFlyout.Items.Add(new MenuItem { Header = Se.Language.General.SplitLineAtTextBoxCursorPosition, Command = vm.SplitAtTextBoxCursorPositionCommand });
+            splitFlyout.Opening += vm.TextBoxContextOpening;
+            WindowService.SuspendUndockedTopmostWhileOpen(splitFlyout);
+            var splitVideoItem = new MenuItem { Header = Se.Language.General.SplitLineAtVideoAndTextBoxPosition, Command = vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand };
+            splitVideoItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsTextBoxSplitAtCursorAndVideoPositionVisible)));
+            var splitCursorItem = new MenuItem { Header = Se.Language.General.SplitLineAtTextBoxCursorPosition, Command = vm.SplitAtTextBoxCursorPositionCommand };
+            splitFlyout.Items.Add(splitVideoItem);
+            splitFlyout.Items.Add(splitCursorItem);
             var splitButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.ViewSplitVertical, Se.Language.Main.SplitHint);
+            var originalFocusedBeforeSplit = false;
+            splitButton.AddHandler(InputElement.PointerPressedEvent, (_, _) => originalFocusedBeforeSplit = vm.EditTextBoxOriginal.IsFocused, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            splitVideoItem.Click += (_, _) => { if (originalFocusedBeforeSplit) vm.EditTextBoxOriginal.Focus(); };
+            splitCursorItem.Click += (_, _) => { if (originalFocusedBeforeSplit) vm.EditTextBoxOriginal.Focus(); };
             splitButton.Flyout = splitFlyout;
             buttonPanel.Children.Add(splitButton);
         }
