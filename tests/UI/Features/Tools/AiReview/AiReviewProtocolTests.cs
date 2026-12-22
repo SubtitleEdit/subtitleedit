@@ -41,6 +41,14 @@ public class AiReviewProtocolTests
     }
 
     [Fact]
+    public void PunctuationEditCannotMoveEmphasisToAnotherWord()
+    {
+        const string before = "I <i>really</i> love you.";
+        Assert.False(AiReviewProtocol.TagsMatch(before, "I really <i>love</i> you!"));
+        Assert.True(AiReviewProtocol.TagsMatch(before, "I <i>really</i> love you!"));
+    }
+
+    [Fact]
     public void BuildUserContent_WritesActorAndStyleOnlyWhenPresent()
     {
         var chunk = new ReviewChunk();

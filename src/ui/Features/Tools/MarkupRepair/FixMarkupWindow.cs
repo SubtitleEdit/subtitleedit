@@ -26,7 +26,7 @@ public class FixMarkupWindow : Window
         DataContext = vm;
         vm.Window = this;
 
-        var options = new UniformGrid { Columns = 2 };
+        var options = new UniformGrid { Columns = 2, Margin = new Thickness(14, 6, 14, 6) };
         foreach (var row in vm.Options.MakeRows())
         {
             row.Margin = new Thickness(0, 4, 12, 4);

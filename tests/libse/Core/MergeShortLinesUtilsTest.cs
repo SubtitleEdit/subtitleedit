@@ -41,6 +41,19 @@ public class MergeShortLinesUtilsTest
         Assert.Equal(3, mergedSubtitle.Paragraphs.Count);
     }
 
+    [Theory]
+    [InlineData("<font color=red>A</font> B", "<font color=red>C</font> D", "<font color=red>A</font> B <font color=red>C</font> D")]
+    [InlineData("<b>A</b> B", "<b>C</b> D", "<b>A</b> B <b>C</b> D")]
+    [InlineData("<b>A</b>", "<b>B</b>", "<b>A B</b>")]
+    public void MergeSharesOnlyCompleteWrappers(string left, string right, string expected)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(left, 0, 500));
+        subtitle.Paragraphs.Add(new Paragraph(right, 500, 1000));
+        var merged = MergeShortLinesUtils.MergeShortLinesInSubtitle(subtitle, 500, 100, false);
+        Assert.Equal(expected, Assert.Single(merged.Paragraphs).Text);
+    }
+
     [Fact]
     public void MergePreservesDifferentColorsWhenFontTagsAreLong()
     {

@@ -22,22 +22,16 @@ namespace Nikse.SubtitleEdit.Core.Common
                 {
                     if (Utilities.QualifiesForMerge(p, next, maxMillisecondsBetweenLines, maxCharacters, onlyContinuousLines))
                     {
-                        if (p.Text.TrimEnd().EndsWith("</font>", StringComparison.OrdinalIgnoreCase))
-                        {
-                            p.Text = Utilities.AutoBreakLine(SubtitleMarkup.JoinFontSpans(p.Text.TrimEnd(), next.Text.TrimStart(), Environment.NewLine), language);
-                        }
-                        else if (GetStartTag(p.Text) == GetStartTag(next.Text) && GetEndTag(p.Text) == GetEndTag(next.Text))
-                        {
-                            var s1 = p.Text.Trim();
-                            s1 = s1.Substring(0, s1.Length - GetEndTag(s1).Length);
-                            var s2 = next.Text.Trim();
-                            s2 = s2.Substring(GetStartTag(s2).Length);
-                            p.Text = Utilities.AutoBreakLine(s1 + Environment.NewLine + s2, language);
-                        }
-                        else
-                        {
-                            p.Text = Utilities.AutoBreakLine(p.Text + Environment.NewLine + next.Text, language);
-                        }
+                        // Matching first and last tags alone do not prove that the style
+                        // covers the whole cue. A partial span must keep both its tags.
+                        var left = p.Text.TrimEnd();
+                        var right = next.Text.TrimStart();
+                        var first = SubtitleMarkup.SplitWrappers(left);
+                        var second = SubtitleMarkup.SplitWrappers(right);
+                        var joined = first.Prefix.Length > 0 && first.Prefix == second.Prefix && first.Suffix == second.Suffix
+                            ? first.Prefix + first.Text + Environment.NewLine + second.Text + first.Suffix
+                            : SubtitleMarkup.JoinFontSpans(left, right, Environment.NewLine);
+                        p.Text = Utilities.AutoBreakLine(joined, language);
                         p.EndTime = next.EndTime;
                         lastMerged = true;
                     }

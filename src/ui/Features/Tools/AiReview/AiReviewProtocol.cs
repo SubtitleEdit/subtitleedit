@@ -467,7 +467,46 @@ public static class AiReviewProtocol
             }
         }
 
-        return !edited.MoveNext();
+        if (edited.MoveNext())
+        {
+            return false;
+        }
+
+        // A model can keep the tag sequence but transfer emphasis to a different
+        // word. For punctuation-only edits every word boundary is still known.
+        if (before.Contains('<'))
+        {
+            var originalParts = TagRegex.Split(before);
+            var editedParts = TagRegex.Split(after);
+            if (originalParts.Length > 1 && SameWords(string.Concat(originalParts), string.Concat(editedParts)))
+            {
+                for (var i = 0; i < originalParts.Length; i++)
+                {
+                    if (!SameWords(originalParts[i], editedParts[i]))
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private static bool SameWords(string left, string right)
+    {
+        var a = Word.EnumerateMatches(left);
+        var b = Word.EnumerateMatches(right);
+        while (a.MoveNext())
+        {
+            if (!b.MoveNext() || !left.AsSpan(a.Current.Index, a.Current.Length)
+                    .Equals(right.AsSpan(b.Current.Index, b.Current.Length), StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return !b.MoveNext();
     }
 
     private static ReviewCategory ParseCategory(string? value)
