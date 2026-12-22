@@ -51,6 +51,33 @@ public class RemoveTextForHITest
         Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
     }
 
+    [Theory]
+    [InlineData("<font color=\"red\">Hello!|[bell]</font>|<font color=\"red\">[wind]</font>", "<font color=\"red\">Hello!</font>")]
+    [InlineData("<font color=\"red\">[wind]</font>|<font color=\"blue\">[bell]|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"red\">Hello!|[bell]</font>|Listen.", "<font color=\"red\">Hello!</font>|Listen.")]
+    [InlineData("Hello!|<font color=\"blue\">[bell]|Listen.</font>", "Hello!|<font color=\"blue\">Listen.</font>")]
+    public void RemoveMiddleSoundLine_PreservesFontBoundaries(string input, string expected)
+    {
+        var remover = MakeRemover();
+        remover.Settings.RemoveTextBetweenSquares = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("[[sound [[echo]]|continues]]", "")]
+    [InlineData("[[sound [[echo]]]]|Hello!|[[wind]]", "Hello!")]
+    [InlineData("[[sound|continues]]|Hello!|[[wind]]", "Hello!")]
+    public void Custom_MultilineCue_RespectsNestedMarkers(string input, string expected)
+    {
+        var remover = MakeRemover("[[", "]]");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected, remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
     // --- Custom tags: the bug from issue #11850 ---
 
     [Fact]
