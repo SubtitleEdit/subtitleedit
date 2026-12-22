@@ -72,6 +72,17 @@ public class ModalForegroundEnforcementTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void ShowModalAsync_ActiveDialogUsesTopmostOnlyOutsideWindows()
+    {
+        var (owner, dialog, _) = OpenModal();
+        SimulateOsForegroundMove(owner, dialog);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(dialog.IsActive);
+        Assert.Equal(!OperatingSystem.IsWindows(), dialog.Topmost);
+    }
+
+    [AvaloniaFact]
     public void IsModalDialogOpen_TracksTheDialogLifetime()
     {
         Assert.False(WindowService.IsModalDialogOpen);
