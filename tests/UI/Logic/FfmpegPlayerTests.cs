@@ -3,6 +3,7 @@ using FFmpeg.AutoGen;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg.Audio;
+using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
 using System.IO.Compression;
 
 namespace UITests.Logic;
@@ -214,6 +215,17 @@ public class FfmpegPlayerTests
     public void AvCodecFileName_CarriesTheBindingsMajorVersion()
     {
         Assert.Contains(FfmpegLibraries.AvCodecMajor.ToString(), FfmpegLibraries.AvCodecFileName);
+    }
+
+    [Fact]
+    public void IsAvailable_NotWithTheFfmpegOfAnotherVersionThatLibMpvLoaded()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux finds functions in libraries loaded by others.");
+        Assert.SkipWhen(NativeMethods.CrossLoadLibrary("libmpv.so.2") == IntPtr.Zero, "Requires the system libmpv.");
+
+        FfmpegLibraries.Reset();
+
+        Assert.True(!FfmpegLibraries.IsAvailable() || ffmpeg.avcodec_version() >> 16 == FfmpegLibraries.AvCodecMajor);
     }
 
     [Theory]

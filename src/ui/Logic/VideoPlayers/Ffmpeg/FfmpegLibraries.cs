@@ -166,6 +166,16 @@ public static class FfmpegLibraries
                 return false;
             }
 
+            // On Linux, functions of a library that was not found are looked up among all globally
+            // loaded libraries, so these can be the distro's FFmpeg that libmpv brought in. With
+            // another major version the structs do not match and decoding crashes the app.
+            var avCodecMajor = ffmpeg.avcodec_version() >> 16;
+            if (avCodecMajor != AvCodecMajor)
+            {
+                System.Diagnostics.Debug.WriteLine($"FFmpeg libraries not usable: libavcodec {avCodecMajor} found, {AvCodecMajor} needed");
+                return false;
+            }
+
             ffmpeg.av_log_set_level(ffmpeg.AV_LOG_QUIET);
             return true;
         }
