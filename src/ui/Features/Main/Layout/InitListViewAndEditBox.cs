@@ -2335,7 +2335,6 @@ public static partial class InitListViewAndEditBox
             Orientation = Orientation.Vertical,
             ItemSpacing = 3,
             LineSpacing = 3,
-            Margin = new Thickness(6,3,3,3)
         };
 
         if (Se.Settings.Appearance.TextBoxShowButtonAutoBreak)
@@ -2388,7 +2387,8 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(recordSpeechButton);
         }
 
-        textEditGrid.Add(new Border { Child = buttonPanel }, 1, 2);
+        // The grid mirrors margins on its direct children in right-to-left mode.
+        textEditGrid.Add(new Border { Child = buttonPanel, Margin = new Thickness(6, 3, 3, 3) }, 1, 2);
 
         Grid.SetColumn(textEditGrid, 1);
         editGrid.Children.Add(textEditGrid);

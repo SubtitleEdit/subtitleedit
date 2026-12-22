@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Main;
@@ -92,6 +93,62 @@ public class EditSectionTimeControlsHeightTests
             appearance.ShowUpDownDuration = oldDuration;
             appearance.ShowUpDownLabels = oldLabels;
             appearance.ShowLayer = oldLayer;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TextBoxButtons_WrapWithinEditSectionAndMirrorSpacing(bool showBold)
+    {
+        var previous = Se.Settings.Appearance;
+        Se.Settings.Appearance = new SeAppearance
+        {
+            TextBoxShowButtonItalic = true,
+            TextBoxShowButtonBold = showBold,
+            TextBoxShowButtonColor = true,
+            TextBoxShowButtonRemoveFormatting = true,
+            TextBoxShowButtonRecordSpeech = true,
+        };
+
+        try
+        {
+            var (window, vm) = CreateMainViewModel();
+            try
+            {
+                var grid = window.GetLogicalDescendants().OfType<Grid>().Single(g => g.Name == "SubtitleTextEditGrid");
+                var panel = grid.GetLogicalDescendants().OfType<WrapPanel>()
+                    .Single(p => p.Children.OfType<Button>().Any(b => b.Command == vm.AutoBreakCommand));
+                var buttons = panel.Children.OfType<Button>().ToList();
+                Assert.Equal(showBold, buttons.Any(b => b.Command == vm.ToggleLinesBoldOrSelectedTextCommand));
+
+                foreach (var height in new[] { 140, 450, 140 })
+                {
+                    vm.EditSectionRow!.Height = new GridLength(height);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.Equal(height == 140, buttons.Last().Bounds.X > buttons.First().Bounds.X);
+                    foreach (var button in buttons)
+                    {
+                        Assert.True(button.Bounds.Bottom <= panel.Bounds.Height + 0.5);
+                        Assert.True(button.Bounds.Right <= panel.Bounds.Width + 0.5);
+                    }
+                }
+
+                var host = Assert.IsType<Border>(panel.GetLogicalParent());
+                var gap = host.Margin.Left;
+                Assert.True(gap > host.Margin.Right);
+                Se.Settings.Appearance.RightToLeft = true;
+                RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+                Assert.Equal(gap, host.Margin.Right);
+            }
+            finally
+            {
+                CloseWindow(window, vm);
+            }
+        }
+        finally
+        {
+            Se.Settings.Appearance = previous;
         }
     }
 
