@@ -114,14 +114,10 @@ public class NOcrCharacterAddWindow : Window
             },
         };
 
-        vm.TextBoxNew = EditorChrome.AsTextField(UiUtil.MakeTextBox(100, vm, nameof(vm.NewText)), Se.Language.General.Text);
+        vm.TextBoxNew = EditorChrome.AsTextField(OcrCharacterTextBox.Create(vm, nameof(vm.NewText)), Se.Language.General.Text);
         vm.TextBoxNew.Width = double.NaN;
         vm.TextBoxNew.Margin = new Thickness(0);
         vm.TextBoxNew.HorizontalAlignment = HorizontalAlignment.Stretch;
-        if (!string.IsNullOrEmpty(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName))
-        {
-            vm.TextBoxNew.FontFamily = FontFamilyHelper.Make(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName);
-        }
         vm.TextBoxNew.FontStyle = vm.IsNewTextItalic ? FontStyle.Italic : FontStyle.Normal;
 
         var image = new Image

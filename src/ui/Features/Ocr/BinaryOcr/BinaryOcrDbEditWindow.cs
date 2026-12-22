@@ -89,13 +89,9 @@ public class BinaryOcrDbEditWindow : Window
 
     private static Border MakeCurrentItemControlsView(BinaryOcrDbEditViewModel vm)
     {
-        vm.TextBoxItem = BinaryOcrChrome.AsField(UiUtil.MakeTextBox(100, vm, nameof(vm.ItemText))).WithAccessibleName(Se.Language.General.Text);
+        vm.TextBoxItem = BinaryOcrChrome.AsField(OcrCharacterTextBox.Create(vm, nameof(vm.ItemText))).WithAccessibleName(Se.Language.General.Text);
         vm.TextBoxItem.Width = 220;
         vm.TextBoxItem.HorizontalAlignment = HorizontalAlignment.Left;
-        if (!string.IsNullOrEmpty(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName))
-        {
-            vm.TextBoxItem.FontFamily = FontFamilyHelper.Make(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName);
-        }
         vm.TextBoxItem.Bind(TextBox.FontStyleProperty, new Binding(nameof(vm.IsItemItalic)) { Converter = new BoolToFontStyleConverter() });
 
         var image = new Image
