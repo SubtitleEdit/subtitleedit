@@ -39718,9 +39718,23 @@ public partial class MainViewModel :
         }
     }
 
+    /// <summary>
+    /// "Split at video and text box position" only makes sense with the video inside the selected
+    /// line. Shared by the text box context menu and the split button's menu.
+    /// </summary>
+    internal void UpdateTextBoxSplitAtVideoPositionVisible()
+    {
+        var s = SelectedSubtitle;
+        var vp = GetVideoPlayerControl();
+        IsTextBoxSplitAtCursorAndVideoPositionVisible =
+            vp != null && !string.IsNullOrEmpty(_videoFileName) && s != null &&
+            s.StartTime.TotalSeconds < vp.Position &&
+            vp.Position < s.EndTime.TotalSeconds;
+    }
+
     internal void TextBoxContextOpening(object? sender, EventArgs e)
     {
-        IsTextBoxSplitAtCursorAndVideoPositionVisible = false;
+        UpdateTextBoxSplitAtVideoPositionVisible();
 
         // "Google it" searches the selection, so it only makes sense with one - and it was
         // shortcut-only (with no default gesture), which made it look removed since SE4.
@@ -39729,17 +39743,6 @@ public partial class MainViewModel :
         // macOS "Look up" (#14277). Must run before the spell check block below, which clears
         // "_lastTextEditorPointerArgs" - that is what tells us which word was right-clicked.
         UpdateTextBoxLookUp();
-
-        var s = SelectedSubtitle;
-        var vp = GetVideoPlayerControl();
-        if (vp != null && !string.IsNullOrEmpty(_videoFileName) && s != null)
-        {
-            if (s.StartTime.TotalSeconds < vp.Position &&
-                vp.Position < s.EndTime.TotalSeconds)
-            {
-                IsTextBoxSplitAtCursorAndVideoPositionVisible = true;
-            }
-        }
 
         // Clear previous spell check menu items (identified by their Tag)
         if (sender is MenuFlyout flyout)
