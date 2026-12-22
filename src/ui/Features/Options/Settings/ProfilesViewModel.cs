@@ -97,7 +97,10 @@ public partial class ProfilesViewModel : ObservableObject
 
         var export = new ProfileImportExport(toExport);
         var json = JsonSerializer.Serialize(export, new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
-        await System.IO.File.WriteAllTextAsync(fileName, json);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, json)))
+        {
+            return;
+        }
 
         await MessageBox.Show(
             Window!,
@@ -257,9 +260,12 @@ public partial class ProfilesViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Clear()
+    private async Task Clear()
     {
-        Profiles.Clear();
+        if (await ClearListPrompt.ConfirmAsync(Window, Profiles.Count))
+        {
+            Profiles.Clear();
+        }
     }
 
     [RelayCommand]

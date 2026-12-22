@@ -32,6 +32,8 @@ public class CommandPaletteWindow : Window
         EditorChrome.ApplyWindow(this, EditorWindowStyles.Dialog);
         vm.Window = this;
         DataContext = vm;
+        Closing += delegate { UiUtil.SaveWindowPosition(this); };
+        Loaded += delegate { UiUtil.RestoreWindowPosition(this); };
 
         var textBoxSearch = new TextBox
         {

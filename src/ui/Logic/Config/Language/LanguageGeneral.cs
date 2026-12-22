@@ -187,6 +187,7 @@ public class LanguageGeneral
     public string DeleteLines { get; set; }
     public string DeleteLinesContainingText { get; set; }
     public string DeleteXLinesPrompt { get; set; }
+    public string DeleteXItemsQuestion { get; set; }
     public string Description { get; set; }
     public string Dictionary { get; set; }
     public string DiskSpace { get; set; }
@@ -1254,6 +1255,7 @@ public class LanguageGeneral
         DeleteLines = "Delete lines";
         DeleteLinesContainingText = "Delete lines containing text";
         DeleteXLinesPrompt = "Delete {0} lines?";
+        DeleteXItemsQuestion = "Do you want to delete {0} items?";
         Description = "Description";
         Dictionary = "Dictionary";
         DiskSpace = "Disk space";

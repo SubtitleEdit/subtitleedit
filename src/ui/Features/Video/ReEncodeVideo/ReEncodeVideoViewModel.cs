@@ -405,7 +405,7 @@ public partial class ReEncodeVideoViewModel : ObservableObject
 
         if (result.SelectedResolution.ItemType == ResolutionItemType.PickResolution)
         {
-            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle);
+            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, Se.Language.General.OpenVideoFileTitle, lastOpenedFilePath: VideoFileName);
             if (string.IsNullOrWhiteSpace(videoFileName))
             {
                 return;

@@ -29,6 +29,7 @@ public class SyntaxColorTooWideSettingsWindow : Window
         EditorChrome.ApplyWindow(this, EditorWindowStyles.Dialog | EditorWindowStyles.CompactListRows);
         vm.Window = this;
         DataContext = vm;
+        UiUtil.RememberPositionWhenResized(this);
 
         // Font name
         var comboFont = UiUtil.MakeComboBox(vm.Fonts, vm, nameof(vm.SelectedFont))

@@ -464,7 +464,10 @@ public class AutoTranslateWindow : Window
         toggle.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(vm.UsePostProcessDictionary)) { Mode = BindingMode.TwoWay });
         toggle.Bind(IsEnabledProperty, new Binding(nameof(vm.IsTranslateEnabled)));
         AutomationProperties.SetName(toggle, language.PostProcessDictionary);
-        ToolTip.SetTip(toggle, language.PostProcessDictionaryHint);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(toggle, language.PostProcessDictionaryHint);
+        }
 
         // Clicking the icon or label flips the switch, like a check box caption.
         var caption = new StackPanel
@@ -487,7 +490,10 @@ public class AutoTranslateWindow : Window
                 vm.UsePostProcessDictionary = !vm.UsePostProcessDictionary;
             }
         };
-        ToolTip.SetTip(caption, language.PostProcessDictionaryHint);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(caption, language.PostProcessDictionaryHint);
+        }
 
         var fixedPill = MakePill("fa-solid fa-circle-check", nameof(vm.DictionaryFixedText), EditorChrome.SuccessTextBrush, nameof(vm.HasDictionaryMatches));
         var checkPill = MakePill("fa-solid fa-triangle-exclamation", nameof(vm.DictionaryToCheckText), EditorChrome.WarningTextBrush, nameof(vm.HasDictionaryToCheck));
@@ -964,7 +970,11 @@ public class AutoTranslateWindow : Window
             },
             [!IsVisibleProperty] = new Binding(nameof(vm.ShowUnchangedTranslations)),
         };
-        ToolTip.SetTip(badge, language.UnchangedLinesHint);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(badge, language.UnchangedLinesHint);
+        }
+
         AutomationProperties.SetName(badge, language.UnchangedLinesHint);
         return badge;
     }

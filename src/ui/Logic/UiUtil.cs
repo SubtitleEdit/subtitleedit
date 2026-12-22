@@ -3283,6 +3283,29 @@ public static partial class UiUtil
         };
     }
 
+    /// <summary>
+    /// Remembers position and size of a window that opens fitted to its content - but only once
+    /// the user has resized it, so an untouched window keeps following its content.
+    /// </summary>
+    public static void RememberPositionWhenResized(Window window)
+    {
+        var resizedByUser = false;
+        window.Loaded += (_, _) =>
+        {
+            RestoreWindowPosition(window);
+            resizedByUser = window.SizeToContent == SizeToContent.Manual; // a restored size stays remembered
+        };
+        // Not SizeToContent: dragging one edge only switches off fitting in that direction.
+        window.Resized += (_, e) => resizedByUser |= e.Reason == WindowResizeReason.User;
+        window.Closing += (_, _) =>
+        {
+            if (resizedByUser)
+            {
+                SaveWindowPosition(window);
+            }
+        };
+    }
+
     public static void RestoreWindowPosition(Window? window)
     {
         if (!Se.Settings.General.RememberPositionAndSize || window == null)
@@ -3347,6 +3370,8 @@ public static partial class UiUtil
         if (!existing.IsFullScreen && (!existing.IsMaximized || maximizeBeforeShow) &&
             existing.Width > 0 && existing.Height > 0 && window.CanResize)
         {
+            // Otherwise a window that opens fitted to its content measures itself again.
+            window.SizeToContent = SizeToContent.Manual;
             window.Width = existing.Width;
             window.Height = existing.Height;
         }

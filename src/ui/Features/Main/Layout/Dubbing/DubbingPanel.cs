@@ -919,7 +919,11 @@ internal static class DubbingPanel
             VerticalAlignment = VerticalAlignment.Center,
             [AutomationProperties.NameProperty] = tip,
         };
-        ToolTip.SetTip(button, tip);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(button, tip);
+        }
+
         return button;
     }
 
@@ -935,7 +939,11 @@ internal static class DubbingPanel
             VerticalAlignment = VerticalAlignment.Center,
             [AutomationProperties.NameProperty] = tip,
         };
-        ToolTip.SetTip(button, tip);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(button, tip);
+        }
+
         return button;
     }
 }

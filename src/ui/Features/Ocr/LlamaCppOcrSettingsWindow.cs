@@ -25,6 +25,8 @@ public class LlamaCppOcrSettingsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         vm.Window = this;
         DataContext = vm;
+        Closing += delegate { UiUtil.SaveWindowPosition(this); };
+        Loaded += delegate { UiUtil.RestoreWindowPosition(this); };
         EditorChrome.ApplyWindow(this, EditorWindowStyles.EngineDialog);
 
         var textBoxUrl = new TextBox

@@ -36,6 +36,7 @@ public class BackgroundMusicWindow : Window
         _vm = vm;
         vm.Window = this;
         DataContext = vm;
+        UiUtil.RememberPositionWhenResized(this);
 
         var comboBoxPreset = UiUtil.MakeComboBox(vm.Presets, vm, nameof(vm.SelectedPreset), null);
         comboBoxPreset.Width = double.NaN;

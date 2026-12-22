@@ -925,7 +925,7 @@ public partial class TransparentSubtitlesViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenVideoFile(Window!, "Open video file");
+        var fileName = await _fileHelper.PickOpenVideoFile(Window!, "Open video file", lastOpenedFilePath: string.IsNullOrEmpty(VideoFileName) ? _subtitle.FileName : VideoFileName);
         if (!string.IsNullOrEmpty(fileName))
         {
             SelectedJobItem.InputVideoFileName = fileName;
@@ -962,7 +962,7 @@ public partial class TransparentSubtitlesViewModel : ObservableObject
 
         if (result.SelectedResolution.ItemType == ResolutionItemType.PickResolution)
         {
-            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, "Open video file");
+            var videoFileName = await _fileHelper.PickOpenVideoFile(Window!, "Open video file", lastOpenedFilePath: string.IsNullOrEmpty(VideoFileName) ? _subtitle.FileName : VideoFileName);
             if (string.IsNullOrWhiteSpace(videoFileName))
             {
                 return;

@@ -346,6 +346,11 @@ public static class ShortcutsMain
         { nameof(MainViewModel.ShowToolsJoinCommand), Se.Language.Options.Shortcuts.JoinSubtitles },
         { nameof(MainViewModel.ShowToolsSplitCommand), Se.Language.Options.Shortcuts.SplitSubtitle },
         { nameof(MainViewModel.ShowToolsConvertActorsCommand), Se.Language.Main.Menu.ConvertActors },
+        { nameof(MainViewModel.ShowToolsMergeTwoSubtitlesCommand), MenuTextToName(Se.Language.Main.Menu.MergeTwoSubtitles) },
+        { nameof(MainViewModel.ShowSortByCommand), MenuTextToName(Se.Language.Main.Menu.SortSubtitles) },
+        { nameof(MainViewModel.ShowToolsRemoveUnicodeCharactersCommand), MenuTextToName(Se.Language.Main.Menu.RemoveUnicodeCharacters) },
+        { nameof(MainViewModel.FilePropertiesShowCommand), Se.Language.Options.Shortcuts.FileFormatProperties },
+        { nameof(MainViewModel.ShowAssaFontCollectorCommand), MenuTextToName(Se.Language.Main.Menu.AssaFontCollector) },
 
         // Spell check
         { nameof(MainViewModel.ShowSpellCheckCommand), Se.Language.Options.Shortcuts.SpellCheck },
@@ -367,6 +372,11 @@ public static class ShortcutsMain
         { nameof(MainViewModel.ShowShotChangesSubtitlesCommand),  Se.Language.General.GenerateImportShotChanges },
         { nameof(MainViewModel.VideoFullScreenCommand),  Se.Language.Options.Shortcuts.VideoFullScreen },
         { nameof(MainViewModel.VideoFullScreen2Command),  Se.Language.Options.Shortcuts.VideoFullScreen },
+        { nameof(MainViewModel.ShowVideoSetOffsetCommand), Se.Language.General.SetVideoOffset },
+        { nameof(MainViewModel.ShowVideoRemuxVideoCommand), MenuTextToName(Se.Language.Video.RemuxVideoDotDotDot) },
+        { nameof(MainViewModel.ShowVideoBackgroundMusicCommand), Se.Language.Video.BackgroundMusic.Title },
+        { nameof(MainViewModel.ShowSyncToAudioCommand), Se.Language.Video.SyncToAudioTitle },
+        { nameof(MainViewModel.ShowSyncAudioTrackCommand), Se.Language.Video.SyncAudioTrackTitle },
 
         // Sync
         { nameof(MainViewModel.ShowSyncAdjustAllTimesCommand),  Se.Language.Options.Shortcuts.AdjustAllTimes },
@@ -826,6 +836,9 @@ public static class ShortcutsMain
             : string.Format(language.CustomShortcutNumberXY, slotNumber, name.Trim());
     }
 
+    // "_Sort subtitles..." -> "Sort subtitles": reuses the translated menu text as a command name.
+    private static string MenuTextToName(string menuText) => menuText.Replace("_", string.Empty).TrimEnd('.', '…');
+
     public static string GetCommandDisplayName(string actionName)
     {
         return CommandTranslationLookup.TryGetValue(actionName, out var displayName)
@@ -1016,6 +1029,11 @@ public static class ShortcutsMain
         AddShortcut(shortcuts, vm.ShowToolsJoinCommand, nameof(vm.ShowToolsJoinCommand), ShortcutCategory.General, ShortcutGroup.Tools);
         AddShortcut(shortcuts, vm.ShowToolsSplitCommand, nameof(vm.ShowToolsSplitCommand), ShortcutCategory.General, ShortcutGroup.Tools);
         AddShortcut(shortcuts, vm.ShowToolsConvertActorsCommand, nameof(vm.ShowToolsConvertActorsCommand), ShortcutCategory.General, ShortcutGroup.Tools);
+        AddShortcut(shortcuts, vm.ShowToolsMergeTwoSubtitlesCommand, nameof(vm.ShowToolsMergeTwoSubtitlesCommand), ShortcutCategory.General, ShortcutGroup.Tools);
+        AddShortcut(shortcuts, vm.ShowSortByCommand, nameof(vm.ShowSortByCommand), ShortcutCategory.General, ShortcutGroup.Tools);
+        AddShortcut(shortcuts, vm.ShowToolsRemoveUnicodeCharactersCommand, nameof(vm.ShowToolsRemoveUnicodeCharactersCommand), ShortcutCategory.General, ShortcutGroup.Tools);
+        AddShortcut(shortcuts, vm.FilePropertiesShowCommand, nameof(vm.FilePropertiesShowCommand), ShortcutCategory.General, ShortcutGroup.File);
+        AddShortcut(shortcuts, vm.ShowAssaFontCollectorCommand, nameof(vm.ShowAssaFontCollectorCommand), ShortcutCategory.General);
 
         // Spell check
         AddShortcut(shortcuts, vm.ShowSpellCheckCommand, nameof(vm.ShowSpellCheckCommand), ShortcutCategory.General, ShortcutGroup.Tools);
@@ -1046,6 +1064,11 @@ public static class ShortcutsMain
         AddShortcut(shortcuts, vm.CutVideoSelectedLinesCommand, nameof(vm.CutVideoSelectedLinesCommand), ShortcutCategory.General, ShortcutGroup.Video);
         AddShortcut(shortcuts, vm.VideoFullScreenCommand, nameof(vm.VideoFullScreenCommand), ShortcutCategory.General, ShortcutGroup.Video);
         AddShortcut(shortcuts, vm.VideoFullScreen2Command, nameof(vm.VideoFullScreen2Command), ShortcutCategory.General, ShortcutGroup.Video);
+        AddShortcut(shortcuts, vm.ShowVideoSetOffsetCommand, nameof(vm.ShowVideoSetOffsetCommand), ShortcutCategory.General, ShortcutGroup.Video);
+        AddShortcut(shortcuts, vm.ShowVideoRemuxVideoCommand, nameof(vm.ShowVideoRemuxVideoCommand), ShortcutCategory.General, ShortcutGroup.Video);
+        AddShortcut(shortcuts, vm.ShowVideoBackgroundMusicCommand, nameof(vm.ShowVideoBackgroundMusicCommand), ShortcutCategory.General, ShortcutGroup.Video);
+        AddShortcut(shortcuts, vm.ShowSyncToAudioCommand, nameof(vm.ShowSyncToAudioCommand), ShortcutCategory.General, ShortcutGroup.Sync);
+        AddShortcut(shortcuts, vm.ShowSyncAudioTrackCommand, nameof(vm.ShowSyncAudioTrackCommand), ShortcutCategory.General, ShortcutGroup.Sync);
 
         AddShortcut(shortcuts, vm.ShowSyncAdjustAllTimesCommand, nameof(vm.ShowSyncAdjustAllTimesCommand), ShortcutCategory.General, ShortcutGroup.Sync);
         AddShortcut(shortcuts, vm.ShowTwoPointSyncCommand, nameof(vm.ShowTwoPointSyncCommand), ShortcutCategory.General, ShortcutGroup.Sync);

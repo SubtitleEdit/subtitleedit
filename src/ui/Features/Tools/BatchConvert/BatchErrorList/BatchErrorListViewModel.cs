@@ -2,6 +2,7 @@
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Shared.ErrorList;
@@ -66,7 +67,10 @@ public partial class BatchErrorListViewModel : ObservableObject
             sb.AppendLine($"{CsvTextEncode(errorItem.FileName)},{errorItem.Number},{CsvTextEncode(errorItem.Text)},{CsvTextEncode(errorItem.Error)}");
         }
 
-        await File.WriteAllTextAsync(fileName, sb.ToString(), Encoding.UTF8);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllTextAsync(fileName, sb.ToString(), Encoding.UTF8)))
+        {
+            return;
+        }
 
         _ = await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window,
         vm =>

@@ -601,7 +601,10 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
             AdvancedSubStationAlpha.DefaultHeader,
             styles);
         var text = s.ToText(new AdvancedSubStationAlpha());
-        await System.IO.File.WriteAllTextAsync(fileName, text);
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, text)))
+        {
+            return;
+        }
     }
 
     [RelayCommand]
@@ -993,7 +996,10 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
             return;
         }
 
-        await System.IO.File.WriteAllTextAsync(fileName, MakeStorageExportText());
+        if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => System.IO.File.WriteAllTextAsync(fileName, MakeStorageExportText())))
+        {
+            return;
+        }
     }
 
     /// <summary>
