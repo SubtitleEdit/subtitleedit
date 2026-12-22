@@ -42,6 +42,33 @@ public class MergeShortLinesUtilsTest
     }
 
     [Theory]
+    [InlineData("<font color=red>A</font> B", "<font color=red>C</font> D", "<font color=red>A</font> B <font color=red>C</font> D")]
+    [InlineData("<b>A</b> B", "<b>C</b> D", "<b>A</b> B <b>C</b> D")]
+    [InlineData("<b>A</b>", "<b>B</b>", "<b>A B</b>")]
+    public void MergeSharesOnlyCompleteWrappers(string left, string right, string expected)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(left, 0, 500));
+        subtitle.Paragraphs.Add(new Paragraph(right, 500, 1000));
+        var merged = MergeShortLinesUtils.MergeShortLinesInSubtitle(subtitle, 500, 100, false);
+        Assert.Equal(expected, Assert.Single(merged.Paragraphs).Text);
+    }
+
+    [Fact]
+    public void MergePreservesDifferentColorsWhenFontTagsAreLong()
+    {
+        var subtitle = new Subtitle();
+        const string first = "<font face=\"Arial\" color=\"red\">Hello</font>";
+        const string second = "<font face=\"Arial\" color=\"blue\">there</font>";
+        subtitle.Paragraphs.Add(new Paragraph(first, 0, 500));
+        subtitle.Paragraphs.Add(new Paragraph(second, 500, 1000));
+
+        var merged = MergeShortLinesUtils.MergeShortLinesInSubtitle(subtitle, 500, 100, false);
+
+        Assert.Equal(first + " " + second, Assert.Single(merged.Paragraphs).Text);
+    }
+
+    [Theory]
     [InlineData("Ich weiß")] // not in the configured alphabet
     [InlineData("Das ist groß")]
     [InlineData("Příliš")]

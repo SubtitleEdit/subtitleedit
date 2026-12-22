@@ -39,4 +39,5 @@ public enum BatchConvertFunctionType
     ConvertActors,
     RunPlugin,
     MergeTranslationWithOriginal,
+    FixMarkup,
 }

@@ -439,7 +439,7 @@ public partial class AiReviewViewModel : ObservableObject
         for (var i = 0; i < _subtitle.Paragraphs.Count; i++)
         {
             var p = _subtitle.Paragraphs[i];
-            var stripped = StrippedLine.Strip(p.Text);
+            var stripped = AiReviewProtocol.PrepareLine(p.Text);
             if (string.IsNullOrWhiteSpace(stripped.Text))
             {
                 continue; // empty, or a pure override/drawing line - nothing to proofread
@@ -674,9 +674,9 @@ public partial class AiReviewViewModel : ObservableObject
 
         var before = _subtitle.Paragraphs[paragraphIndex].Text;
         var after = _strippedByNumber.TryGetValue(change.Number, out var stripped)
-            ? stripped.Restore(change.NewText)
+            ? AiReviewProtocol.RestoreLine(stripped, change.NewText)
             : change.NewText;
-        if (before.Trim() == after.Trim())
+        if (string.IsNullOrWhiteSpace(after) || before.Trim() == after.Trim())
         {
             return;
         }

@@ -78,7 +78,7 @@ public static class MergeShortLinesHelper
 
                 // Try to wrap combined text within singleLineMaxLength and maxNumberOfLines
                 var language = string.IsNullOrWhiteSpace(baseVm.Language) ? "en" : baseVm.Language;
-                var combinedRaw = (current.Text ?? string.Empty).TrimEnd() + " " + (next.Text ?? string.Empty).TrimStart();
+                var combinedRaw = SubtitleMarkup.JoinFontSpans((current.Text ?? string.Empty).TrimEnd(), (next.Text ?? string.Empty).TrimStart(), " ");
                 var wrapped = Utilities.AutoBreakLine(combinedRaw, singleLineMaxLength, unbreakLinesShorterThan, language);
                 var lines = wrapped.SplitToLines();
                 if (lines.Count > maxNumberOfLines)
@@ -225,7 +225,7 @@ public static class MergeShortLinesHelper
 
                 // Try to wrap combined text within singleLineMaxLength and maxNumberOfLines
                 var language = string.IsNullOrWhiteSpace(baseVm.Language) ? "en" : baseVm.Language;
-                var testCombinedRaw = combinedText + " " + (next.Text ?? string.Empty).TrimStart();
+                var testCombinedRaw = SubtitleMarkup.JoinFontSpans(combinedText, (next.Text ?? string.Empty).TrimStart(), " ");
                 var wrapped = Utilities.AutoBreakLine(testCombinedRaw, singleLineMaxLength, unbreakLinesShorterThan, language);
                 var lines = wrapped.SplitToLines();
                 if (lines.Count > maxNumberOfLines)
@@ -271,7 +271,11 @@ public static class MergeShortLinesHelper
                     {
                         if (p == k)
                         {
-                            highlightedParts.Add("<u>" + textParts[p] + "</u>");
+                            var part = textParts[p];
+                            var font = SubtitleMarkup.GetFontWrapper(part);
+                            highlightedParts.Add(font.Length == 0
+                                ? "<u>" + part + "</u>"
+                                : part.Insert(part.Length - "</font>".Length, "</u>").Insert(font.Length, "<u>"));
                         }
                         else
                         {
@@ -279,7 +283,7 @@ public static class MergeShortLinesHelper
                         }
                     }
 
-                    var highlightedText = string.Join(" ", highlightedParts);
+                    var highlightedText = highlightedParts.Aggregate((left, right) => SubtitleMarkup.JoinFontSpans(left, right, " "));
                     var language = string.IsNullOrWhiteSpace(originalVm.Language) ? "en" : originalVm.Language;
                     var wrappedHighlighted = Utilities.AutoBreakLine(highlightedText, singleLineMaxLength, unbreakLinesShorterThan, language);
 

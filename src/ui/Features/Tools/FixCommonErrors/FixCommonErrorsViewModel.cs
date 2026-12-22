@@ -441,9 +441,22 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
         _suppressFixesSummaryUpdate = true;
         try
         {
+            HashSet<string>? linked = null;
             foreach (var fix in fixes)
             {
                 fix.IsSelected = isSelected;
+                if (IsLinkedMarkup(fix))
+                {
+                    (linked ??= new HashSet<string>()).Add(fix.Action);
+                }
+            }
+
+            if (linked != null)
+            {
+                foreach (var fix in Fixes.Where(f => linked.Contains(f.Action)))
+                {
+                    fix.IsSelected = isSelected;
+                }
             }
         }
         finally
@@ -509,12 +522,21 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
         return index % ChipPalette.Length;
     }
 
+    private static bool IsLinkedMarkup(FixDisplayItem item) =>
+        item.ActionDisplay == FixMarkup.Language.CorrectMarkup && item.Action != item.ActionDisplay;
+
     private void AddFix(FixDisplayItem item)
     {
         item.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FixDisplayItem.IsSelected) && !_suppressFixesSummaryUpdate)
             {
+                if (IsLinkedMarkup(item))
+                {
+                    SetFixesSelected([item], item.IsSelected);
+                    return;
+                }
+
                 UpdateFixesSummary();
             }
         };
@@ -903,6 +925,12 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
     {
         var language = Se.Language.Tools.FixCommonErrors;
         var rules = MakeDefaultRules();
+
+        // Preserve spans across cues before the per-cue italic repair closes their ends.
+        FixMarkup.Language.CorrectMarkup = language.CorrectMarkup;
+        var italicIndex = rules.FindIndex(r => r.FixCommonErrorFunctionName == nameof(FixInvalidItalicTags));
+        rules.Insert(italicIndex, new FixRuleDisplayItem(language.CorrectMarkup, string.Empty, 1, false, nameof(FixMarkup)));
+
         rules.AddRange(new FixRuleDisplayItem[]
         {
             new(language.FixEllipsesStart, language.FixEllipsesStartExample, 1, true, nameof(FixEllipsesStart)),

@@ -58,6 +58,7 @@ public class SeBatchConvert
     /// </summary>
     public bool VobSubIsolateColors { get; set; }
 
+    public Core.Common.MarkupFixes FixMarkup { get; set; } = Core.Common.MarkupFixes.Default;
     public bool FormattingRemoveAll { get; set; }
     public bool FormattingRemoveItalic { get; set; }
     public bool FormattingRemoveUnderline { get; set; }

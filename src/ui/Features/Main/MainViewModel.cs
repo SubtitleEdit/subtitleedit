@@ -147,6 +147,7 @@ using Nikse.SubtitleEdit.Features.Tools.BridgeGaps;
 using Nikse.SubtitleEdit.Features.Tools.ChangeCasing;
 using Nikse.SubtitleEdit.Features.Tools.ChangeFormatting;
 using Nikse.SubtitleEdit.Features.Tools.ConvertActors;
+using Nikse.SubtitleEdit.Features.Tools.MarkupRepair;
 using Nikse.SubtitleEdit.Features.Tools.RemoveUnicodeCharacters;
 using Nikse.SubtitleEdit.Features.Tools.AiReview;
 using Nikse.SubtitleEdit.Features.Tools.FixCommonErrors;
@@ -10674,6 +10675,31 @@ public partial class MainViewModel :
         var subtitle = GetUpdateSubtitleWithRowMap(out var rowByParagraphId);
         var toolApply = BeginToolApply(Se.Language.Main.Menu.FixCommonErrors);
         var viewModel = await ShowDialogAsync<FixCommonErrorsWindow, FixCommonErrorsViewModel>(vm => { vm.Initialize(subtitle, SelectedSubtitleFormat); });
+
+        if (viewModel.OkPressed)
+        {
+            EndToolApply(toolApply, () => ApplyFixedSubtitle(viewModel.FixedSubtitle, rowByParagraphId, idx, SelectedSubtitleFormat));
+        }
+    }
+
+    [RelayCommand]
+    private async Task ShowToolsFixMarkup()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        if (IsEmpty)
+        {
+            ShowSubtitleNotLoadedMessage();
+            return;
+        }
+
+        var idx = SelectedSubtitleIndex ?? 0;
+        var subtitle = GetUpdateSubtitleWithRowMap(out var rowByParagraphId);
+        var toolApply = BeginToolApply(Se.Language.Tools.FixMarkup.Title);
+        var viewModel = await ShowDialogAsync<FixMarkupWindow, FixMarkupViewModel>(vm => { vm.Initialize(subtitle); });
 
         if (viewModel.OkPressed)
         {

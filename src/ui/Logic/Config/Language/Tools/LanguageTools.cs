@@ -2,6 +2,7 @@
 
 public class LanguageTools
 {
+    public LanguageFixMarkup FixMarkup { get; set; } = new();
     public LanguageAiReview AiReview { get; set; } = new();
     public LanguageAiAssistant AiAssistant { get; set; } = new();
     public LanguageFixCommonErrors FixCommonErrors { get; set; } = new();
