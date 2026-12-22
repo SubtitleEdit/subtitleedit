@@ -2892,6 +2892,64 @@ public partial class AudioVisualizer : Control
         _playheadScrollsView = scrollsView;
     }
 
+    private (double Position, double Start, long BaseTimestamp) _framePlayheadKey;
+    private (double PositionSeconds, double StartPositionSeconds) _framePlayhead;
+    private bool _framePlayheadValid;
+    private Action? _clearFramePlayhead;
+
+    /// <summary>
+    /// <see cref="GetRenderTimePlayhead"/> for the frame being recorded. The waveform and the
+    /// <see cref="TimelineTracks"/> above it render one after the other in the same render pass
+    /// and must agree on the playhead and the view, or the line breaks where they meet (#17932).
+    /// The first of them samples the clock; the sample is dropped when the pass is over.
+    /// </summary>
+    internal (double PositionSeconds, double StartPositionSeconds) GetFramePlayhead()
+    {
+        var key = (CurrentVideoPositionSeconds, StartPositionSeconds, _playheadBaseTimestamp);
+        if (_framePlayheadValid && key == _framePlayheadKey)
+        {
+            return _framePlayhead;
+        }
+
+        _framePlayhead = GetRenderTimePlayhead(Stopwatch.GetTimestamp());
+
+        // At rest there is no clock involved, so there is nothing to share.
+        if (_playheadVelocity > 0)
+        {
+            _framePlayheadKey = key;
+            if (!_framePlayheadValid)
+            {
+                _framePlayheadValid = true;
+                _clearFramePlayhead ??= () => _framePlayheadValid = false;
+                Dispatcher.UIThread.Post(_clearFramePlayhead, DispatcherPriority.Send);
+            }
+        }
+
+        return _framePlayhead;
+    }
+
+    /// <summary>
+    /// Draws the playhead on the <see cref="TimelineTracks"/>, on the same pixels as this
+    /// renderer draws it on the waveform below. <paramref name="x"/> is the exact position. On a
+    /// shot change the dashes go over the solid line, as they do on the waveform.
+    /// </summary>
+    internal virtual void DrawTracksPlayhead(DrawingContext context, double x, Size size, bool isOnShotChange)
+    {
+        var rounded = Math.Round(x, MidpointRounding.AwayFromZero);
+        if (rounded < 0 || rounded >= size.Width)
+        {
+            return;
+        }
+
+        var lineX = Math.Max(rounded, _paintPenCursor.Thickness / 2);
+        context.DrawLine(_paintPenCursor, new Point(lineX, 0), new Point(lineX, size.Height));
+        if (isOnShotChange)
+        {
+            lineX = Math.Max(rounded, _paintPenCursorOnShotChange.Thickness / 2);
+            context.DrawLine(_paintPenCursorOnShotChange, new Point(lineX, 0), new Point(lineX, size.Height));
+        }
+    }
+
     internal (double PositionSeconds, double StartPositionSeconds) GetRenderTimePlayhead(long now)
     {
         var position = CurrentVideoPositionSeconds;
@@ -2944,7 +3002,7 @@ public partial class AudioVisualizer : Control
         DrawEmptyBackground(context, boundsRect);
 
         var waveformHeight = height * (WaveformHeightPercentage / 100.0);
-        var playhead = GetRenderTimePlayhead(Stopwatch.GetTimestamp());
+        var playhead = GetFramePlayhead();
         var renderCtx = new RenderContext
         {
             Width = width,

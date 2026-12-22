@@ -8,7 +8,6 @@ using SkiaSharp;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 
 namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 
@@ -87,6 +86,17 @@ public class SkiaAudioVisualizer : AudioVisualizer
         RaiseRendered();
     }
 
+    internal override void DrawTracksPlayhead(DrawingContext context, double x, Size size, bool isOnShotChange)
+    {
+        // Compared as a float, like the renderer does for the waveform's own cursor.
+        if ((float)x < 0 || (float)x >= (float)size.Width)
+        {
+            return;
+        }
+
+        context.Custom(new SkiaPlayheadDrawOperation(new Rect(size), (float)x, ToSkColor(WaveformCursorColor, SKColors.Cyan), isOnShotChange));
+    }
+
     /// <summary>
     /// The UI-thread half of a frame: snapshots the view into a draw operation. Disposing the
     /// operation (the compositor does it when the next frame replaces it) returns its frame to the pool.
@@ -119,8 +129,9 @@ public class SkiaAudioVisualizer : AudioVisualizer
         f.Peaks = peaks is { IsPlaceholder: true } ? null : peaks; // a placeholder only sets the time scale
         f.SampleRate = peaks?.SampleRate ?? 0;
         f.HighestPeak = Math.Max(1, peaks?.HighestPeak ?? 1);
-        // Sample once on the UI thread so the cursor and all scrolling layers share a timestamp.
-        var playhead = GetRenderTimePlayhead(Stopwatch.GetTimestamp());
+        // Sampled once per frame on the UI thread, so the cursor, all scrolling layers and the
+        // timeline tracks share a timestamp.
+        var playhead = GetFramePlayhead();
         f.StartSeconds = playhead.StartPositionSeconds;
         f.ZoomFactor = ZoomFactor;
         f.VerticalZoomFactor = VerticalZoomFactor;

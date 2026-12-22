@@ -109,10 +109,9 @@ public class TimelineTracks : Control, IDisposable
     private IBrush _paragraphSelectedBrush = Brushes.Gray;
     private IPen _paragraphPen = new Pen(Brushes.Gray, 1);
     private IPen _paragraphSelectedPen = new Pen(Brushes.White, 1);
-    private IPen _cursorPen = new Pen(Brushes.Cyan, 1);
     private IPen _shotChangePen = new Pen(Brushes.AntiqueWhite, 1);
     private IBrush _textBrush = Brushes.White;
-    private (Color, Color, Color, Color, Color, string, Color?) _colorKey;
+    private (Color, Color, Color, Color, string, Color?) _colorKey;
 
     /// <summary>The video the filmstrip shows; null or empty for none.</summary>
     public Func<string?>? GetVideoFileName { get; set; }
@@ -638,7 +637,8 @@ public class TimelineTracks : Control, IDisposable
         }
 
         var pixelsPerSecond = sampleRate * source.ZoomFactor;
-        var startSeconds = source.StartPositionSeconds;
+        var playhead = source.GetFramePlayhead();
+        var startSeconds = playhead.StartPositionSeconds;
         var endSeconds = startSeconds + width / pixelsPerSecond;
 
         using (context.PushClip(bounds))
@@ -655,10 +655,10 @@ public class TimelineTracks : Control, IDisposable
 
             DrawLabels(context, width);
 
-            var cursorX = Math.Round((source.CurrentVideoPositionSeconds - startSeconds) * pixelsPerSecond) + 0.5;
-            if (cursorX >= 0 && cursorX <= width)
+            if (playhead.PositionSeconds >= 0)
             {
-                context.DrawLine(_cursorPen, new Point(cursorX, 0), new Point(cursorX, height));
+                source.DrawTracksPlayhead(context, (playhead.PositionSeconds - startSeconds) * pixelsPerSecond, bounds.Size,
+                    source.GetShotChangeIndex(playhead.PositionSeconds) >= 0);
             }
         }
     }
@@ -898,7 +898,6 @@ public class TimelineTracks : Control, IDisposable
             background,
             source?.ParagraphBackground ?? Colors.Gray,
             source?.WaveformSelectedColor ?? Colors.White,
-            source?.WaveformCursorColor ?? Colors.Cyan,
             source?.WaveformShotChangeColor ?? Colors.AntiqueWhite,
             WaveformColors.CurrentTextHex,
             GetOwnBarColor());
@@ -922,7 +921,7 @@ public class TimelineTracks : Control, IDisposable
         // plain row they are blended into it and drawn solid instead.
         // A bar color of its own (#17184) is drawn as picked: its alpha says how much of the
         // background shows through, so an opaque pick is exactly the color on screen.
-        var paragraph = key.Item7 is { } own
+        var paragraph = key.Item6 is { } own
             ? Blend(background, Opaque(own), own.A / 255.0)
             : Blend(background, Opaque(key.Item2), 0.75);
         var paragraphSelected = Blend(background, Opaque(key.Item3), 0.55);
@@ -930,9 +929,8 @@ public class TimelineTracks : Control, IDisposable
         _paragraphSelectedBrush = new SolidColorBrush(paragraphSelected);
         _paragraphPen = new Pen(new SolidColorBrush(Blend(paragraph, contrast, 0.25)), 1);
         _paragraphSelectedPen = new Pen(new SolidColorBrush(Opaque(key.Item3)), 1);
-        _cursorPen = new Pen(new SolidColorBrush(key.Item4), 1);
-        _shotChangePen = new Pen(new SolidColorBrush(key.Item5), 2);
-        _textBrush = new SolidColorBrush(key.Item6.FromHexToColor());
+        _shotChangePen = new Pen(new SolidColorBrush(key.Item4), 2);
+        _textBrush = new SolidColorBrush(key.Item5.FromHexToColor());
         _textCache.Clear();
         _originalTextCache.Clear();
         _labelCache.Clear();
