@@ -1,4 +1,6 @@
 using Avalonia.Headless;
+using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.UiLogic;
 using UITests;
 
 [assembly: AssemblyFixture(typeof(HeadlessSessionBootstrap))]
@@ -32,6 +34,13 @@ public sealed class HeadlessSessionBootstrap
 {
     public HeadlessSessionBootstrap()
     {
+        // Same as Program.Main: where the system libmpv is installed, loading it otherwise makes the
+        // bundled HarfBuzz call into the system's HarfBuzz, and the test process crashes (#11864).
+        HarfBuzzNativeFix.Apply();
+
+        // Keep text and images on the headless clipboard even when desktop tools are installed.
+        ClipboardHelper.UseAvaloniaClipboardOnly = true;
+
         var session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(HeadlessSessionBootstrap).Assembly);
         session.Dispatch(static () => { }, CancellationToken.None).GetAwaiter().GetResult();
     }

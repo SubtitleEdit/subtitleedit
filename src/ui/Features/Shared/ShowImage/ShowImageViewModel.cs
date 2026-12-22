@@ -61,7 +61,7 @@ public partial class ShowImageViewModel : ObservableObject
             return;
         }
 
-        await ClipboardHelper.CopyImageToClipboard(PreviewImage);
+        await ClipboardHelper.CopyImageToClipboard(Window.Clipboard, PreviewImage);
     }
 
     [RelayCommand]
