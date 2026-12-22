@@ -46,7 +46,9 @@ public partial class AiReviewViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PlayCurrentLineCommand))]
     private ReviewSuggestionItem? _selectedSuggestion;
-    [ObservableProperty] private bool _isReviewing;
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(CorrectMarkupCommand))]
+    private bool _isReviewing;
     [ObservableProperty] private double _progressValue;
     [ObservableProperty] private string _statusText;
     [ObservableProperty] private string _reasonText;
@@ -653,6 +655,7 @@ public partial class AiReviewViewModel : ObservableObject
     {
         _allSuggestions.Clear();
         Suggestions.Clear();
+        SelectedSuggestion = null;
         foreach (var chip in FilterChips)
         {
             chip.Count = 0;
@@ -745,7 +748,7 @@ public partial class AiReviewViewModel : ObservableObject
     /// so this is synchronous - posting via the dispatcher made the end-of-review status read a
     /// stale (possibly empty) suggestion count while the last chunk's items were still queued.
     /// </summary>
-    internal void AddSuggestionItem(ReviewSuggestionItem item)
+    internal void AddSuggestionItem(ReviewSuggestionItem item, bool refresh = true)
     {
         item.PropertyChanged += (_, e) =>
         {
@@ -756,6 +759,11 @@ public partial class AiReviewViewModel : ObservableObject
         };
 
         _allSuggestions.Add(item);
+        if (!refresh)
+        {
+            return;
+        }
+
         if (PassesFilter(item))
         {
             Suggestions.Add(item);
@@ -823,6 +831,61 @@ public partial class AiReviewViewModel : ObservableObject
         SummaryText = string.Format(l.XSuggestionsYSelected, _allSuggestions.Count, selected);
         ApplyButtonText = string.Format(l.ApplyXFixes, selected);
         ApplyCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanCorrectMarkup() => !IsReviewing;
+
+    [RelayCommand(CanExecute = nameof(CanCorrectMarkup))]
+    private async Task CorrectMarkup()
+    {
+        if (IsReviewing)
+        {
+            return;
+        }
+
+        // Keep formatting changes local. Model responses still have to pass TagsMatch.
+        var corrections = SubtitleMarkup.GetCorrections(_subtitle);
+        var l = Se.Language.Tools.AiReview;
+        var label = Se.Language.Tools.FixCommonErrors.CorrectMarkup;
+        if (corrections.Count == 0)
+        {
+            StatusText = $"{label}: {l.NoIssuesFound}";
+            return;
+        }
+
+        if (_allSuggestions.Count > 0)
+        {
+            if (Window == null || await MessageBox.Show(Window, label, l.ReplaceSuggestionsQuestion,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxResult.Yes)
+            {
+                return;
+            }
+        }
+
+        ClearSuggestions();
+        ProgressValue = 0;
+        foreach (var correction in corrections)
+        {
+            AddSuggestionItem(new ReviewSuggestionItem
+            {
+                Number = correction.Index + 1,
+                ParagraphIndex = correction.Index,
+                UnitId = correction.Group,
+                Category = ReviewCategory.Other,
+                Before = _subtitle.Paragraphs[correction.Index].Text,
+                After = correction.Text,
+                Reason = label,
+                IsSelected = true,
+            }, refresh: false);
+        }
+
+        // Populate the grid only after all linked suggestions exist, so selecting
+        // the first row also shows the full line range in the explanation.
+        SetFilter(FilterChips.First(c => c.Category == null));
+        UpdateChipCounts();
+        UpdateSummary();
+        SelectedSuggestion = Suggestions.FirstOrDefault();
+        StatusText = string.Format(l.ReviewDone, corrections.Count, _subtitle.Paragraphs.Count);
     }
 
     [RelayCommand]

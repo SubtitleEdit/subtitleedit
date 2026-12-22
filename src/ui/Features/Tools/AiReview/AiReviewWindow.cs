@@ -535,6 +535,9 @@ public class AiReviewWindow : Window
             Children = { buttonPlay, summaryText },
         };
 
+        var buttonCorrectMarkup = UiUtil.MakeButton(Se.Language.Tools.FixCommonErrors.CorrectMarkup, vm.CorrectMarkupCommand)
+            .WithIconLeft("fa-solid fa-wand-magic-sparkles");
+
         var buttonReview = UiUtil.MakeButton(l.Review, vm.ReviewCommand)
             .WithIconLeft("fa-solid fa-robot");
         buttonReview.Bind(IsVisibleProperty, new Binding("!" + nameof(vm.IsReviewing)));
@@ -577,7 +580,7 @@ public class AiReviewWindow : Window
         // Review / Stop / Apply are actions, not part of the Cancel/OK pair: they stay in this
         // order and left of Cancel/OK on every platform.
         var bottomBar = EditorChrome.MakeButtonBar(leftPanel,
-            EditorChrome.MakeButtonGroup([buttonReview, buttonStop, buttonApply], buttonCancel, buttonOk));
+            EditorChrome.MakeButtonGroup([buttonCorrectMarkup, buttonReview, buttonStop, buttonApply], buttonCancel, buttonOk));
 
         // ---------- layout ----------
         var grid = new Grid

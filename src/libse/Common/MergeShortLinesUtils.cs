@@ -22,7 +22,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 {
                     if (Utilities.QualifiesForMerge(p, next, maxMillisecondsBetweenLines, maxCharacters, onlyContinuousLines))
                     {
-                        if (GetStartTag(p.Text) == GetStartTag(next.Text) && GetEndTag(p.Text) == GetEndTag(next.Text))
+                        if (p.Text.TrimEnd().EndsWith("</font>", StringComparison.OrdinalIgnoreCase))
+                        {
+                            p.Text = Utilities.AutoBreakLine(SubtitleMarkup.JoinFontSpans(p.Text.TrimEnd(), next.Text.TrimStart(), Environment.NewLine), language);
+                        }
+                        else if (GetStartTag(p.Text) == GetStartTag(next.Text) && GetEndTag(p.Text) == GetEndTag(next.Text))
                         {
                             var s1 = p.Text.Trim();
                             s1 = s1.Substring(0, s1.Length - GetEndTag(s1).Length);

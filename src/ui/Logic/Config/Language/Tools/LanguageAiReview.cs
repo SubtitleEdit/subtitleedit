@@ -39,6 +39,7 @@ public class LanguageAiReview
     public string GeneratingContextPartXOfY { get; set; }
     public string GeneratingContextSynopsis { get; set; }
     public string ReplaceContextQuestion { get; set; }
+    public string ReplaceSuggestionsQuestion { get; set; }
     public string NoContextGenerated { get; set; }
 
     public LanguageAiReview()
@@ -80,6 +81,7 @@ public class LanguageAiReview
         GeneratingContextPartXOfY = "Reading part {0} of {1}...";
         GeneratingContextSynopsis = "Writing synopsis...";
         ReplaceContextQuestion = "Replace the current reference context?";
+        ReplaceSuggestionsQuestion = "Replace the current suggestions?";
         NoContextGenerated = "The AI engine returned no usable reference information.";
     }
 }

@@ -30,6 +30,22 @@ public class MergeShortLinesHelperTests
         MergeShortLinesHelper.MergeWithHighlights(subtitles, new List<double>(), singleLineMaxLength: 50, maxNumberOfLines: 2, gapThresholdMs: 500, unbreakLinesShorterThan: 10, excluded);
 
     [Theory]
+    [InlineData("red", "<font color=\"red\">Hello there</font>")]
+    [InlineData("yellow", "<font color=\"red\">Hello</font> <font color=\"yellow\">there</font>")]
+    public void Merge_CombinesOnlyMatchingFontSpans(string secondColor, string expected)
+    {
+        List<SubtitleLineViewModel> subtitles = [
+            MakeSubtitle("<font color=\"red\">Hello</font>", 1, 2),
+            MakeSubtitle($"<font color=\"{secondColor}\">there</font>", 2.1, 3),
+        ];
+
+        Assert.Equal(expected, Flat(Assert.Single(Merge(subtitles).MergedSubtitles).Text));
+        var preview = MergeWithHighlights(subtitles);
+        Assert.Equal(2, preview.MergedSubtitles.Count);
+        Assert.All(preview.MergedSubtitles, p => Assert.Equal(expected, Flat(p.Text).Replace("<u>", "").Replace("</u>", "")));
+    }
+
+    [Theory]
     [InlineData(2.0, 2.1, false)]  // 2.05 lies between
     [InlineData(2.05, 2.1, true)]  // on the end of the first line: strictly after only
     [InlineData(2.0, 2.05, true)]  // on the start of the next line: strictly before only

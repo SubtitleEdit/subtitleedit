@@ -41,6 +41,20 @@ public class MergeShortLinesUtilsTest
         Assert.Equal(3, mergedSubtitle.Paragraphs.Count);
     }
 
+    [Fact]
+    public void MergePreservesDifferentColorsWhenFontTagsAreLong()
+    {
+        var subtitle = new Subtitle();
+        const string first = "<font face=\"Arial\" color=\"red\">Hello</font>";
+        const string second = "<font face=\"Arial\" color=\"blue\">there</font>";
+        subtitle.Paragraphs.Add(new Paragraph(first, 0, 500));
+        subtitle.Paragraphs.Add(new Paragraph(second, 500, 1000));
+
+        var merged = MergeShortLinesUtils.MergeShortLinesInSubtitle(subtitle, 500, 100, false);
+
+        Assert.Equal(first + " " + second, Assert.Single(merged.Paragraphs).Text);
+    }
+
     [Theory]
     [InlineData("Ich weiß")] // not in the configured alphabet
     [InlineData("Das ist groß")]

@@ -213,6 +213,61 @@ public class AiReviewApplyTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task CorrectMarkup_PreviewsAndAppliesLinkedCuesTogether()
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("<font color=red>Hello", 0, 1000));
+        subtitle.Paragraphs.Add(new Paragraph("world</font>", 1500, 2500));
+        var applied = new List<Subtitle>();
+        var vm = MakeViewModel();
+        vm.Initialize(subtitle, null, null, null, applied.Add);
+        Assert.Empty(vm.Suggestions);
+
+        vm.SetFilterCommand.Execute(vm.FilterChips.First(c => c.Category == ReviewCategory.Spelling));
+        await vm.CorrectMarkupCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, vm.Suggestions.Count);
+        Assert.Equal("<font color=red>Hello", subtitle.Paragraphs[0].Text);
+        Assert.Equal("world</font>", subtitle.Paragraphs[1].Text);
+        Assert.Equal("<font color=\"red\">Hello</font>", vm.Suggestions[0].After);
+        Assert.Equal("<font color=\"red\">world</font>", vm.Suggestions[1].After);
+        Assert.Empty(applied);
+
+        vm.Suggestions[0].IsSelected = false;
+        Assert.False(vm.Suggestions[1].IsSelected);
+        Assert.False(vm.ApplyCommand.CanExecute(null));
+        vm.Suggestions[1].IsSelected = true;
+        Assert.True(vm.Suggestions[0].IsSelected);
+        vm.ApplyCommand.Execute(null);
+
+        var result = Assert.Single(applied);
+        Assert.Equal("<font color=\"red\">Hello</font>", result.Paragraphs[0].Text);
+        Assert.Equal("<font color=\"red\">world</font>", result.Paragraphs[1].Text);
+        Assert.Equal(1500, result.Paragraphs[1].StartTime.TotalMilliseconds);
+        await vm.CorrectMarkupCommand.ExecuteAsync(null);
+        Assert.Empty(vm.Suggestions);
+    }
+
+    [AvaloniaFact]
+    public async Task CorrectMarkup_DoesNotDiscardSuggestionsWithoutConfirmation()
+    {
+        var vm = MakeViewModel();
+        var subtitle = MakeSubtitle();
+        subtitle.Paragraphs[0].Text = "<font color=red>Hello</font>";
+        vm.Initialize(subtitle, null);
+        await vm.CorrectMarkupCommand.ExecuteAsync(null);
+        var item = Assert.Single(vm.Suggestions);
+        item.IsSelected = false;
+
+        await vm.CorrectMarkupCommand.ExecuteAsync(null);
+
+        Assert.Same(item, Assert.Single(vm.Suggestions));
+        Assert.False(item.IsSelected);
+        vm.IsReviewing = true;
+        Assert.False(vm.CorrectMarkupCommand.CanExecute(null));
+    }
+
     private static Button? FindButton(Control root, ICommand command)
     {
         return root.GetLogicalDescendants().OfType<Button>().FirstOrDefault(b => b.Command == command);

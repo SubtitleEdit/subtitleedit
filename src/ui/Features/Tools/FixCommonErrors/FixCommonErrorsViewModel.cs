@@ -441,9 +441,22 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
         _suppressFixesSummaryUpdate = true;
         try
         {
+            HashSet<string>? linked = null;
             foreach (var fix in fixes)
             {
                 fix.IsSelected = isSelected;
+                if (IsLinkedMarkup(fix))
+                {
+                    (linked ??= new HashSet<string>()).Add(fix.Action);
+                }
+            }
+
+            if (linked != null)
+            {
+                foreach (var fix in Fixes.Where(f => linked.Contains(f.Action)))
+                {
+                    fix.IsSelected = isSelected;
+                }
             }
         }
         finally
@@ -509,12 +522,21 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
         return index % ChipPalette.Length;
     }
 
+    private static bool IsLinkedMarkup(FixDisplayItem item) =>
+        item.ActionDisplay == FixMarkup.Language.CorrectMarkup && item.Action != item.ActionDisplay;
+
     private void AddFix(FixDisplayItem item)
     {
         item.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(FixDisplayItem.IsSelected) && !_suppressFixesSummaryUpdate)
             {
+                if (IsLinkedMarkup(item))
+                {
+                    SetFixesSelected([item], item.IsSelected);
+                    return;
+                }
+
                 UpdateFixesSummary();
             }
         };
@@ -916,6 +938,9 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
                 "Hablas bien castellano? -> ¿Hablas bien castellano?", 1, true,
                 nameof(FixSpanishInvertedQuestionAndExclamationMarks)),
         }.Where(rule => languageCode == null || IsRuleApplicable(rule, languageCode)));
+
+        FixMarkup.Language.CorrectMarkup = language.CorrectMarkup;
+        rules.Add(new FixRuleDisplayItem(language.CorrectMarkup, string.Empty, 1, false, nameof(FixMarkup)));
 
         return rules;
     }
