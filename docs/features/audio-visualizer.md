@@ -34,7 +34,7 @@ With **Mouse-wheel sets video position** on (**Options → Settings → Waveform
 | **Ctrl+Shift+Click** (macOS **Cmd+Shift+Click**) | Set the selected subtitle’s start time and shift all following subtitles by the same amount |
 | **Click** on empty area | Set video position |
 | **Click** on subtitle | Select the subtitle |
-| **Double-click** on subtitle | Set video position and select subtitle |
+| **Double-click** | Nothing extra by default (see below) |
 | **Drag** subtitle left/right edge | Adjust start/end time |
 | **Drag** subtitle body | Move entire subtitle |
 | **Right-click** | Context menu |
@@ -80,6 +80,19 @@ Switching between waveform and spectrogram is done from the right-click menu, an
 
 The toolbar can be toggled from **Video → More → Toggle waveform toolbar**. Subtitle Edit 5 also supports waveform toolbar customization, including button visibility/order and import/export of toolbar settings.
 
+## Waveform Draw Styles
+
+**Waveform draw style** in **Options → Settings → Waveform/spectrogram** sets how the waveform is drawn:
+
+| Style | Look | Example |
+|-------|------|---------|
+| **Classic** | Simple lines | ![Classic waveform style](../screenshots/waveform-style-classic.png) |
+| **Fancy** (default) | Gradient fill with glow | ![Fancy waveform style](../screenshots/waveform-style-fancy.png) |
+| **Pens** | Individual bars | ![Pens waveform style](../screenshots/waveform-style-pens.png) |
+| **Ribbon** | A continuous outline | ![Ribbon waveform style](../screenshots/waveform-style-ribbon.png) |
+
+`Ctrl+Shift+W` (**Cycle waveform draw style**) steps through them.
+
 ## Waveform Themes
 
 Waveform theme settings can be imported and exported. Use this to copy waveform colors and toolbar preferences between installations or share a timing workspace with another user.
@@ -87,6 +100,8 @@ Waveform theme settings can be imported and exported. Use this to copy waveform 
 ## Spectrogram
 
 The spectrogram view helps locate speech, music, and noise by frequency. It can be used together with the waveform when amplitude alone is not enough to identify a sound or silence boundary.
+
+The spectrogram has eight styles: **Classic**, **Viridis**, **Plasma**, **Inferno**, **Turbo**, **Neon**, **Harmonic Traces** and **Mel Bands**. Choose one in **Options → Settings → Waveform/spectrogram**, or assign a shortcut to **Cycle spectrogram style**.
 
 ## Speech-Only Waveform
 

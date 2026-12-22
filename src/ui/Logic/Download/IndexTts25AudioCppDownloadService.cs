@@ -37,10 +37,9 @@ public class IndexTts25AudioCppDownloadService : IIndexTts25AudioCppDownloadServ
 {
     private readonly HttpClient _httpClient;
 
-    // 2026-12-14: upstream v0.9.8-mr3-acemusic @ d6b1e19f with the same nine families as 2026-12-09.
-    // IndexTTS now fades the final 20 ms of offline speech to reduce clicks (#1668).
-    // CUDA waits for graph captures to finish before trimming memory pools (#1598).
-    private const string ReleaseTag = "audiocpp-indextts25-2026-12-14";
+    // Upstream v0.9.9 @ 488cdc6f with the same nine model families as the 2026-12-14 build.
+    // Includes Higgs reference prefill and retry fixes (#1678) and a Sidon tail padding fix (#1792).
+    private const string ReleaseTag = "audiocpp-indextts25-2026-12-22";
     private const string ReleaseBase =
         "https://github.com/SubtitleEdit/support-files/releases/download/" + ReleaseTag + "/";
 

@@ -167,7 +167,7 @@ Switch between modes via the right-click context menu:
 | **Spectrogram only** | Shows frequency distribution over time (useful for identifying speech vs. noise) |
 | **Waveform + Spectrogram** | Combined view with both overlaid |
 
-Two draw styles are available for the waveform: **Classic** (simple lines) and **Fancy** (gradient fill with glow). Configure in **Options → Settings → Waveform**.
+Four draw styles are available for the waveform: **Classic** (simple lines), **Fancy** (gradient fill with glow, the default), **Pens** (individual bars) and **Ribbon** (a continuous outline). Choose one in **Options → Settings → Waveform/spectrogram**, or step through them with `Ctrl+Shift+W`. See [Waveform draw styles](audio-visualizer.md#waveform-draw-styles).
 
 #### Visual Elements
 
@@ -185,7 +185,7 @@ Two draw styles are available for the waveform: **Classic** (simple lines) and *
 |--------------|------|--------|
 | **Click** | Empty area | Set video position |
 | **Click** | Subtitle bar | Select subtitle and set video position |
-| **Double-click** | Subtitle bar | Select subtitle and set video position |
+| **Double-click** | Anywhere | Nothing extra by default; set **Waveform double-click action** in Options → Settings → Waveform/spectrogram |
 | **Shift+Click** | Anywhere | Set the selected subtitle's start time |
 | **Ctrl+Click** (macOS **Cmd+Click**) | Anywhere | Set the selected subtitle's end time |
 | **Ctrl+Alt+Click** (macOS **Cmd+Option+Click**) | Subtitle bar | Add the subtitle to the selection or remove it from a multi-selection |
@@ -302,7 +302,7 @@ Waveform appearance is highly configurable via **Options → Settings → Wavefo
 | Selected color | Color of the selected subtitle bar |
 | Cursor color | Color of the video position cursor |
 | Draw grid lines | Show/hide time grid |
-| Draw style | Classic or Fancy waveform rendering |
+| Draw style | Classic, Fancy, Pens or Ribbon waveform rendering |
 | Invert mouse wheel | Reverse scroll direction |
 | Focus on mouse over | Auto-focus waveform when mouse enters |
 | Allow overlap | Allow subtitle bars to overlap |
@@ -340,19 +340,35 @@ Subtitle Edit offers **15 predefined layouts** for arranging the main window are
 | 11 | Video top, waveform middle, grid and text editor bottom |
 | 12 | Grid left, video right with the text editor under it, waveform bottom |
 | 13 | Video left with the text editor under it, grid right, waveform bottom |
-| 14 | Quality control: QC panel (errors with Fix buttons, bookmarks, play and speak buttons) and grid with text editor left, video right; a timeline across the bottom with a video row (filmstrip), subtitle rows, and the waveform |
+| 14 | Dubbing: script view with voicing status left, video right with the grid and text editor under it, waveform bottom |
 | 15 | Grid and text editor only; no video, no waveform |
 
-Layout 14 is made for quality control:
+### Dubbing layout
 
-- **Issues** — every error in the file (the same checks as the red grid cells and **List errors**: reading speed, duration, line length, number of lines, overlaps, gaps), updated as you edit. Click an issue to go to its line. **Fix** applies the matching fix to that line: auto break for text that is too long or has too many lines, the duration from the maximum reading speed for timing that is too short, too long or too fast, and "extend to next" (end at the next start minus the minimum gap) for overlaps and short gaps.
+Layout 14 voices the subtitle line by line with [text to speech](text-to-speech.md), next to the video. The **Dubbing** script view on the left lists every line with its status, speaker and text.
+
+- **Voice...** picks the engine and voice for lines without a speaker. If any line has an actor, the cast window follows, where each speaker gets a voice. Both picks are remembered.
+- **Voice new and changed** voices every line that has no clip yet, failed, or was edited since it was voiced. **Stop** ends the run.
+- **Buttons on a line** play the original, play the voiced line, voice it again, or approve it.
+- **Too long** marks a voiced line that runs past the start of the next line. The footer counts voiced, changed and too long lines.
+- **Right-click** the script for the same actions on all selected lines, plus **Delete dub** and **Copy script**.
+
+Switching to another layout keeps the clips.
+
+### Errors and bookmarks panel
+
+Turn on **Options → Settings → Appearance → Show errors and bookmarks left of the subtitle grid** to check a file in any layout, or assign a shortcut to the setting of the same name. Before Subtitle Edit 5.5 this panel was part of layout 14; if you used that layout, you now start in layout 1 with the panel and the subtitle tracks on.
+
+- **Issues** — every error in the file (the same checks as the red grid cells and **List errors**: reading speed, duration, line length, number of lines, overlaps, gaps), updated as you edit. Click an issue to go to its line. **Fix** applies the matching fix to that line: auto break for text that is too long or has too many lines, the duration from the maximum reading speed for timing that is too short, too long or too fast, and "extend to next" (end at the next start minus the minimum gap) for overlaps and short gaps. Gaps in range and custom error rules have no automatic fix.
 - **Bookmarks** — every bookmarked line with its note. Click one to go to it; **+** adds or edits the bookmark of the selected line, **−** removes it.
 - **Play bar** — play the selected line once or in a loop, play the previous or next line, slow down or speed up playback, and **Speak from current line...** to hear the text read aloud with text-to-speech.
-- **Override tag chips** — for ASSA/SSA, the tags of the block a line starts with (`{\an8\pos(640,80)}`) are shown as chips above the text. Click × on a chip to remove that tag; **+** opens **Apply override tags**.
+- **Override tag chips** — for ASSA/SSA, the tags of the block a line starts with (`{\an8\pos(640,80)}`) are shown as chips above the text (not in layouts 10, 12 and 13). Click × on a chip to remove that tag; **+** opens **Apply override tags**.
 
-The rows above the waveform (in layout 14, and in the other layouts with **Show subtitle tracks above waveform** on) follow its zoom, scroll position and play-head:
+### Subtitle tracks above the waveform
 
-- **Video row** — frames from the video (extracted with FFmpeg as they scroll into view), with shot changes marked. Switch it off with **Show video thumbnails** in the waveform's right-click menu; the subtitle rows then move up into its place.
+Turn on **Show subtitle tracks above waveform** in the waveform's right-click menu or in **Options → Settings → Waveform/spectrogram**. The rows follow the waveform's zoom, scroll position and play-head:
+
+- **Video row** — frames from the video (extracted with FFmpeg as they scroll into view), with shot changes marked. It also works without the subtitle tracks. Off by default; turn it on with **Show video thumbnails** in the waveform's right-click menu, and set its height with **Video thumbnail height (px)** in Settings.
 - **Subtitle rows** — one block per line. Drag a block to move the line, drag its edge to change the start or end time; clicks, snapping, minimum gap, multi-selection and undo all work exactly as on the waveform. The layers button on the waveform toolbar (a regular toolbar item: show, hide or move it with **⋮ → Configure toolbar items...**; also **Group subtitle tracks by** in the waveform's right-click menu) splits the subtitles over several rows, by **layer**, **actor** or **style**, so overlapping lines (two speakers, signs over dialogue) get a row each instead of piling up.
 - **Original row** — shown while an original subtitle is loaded, with the original text of each line.
 
@@ -371,7 +387,7 @@ You can undock the video player or audio visualizer into separate windows for mu
 
 ## Translation Mode
 
-When you open an original subtitle file (**File → Open original subtitle**), the main window enters translation mode:
+When you open an original subtitle file (**File → Open original...**), the main window enters translation mode:
 - The subtitle grid shows an additional **Original text** column
 - The text editor shows both the original and translation text
 - This allows side-by-side translation work

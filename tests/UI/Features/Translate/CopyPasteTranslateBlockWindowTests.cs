@@ -125,6 +125,9 @@ public class CopyPasteTranslateBlockWindowTests
             Dispatcher.UIThread.RunJobs();
             var retry = Assert.Single(owner.OwnedWindows.OfType<CopyPasteTranslateBlockWindow>());
             Assert.Equal(450, vm.MaxBlockSize);
+            var settings = new SeAutoTranslate();
+            vm.StorePreferences(settings);
+            Assert.Equal(5000, settings.CopyPasteMaxBlockSize); // the retry size is not the user's choice
             Assert.Equal(first, await ClipboardHelper.GetTextAsync(retry));
             retry.Close();
             await run;

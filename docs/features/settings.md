@@ -41,6 +41,7 @@ The subtitle rules that drive error checking, the grid's warning colors, and too
 - **Time code mode** — How times are shown and typed: *Time (hh:mm:ss,zzz)* with milliseconds, *Frames (hh:mm:ss:ff)*, or *Frame numbers* - the absolute frame number at the current frame rate (e.g. 15230), also for durations and the video position, so a sync offset is just "video frame - start frame". Both frame modes snap edited times to frames. The mode is also shown in the status bar - click it (or use the "Cycle time code mode" shortcut) to cycle through the three.
 - **Store times on video frames (not frames within each second)** — Only for *Frames (hh:mm:ss:ff)*, off by default. Stores each time at the exact time of a real video frame, so the milliseconds in a saved `.srt` match the video and a Blu-ray sup export. See [Frames and video frames](#frames-and-video-frames) below.
 - **Limit number of lines in subtitle text box**
+- **Auto-wrap while typing** — Breaks a single line at its last space when typing takes it past the single line max length. Pasted text and lines you broke yourself are left alone
 - **Open last recent file on start**
 - **Target encoding auto-selected on open** (presets the encoding the file will be saved with, to **UTF-8 with BOM**, **UTF-8 without BOM**, or **As is**; the file itself keeps its own encoding until it is saved), **Force CR+LF on save (text subtitle files)** (also used by [Batch convert](batch-convert.md)), **Auto-trim white-space**
 - **Warn on save when lines exceed the format's limits (e.g. SCC 32 chars/line)**
@@ -89,6 +90,9 @@ Good to know:
 - **Color characters/sec if too high**, **Color words/min if too high**
 - **Color time code overlap**
 - **Color if gap is too short**
+- **Color if gap is in range** — Colors gaps inside the range you set (120-480 ms or 3-12 frames unless changed), for rules that want a gap either closed or clearly open
+- **Custom error rules** — Your own regular expressions, each with a name, a color and optional case matching. Click the "..." button to edit and test them. A matching line is colored and counts as an error in [List errors](list-errors.md) and **Go to next error**. The first matching rule decides the color
+- **Show error details on mouse hover** — On by default
 - **Error background color**
 
 ## Video Player
@@ -102,8 +106,9 @@ Good to know:
 
 ## Waveform / Spectrogram
 
-- **Waveform draw style**, **Auto-generate waveform when opening a video**, **Generate spectrogram**, **spectrogram mode** and **Waveform/spectrogram combined, waveform height %**
+- **Waveform draw style** ([Classic, Fancy, Pens or Ribbon](audio-visualizer.md#waveform-draw-styles)), **Auto-generate waveform when opening a video**, **Generate spectrogram**, **spectrogram mode** ([eight styles](audio-visualizer.md#spectrogram)) and **Waveform/spectrogram combined, waveform height %**
 - **Show toolbar** and **Toolbar items** — Which timing buttons the waveform toolbar shows, and in which order
+- **Show subtitle tracks above waveform**, **Show video thumbnails**, **Video thumbnail height (px)**, **Timeline track font size** and **Timeline track bar color** — See [Subtitle tracks above the waveform](main-window.md#subtitle-tracks-above-the-waveform)
 - **Waveform single-click / double-click action**
 - **Extract audio format, sample rate and bitrate** — What the audio Subtitle Edit extracts for the waveform looks like
 - **Use only front center channel for 5.1 audio (FFmpeg)** — Extract only the dialog channel of 5.1 audio for a cleaner waveform
@@ -133,6 +138,7 @@ Good to know:
 - **Merge lines: keep end time (allow overlap with next subtitle)**, and the variant that limits it to ASSA files
 - **Merge lines: auto-break merged text** - On by default; turn it off to keep the merged lines' own line breaks when merging from menus, the waveform or *Merge selected lines* (the explicit "unbreak" and "keep breaks" shortcuts are not affected)
 - **Auto-break** — Break early for end of sentence, comma, or dash or speaker names in dialogs (a name counts when both lines start with one, such as `Anna:` and `Erik:`); break by pixel width; prefer bottom heavy and its **bottom heavy percentage**; **use do-not-break-after list** (with an editor for the list); **split odd lines action**
+- **Split behavior (split at video position)** — Whether the gap goes to the left of the split point, in the center, or to the right
 - **Spell check engine**, and *treat words ending in 'in'' as 'ing'* (English only), **Spell check: remember "Use always" list**
 - **OCR: use word split list**, **OCR: try to guess unknown words**
 - **Speech to text: prompt for language/engine first time only**
@@ -146,17 +152,20 @@ Good to know:
 
 ## Appearance
 
-- **Theme**, **icon theme**, **match icon color to theme foreground color**, **UI scale (%)**, **Font scale (%)**
+- **Theme** (System, Light, Dark, Classic, Pastel, Nord, Midnight Cinema, Sakura or Brown Forest; assign a shortcut to **Cycle theme** to step through them), **icon theme**, **match icon color to theme foreground color**, **UI scale (%)**, **Font scale (%)**
 - **Text selection opacity (%)** — How strong the selection highlight in text boxes is. 100 (default) is the theme's solid highlight with white text; lower values make it see-through and keep the text in its own color
 - **Dark theme foreground / background color**, **focused button background color**
 - **UI font**, and a separate font for the subtitle text box and grid, with **Font size in subtitle grid** and **Font size in subtitle text box**
-- **Grid** — Show subtitle text as single line (with the separator to use), text fit, [show formatted text](subtitle-grid.md#formatting-display), live spell check, **Center text in subtitle grid** (centers the text column, as Subtitle Edit 4 could), compact mode, alternating row colors (light and dark), grid lines, bookmark colors (three: **Bookmark color**, **Bookmark color 2** and **Bookmark color 3**)
+- **Grid** — Show subtitle text as single line (with the separator to use), text fit, [show formatted text](subtitle-grid.md#formatting-display), live spell check, **Center text in subtitle grid** (centers the text column, as Subtitle Edit 4 could), compact mode, alternating row colors (light and dark), grid lines, bookmark colors (six: **Bookmark color** and **Bookmark color 2** to **Bookmark color 6**)
 - **Spell check highlight color** - The color of the unknown word highlighted in the spell check and OCR unknown-word windows (red by default; pick a lighter color for the dark theme)
-- **Subtitle text box** — Bold text, color tags, live spell check, centered text, and which buttons are shown (auto-break, unbreak, italic, bold, underline, alignment, split, color, remove formatting, AI assistant)
+- **Subtitle text box** — Bold text, color tags, live spell check, centered text, and which buttons are shown (auto-break, unbreak, bold, italic, color, remove formatting, AI assistant, [record speech](text-editor.md#record-speech))
+- **Subtitle text box position** — **Text box below grid** (default), **Inline editing in grid** or **Text box above grid**. See [Text box position](text-editor.md#text-box-position)
+- **Show errors and bookmarks left of the subtitle grid** — See [Errors and bookmarks panel](main-window.md#errors-and-bookmarks-panel)
 - **Show up/down control for "Show"** / **"Hide"** / **"Duration"** — Which [time code boxes](text-editor.md#time-code-boxes) are shown next to the subtitle text box. Show and Duration are on by default; turn on **Hide** to type the end time directly
 - **Show labels for up/down controls (Show/Hide/Duration)** — The captions above those boxes
 - **Show button hints** — Turns the tooltips on and off
 - **Show ASSA layer box**, **show horizontal line above toolbar**, **show Plugins menu**
+- **Window rendering** — Windows only, needs a restart. Try **Redirection surface** if the desktop flickers through; **Software** uses no GPU, so libmpv OpenGL does not work with it
 
 ## Toolbar
 

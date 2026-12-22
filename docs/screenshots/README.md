@@ -125,6 +125,10 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 
 - `audio-visualizer.png` — Audio visualizer standalone
 - `waveform-context-menu.png` — Waveform right-click context menu
+- `waveform-style-classic.png` — The Classic waveform draw style
+- `waveform-style-fancy.png` — The Fancy waveform draw style
+- `waveform-style-pens.png` — The Pens waveform draw style
+- `waveform-style-ribbon.png` — The Ribbon waveform draw style
 
 ## OCR
 
