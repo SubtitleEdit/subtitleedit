@@ -6,16 +6,8 @@ using Nikse.SubtitleEdit.Logic.Config.Language;
 namespace UITests.Logic.Config;
 
 /// <summary>
-/// <c>Se.LoadLanguage</c> deserializes translations through the source-generated
-/// <see cref="SeLanguageJsonContext"/> rather than the reflection-based serializer, because the
-/// reflection path cost ~315 ms on the start-up path (the graph is ~66 classes / ~3300 properties
-/// and each language file is ~185 KB).
-///
-/// Source generation only maps properties it can see: a property that the generator skips — a
-/// missing setter, a non-public type, a new nested section without a parameterless constructor —
-/// deserializes as null instead of failing, so the UI would silently fall back to English for
-/// those strings. These tests compare the generated context against the reflection serializer for
-/// every shipped translation so such a regression fails the build instead of shipping.
+/// Startup, runtime language selection and the reflection serializer must agree on every
+/// translated property, including the English defaults for missing keys.
 /// </summary>
 public class SeLanguageJsonContextTests
 {
@@ -28,6 +20,60 @@ public class SeLanguageJsonContextTests
         }
 
         return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(LanguageFileNames))]
+    public async Task TranslationReaders_MatchGeneratedContext(string fileName)
+    {
+        using var stream = File.OpenRead(Path.Combine(GetLanguagesFolder(), fileName));
+        var expected = JsonSerializer.Deserialize(stream, SeLanguageJsonContext.Default.SeLanguage);
+        stream.Position = 0;
+        var actual = TranslationReader.Read(stream);
+
+        Assert.NotNull(expected);
+        Assert.NotNull(actual);
+        var expectedJson = SeLanguage.ToJson(expected);
+        Assert.Equal(expectedJson, SeLanguage.ToJson(actual));
+
+        stream.Position = 0;
+        var selected = await TranslationReader.ReadAsync(stream);
+        Assert.NotNull(selected);
+        Assert.Equal(expectedJson, SeLanguage.ToJson(selected));
+    }
+
+    [Fact]
+    public void StartupReader_KeepsDefaultsForNullSectionsAndStrings()
+    {
+        using var stream = new MemoryStream("""
+            { "general": { "ok": null, "cancel": "Annuller" }, "main": { "menu": null } }
+            """u8.ToArray());
+
+        var language = TranslationReader.Read(stream);
+
+        Assert.NotNull(language);
+        Assert.Equal(new SeLanguage().General.Ok, language.General.Ok);
+        Assert.Equal("Annuller", language.General.Cancel);
+        Assert.NotNull(language.Main.Menu);
+    }
+
+    [Fact]
+    public void StartupReader_AllowsPartialTranslationsAndUnknownKeys()
+    {
+        using var stream = new MemoryStream("""
+            {
+                // Older files can omit entire sections or individual strings.
+                "GENERAL": { "ok": "First", "Ok": "Sidste", "futureTranslationKey": 42, },
+                "extra": { "nested": true },
+            }
+            """u8.ToArray());
+
+        var language = TranslationReader.Read(stream);
+
+        Assert.NotNull(language);
+        Assert.Equal("Sidste", language.General.Ok);
+        Assert.Equal(new SeLanguage().General.Cancel, language.General.Cancel);
+        Assert.NotNull(language.Main.Menu);
     }
 
     [Theory]

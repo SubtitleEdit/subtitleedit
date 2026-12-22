@@ -1204,10 +1204,7 @@ public class Se
             return true;
         }
 
-        // MainView.Build() calls this again as a safety net for windows created via other entry
-        // points, and File > New window repeats it per window. Deserializing the ~185 KB / ~3300
-        // property translation graph costs well over 100 ms, so only do it when the loaded
-        // translation isn't already the requested one.
+        // MainView.Build() repeats this for each editor window. Reuse the active translation.
         if (_loadedLanguage == Settings.General.Language)
         {
             return false;
@@ -1222,7 +1219,7 @@ public class Se
             }
 
             using var stream = System.IO.File.OpenRead(jsonFileName);
-            var language = JsonSerializer.Deserialize(stream, SeLanguageJsonContext.Default.SeLanguage);
+            var language = TranslationReader.Read(stream);
             if (language != null)
             {
                 Language = language;
@@ -1252,7 +1249,7 @@ public class Se
         try
         {
             await using var stream = System.IO.File.OpenRead(jsonFileName);
-            var language = await JsonSerializer.DeserializeAsync(stream, SeLanguageJsonContext.Default.SeLanguage);
+            var language = await TranslationReader.ReadAsync(stream);
             Language = language ?? new SeLanguage();
             _loadedLanguage = language == null ? null : Path.GetFileNameWithoutExtension(jsonFileName);
             MacDocumentWindow.SyncSystemLanguage(_loadedLanguage ?? "English");

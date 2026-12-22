@@ -12,6 +12,20 @@
 		<AllowUnsafeBlocks>True</AllowUnsafeBlocks>
 		<ApplicationIcon>SE.ico</ApplicationIcon>
 	</PropertyGroup>
+
+	<!-- Compress precompiled assemblies to keep the Apple Silicon release small.
+	     Compressed ReadyToRun builds crashed on startup with runtime 10.0.7.
+	     Only enable this for the tested runtime line, including newer patches. -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == 'osx-arm64' and '$(SelfContained)' == 'true' and '$(PublishSingleFile)' == 'true'">
+		<_MacRuntimeVersion>$(RuntimeFrameworkVersion)</_MacRuntimeVersion>
+		<_MacRuntimeVersion Condition="'$(_MacRuntimeVersion)' == '' and '$(TargetLatestRuntimePatch)' != 'false'">$(BundledNETCoreAppPackageVersion)</_MacRuntimeVersion>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(_MacRuntimeVersion)' != '' and $([MSBuild]::VersionGreaterThanOrEquals('$(_MacRuntimeVersion)', '10.0.16')) and $([MSBuild]::VersionLessThan('$(_MacRuntimeVersion)', '11.0.0'))">
+		<PublishReadyToRun>true</PublishReadyToRun>
+		<PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+	</PropertyGroup>
+
 	<ItemGroup>
 	  <AvaloniaXaml Remove="Assets\Themes\**" />
 	  <Compile Remove="Assets\Themes\**" />
