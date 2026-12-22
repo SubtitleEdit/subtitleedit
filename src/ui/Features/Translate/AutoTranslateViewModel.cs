@@ -183,6 +183,7 @@ public partial class AutoTranslateViewModel : ObservableObject
             new OpenRouterTranslate(),
             new ApiRouteTranslate(),
             new OpperTranslate(),
+            new LiteLLMTranslate(),
             new LaraTranslate(),
             new PerplexityTranslate(),
             new GeminiTranslate(),
@@ -272,6 +273,11 @@ public partial class AutoTranslateViewModel : ObservableObject
         Configuration.Settings.Tools.OpperUrl = Se.Settings.AutoTranslate.OpperUrl;
         Configuration.Settings.Tools.OpperModel = Se.Settings.AutoTranslate.OpperModel;
         Configuration.Settings.Tools.OpperPrompt = Se.Settings.AutoTranslate.OpperPrompt;
+
+        Configuration.Settings.Tools.LiteLLMApiKey = Se.Settings.AutoTranslate.LiteLLMApiKey;
+        Configuration.Settings.Tools.LiteLLMUrl = Se.Settings.AutoTranslate.LiteLLMUrl;
+        Configuration.Settings.Tools.LiteLLMModel = Se.Settings.AutoTranslate.LiteLLMModel;
+        Configuration.Settings.Tools.LiteLLMPrompt = Se.Settings.AutoTranslate.LiteLLMPrompt;
 
         Configuration.Settings.Tools.ChatGptApiKey = Se.Settings.AutoTranslate.ChatGptApiKey;
         Configuration.Settings.Tools.ChatGptUrl = Se.Settings.AutoTranslate.ChatGptUrl;
@@ -570,6 +576,14 @@ public partial class AutoTranslateViewModel : ObservableObject
             Se.Settings.AutoTranslate.OpperUrl = apiUrl.Trim();
         }
 
+        if (engineType == typeof(LiteLLMTranslate))
+        {
+            Configuration.Settings.Tools.LiteLLMApiKey = apiKey.Trim();
+            Configuration.Settings.Tools.LiteLLMModel = apiModel.Trim();
+            Configuration.Settings.Tools.LiteLLMUrl = apiUrl.Trim();
+            Se.Settings.AutoTranslate.LiteLLMUrl = apiUrl.Trim();
+        }
+
         if (engineType == typeof(GeminiTranslate))
         {
             Configuration.Settings.Tools.GeminiProApiKey = apiKey.Trim();
@@ -635,6 +649,11 @@ public partial class AutoTranslateViewModel : ObservableObject
         Se.Settings.AutoTranslate.OpperUrl = Configuration.Settings.Tools.OpperUrl;
         Se.Settings.AutoTranslate.OpperModel = Configuration.Settings.Tools.OpperModel;
         Se.Settings.AutoTranslate.OpperPrompt = Configuration.Settings.Tools.OpperPrompt;
+
+        Se.Settings.AutoTranslate.LiteLLMApiKey = Configuration.Settings.Tools.LiteLLMApiKey;
+        Se.Settings.AutoTranslate.LiteLLMUrl = Configuration.Settings.Tools.LiteLLMUrl;
+        Se.Settings.AutoTranslate.LiteLLMModel = Configuration.Settings.Tools.LiteLLMModel;
+        Se.Settings.AutoTranslate.LiteLLMPrompt = Configuration.Settings.Tools.LiteLLMPrompt;
 
         Se.Settings.AutoTranslate.ChatGptApiKey = Configuration.Settings.Tools.ChatGptApiKey;
         Se.Settings.AutoTranslate.ChatGptUrl = Configuration.Settings.Tools.ChatGptUrl;
@@ -1040,7 +1059,7 @@ public partial class AutoTranslateViewModel : ObservableObject
     private async Task BrowseModel()
     {
         // OpenAI-compatible servers list their models at GET {base}/v1/models; Ollama uses /api/tags.
-        var isOpenAiStyle = SelectedAutoTranslator is OpenAiCompatibleTranslate or OpenAiCompatibleAdvancedTranslate or LmStudioTranslate or LmStudioAdvancedTranslate;
+        var isOpenAiStyle = SelectedAutoTranslator is OpenAiCompatibleTranslate or OpenAiCompatibleAdvancedTranslate or LmStudioTranslate or LmStudioAdvancedTranslate or LiteLLMTranslate;
         var apiKey = ApiKeyText; // a server that asks for a key asks for it on the model list too
         var result = await _windowService.ShowDialogAsync<PickOllamaModelWindow, PickOllamaModelViewModel>(Window!, vm =>
         {
@@ -1673,7 +1692,7 @@ public partial class AutoTranslateViewModel : ObservableObject
     internal static bool ApiKeyIsOptional(IAutoTranslator translator)
     {
         return translator is LibreTranslate or MyMemoryApi or (OpenAiCompatibleTranslate and not OpenCodeGoTranslate)
-            or LlamaCppTranslate or OllamaTranslate or LmStudioTranslate or AdvancedTranslatorBase;
+            or LlamaCppTranslate or OllamaTranslate or LmStudioTranslate or LiteLLMTranslate or AdvancedTranslatorBase;
     }
 
     private async Task<bool> StartTranslation(IAutoTranslator translator)
@@ -2148,6 +2167,7 @@ public partial class AutoTranslateViewModel : ObservableObject
             OpenRouterTranslate => settings.OpenRouterUrl,
             ApiRouteTranslate => settings.ApiRouteUrl,
             OpperTranslate => settings.OpperUrl,
+            LiteLLMTranslate => settings.LiteLLMUrl,
             LaraTranslate => settings.LaraUrl,
             PerplexityTranslate => settings.PerplexityUrl,
             NvidiaTranslate => settings.NvidiaUrl,
@@ -2862,6 +2882,32 @@ public partial class AutoTranslateViewModel : ObservableObject
             _apiModels = OpperTranslate.Models.ToList();
             ModelIsVisible = true;
             ModelText = string.IsNullOrEmpty(Configuration.Settings.Tools.OpperModel) ? _apiModels[0] : Configuration.Settings.Tools.OpperModel;
+
+            return;
+        }
+
+        if (engineType == typeof(LiteLLMTranslate))
+        {
+            if (string.IsNullOrEmpty(Configuration.Settings.Tools.LiteLLMUrl))
+            {
+                Configuration.Settings.Tools.LiteLLMUrl = LiteLLMTranslate.DefaultUrl;
+            }
+
+            FillUrls(new List<string>
+            {
+                Configuration.Settings.Tools.LiteLLMUrl.TrimEnd('/'),
+                LiteLLMTranslate.DefaultUrl,
+            }.Distinct().ToList());
+
+            // Optional: a proxy started without a master key accepts requests without one.
+            ApiKeyText = Configuration.Settings.Tools.LiteLLMApiKey;
+            ApiKeyIsVisible = true;
+
+            // No fixed model list - the proxy config decides which models exist, so the model is a
+            // free-text field and "Browse" asks the proxy's /v1/models with the key above.
+            ModelIsVisible = true;
+            ModelBrowseIsVisible = true;
+            ModelText = Configuration.Settings.Tools.LiteLLMModel;
 
             return;
         }

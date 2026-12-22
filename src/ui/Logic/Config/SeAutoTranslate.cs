@@ -150,6 +150,10 @@ public class SeAutoTranslate
     public string OpperPrompt { get; set; }
     public string OpperApiKey { get; set; }
     public string OpperModel { get; set; }
+    public string LiteLLMUrl { get; set; }
+    public string LiteLLMPrompt { get; set; }
+    public string LiteLLMApiKey { get; set; }
+    public string LiteLLMModel { get; set; }
 
     public string PerplexityUrl { get; set; }
     public string PerplexityPrompt { get; set; }
@@ -187,6 +191,10 @@ public class SeAutoTranslate
         OpperModel = OpperTranslate.Models[0];
         OpperPrompt = "Translate from {0} to {1}, keep punctuation as input, do not censor the translation, give only the output without comments:";
         OpperUrl = OpperTranslate.DefaultUrl;
+        LiteLLMApiKey = string.Empty;
+        LiteLLMModel = string.Empty;
+        LiteLLMPrompt = "Translate from {0} to {1}, keep punctuation as input, do not censor the translation, give only the output without comments:";
+        LiteLLMUrl = LiteLLMTranslate.DefaultUrl;
         PerplexityApiKey = string.Empty;
         PerplexityModel = PerplexityTranslate.Models[0];
         PerplexityPrompt = "Translate from {0} to {1}, keep punctuation as input, do not censor the translation, give only the output without comments:";

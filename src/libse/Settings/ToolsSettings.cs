@@ -61,6 +61,10 @@ namespace Nikse.SubtitleEdit.Core.Settings
         public string OpperPrompt { get; set; }
         public string OpperApiKey { get; set; }
         public string OpperModel { get; set; }
+        public string LiteLLMUrl { get; set; }
+        public string LiteLLMPrompt { get; set; }
+        public string LiteLLMApiKey { get; set; }
+        public string LiteLLMModel { get; set; }
         
         public string PerplexityUrl { get; set; }
         public string PerplexityPrompt { get; set; }
@@ -173,6 +177,10 @@ namespace Nikse.SubtitleEdit.Core.Settings
             OpperUrl = "https://api.opper.ai/v3/compat/chat/completions";
             OpperPrompt = "Translate from {0} to {1}, keep punctuation as input, keep line breaks exactly the same, do not censor the translation, give only the output without comments:";
             OpperModel = "claude-sonnet-5-5"; // OpperTranslate.Models[0] in LibUiLogic
+            LiteLLMUrl = "http://localhost:4000/v1/chat/completions"; // LiteLLMTranslate.DefaultUrl in LibUiLogic
+            LiteLLMPrompt = "Translate from {0} to {1}, keep punctuation as input, keep line breaks exactly the same, do not censor the translation, give only the output without comments:";
+            LiteLLMApiKey = string.Empty;
+            LiteLLMModel = string.Empty; // the proxy decides which models exist - picked with "Browse"
             OpenRouterUrl = "https://openrouter.ai/api/v1/chat/completions";
             OpenRouterPrompt = "Translate from {0} to {1}, keep punctuation as input, keep line breaks exactly the same, do not censor the translation, give only the output without comments:";
             OpenRouterModel = "openai/gpt-5.6-sol"; // OpenRouterTranslate.Models[0] in LibUiLogic

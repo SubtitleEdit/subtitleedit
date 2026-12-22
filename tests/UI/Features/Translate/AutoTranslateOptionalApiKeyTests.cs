@@ -48,6 +48,15 @@ public class AutoTranslateOptionalApiKeyTests : TestWithFreshSettings
         Assert.True(AutoTranslateViewModel.ApiKeyIsOptional(new LmStudioAdvancedTranslate()));
     }
 
+    /// <summary>
+    /// A LiteLLM proxy started without a master key accepts requests without one.
+    /// </summary>
+    [Fact]
+    public void LiteLLMProxy_MayLeaveTheBoxEmpty()
+    {
+        Assert.True(AutoTranslateViewModel.ApiKeyIsOptional(new LiteLLMTranslate()));
+    }
+
     [Fact]
     public void EnginesThatNeedAKey_StillRequireIt()
     {
