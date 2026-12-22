@@ -1430,7 +1430,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         // Consume whole attributes, including unrelated ones whose quoted values may contain "face=".
         private static readonly Regex FontAttributeRegex = new Regex(
-            @"\s+(?<name>[^\s=<>""']+)\s*=\s*(?:""[^""]*""|'[^']*'|[a-zA-Z]+\([^()<>]*\)|[^\s<>""']+)",
+            @"\s+(?<name>[^\s=<>""']+)\s*=\s*(?:""[^""]*""|'[^']*'|[a-zA-Z]+\([^()<>""']*\)(?=\s|$)|[^\s<>""']+)",
             RegexOptions.Compiled);
 
         public static string RemoveEmptyFontTags(string input)

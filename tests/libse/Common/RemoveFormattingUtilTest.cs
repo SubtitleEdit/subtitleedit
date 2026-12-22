@@ -50,6 +50,7 @@ public class RemoveFormattingUtilTest
     [Fact]
     public void Color_RemovesFontColorAndAssaColor()
     {
+        Assert.Equal("Hi", RemoveFormattingUtil.Remove("<font color=red> Hi </font>", RemoveFormattingType.Color));
         Assert.Equal("Hi", RemoveFormattingUtil.Remove("<font color=\"red\">Hi</font>", RemoveFormattingType.Color));
         Assert.Equal("{\\an8}Hi", RemoveFormattingUtil.Remove("{\\an8}{\\c&H0000FF&}Hi", RemoveFormattingType.Color));
     }
@@ -69,6 +70,7 @@ public class RemoveFormattingUtilTest
     [InlineData("<font color=red><font face='A'>A</font>B</font>", "<font color=red>AB</font>")]
     [InlineData("<font title='face=Arial' face='A'>face=Arial</font>", "<font title='face=Arial'>face=Arial</font>")]
     [InlineData(@"{\an8\fnA-B\i1}Hi", @"{\an8\i1}Hi")]
+    [InlineData("<font face=Family(Alt)-Bold>Hi</font>", "Hi")]
     public void RemoveFontName_PreservesOtherAttributesAndText(string input, string expected)
     {
         Assert.Equal(expected, HtmlUtil.RemoveFontName(input));
@@ -80,6 +82,7 @@ public class RemoveFormattingUtilTest
     [InlineData(@"{\fs71}Hi{\fs}", "Hi")]
     [InlineData(@"{\pos(10,20)\fs24.5\i1}Hi{\fs-2\fscx80\fscy90\fsp1}", @"{\pos(10,20)\i1}Hi{\fscx80\fscy90\fsp1}")]
     [InlineData(@"{\t(0,500,\fs42)}Hi{\t(\fs20\bord2)}", @"Hi{\t(\bord2)}")]
+    [InlineData(@"{\fs 71 }Hi", "Hi")]
     public void RemoveFontSize_PreservesOtherFormatting(string input, string expected)
     {
         Assert.Equal(expected, RemoveFormattingUtil.Remove(input, RemoveFormattingType.FontSize));
