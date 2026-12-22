@@ -1272,6 +1272,7 @@
     "italicHint": "Italic selected lines/text",
     "underlineHint": "Underline selected lines/text",
     "splitHint": "Split line",
+    "alignmentHint": "Set alignment (\\an1-\\an9)",
     "qcBookmarks": "Bookmarks",
     "qcIssues": "Issues",
     "qcNoBookmarks": "No bookmarks yet - add one with the + button.",
