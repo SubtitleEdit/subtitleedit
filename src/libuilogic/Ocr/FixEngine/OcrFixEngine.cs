@@ -112,9 +112,13 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         var position = 0;
         foreach (Match match in Address().Matches(text))
         {
-            // A leading italic l and another slanted letter can resemble a Unix path.
-            if (match.ValueSpan[0] == '/' && _ocrFixReplaceList.WordReplaceList.ContainsKey(match.Value.TrimEnd('.', ',', '!', '?')))
+            if (!ShouldProtectAddress(match, match.Length == text.Length, out var repaired))
             {
+                if (repaired != null)
+                {
+                    return FixText(index, repaired, doTryToGuessUnknownWords, preserveBreaks);
+                }
+
                 continue;
             }
 
@@ -158,17 +162,129 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     }
 
     [GeneratedRegex("""
-        ["“](?:[a-z]:[/\\]|\\\\|/[\w.-]{3,}/(?=[\w.-][\w./-])|(?:\.{1,2}|~)[/\\])[^"”\r\n]+["”] # quoted path with spaces
-        | (?<![\w/\\])
+        ["“](?:[a-z]:[/\\]|\\\\|/[\w.-]+/|(?:\.{1,2}|~)[/\\])[^"”\r\n]+["”]
+        | (?<![\w/\\]) (?<!\w['’])  # do not start inside an OCR word such as somez'/7/ng
         (?:
             [a-z][a-z0-9+.-]*:// | www\. | [\w.-]+\.[a-z]{2,}/  # URL or bare domain
-          | [a-z]:[/\\] | \\\\ | (?:\.{1,2}|~)[/\\]              # drive, UNC or relative path
-          | //(?=\w) | /[\w.-]{3,}/(?=[\w.-][\w./-])     # avoid italic /itt/e
-          | \\(?=[\w'’-]+\.\w+)                                # root-relative file (\A.txt)
-          | [\w.-]+[/\\](?=[^\s<>"]*\.\w+)                     # directory and filename
+          | (?:[a-z]:|\.{1,2}|~)[/\\] | \\\\ | //(?=\w)         # explicit path
+          | [/\\](?=[\w'’-]+\.\w+)                             # root-level file
+          | (?<unix>/[\w.-]+/)                                 # Unix directory
+          | (?<relative>[\w.-]+[/\\])(?=[^\s<>“”"]*\.\w+)       # possible relative file
         ) [^\s<>"“”]+
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Address();
+
+    private bool ShouldProtectAddress(Match match, bool wholeLine, out string? repaired)
+    {
+        repaired = null;
+        if (match.Groups["unix"].Success)
+        {
+            // A slanted leading letter and another slash can resemble a Unix path.
+            if (_ocrFixReplaceList.WordReplaceList.ContainsKey(match.Value.TrimEnd('.', ',', '!', '?')))
+            {
+                return false;
+            }
+
+            // Only a single trailing letter, as in /itt/e or /itt/e...bird, is ambiguous.
+            var tail = match.ValueSpan[match.Groups["unix"].Length..];
+            if (!FixImageMatcherMisreads || !char.IsLetter(tail[0]))
+            {
+                return true;
+            }
+
+            if (tail.Length == 1 || tail[1..].IndexOfAnyExcept(".,!?") < 0)
+            {
+                return FixSlashMisreadAsL(match.Value) == match.Value;
+            }
+
+            return !tail[1..].StartsWith("..") || !IsSlashMisreadBeforeDots(match.Value);
+        }
+
+        // Never run OCR rules on URLs, quoted paths, or explicit path prefixes.
+        if (!FixImageMatcherMisreads || !match.Groups["relative"].Success)
+        {
+            return true;
+        }
+
+        // Without punctuation, only a dictionary-validated whole-line rule can
+        // override a relative filename. Otherwise leave the original text intact.
+        if (wholeLine && (match.ValueSpan.Contains("I/", StringComparison.Ordinal) ||
+                          match.ValueSpan.Contains("/I", StringComparison.Ordinal)))
+        {
+            var result = _ocrFixReplaceList.FixImageMatcherAddress(match.Value,
+                word => IsKnownOcrWord(word, match.Value), _spellCheckManager.IsWordCorrect);
+            if (result != match.Value)
+            {
+                repaired = result;
+                return false;
+            }
+        }
+
+        return !IsSlashMisreadBeforeDots(match.Value);
+    }
+
+    // A slash misread followed by punctuation can look like a filename (We//...done).
+    [GeneratedRegex(@"\A([\p{L}/]+)\.{2,3}(\p{L}+)(?:\.(\p{Lu}\p{L}*))?[.!?,;:]*\z")]
+    private static partial Regex SlashBeforeEllipsis();
+
+    // A single period is much more likely to start an extension. Require a second
+    // OCR error (I/ or /I for ll) and final question or exclamation punctuation.
+    [GeneratedRegex(@"\A(\p{L}+(?:I/|/I)\p{L}*)\.(\p{L}{4,})[!?]+\z")]
+    private static partial Regex MixedStrokesBeforePeriod();
+
+    // These common extensions can also pass a dictionary check.
+    private static readonly HashSet<string> AmbiguousFileExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "ass", "sub", "sup", "srt", "vtt", "zip", "log", "doc", "pdf", "txt", "bin", "exe", "xml",
+    };
+
+    // A filename can itself be followed by sentence punctuation ("Open teI/ing.text!").
+    private static readonly HashSet<string> SingleDotExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "backup", "cache", "index", "temp", "config", "conf", "data", "done", "file", "html", "info", "java", "json", "list",
+        "lock", "manifest", "page", "part", "patch", "properties", "service", "text", "time",
+    };
+
+    // A dotted token can contain two dictionary words without being two sentences.
+    private bool IsProtectedDottedWord(string word)
+    {
+        var dot = word.IndexOf('.');
+        if (dot <= 0 || dot == word.Length - 1)
+        {
+            return false;
+        }
+
+        var suffix = word[(dot + 1)..];
+        return _abbreviations.Contains(word[..(dot + 1)]) ||
+               SingleDotExtensions.Contains(suffix) || AmbiguousFileExtensions.Contains(suffix);
+    }
+
+    private bool IsSlashMisreadBeforeDots(string address)
+    {
+        var ellipsis = address.Contains("..", StringComparison.Ordinal);
+        if (!ellipsis && address[^1] is not ('!' or '?'))
+        {
+            return false;
+        }
+
+        var match = (ellipsis ? SlashBeforeEllipsis() : MixedStrokesBeforePeriod()).Match(address);
+        if (!match.Success)
+        {
+            return false;
+        }
+
+        var next = match.Groups[2].Value;
+        var last = match.Groups[3];
+        if ((!ellipsis && SingleDotExtensions.Contains(next)) ||
+            AmbiguousFileExtensions.Contains(last.Success ? last.Value : next) ||
+            !IsWordOrName(next) || (last.Success && !IsWordOrName(last.Value)))
+        {
+            return false;
+        }
+
+        var word = match.Groups[1].Value;
+        return !IsSpelledCorrect(word) && FixSlashMisreadAsL(word) != word;
+    }
 
     private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords,
         bool preserveBreaks = false, bool atLineStart = true)
@@ -800,6 +916,14 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         return bare.Length > 1 && (IsSpelledCorrect(bare) || _spellCheckWordLists.HasName(bare));
     }
 
+    private bool IsKnownOcrWord(string word, string text) =>
+        _wordSkipList.Contains(word) ||
+        IsProtectedDottedWord(word) ||
+        IsSpelledCorrect(word) ||
+        _spellCheckWordLists.HasName(word) ||
+        _spellCheckWordLists.HasUserWord(word) ||
+        _spellCheckWordLists.HasNameExtended(word, text);
+
     private string ReplaceLineFixes(int index, string text, List<string> wordsToIgnore)
     {
         var spelledOK = IsSpelledCorrect(text);
@@ -814,11 +938,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         // dictionary protection for the rules that match a single letter, e.g. eng "\bl\b" -> "I".
         var replacedLine = _ocrFixReplaceList.FixOcrErrorViaLineReplaceList(
             text, _subtitle, index, _spellCheckManager, wordsToIgnore, spelledOK,
-            word => _wordSkipList.Contains(word) ||
-                    IsSpelledCorrect(word) ||
-                    _spellCheckWordLists.HasName(word) ||
-                    _spellCheckWordLists.HasUserWord(word) ||
-                    _spellCheckWordLists.HasNameExtended(word, text));
+            word => IsKnownOcrWord(word, text));
 
         // French typography wants a space before ! ? : ; — Tesseract often returns it glued to the
         // word ("Quoi?"). Apply the same normalization Fix-Common-Errors uses, so OCR output is

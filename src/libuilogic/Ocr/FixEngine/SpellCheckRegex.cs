@@ -19,6 +19,8 @@ public class SpellCheckRegex
     public string SpellCheckWord { get; set; } = string.Empty;
     public string ReplaceAllFrom { get; set; } = string.Empty;
     public string ReplaceAllTo { get; set; } = string.Empty;
+    public bool ImageMatcher { get; set; }
+    public bool CapitalizeAfterPeriod { get; set; }
     public string ReplaceWith { get; set; } = string.Empty;
 
     /// <summary>
@@ -51,6 +53,24 @@ public class SpellCheckRegex
 
             // Convert "$1" or "I$1" into the actual word to check (e.g., "ITEM")
             string wordToCheck = match.Result(SpellCheckWord);
+
+            // For a sentence break, spellCheck supplies the two words separated
+            // by a space. Capitalize only the first letter after the inserted ". ".
+            if (CapitalizeAfterPeriod)
+            {
+                var words = wordToCheck.Split(' ');
+                var replacement = match.Result(ReplaceWith);
+                var separator = replacement.IndexOf(". ", StringComparison.Ordinal);
+                if (words.Length != 2 || separator < 0 || separator + 2 >= replacement.Length ||
+                    !isReplacementWordCorrect(words[0]) || !isReplacementWordCorrect(words[1]))
+                {
+                    return match.Value;
+                }
+
+                wordsToIgnore.Add(match.Value);
+                var start = separator + 2;
+                return replacement[..start] + char.ToUpperInvariant(replacement[start]) + replacement[(start + 1)..];
+            }
 
             if (!string.IsNullOrEmpty(ReplaceAllFrom))
             {
@@ -117,6 +137,8 @@ public class SpellCheckRegex
                     Find = find,
                     FindRegEx = new Regex(find, RegexOptions.Compiled),
                     SpellCheckWord = spellCheck,
+                    ImageMatcher = item.Attributes?["imageMatcher"]?.Value == "true",
+                    CapitalizeAfterPeriod = item.Attributes?["capitalizeAfterPeriod"]?.Value == "true",
                     ReplaceWith = replaceWith,
                     ReplaceAllFrom = replaceAllFrom ?? string.Empty,
                     ReplaceAllTo = replaceAllTo ?? string.Empty

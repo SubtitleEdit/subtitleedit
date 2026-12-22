@@ -122,6 +122,8 @@ public class OcrFixSlashMisreadAsLTests : IDisposable
     [InlineData("<i>/ can see it.</i>")]
     [InlineData("<i>One moment, p/ease.</i>")]
     [InlineData("<i>/t's according to plan.</i>")]
+    [InlineData("teI/ing.okay")]
+    [InlineData("We//...done")]
     public void FixOcrErrors_TextEngineOutput_SlashIsLeftAlone(string input)
     {
         var engine = CreateEngine(fixImageMatcherMisreads: false);
@@ -129,6 +131,147 @@ public class OcrFixSlashMisreadAsLTests : IDisposable
         var result = engine.FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
 
         Assert.Equal(input.Replace("\r\n", "\n"), result.GetText().Replace("\r\n", "\n"));
+    }
+
+    [Theory]
+    [InlineData("docs/readme.txt")]
+    [InlineData(@"src\ui\Program.cs")]
+    [InlineData("sub/dir/file.srt")]
+    [InlineData("a/bum?q=1.x")]
+    [InlineData("he//o.txt")]
+    [InlineData("he//o...final.srt")]
+    [InlineData("docs/.gitignore")]
+    [InlineData("docs/file..txt")]
+    [InlineData("docs/file...txt")]
+    [InlineData("he//o...txt")]
+    [InlineData("he//o...zip")]
+    [InlineData("he//o...LOG")]
+    [InlineData("he//o...done.Zip")]
+    [InlineData("he//o...qzqx")]
+    [InlineData("docs/file...done")]
+    [InlineData("he//o...done.srt")]
+    [InlineData("he//o...done.SRT")]
+    [InlineData("he//o.done")]
+    [InlineData("teI/ing.log")]
+    [InlineData("wi/I.zip")]
+    [InlineData("teI/ing.okay.txt")]
+    [InlineData("teI/ing.okay.Next")]
+    [InlineData("teI/ing.qzqx")]
+    [InlineData("teI/ing.it")]
+    [InlineData("/teI/ing.okay")]
+    [InlineData("/te/Iing.okay")]
+    [InlineData("/wi/I.it")]
+    [InlineData("https://example.com/teI/ing.okay")]
+    [InlineData("../he//o.txt")]
+    [InlineData("/usr/local/bin")]
+    [InlineData("/file.txt")]
+    [InlineData("/a/b")]
+    [InlineData("/a/teI/ing.okay")]
+    [InlineData("/tmp/We//...done")]
+    [InlineData("./teI/ing.okay")]
+    [InlineData("~/teI/ing.okay")]
+    [InlineData("../teI/ing.okay!")]
+    [InlineData("//server/teI/ing.okay")]
+    [InlineData("\"/a/My Files/teI/ing.okay\"")]
+    [InlineData("/tmp/a...backup")]
+    [InlineData(@"C:\subs\Well...done.srt")]
+    [InlineData(@"\\server\share\file.srt")]
+    [InlineData("http://x.com/a//b.txt")]
+    [InlineData("example.org/We//...done")]
+    public void FixOcrErrors_Address_IsProtectedAsOnePart(string input)
+    {
+        var result = CreateEngine().FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
+
+        var part = Assert.Single(result.Words);
+        Assert.Equal(OcrFixLinePartType.SpecialCharacters, part.LinePartType);
+        Assert.True(part.IsSpellCheckedOk);
+        Assert.Equal(input, result.GetText());
+    }
+
+    [Theory]
+    [InlineData("p/ease...stop", "please...stop")]
+    [InlineData("ki//ing...it", "killing...it")]
+    [InlineData("wi//...pick", "will...pick")]
+    [InlineData("w/th...you", "with...you")]
+    [InlineData("/itt/e...bird", "little...bird")]
+    [InlineData("We//...done.Okay", "Well...done.Okay")]
+    [InlineData("on/y..please", "only..please")]
+    [InlineData("teI/ing.okay", "teI/ing.okay")]
+    [InlineData("<i>teI/ing.okay</i>", "<i>teI/ing.okay</i>")]
+    [InlineData("teI/ing.okay!", "telling.okay!")]
+    [InlineData("- wi/I.pick?", "- will.pick?")]
+    [InlineData("teI/ing.txt!", "teI/ing.txt!")]
+    [InlineData("Open teI/ing.text!", "Open teI/ing.text!")]
+    [InlineData("- teI/ing.text", "- teI/ing.text")]
+    [InlineData("<i>teI/ing.done</i>", "<i>teI/ing.done</i>")]
+    [InlineData("- he//o.okay", "- he//o.okay")]
+    [InlineData("teI/ing...you", "telling...you")]
+    [InlineData("We//... done!", "Well... done!")]
+    [InlineData("We//…done!", "Well…done!")]
+    [InlineData("We//...done. Okay", "Well...done. Okay")]
+    [InlineData("We//...done! https://x.com/We//...done", "Well...done! https://x.com/We//...done")]
+    public void FixOcrErrors_SlashBeforeDots_IsTreatedAsText(string input, string expected)
+    {
+        var result = CreateEngine().FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
+
+        Assert.Equal(expected, result.GetText());
+    }
+
+    [Theory]
+    [InlineData("<i>We//... done.</i>", "<i>Well... done.</i>")]
+    [InlineData("<i>We//...done!</i>", "<i>Well... done!</i>")]
+    [InlineData("A private jet wi/I...pick you up", "A private jet will... pick you up")]
+    [InlineData("Well...done!", "Well... done!")]
+    [InlineData("Well... done!", "Well... done!")]
+    [InlineData("...done!", "...done!")]
+    [InlineData("he//o.txt", "he//o.txt")]
+    [InlineData("https://example.com/Well...done", "https://example.com/Well...done")]
+    [InlineData("teI/ing.okay", "telling. Okay")]
+    [InlineData("te/Iing.please", "telling. Please")]
+    [InlineData("teI/ing.text", "teI/ing.text")]
+    [InlineData("teI/ing.backup", "teI/ing.backup")]
+    [InlineData("teI/ing.qzqx", "teI/ing.qzqx")]
+    [InlineData("qzI/qx.okay", "qzI/qx.okay")]
+    [InlineData("telling.okay", "telling.okay")]
+    [InlineData("Open teI/ing.okay", "Open teI/ing.okay")]
+    [InlineData("docs/teI/ing.okay", "docs/teI/ing.okay")]
+    [InlineData("We//...done! ./teI/ing.okay", "Well... done! ./teI/ing.okay")]
+    [InlineData("teI/ing.okay.txt", "teI/ing.okay.txt")]
+    [InlineData("teI/ing.okay!", "telling. Okay!")]
+    [InlineData("teI/ing.Okay?!", "telling. Okay?!")]
+    [InlineData("teI/ing.text?!", "teI/ing.text?!")]
+    [InlineData("<i>teI/ing.okay?</i>", "<i>telling. Okay?</i>")]
+    [InlineData("wi/I.pick!", "will. Pick!")]
+    [InlineData("telling.stop?", "telling. Stop?")]
+    [InlineData("stop.please!", "stop. Please!")]
+    [InlineData("telling.qzqx!", "telling.qzqx!")]
+    [InlineData("qzqx.please!", "qzqx.please!")]
+    [InlineData("telling.text!", "telling.text!")]
+    [InlineData("example.online!", "example.online!")]
+    [InlineData("book.store?", "book.store?")]
+    [InlineData("Dr.please!", "Dr.please!")]
+    [InlineData("telling.Okay!", "telling. Okay!")]
+    [InlineData("telling. Okay!", "telling. Okay!")]
+    [InlineData("telling...okay!", "telling... okay!")]
+    [InlineData("docs/telling.okay!", "docs/telling.okay!")]
+    [InlineData("https://example.com/teI/ing.okay!", "https://example.com/teI/ing.okay!")]
+    [InlineData("user@example.okay!", "user@example.okay!")]
+    public void FixOcrErrors_EnglishList_SpacesPunctuationBetweenWords(string input, string expected)
+    {
+        const string fileName = "eng_OCRFixReplaceList.xml";
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Dictionaries", fileName)))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        File.Copy(Path.Combine(dir.FullName, "Dictionaries", fileName),
+            Path.Combine(_tempDictionariesFolder, fileName), overwrite: true);
+
+        var result = CreateEngine().FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
+
+        Assert.Equal(expected, result.GetText());
     }
 
     private static IOcrFixEngine CreateEngine(bool fixImageMatcherMisreads = true)
@@ -149,7 +292,7 @@ public class OcrFixSlashMisreadAsLTests : IDisposable
             // "li" is a dictionary word in Dutch; "</i>" must not become "<li>" because of it.
             "li", "Heil", "Hitler", "hello",
             "it's", "according", "to", "plan", "I'm", "doing", "nothing", "morning", "is", "it", "seeing",
-            "won", "poker", "with", "them", "an", "affinity", "for", "clubs", "well", "done", "stop", "killing",
+            "won", "poker", "with", "them", "an", "affinity", "for", "clubs", "well", "done", "stop", "killing", "okay", "zip", "log", "text", "example", "online", "book", "store", "backup",
         };
 
         public bool Initialize(string dictionaryFile, string twoLetterLanguageCode) => true;

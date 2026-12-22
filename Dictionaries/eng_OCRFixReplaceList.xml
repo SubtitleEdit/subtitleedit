@@ -3349,6 +3349,7 @@
 		<RegEx find="\b(1|l) (know|will|almost|didn't|get|got|have|apologize|paid|like|think|would|hope|shall|chose|choose|won|am|was|don't|just|start|run|saw|said|believe|try|ever|need|certainly|can't|anticipated|did|can|rang|heard|gave|came|decided|should|took|wanted|read|thought|was|still|do|love|want|overstepped|accept|authorized|owe|understand|made|guess|bumped|wasn't|mean|admire|had|spent|told|see|walk|were|help|definitely|could|say|take|brought|assume|proposed|realized|loved|base|left|change|changed|rule|feel|date|dated|imagine|went|kind|couldn't|wouldn't|work|care|make|lost|deserve|promise|swear|bring|put|found|wanna|swear|sold|save|figured|knew|kill|asked|supposed|act|wonder|leave|remind|stay|assure|guarantee|open|invited|doubt|refuse|sign|hid|might|wish)\b" replaceWith="I $2" />
 		<RegEx find=",\.\." replaceWith="..." />
 		<RegEx find="([\p{L}\d])(?:\. \.\.|\.\. \.)(?=\r?$)" replaceWith="$1..." /> <!-- "Wait. .." / "Wait.. ." → "Wait...", "3. .." → "3..." -->
+		<RegEx find="(\p{L})\.\.\.(?=\p{L})" replaceWith="$1... " /> <!-- Well...done! → Well... done! -->
 		<RegEx find="\bI KEA\b" replaceWith="IKEA" />
 		<RegEx find="\b(A|a)m (l|1)\b" replaceWith="$1m I" />
 		<RegEx find="\b1 00K\b" replaceWith="100K" />
@@ -3366,6 +3367,10 @@
 		<RegEx find="(?&lt;=\p{Ll})P(?=(?:s|ing|ed)\b)" replaceWith="p" />
 	</RegularExpressions>
 	<RegularExpressionsIfSpelledCorrectly>
+		<!-- Without final punctuation, require an isolated word with two misread l strokes. -->
+		<RegEx find="\A([A-Za-z][a-z]+)(?:I/|/I)([a-z]{2,})\.([A-Za-z][a-z]{3,})\z" spellCheck="$1ll$2 $3" replaceWith="$1ll$2. $3" capitalizeAfterPeriod="true" imageMatcher="true" />
+		<!-- Missing space between sentences, e.g. telling.wait! → telling. Wait! -->
+		<RegEx find="(?&lt;![\w.@/\\-])([A-Za-z][a-z]{2,})\.(?!(?i:online|shop|store|site|house|world|news|blog|cloud|live|tech|today|design|club|book)[!?])([A-Za-z][a-z]{3,})(?=[!?])" spellCheck="$1 $2" replaceWith="$1. $2" capitalizeAfterPeriod="true" />
 		<RegEx find="\[([A-Zl]+)\]" replaceAllFrom="l" replaceAllTo="I" spellCheck="$1" replaceWith="[$1]" />		
 		<RegEx find="\b([A-Z][a-zæøåöääöéèàùâêîôûëï]+)I([a-zæøåöääöéèàùâêîôûëï]+)\b" spellCheck="$1l$2" replaceWith="$1l$2" />
 		<RegEx find="\b([A-Z][a-zæøåöääöéèàùâêîôûëï]+)['’]s\b" spellCheck="$1" replaceWith="$1's" /> <!-- David's (spell check "David") -->
