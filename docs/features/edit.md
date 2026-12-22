@@ -66,6 +66,8 @@ With an editable original subtitle loaded, a **Replace/search in** drop-down app
 
 The choice is remembered between sessions. It also applies to `F3` / `Shift+F3` until the Find window is used again, which always searches both columns. The drop-down is hidden when there is no original subtitle, or when the original is opened as a read-only reference - a read-only original is never written to.
 
+Turn on **Save as rule** to also keep the replacement for [Multiple Replace](#multiple-replace): **Replace & find next** and **Replace all** then add it as a rule to the category you pick below the switch, with the same match type and **Whole word** setting. A rule that is already in the category is not added again. The switch is off each time the window opens.
+
 > **Replacement text:** group references work - `$1`, `$&`, `${name}` - and `\n` inserts a line break. Other backslash escapes are not expanded there: `\t` and `\u00A0` are inserted as those literal characters. To insert a special character, paste the character itself into the **Replace with** box. In the search pattern all .NET escapes work as usual, `\u00A0` included.
 
 <!-- Screenshot: Replace window -->

@@ -88,6 +88,7 @@ public partial class MultipleReplaceViewModel : ObservableObject
     private readonly ConcurrentDictionary<string, string?> _regExErrors;
     private readonly ConcurrentDictionary<(string FindWhat, bool IgnoreCase), Regex> _wholeWordRegexes = new();
     private readonly Timer _timerReplace;
+    private readonly HashSet<MultipleReplaceRule> _loadedRules;
 
     /// <summary>
     /// The preview debounce (250 ms). Internal so the headless tests, which can only observe the
@@ -123,6 +124,7 @@ public partial class MultipleReplaceViewModel : ObservableObject
         SelectedFixHits = new ObservableCollection<ReplaceExpression>();
         FixesInfo = string.Empty;
         Nodes = new ObservableCollection<RuleTreeNode>(GetNodes());
+        _loadedRules = Se.Settings.Edit.MultipleReplace.Categories.SelectMany(p => p.Rules).ToHashSet();
         CategoriesListBox = new ListBox();
         RulesTable = new TableView();
         VisibleRules = new ObservableCollection<RuleTreeNode>();
@@ -436,6 +438,12 @@ public partial class MultipleReplaceViewModel : ObservableObject
 
     private void SaveSettings()
     {
+        // The Replace window can save rules while this window is open (#16221).
+        var newRules = Se.Settings.Edit.MultipleReplace.Categories
+            .SelectMany(p => p.Rules, (category, rule) => (CategoryName: category.Name, Rule: rule))
+            .Where(p => !_loadedRules.Contains(p.Rule))
+            .ToList();
+
         Se.Settings.Edit.MultipleReplace.LastCategory = SelectedCategory?.CategoryName ?? string.Empty;
         Se.Settings.Edit.MultipleReplace.NewestFirst = NewestFirst;
         Se.Settings.Edit.MultipleReplace.Categories.Clear();
@@ -461,6 +469,11 @@ public partial class MultipleReplaceViewModel : ObservableObject
                     WholeWord = rule.WholeWord,
                 });
             }
+        }
+
+        foreach (var (categoryName, rule) in newRules)
+        {
+            RuleCategoryMerger.AddRule(Se.Settings.Edit.MultipleReplace, categoryName, rule);
         }
     }
 

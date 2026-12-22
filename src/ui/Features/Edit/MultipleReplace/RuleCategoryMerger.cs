@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 
@@ -65,6 +66,29 @@ public static class RuleCategoryMerger
         }
 
         return (added, skipped);
+    }
+
+    /// <summary>
+    /// Adds a rule to the end of the saved category with this name, which is created if needed.
+    /// </summary>
+    /// <returns>False if the category already has a rule that does the same.</returns>
+    public static bool AddRule(SeEditMultipleReplace settings, string categoryName, MultipleReplaceRule rule)
+    {
+        var category = settings.Categories.FirstOrDefault(p => SameCategoryName(p.Name, categoryName));
+        if (category == null)
+        {
+            category = new SeEditMultipleReplace.MultipleReplaceCategory { Name = categoryName, IsActive = true };
+            settings.Categories.Add(category);
+        }
+
+        var key = RuleKey(new RuleTreeNode(null, rule));
+        if (category.Rules.Any(p => RuleKey(new RuleTreeNode(null, p)) == key))
+        {
+            return false;
+        }
+
+        category.Rules.Add(rule);
+        return true;
     }
 
     /// <summary>

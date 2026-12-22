@@ -3,6 +3,7 @@ using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Features.Edit.Find;
+using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -31,6 +32,14 @@ public partial class ReplaceViewModel : ObservableObject
     /// hidden otherwise (SE 4 showed it disabled) - see <see cref="EffectiveScope"/>.
     /// </summary>
     [ObservableProperty] private bool _isScopeVisible;
+
+    /// <summary>
+    /// Replace and Replace all also save the replacement as a multiple replace rule (#16221). Off
+    /// each time the window opens, so it cannot be left on by accident.
+    /// </summary>
+    [ObservableProperty] private bool _saveAsRule;
+    [ObservableProperty] private ObservableCollection<string> _ruleCategories;
+    [ObservableProperty] private string? _selectedRuleCategory;
 
     [ObservableProperty]
     public partial FindMode FindMode { get; set; }
@@ -70,6 +79,7 @@ public partial class ReplaceViewModel : ObservableObject
         ResultIcon = IconNames.Information;
         Scopes = new ObservableCollection<ReplaceScopeDisplay>(ReplaceScopeDisplay.List());
         SelectedScope = Scopes[0];
+        RuleCategories = new ObservableCollection<string>();
 
         LoadSettings();
     }
@@ -155,6 +165,70 @@ public partial class ReplaceViewModel : ObservableObject
         CountResult = string.Empty;
     }
 
+    // Read when the switch is turned on: the window stays open while the rules are edited elsewhere.
+    partial void OnSaveAsRuleChanged(bool value)
+    {
+        if (!value)
+        {
+            return;
+        }
+
+        var settings = Se.Settings.Edit.MultipleReplace;
+        var selected = SelectedRuleCategory ?? settings.LastCategory;
+        RuleCategories.Clear();
+        foreach (var category in settings.Categories)
+        {
+            RuleCategories.Add(category.Name);
+        }
+
+        if (RuleCategories.Count == 0)
+        {
+            RuleCategories.Add(Se.Language.General.Default);
+        }
+
+        SelectedRuleCategory = RuleCategories.FirstOrDefault(p => RuleCategoryMerger.SameCategoryName(p, selected)) ?? RuleCategories[0];
+    }
+
+    private void SaveRule()
+    {
+        if (!SaveAsRule || string.IsNullOrEmpty(SearchText) || SelectedRuleCategory == null)
+        {
+            return;
+        }
+
+        var find = TrimWholeWordSearch(SearchText, WholeWord, FindMode);
+        var isRegex = FindMode == FindMode.RegularExpression;
+        if (isRegex)
+        {
+            if (!RegexUtils.IsValidRegex(find))
+            {
+                return;
+            }
+
+            // Multiple replace matches ^ and $ at every line, this window only at the start and the
+            // end of the text.
+            var withoutLiterals = find.Replace("\\^", string.Empty).Replace("\\$", string.Empty).Replace("[^", string.Empty);
+            if (withoutLiterals.Contains('^') || withoutLiterals.Contains('$'))
+            {
+                find = "(?-m)" + find;
+            }
+        }
+
+        RuleCategoryMerger.AddRule(Se.Settings.Edit.MultipleReplace, SelectedRuleCategory, new MultipleReplaceRule
+        {
+            Find = find,
+            ReplaceWith = TrimWholeWordReplace(SearchText, ReplaceText ?? string.Empty, WholeWord, FindMode),
+            Active = true,
+            WholeWord = WholeWord && !isRegex,
+            Type = FindMode switch
+            {
+                FindMode.CaseSensitive => MultipleReplaceType.CaseSensitive,
+                FindMode.RegularExpression => MultipleReplaceType.RegularExpression,
+                _ => MultipleReplaceType.CaseInsensitive,
+            },
+        });
+    }
+
     [RelayCommand]
     private async Task Replace()
     {
@@ -162,6 +236,7 @@ public partial class ReplaceViewModel : ObservableObject
         ReplaceAllPressed = false;
         FindNextPressed = false;
         SaveSettings();
+        SaveRule();
         if (_findResult != null)
         {
             await _findResult.HandleReplaceResult(this);
@@ -175,6 +250,7 @@ public partial class ReplaceViewModel : ObservableObject
         ReplaceAllPressed = true;
         FindNextPressed = false;
         SaveSettings();
+        SaveRule();
         if (_findResult != null)
         {
             await _findResult.HandleReplaceResult(this);

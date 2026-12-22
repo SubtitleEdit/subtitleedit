@@ -67,11 +67,20 @@ public class ReplaceWindow : Window
         var sectionScope = EditorChrome.MakeEditorSection(Se.Language.Edit.Find.ReplaceIn, comboBoxScope);
         sectionScope.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsScopeVisible)) { Source = vm });
 
+        var comboBoxRuleCategory = UiUtil.MakeComboBox(vm.RuleCategories, vm, nameof(vm.SelectedRuleCategory)).WithAccessibleName(Se.Language.General.Category);
+        comboBoxRuleCategory.HorizontalAlignment = HorizontalAlignment.Stretch;
+        comboBoxRuleCategory.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.SaveAsRule)) { Source = vm });
+
+        var ruleRows = new StackPanel { Spacing = 10 };
+        ruleRows.Children.Add(EditorChrome.MakeToggleRow(nameof(vm.SaveAsRule), Se.Language.Edit.Find.SaveAsMultipleReplaceRule));
+        ruleRows.Children.Add(comboBoxRuleCategory);
+
         var sections = new StackPanel { MinWidth = 280 };
         sections.Children.Add(EditorChrome.MakeEditorSection(UiUtil.RemoveAccessKey(Se.Language.General.Find), findRows, first: true));
         sections.Children.Add(EditorChrome.MakeEditorSection(Se.Language.General.ReplaceWith, textBoxReplace));
         sections.Children.Add(EditorChrome.MakeEditorSection(Se.Language.General.Match, FindWindow.MakeFindModeRadioButtons()));
         sections.Children.Add(sectionScope);
+        sections.Children.Add(EditorChrome.MakeEditorSection(UiUtil.RemoveAccessKey(Se.Language.General.MultipleReplace), ruleRows));
 
         var buttonFindNext = EditorChrome.StyleActionColumnButton(UiUtil.MakeButton(Se.Language.Edit.Find.FindNext, vm.FindNextCommand)
             .WithIconLeft(IconNames.ChevronRight));
