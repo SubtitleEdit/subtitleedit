@@ -166,6 +166,7 @@ public class BatchConvertConfig
         public bool RemoveUnderline { get; set; }
         public bool RemoveColor { get; set; }
         public bool RemoveFontName { get; set; }
+        public bool RemoveFontSize { get; set; }
         public bool RemoveAlignment { get; set; }
     }
 

@@ -25,13 +25,13 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\pos(10,20)}{\i1}Hi{\i0} {\b1}bold{\b0}
 ";
 
-    private static async Task<string> ConvertAsync(Action<BatchConvertConfig.RemoveFormattingSettings> configure)
+    private static async Task<string> ConvertAsync(Action<BatchConvertConfig.RemoveFormattingSettings> configure, string input = InputAss)
     {
         var dir = Directory.CreateTempSubdirectory("se-remove-formatting-test");
         try
         {
             var inputFile = Path.Combine(dir.FullName, "input.ass");
-            await File.WriteAllTextAsync(inputFile, InputAss, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(inputFile, input, TestContext.Current.CancellationToken);
 
             var outputFolder = Path.Combine(dir.FullName, "out");
             Directory.CreateDirectory(outputFolder);
@@ -77,6 +77,13 @@ Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\pos(10,20)}{\i1}Hi{\i0} {\b1
     }
 
     [Fact]
+    public async Task RemoveFontSizeOnly_KeepsPositionAndItalics()
+    {
+        var input = InputAss.Replace(@"{\i1}", @"{\fs71\i1}");
+        Assert.Equal(@"{\pos(10,20)}{\i1}Hi{\i0} {\b1}bold{\b0}", await ConvertAsync(s => s.RemoveFontSize = true, input));
+    }
+
+    [Fact]
     public async Task EveryPerKindOption_LeavesPositionTagAlone()
     {
         // The per-kind options together are narrower than RemoveAll: positioning survives.
@@ -87,6 +94,7 @@ Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\pos(10,20)}{\i1}Hi{\i0} {\b1
             s.RemoveUnderline = true;
             s.RemoveColor = true;
             s.RemoveFontName = true;
+            s.RemoveFontSize = true;
             s.RemoveAlignment = true;
         });
 

@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Common
 {
@@ -19,6 +20,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         Alignment = 1 << 4,
         Color = 1 << 5,
         All = 1 << 6,
+        FontSize = 1 << 7,
     }
 
     /// <summary>
@@ -28,6 +30,13 @@ namespace Nikse.SubtitleEdit.Core.Common
     /// </summary>
     public static class RemoveFormattingUtil
     {
+        private static readonly Regex OverrideBlock = new Regex(@"\{[^{}]*\}", RegexOptions.Compiled);
+        private static readonly Regex FontNameOverride = new Regex(@"\\fn[^\\}]*", RegexOptions.Compiled);
+        private static readonly Regex FontSizeOverride = new Regex(@"\\fs\s*(?:[+-]?\d+(?:\.\d+)?)?(?=\s*(?:\\|}|\)))", RegexOptions.Compiled);
+
+        // A transform containing only a size change would otherwise leave an invalid \t().
+        private static readonly Regex EmptyTransform = new Regex(@"\\t\([\d.,+\s-]*\)", RegexOptions.Compiled);
+
         public static string Remove(string text, RemoveFormattingType types)
         {
             if (string.IsNullOrEmpty(text) || types == RemoveFormattingType.None)
@@ -69,16 +78,43 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             if ((types & RemoveFormattingType.Color) != 0)
             {
-                text = HtmlUtil.RemoveColorTags(text);
+                text = text.Trim();
                 if (text.Contains("\\c") || text.Contains("\\1c"))
                 {
                     text = HtmlUtil.RemoveAssaColor(text);
                 }
             }
 
-            if ((types & RemoveFormattingType.FontName) != 0)
+            text = HtmlUtil.RemoveFontAttributes(text, types);
+            var removeName = (types & RemoveFormattingType.FontName) != 0;
+            var removeSize = (types & RemoveFormattingType.FontSize) != 0;
+            if ((removeName && text.Contains("\\fn")) || (removeSize && text.Contains("\\fs")))
             {
-                text = HtmlUtil.RemoveFontName(text);
+                text = OverrideBlock.Replace(text, block =>
+                {
+                    var value = block.Value;
+                    if (removeName)
+                    {
+                        value = FontNameOverride.Replace(value, string.Empty);
+                    }
+
+                    if (removeSize)
+                    {
+                        value = FontSizeOverride.Replace(value, string.Empty);
+                    }
+
+                    if (value == block.Value)
+                    {
+                        return value;
+                    }
+
+                    if (value.Contains("\\t("))
+                    {
+                        value = EmptyTransform.Replace(value, string.Empty);
+                    }
+
+                    return value == "{}" ? string.Empty : value;
+                });
             }
 
             if ((types & RemoveFormattingType.Alignment) != 0 && text.Contains('{'))

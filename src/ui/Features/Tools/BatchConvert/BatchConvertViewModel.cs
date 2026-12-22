@@ -116,6 +116,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     [ObservableProperty] private bool _formattingRemoveBold;
     [ObservableProperty] private bool _formattingRemoveUnderline;
     [ObservableProperty] private bool _formattingRemoveFontTags;
+    [ObservableProperty] private bool _formattingRemoveFontSize;
     [ObservableProperty] private bool _formattingRemoveAlignmentTags;
     [ObservableProperty] private bool _formattingRemoveColors;
 
@@ -968,6 +969,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         Se.Settings.Tools.BatchConvert.FormattingRemoveBold = FormattingRemoveBold;
         Se.Settings.Tools.BatchConvert.FormattingRemoveUnderline = FormattingRemoveUnderline;
         Se.Settings.Tools.BatchConvert.FormattingRemoveFontTags = FormattingRemoveFontTags;
+        Se.Settings.Tools.BatchConvert.FormattingRemoveFontSize = FormattingRemoveFontSize;
         Se.Settings.Tools.BatchConvert.FormattingRemoveAlignmentTags = FormattingRemoveAlignmentTags;
         Se.Settings.Tools.BatchConvert.FormattingRemoveColorTags = FormattingRemoveColors;
 
@@ -1194,6 +1196,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         FormattingRemoveBold = Se.Settings.Tools.BatchConvert.FormattingRemoveBold;
         FormattingRemoveUnderline = Se.Settings.Tools.BatchConvert.FormattingRemoveUnderline;
         FormattingRemoveFontTags = Se.Settings.Tools.BatchConvert.FormattingRemoveFontTags;
+        FormattingRemoveFontSize = Se.Settings.Tools.BatchConvert.FormattingRemoveFontSize;
         FormattingRemoveAlignmentTags = Se.Settings.Tools.BatchConvert.FormattingRemoveAlignmentTags;
         FormattingRemoveColors = Se.Settings.Tools.BatchConvert.FormattingRemoveColorTags;
 
@@ -3977,6 +3980,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
                 RemoveUnderline = FormattingRemoveUnderline,
                 RemoveColor = FormattingRemoveColors,
                 RemoveFontName = FormattingRemoveFontTags,
+                RemoveFontSize = FormattingRemoveFontSize,
                 RemoveAlignment = FormattingRemoveAlignmentTags,
             },
 
