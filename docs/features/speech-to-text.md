@@ -21,6 +21,7 @@ Subtitle Edit can automatically transcribe audio to text using Whisper-based and
 | OpenRouter | All | Online. One API key routes to Whisper, gpt-4o-transcribe, Groq and Google Chirp |
 | Alibaba Qwen3-ASR | All | Online Qwen3-ASR via Alibaba Model Studio (DashScope) |
 | Google Cloud Speech-to-Text | All | Online Google Cloud Speech-to-Text v2 (Chirp models) with word-level timings. Needs a service account key file (JSON) - the v2 API does not accept API keys |
+| Azure Speech (MAI-Transcribe) | All | Online Azure AI Speech with word-level timings. MAI-Transcribe-2.5 covers 65 languages. Needs the API key and region of a Speech resource; the key and region of the Azure text-to-speech engine are used when the fields are empty |
 | Qwen3 ASR CPP | Windows, Linux, macOS | Local Qwen3 ASR engine with downloadable GGUF models |
 | Crisp ASR | Windows, Linux, macOS | Single engine with selectable backends: Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Index-Echo, Jais, Qwen3, Mega, MOSS Diarize, VibeVoice ASR, Omni, Kyutai, SenseVoice, Voxtral |
 

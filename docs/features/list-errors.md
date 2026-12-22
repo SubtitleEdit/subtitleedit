@@ -30,6 +30,8 @@ A line with several errors appears once per error. The table has the columns **#
 | Line too wide | `1140 > 1040` (pixels) | Color text if too wide / its pixel width |
 | Overlapping | `from previous: 120 ms` or `to next: ...` | Color time code overlap |
 | Gap too short | `to next: 40 < 83 ms` | Color if gap is too short / Min gap |
+| Gap in range | The gap is inside the range | Color if gap is in range / Gap range |
+| Custom rule | The text matches one of your rules | [Custom error rules](settings.md#syntax-coloring) |
 
 Subtitles read from EBU STL or teletext are also checked against the teletext page width, regardless of the "too long" setting.
 

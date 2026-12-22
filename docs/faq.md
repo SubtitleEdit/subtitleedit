@@ -15,7 +15,7 @@ Subtitle Edit 5 is built with Avalonia UI and runs on:
 - macOS 13 (Ventura) or later on Apple Silicon (arm64), macOS 12 (Monterey) or later on Intel (x64) - macOS 14 (Sonoma) or later recommended, as that is the oldest macOS .NET 10 is supported on
 
 ### Where is my data stored?
-Subtitle Edit stores settings and data in a platform-specific data folder. You can open it with the keyboard shortcut `Ctrl+Alt+Shift+D` (Windows/Linux) or `Cmd+Alt+Shift+D` (macOS).
+Subtitle Edit stores settings and data in a platform-specific data folder. You can open it with the keyboard shortcut `Ctrl+Alt+Shift+D` (Windows/Linux) or `Control+Cmd+Option+Shift+D` (macOS).
 
 ### How do I report a bug or request a feature?
 Please open an issue on the [GitHub repository](https://github.com/SubtitleEdit/subtitleedit/issues).
@@ -78,12 +78,9 @@ Subtitle Edit supports several local and downloadable speech-to-text engines:
 - **WhisperX** — Faster-Whisper with wav2vec2 word-level alignment, standalone build (Windows x64, Linux x64, macOS Apple Silicon)
 - **Whisper OpenAI** — Original Python implementation
 - **Qwen3 ASR CPP** and **Crisp ASR** (many backends: Parakeet, Canary, Cohere, Qwen3 and more) — local engines
-- **OpenAI Compatible Server**, **OpenRouter**, **Alibaba Qwen3-ASR** and **Google Cloud Speech-to-Text** — online services
+- **OpenAI Compatible Server**, **OpenRouter**, **Alibaba Qwen3-ASR**, **Google Cloud Speech-to-Text** and **Azure Speech** — online services
 
 See [Speech to Text](features/speech-to-text.md) for details.
-- **OpenAI-compatible STT** — Send audio to any OpenAI-compatible speech endpoint
-- **Qwen3 ASR CPP** — Local GGUF-based engine (Windows, Linux, macOS)
-- **Crisp ASR** — Local engine with multiple backends (Parakeet, Canary, Cohere, Fire Red, Fun-ASR Nano, GigaAM, GLM, Granite, Qwen3, Mega, MOSS Diarize, VibeVoice ASR, Omni, Kyutai, SenseVoice, Voxtral) and a Forced-aligner picker (built-in / Canary CTC / Qwen3 / 12 wav2vec2 language aligners) for word-level timestamps
 
 ### How do I use Speech to Text?
 1. Open a video file
@@ -175,7 +172,7 @@ See the [Keyboard Shortcuts Reference](reference/keyboard-shortcuts.md) for the 
 ### Video is black with no sound, but the waveform works
 The waveform is made with FFmpeg while the picture comes from libmpv, so this points at libmpv failing to load rather than at the file.
 - Update your graphics driver from Intel/NVIDIA/AMD directly — the generic Microsoft Basic Display driver has no usable OpenGL
-- Re-download libmpv via **Options → Settings → Video player → Download libmpv**
+- Re-download libmpv via **Options → Settings → Video player → Download mpv**
 - If you installed libmpv by hand, make sure `vulkan-1.dll` sits next to `libmpv-2.dll` — recent libmpv builds do not load without it (see [Third-Party Components](third-party-components.md))
 - Check that your antivirus is not blocking `libmpv-2.dll`
 - As a cross-check, switch to VLC under **Options → Settings → Video player**; if VLC plays the file, the problem is libmpv/OpenGL

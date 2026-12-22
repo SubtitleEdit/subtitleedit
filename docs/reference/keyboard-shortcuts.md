@@ -111,6 +111,7 @@ Active while the subtitle text box has focus.
 | Ctrl+I | Toggle italic on selected lines or text |
 | Ctrl+X / Ctrl+C / Ctrl+V | Cut / copy / paste selected lines |
 | Ctrl+Shift+V | Fill selected lines with clipboard text (also on a single line) |
+| Ctrl+P | Show OCR image of the selected line, when the subtitle was made with OCR (also in the text box) |
 | Up / Down | Previous / next line |
 | PageUp / PageDown | Move the selection one page up / down |
 | Home / End | First / last line |
@@ -177,6 +178,7 @@ wins over the menu activation.
 | Ctrl+C | Copy the selected subtitle to the clipboard ("Copy (text only)" has no default key) |
 | Shift+Numpad + | Vertical zoom in (waveform focused) |
 | Shift+Numpad − | Vertical zoom out (waveform focused) |
+| Ctrl+Shift+W | Cycle waveform draw style (Ctrl on macOS too) |
 
 ## Tools
 
