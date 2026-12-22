@@ -106,6 +106,9 @@ public class EditSectionTimeControlsHeightTests
         {
             TextBoxShowButtonItalic = true,
             TextBoxShowButtonBold = showBold,
+            TextBoxShowButtonUnderline = true,
+            TextBoxShowButtonAlignment = true,
+            TextBoxShowButtonSplit = true,
             TextBoxShowButtonColor = true,
             TextBoxShowButtonRemoveFormatting = true,
             TextBoxShowButtonRecordSpeech = true,

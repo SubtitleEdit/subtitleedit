@@ -43,6 +43,9 @@ public class LanguageMain
     public string InsertedXTextsFromSubtitleY { get; set; }
     public string ItalicHint { get; set; }
     public string BoldHint { get; set; }
+    public string AlignmentHint { get; set; }
+    public string UnderlineHint { get; set; }
+    public string SplitHint { get; set; }
     public string QcBookmarks { get; set; }
     public string QcIssues { get; set; }
     public string QcNoBookmarks { get; set; }
@@ -257,6 +260,9 @@ public class LanguageMain
         InsertedXTextsFromSubtitleY = "Inserted {0} texts from subtitle file \"{1}\"";
         ItalicHint = "Italic selected lines/text";
         BoldHint = "Bold selected lines/text";
+        AlignmentHint = "Set alignment (\\an1-\\an9)";
+        UnderlineHint = "Underline selected lines/text";
+        SplitHint = "Split line";
         QcBookmarks = "Bookmarks";
         QcIssues = "Issues";
         QcNoBookmarks = "No bookmarks yet - add one with the + button.";
