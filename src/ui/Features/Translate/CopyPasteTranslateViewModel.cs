@@ -46,6 +46,11 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
 
     private int SuggestedBlockSize => SelectedProvider?.CharacterLimit - 50 ?? SeAutoTranslate.DefaultCopyPasteMaxBlockSize;
 
+    // The size to remember when a retry, not the user, made the blocks smaller.
+    private int? _blockSizeBeforeRetry;
+
+    partial void OnMaxBlockSizeChanged(int? value) => _blockSizeBeforeRetry = null;
+
     partial void OnSelectedProviderChanged(CopyPasteProvider value)
     {
         if (value?.CharacterLimit != null)
@@ -95,7 +100,7 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
     internal void StorePreferences(SeAutoTranslate settings)
     {
         settings.CopyPasteProvider = SelectedProvider.Name;
-        settings.CopyPasteMaxBlockSize = MaxBlockSize ?? SuggestedBlockSize;
+        settings.CopyPasteMaxBlockSize = _blockSizeBeforeRetry ?? MaxBlockSize ?? SuggestedBlockSize;
 
         settings.CopyPasteLineSeparator = LineSeparator ?? SeAutoTranslate.DefaultCopyPasteLineSeparator;
     }
@@ -178,7 +183,9 @@ public partial class CopyPasteTranslateViewModel : ObservableObject
                 {
                     if (canSplit)
                     {
+                        var sizeToRemember = _blockSizeBeforeRetry ?? MaxBlockSize ?? SuggestedBlockSize;
                         MaxBlockSize = retrySize;
+                        _blockSizeBeforeRetry = sizeToRemember;
                         blocks.RemoveRange(i, blocks.Count - i);
                         blocks.AddRange(translator.BuildBlocks(retrySize, string.Empty, index - startIndex));
                     }

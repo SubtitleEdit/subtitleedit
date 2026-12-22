@@ -5031,7 +5031,7 @@
     "mistralApiKeyMessage": "Meg kell adnia egy érvényes Mistral API-kulcsot.\n\nSzerezze be API-kulcsát a https://mistral.ai/ címen.",
     "tesseractOcrFailedX": "Tesseract OCR hiba:\n\n{0}",
     "ollamaOcrFailedXYZ": "Az Ollama OCR \"{0}\" modell hiba itt: {1}):\n\n{2}",
-    "llamaCppOcrFailedXYZ": "A llama.cpp OCR sikertelen (modell: \"{0}\" itt: \n\n{2}",
+    "llamaCppOcrFailedXYZ": "A llama.cpp OCR sikertelen (modell: \"{0}\" itt: {1}):\n\n{2}",
     "crispEmbedError": "CrispEmbed hiba",
     "crispEmbedCouldNotStartX": "A CrispEmbed-et nem sikerült elindítani:\n\n{0}",
     "newerTesseractXAvailable": "A Tesseract OCR újabb verziója ({0}) elérhető.\n\nLetölti és használja? A letöltött nyelvek megmaradnak.",
