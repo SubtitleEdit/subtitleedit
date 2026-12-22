@@ -553,6 +553,18 @@ namespace Nikse.SubtitleEdit.Logic
         }
 
         /// <summary>
+        /// Clears the callback if it is still <paramref name="setTopmost"/>; a newer window may
+        /// have registered its own since.
+        /// </summary>
+        public static void UnregisterUndockedTopmostSetter(Action<bool> setTopmost)
+        {
+            if (_setUndockedWindowsTopmost == setTopmost)
+            {
+                _setUndockedWindowsTopmost = null;
+            }
+        }
+
+        /// <summary>
         /// Test hook: clears leftover suspensions from tests that opened a menu or dialog and
         /// tore the window down without the matching Closed event ever firing.
         /// </summary>

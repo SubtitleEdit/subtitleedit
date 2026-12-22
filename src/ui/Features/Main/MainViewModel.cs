@@ -1129,8 +1129,7 @@ public partial class MainViewModel :
         _undoRedoManager = undoRedoManager;
         _bluRayHelper = bluRayHelper;
         _ocrImageSourceHolder = ocrImageSourceHolder;
-        _ocrImageSourceHolder.Changed += (_, _) =>
-            Dispatcher.UIThread.Post(() => HasOcrImageSource = _ocrImageSourceHolder.Source is { Count: > 0 });
+        _ocrImageSourceHolder.Changed += OnOcrImageSourceChanged;
         _mpvReloader = mpvReloader;
         _vlcReloader = vlcReloader;
         _findService = findService;
@@ -1145,7 +1144,7 @@ public partial class MainViewModel :
         _updateCheckService = updateCheckService;
 
         // Let dialogs show the current subtitle file name in their title bar - see UiUtil.MakeWindowTitle.
-        UiUtil.CurrentSubtitleFileNameProvider = () => _subtitleFileName;
+        UiUtil.CurrentSubtitleFileNameProvider = GetSubtitleFileNameForTitles;
 
         _loading = true;
         EditText = string.Empty;
@@ -35673,6 +35672,12 @@ public partial class MainViewModel :
     /// </summary>
     internal void OnWindowActivated(object? sender, EventArgs e)
     {
+        // With several editor windows (File > New window) these follow the one in use; the
+        // window created last used to keep them, also after it was closed.
+        UiUtil.CurrentSubtitleFileNameProvider = GetSubtitleFileNameForTitles;
+        SubtitleLineViewModel.AssaHeaderProvider =
+            SelectedSubtitleFormat is AdvancedSubStationAlpha or SubStationAlpha ? GetAssaHeader : null;
+
         var previous = _focusBeforeWindowDeactivated;
         _focusBeforeWindowDeactivated = null;
         var gridOrigin = _gridFocusBeforeWaveformHover;
@@ -38362,6 +38367,37 @@ public partial class MainViewModel :
         }
     }
 
+    /// <summary>
+    /// Lets go of what outlives this editor window, so a closed one (File > New window) can be
+    /// garbage collected: the singleton image source and the static callbacks point at this
+    /// view model, and the service container keeps every undo manager it made until the app exits.
+    /// Only for a window that has closed - the view model cannot be used again.
+    /// </summary>
+    internal void ReleaseAfterClosed()
+    {
+        StopBackgroundWork();
+        _ocrImageSourceHolder.Changed -= OnOcrImageSourceChanged;
+        WindowService.UnregisterUndockedTopmostSetter(SetUndockedWindowsTopmost);
+        _undoRedoManager.Dispose();
+
+        if (UiUtil.CurrentSubtitleFileNameProvider == GetSubtitleFileNameForTitles)
+        {
+            UiUtil.CurrentSubtitleFileNameProvider = null;
+        }
+
+        if (SubtitleLineViewModel.AssaHeaderProvider == GetAssaHeader)
+        {
+            SubtitleLineViewModel.AssaHeaderProvider = null;
+        }
+    }
+
+    private string? GetSubtitleFileNameForTitles() => _subtitleFileName;
+
+    private string? GetAssaHeader() => _subtitle?.Header;
+
+    private void OnOcrImageSourceChanged(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(() => HasOcrImageSource = _ocrImageSourceHolder.Source is { Count: > 0 });
+
     // Preview settle window after the last keystroke. Deliberately shorter than
     // IsUserEditing()'s 500 ms undo window: the expensive serialize now runs off the UI
     // thread in MpvReloader.RefreshMpv, so a refresh landing in a short typing pause no
@@ -40208,7 +40244,7 @@ public partial class MainViewModel :
 
         // Size tags ({\fs30}) are measured against the line's style for the pixel-width check
         // (#17444); the header is read on demand as styles edits replace it.
-        SubtitleLineViewModel.AssaHeaderProvider = skip ? () => _subtitle?.Header : null;
+        SubtitleLineViewModel.AssaHeaderProvider = skip ? GetAssaHeader : null;
 
         if (SubtitleLineViewModel.SkipEmptyLinesInLineCount == skip)
         {

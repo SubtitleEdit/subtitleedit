@@ -121,10 +121,15 @@ public sealed class UndoRedoManager : IUndoRedoManager
 
     public void StartChangeDetection()
     {
-        ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
-
         lock (_lock)
         {
+            // Not an error: a command still running when its window closes restarts detection
+            // when it finishes. Checked under _lock, which Dispose takes to stop the timer.
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return;
+            }
+
             if (_changeDetectionTimer is null)
                 throw new InvalidOperationException(
                     "Call SetupChangeDetection() before StartChangeDetection().");
@@ -174,6 +179,12 @@ public sealed class UndoRedoManager : IUndoRedoManager
 
     private void DoCore(UndoRedoItem action)
     {
+        // A check already running when the window closed must not store a copy again.
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         _undoList.Add(action);
         _redoList.Clear();
 
@@ -552,7 +563,16 @@ public sealed class UndoRedoManager : IUndoRedoManager
         }
 
         StopChangeDetection();
-        _changeDetectionTimer?.Dispose();
+        lock (_lock)
+        {
+            _changeDetectionTimer?.Dispose();
+
+            // The service container holds on to this object until the app exits, so drop the
+            // editor window behind the client and up to 100 copies of its subtitle.
+            _undoRedoClient = null;
+            _undoList.Clear();
+            _redoList.Clear();
+        }
     }
 
     // -------------------------------------------------------------------------
