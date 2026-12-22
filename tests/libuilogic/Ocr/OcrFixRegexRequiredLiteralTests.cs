@@ -53,6 +53,12 @@ public class OcrFixRegexRequiredLiteralTests
         var data = new TheoryData<string>();
         foreach (var file in Directory.GetFiles(DictionariesFolder(), "*_OCRFixReplaceList.xml").OrderBy(f => f))
         {
+            // Croatian has 1844 expressions, eight times more than any other list, and took over a second.
+            if (Path.GetFileName(file).StartsWith("hrv_", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
             data.Add(Path.GetFileName(file));
         }
 

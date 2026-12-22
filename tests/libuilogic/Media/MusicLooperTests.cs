@@ -65,12 +65,17 @@ public class MusicLooperTests : IDisposable
         return new MusicAudio(SampleRate, channels, samples);
     }
 
+    // Making the song and finding its loop is slow, and nothing changes them, so tests share both.
+    private static readonly Lazy<(MusicAudio Song, MusicLoop Loop)> SteadySong = new(() =>
+    {
+        var song = MakeSong(120, 60);
+        return (song, MusicLooper.FindLoop(song, 120));
+    });
+
     [Fact]
     public void FindLoop_SteadySong_IsBarAlignedWholePhrasesBeforeTheOutro()
     {
-        var song = MakeSong(120, 60);
-
-        var loop = MusicLooper.FindLoop(song, 120);
+        var (_, loop) = SteadySong.Value;
 
         Assert.True(loop.IsBarAligned);
         Assert.InRange(loop.MeasuredBpm, 119.5, 120.5);
@@ -111,8 +116,7 @@ public class MusicLooperTests : IDisposable
     [Fact]
     public void Render_LongerThanSource_HasExactLengthKeepsLevelAndFadesOut()
     {
-        var song = MakeSong(120, 60);
-        var loop = MusicLooper.FindLoop(song, 120);
+        var (song, loop) = SteadySong.Value;
 
         var rendered = MusicLooper.Render(song, loop, 185.5, fadeOutSeconds: 3);
 
@@ -141,13 +145,12 @@ public class MusicLooperTests : IDisposable
     [Fact]
     public void Render_ShorterThanLoopEnd_IsATrim()
     {
-        var song = MakeSong(120, 60);
-        var loop = MusicLooper.FindLoop(song, 120);
+        var (song, loop) = SteadySong.Value;
 
         var rendered = MusicLooper.Render(song, loop, 10, fadeOutSeconds: 0);
 
         Assert.Equal(10 * SampleRate, rendered.FrameCount);
-        Assert.Equal(song.Samples.Take(rendered.Samples.Length), rendered.Samples);
+        Assert.True(song.Samples.AsSpan(0, rendered.Samples.Length).SequenceEqual(rendered.Samples));
     }
 
     [Fact]
