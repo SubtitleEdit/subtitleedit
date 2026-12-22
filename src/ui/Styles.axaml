@@ -79,9 +79,7 @@
                                                   IsScrollChainingEnabled="{TemplateBinding (ScrollViewer.IsScrollChainingEnabled)}"
                                                   AllowAutoHide="{TemplateBinding (ScrollViewer.AllowAutoHide)}"
                                                   BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
-                                        <!-- Keep the hook of a leading j inside the viewport. TextBox padding
-                                             sits outside the ScrollViewer and cannot protect overhanging glyphs. -->
-                                        <Panel Margin="1,0,0,0">
+                                        <Panel>
                                             <TextBlock Name="PART_Placeholder"
                                                        Foreground="{TemplateBinding PlaceholderForeground}"
                                                        Opacity="{DynamicResource TextControlPlaceholderOpacity}"
