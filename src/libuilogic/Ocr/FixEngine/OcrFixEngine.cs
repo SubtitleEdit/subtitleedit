@@ -255,7 +255,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         }
 
         var suffix = word[(dot + 1)..];
-        return _abbreviations.Contains(word[..(dot + 1)]) ||
+        return _wordSkipList.Contains(word[..dot]) || _abbreviations.Contains(word[..(dot + 1)]) ||
                SingleDotExtensions.Contains(suffix) || AmbiguousFileExtensions.Contains(suffix);
     }
 
@@ -283,7 +283,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         }
 
         var word = match.Groups[1].Value;
-        return !IsSpelledCorrect(word) && FixSlashMisreadAsL(word) != word;
+        return !_wordSkipList.Contains(address) && !IsSpelledCorrect(word) && FixSlashMisreadAsL(word) != word;
     }
 
     private OcrFixLineResult FixText(int index, string text, bool doTryToGuessUnknownWords,

@@ -376,6 +376,22 @@ Uses regex patterns to fix errors, but only applies the replacement if the corre
 - Fixing missing spaces after common words
 - Pattern-based corrections that should only apply if the result is a valid word
 
+#### Sentence breaks and paths
+
+The English OCR list adds a space between words separated by three dots. For example, `Well...done!` becomes `Well... done!`. A single period needs more evidence because it could introduce a file extension.
+
+In `RegularExpressionsIfSpelledCorrectly`, set `capitalizeAfterPeriod="true"` to check two words. Give `spellCheck` the words separated by one space and put a period and a space between them in `replaceWith`. If both words are in the dictionary, the rule capitalizes the first letter after the period. For example, the following rule can turn `teI/ing.okay` into `telling. Okay` when an image matcher reads two lowercase Ls as `I/` or `/I`.
+
+```xml
+<RegEx find="\A([A-Za-z][a-z]+)(?:I/|/I)([a-z]{2,})\.([A-Za-z][a-z]{3,})\z"
+       spellCheck="$1ll$2 $3" replaceWith="$1ll$2. $3"
+       capitalizeAfterPeriod="true" imageMatcher="true" />
+```
+
+For these sentence-break rules, `imageMatcher="true"` limits the rule to a possible relative filename that occupies the entire line and contains `I/` or `/I`. Only image-based OCR uses this exception. The separate English rule for sentences ending in `!` or `?` can also handle text such as `telling.wait!`.
+
+Subtitle Edit protects URLs and explicit paths such as `./teI/ing.okay`, `/usr/local/bin`, and `C:\subs\file.srt`. A leading slash can also be a misread letter in a word like `/itt/e`. A bare relative filename can look identical to dialogue. If a correction is unwanted, use **Skip all** or disable the matching rule in **Word lists → Regex rules**.
+
 ### Creating Custom Rules
 
 To add your own OCR fix rules:

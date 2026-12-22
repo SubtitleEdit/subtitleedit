@@ -258,6 +258,23 @@ public class OcrFixSlashMisreadAsLTests : IDisposable
     [InlineData("user@example.okay!", "user@example.okay!")]
     public void FixOcrErrors_EnglishList_SpacesPunctuationBetweenWords(string input, string expected)
     {
+        var result = CreateEnglishEngine().FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
+        Assert.Equal(expected, result.GetText());
+    }
+
+    [Theory]
+    [InlineData("teI/ing.okay", "teI/ing")]
+    [InlineData("teI/ing.okay", "teI/ing.okay")]
+    [InlineData("We//...done!", "We//...done!")]
+    public void FixOcrErrors_SkipAllProtectsDottedToken(string input, string skipped)
+    {
+        var engine = CreateEnglishEngine();
+        engine.SkipAll(skipped);
+        Assert.Equal(input, engine.FixOcrErrors(0, input, false).GetText());
+    }
+
+    private IOcrFixEngine CreateEnglishEngine()
+    {
         const string fileName = "eng_OCRFixReplaceList.xml";
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Dictionaries", fileName)))
@@ -269,9 +286,7 @@ public class OcrFixSlashMisreadAsLTests : IDisposable
         File.Copy(Path.Combine(dir.FullName, "Dictionaries", fileName),
             Path.Combine(_tempDictionariesFolder, fileName), overwrite: true);
 
-        var result = CreateEngine().FixOcrErrors(0, input, doTryToGuessUnknownWords: false);
-
-        Assert.Equal(expected, result.GetText());
+        return CreateEngine();
     }
 
     private static IOcrFixEngine CreateEngine(bool fixImageMatcherMisreads = true)

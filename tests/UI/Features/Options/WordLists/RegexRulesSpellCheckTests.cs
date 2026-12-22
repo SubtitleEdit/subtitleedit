@@ -107,6 +107,20 @@ public class RegexRulesSpellCheckTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void TestPane_CapitalizesSentenceBreakLikeOcr()
+    {
+        File.WriteAllText(_fileName, """
+            <ReplaceList><RegularExpressionsIfSpelledCorrectly>
+                <RegEx find="([a-z]+)\.([a-z]+)" spellCheck="$1 $2" replaceWith="$1. $2" capitalizeAfterPeriod="true" />
+            </RegularExpressionsIfSpelledCorrectly></ReplaceList>
+            """);
+        var vm = MakeViewModel();
+        vm.SelectedRule = Assert.Single(vm.Rules);
+        vm.TestText = "telling.wait!";
+        Assert.Equal("telling. Wait!", RegexRulesViewModel.Describe(vm.OutputSegments));
+    }
+
+    [AvaloniaFact]
     public void Window_HasSpellCheckWordField()
     {
         var vm = MakeViewModel();

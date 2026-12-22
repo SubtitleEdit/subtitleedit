@@ -23,6 +23,16 @@ public class SpellCheckRegex
     public bool CapitalizeAfterPeriod { get; set; }
     public string ReplaceWith { get; set; } = string.Empty;
 
+    // Shared by the OCR engine and the regex editor's replacement preview.
+    public static string FormatSentenceBreak(string replacement)
+    {
+        var separator = replacement.IndexOf(". ", StringComparison.Ordinal);
+        var start = separator + 2;
+        return separator < 0 || start >= replacement.Length
+            ? replacement
+            : replacement[..start] + char.ToUpperInvariant(replacement[start]) + replacement[(start + 1)..];
+    }
+
     /// <summary>
     /// Applies the regex rule to the input text.
     /// </summary>
@@ -43,6 +53,11 @@ public class SpellCheckRegex
 
         return FindRegEx.Replace(input, match =>
         {
+            if (ImageMatcher && match.Length != input.Length)
+            {
+                return match.Value;
+            }
+
             // A token that is already a correctly spelled word is not an OCR error - leave it
             // alone even when the "fixed" form is also a dictionary word. E.g. Dutch "Al die
             // regels" must not become "AI die regels" just because "AI" is a word too.
@@ -61,15 +76,15 @@ public class SpellCheckRegex
                 var words = wordToCheck.Split(' ');
                 var replacement = match.Result(ReplaceWith);
                 var separator = replacement.IndexOf(". ", StringComparison.Ordinal);
-                if (words.Length != 2 || separator < 0 || separator + 2 >= replacement.Length ||
+                if (words.Length != 2 || words[0].Length == 0 || words[1].Length == 0 ||
+                    separator < 0 || separator + 2 >= replacement.Length ||
                     !isReplacementWordCorrect(words[0]) || !isReplacementWordCorrect(words[1]))
                 {
                     return match.Value;
                 }
 
                 wordsToIgnore.Add(match.Value);
-                var start = separator + 2;
-                return replacement[..start] + char.ToUpperInvariant(replacement[start]) + replacement[(start + 1)..];
+                return FormatSentenceBreak(replacement);
             }
 
             if (!string.IsNullOrEmpty(ReplaceAllFrom))

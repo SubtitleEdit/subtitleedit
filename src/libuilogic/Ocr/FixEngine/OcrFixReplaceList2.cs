@@ -1767,7 +1767,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                     if (spellCheckFinds.Add(r.Find))
                     {
                         rules.Add(new OcrFixRegexRule(r.Find, r.ReplaceWith, isUser, !removedSpellCheck.Contains(r.Find),
-                            r.SpellCheckWord, r.ReplaceAllFrom, r.ReplaceAllTo));
+                            r.SpellCheckWord, r.ReplaceAllFrom, r.ReplaceAllTo, r.CapitalizeAfterPeriod));
                     }
                 }
             }
