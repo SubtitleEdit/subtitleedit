@@ -12,7 +12,7 @@
 - **Auto-translate** via local LLMs (llama.cpp with automatic server start, Ollama, LM Studio — each also as an *advanced* engine that translates in batches with context, a synopsis and a glossary), any OpenAI-compatible API, DeepL, or self-hosted services (LibreTranslate, NLLB).
 - **Image-based output** — Blu-Ray sup, BDN-XML, DOST, FCP (Final Cut Pro + image), D-Cinema interop / SMPTE 2014 (also as a DCP-ready SMPTE MXF track file), images-with-time-code.
 - **Operations pipeline** — offset, fps change, change-speed, renumber, adjust-duration, fix-common-errors, merge/split, balance, redo casing, RTL fixes, multiple-replace, custom-text format, plain text.
-- **Cross-platform** — Windows, Linux, macOS. Only requires the .NET runtime; no display or GUI needed.
+- **Cross-platform** — Windows, Linux, macOS. The released binaries are self-contained, so no .NET installation is needed; no display or GUI either.
 
 ## Installation
 
@@ -274,6 +274,7 @@ An AVI stream header carries no language, so a multi-stream `.avi` names its out
 |---|---|
 | `--track-number:<list>` | Comma-separated track numbers to keep |
 | `--forced-only` | MKV: keep only forced tracks |
+| `--forced-cues:<all\|only\|both>` | Image sources (Blu-ray/HD-DVD sup, VobSub, MKV PGS) to text: which cues to save, by the forced flag on each cue. `all` is the default, `only` writes just the forced cues to `name.forced.srt`, and `both` writes the full file and the forced one from a single OCR run. Ignored for image output |
 | `--teletext-only` | TS: skip DVB-sub OCR (teletext only) |
 | `--teletext-only-page:<n>` | TS: extract only this teletext page |
 

@@ -5,7 +5,7 @@ Subtitle Edit 5 is a rewrite of Subtitle Edit on Avalonia, so it runs on Windows
 ## Platform and Look
 
 - **macOS** is a supported platform, next to Windows and Linux (with a Flatpak build).
-- **Themes** - several light and dark themes and icon sets, chosen from preview cards, or follow the system theme (see [Settings → Appearance](settings.md#appearance)).
+- **Themes** - several light and dark themes, including Nord, Midnight Cinema, Sakura and Brown Forest, plus icon sets, chosen from preview cards, or follow the system theme (see [Settings → Appearance](settings.md#appearance)).
 - **High-DPI aware** UI with separate **UI scale** and **Font scale** settings.
 - **Search in Settings** finds any option, and Settings.json gets automatic backups.
 - **In-app updates** - pick the stable or beta channel, and get a quiet notice at startup when a newer build is out (see [Settings → Updates](settings.md#updates)).
@@ -30,6 +30,9 @@ Subtitle Edit 5 is a rewrite of Subtitle Edit on Avalonia, so it runs on Windows
 - **Show formatting in the grid** - italic, bold and colors are drawn in the grid, or **Hide tags** shows tag-heavy ASSA lines as plain text (see [Formatting display](subtitle-grid.md#formatting-display)).
 - **Tag coloring** in the text box - HTML and ASSA tags are colored as you type, with live spell check, IME and right-to-left text still working.
 - **Live spell check in the grid** - misspelled words are underlined, with suggestions in the context menu (see [Spell Check](spell-check.md)).
+- **Inline editing** in the grid, or the text box above it (see [Text box position](text-editor.md#text-box-position)).
+- **Custom error rules** - color lines that match your own regular expressions (see [Syntax coloring](settings.md#syntax-coloring)).
+- **Bookmarks** have six colors and multi-line notes, and show on the waveform (see [Bookmarks](subtitle-grid.md#bookmarks)).
 - **Columns...** to reorder and hide grid columns, plus optional *Shot in/out* columns.
 - **Statistics dashboard** with KPI tiles, checks and a CPS histogram (see [Statistics](statistics.md)).
 - **Time code mode "Frame numbers"** shows absolute frame numbers (see [Settings → General](settings.md#general)).
@@ -37,13 +40,16 @@ Subtitle Edit 5 is a rewrite of Subtitle Edit on Avalonia, so it runs on Windows
 
 ## Main Window and Layouts
 
-- **Layout 14** - a quality control layout: the file's errors with Fix buttons, bookmarks, play and text-to-speech buttons, override tag chips above the text, and a timeline with a video thumbnail row and subtitle rows (by layer, actor or style) above the waveform (see [Layouts](main-window.md#layouts)).
+- **Dubbing layout** (14) - voice the script line by line next to the video, with a voice per speaker (see [Dubbing layout](main-window.md#dubbing-layout)).
+- **Errors and bookmarks panel** in any layout, with Fix buttons, play buttons and override tag chips (see [Errors and bookmarks panel](main-window.md#errors-and-bookmarks-panel)).
+- **Subtitle tracks and video thumbnails** above the waveform in any layout, grouped by layer, actor or style (see [Subtitle tracks](main-window.md#subtitle-tracks-above-the-waveform)).
 - **Layouts 12 and 13** put the text box below the video player.
 
 ## Video and Waveform
 
 - **FFmpeg video player** - hardware decoding, exact frame stepping (also variable frame rate), and an audio track picker (see [Supported video players](video-player.md#supported-video-players)).
 - **Show speech only** waveform (see [Speech-only waveform](audio-visualizer.md#speech-only-waveform)), customizable waveform toolbar, and importable waveform themes.
+- **Pens** and **Ribbon** waveforms, and eight spectrogram styles including Harmonic Traces and Mel Bands (see [Waveform draw styles](audio-visualizer.md#waveform-draw-styles)).
 - **Guess start / Guess end** move a line's edge to where the speech starts or stops on the waveform.
 - **Video → More** has new tools:
   - **Cut video**, with transitions and fade from/to black (see [Cut video](cut-video.md)).
@@ -64,7 +70,7 @@ Subtitle Edit 5 is a rewrite of Subtitle Edit on Avalonia, so it runs on Windows
 ## Speech to Text
 
 - **Crisp ASR** - one engine with many backends (Parakeet, Canary, Qwen3, Voxtral, GigaAM, SenseVoice, ReazonSpeech and more), downloaded and managed by Subtitle Edit.
-- **Qwen3 ASR**, **Google Cloud Speech-to-Text v2**, and an **OpenAI-compatible** engine (also vLLM).
+- **Qwen3 ASR**, **Google Cloud Speech-to-Text v2**, **Azure Speech** (MAI-Transcribe), and an **OpenAI-compatible** engine (also vLLM).
 - **WhisperX** as a standalone build - no Python install needed.
 - **Detect speakers** (diarization), a choice of VAD, and **Isolate speech** before transcribing (see [Isolate speech](speech-to-text.md#isolate-speech-crisp-asr)).
 - **Forced-aligner picker** for word-level time codes, and **auto-detect language**.

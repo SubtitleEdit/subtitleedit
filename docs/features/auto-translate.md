@@ -83,6 +83,7 @@ The dictionary is used only in the Auto Translate window. Batch Convert does not
 - **Anthropic Claude** — AI translation (requires API key)
 - **Groq** — AI translation (requires API key)
 - **OpenRouter** — AI translation (requires API key)
+- **OpenCode Go** — AI translation through [OpenCode Go](https://opencode.ai/docs/console/go/) (requires API key)
 - **API Route** — AI translation through [api-route.com](https://www.api-route.com) (requires API key)
 - **Lara** — AI translation (requires API key)
 - **Perplexity** — AI translation (requires API key)

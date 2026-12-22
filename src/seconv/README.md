@@ -3,7 +3,7 @@
 A modern, headless command-line utility for batch converting subtitle files between formats.
 It reuses Subtitle Edit's core libraries (libse, libuilogic), so `seconv` supports the same
 formats, operations, and OCR engines as the desktop app — without any Avalonia / GUI dependency.
-Cross-platform (Windows, Linux, macOS); only needs the .NET 10 runtime.
+Cross-platform (Windows, Linux, macOS). The released binaries are self-contained; building from source needs the .NET 10 SDK.
 
 ## What it does
 
