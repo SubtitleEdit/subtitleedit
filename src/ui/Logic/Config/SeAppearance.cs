@@ -1,4 +1,4 @@
-using Avalonia.Media;
+﻿using Avalonia.Media;
 using static Nikse.SubtitleEdit.Features.Main.Layout.InitLayout;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
@@ -165,7 +165,7 @@ public class SeAppearance
         FontName = System.OperatingSystem.IsMacOS() ? "Helvetica Neue" : "Default";
         SubtitleTextBoxAndGridFontName = "Default";
         SubtitleGridFontSize = 13d;
-        SubtitleGridTextSingleLineSeparator = " ? "; // "<br />";
+        SubtitleGridTextSingleLineSeparator = " ⏎ "; // "<br />";
         SubtitleGridTextDisplay = nameof(Features.Options.Settings.SubtitleGridTextDisplayMode.Clip);
         SubtitleEditBoxPosition = nameof(Features.Options.Settings.SubtitleEditBoxPosition.Below);
         SubtitleTextBoxFontSize = 15d;

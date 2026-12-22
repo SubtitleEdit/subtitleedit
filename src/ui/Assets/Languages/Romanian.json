@@ -1269,6 +1269,7 @@
     "copyTextFromOriginalToCurrent": "Copiază textul din subtitrarea originală în cea curentă",
     "insertedXTextsFromSubtitleY": "S-au inserat {0} texte din fișierul de subtitrări „{1}”",
     "italicHint": "Linii/text selectat în italic",
+    "boldHint": "Aplică stilul aldin liniilor/textului selectat",
     "qcBookmarks": "Marcaje",
     "qcIssues": "Probleme",
     "qcNoBookmarks": "Încă nu există marcaje - adaugă unul cu butonul +.",
@@ -4292,7 +4293,6 @@
       "textBoxButtonShowUnbreak": "Casetă de text: afișează butonul de unire pe un rând",
       "textBoxButtonShowItalic": "Casetă de text: afișează butonul italic",
       "textBoxButtonShowBold": "Casetă de text: afișează butonul aldin",
-        "textBoxButtonShowBold": "Casetă de text: afișează butonul aldin",
       "textBoxButtonShowColor": "Casetă de text: afișează butonul de culoare",
       "textBoxButtonShowRemoveFormatting": "Casetă de text: afișează butonul de eliminare a formatării",
       "textBoxButtonShowAiAssistant": "Casetă de text: afișează butonul asistentului AI",
@@ -5649,8 +5649,7 @@
     "exportAsExcel": "Fișier Excel (.xlsx)...",
     "exportAsHtml": "Pagină web (.html)...",
     "exportFileX": "Fișier: {0}",
-    "exportGeneratedX": "Generat: {0}", 
-        "textBoxButtonShowBold": "Caseta de text: afi?eaza butonul aldin",
+    "exportGeneratedX": "Generat: {0}",
     "exportMadeWithSubtitleEdit": "Realizat cu Subtitle Edit"
   }
 }
