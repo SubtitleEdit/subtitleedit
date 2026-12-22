@@ -144,6 +144,7 @@ public class SeAppearance
     public bool TextBoxShowButtonAutoBreak { get; set; }
     public bool TextBoxShowButtonUnbreak { get; set; }
     public bool TextBoxShowButtonItalic { get; set; }
+    public bool TextBoxShowButtonBold { get; set; }
     public bool TextBoxShowButtonColor { get; set; }
     public bool TextBoxShowButtonRemoveFormatting { get; set; }
     public bool TextBoxShowButtonAiAssistant { get; set; }
@@ -235,6 +236,7 @@ public class SeAppearance
         TextBoxShowButtonAutoBreak = true;
         TextBoxShowButtonUnbreak = true;
         TextBoxShowButtonItalic = false;
+        TextBoxShowButtonBold = false;
         TextBoxShowButtonColor = false;
         TextBoxShowButtonRemoveFormatting = false;
         TextBoxShowButtonAiAssistant = true;

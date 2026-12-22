@@ -42,6 +42,7 @@ public class LanguageMain
     public string CopyTextFromOriginalToCurrent { get; set; }
     public string InsertedXTextsFromSubtitleY { get; set; }
     public string ItalicHint { get; set; }
+    public string BoldHint { get; set; }
     public string QcBookmarks { get; set; }
     public string QcIssues { get; set; }
     public string QcNoBookmarks { get; set; }
@@ -255,6 +256,7 @@ public class LanguageMain
         CopyTextFromOriginalToCurrent = "Copy text from original to current subtitle";
         InsertedXTextsFromSubtitleY = "Inserted {0} texts from subtitle file \"{1}\"";
         ItalicHint = "Italic selected lines/text";
+        BoldHint = "Bold selected lines/text";
         QcBookmarks = "Bookmarks";
         QcIssues = "Issues";
         QcNoBookmarks = "No bookmarks yet - add one with the + button.";
