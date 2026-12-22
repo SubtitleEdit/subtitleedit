@@ -1,13 +1,11 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
-using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Primitives;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Styling;
 using Nikse.SubtitleEdit.Controls;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -116,20 +114,10 @@ public class NOcrCharacterAddWindow : Window
             },
         };
 
-        vm.TextBoxNew = EditorChrome.AsTextField(UiUtil.MakeTextBox(100, vm, nameof(vm.NewText)), Se.Language.General.Text);
-        // The hook of an italic j extends left of the text origin. Leave room inside
-        // the scroll viewport, since TextBox padding sits outside its clipping edge.
-        vm.TextBoxNew.Styles.Add(new Style(x => x.OfType<TextBox>().Template().OfType<TextPresenter>())
-        {
-            Setters = { new Setter(MarginProperty, new Thickness(4, 0, 0, 0)) },
-        });
+        vm.TextBoxNew = EditorChrome.AsTextField(OcrCharacterTextBox.Create(vm, nameof(vm.NewText)), Se.Language.General.Text);
         vm.TextBoxNew.Width = double.NaN;
         vm.TextBoxNew.Margin = new Thickness(0);
         vm.TextBoxNew.HorizontalAlignment = HorizontalAlignment.Stretch;
-        if (!string.IsNullOrEmpty(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName))
-        {
-            vm.TextBoxNew.FontFamily = FontFamilyHelper.Make(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName);
-        }
         vm.TextBoxNew.FontStyle = vm.IsNewTextItalic ? FontStyle.Italic : FontStyle.Normal;
 
         var image = new Image
