@@ -337,7 +337,10 @@ public partial class CompareViewModel : ObservableObject
         {
             var left = LeftSubtitles[index];
             var right = RightSubtitles[index];
-            Utilities.GetTotalAndChangedWords(left.Text, right.Text, ref totalWords, ref wordsChanged, IgnoreWhiteSpace, IgnoreFormatting, ShouldBreakToLetter());
+            if (!onlyShowOtherDiff)
+            {
+                Utilities.GetTotalAndChangedWords(left.Text, right.Text, ref totalWords, ref wordsChanged, IgnoreWhiteSpace, IgnoreFormatting, ShouldBreakToLetter());
+            }
 
             bool isDifference;
             bool isTextDifference;
@@ -467,7 +470,11 @@ public partial class CompareViewModel : ObservableObject
 
     private void SetStatusText(List<int> differences, int totalWords, int wordsChanged, int min)
     {
-        if (differences.Count >= min)
+        if (SelectedCompareVisual.Type == CompareVisualType.ShowOnlyOtherDifferences)
+        {
+            StatusText = string.Format(Se.Language.File.XNumberOfDifference, differences.Count);
+        }
+        else if (differences.Count >= min)
         {
             StatusText = Se.Language.File.SubtitlesNotAlike;
         }

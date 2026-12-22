@@ -321,6 +321,17 @@ public class CompareEditTests : IDisposable
         Assert.Equal(new[] { "Three", "Four" }, vm.Rows.Select(p => p.Left.Text));
         Assert.Equal(3, vm.DifferenceCount);
         Assert.Equal(1, vm.TextDifferenceCount);
+        Assert.Equal(string.Format(Se.Language.File.XNumberOfDifference, 2), vm.StatusText);
+    }
+
+    [AvaloniaFact]
+    public void OtherDifferences_AllLinesRetimed_ReportsCount()
+    {
+        var vm = Open(MakeLines(("One", 0), ("Two", 2000)), MakeLines(("One", 350), ("Two", 2350)));
+        vm.ShowOtherDifferencesCommand.Execute(null);
+        Settle();
+
+        Assert.Equal(string.Format(Se.Language.File.XNumberOfDifference, 2), vm.StatusText);
     }
 
     [AvaloniaFact]
