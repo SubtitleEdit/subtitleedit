@@ -2384,16 +2384,16 @@ public static partial class InitListViewAndEditBox
             var splitFlyout = new MenuFlyout();
             splitFlyout.Opening += vm.TextBoxContextOpening;
             WindowService.SuspendUndockedTopmostWhileOpen(splitFlyout);
-            var splitVideoItem = new MenuItem { Header = Se.Language.General.SplitLineAtVideoAndTextBoxPosition, Command = vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand };
+            var splitVideoItem = new MenuItem { Header = Se.Language.General.SplitLineAtVideoAndTextBoxPosition };
             splitVideoItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsTextBoxSplitAtCursorAndVideoPositionVisible)));
-            var splitCursorItem = new MenuItem { Header = Se.Language.General.SplitLineAtTextBoxCursorPosition, Command = vm.SplitAtTextBoxCursorPositionCommand };
+            var splitCursorItem = new MenuItem { Header = Se.Language.General.SplitLineAtTextBoxCursorPosition };
             splitFlyout.Items.Add(splitVideoItem);
             splitFlyout.Items.Add(splitCursorItem);
             var splitButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.ViewSplitVertical, Se.Language.Main.SplitHint);
             var originalFocusedBeforeSplit = false;
             splitButton.AddHandler(InputElement.PointerPressedEvent, (_, _) => originalFocusedBeforeSplit = vm.EditTextBoxOriginal.IsFocused, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-            splitVideoItem.Click += (_, _) => { if (originalFocusedBeforeSplit) vm.EditTextBoxOriginal.Focus(); };
-            splitCursorItem.Click += (_, _) => { if (originalFocusedBeforeSplit) vm.EditTextBoxOriginal.Focus(); };
+            splitVideoItem.Click += (_, _) => { if (originalFocusedBeforeSplit) vm.EditTextBoxOriginal.Focus(); if (vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand.CanExecute(null)) vm.SplitAtVideoPositionAndTextBoxCursorPositionCommand.Execute(null); };
+            splitCursorItem.Click += (_, _) => { if (originalFocusedBeforeSplit) vm.EditTextBoxOriginal.Focus(); if (vm.SplitAtTextBoxCursorPositionCommand.CanExecute(null)) vm.SplitAtTextBoxCursorPositionCommand.Execute(null); };
             splitButton.Flyout = splitFlyout;
             buttonPanel.Children.Add(splitButton);
         }
