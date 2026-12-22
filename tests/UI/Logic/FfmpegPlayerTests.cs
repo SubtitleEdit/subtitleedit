@@ -217,6 +217,26 @@ public class FfmpegPlayerTests
         Assert.Contains(FfmpegLibraries.AvCodecMajor.ToString(), FfmpegLibraries.AvCodecFileName);
     }
 
+    [Theory]
+    [InlineData(0, 0, 0, 0, 0, true)]
+    [InlineData(-1, 0, 0, 0, 0, false)]
+    [InlineData(0, 1, 0, 0, 0, false)]
+    [InlineData(0, 0, -1, 0, 0, false)]
+    [InlineData(0, 0, 0, 1, 0, false)]
+    [InlineData(0, 0, 0, 0, -1, false)]
+    public void AreVersionsCompatible_RequiresEveryMajorButAllowsMinorAndPatchChanges(
+        int codecOffset, int formatOffset, int utilOffset, int scaleOffset, int resampleOffset, bool expected)
+    {
+        static uint Version(int major) => ((uint)major << 16) | 0x1234;
+
+        Assert.Equal(expected, FfmpegLibraries.AreVersionsCompatible(
+            Version(ffmpeg.LIBAVCODEC_VERSION_MAJOR + codecOffset),
+            Version(ffmpeg.LIBAVFORMAT_VERSION_MAJOR + formatOffset),
+            Version(ffmpeg.LIBAVUTIL_VERSION_MAJOR + utilOffset),
+            Version(ffmpeg.LIBSWSCALE_VERSION_MAJOR + scaleOffset),
+            Version(ffmpeg.LIBSWRESAMPLE_VERSION_MAJOR + resampleOffset)));
+    }
+
     [Fact]
     public void IsAvailable_NotWithTheFfmpegOfAnotherVersionThatLibMpvLoaded()
     {

@@ -11,7 +11,7 @@ namespace Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 /// Locates and initializes the FFmpeg shared libraries (avformat, avcodec, avutil, swscale,
 /// swresample) used by <see cref="FfmpegPlayer"/>. The bindings come from FFmpeg.AutoGen, which
 /// loads the libraries lazily on the first call, so "can we play at all" is answered by trying
-/// one harmless call and catching the load failure.
+/// the version functions and catching any load failure.
 /// <para>
 /// The bindings are generated against one FFmpeg major version (see <see cref="MajorVersion"/>),
 /// so the library files must be from that release line - the version is part of the file name
@@ -62,7 +62,7 @@ public static class FfmpegLibraries
 
     /// <summary>
     /// True when the FFmpeg libraries can be loaded. The first call resolves the search path and
-    /// makes a probe call into libavutil; the result is cached until <see cref="Reset"/>.
+    /// checks the ABI major of each required library; the result is cached until <see cref="Reset"/>.
     /// </summary>
     public static bool IsAvailable()
     {
@@ -160,19 +160,11 @@ public static class FfmpegLibraries
             // An empty RootPath leaves the lookup to the system loader (PATH / LD_LIBRARY_PATH /
             // dyld), which is the normal case on Linux where FFmpeg is a distro package.
             ffmpeg.RootPath = _resolvedPath;
-            var version = ffmpeg.av_version_info();
-            if (string.IsNullOrEmpty(version))
+            // On Linux a missing library can resolve to symbols loaded globally by libmpv.
+            // Check each library independently before accessing any native structs.
+            if (!AreVersionsCompatible(ffmpeg.avcodec_version(), ffmpeg.avformat_version(),
+                    ffmpeg.avutil_version(), ffmpeg.swscale_version(), ffmpeg.swresample_version()))
             {
-                return false;
-            }
-
-            // On Linux, functions of a library that was not found are looked up among all globally
-            // loaded libraries, so these can be the distro's FFmpeg that libmpv brought in. With
-            // another major version the structs do not match and decoding crashes the app.
-            var avCodecMajor = ffmpeg.avcodec_version() >> 16;
-            if (avCodecMajor != AvCodecMajor)
-            {
-                System.Diagnostics.Debug.WriteLine($"FFmpeg libraries not usable: libavcodec {avCodecMajor} found, {AvCodecMajor} needed");
                 return false;
             }
 
@@ -184,6 +176,27 @@ public static class FfmpegLibraries
             System.Diagnostics.Debug.WriteLine($"FFmpeg libraries not available: {exception.Message}");
             return false;
         }
+    }
+
+    internal static bool AreVersionsCompatible(uint codec, uint format, uint util, uint scale, uint resample)
+    {
+        return MatchesMajor(codec, AvCodecMajor, "avcodec") &&
+               MatchesMajor(format, ffmpeg.LIBAVFORMAT_VERSION_MAJOR, "avformat") &&
+               MatchesMajor(util, ffmpeg.LIBAVUTIL_VERSION_MAJOR, "avutil") &&
+               MatchesMajor(scale, ffmpeg.LIBSWSCALE_VERSION_MAJOR, "swscale") &&
+               MatchesMajor(resample, ffmpeg.LIBSWRESAMPLE_VERSION_MAJOR, "swresample");
+    }
+
+    private static bool MatchesMajor(uint version, int expected, string library)
+    {
+        var major = version >> 16;
+        if (major == expected)
+        {
+            return true;
+        }
+
+        System.Diagnostics.Debug.WriteLine($"FFmpeg libraries not usable: {library} {major} found, {expected} needed");
+        return false;
     }
 
     /// <summary>Human readable text for an FFmpeg error code.</summary>
