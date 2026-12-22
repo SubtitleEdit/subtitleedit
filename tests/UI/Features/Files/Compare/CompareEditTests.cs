@@ -283,6 +283,24 @@ public class CompareEditTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void OtherDifferences_ShowsTheRowsWithTheSameText()
+    {
+        var left = MakeLines(("One", 0), ("Too", 2000), ("Three", 4000), ("Four", 6000));
+        var right = MakeLines(("One", 0), ("Two", 2500), ("Three", 4500), ("Four", 6000));
+        right[3].Number = 7;
+
+        var vm = Open(left, right);
+        Assert.Equal(2, vm.OtherDifferenceCount);
+
+        vm.ShowOtherDifferencesCommand.Execute(null);
+        Settle();
+
+        Assert.Equal(new[] { "Three", "Four" }, vm.Rows.Select(p => p.Left.Text));
+        Assert.Equal(3, vm.DifferenceCount);
+        Assert.Equal(1, vm.TextDifferenceCount);
+    }
+
+    [AvaloniaFact]
     public void OnlyTheCurrentSideCanBeEdited()
     {
         var vm = Open(MakeLines(("Too", 0)), MakeLines(("Two", 0)));

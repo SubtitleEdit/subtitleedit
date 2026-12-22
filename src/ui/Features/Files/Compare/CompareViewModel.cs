@@ -38,6 +38,7 @@ public partial class CompareViewModel : ObservableObject
     [ObservableProperty] private int _allCount;
     [ObservableProperty] private int _differenceCount;
     [ObservableProperty] private int _textDifferenceCount;
+    [ObservableProperty] private int _otherDifferenceCount;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(LeftSideLabel))] private bool _isLeftEditable;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPendingChanges), nameof(PendingChangesText), nameof(OkButtonText))] private int _pendingChangeCount;
     [ObservableProperty] private string _lastChangeText = string.Empty;
@@ -316,12 +317,14 @@ public partial class CompareViewModel : ObservableObject
         var wordsChanged = 0;
         var min = Math.Min(LeftSubtitles.Count, RightSubtitles.Count);
         var onlyShowTextDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyDifferencesInText;
+        var onlyShowOtherDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyOtherDifferences;
         var onlyShowDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyDifferences;
 
         ResetAllBackgroundColors();
         AllCount = Math.Max(LeftSubtitles.Count, RightSubtitles.Count);
         DifferenceCount = 0;
         TextDifferenceCount = 0;
+        OtherDifferenceCount = 0;
 
         if (LeftSubtitles.Count == 0 || RightSubtitles.Count == 0)
         {
@@ -401,7 +404,13 @@ public partial class CompareViewModel : ObservableObject
                 textDifferenceCount++;
             }
 
-            if (onlyShowTextDiff ? isTextDifference : isDifference)
+            var isShown = SelectedCompareVisual.Type switch
+            {
+                CompareVisualType.ShowOnlyDifferencesInText => isTextDifference,
+                CompareVisualType.ShowOnlyOtherDifferences => isDifference && !isTextDifference,
+                _ => isDifference,
+            };
+            if (isShown)
             {
                 differences.Add(index);
             }
@@ -409,6 +418,7 @@ public partial class CompareViewModel : ObservableObject
 
         DifferenceCount = differenceCount;
         TextDifferenceCount = textDifferenceCount;
+        OtherDifferenceCount = differenceCount - textDifferenceCount;
 
         foreach (var idx in differences)
         {
@@ -417,7 +427,7 @@ public partial class CompareViewModel : ObservableObject
         }
 
         // remove items not in differences
-        if (onlyShowTextDiff || onlyShowDiff)
+        if (onlyShowTextDiff || onlyShowOtherDiff || onlyShowDiff)
         {
             var differenceSet = new HashSet<int>(differences);
             var leftCount = LeftSubtitles.Count;
@@ -1164,6 +1174,9 @@ public partial class CompareViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowTextDifferences() => SetCompareVisual(CompareVisualType.ShowOnlyDifferencesInText);
+
+    [RelayCommand]
+    private void ShowOtherDifferences() => SetCompareVisual(CompareVisualType.ShowOnlyOtherDifferences);
 
     private void SetCompareVisual(CompareVisualType type)
     {

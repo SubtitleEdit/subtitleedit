@@ -25,7 +25,8 @@ public partial class CompareVisual
         {
             new CompareVisual(Se.Language.General.All, CompareVisualType.All),
             new CompareVisual(Se.Language.File.ShowOnlyDifferences, CompareVisualType.ShowOnlyDifferences),
-            new CompareVisual(Se.Language.File.ShowOnlyDifferencesInText, CompareVisualType.ShowOnlyDifferencesInText)
+            new CompareVisual(Se.Language.File.ShowOnlyDifferencesInText, CompareVisualType.ShowOnlyDifferencesInText),
+            new CompareVisual(Se.Language.File.CompareOtherDifferences, CompareVisualType.ShowOnlyOtherDifferences)
         };
     }
 }

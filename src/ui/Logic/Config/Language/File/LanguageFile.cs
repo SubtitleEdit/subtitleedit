@@ -33,6 +33,7 @@ public class LanguageFile
     public string IgnoreTimeDifferenceMsHint { get; set; }
     public string CompareDifferences { get; set; }
     public string CompareTextDifferences { get; set; }
+    public string CompareOtherDifferences { get; set; }
     public string CompareCurrent { get; set; }
     public string CompareReference { get; set; }
     public string CompareEditable { get; set; }
@@ -128,6 +129,7 @@ public class LanguageFile
         IgnoreTimeDifferenceMsHint = "Start and end times that differ by this many milliseconds or less do not count as different";
         CompareDifferences = "Differences";
         CompareTextDifferences = "Text differences";
+        CompareOtherDifferences = "Other differences";
         CompareCurrent = "Current";
         CompareReference = "Reference";
         CompareEditable = "Editable";
