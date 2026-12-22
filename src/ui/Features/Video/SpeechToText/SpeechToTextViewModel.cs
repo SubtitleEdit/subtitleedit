@@ -3194,6 +3194,12 @@ public partial class SpeechToTextViewModel : ObservableObject
         }
     }
 
+    internal static bool AudioExtractionSucceeded(int exitCode, string audioFileName)
+    {
+        // FFmpeg can leave a playable but incomplete file after a decoding error.
+        return exitCode == 0 && File.Exists(audioFileName);
+    }
+
     private void OnTimerAudioExtractOnElapsed(object? sender, ElapsedEventArgs e)
     {
         lock (_lockObj)
@@ -3226,19 +3232,20 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             _timerAudioExtract.Stop();
 
-            if (!File.Exists(_audioFileName))
+            var exitCode = _audioExtractProcess.ExitCode;
+            if (!AudioExtractionSucceeded(exitCode, _audioFileName))
             {
-                Se.WriteToolsLog("Generated audio file not found: " + _audioFileName + Environment.NewLine +
+                var reason = exitCode == 0 ? "Generated audio file not found: " : "Audio extraction failed: ";
+                Se.WriteToolsLog(reason + _audioFileName + Environment.NewLine +
                                      "ffmpeg: " + _audioExtractProcess.StartInfo.FileName + Environment.NewLine +
                                      "Parameters: " + _audioExtractProcess.StartInfo.Arguments + Environment.NewLine +
                                      "OS: " + Environment.OSVersion + Environment.NewLine +
                                      "64-bit: " + Environment.Is64BitOperatingSystem + Environment.NewLine +
-                                     "ffmpeg exit code: " + _audioExtractProcess.ExitCode + Environment.NewLine +
+                                     "ffmpeg exit code: " + exitCode + Environment.NewLine +
                                      "ffmpeg log: " + _ffmpegLog);
 
                 // Tell the user - writing to the tools log only left the run looking
                 // frozen: the progress indicator stayed up and no dialog appeared (#13621).
-                var exitCode = _audioExtractProcess.ExitCode;
                 _audioExtractProcess = null;
 
                 if (IsBatchMode)
