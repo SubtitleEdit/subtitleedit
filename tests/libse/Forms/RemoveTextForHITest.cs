@@ -42,6 +42,13 @@ public class RemoveTextForHITest
     [InlineData("<font color=\"red\">* bell *</font>|Hello!|<font color=\"blue\">* wind *</font>", "Hello!")]
     [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font></font>", "<font color=\"blue\">Hello!</font>")]
     [InlineData("<font color=\"red\">* wind|blowing *</font>", "")]
+    [InlineData("<font color='red'><b>*bell*</b></font>|Hello!", "Hello!")]
+    [InlineData("Hello!|<u><font color='red'>*bell*</font></u>", "Hello!")]
+    [InlineData("<b><font color='red'>*bell*</font>|Hello!</b>", "<b>Hello!</b>")]
+    [InlineData("<i>Hello!|<font color='red'>*bell*</font></i>|Listen.", "<i>Hello!</i>|Listen.")]
+    [InlineData("Hello!|<u><font color='red'>*bell*</font>|Listen.</u>", "Hello!|<u>Listen.</u>")]
+    [InlineData("<font color='red'>*bell*|*wind*</font>|Hello!", "Hello!")]
+    [InlineData("*wind|blowing*|Hello!|*bell*", "Hello!")]
     public void RemoveSoundLine_PreservesDialogueFont(string input, string expected)
     {
         var remover = MakeRemover("*", "*");
