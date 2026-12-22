@@ -16,7 +16,7 @@ v5.6.0-beta1 (22nd of December 2026)
 * Add shortcut for Convert actors - thx mjuhasz
 * Add shortcuts for Merge two subtitles, Sort subtitles, Remove Unicode characters, File format properties, ASSA font collector, Set video offset, Remux video, Generate background music, Sync subtitle to audio and Sync audio track
 * Add option to not remember find and replace history - thx Piezometric/a5768549
-* Add optional Bold button to the text box, and wrap the side buttons - thx cosstell62-hash
+* Add optional Bold, Underline, Alignment and Split buttons to the text box, and wrap the side buttons - thx cosstell62-hash
 * Waveform: configurable video thumbnail height - thx cosstell62-hash
 * ASSA/SSA styles: easier to find style import - thx therese195421-boop
 * SSA attachments: add drag and drop and check for duplicate names
