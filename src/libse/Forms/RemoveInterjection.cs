@@ -256,19 +256,49 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         public string Invoke(InterjectionRemoveContext context)
         {
-            if (string.IsNullOrWhiteSpace(context.Text))
+            return Invoke(context, context.Text, context.Interjections);
+        }
+
+        internal bool CanRemoveWrappedPhrase(InterjectionRemoveContext context, string joined, string phrase)
+        {
+            // A literal skip entry can include formatting tags and span the wrap.
+            if (context.InterjectionsSkipIfStartsWith?.Count > 0)
             {
-                return context.Text;
+                var styled = string.Join(" ", context.Text.SplitToLines()).FixExtraSpaces();
+                // An entry containing a tag may no longer match once styling is stripped.
+                foreach (var skip in context.InterjectionsSkipIfStartsWith)
+                {
+                    if (skip.Contains('<') && styled.Contains(skip, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return false;
+                    }
+                }
+
+                if (GetProtectedCharacters(context, context.Text) != null ||
+                    (styled != joined && GetProtectedCharacters(context, styled) != null))
+                {
+                    return false;
+                }
             }
 
-            var text = context.Text;
+            // Limit removal to the whole phrase, retaining all entries for skip protection.
+            return Invoke(context, joined, new[] { phrase }).Length == 0;
+        }
+
+        private string Invoke(InterjectionRemoveContext context, string text, IList<string> candidates)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return text;
+            }
+
             var oldText = text;
             var protectedChars = GetProtectedCharacters(context, text);
             var doRepeat = true;
             while (doRepeat)
             {
                 doRepeat = false;
-                foreach (var s in context.Interjections)
+                foreach (var s in candidates)
                 {
                     if (text.Contains(s))
                     {

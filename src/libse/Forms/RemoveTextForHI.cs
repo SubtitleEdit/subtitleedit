@@ -1220,14 +1220,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             // seconv "removetextforhi" path) dereferenced null inside RemoveInterjection.
             if (Settings.RemoveInterjections && _interjections != null)
             {
-
-                // reusable context
-                _interjectionRemoveContext.Text = text;
-                _interjectionRemoveContext.OnlySeparatedLines = Settings.RemoveInterjectionsOnlySeparateLine;
-                _interjectionRemoveContext.Interjections = _interjections;
-                _interjectionRemoveContext.InterjectionsSkipIfStartsWith = _interjectionsSkipIfStartsWith;
-                _interjectionRemoveContext.PunctuationRules = _interjectionPunctuationRules;
-                text = _removeInterjection.Invoke(_interjectionRemoveContext);
+                text = RemoveInterjections(text, originalAfterU2010Replace);
             }
 
             st = new StrippableText(text, pre, post);
@@ -2284,6 +2277,62 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 }
             }
             return sb.ToString().Trim();
+        }
+
+        private string RemoveInterjections(string text, string original)
+        {
+            var context = _interjectionRemoveContext;
+            context.Text = text;
+            context.Interjections = _interjections;
+            context.OnlySeparatedLines = Settings.RemoveInterjectionsOnlySeparateLine;
+            context.InterjectionsSkipIfStartsWith = _interjectionsSkipIfStartsWith;
+            context.PunctuationRules = _interjectionPunctuationRules;
+
+            if (text.Contains('\n') && _interjections.Count > 0)
+            {
+                // Earlier rules may have removed speaker labels from separate lines.
+                // Only join a phrase that already covered the entire original cue.
+                var lines = WithoutFormattingTags(original).SplitToLines();
+                if (lines.Count < 2 || lines.Any(line => DialogueMarkers.StartsWithMarker(line) || TrimInterjectionPunctuation(line).Length == 0))
+                {
+                    return _removeInterjection.Invoke(context);
+                }
+
+                var joined = string.Join(" ", lines).FixExtraSpaces();
+                var phrase = TrimInterjectionPunctuation(joined);
+                if (phrase.Contains(' ') && _interjections.Contains(phrase))
+                {
+                    // A shorter entry must not remove just the last line. If punctuation
+                    // or the skip list rules out the whole phrase, keep the original cue.
+                    return _removeInterjection.CanRemoveWrappedPhrase(context, joined, phrase) ? string.Empty : text;
+                }
+            }
+
+            return _removeInterjection.Invoke(context);
+        }
+
+        private static string WithoutFormattingTags(string text)
+        {
+            if (!text.Contains('<'))
+            {
+                return text;
+            }
+
+            var plain = new StringBuilder(text.Length);
+            for (var i = 0; i < text.Length; i++)
+            {
+                var length = text[i] == '<' ? FormattingTagLength(text, i, out _, out _) : 0;
+                if (length > 0)
+                {
+                    i += length - 1;
+                }
+                else
+                {
+                    plain.Append(text[i]);
+                }
+            }
+
+            return plain.ToString();
         }
 
         public void ReloadInterjection(List<string> interjections, List<string> skipList)
