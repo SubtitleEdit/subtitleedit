@@ -61,6 +61,29 @@ public class CompareEditTests : IDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Opening_DefaultsTo1300AndFitsTheWorkingArea(bool oversized)
+    {
+        var vm = Open(MakeLines(("One", 0)), MakeLines(("One", 0)));
+        var window = new CompareWindow(vm);
+        _windows.Add(window);
+        Assert.Equal(1300, window.Width);
+
+        // Exercise the narrow-screen path even on a wide headless display.
+        var available = window.Screens.Primary!.WorkingArea.Width / window.DesktopScaling;
+        if (oversized)
+        {
+            window.Width = available + 100;
+        }
+
+        window.Show();
+        Settle(window);
+
+        Assert.Equal(oversized ? available : Math.Min(1300, available), window.Bounds.Width, 1);
+    }
+
     [AvaloniaFact]
     public void TakeReference_CopiesTextAndTiming_AndKeepsTheLineId()
     {

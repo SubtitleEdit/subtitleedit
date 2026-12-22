@@ -34,6 +34,7 @@ public class LanguageFile
     public string CompareDifferences { get; set; }
     public string CompareTextDifferences { get; set; }
     public string CompareOtherDifferences { get; set; }
+    public string CompareOtherDifferencesHint { get; set; }
     public string CompareCurrent { get; set; }
     public string CompareReference { get; set; }
     public string CompareEditable { get; set; }
@@ -130,6 +131,7 @@ public class LanguageFile
         CompareDifferences = "Differences";
         CompareTextDifferences = "Text differences";
         CompareOtherDifferences = "Other differences";
+        CompareOtherDifferencesHint = "Show lines with matching text but different timing or numbering";
         CompareCurrent = "Current";
         CompareReference = "Reference";
         CompareEditable = "Editable";

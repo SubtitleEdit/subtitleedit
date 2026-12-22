@@ -270,6 +270,11 @@ public class CompareWindow : Window
 
         tab.Classes.Add(SegmentClass);
         AutomationProperties.SetName(tab, label);
+        if (type == CompareVisualType.ShowOnlyOtherDifferences)
+        {
+            AddHint(tab, Se.Language.File.CompareOtherDifferencesHint);
+        }
+
         return tab;
     }
 
