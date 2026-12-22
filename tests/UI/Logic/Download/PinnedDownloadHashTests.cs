@@ -31,6 +31,23 @@ public class PinnedDownloadHashTests
         }
     }
 
+    [Fact]
+    public void WindowsPackagesUseTheSameLibMpvReleasesAsSettings()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !Directory.Exists(Path.Combine(root.FullName, "src", "ui")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        var workflow = File.ReadAllText(Path.Combine(root.FullName, ".github", "workflows", "build-ui.yml"));
+        foreach (var url in LibMpvDownloadService.AllUrls)
+        {
+            Assert.Contains(url, workflow);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(PinnedUrls))]
     public void EveryPinnedUrl_HasAKnownSha256(string url, string? key)

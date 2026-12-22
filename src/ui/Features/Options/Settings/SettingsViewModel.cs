@@ -34,14 +34,17 @@ using Nikse.SubtitleEdit.Features.SpellCheck;
 using Nikse.SubtitleEdit.Features.Video.BurnIn;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Download;
 using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
+using Nikse.SubtitleEdit.UiLogic;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using DownloadFfmpegViewModel = Nikse.SubtitleEdit.Features.Shared.DownloadFfmpegViewModel;
@@ -385,6 +388,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _waveformSpaceInfo;
     [ObservableProperty] private string _libMpvPath;
     [ObservableProperty] private string _libMpvStatus;
+    [ObservableProperty] private string _libMpvButtonText = Se.Language.General.Download;
+    private int _libMpvStatusRequest;
     [ObservableProperty] private string _libVlcStatus;
     [ObservableProperty] private bool _isLibMpvDownloadVisible;
     [ObservableProperty] private bool _isLibVlcDownloadVisible;
@@ -2407,29 +2412,64 @@ public partial class SettingsViewModel : ObservableObject
 
     private void SetLibMpvStatus()
     {
-        if (!string.IsNullOrEmpty(LibMpvPath) && File.Exists(LibMpvPath))
+        var request = ++_libMpvStatusRequest;
+        LibMpvButtonText = Se.Language.General.Download;
+        var path = ResolveLibMpvPath(DownloadLibMpvViewModel.GetLibMpvFileName(), LibMpvPath,
+            Path.Combine(AppContext.BaseDirectory, "libmpv-2.dll"));
+
+        if (path == null)
         {
-            LibMpvStatus = Se.Language.General.Installed;
+            LibMpvStatus = Se.Language.General.NotInstalled;
             return;
         }
 
-        // Stale or empty path - fall back to checking known local locations
-        var localCandidates = new[]
+        LibMpvPath = path;
+        LibMpvStatus = Se.Language.General.Installed;
+        if (!OperatingSystem.IsWindows())
         {
-            DownloadLibMpvViewModel.GetLibMpvFileName(),
-            Path.Combine(AppContext.BaseDirectory, "libmpv-2.dll"),
-        };
-        foreach (var candidate in localCandidates)
-        {
-            if (File.Exists(candidate))
-            {
-                LibMpvPath = candidate;
-                LibMpvStatus = Se.Language.General.Installed;
-                return;
-            }
+            return;
         }
 
-        LibMpvStatus = Se.Language.General.NotInstalled;
+        if (File.Exists(DownloadLibMpvViewModel.GetFallbackLibMpvFileName(false)))
+        {
+            LibMpvStatus = Se.Language.General.RequiresRestart;
+            return;
+        }
+
+        _ = CheckLibMpvUpdateAsync(path, request);
+    }
+
+    internal static string? ResolveLibMpvPath(string dataPath, string savedPath, string bundledPath)
+    {
+        // The player tries the data folder first. The saved path can still point at
+        // the bundled DLL after downloading an update and cancelling Settings.
+        return new[] { dataPath, savedPath, bundledPath }.FirstOrDefault(File.Exists);
+    }
+
+    private async Task CheckLibMpvUpdateAsync(string path, int request)
+    {
+        try
+        {
+            var hash = await Sha256Util.ComputeSha256Async(path);
+            if (request == _libMpvStatusRequest)
+            {
+                SetInstalledLibMpvStatus(hash, RuntimeInformation.ProcessArchitecture);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // An unreadable DLL isn't evidence of an available update.
+        }
+    }
+
+    internal void SetInstalledLibMpvStatus(string? hash, Architecture architecture)
+    {
+        var key = architecture == Architecture.Arm64
+            ? DownloadHashManager.LibMpv.DllWindowsArm64
+            : DownloadHashManager.LibMpv.DllWindowsX64;
+        var updateAvailable = DownloadHashManager.GetStatus(key, hash) == DownloadHashManager.UpdateStatus.UpdateAvailable;
+        LibMpvStatus = updateAvailable ? Se.Language.General.UpdateAvailable : Se.Language.General.Installed;
+        LibMpvButtonText = updateAvailable ? Se.Language.General.Update : Se.Language.General.Download;
     }
 
     private void SetLibVlcStatus()
@@ -3184,12 +3224,11 @@ public partial class SettingsViewModel : ObservableObject
     private async Task DownloadLibMpv()
     {
         var result = await _windowService.ShowDialogAsync<DownloadLibMpvWindow, DownloadLibMpvViewModel>(Window!);
-        if (string.IsNullOrEmpty(result.LibMpvFileName))
+        if (!string.IsNullOrEmpty(result.LibMpvFileName))
         {
-            return;
+            LibMpvPath = result.LibMpvFileName;
         }
 
-        LibMpvPath = result.LibMpvFileName;
         SetLibMpvStatus();
     }
 

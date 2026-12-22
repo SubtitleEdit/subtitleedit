@@ -167,6 +167,8 @@ public static class DownloadHashManager
     {
         public const string WindowsX64 = "LibMpv.Windows.X64";
         public const string WindowsArm64 = "LibMpv.Windows.Arm64";
+        public const string DllWindowsX64 = "LibMpv.Dll.Windows.X64";
+        public const string DllWindowsArm64 = "LibMpv.Dll.Windows.Arm64";
     }
 
     public static class LibVlc
@@ -559,6 +561,19 @@ public static class DownloadHashManager
             {
                 "33791dfb291637cb35e3deb4cae75ca16a230ffafeb723da78e364fcc3ea1437", // libmpv-2026-12-10/libmpv2-win-arm64.zip (current download URL)
                 "d8be93f69eb102026ba81d5d237887b858701510c9e5e26996a2d30f9829df00", // libmpv-2026-08-14b/libmpv2-win-arm64.zip
+            },
+
+            // Installed libmpv-2.dll (portable builds have no archive or download history).
+            // Keep these in sync with the ZIPs above and the Windows packaging workflow.
+            [LibMpv.DllWindowsX64] = new[]
+            {
+                "0cdea144d82472c0fa7b74e6184d30cbea123d2bcad9f4f8dec9bded4fccb62a", // 2026-12-10
+                "f709c7ca8b183bec76b8158bf0c45c53018c63366750729352612f228ff7bdea", // 2026-08-14b
+            },
+            [LibMpv.DllWindowsArm64] = new[]
+            {
+                "afb339384ce58c636581c82e01b8d67418e3091a1ba828027bf1a7b32948227b", // 2026-12-10
+                "1afe7d01a0f0b914b3042aba6373b88db5cee8820ea887a114fd3e6d29e1139e", // 2026-08-14b
             },
 
             // libVLC - LibVlcDownloadService. The Windows hashes match VideoLAN's published .sha256 files.

@@ -891,7 +891,7 @@ public class SettingsPage : UserControl
                         Spacing = 10,
                         Children =
                         {
-                            MakeDownloadButton(Se.Language.Options.Settings.DownloadMpv, _vm.DownloadLibMpvCommand, nameof(_vm.LibMpvStatus)),
+                            MakeDownloadButton(Se.Language.Options.Settings.DownloadMpv, _vm.DownloadLibMpvCommand, nameof(_vm.LibMpvStatus), nameof(_vm.LibMpvButtonText)),
                             new TextBlock
                             {
                                 DataContext = _vm,
@@ -1556,9 +1556,14 @@ public class SettingsPage : UserControl
     /// ("Not installed", a version) as its description - the caption alone told a screen reader
     /// user nothing about what would be downloaded (#12087).
     /// </summary>
-    private Button MakeDownloadButton(string settingName, IRelayCommand command, string statusProperty)
+    private Button MakeDownloadButton(string settingName, IRelayCommand command, string statusProperty, string? textProperty = null)
     {
         var button = UiUtil.MakeButton(Se.Language.General.Download, command);
+        if (textProperty != null)
+        {
+            button.Bind(Button.ContentProperty, new Binding(textProperty) { Source = _vm });
+        }
+
         AutomationProperties.SetName(button, settingName);
         button.Bind(AutomationProperties.HelpTextProperty, new Binding(statusProperty) { Source = _vm });
         return button;
