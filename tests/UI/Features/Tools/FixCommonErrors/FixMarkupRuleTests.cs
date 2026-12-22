@@ -42,16 +42,17 @@ public class FixMarkupRuleTests : IDisposable
     }
 
     [Fact]
-    public void MakeRules_IncludesFixMarkup_DisabledByDefault_AndLast()
+    public void MakeRules_MarkupIsOptInAndRunsBeforeItalicRepair()
     {
         var rules = FixCommonErrorsViewModel.MakeRules();
         var rule = Assert.Single(rules, r => r.FixCommonErrorFunctionName == nameof(FixMarkup));
+        var invalidItalicRule = Assert.Single(rules, r => r.FixCommonErrorFunctionName == nameof(FixInvalidItalicTags));
 
         Assert.Equal("Correct markup", Se.Language.Tools.FixCommonErrors.CorrectMarkup);
         Assert.Equal(Se.Language.Tools.FixCommonErrors.CorrectMarkup, rule.Name);
         Assert.Equal(Se.Language.Tools.FixCommonErrors.CorrectMarkup, FixMarkup.Language.CorrectMarkup);
         Assert.False(rule.IsSelected);
-        Assert.Same(rule, rules[^1]);
+        Assert.True(rules.IndexOf(rule) < rules.IndexOf(invalidItalicRule));
         Assert.IsType<FixMarkup>(rule.GetFixCommonErrorFunction());
         Assert.True(FixCommonErrorsViewModel.IsRuleApplicable(rule, "en"));
         Assert.True(FixCommonErrorsViewModel.IsRuleApplicable(rule, "es"));
@@ -99,6 +100,37 @@ public class FixMarkupRuleTests : IDisposable
 
         Assert.Equal("<font color=\"red\">Hello</font>", vm.FixedSubtitle.Paragraphs[0].Text);
         Assert.Equal("<font color=\"red\">world</font>", vm.FixedSubtitle.Paragraphs[1].Text);
+    }
+
+    [AvaloniaFact]
+    public async Task DefaultProfileWithMarkup_PreservesItalicsAcrossThreeCues()
+    {
+        Se.Settings.Tools.FixCommonErrors.Profiles[0].SelectedRules =
+            new List<string>(SeFixCommonErrorsProfile.DefaultFixes) { nameof(FixMarkup) };
+
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("<i>first", 0, 1500));
+        subtitle.Paragraphs.Add(new Paragraph("middle", 2000, 3500));
+        subtitle.Paragraphs.Add(new Paragraph("last</i>", 4000, 5500));
+        subtitle.Renumber();
+
+        var vm = new FixCommonErrorsViewModel(new FakeNamesList(), null!, null!);
+        vm.Initialize(subtitle, new SubRip());
+
+        await vm.DoRefreshFixes();
+
+        var expected = new[] { "<i>first</i>", "<i>middle</i>", "<i>last</i>" };
+        Assert.Equal(expected, vm.VisibleFixes.Select(f => f.After));
+        Assert.All(vm.Fixes, f => Assert.Equal(Se.Language.Tools.FixCommonErrors.CorrectMarkup, f.ActionDisplay));
+
+        // The per-cue rule must not repair the ends of a rejected group on its own.
+        vm.Fixes[1].IsSelected = false;
+        await vm.ApplySelectedFixes();
+        Assert.Equal(new[] { "<i>first", "middle", "last</i>" }, vm.FixedSubtitle.Paragraphs.Select(p => p.Text));
+
+        vm.Fixes[1].IsSelected = true;
+        await vm.ApplySelectedFixes();
+        Assert.Equal(expected, vm.FixedSubtitle.Paragraphs.Select(p => p.Text));
     }
 
     private sealed class FakeNamesList : INamesList

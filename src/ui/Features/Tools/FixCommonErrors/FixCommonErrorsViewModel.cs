@@ -925,6 +925,12 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
     {
         var language = Se.Language.Tools.FixCommonErrors;
         var rules = MakeDefaultRules();
+
+        // Preserve spans across cues before the per-cue italic repair closes their ends.
+        FixMarkup.Language.CorrectMarkup = language.CorrectMarkup;
+        var italicIndex = rules.FindIndex(r => r.FixCommonErrorFunctionName == nameof(FixInvalidItalicTags));
+        rules.Insert(italicIndex, new FixRuleDisplayItem(language.CorrectMarkup, string.Empty, 1, false, nameof(FixMarkup)));
+
         rules.AddRange(new FixRuleDisplayItem[]
         {
             new(language.FixEllipsesStart, language.FixEllipsesStartExample, 1, true, nameof(FixEllipsesStart)),
@@ -938,9 +944,6 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
                 "Hablas bien castellano? -> ¿Hablas bien castellano?", 1, true,
                 nameof(FixSpanishInvertedQuestionAndExclamationMarks)),
         }.Where(rule => languageCode == null || IsRuleApplicable(rule, languageCode)));
-
-        FixMarkup.Language.CorrectMarkup = language.CorrectMarkup;
-        rules.Add(new FixRuleDisplayItem(language.CorrectMarkup, string.Empty, 1, false, nameof(FixMarkup)));
 
         return rules;
     }

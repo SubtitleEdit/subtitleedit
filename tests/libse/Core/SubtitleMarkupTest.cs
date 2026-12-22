@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.Core;
 
@@ -37,6 +38,42 @@ public class SubtitleMarkupTest
         }
 
         Assert.Empty(SubtitleMarkup.GetCorrections(subtitle));
+    }
+
+    [Fact]
+    public void ReopenedFontKeepsTopAlignmentOnWebVttExport()
+    {
+        var subtitle = MakeSubtitle("<font color=\"red\">first", @"{\an8}second</font>");
+        foreach (var fix in SubtitleMarkup.GetCorrections(subtitle))
+        {
+            subtitle.Paragraphs[fix.Index].Text = fix.Text;
+        }
+
+        var output = new WebVTT().ToText(subtitle, string.Empty);
+
+        Assert.Contains("00:00:01.000 --> 00:00:01.900 " + Configuration.Settings.SubtitleSettings.WebVttCueAn8, output);
+        Assert.Equal("{\\an8}<font color=\"red\">second</font>", subtitle.Paragraphs[1].Text);
+        Assert.Empty(SubtitleMarkup.GetCorrections(subtitle));
+    }
+
+    [Fact]
+    public void DoNotWrapAnOverrideOnlyCueInEmptyTags()
+    {
+        var fixes = SubtitleMarkup.GetCorrections(MakeSubtitle("<i>first", @"{\an8}", "last</i>"));
+
+        Assert.Equal(new[] { 0, 2 }, fixes.Select(f => f.Index));
+        Assert.Equal(fixes[0].Group, fixes[1].Group);
+    }
+
+    [Theory]
+    [InlineData(@"{\an8}{\pos(120,80)}second</i>", @"{\an8}{\pos(120,80)}<i>second</i>")]
+    [InlineData(@"{\an8}</i>second", @"{\an8}second")]
+    [InlineData(@"second{\an8}</i>", @"<i>second{\an8}</i>")]
+    public void OnlyLeadingOverridesStayAheadOfReopenedStyles(string input, string expected)
+    {
+        var fixes = SubtitleMarkup.GetCorrections(MakeSubtitle("<i>first", input));
+
+        Assert.Equal(expected, fixes[1].Text);
     }
 
     [Theory]

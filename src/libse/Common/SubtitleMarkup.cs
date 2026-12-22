@@ -13,6 +13,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             @"(?:\s+[\w-]+\s*=\s*(?:""[^""<>]*""|'[^'<>]*'|(?<bare>[^\s""'=<>/]+)))*)\s*>",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+        private static readonly Regex LeadingAssOverrides = new Regex(@"^(?:\{\\[^{}]*\})+");
         private static readonly Regex WhiteSpace = new Regex(@"\s+");
 
         /// <summary>
@@ -105,6 +106,14 @@ namespace Nikse.SubtitleEdit.Core.Common
             var end = text.Length;
             if (before != null)
             {
+                // Exporters such as WebVTT read alignment from the start of the cue.
+                start = LeadingAssOverrides.Match(text).Length;
+                if (start == end)
+                {
+                    return text;
+                }
+
+                result.Append(text, 0, start);
                 var first = 0;
                 while (first < before.Count && text.AsSpan(start).StartsWith(before[first].Close.AsSpan(), StringComparison.Ordinal))
                 {
