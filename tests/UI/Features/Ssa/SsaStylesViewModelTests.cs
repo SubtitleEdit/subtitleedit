@@ -128,7 +128,7 @@ public class SsaStylesViewModelTests
 
     private sealed class OpenFileHelper(string fileName) : StubFileHelper
     {
-        public override Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null)
+        public override Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null)
             => Task.FromResult(fileName);
     }
 

@@ -172,7 +172,8 @@ public partial class SettingsImportExportViewModel : ObservableObject
             $"{Se.Language.General.Settings} (JSON)",
             ".json",
             $"{Se.Language.General.Settings} (Subtitle Edit 4)",
-            ".xml");
+            ".xml",
+            folderKey: "settings");
 
         if (string.IsNullOrEmpty(fileName) || !File.Exists(fileName))
         {
@@ -421,6 +422,7 @@ public partial class SettingsImportExportViewModel : ObservableObject
             if (fileExport != null)
             {
                 fileExport.RecentFiles.Clear();
+                fileExport.LastOpenFolders.Clear();
                 exportData.File = fileExport;
             }
         }
@@ -625,8 +627,10 @@ public partial class SettingsImportExportViewModel : ObservableObject
         if (from.File != null)
         {
             var existingRecentFiles = to.File.RecentFiles;
+            var existingFolders = to.File.LastOpenFolders;
             to.File = from.File;
             to.File.RecentFiles = existingRecentFiles;
+            to.File.LastOpenFolders = existingFolders;
         }
     }
 

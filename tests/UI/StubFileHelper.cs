@@ -13,7 +13,7 @@ namespace UITests;
 /// </summary>
 public class StubFileHelper : IFileHelper
 {
-    public virtual Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null)
+    public virtual Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null)
         => throw new NotSupportedException();
 
     public virtual Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle, List<string> extensions, string extensionTitle2, List<string> extensions2)

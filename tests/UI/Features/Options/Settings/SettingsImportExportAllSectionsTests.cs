@@ -28,7 +28,7 @@ public class SettingsImportExportAllSectionsTests
 
         public FakeFileHelper(string path) => _path = path;
 
-        public Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null) => Task.FromResult(_path);
+        public Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null) => Task.FromResult(_path);
         public Task<string> PickSaveFile(Visual sender, string extension, string suggestedFileName, string title) => Task.FromResult(_path);
 
         public Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle, List<string> extensions, string extensionTitle2, List<string> extensions2) => throw new NotSupportedException();
@@ -149,6 +149,7 @@ public class SettingsImportExportAllSectionsTests
         settings.Ocr.NOcrPixelsAreSpace = 7;
         settings.Ocr.DoTryToGuessUnknownWords = false;
         settings.File.ExportDvbTeletextPageNumber = 777;
+        settings.File.LastOpenFolders["videos"] = "source-folder";
         settings.File.RecentFiles.Add(new RecentFile { SubtitleFileName = "source-recent.srt" });
         return settings;
     }
@@ -156,6 +157,7 @@ public class SettingsImportExportAllSectionsTests
     private static Se MakeTargetSettings()
     {
         var settings = new Se();
+        settings.File.LastOpenFolders["videos"] = "target-folder";
         settings.File.RecentFiles.Add(new RecentFile { SubtitleFileName = "target-recent.srt" });
         return settings;
     }
@@ -168,6 +170,7 @@ public class SettingsImportExportAllSectionsTests
 
         var json = await ExportAll(path, MakeCustomizedSettings());
         Assert.DoesNotContain("source-recent.srt", json);
+        Assert.DoesNotContain("source-folder", json);
 
         var target = MakeTargetSettings();
         await ImportAllInto(path, target);
@@ -177,6 +180,7 @@ public class SettingsImportExportAllSectionsTests
         Assert.Equal(7, target.Ocr.NOcrPixelsAreSpace);
         Assert.False(target.Ocr.DoTryToGuessUnknownWords);
         Assert.Equal(777, target.File.ExportDvbTeletextPageNumber);
+        Assert.Equal("target-folder", target.File.LastOpenFolders["videos"]);
         Assert.Equal("target-recent.srt", Assert.Single(target.File.RecentFiles).SubtitleFileName);
     }
 
@@ -193,6 +197,7 @@ public class SettingsImportExportAllSectionsTests
         Assert.Contains(target.Edit.MultipleReplace.Categories, c => c.Name == "My rules");
         Assert.Contains(target.Assa.StoredStyles, s => s.Name == "My style");
         Assert.Equal(7, target.Ocr.NOcrPixelsAreSpace);
+        Assert.Equal("target-folder", target.File.LastOpenFolders["videos"]);
         Assert.Equal("target-recent.srt", Assert.Single(target.File.RecentFiles).SubtitleFileName);
     }
 

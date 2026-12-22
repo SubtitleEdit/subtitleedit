@@ -16,7 +16,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
 {
     public class FileHelper : IFileHelper
     {
-        public async Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null)
+        public async Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null)
         {
             // Get top level from the current control. Alternatively, you can use Window reference instead.
             var topLevel = TopLevel.GetTopLevel(sender)!;
@@ -53,7 +53,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = fileTypes,
             };
 
-            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.GetKind(patterns), suggestedStartFolder);
+            var files = await OpenFilePicker(topLevel, options, folderKey ?? LastOpenFolders.GetKind(patterns), suggestedStartFolder);
 
             if (files.Count >= 1)
             {

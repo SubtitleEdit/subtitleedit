@@ -783,7 +783,7 @@ public partial class ImportPlainTextViewModel : ObservableObject, IClosingCleanu
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, "Choose text file", Se.Language.General.TextFiles, ".txt", Se.Language.General.TextFiles);
+        var fileName = await _fileHelper.PickOpenFile(Window, "Choose text file", Se.Language.General.TextFiles, ".txt", Se.Language.General.TextFiles, folderKey: "plain-text");
         if (string.IsNullOrEmpty(fileName))
         {
             return;
