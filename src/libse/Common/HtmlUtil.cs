@@ -1424,142 +1424,70 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
         }
 
-#if NET7_0_OR_GREATER
-        [GeneratedRegex("[ ]*(COLOR|color|Color)=[\"']*[#\\dA-Za-z]*(?:\\([^()<>\"']*\\))?[\"']*[ ]*")]
-        private static partial Regex ColorAttributeRegexGen();
-        private static readonly Regex ColorAttributeRegex = ColorAttributeRegexGen();
-#else
-        private static readonly Regex ColorAttributeRegex = new Regex("[ ]*(COLOR|color|Color)=[\"']*[#\\dA-Za-z]*(?:\\([^()<>\"']*\\))?[\"']*[ ]*", RegexOptions.Compiled);
-#endif
+        private static readonly Regex FontTagRegex = new Regex(
+            @"<font(?=\s|>)(?<attributes>(?:[^""'<>]|""[^""]*""|'[^']*')*)>|<\s*/\s*font\s*>",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-        /// <summary>
-        /// Remove color tags from the input string, adjusting for potentially surrounding font tags.
-        /// </summary>
-        /// <param name="input">The string from which to remove color tags.</param>
-        /// <returns>A new string with color tags removed.</returns>
-        public static string RemoveColorTags(string input)
+        // Consume whole attributes, including unrelated ones whose quoted values may contain "face=".
+        private static readonly Regex FontAttributeRegex = new Regex(
+            @"\s+(?<name>[^\s=<>""']+)\s*=\s*(?:""[^""]*""|'[^']*'|[a-zA-Z]+\([^()<>""']*\)(?=\s|$)|[^\s<>""']+)",
+            RegexOptions.Compiled);
+
+        public static string RemoveEmptyFontTags(string input)
         {
-            // The loop below restarts the regex from index 0 after every hit and rebuilds the
-            // whole string twice per hit, so it is worth not entering it at all: the pattern can
-            // only match "COLOR=" or "color=", and most lines carry neither.
-            if (input.IndexOf("olor", StringComparison.OrdinalIgnoreCase) < 0)
-            {
-                return input.Trim();
-            }
-
-            var r = ColorAttributeRegex;
-            var s = input;
-            var match = r.Match(s);
-            while (match.Success)
-            {
-                s = s.Remove(match.Index, match.Value.Length).Insert(match.Index, " ");
-                if (match.Index > 4)
-                {
-                    if (string.Compare(s, match.Index - 5, "<font >", 0, 7, StringComparison.OrdinalIgnoreCase) == 0)
-                    {
-                        s = s.Remove(match.Index - 5, 7);
-                        var endIndex = s.IndexOf("</font>", match.Index - 5, StringComparison.OrdinalIgnoreCase);
-                        if (endIndex >= 0)
-                        {
-                            s = s.Remove(endIndex, 7);
-                        }
-                        else
-                        {
-                            endIndex = s.IndexOf("< /font>", match.Index - 5, StringComparison.OrdinalIgnoreCase);
-                            if (endIndex >= 0)
-                            {
-                                s = s.Remove(endIndex, 8);
-                            }
-                            else
-                            {
-                                endIndex = s.IndexOf("</ font>", match.Index - 5, StringComparison.OrdinalIgnoreCase);
-                                if (endIndex >= 0)
-                                {
-                                    s = s.Remove(endIndex, 8);
-                                }
-                            }
-                        }
-                    }
-                    else if (s.Length > match.Index + 1 && s[match.Index + 1] == '>')
-                    {
-                        s = s.Remove(match.Index, 1);
-                    }
-                }
-
-                match = r.Match(s);
-            }
-
-            return s.Trim();
+            return RemoveFontAttributes(input, RemoveFormattingType.None);
         }
 
-#if NET7_0_OR_GREATER
-        [GeneratedRegex("[ ]*(FACE|face|Face)=[\"']*[\\d\\p{L} ]*[\"']*[ ]*")]
-        private static partial Regex FontFaceAttributeRegexGen();
-        private static readonly Regex FontFaceAttributeRegex = FontFaceAttributeRegexGen();
-
-        [GeneratedRegex("{\\\\fn[a-zA-Z \\d]+}")]
-        private static partial Regex AssaFontNameOnlyTagRegexGen();
-        private static readonly Regex AssaFontNameOnlyTagRegex = AssaFontNameOnlyTagRegexGen();
-
-        [GeneratedRegex("\\\\fn[a-zA-Z \\d]+}")]
-        private static partial Regex AssaFontNameLastTagRegexGen();
-        private static readonly Regex AssaFontNameLastTagRegex = AssaFontNameLastTagRegexGen();
-
-        [GeneratedRegex("\\\\fn[a-zA-Z \\d]+\\\\")]
-        private static partial Regex AssaFontNameInnerTagRegexGen();
-        private static readonly Regex AssaFontNameInnerTagRegex = AssaFontNameInnerTagRegexGen();
-#else
-        private static readonly Regex FontFaceAttributeRegex = new Regex("[ ]*(FACE|face|Face)=[\"']*[\\d\\p{L} ]*[\"']*[ ]*", RegexOptions.Compiled);
-        private static readonly Regex AssaFontNameOnlyTagRegex = new Regex("{\\\\fn[a-zA-Z \\d]+}", RegexOptions.Compiled);
-        private static readonly Regex AssaFontNameLastTagRegex = new Regex("\\\\fn[a-zA-Z \\d]+}", RegexOptions.Compiled);
-        private static readonly Regex AssaFontNameInnerTagRegex = new Regex("\\\\fn[a-zA-Z \\d]+\\\\", RegexOptions.Compiled);
-#endif
-
-        /// <summary>
-        /// Remove font tag from HTML or ASSA.
-        /// </summary>
-        public static string RemoveFontName(string input)
+        internal static string RemoveFontAttributes(string input, RemoveFormattingType types)
         {
             if (!input.Contains("<font", StringComparison.OrdinalIgnoreCase))
             {
-                var x = input;
-                if (x.Contains("\\fn"))
-                {
-                    x = AssaFontNameOnlyTagRegex.Replace(x, string.Empty);
-                    x = AssaFontNameLastTagRegex.Replace(x, "}");
-                    x = AssaFontNameInnerTagRegex.Replace(x, "\\");
-                }
-
-                return x;
+                return input;
             }
 
-            var r = FontFaceAttributeRegex;
-            var s = input;
-            var match = r.Match(s);
-            while (match.Success)
+            // Pair each closing tag with its own opening tag, even inside a removed wrapper.
+            var removed = new Stack<bool>();
+            return FontTagRegex.Replace(input, tag =>
             {
-                s = s.Remove(match.Index, match.Value.Length).Insert(match.Index, " ");
-                if (match.Index > 4)
+                var group = tag.Groups["attributes"];
+                if (!group.Success)
                 {
-                    if (string.Compare(s, match.Index - 5, "<font >", 0, 7, StringComparison.OrdinalIgnoreCase) == 0)
-                    {
-                        s = s.Remove(match.Index - 5, 7);
-                        var endIndex = s.IndexOf("</font>", match.Index - 5, StringComparison.OrdinalIgnoreCase);
-                        if (endIndex >= 0)
-                        {
-                            s = s.Remove(endIndex, 7);
-                        }
-                    }
-                    else if (s.Length > match.Index + 1 && s[match.Index + 1] == '>')
-                    {
-                        s = s.Remove(match.Index, 1);
-                    }
+                    return removed.Count > 0 && removed.Pop() ? string.Empty : tag.Value;
                 }
 
-                match = r.Match(s);
-            }
+                var attributes = group.Value;
+                var remaining = FontAttributeRegex.Replace(attributes, attribute =>
+                {
+                    var name = attribute.Groups["name"].Value;
+                    if ((types.HasFlag(RemoveFormattingType.FontName) && name.Equals("face", StringComparison.OrdinalIgnoreCase)) ||
+                        (types.HasFlag(RemoveFormattingType.FontSize) && name.Equals("size", StringComparison.OrdinalIgnoreCase)) ||
+                        (types.HasFlag(RemoveFormattingType.Color) && name.Equals("color", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        return string.Empty;
+                    }
 
-            return s;
+                    return attribute.Value;
+                });
+
+                var empty = string.IsNullOrWhiteSpace(remaining);
+                removed.Push(empty);
+                if (empty)
+                {
+                    return string.Empty;
+                }
+
+                return remaining == attributes ? tag.Value : tag.Value.Substring(0, 5) + remaining.TrimEnd() + ">";
+            });
+        }
+
+        public static string RemoveColorTags(string input)
+        {
+            return RemoveFontAttributes(input, RemoveFormattingType.Color).Trim();
+        }
+
+        public static string RemoveFontName(string input)
+        {
+            return RemoveFormattingUtil.Remove(input, RemoveFormattingType.FontName);
         }
 
         /// <summary>

@@ -947,7 +947,7 @@ seconv movie.ass subrip --remove-formatting-rules:all,-RemoveColor       # every
 seconv list-rf-rules                                                     # show rule IDs
 ```
 
-**`all` is narrower than the bare flag.** The bare `--remove-formatting` removes tags wholesale, including ones no named rule covers — positioning (`{\pos(..)}`), fades, karaoke timing, and any other ASSA override. `--remove-formatting-rules:all` is the *union of the six named rules*, so those tags survive it:
+**`all` is narrower than the bare flag.** The bare `--remove-formatting` removes tags wholesale, including ones no named rule covers — positioning (`{\pos(..)}`), fades, karaoke timing, and any other ASSA override. `--remove-formatting-rules:all` is the *union of the seven named rules*, so those tags survive it:
 
 ```bash
 # "{\pos(10,20)}<i>Hi</i>"
@@ -955,7 +955,7 @@ seconv in.ass subrip --remove-formatting                     # -> "Hi"
 seconv in.ass subrip --remove-formatting-rules:all           # -> "{\pos(10,20)}Hi"
 ```
 
-This mirrors the desktop app, where batch convert's *Remove formatting* function has a separate *Remove all formatting* check box above the six per-kind ones.
+This mirrors the desktop app, where batch convert's *Remove formatting* function has a separate *Remove all formatting* check box above the seven per-kind ones.
 
 #### Rule ID ↔ GUI equivalent
 
@@ -965,6 +965,7 @@ This mirrors the desktop app, where batch convert's *Remove formatting* function
 | `RemoveBold` | Remove bold | `<b>`, `{\b0}`, `{\b1}` |
 | `RemoveUnderline` | Remove underline | `<u>`, `{\u0}`, `{\u1}` |
 | `RemoveFontName` | Remove font name | `<font face="..">`, `{\fnArial}` |
+| `RemoveFontSize` | Remove font size | `<font size="..">`, `{\fs24}` |
 | `RemoveAlignment` | Remove alignment | `{\an1}`–`{\an9}`, `{\a1}`–`{\a9}` |
 | `RemoveColor` | Remove color | `<font color="..">`, `{\c&H..&}`, `{\1c&H..&}` |
 

@@ -39,6 +39,7 @@ public class BatchConvertRemoveFormattingPersistenceTests
             FormattingRemoveBold = Se.Settings.Tools.BatchConvert.FormattingRemoveBold,
             FormattingRemoveUnderline = Se.Settings.Tools.BatchConvert.FormattingRemoveUnderline,
             FormattingRemoveFontTags = Se.Settings.Tools.BatchConvert.FormattingRemoveFontTags,
+            FormattingRemoveFontSize = Se.Settings.Tools.BatchConvert.FormattingRemoveFontSize,
             FormattingRemoveAlignmentTags = Se.Settings.Tools.BatchConvert.FormattingRemoveAlignmentTags,
             FormattingRemoveColorTags = Se.Settings.Tools.BatchConvert.FormattingRemoveColorTags,
         };
@@ -51,6 +52,7 @@ public class BatchConvertRemoveFormattingPersistenceTests
             s.FormattingRemoveBold = _saved.FormattingRemoveBold;
             s.FormattingRemoveUnderline = _saved.FormattingRemoveUnderline;
             s.FormattingRemoveFontTags = _saved.FormattingRemoveFontTags;
+            s.FormattingRemoveFontSize = _saved.FormattingRemoveFontSize;
             s.FormattingRemoveAlignmentTags = _saved.FormattingRemoveAlignmentTags;
             s.FormattingRemoveColorTags = _saved.FormattingRemoveColorTags;
         }
@@ -67,6 +69,7 @@ public class BatchConvertRemoveFormattingPersistenceTests
         saver.FormattingRemoveBold = false;
         saver.FormattingRemoveUnderline = true;
         saver.FormattingRemoveFontTags = false;
+        saver.FormattingRemoveFontSize = true;
         saver.FormattingRemoveAlignmentTags = true;
         saver.FormattingRemoveColors = true;
         Invoke(saver, "SaveSettings");
@@ -76,6 +79,7 @@ public class BatchConvertRemoveFormattingPersistenceTests
         loader.FormattingRemoveAll = false;
         loader.FormattingRemoveItalic = false;
         loader.FormattingRemoveUnderline = false;
+        loader.FormattingRemoveFontSize = false;
         loader.FormattingRemoveAlignmentTags = false;
         loader.FormattingRemoveColors = false;
         Invoke(loader, "LoadSettings");
@@ -85,6 +89,7 @@ public class BatchConvertRemoveFormattingPersistenceTests
         Assert.False(loader.FormattingRemoveBold);
         Assert.True(loader.FormattingRemoveUnderline);
         Assert.False(loader.FormattingRemoveFontTags);
+        Assert.True(loader.FormattingRemoveFontSize);
         Assert.True(loader.FormattingRemoveAlignmentTags);
         Assert.True(loader.FormattingRemoveColors);
     }
@@ -116,15 +121,18 @@ public class BatchConvertRemoveFormattingPersistenceTests
         saver.FormattingRemoveBold = false;
         saver.FormattingRemoveUnderline = false;
         saver.FormattingRemoveFontTags = false;
+        saver.FormattingRemoveFontSize = false;
         saver.FormattingRemoveAlignmentTags = false;
         saver.FormattingRemoveColors = false;
         Invoke(saver, "SaveSettings");
 
         var loader = MakeViewModel();
         loader.FormattingRemoveAll = true;
+        loader.FormattingRemoveFontSize = true;
         Invoke(loader, "LoadSettings");
 
         Assert.False(loader.FormattingRemoveAll);
+        Assert.False(loader.FormattingRemoveFontSize);
         Assert.False(loader.FormattingRemoveColors);
     }
 }

@@ -14,6 +14,7 @@ public static class ViewRemoveFormatting
             EditorChrome.MakeSwitchRow(nameof(vm.FormattingRemoveBold), Se.Language.General.RemoveBold),
             EditorChrome.MakeSwitchRow(nameof(vm.FormattingRemoveUnderline), Se.Language.General.RemoveUnderline),
             EditorChrome.MakeSwitchRow(nameof(vm.FormattingRemoveFontTags), Se.Language.General.RemoveFontName),
+            EditorChrome.MakeSwitchRow(nameof(vm.FormattingRemoveFontSize), Se.Language.General.RemoveFontSize),
             EditorChrome.MakeSwitchRow(nameof(vm.FormattingRemoveAlignmentTags), Se.Language.General.RemoveAlignment),
             EditorChrome.MakeSwitchRow(nameof(vm.FormattingRemoveColors), Se.Language.General.RemoveColor));
     }

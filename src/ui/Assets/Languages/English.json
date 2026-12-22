@@ -521,6 +521,7 @@
     "removeColor": "Remove color",
     "removeFilter": "Remove filter",
     "removeFontName": "Remove font name",
+    "removeFontSize": "Remove font size",
     "removeFormatting": "Remove formatting",
     "removeItalic": "Remove italic",
     "removeRightToLeftUnicodeTags": "Remove RTL Unicode tags",

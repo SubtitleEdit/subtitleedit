@@ -20186,7 +20186,7 @@ public partial class MainViewModel :
             item.Text = item.Text.Replace("\\i1", string.Empty);
             item.Text = item.Text.Replace("\\i0", string.Empty);
 
-            item.Text = HtmlUtil.RemoveOpenCloseTags(item.Text, "i");
+            item.Text = HtmlUtil.RemoveEmptyFontTags(HtmlUtil.RemoveOpenCloseTags(item.Text, "i"));
         }
 
         _shortcutManager.ClearKeys();
@@ -20208,7 +20208,7 @@ public partial class MainViewModel :
             item.Text = item.Text.Replace("\\b1", string.Empty);
             item.Text = item.Text.Replace("\\b0", string.Empty);
 
-            item.Text = HtmlUtil.RemoveOpenCloseTags(item.Text, "b");
+            item.Text = HtmlUtil.RemoveEmptyFontTags(HtmlUtil.RemoveOpenCloseTags(item.Text, "b"));
         }
 
         _shortcutManager.ClearKeys();
@@ -20230,7 +20230,7 @@ public partial class MainViewModel :
             item.Text = item.Text.Replace("\\u1", string.Empty);
             item.Text = item.Text.Replace("\\u0", string.Empty);
 
-            item.Text = HtmlUtil.RemoveOpenCloseTags(item.Text, "u");
+            item.Text = HtmlUtil.RemoveEmptyFontTags(HtmlUtil.RemoveOpenCloseTags(item.Text, "u"));
         }
 
         _shortcutManager.ClearKeys();
@@ -20265,6 +20265,23 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
+    private void RemoveFormattingFontSize()
+    {
+        var selectedItems = GetSelectedEditableSubtitles();
+        if (selectedItems.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var item in selectedItems)
+        {
+            item.Text = RemoveFormattingUtil.Remove(item.Text, RemoveFormattingType.FontSize);
+        }
+
+        _shortcutManager.ClearKeys();
+    }
+
+    [RelayCommand]
     private void RemoveFormattingAligment()
     {
         var selectedItems = GetSelectedEditableSubtitles();
@@ -20275,7 +20292,7 @@ public partial class MainViewModel :
 
         foreach (var item in selectedItems)
         {
-            item.Text = HtmlUtil.RemoveAssAlignmentTags(item.Text);
+            item.Text = HtmlUtil.RemoveEmptyFontTags(HtmlUtil.RemoveAssAlignmentTags(item.Text));
         }
 
         _shortcutManager.ClearKeys();

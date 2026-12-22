@@ -521,6 +521,7 @@ public class LanguageGeneral
     public string RemoveColor { get; set; }
     public string RemoveFilter { get; set; }
     public string RemoveFontName { get; set; }
+    public string RemoveFontSize { get; set; }
     public string RemoveFormatting { get; set; }
     public string RemoveItalic { get; set; }
     public string RemoveRightToLeftUnicodeTags { get; set; }
@@ -1589,6 +1590,7 @@ public class LanguageGeneral
         RemoveColor = "Remove color";
         RemoveFilter = "Remove filter";
         RemoveFontName = "Remove font name";
+        RemoveFontSize = "Remove font size";
         RemoveFormatting = "Remove formatting";
         RemoveItalic = "Remove italic";
         RemoveRightToLeftUnicodeTags = "Remove RTL Unicode tags";

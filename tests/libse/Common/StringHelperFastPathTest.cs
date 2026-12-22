@@ -191,7 +191,6 @@ public class StringHelperFastPathTest
             "<font Color=red>Hello</font> and <font color=blue>there</font>",
             "Hello there.",
             "<font color=\"rgba(235,235,235,1.000000)\">Hello there.</font>",
-            " color=red without any tag ",
             "<i>Hello</i>",
             string.Empty,
             "   ",

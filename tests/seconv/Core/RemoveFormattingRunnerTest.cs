@@ -83,6 +83,7 @@ public class RemoveFormattingRunnerTest
         Assert.Equal(RemoveFormattingType.Bold, RemoveFormattingRunner.ToTypes(["RemoveBold"]));
         Assert.Equal(RemoveFormattingType.Underline, RemoveFormattingRunner.ToTypes(["RemoveUnderline"]));
         Assert.Equal(RemoveFormattingType.FontName, RemoveFormattingRunner.ToTypes(["RemoveFontName"]));
+        Assert.Equal(RemoveFormattingType.FontSize, RemoveFormattingRunner.ToTypes(["RemoveFontSize"]));
         Assert.Equal(RemoveFormattingType.Alignment, RemoveFormattingRunner.ToTypes(["RemoveAlignment"]));
         Assert.Equal(RemoveFormattingType.Color, RemoveFormattingRunner.ToTypes(["RemoveColor"]));
         Assert.Equal(
@@ -110,6 +111,15 @@ public class RemoveFormattingRunnerTest
         RemoveFormattingRunner.Run(sub, ["RemoveItalic"]);
 
         Assert.Equal("Hi <b>there</b>", sub.Paragraphs[0].Text);
+    }
+
+    [Fact]
+    public void Run_FontRules_RemoveFfmpegFontWrapper()
+    {
+        var sub = new Subtitle();
+        sub.Paragraphs.Add(new Paragraph("<font face=\"sans-serif\" size=\"71\"><i>Lorem.\nIpsum.</i></font>", 0, 1000));
+        RemoveFormattingRunner.Run(sub, RemoveFormattingRunner.ResolveRuleIds("RemoveFontName,RemoveFontSize"));
+        Assert.Equal("<i>Lorem.\nIpsum.</i>", sub.Paragraphs[0].Text);
     }
 
     [Fact]
