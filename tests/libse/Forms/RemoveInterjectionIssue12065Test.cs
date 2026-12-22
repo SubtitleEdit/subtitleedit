@@ -80,6 +80,46 @@ public class RemoveInterjectionIssue12065Test
     }
 
     [Theory]
+    [InlineData("Ah bon ? Ah, oui.", "Ah bon ?", "Ah bon ? Oui.")]
+    [InlineData("Ah bon ? Ah bon ? D'accord.", "Ah bon ?", "Ah bon ? Ah bon ? D'accord.")]
+    [InlineData("Ah Ah ! Ah, oui.", "Ah Ah", "Ah Ah ! Oui.")]
+    [InlineData("Ahem Ah, oui.", "Ahem Ah", "Ahem oui.")]
+    [InlineData("Hein, Hein ? Quoi ?", "Hein, Hein", "Hein, Quoi ?")]
+    [InlineData("Hein ? Non. Hein, tu viens. Hein ? Quoi ?", "Hein ? Non", "Hein ? Non. Hein, tu viens. Quoi ?")]
+    [InlineData("Hein ? Non. Hein, tu viens.", "Hein ? Non", "Hein ? Non. Hein, tu viens.")]
+    public void SkipEntry_StillChecksLaterOccurrences(string input, string skip, string expected)
+    {
+        Assert.Equal(expected, Run(input, skipList: [skip]));
+    }
+
+    [Theory]
+    [InlineData("Ah Ah bon Ah ! Ah, oui.", "Ah Ah bon Ah ! Oui.")]
+    [InlineData("Ah bon ? ah Ah ! Ah, oui.", "Ah bon ? ah Ah ! Oui.")]
+    [InlineData("Ah bon ? ah Ah !", "Ah bon ? ah Ah !")]
+    public void SkipEntries_ProtectRepeatedWordsInsidePhrases(string input, string expected)
+    {
+        Assert.Equal(expected, Run(input, skipList: ["Ah bon", "Ah Ah", "Ah bon Ah"]));
+    }
+
+    [Theory]
+    [InlineData("Ah bon ? Oh Ah !", "Ah bon ? Oh Ah !")]
+    [InlineData("Ah bon ? Oh Ah ! Ah, oui.", "Ah bon ? Oh Ah ! Oui.")]
+    [InlineData("Ah, oui. Oh Ah ! Ah bon ?", "Oui. Oh Ah ! Ah bon ?")]
+    [InlineData("Oh Ah ! Oh, oui.", "Oh Ah ! Oui.")]
+    public void SkipEntries_ProtectWordsInsideOtherSkipPhrases(string input, string expected)
+    {
+        Assert.Equal(expected, Run(input, skipList: ["Ah bon", "Oh Ah"]));
+    }
+
+    [Fact]
+    public void SkipEntry_UsesTheSameCaseComparisonForTheWholePhrase()
+    {
+        var remover = new RemoveTextForHI(NewSettings());
+        remover.ReloadInterjection(["ΩΣ", "Αχ"], ["ΩΣ Αχ"]);
+        Assert.Equal("Ως Αχ ! Ναι.", remover.RemoveTextFromHearImpaired("Ως Αχ ! Αχ, ναι.", "el"));
+    }
+
+    [Theory]
     [InlineData("Euh… je sais pas.", "Je sais pas.")]
     [InlineData("Oh… mon Dieu.", "Mon Dieu.")]
     [InlineData("<i>Euh… je sais pas.</i>", "<i>Je sais pas.</i>")]

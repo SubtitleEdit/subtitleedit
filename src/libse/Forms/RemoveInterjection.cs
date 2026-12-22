@@ -67,6 +67,83 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return InterjectionRegexCache.GetOrAdd(word, w => new Regex("\\b" + Regex.Escape(w) + "\\b", RegexOptions.Compiled));
         }
 
+        // \G makes the boundary check apply at exactly the supplied position. Use
+        // the skip list's ordinal comparison for case, including Greek final sigma.
+        private static readonly Regex WordBoundaryAtIndex = new Regex(@"\G\b", RegexOptions.Compiled);
+
+        private static bool StartsWithInterjection(InterjectionRemoveContext context, string text, int index)
+        {
+            if (!WordBoundaryAtIndex.IsMatch(text, index))
+            {
+                return false;
+            }
+
+            var remaining = text.AsSpan(index);
+            foreach (var word in context.Interjections)
+            {
+                if (remaining.StartsWith(word.AsSpan(), StringComparison.OrdinalIgnoreCase) &&
+                    WordBoundaryAtIndex.IsMatch(text, index + word.Length) &&
+                    HasRequiredPunctuation(context.PunctuationRules, word, text, index))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool[] GetProtectedCharacters(InterjectionRemoveContext context, string text)
+        {
+            // A phrase starting with "Oh" can also protect an "Ah" inside it.
+            // Mark all such phrases before processing any one dictionary entry.
+            bool[] protectedChars = null;
+            foreach (var phrase in context.InterjectionsSkipIfStartsWith ?? Array.Empty<string>())
+            {
+                if (string.IsNullOrEmpty(phrase))
+                {
+                    continue;
+                }
+
+                var index = text.IndexOf(phrase, StringComparison.OrdinalIgnoreCase);
+                while (index >= 0)
+                {
+                    if (StartsWithInterjection(context, text, index))
+                    {
+                        protectedChars ??= new bool[text.Length];
+                        protectedChars.AsSpan(index, phrase.Length).Fill(true);
+                    }
+
+                    index = text.IndexOf(phrase, index + 1, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+
+            return protectedChars;
+        }
+
+        private static Match FindRemovableMatch(InterjectionRemoveContext context, string text, string word, bool[] protectedChars)
+        {
+            var regex = GetWordBoundaryRegex(word);
+            var match = regex.Match(text);
+            while (match.Success)
+            {
+                if (protectedChars != null && protectedChars.AsSpan(match.Index, match.Length).IndexOf(true) >= 0)
+                {
+                    // An overlapping multi-word match may start outside the protected range.
+                    match = regex.Match(text, match.Index + 1);
+                }
+                else if (!HasRequiredPunctuation(context.PunctuationRules, word, text, match.Index))
+                {
+                    match = match.NextMatch();
+                }
+                else
+                {
+                    return match;
+                }
+            }
+
+            return Match.Empty;
+        }
+
         // Bounds-safe "temp.Substring(start).StartsWith(value)": a removal just above can leave
         // temp shorter than the index of the interjection in the original text.
         private static bool StartsWithAt(string s, int start, string value)
@@ -186,6 +263,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
             var text = context.Text;
             var oldText = text;
+            var protectedChars = GetProtectedCharacters(context, text);
             var doRepeat = true;
             while (doRepeat)
             {
@@ -194,34 +272,10 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 {
                     if (text.Contains(s))
                     {
-                        var regex = GetWordBoundaryRegex(s);
-                        var match = regex.Match(text);
-                        while (match.Success && !HasRequiredPunctuation(context.PunctuationRules, s, text, match.Index))
-                        {
-                            match = match.NextMatch();
-                        }
-
+                        var match = FindRemovableMatch(context, text, s, protectedChars);
                         if (match.Success)
                         {
                             var index = match.Index;
-
-                            var doSkip = false;
-                            foreach (var skipIfStartsWith in context.InterjectionsSkipIfStartsWith)
-                            {
-                                if (text.AsSpan(index).StartsWith(skipIfStartsWith.AsSpan(), StringComparison.OrdinalIgnoreCase))
-                                {
-                                    doSkip = true;
-                                    break;
-                                }
-                            }
-                            if (doSkip)
-                            {
-                                // Next interjection, not "give up on this paragraph": breaking
-                                // here left doRepeat false, so the enclosing while ended too and
-                                // one skip-listed hit suppressed every other removal in the line.
-                                continue;
-                            }
-
                             var removeAfter = true;
                             var temp = text.Remove(index, s.Length);
 
@@ -654,6 +708,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                             }
 
                             text = temp;
+                            protectedChars = GetProtectedCharacters(context, text);
                         }
                     }
                 }
