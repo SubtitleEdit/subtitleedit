@@ -3,6 +3,77 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta1 (22nd of December 2026)
+
+* Crisp ASR: add optional VibeVoice ASR model with speaker labels
+* MKV track picker: export several subtitle tracks at once and show progress - thx noahesbjerg
+* Auto-translate: click the unchanged lines badge to review or retry them - thx l0uev4-lab/theAbdoSabbagh
+* Copy-paste translation: add presets for DeepL, Google, Bing, Papago, Yandex and Baidu, and detect truncated pastes - thx jpcmanso
+* Selected lines: add "Bridge gaps" to the context menu - thx sojey
+* Image based export: add "Left (dialog only)" content alignment - thx bbcby
+* TTS Cast: add per-actor voice instructions for OpenAI-compatible models - thx Saeedr85
+* Add shortcuts to play next/previous from selection and continue - thx abc16361
+* Add shortcut for Convert actors - thx mjuhasz
+* Add shortcuts for Merge two subtitles, Sort subtitles, Remove Unicode characters, File format properties, ASSA font collector, Set video offset, Remux video, Generate background music, Sync subtitle to audio and Sync audio track
+* Add option to not remember find and replace history - thx Piezometric/a5768549
+* Add optional Bold, Underline, Alignment and Split buttons to the text box, and wrap the side buttons - thx cosstell62-hash
+* Waveform: configurable video thumbnail height - thx cosstell62-hash
+* ASSA/SSA styles: easier to find style import - thx therese195421-boop
+* SSA attachments: add drag and drop and check for duplicate names
+* Use the system language on first start on Windows and Linux - thx goetterbote2342
+* Windows: check file associations and link to Default Apps - thx l0uev4-lab
+* Video file pickers open in the folder of the current video or subtitle - thx l0uev4-lab
+* Ask before clearing attachments, imported images and rule profiles
+* Remember the window size of seven more windows
+* Batch convert: show a readable duration when done
+* Improve Spanish nOCR and spacing in Latin subtitles
+* OCR: correct more misread Roman numerals - thx fraternl
+* Faster subtitle insertion and OCR word replacement
+* Fix exports failing without an error message
+* Fix saving when Windows locks the subtitle or refuses to replace it - thx kadrimarzouki/Hakunamatata67
+* Fix long file names when saving, exporting, extracting, batch converting and making backups - thx Bug-Cache
+* Fix language suffix missing in Save As on KDE - thx Bug-Cache
+* Fix height of the edit section not remembered - thx GrampaWildWilly/a5768549
+* Fix Alt+Left/Right in the video player - thx edcol/neck0l
+* Fix Page Up/Down shortcuts in the subtitle grid - thx dd81-poncho
+* Fix numeric keypad shortcuts in the text box - thx dd81-poncho
+* Fix auto-translate mixing up font colors between lines - thx l0uev4-lab
+* Fix auto-translate losing dialogue punctuation
+* Fix size of new ASSA subtitles when a video is already open - thx thelabcat
+* Fix burn-in preview using one ASSA style for all lines - thx thelabcat
+* Fix ASSA styles preview ignoring the light background
+* Fix Remove text for HI leaving unbalanced style tags - thx ByteGath
+* Fix common errors: do not add an open bracket when it was opened on an earlier line - thx mjuhasz
+* Fix common errors: scroll to the line when the first fix is clicked - thx mjuhasz
+* Fix rule profiles keeping the old value of numeric fields - thx mjuhasz
+* Fix Beautify time codes ignoring the project frame rate without a video - thx mjuhasz
+* Fix screen size of PAL VobSub subtitles - thx mjuhasz
+* Fix bookmark notes with quotes, braces or backslashes - thx mjuhasz
+* Fix missing durations and wrong frame rate when exporting image subtitles from MKV
+* Fix automatic shot change detection overwriting manual edits
+* Fix batch convert forgetting the script of a translation language, like Traditional Chinese
+* Fix wrong colors in some DVD sup files
+* Fix control characters in the speech to text console on Linux - thx Bug-Cache
+* Fix waveform not generated again after a failed start - thx ivandrofly
+* Fix OCR replies sent in parts by OpenAI-compatible servers - thx ivandrofly
+* Fix Apple Vision OCR returning blank lines on macOS 27.0
+* Fix seconv not retrying and reporting failed dictionary extraction - thx ivandrofly
+* Identify Subtitle Edit in Perplexity requests - thx qirh
+* Update audio.cpp to v0.9.9
+* Update llama.cpp to b13580
+* Update Tesseract to 5.5.6
+* Update Piper to 1.9.2
+* Update libmpv to 2026-12-10 (Windows)
+* Update Chinese Simplified translation - thx magiciannew
+* Update Hungarian translation - thx Zityi
+* Update Japanese translation - thx hisui3393
+* Update Korean translation - thx 12si27
+* Update Polish translation - thx potplayer-fanpack
+* Update Romanian translation - thx cosstell62-hash
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.5.0 (19th of December 2026)
 
 Subtitle Edit 5.5 brings together 21 betas and 8 release candidates.
