@@ -102,6 +102,24 @@ public class RemoveInterjectionIssue12065Test
     }
 
     [Theory]
+    [InlineData("Ah bon ? Oh Ah !", "Ah bon ? Oh Ah !")]
+    [InlineData("Ah bon ? Oh Ah ! Ah, oui.", "Ah bon ? Oh Ah ! Oui.")]
+    [InlineData("Ah, oui. Oh Ah ! Ah bon ?", "Oui. Oh Ah ! Ah bon ?")]
+    [InlineData("Oh Ah ! Oh, oui.", "Oh Ah ! Oui.")]
+    public void SkipEntries_ProtectWordsInsideOtherSkipPhrases(string input, string expected)
+    {
+        Assert.Equal(expected, Run(input, skipList: ["Ah bon", "Oh Ah"]));
+    }
+
+    [Fact]
+    public void SkipEntry_UsesTheSameCaseComparisonForTheWholePhrase()
+    {
+        var remover = new RemoveTextForHI(NewSettings());
+        remover.ReloadInterjection(["ΩΣ", "Αχ"], ["ΩΣ Αχ"]);
+        Assert.Equal("Ως Αχ ! Ναι.", remover.RemoveTextFromHearImpaired("Ως Αχ ! Αχ, ναι.", "el"));
+    }
+
+    [Theory]
     [InlineData("Euh… je sais pas.", "Je sais pas.")]
     [InlineData("Oh… mon Dieu.", "Mon Dieu.")]
     [InlineData("<i>Euh… je sais pas.</i>", "<i>Je sais pas.</i>")]
