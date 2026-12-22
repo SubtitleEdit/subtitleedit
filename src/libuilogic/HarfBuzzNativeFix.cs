@@ -65,7 +65,7 @@ public static class HarfBuzzNativeFix
                     return _handle;
                 }
 
-                foreach (var path in CandidatePaths())
+                foreach (var path in CandidatePaths(RuntimeInformation.RuntimeIdentifier))
                 {
                     // A bare file name (no directory) is resolved by the dynamic loader's own search.
                     if (Path.IsPathRooted(path) && !File.Exists(path))
@@ -112,10 +112,10 @@ public static class HarfBuzzNativeFix
         return null;
     }
 
-    private static List<string> CandidatePaths()
+    internal static List<string> CandidatePaths(string runtimeIdentifier)
     {
         var paths = new List<string>();
-        AddDirectory(paths, AppContext.BaseDirectory);
+        AddDirectory(paths, AppContext.BaseDirectory, runtimeIdentifier);
 
         // Packages may symlink the executable into /usr/bin (AppContext.BaseDirectory is then
         // the symlink's folder), so also look next to the real executable.
@@ -125,7 +125,7 @@ public static class HarfBuzzNativeFix
             if (!string.IsNullOrEmpty(processPath))
             {
                 var target = File.ResolveLinkTarget(processPath, returnFinalTarget: true)?.FullName ?? processPath;
-                AddDirectory(paths, Path.GetDirectoryName(target));
+                AddDirectory(paths, Path.GetDirectoryName(target), runtimeIdentifier);
             }
         }
         catch
@@ -142,7 +142,7 @@ public static class HarfBuzzNativeFix
         return paths;
     }
 
-    private static void AddDirectory(List<string> paths, string? directory)
+    private static void AddDirectory(List<string> paths, string? directory, string runtimeIdentifier)
     {
         if (string.IsNullOrEmpty(directory))
         {
@@ -152,7 +152,7 @@ public static class HarfBuzzNativeFix
         foreach (var path in new[]
                  {
                      Path.Combine(directory, LibraryFileName),
-                     Path.Combine(directory, "runtimes", "linux-x64", "native", LibraryFileName),
+                     Path.Combine(directory, "runtimes", runtimeIdentifier, "native", LibraryFileName),
                  })
         {
             if (!paths.Contains(path))
