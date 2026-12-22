@@ -8,6 +8,28 @@ namespace UITests.Features.Options.Settings;
 
 public class LibMpvUpdateTests
 {
+    [Fact]
+    public void DataFolderUpdateTakesPrecedenceOverSavedBundlePath()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var data = Path.Combine(folder.FullName, "downloaded.dll");
+            var bundle = Path.Combine(folder.FullName, "bundled.dll");
+            Assert.Null(SettingsViewModel.ResolveLibMpvPath(data, string.Empty, bundle));
+
+            File.WriteAllText(bundle, "old");
+            Assert.Equal(bundle, SettingsViewModel.ResolveLibMpvPath(data, string.Empty, bundle));
+
+            File.WriteAllText(data, "new");
+            Assert.Equal(data, SettingsViewModel.ResolveLibMpvPath(data, bundle, bundle));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(Architecture.X64,
         "f709c7ca8b183bec76b8158bf0c45c53018c63366750729352612f228ff7bdea",

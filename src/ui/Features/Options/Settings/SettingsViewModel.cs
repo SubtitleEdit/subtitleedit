@@ -2414,12 +2414,8 @@ public partial class SettingsViewModel : ObservableObject
     {
         var request = ++_libMpvStatusRequest;
         LibMpvButtonText = Se.Language.General.Download;
-        var path = new[]
-        {
-            LibMpvPath,
-            DownloadLibMpvViewModel.GetLibMpvFileName(),
-            Path.Combine(AppContext.BaseDirectory, "libmpv-2.dll"),
-        }.FirstOrDefault(File.Exists);
+        var path = ResolveLibMpvPath(DownloadLibMpvViewModel.GetLibMpvFileName(), LibMpvPath,
+            Path.Combine(AppContext.BaseDirectory, "libmpv-2.dll"));
 
         if (path == null)
         {
@@ -2441,6 +2437,13 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         _ = CheckLibMpvUpdateAsync(path, request);
+    }
+
+    internal static string? ResolveLibMpvPath(string dataPath, string savedPath, string bundledPath)
+    {
+        // The player tries the data folder first. The saved path can still point at
+        // the bundled DLL after downloading an update and cancelling Settings.
+        return new[] { dataPath, savedPath, bundledPath }.FirstOrDefault(File.Exists);
     }
 
     private async Task CheckLibMpvUpdateAsync(string path, int request)
