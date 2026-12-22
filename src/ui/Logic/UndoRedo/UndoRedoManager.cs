@@ -179,6 +179,12 @@ public sealed class UndoRedoManager : IUndoRedoManager
 
     private void DoCore(UndoRedoItem action)
     {
+        // A check already running when the window closed must not store a copy again.
+        if (Volatile.Read(ref _disposed) != 0)
+        {
+            return;
+        }
+
         _undoList.Add(action);
         _redoList.Clear();
 
