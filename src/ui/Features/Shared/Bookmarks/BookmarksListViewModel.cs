@@ -81,7 +81,7 @@ public partial class BookmarksListViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.General.BookmarksList, Se.Language.General.TextFiles, ".txt");
+        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.General.BookmarksList, Se.Language.General.TextFiles, ".txt", folderKey: "bookmarks");
         if (string.IsNullOrEmpty(fileName))
         {
             return;

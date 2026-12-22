@@ -16,7 +16,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
 {
     public class FileHelper : IFileHelper
     {
-        public async Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null)
+        public async Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null)
         {
             // Get top level from the current control. Alternatively, you can use Window reference instead.
             var topLevel = TopLevel.GetTopLevel(sender)!;
@@ -53,23 +53,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = fileTypes,
             };
 
-            if (!string.IsNullOrEmpty(suggestedStartFolder) && Directory.Exists(suggestedStartFolder))
-            {
-                try
-                {
-                    var folder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(suggestedStartFolder);
-                    if (folder != null)
-                    {
-                        options.SuggestedStartLocation = folder;
-                    }
-                }
-                catch
-                {
-                }
-            }
-
-            // Start async operation to open the dialog.
-            var files = await NativePickers.OpenFilePickerAsync(topLevel, options);
+            var files = await OpenFilePicker(topLevel, options, folderKey ?? LastOpenFolders.GetKind(patterns), suggestedStartFolder);
 
             if (files.Count >= 1)
             {
@@ -100,13 +84,14 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 });
             }
 
-            // Start async operation to open the dialog.
-            var files = await NativePickers.OpenFilePickerAsync(topLevel, new FilePickerOpenOptions
+            var options = new FilePickerOpenOptions
             {
                 Title = title,
                 AllowMultiple = true,
                 FileTypeFilter = fileTypes,
-            });
+            };
+
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.GetKind(extensions), null);
 
             return files.Select(p => p.Path.LocalPath).ToArray();
         }
@@ -122,26 +107,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = MakeOpenSubtitleFilter(includeVideoFiles, includeSpreadsheets),
             };
 
-            if (!string.IsNullOrEmpty(lastOpenedFilePath))
-            {
-                var lastDir = Path.GetDirectoryName(lastOpenedFilePath);
-                if (!string.IsNullOrEmpty(lastDir))
-                {
-                    try
-                    {
-                        var folder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(lastDir);
-                        if (folder != null)
-                        {
-                            options.SuggestedStartLocation = folder;
-                        }
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
-
-            var files = await NativePickers.OpenFilePickerAsync(topLevel, options);
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Subtitles, Path.GetDirectoryName(lastOpenedFilePath));
 
             if (files.Count >= 1)
             {
@@ -162,28 +128,37 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = MakeOpenSubtitleFilter(includeVideoFiles),
             };
 
-            if (!string.IsNullOrEmpty(lastOpenedFilePath))
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Subtitles, Path.GetDirectoryName(lastOpenedFilePath));
+
+            return files.Select(p => p.Path.LocalPath).ToArray();
+        }
+
+        /// <summary>
+        /// Opens the picker in <paramref name="suggestedFolder"/>, or else in the folder the same
+        /// kind of file was last opened from, and remembers the folder of the picked file.
+        /// </summary>
+        private static async Task<IReadOnlyList<IStorageFile>> OpenFilePicker(TopLevel topLevel, FilePickerOpenOptions options, string kind, string? suggestedFolder)
+        {
+            var startFolder = LastOpenFolders.GetStartFolder(kind, suggestedFolder);
+            if (startFolder != null)
             {
-                var lastDir = Path.GetDirectoryName(lastOpenedFilePath);
-                if (!string.IsNullOrEmpty(lastDir))
+                try
                 {
-                    try
-                    {
-                        var folder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(lastDir);
-                        if (folder != null)
-                        {
-                            options.SuggestedStartLocation = folder;
-                        }
-                    }
-                    catch
-                    {
-                    }
+                    options.SuggestedStartLocation = await topLevel.StorageProvider.TryGetFolderFromPathAsync(startFolder);
+                }
+                catch
+                {
+                    // ignore - the picker falls back to its default folder
                 }
             }
 
             var files = await NativePickers.OpenFilePickerAsync(topLevel, options);
+            if (files.Count > 0)
+            {
+                LastOpenFolders.Remember(kind, files[0].Path.LocalPath);
+            }
 
-            return files.Select(p => p.Path.LocalPath).ToArray();
+            return files;
         }
 
         /// <summary>
@@ -782,26 +757,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = MakeOpenVideoFilter(),
             };
 
-            if (!string.IsNullOrEmpty(lastOpenedFilePath))
-            {
-                var lastDir = Path.GetDirectoryName(lastOpenedFilePath);
-                if (!string.IsNullOrEmpty(lastDir))
-                {
-                    try
-                    {
-                        var folder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(lastDir);
-                        if (folder != null)
-                        {
-                            options.SuggestedStartLocation = folder;
-                        }
-                    }
-                    catch
-                    {
-                    }
-                }
-            }
-
-            var files = await NativePickers.OpenFilePickerAsync(topLevel, options);
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Videos, Path.GetDirectoryName(lastOpenedFilePath));
 
             if (files.Count >= 1)
             {
@@ -815,12 +771,14 @@ namespace Nikse.SubtitleEdit.Logic.Media
         {
             var topLevel = TopLevel.GetTopLevel(sender)!;
 
-            var files = await NativePickers.OpenFilePickerAsync(topLevel, new FilePickerOpenOptions
+            var options = new FilePickerOpenOptions
             {
                 Title = title,
                 AllowMultiple = true,
                 FileTypeFilter = MakeOpenVideoFilter(),
-            });
+            };
+
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Videos, null);
 
             return files.Select(p => p.Path.LocalPath).ToArray();
         }
@@ -867,12 +825,14 @@ namespace Nikse.SubtitleEdit.Logic.Media
         {
             var topLevel = TopLevel.GetTopLevel(sender)!;
 
-            var files = await NativePickers.OpenFilePickerAsync(topLevel, new FilePickerOpenOptions
+            var options = new FilePickerOpenOptions
             {
                 Title = title,
                 AllowMultiple = false,
                 FileTypeFilter = MakeOpenImageFilter(),
-            });
+            };
+
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Images, null);
 
             if (files.Count >= 1)
             {

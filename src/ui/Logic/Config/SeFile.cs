@@ -11,6 +11,10 @@ public class SeFile
     public bool OpenLastFileOnStart { get; set; } = true;
     public int RecentFilesMaximum { get; set; } = 25;
     public List<RecentFile> RecentFiles { get; set; } = new();
+
+    /// <summary>Folder each kind of file was last opened from, see LastOpenFolders.</summary>
+    public Dictionary<string, string> LastOpenFolders { get; set; } = new();
+
     public List<SeExportCustomFormatItem> ExportCustomFormats { get; set; } = new();
     public SeExportImages ExportImages { get; set; } = new();
     public SeExportPlainText ExportPlainText { get; set; } = new();
