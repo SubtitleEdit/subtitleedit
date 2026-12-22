@@ -3475,6 +3475,7 @@ public partial class MainViewModel :
         var fileName = Path.Combine(currentDirectory, "English.json");
         if (!await ExportFileWriter.TryWriteAsync(Window, fileName, () => File.WriteAllTextAsync(fileName, json, Encoding.UTF8)))
         {
+            _shortcutManager.ClearKeys();
             return;
         }
         ShowStatus(string.Format(Se.Language.Main.LanguageFileSavedToX, fileName));

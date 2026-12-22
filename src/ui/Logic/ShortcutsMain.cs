@@ -5,6 +5,7 @@ using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Logic;
 
@@ -837,7 +838,12 @@ public static class ShortcutsMain
     }
 
     // "_Sort subtitles..." -> "Sort subtitles": reuses the translated menu text as a command name.
-    private static string MenuTextToName(string menuText) => menuText.Replace("_", string.Empty).TrimEnd('.', '…');
+    // Chinese and Korean append the access key instead: "字型收集器(_F)...".
+    internal static string MenuTextToName(string menuText)
+    {
+        var withoutAccessKey = Regex.Replace(menuText, @"\s*[(（]_\w[)）]", string.Empty);
+        return withoutAccessKey.Replace("_", string.Empty).TrimEnd('.', '…');
+    }
 
     public static string GetCommandDisplayName(string actionName)
     {

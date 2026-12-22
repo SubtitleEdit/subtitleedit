@@ -65,6 +65,15 @@ public class RememberPositionWhenResizedTests
             Assert.Equal(520, reopened.ClientSize.Width);
             Assert.Equal(200, reopened.ClientSize.Height);
             reopened.Close();
+
+            // Saved maximized, then un-maximized: must not come back maximized forever.
+            Se.Settings.General.WindowPositions.Single(p => p.WindowName == WindowName).IsMaximized = true;
+            var maximized = Open();
+            Assert.Equal(WindowState.Maximized, maximized.WindowState);
+            maximized.WindowState = WindowState.Normal;
+            Dispatcher.UIThread.RunJobs();
+            maximized.Close();
+            Assert.False(Se.Settings.General.WindowPositions.Single(p => p.WindowName == WindowName).IsMaximized);
         }
         finally
         {

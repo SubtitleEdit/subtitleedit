@@ -3293,13 +3293,14 @@ public static partial class UiUtil
         window.Loaded += (_, _) =>
         {
             RestoreWindowPosition(window);
-            resizedByUser = window.SizeToContent == SizeToContent.Manual; // a restored size stays remembered
+            // Already remembered: keep it up to date, also when it was maximized and no longer is.
+            resizedByUser = Se.Settings.General.WindowPositions.Any(p => p.WindowName == window.Name);
         };
         // Not SizeToContent: dragging one edge only switches off fitting in that direction.
         window.Resized += (_, e) => resizedByUser |= e.Reason == WindowResizeReason.User;
         window.Closing += (_, _) =>
         {
-            if (resizedByUser)
+            if (resizedByUser || window.WindowState == WindowState.Maximized)
             {
                 SaveWindowPosition(window);
             }

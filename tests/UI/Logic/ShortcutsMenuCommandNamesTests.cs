@@ -6,6 +6,16 @@ namespace UITests.Logic;
 public class ShortcutsMenuCommandNamesTests
 {
     [Theory]
+    [InlineData("_Sort subtitles...", "Sort subtitles")]
+    [InlineData("字型收集器(_F)...", "字型收集器")]
+    [InlineData("字体收集器（_F）...", "字体收集器")]
+    [InlineData("重新封裝視訊…", "重新封裝視訊")]
+    public void MenuTextToName_DropsAccessKeyAndDots(string menuText, string expected)
+    {
+        Assert.Equal(expected, ShortcutsMain.MenuTextToName(menuText));
+    }
+
+    [Theory]
     [InlineData(nameof(MainViewModel.ShowToolsMergeTwoSubtitlesCommand))]
     [InlineData(nameof(MainViewModel.ShowSortByCommand))]
     [InlineData(nameof(MainViewModel.ShowToolsRemoveUnicodeCharactersCommand))]

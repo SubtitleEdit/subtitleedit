@@ -296,7 +296,7 @@ public partial class PickMp4TrackViewModel : ObservableObject
 
             var saved = await ExportFileWriter.TryWriteAsync(Window, fileName, () =>
             {
-                var exportHandler = new ExportHandlerBluRaySup();
+                using var exportHandler = new ExportHandlerBluRaySup(); // lets go of the file when a write fails
                 exportHandler.WriteHeader(fileName, new ImageParameter
                 {
                     ScreenWidth = screenWidth,
