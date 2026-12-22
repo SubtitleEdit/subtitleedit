@@ -27,6 +27,30 @@ public class RemoveTextForHITest
         return new RemoveTextForHI(settings);
     }
 
+    [Theory]
+    [InlineData("<font color=\"red\">* bell *</font>|<font color=\"blue\">Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!</font>|<font color=\"red\">* bell *</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">* bell *|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|* bell *</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font>|Listen.</font>", "<font color=\"blue\">Hello!|Listen.</font>")]
+    [InlineData("<font color=\"blue\">* bell * <font color=\"red\">* chime *</font>|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font> * chime *</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">\t<font color=\"red\">* bell *</font>|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font>\t</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<FONT color=\"red\">* bell *</FONT>|<font color=\"blue\">Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"blue\"><font color=\"red\">* bell *</font>|Hello!</font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"red\">* bell *</font>|Hello!|<font color=\"blue\">* wind *</font>", "Hello!")]
+    [InlineData("<font color=\"blue\">Hello!|<font color=\"red\">* bell *</font></font>", "<font color=\"blue\">Hello!</font>")]
+    [InlineData("<font color=\"red\">* wind|blowing *</font>", "")]
+    public void RemoveSoundLine_PreservesDialogueFont(string input, string expected)
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
     // --- Custom tags: the bug from issue #11850 ---
 
     [Fact]
