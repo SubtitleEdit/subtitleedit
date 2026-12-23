@@ -1024,6 +1024,9 @@ public class NOcrLatinSubtitleTests
         Assert.Equal("I", Read([v, bar, second]));
         Assert.Equal("I", Read([v, second, bar]));
         Assert.Equal("I", Read([bar, v]));
+        Assert.Equal("I", Read([v, second, Bar(), bar]));
+        Assert.Equal("l", Read([v, second, Bar(), Bar(), bar]));
+        Assert.Equal("l", Read([second, v, bar]));
         Assert.Equal("l", Read([v, bar, Letter("a", 9), k]));
         Assert.Equal("l", Read([Letter("e", 9), bar, k]));
         db.SetLanguageHint("en");

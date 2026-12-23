@@ -734,6 +734,8 @@ public class NOcrDb
         bool IsCapitalWord()
         {
             var capitals = 0;
+            var letterCount = 1;
+            var startsWithVOrX = false;
             for (var direction = -1; direction <= 1; direction += 2)
             {
                 for (var i = index + direction; i >= 0 && i < list.Count && list[i].NikseBitmap != null; i += direction)
@@ -757,6 +759,12 @@ public class NOcrDb
                         return false;
                     }
 
+                    letterCount += neighbor.Length;
+                    if (direction < 0)
+                    {
+                        startsWithVOrX = neighbor[0] is 'V' or 'X';
+                    }
+
                     foreach (var c in neighbor)
                     {
                         if (c is 'I' or 'l')
@@ -774,9 +782,10 @@ public class NOcrDb
                 }
             }
 
-            // A Roman numeral can have just one non-bar capital. Skip
-            // adjacent bars so both strokes in VII get the same reading.
-            if (capitals == 1 && (previous is "V" or "X" || Adjacent(1) is "V" or "X"))
+            // With a single V or X, allow one to three trailing bars
+            // (VI–VIII, XI–XIII) or one leading bar (IV, IX).
+            if (capitals == 1 && (startsWithVOrX && letterCount <= 4 ||
+                                  letterCount == 2 && Adjacent(1) is "V" or "X"))
             {
                 return true;
             }
