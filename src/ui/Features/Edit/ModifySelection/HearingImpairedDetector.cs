@@ -79,7 +79,7 @@ public class HearingImpairedDetector
             RemoveTextBetweenSquares = options.Brackets,
             RemoveTextBetweenBrackets = options.CurlyBrackets,
             RemoveTextBetweenParentheses = options.Parentheses,
-            RemoveTextBetweenQuestionMarks = false,
+            RemoveTextBetweenQuestionMarks = options.QuestionMarks,
             RemoveTextBetweenCustomTags = options.Custom,
             CustomStart = saved.CustomStart,
             CustomEnd = saved.CustomEnd,

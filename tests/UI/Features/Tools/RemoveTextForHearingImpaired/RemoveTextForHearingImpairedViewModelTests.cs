@@ -1,4 +1,7 @@
+using System.Text.Json;
 using Avalonia.Headless.XUnit;
+using Nikse.SubtitleEdit.Features.Edit.ModifySelection;
+using Nikse.SubtitleEdit.Logic.Config;
 using Avalonia.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -14,6 +17,64 @@ public class RemoveTextForHearingImpairedViewModelTests
         var services = new ServiceCollection();
         services.AddSubtitleEditServices();
         return services.BuildServiceProvider().GetRequiredService<RemoveTextForHearingImpairedViewModel>();
+    }
+
+    [Fact]
+    public void QuestionMarks_DefaultOnForNewProfiles_PreserveExistingChoices()
+    {
+        var defaults = new SeRemoveTextForHi();
+        Assert.True(defaults.IsRemoveQuestionMarksOn);
+        Assert.False(defaults.IsRemoveCustomOn);
+        Assert.Equal("¶", defaults.CustomStart);
+        Assert.Equal("¶", defaults.CustomEnd);
+
+        const string legacy = """{"Tools":{"RemoveTextForHi":{"IsRemoveCustomOn":true,"CustomStart":"<","CustomEnd":">"}}}""";
+        var profile = JsonSerializer.Deserialize(legacy, SeJsonContext.Default.Se)!;
+        var settings = profile.Tools.RemoveTextForHi;
+        Assert.False(settings.IsRemoveQuestionMarksOn);
+        Assert.True(settings.IsRemoveCustomOn);
+        Assert.Equal("<", settings.CustomStart);
+        Assert.Equal(">", settings.CustomEnd);
+
+        settings.IsRemoveQuestionMarksOn = true;
+        var saved = JsonSerializer.Serialize(profile, SeJsonContext.Default.Se);
+        Assert.True(JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!.Tools.RemoveTextForHi.IsRemoveQuestionMarksOn);
+    }
+
+    [AvaloniaFact]
+    public void Preview_QuestionMarksAndCustomDelimitersAreIndependent()
+    {
+        var vm = Resolve();
+        var sub = new Subtitle();
+        sub.Paragraphs.Add(new Paragraph("?noise?", 0, 900));
+        sub.Paragraphs.Add(new Paragraph("¶music¶", 1000, 1900));
+        sub.Paragraphs.Add(new Paragraph("Are you sure? Really?", 2000, 2900));
+        vm.Initialize(sub);
+        vm.CustomStart = vm.CustomEnd = "¶";
+        vm.IsRemoveQuestionMarksOn = true;
+        vm.IsRemoveCustomOn = false;
+        vm.GeneratePreview();
+        Assert.Equal("?noise?", Assert.Single(vm.Fixes).Paragraph.Text);
+
+        vm.IsRemoveCustomOn = true;
+        vm.GeneratePreview();
+        Assert.Equal(2, vm.Fixes.Count);
+
+        vm.IsRemoveQuestionMarksOn = false;
+        Assert.True(vm.IsPreviewDirty);
+        vm.GeneratePreview();
+        Assert.Equal("¶music¶", Assert.Single(vm.Fixes).Paragraph.Text);
+    }
+
+    [AvaloniaFact]
+    public void ModifySelection_RefreshesWhenQuestionMarksChange()
+    {
+        var detector = new HearingImpairedDetector([]);
+        var options = new HearingImpairedRuleOptions { Brackets = true };
+        Assert.False(detector.IsMatch("?noise?", options));
+        options.QuestionMarks = true;
+        Assert.True(detector.IsMatch("?noise?", options));
+        Assert.False(detector.IsMatch("Are you sure?", options));
     }
 
     [AvaloniaFact]

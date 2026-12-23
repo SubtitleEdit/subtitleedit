@@ -7,6 +7,7 @@ public class LanguageRemoveTextForHearingImpaired
     public string Brackets { get; set; }
     public string CurlyBrackets { get; set; }
     public string Parentheses { get; set; }
+    public string QuestionMarks { get; set; }
     public string And { get; set; }
     public string OnlySeparateLines { get; set; }
     public string RemoveTextBeforeColon { get; set; }
@@ -26,6 +27,7 @@ public class LanguageRemoveTextForHearingImpaired
         Brackets = "Brackets";
         CurlyBrackets = "Curly brackets";
         Parentheses = "Parentheses";
+        QuestionMarks = "Question marks";
         And = "and";
         OnlySeparateLines = "Only separate lines";
         RemoveTextBeforeColon = "Remove text before colon";

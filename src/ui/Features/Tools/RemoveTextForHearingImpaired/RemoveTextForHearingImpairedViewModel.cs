@@ -49,6 +49,7 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
     [ObservableProperty] private bool _isRemoveBracketsOn;
     [ObservableProperty] private bool _isRemoveCurlyBracketsOn;
     [ObservableProperty] private bool _isRemoveParenthesesOn;
+    [ObservableProperty] private bool _isRemoveQuestionMarksOn;
     [ObservableProperty] private bool _isRemoveCustomOn;
     [ObservableProperty] private string _customStart;
     [ObservableProperty] private string _customEnd;
@@ -107,8 +108,8 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
     {
         _windowService = windowService;
 
-        CustomStart = "?";
-        CustomEnd = "?";
+        CustomStart = "¶";
+        CustomEnd = "¶";
         TextContains = string.Empty;
         Languages = new ObservableCollection<LanguageItem>(LanguageItem.GetAll());
         Fixes = new ObservableCollection<RemoveItem>();
@@ -143,6 +144,7 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
         IsRemoveBracketsOn = settings.IsRemoveBracketsOn;
         IsRemoveCurlyBracketsOn = settings.IsRemoveCurlyBracketsOn;
         IsRemoveParenthesesOn = settings.IsRemoveParenthesesOn;
+        IsRemoveQuestionMarksOn = settings.IsRemoveQuestionMarksOn;
         IsRemoveCustomOn = settings.IsRemoveCustomOn;
         CustomStart = settings.CustomStart;
         CustomEnd = settings.CustomEnd;
@@ -171,6 +173,7 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
         settings.IsRemoveBracketsOn = IsRemoveBracketsOn;
         settings.IsRemoveCurlyBracketsOn = IsRemoveCurlyBracketsOn;
         settings.IsRemoveParenthesesOn = IsRemoveParenthesesOn;
+        settings.IsRemoveQuestionMarksOn = IsRemoveQuestionMarksOn;
         settings.IsRemoveCustomOn = IsRemoveCustomOn;
         settings.CustomStart = CustomStart;
         settings.CustomEnd = CustomEnd;
@@ -520,7 +523,7 @@ public partial class RemoveTextForHearingImpairedViewModel : ObservableObject, I
             RemoveInterjectionsOnlySeparateLine = IsRemoveInterjectionsOn && IsInterjectionsSeparateLineOn,
             RemoveTextBetweenSquares = IsRemoveBracketsOn,
             RemoveTextBetweenBrackets = IsRemoveCurlyBracketsOn,
-            RemoveTextBetweenQuestionMarks = false,
+            RemoveTextBetweenQuestionMarks = IsRemoveQuestionMarksOn,
             RemoveTextBetweenParentheses = IsRemoveParenthesesOn,
             RemoveIfOnlyMusicSymbols = IsRemoveOnlyMusicSymbolsOn,
             CustomStart = CustomStart,

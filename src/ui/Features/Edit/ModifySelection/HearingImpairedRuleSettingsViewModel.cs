@@ -11,6 +11,7 @@ public partial class HearingImpairedRuleSettingsViewModel : ObservableObject
     [ObservableProperty] private bool _isBracketsOn;
     [ObservableProperty] private bool _isCurlyBracketsOn;
     [ObservableProperty] private bool _isParenthesesOn;
+    [ObservableProperty] private bool _isQuestionMarksOn;
     [ObservableProperty] private bool _isCustomOn;
     [ObservableProperty] private string _customText;
     [ObservableProperty] private bool _isTextBeforeColonOn;
@@ -33,6 +34,7 @@ public partial class HearingImpairedRuleSettingsViewModel : ObservableObject
         IsBracketsOn = options.Brackets;
         IsCurlyBracketsOn = options.CurlyBrackets;
         IsParenthesesOn = options.Parentheses;
+        IsQuestionMarksOn = options.QuestionMarks;
         IsCustomOn = options.Custom;
         IsTextBeforeColonOn = options.TextBeforeColon;
         IsUppercaseLineOn = options.UppercaseLine;
@@ -52,6 +54,7 @@ public partial class HearingImpairedRuleSettingsViewModel : ObservableObject
             Brackets = IsBracketsOn,
             CurlyBrackets = IsCurlyBracketsOn,
             Parentheses = IsParenthesesOn,
+            QuestionMarks = IsQuestionMarksOn,
             Custom = IsCustomOn,
             TextBeforeColon = IsTextBeforeColonOn,
             UppercaseLine = IsUppercaseLineOn,
