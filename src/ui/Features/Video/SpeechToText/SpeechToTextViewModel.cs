@@ -3264,6 +3264,11 @@ public partial class SpeechToTextViewModel : ObservableObject
 
                 Dispatcher.UIThread.Post(async () =>
                 {
+                    if (_windowClosing)
+                    {
+                        return;
+                    }
+
                     IsTranscribeEnabled = true;
                     HideProgressBar();
                     ProgressText = string.Empty;
@@ -3722,7 +3727,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     internal async Task ShowToolsLogDialog(string title, string message)
     {
-        if (Window == null)
+        if (Window == null || _windowClosing)
         {
             return;
         }
@@ -3738,7 +3743,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     [RelayCommand]
     private async Task ViewToolsLogFile()
     {
-        if (Window == null)
+        if (Window == null || _windowClosing)
         {
             return;
         }
