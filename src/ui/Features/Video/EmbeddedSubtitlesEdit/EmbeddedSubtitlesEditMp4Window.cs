@@ -1,7 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
-using System.Collections;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
@@ -72,7 +71,7 @@ public class EmbeddedSubtitlesEditMp4Window : Window
         var booleanToDeleteMarkConverter = new BooleanToDeleteMarkConverter();
         // No header sorting: the track list's order is the output track order
         // (FfmpegGenerator.AlterEmbeddedTracksMp4 consumes Tracks in list order).
-        var dataGridTracks = TableViewExtras.MakeTableView(multiSelect: false);
+        var dataGridTracks = TableViewExtras.MakeTableView();
         dataGridTracks.Width = double.NaN;
         dataGridTracks.Height = double.NaN;
         dataGridTracks.WithAccessibleName(Se.Language.Video.EmbeddedTracks);
@@ -147,6 +146,7 @@ public class EmbeddedSubtitlesEditMp4Window : Window
         });
         dataGridTracks.Bind(TableView.ItemsSourceProperty, new Binding(nameof(vm.Tracks)) { Source = vm });
         TableViewExtras.BindSelectedItem(dataGridTracks, vm, nameof(vm.SelectedTrack));
+        dataGridTracks.SelectionChanged += (_, _) => vm.UpdateTrackListState();
         dataGridTracks.KeyDown += (s, e) => vm.OnTracksGridKeyDown(e);
         dataGridTracks.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
         {
@@ -154,19 +154,6 @@ public class EmbeddedSubtitlesEditMp4Window : Window
             if (e.KeyModifiers == KeyModifiers.Control && e.Key is Key.Up or Key.Down)
             {
                 vm.OnTracksGridKeyDown(e);
-                return;
-            }
-
-            if (e.Key is Key.Home or Key.End && dataGridTracks.ItemsSource is IList items && items.Count > 0)
-            {
-                var target = e.Key == Key.Home ? items[0] : items[^1];
-                dataGridTracks.SelectedItem = target;
-                if (target != null)
-                {
-                    dataGridTracks.ScrollIntoView(target);
-                }
-
-                e.Handled = true;
             }
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         dataGridTracks.AcceptOnRowDoubleTapOrEnter(vm.EditCommand);

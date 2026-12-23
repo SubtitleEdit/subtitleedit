@@ -1237,10 +1237,11 @@ public static class TableViewExtras
     /// and leaves the same rows selected at their new positions, with the moved block
     /// scrolled into view.
     /// </summary>
-    public static void MoveSelectedRows<TItem>(TableView tableView, ObservableCollection<TItem> items, ListMoveDirection direction)
+    public static void MoveSelectedRows<TItem>(TableView tableView, ObservableCollection<TItem> items, ListMoveDirection direction,
+        IReadOnlyList<TItem>? selected = null)
         where TItem : class
     {
-        var selected = tableView.SelectedItems?.OfType<TItem>().ToList();
+        selected ??= tableView.SelectedItems?.OfType<TItem>().ToList();
         if (selected == null || selected.Count == 0)
         {
             return;
