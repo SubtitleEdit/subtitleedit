@@ -70,9 +70,17 @@ public class TimedTextImsc11Test
         Assert.Single(subtitle.Paragraphs).Text = "Edited";
         var saved = XDocument.Parse(format.ToText(subtitle, "test"));
         var tt = saved.Root!.Name.Namespace;
-        var region = Assert.Single(saved.Descendants(tt + "region"), r => (string?)r.Attribute(XNamespace.Xml + "id") == "region.bottomCenter");
+        var region = Assert.Single(saved.Descendants(tt + "region"));
         Assert.True(XNode.DeepEquals(XDocument.Parse(xml).Descendants(tt + "region").Single(), region));
         Assert.Equal("region.bottomCenter", saved.Descendants(tt + "p").Single().Attribute("region")?.Value);
+
+        subtitle.Paragraphs[0].Text = @"{\an9}Moved";
+        var moved = XDocument.Parse(format.ToText(subtitle, "test"));
+        Assert.Equal("region.topRight", moved.Descendants(tt + "p").Single().Attribute("region")?.Value);
+        var regions = moved.Descendants(tt + "region").ToDictionary(r => r.Attribute(XNamespace.Xml + "id")!.Value);
+        Assert.Equal(2, regions.Count);
+        Assert.True(XNode.DeepEquals(region, regions["region.bottomCenter"]));
+        Assert.Contains("region.topRight", regions.Keys);
     }
 
     [Theory]

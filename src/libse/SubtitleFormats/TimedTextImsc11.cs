@@ -146,10 +146,32 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var body = xml.DocumentElement.SelectSingleNode("ttml:body", namespaceManager);
             var headIndex = TtmlHeadIndex.Build(xml);
             var defaultRegion = body?.Attributes?["region"]?.Value;
+            // Keep every authored region, including unused ones. An existing layout only
+            // needs additional template regions when a cue or the body references them.
+            HashSet<string> regionsToKeep = null;
+            if (original?.DocumentElement.SelectSingleNode("ttml:head/ttml:layout", namespaceManager) is XmlNode layout)
+            {
+                regionsToKeep = new HashSet<string>(layout.SelectNodes("ttml:region", namespaceManager).Cast<XmlNode>().Select(GetXmlId));
+                regionsToKeep.Add(defaultRegion);
+            }
+
             foreach (var p in subtitle.Paragraphs)
             {
                 var paragraphNode = MakeParagraph(xml, p, defaultRegion, headIndex);
+                regionsToKeep?.Add(paragraphNode.Attributes["region"].Value);
                 div.AppendChild(paragraphNode);
+            }
+
+            if (regionsToKeep != null)
+            {
+                var regions = xml.DocumentElement.SelectNodes("ttml:head/ttml:layout/ttml:region", namespaceManager);
+                foreach (var region in regions.Cast<XmlNode>().ToList())
+                {
+                    if (!regionsToKeep.Contains(GetXmlId(region)))
+                    {
+                        region.ParentNode.RemoveChild(region);
+                    }
+                }
             }
 
             var xmlString = ToUtf8XmlString(xml).Replace(" xmlns=\"\"", string.Empty);
