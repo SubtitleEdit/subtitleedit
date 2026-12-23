@@ -22,6 +22,7 @@ public class NOcrDb
     private bool _preferGraveI;
     private bool _spanish;
     private bool _english;
+    private bool _dutch;
 
     // Italian and Vietnamese use ì regularly. Language only breaks ties for
     // ambiguous marks, since a subtitle can switch languages mid-sentence.
@@ -31,6 +32,7 @@ public class NOcrDb
         var preferGraveI = code is "it" or "ita" or "vi" or "vie";
         lock (_lock)
         {
+            _dutch = code is "nl" or "nld" or "dut";
             _english = code is "en" or "eng";
             _spanish = code is "es" or "spa";
             if (_preferGraveI != preferGraveI)
@@ -52,6 +54,7 @@ public class NOcrDb
         FileName = fileName;
 
         _preferGraveI = db._preferGraveI;
+        _dutch = db._dutch;
         _english = db._english;
         _spanish = db._spanish;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
@@ -698,6 +701,10 @@ public class NOcrDb
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 text = ChooseBarLetter("", next, after, () => false);
             }
+            else if (_dutch && next == "k" && (Adjacent(2) is "" or "." or "," or "?" or "!" or "…" or ":" or ";"))
+            {
+                text = "I";
+            }
             else if (_english && next is "n" or "m" or "s" or "S" or "t" &&
                      StartsWithEnglishCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
@@ -727,6 +734,8 @@ public class NOcrDb
         bool IsCapitalWord()
         {
             var capitals = 0;
+            var letterCount = 1;
+            var startsWithVOrX = false;
             for (var direction = -1; direction <= 1; direction += 2)
             {
                 for (var i = index + direction; i >= 0 && i < list.Count && list[i].NikseBitmap != null; i += direction)
@@ -750,6 +759,12 @@ public class NOcrDb
                         return false;
                     }
 
+                    letterCount += neighbor.Length;
+                    if (direction < 0)
+                    {
+                        startsWithVOrX = neighbor[0] is 'V' or 'X';
+                    }
+
                     foreach (var c in neighbor)
                     {
                         if (c is 'I' or 'l')
@@ -765,6 +780,14 @@ public class NOcrDb
                         capitals++;
                     }
                 }
+            }
+
+            // With a single V or X, allow one to three trailing bars
+            // (VI–VIII, XI–XIII) or one leading bar (IV, IX).
+            if (capitals == 1 && (startsWithVOrX && letterCount <= 4 ||
+                                  letterCount == 2 && Adjacent(1) is "V" or "X"))
+            {
+                return true;
             }
 
             // A single preceding capital is also common in names like "Al".
