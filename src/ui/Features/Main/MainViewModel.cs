@@ -963,7 +963,8 @@ public partial class MainViewModel :
     private bool _frameStepPlayBlipping; // a blip is running: hold the cursor and watch for its end
     private const double FrameStepPlaySeekWaitMs = 250; // players that can't report seek completion: assume the seek landed after this
     private const double FrameStepPlayMaxMs = 700; // safety cap: end the blip even if mpv's clock never reaches the stop point
-    private CancellationTokenSource _videoOpenTokenSource;
+    private CancellationTokenSource _videoOpenTokenSource = new();
+    private CancellationTokenSource _trackJobsTokenSource = new();
     private readonly Lock _videoJobStartLock = new();
     private int _videoOpenSequence;
     private CancellationTokenSource? _speakFromLineCts;
@@ -1285,7 +1286,6 @@ public partial class MainViewModel :
         EditTextOriginal = string.Empty;
         PanelSingleLineLengthsOriginal = new StackPanel();
         IsWaveformToolbarVisible = Se.Settings.Waveform.ShowToolbar;
-        _videoOpenTokenSource = new CancellationTokenSource();
         Speeds = new ObservableCollection<string>(new[]
         {
             "0.2x",
@@ -10951,6 +10951,12 @@ public partial class MainViewModel :
     [RelayCommand]
     private void ToggleAudioTracks()
     {
+        // The player may still expose tracks from the previous video while opening the next one.
+        if (_trackJobsTokenSource.IsCancellationRequested)
+        {
+            return;
+        }
+
         var control = GetVideoPlayerControl();
         if (control == null)
         {
@@ -10980,7 +10986,7 @@ public partial class MainViewModel :
     [RelayCommand]
     private void PickAudioTrack(object? parameter)
     {
-        if (string.IsNullOrEmpty(_videoFileName) || parameter == null)
+        if (_trackJobsTokenSource.IsCancellationRequested || string.IsNullOrEmpty(_videoFileName) || parameter == null)
         {
             return;
         }
@@ -11015,7 +11021,8 @@ public partial class MainViewModel :
     // switching track must not start an extraction when auto-generate is off (#13665).
     private void ReloadWaveformForCurrentAudioTrack(bool forceGeneration = false)
     {
-        if (string.IsNullOrEmpty(_videoFileName))
+        // Until Open completes, the filename still belongs to the previous video.
+        if (_trackJobsTokenSource.IsCancellationRequested || string.IsNullOrEmpty(_videoFileName))
         {
             return;
         }
@@ -11029,9 +11036,9 @@ public partial class MainViewModel :
 
         _updateAudioVisualizer = true;
 
-        // The old track's extraction would otherwise read on when the new track needs none of its
-        // own (saved waveform, or auto-generate off).
-        CancelVideoJobs();
+        // Stop the previous extraction even when the new track is cached or auto-generation is off.
+        CancelTrackJobs();
+        _trackJobsTokenSource = new CancellationTokenSource();
 
         _ = LoadWaveformAndSpectrogram(_videoFileName, forceGeneration);
     }
@@ -13386,7 +13393,7 @@ public partial class MainViewModel :
             UpdateShotChangesListMenuItem();
             if (AudioVisualizer.ShotChanges.Count == 0)
             {
-                ExtractShotChanges(new(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence), _videoOpenTokenSource.Token);
+                ExtractShotChanges(new(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence), _trackJobsTokenSource.Token);
             }
 
             LoadChapters();
@@ -32321,6 +32328,7 @@ public partial class MainViewModel :
         }
 
         CancelVideoJobs();
+        _videoOpenTokenSource = new CancellationTokenSource();
         var token = _videoOpenTokenSource.Token;
         Interlocked.Increment(ref _waveformLoadSequence);
         _audioTrack = null;
@@ -32333,6 +32341,7 @@ public partial class MainViewModel :
         }
 
         _videoFileName = videoFileName;
+        _trackJobsTokenSource = new CancellationTokenSource();
         UpdateFrameGridOffset(videoFileName);
         RefreshSubtitlePreview();
 
@@ -32584,7 +32593,7 @@ public partial class MainViewModel :
                 UpdateShotChangesListMenuItem();
                 if (AudioVisualizer.ShotChanges.Count == 0)
                 {
-                    ExtractShotChanges(request, _videoOpenTokenSource.Token);
+                    ExtractShotChanges(request, _trackJobsTokenSource.Token);
                 }
             }
 
@@ -32840,7 +32849,7 @@ public partial class MainViewModel :
             }
 
             var request = new WaveformRequest(videoFileName, trackNumber, _waveformLoadSequence);
-            var token = _videoOpenTokenSource.Token;
+            var token = _trackJobsTokenSource.Token;
             _ = Task.Run(() => ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName,
                 peakWaveFileName, spectrogramFileName, request, token, totalDurationSeconds));
         }
@@ -33794,21 +33803,19 @@ public partial class MainViewModel :
         });
     }
 
-    // Stops the ffmpeg jobs (waveform extraction, shot changes) reading the current video.
-    // Cancel() runs their kill registrations synchronously, so this also works on app exit.
-    // After CleanUp the source stays cancelled: a video load still in flight when the window closed
-    // must not start an ffmpeg that nothing would stop.
     private void CancelVideoJobs()
     {
-        var previous = _videoOpenTokenSource;
-        if (!_isCleanedUp)
-        {
-            _videoOpenTokenSource = new CancellationTokenSource();
-        }
+        _videoOpenTokenSource.Cancel();
+        CancelTrackJobs();
+    }
 
+    // Waveform and shot detection belong to the track. Switching tracks must leave
+    // an in-flight video open alone. Cancel runs the kill callbacks before we return.
+    private void CancelTrackJobs()
+    {
         lock (_videoJobStartLock)
         {
-            previous.Cancel();
+            _trackJobsTokenSource.Cancel();
         }
     }
 
