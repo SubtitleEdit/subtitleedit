@@ -3,6 +3,35 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta2 (23rd of December 2026)
+
+* Add "Fix markup" to Tools and Batch convert to repair broken and split tags - thx l0uev4-lab/ByteGath
+* IMSC 1.1: edit regions in percentages, save named presets and preserve custom region assignments - thx Sharingan80
+* Waveform: choose where to position a subtitle when jumping to it - thx 114562175
+* Compare: show lines with matching text but different timing or numbering - thx Sharique-Hassan-Malik
+* Remember the last open folder separately for each file type - thx Sharique-Hassan-Malik
+* Add "Remove font size" to Subtitle Edit and seconv and fix selective font removal - thx Hlsgs
+* Improve Latin nOCR recognition and spacing around numbers - thx fraternl
+* OCR: improve English sentence spacing and distinguish misread slashes from file paths
+* Load translations faster at startup and release memory when closing editor windows
+* Fix AI Review losing formatting when merging lines or changing punctuation
+* Fix Remove text for HI missing interjections after a skipped phrase or across line breaks - thx ByteGath
+* Fix applying a color to multiple selected lines when the text box has focus - thx Sharique-Hassan-Malik
+* Fix D-Cinema SMPTE and Interop PNG exports ignoring margins
+* Fix waveform jumps being undone while paused or going off screen at high zoom - thx 114562175
+* Fix playhead alignment across the timeline and waveform - thx GitGianluc
+* Fix clipped italic characters in OCR windows - thx FunkyKnilch
+* Speech to text: reject incomplete audio, restore controls after extraction errors and offer to show the log - thx AndrewCis
+* Higgs TTS: make Sidon cleaning of voice samples optional - thx yolanda123a
+* Fix Windows dialogs preventing a switch to another application - thx rezs
+* Check FFmpeg library versions before playback - thx Sharique-Hassan-Malik
+* Update bundled libmpv on Windows and show available updates in Settings - thx GrampaWildWilly
+* Update German translation - thx FunkyKnilch
+* Update Japanese translation - thx hisui3393
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta1 (22nd of December 2026)
 
 * Crisp ASR: add optional VibeVoice ASR model with speaker labels
