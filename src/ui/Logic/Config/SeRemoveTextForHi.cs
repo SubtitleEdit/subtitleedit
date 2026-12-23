@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
 
-public class SeRemoveTextForHi
+public class SeRemoveTextForHi : IJsonOnDeserializing
 {
     /// <summary>
     /// The user's changes to the built-in interjections of one language. Only the differences
@@ -39,6 +39,7 @@ public class SeRemoveTextForHi
     public bool IsRemoveBracketsOn { get; set; }
     public bool IsRemoveCurlyBracketsOn { get; set; }
     public bool IsRemoveParenthesesOn { get; set; }
+    public bool IsRemoveQuestionMarksOn { get; set; }
     public bool IsRemoveCustomOn { get; set; }
     public string CustomStart { get; set; }
     public string CustomEnd { get; set; }
@@ -64,15 +65,23 @@ public class SeRemoveTextForHi
     // User changes only - use GetInterjections for the list to apply.
     public List<InterjectionLanguage> Interjections { get; set; }
 
+    void IJsonOnDeserializing.OnDeserializing()
+    {
+        // Older profiles only removed question marks through the custom delimiters.
+        // A saved choice, if present, overrides this before deserialization finishes.
+        IsRemoveQuestionMarksOn = false;
+    }
+
     public SeRemoveTextForHi()
     {
         IsRemoveBracketsOn = true;
         IsRemoveCurlyBracketsOn = true;
         IsRemoveParenthesesOn = true;
+        IsRemoveQuestionMarksOn = true;
         IsRemoveTextBeforeColonOn = true;
 
-        CustomStart = "?";
-        CustomEnd = "?";
+        CustomStart = "¶";
+        CustomEnd = "¶";
         TextContains = string.Empty;
         UppercaseWhitelist = "YES, NO, WHY, HI, OK, TV";
 

@@ -46,6 +46,7 @@ public class HearingImpairedRuleSettingsWindow : Window
                 rowBrackets,
                 EditorChrome.MakeToggleRow(nameof(vm.IsCurlyBracketsOn), l.HearingImpairedCurlyBrackets),
                 EditorChrome.MakeToggleRow(nameof(vm.IsParenthesesOn), l.HearingImpairedParentheses),
+                EditorChrome.MakeToggleRow(nameof(vm.IsQuestionMarksOn), l.HearingImpairedQuestionMarks),
                 rowCustom,
             }
         };

@@ -33,6 +33,7 @@ public class LanguageModifySelection
     public string HearingImpairedBrackets { get; set; }
     public string HearingImpairedCurlyBrackets { get; set; }
     public string HearingImpairedParentheses { get; set; }
+    public string HearingImpairedQuestionMarks { get; set; }
     public string HearingImpairedCustom { get; set; }
     public string HearingImpairedTextBeforeColon { get; set; }
     public string HearingImpairedUppercaseLine { get; set; }
@@ -76,6 +77,7 @@ public class LanguageModifySelection
         HearingImpairedBrackets = "Brackets [...]";
         HearingImpairedCurlyBrackets = "Curly brackets {...}";
         HearingImpairedParentheses = "Parentheses (...)";
+        HearingImpairedQuestionMarks = "Question marks ?...?";
         HearingImpairedCustom = "Custom";
         HearingImpairedTextBeforeColon = "Text before colon";
         HearingImpairedUppercaseLine = "Uppercase line";

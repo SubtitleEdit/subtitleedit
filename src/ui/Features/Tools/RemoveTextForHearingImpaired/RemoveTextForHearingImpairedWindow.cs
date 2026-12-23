@@ -148,6 +148,7 @@ public class RemoveTextForHearingImpairedWindow : Window
                 EditorChrome.MakeToggleRow(nameof(vm.IsRemoveBracketsOn), l.Brackets),
                 EditorChrome.MakeToggleRow(nameof(vm.IsRemoveCurlyBracketsOn), l.CurlyBrackets),
                 EditorChrome.MakeToggleRow(nameof(vm.IsRemoveParenthesesOn), l.Parentheses),
+                EditorChrome.MakeToggleRow(nameof(vm.IsRemoveQuestionMarksOn), l.QuestionMarks),
                 panelCustom,
                 EditorChrome.MakeToggleRow(nameof(vm.IsOnlySeparateLine), l.OnlySeparateLines).WithMarginTop(4),
             }

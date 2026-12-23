@@ -12,6 +12,7 @@ public class HearingImpairedRuleOptions
     public bool Brackets { get; set; }
     public bool CurlyBrackets { get; set; }
     public bool Parentheses { get; set; }
+    public bool QuestionMarks { get; set; }
     public bool Custom { get; set; }
     public bool TextBeforeColon { get; set; }
     public bool UppercaseLine { get; set; }
@@ -28,6 +29,7 @@ public class HearingImpairedRuleOptions
             Brackets = settings.IsRemoveBracketsOn,
             CurlyBrackets = settings.IsRemoveCurlyBracketsOn,
             Parentheses = settings.IsRemoveParenthesesOn,
+            QuestionMarks = settings.IsRemoveQuestionMarksOn,
             Custom = settings.IsRemoveCustomOn,
             TextBeforeColon = settings.IsRemoveTextBeforeColonOn,
             UppercaseLine = settings.IsRemoveTextUppercaseLineOn,
@@ -42,6 +44,7 @@ public class HearingImpairedRuleOptions
         Brackets = options.Brackets;
         CurlyBrackets = options.CurlyBrackets;
         Parentheses = options.Parentheses;
+        QuestionMarks = options.QuestionMarks;
         Custom = options.Custom;
         TextBeforeColon = options.TextBeforeColon;
         UppercaseLine = options.UppercaseLine;
@@ -58,6 +61,7 @@ public class HearingImpairedRuleOptions
         signature |= Brackets ? 1 : 0;
         signature |= CurlyBrackets ? 1 << 1 : 0;
         signature |= Parentheses ? 1 << 2 : 0;
+        signature |= QuestionMarks ? 1 << 9 : 0;
         signature |= Custom ? 1 << 3 : 0;
         signature |= TextBeforeColon ? 1 << 4 : 0;
         signature |= UppercaseLine ? 1 << 5 : 0;

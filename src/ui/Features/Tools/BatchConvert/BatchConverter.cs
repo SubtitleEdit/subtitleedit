@@ -4081,7 +4081,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             RemoveInterjectionsOnlySeparateLine = s.IsRemoveInterjectionsOn && s.IsInterjectionsSeparateLineOn,
             RemoveTextBetweenSquares = s.IsRemoveBracketsOn,
             RemoveTextBetweenBrackets = s.IsRemoveCurlyBracketsOn,
-            RemoveTextBetweenQuestionMarks = false,
+            RemoveTextBetweenQuestionMarks = s.IsRemoveQuestionMarksOn,
             RemoveTextBetweenParentheses = s.IsRemoveParenthesesOn,
             RemoveIfOnlyMusicSymbols = s.IsRemoveOnlyMusicSymbolsOn,
             CustomStart = s.CustomStart,
