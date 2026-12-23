@@ -20,8 +20,8 @@ public class OpenAiCompatibleAdvancedTranslate : AdvancedTranslatorBase
 
     public override SeLlamaCppAdvanced Settings
     {
-        get => Se.Settings.AutoTranslate.LlamaCppAdvanced;
-        set => Se.Settings.AutoTranslate.LlamaCppAdvanced = value;
+        get => Se.Settings.AutoTranslate.OpenAiCompatibleAdvancedSettings ??= Se.Settings.AutoTranslate.LlamaCppAdvanced with { };
+        set => Se.Settings.AutoTranslate.OpenAiCompatibleAdvancedSettings = value;
     }
 
     protected override bool UsesLlamaCppExtensions => false;

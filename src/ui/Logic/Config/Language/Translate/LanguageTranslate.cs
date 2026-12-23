@@ -2,6 +2,9 @@
 
 public class LanguageTranslate
 {
+    public string SaveProfile { get; set; } = "Save profile";
+    public string SaveProfileAs { get; set; } = "Save profile as...";
+    public string RenameProfile { get; set; } = "Rename profile...";
     public string TranslateViaCopyPaste { get; set; }
     public string Provider { get; set; }
     public string OpenWebsite { get; set; }

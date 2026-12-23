@@ -136,6 +136,9 @@ public partial class AutoTranslateViewModel : ObservableObject
     private Subtitle _subtitle = new Subtitle();
     private bool _llamaCppUpdatePromptShown;
     private bool _suppressLlamaCppRemoteToggle;
+    public OpenAiAdvancedProfilesViewModel AdvancedProfiles { get; }
+    [ObservableProperty] private bool _advancedProfilesVisible;
+
     private readonly IWindowService _windowService;
     private readonly IFolderHelper _folderHelper;
 
@@ -149,6 +152,9 @@ public partial class AutoTranslateViewModel : ObservableObject
     public AutoTranslateViewModel(IWindowService windowService, IFolderHelper folderHelper)
     {
         _windowService = windowService;
+        AdvancedProfiles = new OpenAiAdvancedProfilesViewModel(windowService, () => Window,
+            () => (ApiUrlText, ApiKeyText, ModelText),
+            profile => (ApiUrlText, ApiKeyText, ModelText) = (profile.Url, profile.ApiKey, profile.Model));
         _folderHelper = folderHelper;
 
         TranslateUiUpdates = new CoalescedUiUpdateQueue(SelectAndScrollToRow, ApplyTranslateProgress);
@@ -1314,7 +1320,8 @@ public partial class AutoTranslateViewModel : ObservableObject
                 ? new AiReviewContextGenerate((owner, progress, cancellationToken) => GenerateLlamaCppAdvancedSynopsisAsync(owner, progress, cancellationToken, vm.RequestJson))
                 : null,
                 SelectedSourceLanguage?.Code,
-                SelectedTargetLanguage?.Code));
+                SelectedTargetLanguage?.Code,
+                (SelectedAutoTranslator as OpenAiCompatibleAdvancedTranslate)?.Settings));
     }
 
     /// <summary>
@@ -1395,7 +1402,8 @@ public partial class AutoTranslateViewModel : ObservableObject
 
         // The advanced server runs with the user's context size (2048-262144), so the parts and the
         // answer must fit it - a fixed 3000-token part plus an uncapped reply overflowed 4096 (#16701).
-        var contextSize = Math.Clamp(Se.Settings.AutoTranslate.LlamaCppAdvanced.ContextSize, 2048, 262144);
+        var settings = (SelectedAutoTranslator as AdvancedTranslatorBase)?.Settings ?? Se.Settings.AutoTranslate.LlamaCppAdvanced;
+        var contextSize = Math.Clamp(settings.ContextSize, 2048, 262144);
         using var client = new AiReviewClient { Log = s => Se.WriteToolsLog(s, true), ExtraRequestJson = extraRequestJson?.Trim() ?? string.Empty };
         Se.WriteToolsLog($"Advanced translate - Generate with AI: model {modelForLog}, server context size {contextSize}");
         return await AiReviewContextGenerator.GenerateAsync(lines, languageName,
@@ -2388,6 +2396,7 @@ public partial class AutoTranslateViewModel : ObservableObject
         SelectedCrispAsrModel = null;
         LlamaCppModelComboIsVisible = false;
         LlamaCppButtonsAreVisible = false;
+        AdvancedProfilesVisible = SelectedAutoTranslator is OpenAiCompatibleAdvancedTranslate;
         LlamaCppAdvancedButtonIsVisible = false;
         LlamaCppRemoteToggleIsVisible = false;
         LlamaCppModels.Clear();
@@ -2583,6 +2592,7 @@ public partial class AutoTranslateViewModel : ObservableObject
 
         if (engineType == typeof(OpenAiCompatibleAdvancedTranslate))
         {
+            AdvancedProfiles.Load();
             // Url, key and model as for the regular OpenAI Compatible engine above.
             LlamaCppAdvancedButtonIsVisible = true;
 
@@ -2593,7 +2603,7 @@ public partial class AutoTranslateViewModel : ObservableObject
 
             FillUrls(new List<string>
             {
-                Se.Settings.AutoTranslate.OpenAiCompatibleAdvancedUrl.TrimEnd('/'),
+                Se.Settings.AutoTranslate.OpenAiCompatibleAdvancedUrl,
                 "http://localhost:8000/v1/chat/completions",
                 "http://localhost:1234/v1/chat/completions",
             }.Distinct().ToList());

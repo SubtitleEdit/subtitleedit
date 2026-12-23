@@ -191,8 +191,12 @@ public static class ViewAutoTranslate
         DockPanel.SetDock(buttonReveal, Dock.Right);
         var panelApiKey = new DockPanel { Children = { buttonReveal, textBoxApiKey } };
 
+        var profiles = OpenAiAdvancedProfileBar.Make(vm.AdvancedProfiles);
+        profiles.Bind(Control.IsEnabledProperty, new Binding(nameof(vm.IsConverting)) { Converter = InverseBooleanConverter.Instance });
+
         return FunctionViewChrome.MakePanel(vm, Se.Language.General.AutoTranslate,
             FunctionViewChrome.MakeRow(Se.Language.General.Engine, panelEngineRow),
+            FunctionViewChrome.MakeRow(Se.Language.General.Profile, profiles, nameof(vm.AdvancedProfilesVisible)),
             switchLlamaCppRemote,
             rowModel,
             FunctionViewChrome.MakeRow(Se.Language.General.From, sourceLangCombo),
