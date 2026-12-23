@@ -14,17 +14,19 @@ public class LocalizedHeaderTests
     public void OcrDatabaseHeader_UsesTurkishCasingWhenLabelChanges()
     {
         var original = Se.Language;
+        Window? window = null;
         try
         {
             Se.Language = new SeLanguage { CultureName = "tr-TR" };
             var vm = new OcrFallbackDatabaseViewModel();
-            var window = new OcrFallbackDatabaseWindow(vm);
+            window = new OcrFallbackDatabaseWindow(vm);
             vm.Label = "Alternatif OCR veritabanı";
             Assert.Contains(window.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == "ALTERNATİF OCR VERİTABANI");
         }
         finally
         {
             Se.Language = original;
+            window?.Close();
         }
     }
 
@@ -32,18 +34,20 @@ public class LocalizedHeaderTests
     public void TranscriptionHeader_UsesTurkishCasingWhenCountChanges()
     {
         var original = Se.Language;
+        Window? window = null;
         try
         {
             Se.Language = new SeLanguage { CultureName = "tr-TR" };
             Se.Language.General.TranscriptionProgressReceivedSegmentsFormat = "Alınan segmentler ({0})";
             var vm = new TranscriptionProgressViewModel();
-            var window = new TranscriptionProgressWindow(vm);
+            window = new TranscriptionProgressWindow(vm);
             vm.SegmentCount = 12;
             Assert.Contains(window.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == "ALINAN SEGMENTLER (12)");
         }
         finally
         {
             Se.Language = original;
+            window?.Close();
         }
     }
 }
