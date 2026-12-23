@@ -443,6 +443,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _selectedWaveformSingleClickActionType;
 
     [ObservableProperty] private ObservableCollection<string> _waveformDoubleClickActionTypes;
+    [ObservableProperty] private int _waveformJumpPositionIndex;
     [ObservableProperty] private string _selectedWaveformDoubleClickActionType;
 
     [ObservableProperty] private ObservableCollection<string> _waveformMouseWheelVideoPositionSteps;
@@ -1255,6 +1256,7 @@ public partial class SettingsViewModel : ObservableObject
         WaveformSetVideoPositionOnMoveStartEnd = Se.Settings.Waveform.SetVideoPositionOnMoveStartEnd;
 
         SelectedWaveformSingleClickActionType = MapWaveformSingleClickToTranslation(Se.Settings.Waveform.SingleClickAction);
+        WaveformJumpPositionIndex = (int)Se.Settings.Waveform.JumpPosition;
         SelectedWaveformDoubleClickActionType = MapWaveformDoubleClickToTranslation(Se.Settings.Waveform.DoubleClickAction);
 
         SelectedWaveformExtractAudioFormat = ExtractAudioFormatToLabel(Se.Settings.Waveform.ExtractAudioFormat);
@@ -2195,6 +2197,7 @@ public partial class SettingsViewModel : ObservableObject
         Se.Settings.Waveform.SetVideoPositionOnMoveStartEnd = WaveformSetVideoPositionOnMoveStartEnd;
 
         Se.Settings.Waveform.SingleClickAction = MapWaveformSingleClickFromTranslation(SelectedWaveformSingleClickActionType);
+        Se.Settings.Waveform.JumpPosition = (WaveformJumpPosition)WaveformJumpPositionIndex;
         Se.Settings.Waveform.DoubleClickAction = MapWaveformDoubleClickFromTranslation(SelectedWaveformDoubleClickActionType);
 
         Se.Settings.Waveform.ExtractAudioFormat = ExtractAudioLabelToFormat(SelectedWaveformExtractAudioFormat);

@@ -6,6 +6,13 @@ using System.Text.Json.Serialization;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
 
+public enum WaveformJumpPosition
+{
+    KeepIfVisible = 0,
+    CenterSubtitle = 1,
+    NearLeftEdge = 2,
+}
+
 public class SeWaveform
 {
     internal const int DefaultSubtitleEndPreviewMs = 500;
@@ -17,6 +24,7 @@ public class SeWaveform
     public int SubtitleEndPreviewMs { get; set; } = DefaultSubtitleEndPreviewMs;
     public bool ShowToolbar { get; set; }
     public bool ShowOriginalSubtitle { get; set; }
+    public WaveformJumpPosition JumpPosition { get; set; }
     public bool CenterVideoPosition { get; set; }
 
     // SE 4 parity for the "Center" toggle: keep the play-head centered (and keep

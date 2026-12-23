@@ -400,6 +400,10 @@ public class LanguageSettings
     public string TextBoxButtonShowAiAssistant { get; set; }
     public string TextBoxButtonShowRecordSpeech { get; set; }
     public string WaveformSingleClickAction { get; set; }
+    public string WaveformJumpPosition { get; set; }
+    public string WaveformKeepIfVisible { get; set; }
+    public string WaveformCenterSubtitle { get; set; }
+    public string WaveformNearLeftEdge { get; set; }
     public string WaveformDoubleClickAction { get; set; }
     public string AllSettings { get; set; }
     public string UiScale { get; set; }
@@ -837,6 +841,10 @@ public class LanguageSettings
         TextBoxButtonShowAiAssistant = "Text box: show AI assistant button";
         TextBoxButtonShowRecordSpeech = "Text box: show record speech button (microphone to text)";
         WaveformSingleClickAction = "Waveform single-click action";
+        WaveformJumpPosition = "Waveform position when jumping to a subtitle";
+        WaveformKeepIfVisible = "Keep position if visible, otherwise center";
+        WaveformCenterSubtitle = "Always center subtitle";
+        WaveformNearLeftEdge = "Align subtitle start near left edge";
         WaveformDoubleClickAction = "Waveform double-click action (after single-click action)";
         AllSettings = "All settings";
         UiScale = "UI scale (%)";

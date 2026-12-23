@@ -23,6 +23,13 @@ using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 
+internal enum WaveformJumpSource
+{
+    DoubleClick,
+    Enter,
+    StartShortcut,
+}
+
 public partial class AudioVisualizer : Control
 {
     public static readonly StyledProperty<double> StartPositionSecondsProperty =
@@ -6007,6 +6014,47 @@ public partial class AudioVisualizer : Control
         }
 
         return v / (max - from);
+    }
+
+    internal void PositionOnSubtitleJump(SubtitleLineViewModel line, double seconds, WaveformJumpPosition mode,
+        WaveformJumpSource source)
+    {
+        if (WavePeaks == null)
+        {
+            return;
+        }
+
+        switch (mode)
+        {
+            case WaveformJumpPosition.NearLeftEdge:
+                // At high zoom the entire viewport can be shorter than 250 ms.
+                var visibleSeconds = EndPositionSeconds - StartPositionSeconds;
+                StartPositionSeconds = seconds - Math.Min(0.25, visibleSeconds / 4);
+                break;
+            case WaveformJumpPosition.CenterSubtitle:
+                CenterOnPosition(line);
+                break;
+            default:
+                // Enter historically keeps the view at the exact boundaries. The shortcut
+                // centers the start time, whereas the grid actions center the subtitle block.
+                var visible = source == WaveformJumpSource.Enter
+                    ? seconds >= StartPositionSeconds && seconds + 0.2 <= EndPositionSeconds
+                    : seconds > StartPositionSeconds && seconds + 0.2 < EndPositionSeconds;
+                if (visible)
+                {
+                    return;
+                }
+
+                if (source == WaveformJumpSource.StartShortcut)
+                {
+                    CenterOnPosition(seconds);
+                }
+                else
+                {
+                    CenterOnPosition(line);
+                }
+                break;
+        }
     }
 
     internal void CenterOnPosition(double position)

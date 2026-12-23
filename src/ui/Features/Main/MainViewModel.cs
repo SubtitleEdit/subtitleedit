@@ -23171,12 +23171,7 @@ public partial class MainViewModel :
 
         vp.SeekToSubtitleStart(s.StartTime.TotalSeconds);
 
-        if (AudioVisualizer != null && AudioVisualizer.WavePeaks != null)
-        {
-            AudioVisualizerCenterOnPositionIfNeeded(s.StartTime.TotalSeconds);
-        }
-
-        _updateAudioVisualizer = true;
+        PositionWaveformOnSubtitleJump(s, s.StartTime.TotalSeconds, WaveformJumpSource.StartShortcut);
     }
 
     /// <summary>
@@ -36589,14 +36584,7 @@ public partial class MainViewModel :
                         {
                             vp.SeekToSubtitleStart(item.StartTime.TotalSeconds);
                             SelectAndScrollToRow(idx.Value);
-                            if (AudioVisualizer != null &&
-                                (item.StartTime.TotalSeconds < AudioVisualizer.StartPositionSeconds ||
-                                 item.StartTime.TotalSeconds + 0.2 > AudioVisualizer.EndPositionSeconds))
-                            {
-                                AudioVisualizer.CenterOnPosition(item);
-                            }
-
-                            _updateAudioVisualizer = true;
+                            PositionWaveformOnSubtitleJump(item, item.StartTime.TotalSeconds, WaveformJumpSource.Enter);
                         }
                     }
 
@@ -39412,7 +39400,7 @@ public partial class MainViewModel :
             if (Se.Settings.General.SubtitleDoubleClickAction == SubtitleDoubleClickActionType.GoToSubtitleOnly.ToString())
             {
                 vp.SeekToSubtitleStart(seconds);
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
 
@@ -39421,7 +39409,7 @@ public partial class MainViewModel :
                 SeekVideoPlayer(vp, seconds);
                 PinPlayheadTo(seconds);
                 PlayVideo(vp);
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
 
@@ -39429,7 +39417,8 @@ public partial class MainViewModel :
             {
                 PauseVideoAndFreezePlayhead(vp);
                 vp.SeekToSubtitleStart(seconds);
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                PinPlayheadTo(seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 FocusEditTextBox();
                 return;
             }
@@ -39439,7 +39428,7 @@ public partial class MainViewModel :
                 SeekVideoPlayer(vp, seconds);
                 PinPlayheadTo(seconds);
                 PlayVideo(vp);
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 FocusEditTextBox();
                 return;
             }
@@ -39447,7 +39436,7 @@ public partial class MainViewModel :
             if (Se.Settings.General.SubtitleDoubleClickAction == SubtitleDoubleClickActionType.GoToSubtitleAndPlayCurrentAndPause.ToString())
             {
                 PlayLineAndPauseAtEnd(vp, selectedItem);
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
 
@@ -39455,8 +39444,9 @@ public partial class MainViewModel :
             {
                 seconds = Math.Max(0, seconds - 1.0);
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                SeekVideoPlayer(vp, seconds);
+                PinPlayheadTo(seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
 
@@ -39464,8 +39454,9 @@ public partial class MainViewModel :
             {
                 seconds = Math.Max(0, seconds - 0.5);
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                SeekVideoPlayer(vp, seconds);
+                PinPlayheadTo(seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
 
@@ -39475,15 +39466,29 @@ public partial class MainViewModel :
                 SeekVideoPlayer(vp, seconds);
                 PinPlayheadTo(seconds);
                 PlayVideo(vp);
-                AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+                PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
 
             // SubtitleDoubleClickActionType.GoToSubtitleAndPause
             PauseVideoAndFreezePlayhead(vp);
             vp.SeekToSubtitleStart(seconds);
-            AudioVisualizerCenterOnPositionIfNeeded(selectedItem, seconds);
+            PinPlayheadTo(seconds);
+            PositionWaveformOnSubtitleJump(selectedItem, seconds);
         }
+    }
+
+    private void PositionWaveformOnSubtitleJump(SubtitleLineViewModel line, double seconds, WaveformJumpSource source = WaveformJumpSource.DoubleClick)
+    {
+        var mode = Se.Settings.Waveform.JumpPosition;
+        AudioVisualizer?.PositionOnSubtitleJump(line, seconds, mode, source);
+        if (mode != WaveformJumpPosition.KeepIfVisible && AudioVisualizer?.WavePeaks != null)
+        {
+            // The paused cursor timer should center on the next movement, not undo this jump.
+            _pausedCenterLastSeconds = seconds;
+        }
+
+        _updateAudioVisualizer = true;
     }
 
     private void AudioVisualizerCenterOnPositionIfNeeded(SubtitleLineViewModel selectedItem, double seconds)
