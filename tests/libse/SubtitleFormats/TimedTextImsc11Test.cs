@@ -1,4 +1,5 @@
-﻿using Nikse.SubtitleEdit.Core.Common;
+﻿using System.Xml.Linq;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.SubtitleFormats;
@@ -6,6 +7,42 @@ namespace LibSETests.SubtitleFormats;
 [Collection("NonParallelTests")]
 public class TimedTextImsc11Test
 {
+    [Theory]
+    [InlineData("lower", "70%", "")]
+    [InlineData("upper", "5%", @"{\an8}")]
+    public void PreserveCustomRegionAfterEditingText(string id, string y, string tag)
+    {
+        var format = new TimedTextImsc11();
+        var xml = $"""
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling">
+              <head><layout>
+                <region xml:id="{id}" tts:origin="10% {y}" tts:extent="80% 15%" tts:displayAlign="before"/>
+              </layout></head>
+              <body region="region.centerCenter"><div>
+                <p begin="00:00:01.000" end="00:00:02.000" region="{id}">Hello</p>
+              </div></body>
+            </tt>
+            """;
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, xml.SplitToLines(), "test.ttml");
+        var cue = Assert.Single(subtitle.Paragraphs);
+        Assert.Equal(tag + "Hello", cue.Text);
+        cue.Text += "!";
+
+        string SavedRegion()
+        {
+            var doc = XDocument.Parse(format.ToText(subtitle, "test"));
+            return Assert.Single(doc.Descendants(doc.Root!.Name.Namespace + "p")).Attribute("region")!.Value;
+        }
+
+        Assert.Equal(id, SavedRegion());
+        cue.Text = @"{\an9}Hello!";
+        Assert.Equal("region.topRight", SavedRegion());
+        cue.Region = "missing";
+        cue.Text = "Hello!";
+        Assert.Equal("region.centerCenter", SavedRegion());
+    }
+
     [Fact]
     public void Italic_Trailing_Space_Preserved()
     {
