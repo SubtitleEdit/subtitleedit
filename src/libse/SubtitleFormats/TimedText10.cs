@@ -452,16 +452,79 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return x.OuterXml;
         }
 
-        /// <summary>
-        /// Caches <see cref="GetRegionsTopFromHeader"/> / <see cref="GetRegionsBottomFromHeader"/>
-        /// across one ToText run. Both walk the entire document with an absolute XPath, so calling
-        /// them per paragraph made saving quadratic - paragraph n scanned a document already
-        /// holding n paragraphs. Invalidated when a default region is added mid-save.
-        /// </summary>
+        // In ASS alignment order, from {\an1} through {\an9}.
+        private static readonly string[] BuiltInRegions =
+        {
+            "bottomLeft", "bottomCenter", "bottomRight",
+            "centerLeft", "centerCenter", "centerRight",
+            "topLeft", "topCenter", "topRight"
+        };
+
+        // Scan the header at most once per direction per save. Only built-in regions
+        // are added during serialization, so the custom candidates stay valid.
         private sealed class TopBottomRegionsCache
         {
-            public List<string> Top;
-            public List<string> Bottom;
+            private List<string> _top;
+            private List<string> _bottom;
+
+            public List<string> Top(XmlDocument xml) =>
+                _top ??= GetRegionsTopFromHeader(xml).Except(BuiltInRegions).ToList();
+
+            public List<string> Bottom(XmlDocument xml) =>
+                _bottom ??= GetRegionsBottomFromHeader(xml).Except(BuiltInRegions).ToList();
+        }
+
+        private static string ResolveRegion(XmlDocument xml, List<string> regions, TopBottomRegionsCache cache, Paragraph p, string text)
+        {
+            var region = !string.IsNullOrEmpty(p.Region) && regions.Contains(p.Region) ? p.Region : GetEffect(p, "region");
+            int alignment;
+            if (text.Length >= 6 && text.StartsWith(@"{\an", StringComparison.Ordinal) &&
+                text[4] >= '1' && text[4] <= '9' && text[5] == '}')
+            {
+                alignment = text[4] - '0';
+            }
+            else
+            {
+                // Loading adds a tag for built-in positions and custom top regions.
+                // Other custom regions have no tag, so leave them alone on save.
+                if (string.IsNullOrEmpty(region) || region == "bottomCenter" || text.Contains(@"{\an") ||
+                    (!BuiltInRegions.Contains(region) && !cache.Top(xml).Contains(region)))
+                {
+                    return region;
+                }
+
+                alignment = 2;
+            }
+
+            var target = BuiltInRegions[alignment - 1];
+            if (region == target)
+            {
+                return region;
+            }
+
+            if (alignment == 2 || alignment == 8)
+            {
+                var candidates = alignment == 8 ? cache.Top(xml) : cache.Bottom(xml);
+                if (candidates.Contains(region))
+                {
+                    return region;
+                }
+
+                var name = alignment == 8 ? "top" : "bottom";
+                var custom = candidates.Count == 1 ? candidates[0] :
+                    candidates.FirstOrDefault(r => string.Equals(r, name, StringComparison.OrdinalIgnoreCase));
+                if (custom != null)
+                {
+                    return custom;
+                }
+            }
+
+            if (!regions.Contains(target) && AddDefaultRegionIfNotExists(xml, target))
+            {
+                regions.Add(target);
+            }
+
+            return regions.Contains(target) ? target : region;
         }
 
         private static XmlNode MakeParagraph(Subtitle subtitle, XmlDocument xml, string defaultStyle, int no, List<string> headerStyles, List<string> regions, TopBottomRegionsCache regionsCache, Paragraph p)
@@ -469,103 +532,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             XmlNode paragraph = xml.CreateElement("p", "http://www.w3.org/ns/ttml");
             string text = p.Text.RemoveControlCharactersButWhiteSpace();
 
-            string region = GetEffect(p, "region");
-            if (p != null && !string.IsNullOrEmpty(p.Region) && regions.Contains(p.Region))
-            {
-                region = p.Region;
-            }
-
-            if (string.IsNullOrEmpty(region))
-            {
-                if (text.StartsWith("{\\an", StringComparison.Ordinal))
-                {
-                    // AddDefaultRegionIfNotExists below may add a region to the document.
-                    regionsCache.Top = null;
-                    regionsCache.Bottom = null;
-                }
-
-                if (text.StartsWith("{\\an1}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "bottomLeft"))
-                {
-                    region = "bottomLeft";
-                }
-
-                if (text.StartsWith("{\\an2}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "bottomCenter"))
-                {
-                    region = "bottomCenter";
-                }
-
-                if (text.StartsWith("{\\an3}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "bottomRight"))
-                {
-                    region = "bottomRight";
-                }
-
-                if (text.StartsWith("{\\an4}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "centerLeft"))
-                {
-                    region = "centerLeft";
-                }
-
-                if (text.StartsWith("{\\an5}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "centerCenter"))
-                {
-                    region = "centerCenter";
-                }
-
-                if (text.StartsWith("{\\an6}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "centerRight"))
-                {
-                    region = "centerRight";
-                }
-
-                if (text.StartsWith("{\\an7}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "topLeft"))
-                {
-                    region = "topLeft";
-                }
-
-                if (text.StartsWith("{\\an8}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "topCenter"))
-                {
-                    region = "topCenter";
-                }
-
-                if (text.StartsWith("{\\an9}", StringComparison.Ordinal) && AddDefaultRegionIfNotExists(xml, "topRight"))
-                {
-                    region = "topRight";
-                }
-            }
-            else
-            {
-                if (text.StartsWith("{\\an8}", StringComparison.Ordinal))
-                {
-                    var topRegions = regionsCache.Top ??= GetRegionsTopFromHeader(xml);
-                    if (topRegions.Count == 1)
-                    {
-                        region = topRegions[0];
-                    }
-                    else
-                    {
-                        var topStyle = topRegions.FirstOrDefault(r => r.ToLowerInvariant() == "top");
-                        if (topStyle != null)
-                        {
-                            region = topStyle;
-                        }
-                    }
-
-                }
-                else if (text.StartsWith("{\\an2}", StringComparison.Ordinal) || !text.Contains("{\\an"))
-                {
-                    var bottomRegions = regionsCache.Bottom ??= GetRegionsBottomFromHeader(xml);
-                    if (bottomRegions.Count == 1)
-                    {
-                        region = bottomRegions[0];
-                    }
-                    else
-                    {
-                        var bottomStyle = bottomRegions.FirstOrDefault(r => r.ToLowerInvariant() == "bottom");
-                        if (bottomStyle != null)
-                        {
-                            region = bottomStyle;
-                        }
-                    }
-                }
-            }
-
+            var region = ResolveRegion(xml, regions, regionsCache, p, text);
             text = Utilities.RemoveSsaTags(text);
             text = HtmlUtil.FixInvalidItalicTags(text);
 
@@ -956,31 +923,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     var region = LookupForAttribute("region", node, nsmgr);
                     if (!string.IsNullOrEmpty(region))
                     {
-                        var regionCorrespondToTag = false;
-                        var regionTags = new List<KeyValuePair<string, string>>
+                        var index = Array.IndexOf(BuiltInRegions, region);
+                        if (index >= 0)
                         {
-                            new KeyValuePair<string, string>("bottomLeft", "{\\an1}"),
-                            new KeyValuePair<string, string>("bottomCenter", "{\\an2}"),
-                            new KeyValuePair<string, string>("bottomRight", "{\\an3}"),
-                            new KeyValuePair<string, string>("centerLeft", "{\\an4}"),
-                            new KeyValuePair<string, string>("centerCenter", "{\\an5}"),
-                            new KeyValuePair<string, string>("centerRight", "{\\an6}"),
-                            new KeyValuePair<string, string>("topLeft", "{\\an7}"),
-                            new KeyValuePair<string, string>("topCenter", "{\\an8}"),
-                            new KeyValuePair<string, string>("topRight", "{\\an9}")
-                        };
-
-                        foreach (var regionTag in regionTags)
-                        {
-                            if (region == regionTag.Key)
-                            {
-                                p.Text = regionTag.Value + p.Text;
-                                regionCorrespondToTag = true;
-                                break;
-                            }
+                            p.Text = @"{\an" + (index + 1) + "}" + p.Text;
                         }
-
-                        if (!regionCorrespondToTag)
+                        else
                         {
                             if (topRegions.Contains(region))
                             {
