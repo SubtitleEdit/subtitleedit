@@ -46,15 +46,22 @@ namespace Nikse.SubtitleEdit.Core.Common.TextLengthCalculator
         public static bool IgnoreAssaCommentBlocks { get; set; }
 
         /// <summary>
-        /// The text the character counters measure: HTML and ASSA tags removed, and ASSA comment
+        /// The text the character counters measure: HTML, ASSA and YTT tags removed, and ASSA comment
         /// blocks too when <see cref="IgnoreAssaCommentBlocks"/> is set.
         /// </summary>
         public static string RemoveTags(string text)
         {
             var s = HtmlUtil.RemoveHtmlTags(text, true, IgnoreAssaCommentBlocks);
+            // YouTube timed text keeps inline pen and karaoke spans in the editable text.
+            if (s?.IndexOf('<') >= 0)
+            {
+                s = YttSpanTag.Replace(s, string.Empty);
+            }
+
             return RemoveIgnoredTags(s);
         }
 
+        private static readonly Regex YttSpanTag = new Regex(@"</s>|<s(?:\s[^<>]*)?>", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static volatile Regex _ignoreTagsRegex;
 
         /// <summary>
