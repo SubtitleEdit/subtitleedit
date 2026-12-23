@@ -1,4 +1,5 @@
-﻿using Avalonia.Headless.XUnit;
+﻿using Avalonia;
+using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -7,6 +8,7 @@ using Nikse.SubtitleEdit.Controls.VideoPlayer;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Logic.VideoPlayers;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
 using System.Diagnostics;
@@ -402,8 +404,13 @@ public class PlayheadResumeFromCursorTests : IDisposable
         vp.Duration = 300;
         var general = Se.Settings.General;
         var original = general.SubtitleDoubleClickAction;
+        var originalMode = Se.Settings.Waveform.JumpPosition;
         try
         {
+            Se.Settings.Waveform.JumpPosition = WaveformJumpPosition.NearLeftEdge;
+            vm.AudioVisualizer = new AudioVisualizer { WavePeaks = new WavePeakData2(100, new WavePeak2[30000]) };
+            vm.AudioVisualizer.Measure(new Size(1000, 100));
+            vm.AudioVisualizer.Arrange(new Rect(0, 0, 1000, 100));
             general.SubtitleDoubleClickAction = SubtitleDoubleClickActionType.GoToSubtitleAndPause.ToString();
             vm.Subtitles.Clear();
             vm.Subtitles.Add(new SubtitleLineViewModel { StartTime = TimeSpan.FromSeconds(to), EndTime = TimeSpan.FromSeconds(to + 2) });
@@ -411,6 +418,8 @@ public class PlayheadResumeFromCursorTests : IDisposable
             vm.SubtitleGrid.SelectedItem = vm.Subtitles[0];
             vm.OnSubtitleGridDoubleTapped(vm.SubtitleGrid);
             Assert.Equal(to, player.SeekTarget ?? -1, 4);
+            Assert.Equal(to - 0.25, vm.AudioVisualizer.StartPositionSeconds, 4);
+            Assert.Equal(to, GetField<double>(vm, "_pausedCenterLastSeconds"), 4);
             player.LandSeek();
             Tick(vm, vp, false);
             // Advance past the pause settle delay. The old cursor must not undo the seek (#17826).
@@ -421,6 +430,7 @@ public class PlayheadResumeFromCursorTests : IDisposable
         finally
         {
             general.SubtitleDoubleClickAction = original;
+            Se.Settings.Waveform.JumpPosition = originalMode;
         }
     }
 

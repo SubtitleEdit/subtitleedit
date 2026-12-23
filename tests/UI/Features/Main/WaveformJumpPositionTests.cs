@@ -21,6 +21,24 @@ public class WaveformJumpPositionTests
             JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!.Waveform.JumpPosition);
     }
 
+    [AvaloniaFact]
+    public void LeftAlignmentKeepsTheTargetVisibleAtMaximumZoom()
+    {
+        var waveform = new AudioVisualizer
+        {
+            WavePeaks = new WavePeakData2(100, new WavePeak2[3000]),
+            ZoomFactor = AudioVisualizer.MaxZoomFactor,
+        };
+        waveform.Measure(new Size(400, 100));
+        waveform.Arrange(new Rect(0, 0, 400, 100));
+        var line = new SubtitleLineViewModel { StartTime = TimeSpan.FromSeconds(8) };
+
+        waveform.PositionOnSubtitleJump(line, 8, WaveformJumpPosition.NearLeftEdge, WaveformJumpSource.DoubleClick);
+
+        Assert.Equal(7.95, waveform.StartPositionSeconds, 4);
+        Assert.InRange(8.0, waveform.StartPositionSeconds, waveform.EndPositionSeconds);
+    }
+
     [AvaloniaTheory]
     [InlineData(WaveformJumpPosition.KeepIfVisible, 8.33, 5, 5, 5)]
     [InlineData(WaveformJumpPosition.KeepIfVisible, 5, 1, 5, 0)]

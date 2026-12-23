@@ -6027,8 +6027,9 @@ public partial class AudioVisualizer : Control
         switch (mode)
         {
             case WaveformJumpPosition.NearLeftEdge:
-                // Keep a little context and the seek point visible even for pre-roll actions.
-                StartPositionSeconds = seconds - 0.25;
+                // At high zoom the entire viewport can be shorter than 250 ms.
+                var visibleSeconds = EndPositionSeconds - StartPositionSeconds;
+                StartPositionSeconds = seconds - Math.Min(0.25, visibleSeconds / 4);
                 break;
             case WaveformJumpPosition.CenterSubtitle:
                 CenterOnPosition(line);

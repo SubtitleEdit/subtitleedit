@@ -39480,7 +39480,14 @@ public partial class MainViewModel :
 
     private void PositionWaveformOnSubtitleJump(SubtitleLineViewModel line, double seconds, WaveformJumpSource source = WaveformJumpSource.DoubleClick)
     {
-        AudioVisualizer?.PositionOnSubtitleJump(line, seconds, Se.Settings.Waveform.JumpPosition, source);
+        var mode = Se.Settings.Waveform.JumpPosition;
+        AudioVisualizer?.PositionOnSubtitleJump(line, seconds, mode, source);
+        if (mode != WaveformJumpPosition.KeepIfVisible && AudioVisualizer?.WavePeaks != null)
+        {
+            // The paused cursor timer should center on the next movement, not undo this jump.
+            _pausedCenterLastSeconds = seconds;
+        }
+
         _updateAudioVisualizer = true;
     }
 
