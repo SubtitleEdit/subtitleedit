@@ -25,6 +25,26 @@ public class NOcrSpaceDetectorNumberSpaceTests
         return string.Concat(NOcrSpaceDetector.RemoveFalseSpacesInNumbers(matches.ToList(), pixelsAreSpace).Select(p => p.Text));
     }
 
+    [Theory]
+    [InlineData(14, "1O o")]
+    [InlineData(4, "1Oo")]
+    public void WideGapSeparatesNumberFromLowercaseWord(int gap, string expected)
+    {
+        var ring = Glyph("O");
+        var word = Glyph("o");
+        word.ImageSplitterItem = new ImageSplitterItem2(10 + gap, 0, new NikseBitmap2(10, 22));
+        var result = NOcrSpaceDetector.FixSpacingAfterRecognition([Glyph("1"), ring, word], 19);
+        Assert.Equal(expected, string.Concat(result.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void OneBeforeRingJoinsNumbersButPreservesWords()
+    {
+        Assert.Equal("1OO", Fix(8, Glyph("1"), Space(11), Glyph("O"), Glyph("O")));
+        Assert.Equal("1 One", Fix(8, Glyph("1"), Space(11), Glyph("O"), Glyph("n"), Glyph("e")));
+        Assert.Equal("1 O", Fix(8, Glyph("1"), Space(17), Glyph("O")));
+    }
+
     [Fact]
     public void OneBeforeDigit_GapUnderTwiceTheThreshold_IsNoSpace()
     {

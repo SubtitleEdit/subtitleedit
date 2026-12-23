@@ -12,8 +12,8 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr;
 public static partial class OcrDigitLetterFixer
 {
     // Digits and capital O's (or slashed zeros read as "Ø"), optionally grouped by . , : ("1,OOO",
-    // "1O:3O"), not touching letters.
-    [GeneratedRegex(@"(?<![\p{L}\d])[\dOØø]+(?:[.,:][\dOØø]+)*(?![\p{L}\d])")]
+    // "1O:3O"), allowing an ordinal suffix ("3Oth").
+    [GeneratedRegex(@"(?<![\p{L}\d])[\dOØø]+(?:[.,:][\dOØø]+)*(?:(?![\p{L}\d])|(?=th\b))")]
     private static partial Regex NumberLikeRun();
 
     // A word of letters with zeros in it and no other digits.

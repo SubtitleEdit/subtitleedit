@@ -18,6 +18,91 @@ public class NOcrLatinSubtitleTests
     }
 
     [Fact]
+    public void ShippedDatabase_DottedIAndFlatTopFive()
+    {
+        var db = LoadLatin();
+
+        Check(db, "i", 0, false, """
+            ....#....
+            ..#####..
+            .#######.
+            .########
+            #########
+            #########
+            .#######.
+            ..#####..
+            ...###...
+            .........
+            .........
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            .#######.
+            """);
+        Check(db, "5", 0, false, """
+            ..######################..
+            ..######################..
+            ..######################..
+            ..######################..
+            ..######################..
+            ..######################..
+            ..######################..
+            ..######..................
+            ..######..................
+            .#######..................
+            .#######..................
+            .#######..................
+            .#######....####..........
+            .######...##########......
+            .######.#############.....
+            .######################...
+            .######################...
+            .#######################..
+            .########################.
+            #########.......#########.
+            ########..........########
+            .#####............########
+            ...................#######
+            ...................#######
+            ...................#######
+            ...................#######
+            ...................#######
+            #######...........########
+            ########.........########.
+            .#########.....##########.
+            .#######################..
+            ..######################..
+            ...####################...
+            ....##################....
+            ......##############......
+            ........##########........
+            """);
+    }
+
+    [Fact]
     public void ShippedDatabase_ContainsBothReadingsOfIdenticalSubtitleBars()
     {
         var db = LoadLatin();
@@ -808,12 +893,122 @@ public class NOcrLatinSubtitleTests
     [InlineData("u-acute", "ú", 1, false)]
     [InlineData("lower-i", "i", 1, false)]
     [InlineData("lower-k", "k", 0, false)]
+    [InlineData("italic-capital-e", "E", 1, true)]
+    [InlineData("italic-descending-g", "g", 9, true)]
+    [InlineData("eight-wide", "8", 2, false)]
+    [InlineData("italic-eight-wide", "8", 2, true)]
+    [InlineData("round-period", ".", 27, false)]
+    [InlineData("narrow-period", ".", 27, false)]
+    [InlineData("italic-thin-f", "f", 1, true)]
+    [InlineData("percent-wide", "%", 0, false)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
         using var image = SKBitmap.Decode(path);
         Assert.NotNull(image);
         Check(LoadLatin(), text, top, italic, new NikseBitmap2(image));
+    }
+
+    [Fact]
+    public void ItalicDoubleQuoteConsumesTwoStrokesButLeavesSingleApostropheAlone()
+    {
+        var db = LoadLatin();
+        var left = new ImageSplitterItem2(1, 0, FromMask("""
+            ..#######
+            ..#######
+            ..#######
+            ..######.
+            ..######.
+            ..######.
+            .#######.
+            .#######.
+            .######..
+            .######..
+            .######..
+            .######..
+            .######..
+            ######...
+            """));
+        var right = new ImageSplitterItem2(12, 0, FromMask("""
+            ..######
+            ..######
+            .#######
+            .#######
+            .#######
+            .######.
+            .######.
+            .######.
+            #######.
+            #######.
+            ######..
+            ######..
+            ######..
+            ######..
+            """));
+        var parent = new NikseBitmap2(21, 14);
+        foreach (var piece in new[] { left, right })
+        {
+            var bitmap = piece.NikseBitmap!;
+            for (var y = 0; y < bitmap.Height; y++)
+            {
+                for (var x = 0; x < bitmap.Width; x++)
+                {
+                    parent.SetPixel(piece.X + x, y, bitmap.GetPixel(x, y));
+                }
+            }
+        }
+
+        foreach (var batch in new[] { false, true })
+        {
+            var match = db.GetMatch(parent, [left, right], left, 0, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
+            Assert.Equal("\"", match?.Text);
+            Assert.Equal(2, match!.ExpandCount);
+            Assert.True(match.Italic);
+            Assert.Equal("'", db.GetMatch(parent, [left], left, 0, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2)?.Text);
+        }
+    }
+
+    [Fact]
+    public void SplitPercentConsumesBothOverlappingPieces()
+    {
+        var db = LoadLatin();
+        var parent = new NikseBitmap2(46, 38);
+        ImageSplitterItem2 Piece(string name, int left)
+        {
+            using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", name + ".png"));
+            for (var y = 0; y < image.Height; y++)
+            {
+                for (var x = 0; x < image.Width; x++)
+                {
+                    if (image.GetPixel(x, y).Alpha > 150)
+                    {
+                        parent.SetPixel(left + x, y + 1, SKColors.White);
+                    }
+                }
+            }
+
+            return new ImageSplitterItem2(left, 1, new NikseBitmap2(image)) { Top = 1 };
+        }
+
+        var upper = Piece("percent-upper", 1);
+        var lower = Piece("percent-lower", 9);
+        var match = db.GetMatch(parent, [upper, lower], upper, 1, true, 25);
+        Assert.Equal("%", match?.Text);
+        Assert.Equal(2, match!.ExpandCount);
+    }
+
+    [Fact]
+    public void EnglishHintResolvesBarBeforeSlWithoutChangingOtherLanguages()
+    {
+        var db = LoadLatin();
+        var bar = Letter("bar", 0);
+        List<ImageSplitterItem2> letters = [bar, Letter("s", 9), Letter("l", 0), Letter("a", 9)];
+        string? Read() => db.GetMatch(bar.NikseBitmap!, letters, bar, 0, true, 25, lastDitch: true)?.Text;
+
+        db.SetLanguageHint("en-US");
+        Assert.Equal("I", Read());
+        db.SetLanguageHint("fr");
+        Assert.Equal("l", Read());
     }
 
     private static ImageSplitterItem2 Letter(string name, int top)

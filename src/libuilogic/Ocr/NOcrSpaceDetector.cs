@@ -114,6 +114,18 @@ public class NOcrSpaceDetector
                 }
             }
 
+            // A high threshold can swallow the space between a number
+            // and a lowercase word, e.g. "10 o'clock".
+            if (!hasSpace && i >= 2 && matches[i - 2].Text is [var digit] && char.IsDigit(digit) &&
+                matches[i - 1] is { Text: "O" or "0", ExpandCount: <= 1 } && right.Text is [var letter] && char.IsLower(letter) &&
+                matches[i - 1].ImageSplitterItem is { NikseBitmap: { } ring } number &&
+                right.ImageSplitterItem is { NikseBitmap: not null } word &&
+                word.X - number.X - ring.Width >= ring.Height * 0.35)
+            {
+                matches.Insert(i, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = word.X - number.X - ring.Width } });
+                continue;
+            }
+
             if (leftIndex < 0 || !IsItalicLetterOrDigit(right))
             {
                 continue;
@@ -252,6 +264,7 @@ public class NOcrSpaceDetector
             // the third. Only join an ellipsis to the next word at line start.
             var limit = (left.Text, right.Text) switch
             {
+                ("-", "-") => Math.Min(a.Width, b.Width) * 0.5,
                 (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
                 ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
@@ -350,8 +363,12 @@ public class NOcrSpaceDetector
             var endsWithOne = match.Text.EndsWith('1');
             var following = i + 2 < matches.Count ? matches[i + 2].Text : string.Empty;
             var next = following.Length > 0 ? following[0] : '\0';
+            // The digit fixer can resolve a ring as zero only once it
+            // belongs to the number. Keep the space before words like One.
+            var zero = following == "O" && (i + 3 == matches.Count ||
+                matches[i + 3].Text is "O" or "0" || !matches[i + 3].Text.Any(char.IsLetter));
             int limit;
-            if (char.IsDigit(next) && (endsWithOne || next == '1'))
+            if ((char.IsDigit(next) && (endsWithOne || next == '1')) || (endsWithOne && zero))
             {
                 limit = pixelsAreSpace * 2;
             }
