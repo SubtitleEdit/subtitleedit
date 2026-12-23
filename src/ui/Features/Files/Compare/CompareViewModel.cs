@@ -1036,7 +1036,7 @@ public partial class CompareViewModel : ObservableObject
             ShowSyncPointMessage(string.Format(Se.Language.File.CompareSyncPointSetXY, leftLine.Number, rightLine.Number));
         }
 
-        CompareKeepingPlace(Rows.FirstOrDefault(p => p.Left.Line?.Id == leftId));
+        CompareKeepingPlace(Rows.FirstOrDefault(p => p.Left.Line?.Id == leftId), leftId); // the view may not list it until re-compared
     }
 
     /// <summary>Where the stretch that starts at <paramref name="leftIndex"/> ends: the next sync point's current line, or the end.</summary>
@@ -1550,11 +1550,11 @@ public partial class CompareViewModel : ObservableObject
 
     /// <summary>
     /// Re-runs the comparison after a change without losing the user's place: the line of
-    /// <paramref name="row"/> (or <paramref name="insertedId"/>, for a line taken in from that row)
-    /// stays where it was on screen and is selected. When the view filters it out, or it is deleted,
+    /// <paramref name="row"/> (or the current line <paramref name="lineId"/>, when given - an inserted
+    /// line, or one the view did not list before) stays where it was on screen and is selected. When the view filters it out, or it is deleted,
     /// the lines above stay put and the following ones move up into its place.
     /// </summary>
-    private void CompareKeepingPlace(CompareRow? row, Guid? insertedId = null)
+    private void CompareKeepingPlace(CompareRow? row, Guid? lineId = null)
     {
         var scrollViewer = RowsView?.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault();
         var offset = scrollViewer?.Offset;
@@ -1569,7 +1569,7 @@ public partial class CompareViewModel : ObservableObject
             rowTop = top;
         }
 
-        var leftId = insertedId ?? row?.Left.Line?.Id;
+        var leftId = lineId ?? row?.Left.Line?.Id;
         var rightId = row?.Right.Line?.Id;
         var rowsAbove = Rows.Take(row == null ? 0 : Math.Max(0, Rows.IndexOf(row)))
             .Reverse()
@@ -1582,6 +1582,27 @@ public partial class CompareViewModel : ObservableObject
         {
             return;
         }
+
+        // Looked up by id: searching the rows once per row above is quadratic on large files.
+        var leftRows = new Dictionary<Guid, int>(Rows.Count);
+        var rightRows = new Dictionary<Guid, int>(Rows.Count);
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            if (Rows[i].Left.Line is { } left)
+            {
+                leftRows.TryAdd(left.Id, i);
+            }
+
+            if (Rows[i].Right.Line is { } right)
+            {
+                rightRows.TryAdd(right.Id, i);
+            }
+        }
+
+        // The row showing the current line, else the reference line, else -1.
+        int FindRowIndex(Guid? left, Guid? right) =>
+            left is { } l && leftRows.TryGetValue(l, out var byLeft) ? byLeft :
+            right is { } r && rightRows.TryGetValue(r, out var byRight) ? byRight : -1;
 
         var index = FindRowIndex(leftId, rightId);
         if (index < 0)
@@ -1607,14 +1628,6 @@ public partial class CompareViewModel : ObservableObject
 
             SelectRow(index);
         }, DispatcherPriority.Loaded);
-    }
-
-    /// <summary>The row showing the current line <paramref name="leftId"/>, else the reference line <paramref name="rightId"/>, else -1.</summary>
-    private int FindRowIndex(Guid? leftId, Guid? rightId)
-    {
-        var row = (leftId == null ? null : Rows.FirstOrDefault(p => p.Left.Line?.Id == leftId)) ??
-                  (rightId == null ? null : Rows.FirstOrDefault(p => p.Right.Line?.Id == rightId));
-        return row == null ? -1 : Rows.IndexOf(row);
     }
 
     private async Task<bool> ConfirmDiscardChangesAsync()

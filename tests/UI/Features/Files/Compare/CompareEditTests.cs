@@ -511,6 +511,15 @@ public class CompareEditTests : IDisposable
     public void TakeReference_InTheDifferencesView_KeepsTheRowsAboveInPlace(string where)
     {
         var (vm, window, scrollViewer) = OpenDifferences(100);
+        if (where is "top" or "clipped")
+        {
+            // Line the first row up with the top of the view, or hide its first few pixels.
+            var hidden = where == "clipped" ? 10 : 0;
+            scrollViewer.Offset = new Vector(0, scrollViewer.Offset.Y + VisibleRows(vm, scrollViewer)[0].Top + hidden);
+            Settle(window);
+            Assert.Equal(-hidden, VisibleRows(vm, scrollViewer)[0].Top, 1.0);
+        }
+
         var visible = VisibleRows(vm, scrollViewer);
         var index = where switch
         {
@@ -518,17 +527,6 @@ public class CompareEditTests : IDisposable
             "bottom" => visible[^1].Index,
             _ => visible[1].Index,
         };
-        if (where == "top")
-        {
-            scrollViewer.Offset = new Vector(0, scrollViewer.Offset.Y + visible[0].Top);
-            Settle(window);
-        }
-
-        if (where is "top" or "clipped")
-        {
-            Assert.Equal(where == "clipped", VisibleRows(vm, scrollViewer)[0].Top < -1);
-        }
-
         var row = vm.Rows[index];
         var top = RowTop(vm, scrollViewer, index);
         var aboveId = vm.Rows[index - 1].Left.Line!.Id;
@@ -669,6 +667,27 @@ public class CompareEditTests : IDisposable
 
         Assert.Equal(nextId, vm.SelectedRow!.Left.Line!.Id);
         Assert.Equal(top, RowTop(vm, scrollViewer, vm.Rows.IndexOf(vm.SelectedRow)), 1.0);
+    }
+
+    [AvaloniaFact]
+    public void SyncPoint_WithTheCurrentLineFilteredOut_SelectsItAfterRealigning()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        vm.ShowAllCommand.Execute(null);
+        Settle(window);
+        var index = VisibleRows(vm, scrollViewer).Skip(1).First(p => vm.Rows[p.Index].Kind == CompareRowKind.Same).Index;
+        var currentId = vm.Rows[index].Left.Line!.Id;
+        var referenceId = vm.Rows[index + 1].Right.Line!.Id;
+        vm.PickSyncCurrentCommand.Execute(vm.Rows[index]);
+        vm.ShowDifferencesCommand.Execute(null);
+        Settle(window);
+        Assert.DoesNotContain(vm.Rows, p => p.Left.Line?.Id == currentId);
+
+        vm.PickSyncReferenceCommand.Execute(vm.Rows.Single(p => p.Right.Line?.Id == referenceId));
+        Settle(window);
+
+        Assert.Equal(currentId, vm.SelectedRow!.Left.Line!.Id);
+        Assert.Contains(VisibleRows(vm, scrollViewer), p => p.Index == vm.Rows.IndexOf(vm.SelectedRow));
     }
 
     /// <summary>A long list of mixed row heights in the differences view, scrolled down to row <paramref name="scrollTo"/> or the end.</summary>
