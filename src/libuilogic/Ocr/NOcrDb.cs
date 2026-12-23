@@ -21,6 +21,7 @@ public class NOcrDb
 
     private bool _preferGraveI;
     private bool _spanish;
+    private bool _english;
 
     // Italian and Vietnamese use ì regularly. Language only breaks ties for
     // ambiguous marks, since a subtitle can switch languages mid-sentence.
@@ -30,6 +31,7 @@ public class NOcrDb
         var preferGraveI = code is "it" or "ita" or "vi" or "vie";
         lock (_lock)
         {
+            _english = code is "en" or "eng";
             _spanish = code is "es" or "spa";
             if (_preferGraveI != preferGraveI)
             {
@@ -50,6 +52,7 @@ public class NOcrDb
         FileName = fileName;
 
         _preferGraveI = db._preferGraveI;
+        _english = db._english;
         _spanish = db._spanish;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
         OcrCharactersExpanded = new List<NOcrChar>(db.OcrCharactersExpanded);
@@ -673,7 +676,9 @@ public class NOcrDb
         else if (previous.Length > 0 && char.IsUpper(previous[^1]))
         {
             var next = BeyondBars(1);
-            if (next.Length > 0 && char.IsLower(next[0]))
+            // In "All", skipping both bars leaves no following letter.
+            if (next.Length > 0 && char.IsLower(next[0]) ||
+                _english && previous == "A" && next.Length == 0 && Adjacent(1) is "l" or "I")
             {
                 text = "l";
             }
@@ -692,6 +697,11 @@ public class NOcrDb
                 // apostrophe haven't been disambiguated yet.
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 text = ChooseBarLetter("", next, after, () => false);
+            }
+            else if (_english && next is "n" or "m" or "s" or "S" or "t" &&
+                     StartsWithEnglishCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                text = "I";
             }
             else if (_spanish && next is "d" or "g" or "m" or "n" or "r" or "s" or "S" or "o" &&
                      IsSpanishCapitalIWord(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
@@ -758,7 +768,7 @@ public class NOcrDb
             }
 
             // A single preceding capital is also common in names like "Al".
-            return capitals >= 2 || capitals == 1 && (Adjacent(1) == "N" || _spanish && Adjacent(-1) == "T");
+            return capitals >= 2 || capitals == 1 && (Adjacent(1) == "N" || _english && Adjacent(-1) == "M" || _spanish && Adjacent(-1) == "T");
         }
 
         // Preserve the unit in measurements such as "2 l".
@@ -786,6 +796,12 @@ public class NOcrDb
                word is ['d' or 'g' or 'm' or 'n' or 'r' or 's', 'a' or 'e' or 'i' or 'o' or 'u' or 'á' or 'é' or 'í' or 'ó' or 'ú', ..] ||
                word is ['n', 'c' or 'd' or 'f' or 'g' or 'm' or 's' or 't' or 'v', ..] or ['m', 'p' or 'b', ..];
     }
+
+    // A word-initial bar before these consonant clusters is much more
+    // likely to be I (Instruct, Impossible, Island) than a lowercase l.
+    private static bool StartsWithEnglishCapitalI(string after) =>
+        after.ToLowerInvariant() is ['n', 'c' or 'd' or 'f' or 'g' or 'j' or 'l' or 'm' or 'n' or 'p' or 'q' or 's' or 't' or 'v', ..]
+            or ['m', 'b' or 'm' or 'p', ..] or ['s', 'l' or 'i' or 's', ..] or ['t', 'a', 'l', ..];
 
     private static bool IsCapitalIWord(string after)
     {
@@ -1282,9 +1298,9 @@ public class NOcrDb
             }
         }
 
-        // A dotted i can fit a slash, an accented I or a j. Check the original
+        // A dotted i can fit a bar, a slash, an accented I or a j. Check the original
         // pixels before caching, leaving exact user-trained matches alone.
-        if (single?.Text is "/" or "j" or "í" or "Í" or "ì" or "Ì" &&
+        if (single?.Text is "I" or "l" or "/" or "j" or "í" or "Í" or "ì" or "Ì" &&
             IsDottedStem(bitmap, out var slanted) && (slanted || single.Text != "/") && OcrCharacters.Any(c => c.Text == "i"))
         {
             single = new NOcrChar("i") { Italic = slanted, Width = bitmap.Width, Height = bitmap.Height, MarginTop = topMargin };

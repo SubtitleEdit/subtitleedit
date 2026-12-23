@@ -131,7 +131,9 @@ public class ItalicTextMerger
                 AddWordSegments(segments, word.Chars, italic[i]);
             }
 
-            if (i == words.Count - 1 || word.EndsSentence)
+            // An upright cue such as "[on radio]" precedes the dialogue.
+            // Judge punctuation in the following speech independently.
+            if (i == words.Count - 1 || word.EndsSentence || word.Chars[^1].Text == "]")
             {
                 ResolveSentenceEdges(segments, sentenceStart);
                 sentenceStart = segments.Count;

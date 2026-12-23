@@ -23,6 +23,13 @@ public class ItalicTextMergerTests
     }
 
     [Fact]
+    public void UprightSpeakerCueDoesNotSplitItalicSpeechAtComma()
+    {
+        var chars = Chars("[radio] Yes, sir.", "........iii..iii.");
+        Assert.Equal("[radio] <i>Yes, sir.</i>", ItalicTextMerger.MergeWithItalicTags(chars));
+    }
+
+    [Fact]
     public void ItalicHyphenInUprightDialogLineIsNotTagged()
     {
         var chars = Chars("- Where are you?", "i...............");

@@ -6,6 +6,7 @@ public class OcrDigitLetterFixerTests
 {
     [Theory]
     [InlineData("It costs 5O dollars.", "It costs 50 dollars.")]
+    [InlineData("on the 3Oth.", "on the 30th.")]
     [InlineData("1OO", "100")]
     [InlineData("at 1O:3O tonight", "at 10:30 tonight")]
     [InlineData("1,OOO men", "1,000 men")]
