@@ -1,9 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Threading;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText;
-using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.Logic;
 
 namespace UITests.Features.Video.SpeechToText;
 
@@ -59,6 +63,45 @@ public class SpeechToTextWindowLayoutTests : TestWithFreshSettings
                 Assert.True(row + span <= rowCount, $"{child.GetType().Name} at row {row} span {span} exceeds {rowCount} rows");
             }
         }
+    }
+
+    [AvaloniaFact]
+    public async Task ModeButtons_FollowTranscriptionStateFromWorkerThread()
+    {
+        var (window, vm, _) = BuildWindow();
+        var buttons = window.GetLogicalDescendants().OfType<Button>()
+            .Where(b => b.Command == vm.SingleModeCommand || b.Command == vm.BatchModeCommand).ToList();
+        Assert.Equal(2, buttons.Count);
+
+        foreach (var enabled in new[] { false, true })
+        {
+            await Task.Run(() => vm.IsTranscribeEnabled = enabled);
+            Dispatcher.UIThread.RunJobs();
+            Assert.All(buttons, button => Assert.Equal(enabled, button.IsEnabled));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ToolsLogDialog_OffersOpenLogAndDefaultsToOk()
+    {
+        var (_, vm, _) = BuildWindow();
+        var owner = new Window();
+        _windows.Add(owner);
+        vm.Window = owner;
+        owner.Show();
+
+        var task = vm.ShowToolsLogDialog(Se.Language.General.Error,
+            string.Format(Se.Language.Video.AudioToText.CouldNotGenerateAudioFileX, 69));
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(owner.OwnedWindows.OfType<MessageBox>());
+        var buttons = dialog.GetLogicalDescendants().OfType<Button>().ToList();
+        Assert.Equal(2, buttons.Count);
+        var openLog = Assert.Single(buttons, b => Equals(b.Content, Se.Language.Video.AudioToText.OpenLog));
+        var ok = Assert.Single(buttons, b => b.Classes.Contains("primary"));
+        Assert.NotSame(openLog, ok);
+        ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await task;
+        Assert.Empty(owner.OwnedWindows);
     }
 
     [AvaloniaFact]

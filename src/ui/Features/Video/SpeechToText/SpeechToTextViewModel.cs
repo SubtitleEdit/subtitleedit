@@ -3139,13 +3139,13 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             if (_loadedFromStdOut)
             {
-                await MessageBox.Show(Window!, Se.Language.Video.AudioToText.NoResultFile,
-                    Se.Language.Video.AudioToText.NoResultFileMessage);
-
-                if (Window != null)
+                if (!Se.Settings.Tools.WriteToolsLog)
                 {
-                    FileHelper.OpenFileWithDefaultProgram(Se.GetToolsLogFilePath());
+                    Se.WriteToolsLog("Whisper produced no result file. Recovered text from standard output.", force: true);
                 }
+
+                await ShowToolsLogDialog(Se.Language.Video.AudioToText.NoResultFile,
+                    Se.Language.Video.AudioToText.NoResultFileMessage);
 
                 OkPressed = anyLinesTranscribed;
                 TranscribedSubtitle = transcribedSubtitle ?? new Subtitle();
@@ -3160,14 +3160,13 @@ public partial class SpeechToTextViewModel : ObservableObject
             }
             else if (GetEffectiveSelectedEngine() is ICrispAsrEngine)
             {
-                await MessageBox.Show(Window!, Se.Language.Video.AudioToText.NoTranscriptionResult,
-                    crispAsrCrash ??
-                    Se.Language.Video.AudioToText.CrispAsrNoSubtitles);
-
-                if (Window != null)
+                if (crispAsrCrash == null && !Se.Settings.Tools.WriteToolsLog)
                 {
-                    FileHelper.OpenFileWithDefaultProgram(Se.GetToolsLogFilePath());
+                    Se.WriteToolsLog($"Crisp ASR produced no subtitles. Exit code: {_engineExitCode}", force: true);
                 }
+
+                await ShowToolsLogDialog(Se.Language.Video.AudioToText.NoTranscriptionResult,
+                    crispAsrCrash ?? Se.Language.Video.AudioToText.CrispAsrNoSubtitles);
             }
         }
     }
@@ -3242,7 +3241,7 @@ public partial class SpeechToTextViewModel : ObservableObject
                                      "OS: " + Environment.OSVersion + Environment.NewLine +
                                      "64-bit: " + Environment.Is64BitOperatingSystem + Environment.NewLine +
                                      "ffmpeg exit code: " + exitCode + Environment.NewLine +
-                                     "ffmpeg log: " + _ffmpegLog);
+                                     "ffmpeg log: " + _ffmpegLog, force: true);
 
                 // Tell the user - writing to the tools log only left the run looking
                 // frozen: the progress indicator stayed up and no dialog appeared (#13621).
@@ -3263,19 +3262,13 @@ public partial class SpeechToTextViewModel : ObservableObject
                     return;
                 }
 
-                IsTranscribeEnabled = true;
-                HideProgressBar();
-                ProgressText = string.Empty;
-
                 Dispatcher.UIThread.Post(async () =>
                 {
-                    await MessageBox.Show(Window!, Se.Language.General.Error,
-                        string.Format(Se.Language.Video.AudioToText.CouldNotGenerateAudioFileX, exitCode), MessageBoxButtons.OK, MessageBoxIcon.Error);
-
-                    if (Window != null)
-                    {
-                        FileHelper.OpenFileWithDefaultProgram(Se.GetToolsLogFilePath());
-                    }
+                    IsTranscribeEnabled = true;
+                    HideProgressBar();
+                    ProgressText = string.Empty;
+                    await ShowToolsLogDialog(Se.Language.General.Error,
+                        string.Format(Se.Language.Video.AudioToText.CouldNotGenerateAudioFileX, exitCode));
                 });
 
                 return;
@@ -3727,13 +3720,40 @@ public partial class SpeechToTextViewModel : ObservableObject
         UiUtil.OpenUrl(engine.Url);
     }
 
-    [RelayCommand]
-    private void ViewToolsLogFile()
+    internal async Task ShowToolsLogDialog(string title, string message)
     {
+        if (Window == null)
+        {
+            return;
+        }
+
+        var result = await MessageBox.Show(Window, title, message, MessageBoxButtons.OK, MessageBoxIcon.Error,
+            custom1: Se.Language.Video.AudioToText.OpenLog, defaultResult: MessageBoxResult.OK);
+        if (result == MessageBoxResult.Custom1)
+        {
+            await ViewToolsLogFile();
+        }
+    }
+
+    [RelayCommand]
+    private async Task ViewToolsLogFile()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
         var logFilePath = Se.GetToolsLogFilePath();
-        if (Window != null)
+        try
         {
             FileHelper.OpenFileWithDefaultProgram(logFilePath);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or InvalidOperationException)
+        {
+            var message = ex is FileNotFoundException
+                ? string.Format(Se.Language.General.XNotFound, logFilePath)
+                : string.Format(Se.Language.General.CouldNotOpenFileXErrorY, logFilePath, ex.Message);
+            await MessageBox.Show(Window, Se.Language.General.Error, message, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
