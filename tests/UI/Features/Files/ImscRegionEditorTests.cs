@@ -28,7 +28,7 @@ public class ImscRegionEditorTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(9, vm.Editor.Regions.Count);
             Assert.Equal("region.bottomCenter", vm.Editor.Selected?.Id);
-            vm.Editor.Update(vm.Editor.Selected! with { X = 10, Width = 80, Y = 68.125m });
+            vm.Editor.Update(vm.Editor.Selected! with { Y = 68.125m, Height = 20 });
             vm.Editor.Name = "Letterbox";
             vm.Editor.SavePresetCommand.Execute(null);
             Assert.Contains(vm.Editor.Presets, p => p.Name == "Letterbox");
@@ -65,7 +65,7 @@ public class ImscRegionEditorTests
         editor.Name = "Full frame";
         editor.SavePresetCommand.Execute(null);
         Assert.Null(editor.Preset);
-        editor.Update(editor.Selected! with { Width = 90, Y = 68.125m });
+        editor.Update(editor.Selected! with { Width = 90, Y = 68.125m, Height = 20, DisplayAlign = "center" });
         editor.SavePresetCommand.Execute(null);
         var other = new TimedTextImsc11PropertiesViewModel();
         other.Initialize(new Subtitle());

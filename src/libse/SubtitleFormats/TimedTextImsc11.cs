@@ -32,15 +32,15 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
       <style xml:id='italic' tts:fontStyle='italic' tts:shear='16.6667%' tts:opacity='1' tts:fontSize='100%'/>
     </styling>
     <layout>
-      <region xml:id='region.topLeft' tts:origin='10% 10%' tts:extent='80% 20%' tts:displayAlign='before' tts:textAlign='start'/>
-      <region xml:id='region.topCenter' tts:origin='10% 10%' tts:extent='80% 20%' tts:displayAlign='center' tts:textAlign='center'/>
-      <region xml:id='region.topRight' tts:origin='10% 10%' tts:extent='80% 20%' tts:displayAlign='after' tts:textAlign='end'/>
-      <region xml:id='region.centerLeft' tts:origin='10% 30%' tts:extent='80% 40%' tts:displayAlign='before' tts:textAlign='start'/>
+      <region xml:id='region.topLeft' tts:origin='10% 10%' tts:extent='80% 40%' tts:displayAlign='before' tts:textAlign='start'/>
+      <region xml:id='region.topCenter' tts:origin='10% 10%' tts:extent='80% 40%' tts:displayAlign='before' tts:textAlign='center'/>
+      <region xml:id='region.topRight' tts:origin='10% 10%' tts:extent='80% 40%' tts:displayAlign='before' tts:textAlign='end'/>
+      <region xml:id='region.centerLeft' tts:origin='10% 30%' tts:extent='80% 40%' tts:displayAlign='center' tts:textAlign='start'/>
       <region xml:id='region.centerCenter' tts:origin='10% 30%' tts:extent='80% 40%' tts:displayAlign='center' tts:textAlign='center'/>
-      <region xml:id='region.centerRight' tts:origin='10% 30%' tts:extent='80% 40%' tts:displayAlign='after' tts:textAlign='end'/>
-      <region xml:id='region.bottomLeft' tts:origin='17.583% 73.414%' tts:extent='64.844% 16.667%' tts:displayAlign='before' tts:textAlign='start'/>
-      <region xml:id='region.bottomCenter' tts:origin='17.583% 73.414%' tts:extent='64.844% 16.667%' tts:displayAlign='center' tts:textAlign='center'/>
-      <region xml:id='region.bottomRight' tts:origin='17.583% 73.414%' tts:extent='64.844% 16.667%' tts:displayAlign='after' tts:textAlign='end'/>
+      <region xml:id='region.centerRight' tts:origin='10% 30%' tts:extent='80% 40%' tts:displayAlign='center' tts:textAlign='end'/>
+      <region xml:id='region.bottomLeft' tts:origin='10% 50%' tts:extent='80% 40%' tts:displayAlign='after' tts:textAlign='start'/>
+      <region xml:id='region.bottomCenter' tts:origin='10% 50%' tts:extent='80% 40%' tts:displayAlign='after' tts:textAlign='center'/>
+      <region xml:id='region.bottomRight' tts:origin='10% 50%' tts:extent='80% 40%' tts:displayAlign='after' tts:textAlign='end'/>
     </layout>
   </head>
   <body>
@@ -146,10 +146,32 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var body = xml.DocumentElement.SelectSingleNode("ttml:body", namespaceManager);
             var headIndex = TtmlHeadIndex.Build(xml);
             var defaultRegion = body?.Attributes?["region"]?.Value;
+            // Keep every authored region, including unused ones. An existing layout only
+            // needs additional template regions when a cue or the body references them.
+            HashSet<string> regionsToKeep = null;
+            if (original?.DocumentElement.SelectSingleNode("ttml:head/ttml:layout", namespaceManager) is XmlNode layout)
+            {
+                regionsToKeep = new HashSet<string>(layout.SelectNodes("ttml:region", namespaceManager).Cast<XmlNode>().Select(GetXmlId));
+                regionsToKeep.Add(defaultRegion);
+            }
+
             foreach (var p in subtitle.Paragraphs)
             {
                 var paragraphNode = MakeParagraph(xml, p, defaultRegion, headIndex);
+                regionsToKeep?.Add(paragraphNode.Attributes["region"].Value);
                 div.AppendChild(paragraphNode);
+            }
+
+            if (regionsToKeep != null)
+            {
+                var regions = xml.DocumentElement.SelectNodes("ttml:head/ttml:layout/ttml:region", namespaceManager);
+                foreach (var region in regions.Cast<XmlNode>().ToList())
+                {
+                    if (!regionsToKeep.Contains(GetXmlId(region)))
+                    {
+                        region.ParentNode.RemoveChild(region);
+                    }
+                }
             }
 
             var xmlString = ToUtf8XmlString(xml).Replace(" xmlns=\"\"", string.Empty);
