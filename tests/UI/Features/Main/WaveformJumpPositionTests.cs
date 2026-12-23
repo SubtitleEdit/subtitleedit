@@ -21,22 +21,25 @@ public class WaveformJumpPositionTests
             JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!.Waveform.JumpPosition);
     }
 
-    [AvaloniaFact]
-    public void LeftAlignmentKeepsTheTargetVisibleAtMaximumZoom()
+    [AvaloniaTheory]
+    [InlineData(400, 1)]
+    [InlineData(400, AudioVisualizer.MaxZoomFactor)]
+    [InlineData(1200, 2)]
+    public void LeftAlignmentPlacesTargetAtSevenPercentOfViewport(int width, double zoom)
     {
         var waveform = new AudioVisualizer
         {
             WavePeaks = new WavePeakData2(100, new WavePeak2[3000]),
-            ZoomFactor = AudioVisualizer.MaxZoomFactor,
+            ZoomFactor = zoom,
         };
-        waveform.Measure(new Size(400, 100));
-        waveform.Arrange(new Rect(0, 0, 400, 100));
+        waveform.Measure(new Size(width, 100));
+        waveform.Arrange(new Rect(0, 0, width, 100));
         var line = new SubtitleLineViewModel { StartTime = TimeSpan.FromSeconds(8) };
 
         waveform.PositionOnSubtitleJump(line, 8, WaveformJumpPosition.NearLeftEdge, WaveformJumpSource.DoubleClick);
 
-        Assert.Equal(7.95, waveform.StartPositionSeconds, 4);
-        Assert.InRange(8.0, waveform.StartPositionSeconds, waveform.EndPositionSeconds);
+        var visibleSeconds = waveform.EndPositionSeconds - waveform.StartPositionSeconds;
+        Assert.Equal(0.07, (8 - waveform.StartPositionSeconds) / visibleSeconds, 6);
     }
 
     [AvaloniaTheory]
@@ -44,7 +47,7 @@ public class WaveformJumpPositionTests
     [InlineData(WaveformJumpPosition.KeepIfVisible, 5, 1, 5, 0)]
     [InlineData(WaveformJumpPosition.KeepIfVisible, 16, 12, 12, 11)]
     [InlineData(WaveformJumpPosition.CenterSubtitle, 8.33, 4.33, 4.33, 4.33)]
-    [InlineData(WaveformJumpPosition.NearLeftEdge, 8.33, 8.08, 8.08, 8.08)]
+    [InlineData(WaveformJumpPosition.NearLeftEdge, 8.33, 7.63, 7.63, 7.63)]
     [InlineData(WaveformJumpPosition.NearLeftEdge, 0.1, 0, 0, 0)]
     [InlineData(WaveformJumpPosition.NearLeftEdge, 28, 21, 21, 21)] // One second of trailing space.
     public void PositionsTenSecondWindow(WaveformJumpPosition mode, double start,

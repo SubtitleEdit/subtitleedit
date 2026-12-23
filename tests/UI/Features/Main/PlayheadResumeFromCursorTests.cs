@@ -418,7 +418,7 @@ public class PlayheadResumeFromCursorTests : IDisposable
             vm.SubtitleGrid.SelectedItem = vm.Subtitles[0];
             vm.OnSubtitleGridDoubleTapped(vm.SubtitleGrid);
             Assert.Equal(to, player.SeekTarget ?? -1, 4);
-            Assert.Equal(to - 0.25, vm.AudioVisualizer.StartPositionSeconds, 4);
+            Assert.Equal(to - 0.7, vm.AudioVisualizer.StartPositionSeconds, 4); // 7% of the ten-second view
             Assert.Equal(to, GetField<double>(vm, "_pausedCenterLastSeconds"), 4);
             player.LandSeek();
             Tick(vm, vp, false);
