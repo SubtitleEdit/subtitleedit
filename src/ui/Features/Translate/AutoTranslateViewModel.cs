@@ -1402,7 +1402,8 @@ public partial class AutoTranslateViewModel : ObservableObject
 
         // The advanced server runs with the user's context size (2048-262144), so the parts and the
         // answer must fit it - a fixed 3000-token part plus an uncapped reply overflowed 4096 (#16701).
-        var contextSize = Math.Clamp(Se.Settings.AutoTranslate.LlamaCppAdvanced.ContextSize, 2048, 262144);
+        var settings = (SelectedAutoTranslator as AdvancedTranslatorBase)?.Settings ?? Se.Settings.AutoTranslate.LlamaCppAdvanced;
+        var contextSize = Math.Clamp(settings.ContextSize, 2048, 262144);
         using var client = new AiReviewClient { Log = s => Se.WriteToolsLog(s, true), ExtraRequestJson = extraRequestJson?.Trim() ?? string.Empty };
         Se.WriteToolsLog($"Advanced translate - Generate with AI: model {modelForLog}, server context size {contextSize}");
         return await AiReviewContextGenerator.GenerateAsync(lines, languageName,

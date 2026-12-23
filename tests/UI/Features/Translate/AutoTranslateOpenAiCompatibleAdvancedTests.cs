@@ -96,7 +96,6 @@ public class AutoTranslateOpenAiCompatibleAdvancedTests : TestWithFreshSettings
         }
 
         var save = profiles.SaveAsCommand.ExecuteAsync(null);
-        if (save.IsFaulted) await save;
         SubmitName(" Movies ");
         await save;
         Assert.Equal("Movies", profiles.SelectedName);

@@ -84,6 +84,30 @@ public class AutoTranslateGenerateWithAiTests : TestWithFreshSettings
     }
 
     [AvaloniaFact]
+    public async Task GenerateWithAi_SplitsRequestsAtTheSelectedProfilesContextLimit()
+    {
+        using var server = new FakeChatServer();
+        UseOpenAiCompatibleAdvanced(server);
+        Se.Settings.AutoTranslate.LlamaCppAdvanced.ContextSize = 16384;
+        var (vm, window) = Open(t => t is OpenAiCompatibleAdvancedTranslate, repetitions: 60);
+        try
+        {
+            var engine = Assert.IsType<OpenAiCompatibleAdvancedTranslate>(vm.SelectedAutoTranslator);
+            engine.Settings.ContextSize = 2048;
+            vm.AdvancedProfiles.SaveCommand.Execute(null);
+            await vm.GenerateLlamaCppAdvancedSynopsisAsync(window, (_, _) => { }, TestContext.Current.CancellationToken);
+
+            // The same subtitle fits in one request at the shared llama.cpp limit.
+            Assert.True(server.Requests.Count > 1);
+            Assert.Equal(16384, Se.Settings.AutoTranslate.LlamaCppAdvanced.ContextSize);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task InvalidExtraRequestJson_IsReported_AndNothingIsSent()
     {
         using var snapshot = new BatchConvertAutoTranslateEngineTests.TranslateSettingsSnapshot();
@@ -118,13 +142,17 @@ public class AutoTranslateGenerateWithAiTests : TestWithFreshSettings
         Se.Settings.AutoTranslate.OpenAiCompatibleAdvancedApiKey = string.Empty;
     }
 
-    /// <summary>The Auto-translate window on a two-line subtitle, with the engine <paramref name="pick"/> finds.</summary>
-    private static (AutoTranslateViewModel Vm, AutoTranslateWindow Window) Open(Func<object, bool> pick)
+    /// <summary>The Auto-translate window on a sample subtitle, with the engine <paramref name="pick"/> finds.</summary>
+    private static (AutoTranslateViewModel Vm, AutoTranslateWindow Window) Open(Func<object, bool> pick, int repetitions = 1)
     {
         var vm = new AutoTranslateViewModel(new WindowService(new NullServiceProvider()), new FolderHelper());
         var subtitle = new Subtitle();
-        subtitle.Paragraphs.Add(new Paragraph("Where were you last night, Erik?", 0, 2000));
-        subtitle.Paragraphs.Add(new Paragraph("I was at the office until late.", 2000, 4000));
+        for (var i = 0; i < repetitions; i++)
+        {
+            var start = i * 4000;
+            subtitle.Paragraphs.Add(new Paragraph("Where were you last night, Erik?", start, start + 2000));
+            subtitle.Paragraphs.Add(new Paragraph("I was at the office until late.", start + 2000, start + 4000));
+        }
         vm.Initialize(subtitle);
         var window = new AutoTranslateWindow(vm) { Width = 1000, Height = 700 };
         window.Show();
