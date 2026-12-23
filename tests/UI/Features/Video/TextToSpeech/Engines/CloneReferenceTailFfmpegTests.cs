@@ -30,6 +30,13 @@ public class CloneReferenceTailFfmpegTests
             var reference = Path.Combine(folder, "voice.wav");
             await MakeReferenceAsync(reference);
 
+            // Older Higgs builds cached Sidon-restored audio even when cleaning was disabled.
+            var cached = CloneReferenceTail.GetPreparedFileName(reference);
+            Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
+            File.WriteAllBytes(cached, new byte[CloneReferenceTail.MinimumPreparedBytes]);
+            var stamp = CloneReferenceTail.BuildStamp(reference);
+            File.WriteAllText(cached + ".stamp", stamp + "|sidon");
+
             var prepared = await CloneReferenceTail.PrepareAsync(reference, "Test engine", CancellationToken.None);
 
             Assert.Equal(CloneReferenceTail.GetPreparedFileName(reference), prepared);
@@ -37,6 +44,8 @@ public class CloneReferenceTailFfmpegTests
             Assert.True(File.Exists(prepared + ".stamp"), "no stamp was written");
 
             var samples = ReadPcm16(prepared);
+            Assert.Equal(stamp, File.ReadAllText(prepared + ".stamp"));
+            Assert.Equal(ReadPcm16(reference)[..CloneReferenceTail.SampleRate], samples[..CloneReferenceTail.SampleRate]);
             var seconds = samples.Length / (double)CloneReferenceTail.SampleRate;
 
             // Tone kept, noise tail gone, pad added: 2.0 s + 0.4 s, give or take the trim edge.

@@ -366,11 +366,9 @@ public class HiggsTtsAudioCpp : ITtsEngine, IPerLineCloneEngine
             options["reference_text"] = referenceText;
         }
 
-        // The clone ends the way the reference ends (see CloneReferenceTail), so condition on a
-        // copy whose tail is trimmed, faded and padded with silence. Higgs also copies the noise
-        // floor under the whole reference into a hiss after every line, so the copy is cleaned with
-        // Sidon first when it is installed. Falls back to the file as is.
-        var referencePath = await CloneReferenceTail.PrepareAsync(indexVoice.FilePath, Name, cancellationToken, cleanWithSidon: true);
+        // Preserve the voice as imported. Sidon cleaning is opt-in at import or extraction.
+        // Only prepare the tail here to reduce hiss after the last word.
+        var referencePath = await CloneReferenceTail.PrepareAsync(indexVoice.FilePath, Name, cancellationToken);
         var referencePrepared = !string.Equals(referencePath, indexVoice.FilePath, StringComparison.Ordinal);
 
         var payload = new Dictionary<string, object>
