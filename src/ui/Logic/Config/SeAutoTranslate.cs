@@ -66,6 +66,29 @@ public class SeAutoTranslate
     public string OpenAiCompatibleAdvancedModel { get; set; } = string.Empty;
     public string OpenAiCompatibleAdvancedApiKey { get; set; } = string.Empty;
 
+    // The working settings persist independently of explicitly saved profiles.
+    public SeLlamaCppAdvanced? OpenAiCompatibleAdvancedSettings { get; set; }
+    public List<SeOpenAiAdvancedProfile> OpenAiAdvancedProfiles { get; set; } = new();
+    public string OpenAiAdvancedProfileName { get; set; } = string.Empty;
+
+    public void EnsureOpenAiAdvancedProfiles()
+    {
+        // Older versions shared the prompt and request options with llama.cpp.
+        OpenAiCompatibleAdvancedSettings ??= LlamaCppAdvanced with { };
+        if (OpenAiAdvancedProfiles.Count == 0)
+        {
+            OpenAiAdvancedProfileName = "Default";
+            OpenAiAdvancedProfiles.Add(new SeOpenAiAdvancedProfile
+            {
+                Name = OpenAiAdvancedProfileName,
+                Url = OpenAiCompatibleAdvancedUrl,
+                ApiKey = OpenAiCompatibleAdvancedApiKey,
+                Model = OpenAiCompatibleAdvancedModel,
+                Settings = OpenAiCompatibleAdvancedSettings with { },
+            });
+        }
+    }
+
     // Optional keys for a llama.cpp, Ollama or LM Studio server that asks for one, sent as a
     // Bearer token. One per URL setting above, so a key only ever goes to the address it was
     // entered for; the llama.cpp key is for the external server (the two llama.cpp engines share

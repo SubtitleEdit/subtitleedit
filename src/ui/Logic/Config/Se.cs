@@ -1274,6 +1274,8 @@ public class Se
             Settings.AutoTranslate = new();
         }
 
+        Settings.AutoTranslate.EnsureOpenAiAdvancedProfiles();
+
         if (Settings.File == null)
         {
             Settings.File = new();

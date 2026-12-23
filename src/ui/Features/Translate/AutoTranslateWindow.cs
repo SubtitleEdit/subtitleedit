@@ -387,9 +387,13 @@ public class AutoTranslateWindow : Window
         };
         settingsPanel.Children.Add(llamaCppButtons);
 
+        var profiles = OpenAiAdvancedProfileBar.Make(vm.AdvancedProfiles);
+        profiles.Width = 370;
+        profiles.Bind(IsEnabledProperty, new Binding(nameof(vm.IsTranslateEnabled)));
+        var profileRow = Group(nameof(vm.AdvancedProfilesVisible), Label(Se.Language.General.Profile), profiles);
         var strip = new Border
         {
-            Child = settingsPanel,
+            Child = new StackPanel { Spacing = 8, Children = { profileRow, settingsPanel } },
             Background = EditorChrome.PanelBrush,
             BorderBrush = EditorChrome.LineBrush,
             BorderThickness = new Thickness(0, 0, 0, 1),

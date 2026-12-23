@@ -371,6 +371,9 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
     private readonly System.Timers.Timer _filesTimer;
     private bool _isFilesDirty;
     private volatile bool _isClosing;
+    public OpenAiAdvancedProfilesViewModel AdvancedProfiles { get; }
+    [ObservableProperty] private bool _advancedProfilesVisible;
+
     private readonly IWindowService _windowService;
     private readonly IFileHelper _fileHelper;
     private readonly IFolderHelper _folderHelper;
@@ -400,6 +403,9 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         IPluginRunner pluginRunner)
     {
         _windowService = windowService;
+        AdvancedProfiles = new OpenAiAdvancedProfilesViewModel(windowService, () => Window,
+            () => (AutoTranslateUrl, AutoTranslateApiKey, AutoTranslateModel),
+            profile => (AutoTranslateUrl, AutoTranslateApiKey, AutoTranslateModel) = (profile.Url, profile.ApiKey, profile.Model));
         _fileHelper = fileHelper;
         _batchConverter = batchConverter;
         _folderHelper = folderHelper;
@@ -3458,7 +3464,8 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
 
         await _windowService.ShowDialogAsync<LlamaCppAdvancedSettingsWindow, LlamaCppAdvancedSettingsViewModel>(
             Window,
-            vm => vm.Initialize(null, SelectedSourceLanguage?.Code, SelectedTargetLanguage?.Code));
+            vm => vm.Initialize(null, SelectedSourceLanguage?.Code, SelectedTargetLanguage?.Code,
+                (SelectedAutoTranslator as OpenAiCompatibleAdvancedTranslate)?.Settings));
     }
 
     /// <summary>
@@ -4633,6 +4640,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
 
     internal void OnAutoTranslatorChanged()
     {
+        AdvancedProfilesVisible = SelectedAutoTranslator is OpenAiCompatibleAdvancedTranslate;
         var engine = SelectedAutoTranslator;
 
         AutoTranslateModelIsVisible = engine is OllamaTranslate or OllamaAdvancedTranslate or LmStudioAdvancedTranslate;
@@ -4727,6 +4735,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         }
         else if (engine is OpenAiCompatibleAdvancedTranslate)
         {
+            AdvancedProfiles.Load();
             // Url, key and model as for OpenAI Compatible above, from its own settings.
             AutoTranslateModel = Se.Settings.AutoTranslate.OpenAiCompatibleAdvancedModel;
             AutoTranslateModelBrowseIsVisible = true;

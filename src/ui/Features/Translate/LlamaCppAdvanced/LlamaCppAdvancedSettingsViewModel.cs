@@ -20,7 +20,7 @@ using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 namespace Nikse.SubtitleEdit.Features.Translate.LlamaCppAdvanced;
 
 /// <summary>
-/// Edits the global settings of the advanced llama.cpp translate engine: context options
+/// Edits the selected advanced translation engine’s settings: context options
 /// (synopsis, glossary, rolling history), batch/style options and sampling overrides.
 /// </summary>
 public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
@@ -60,6 +60,7 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
     public Window? Window { get; set; }
     public bool OkPressed { get; private set; }
 
+    private SeLlamaCppAdvanced _settings = null!;
     private readonly IFileHelper _fileHelper;
     private AiReviewContextGenerate? _generateContext;
     private CancellationTokenSource? _generateCancellation;
@@ -75,15 +76,17 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
     /// (#16589); null hides the "Generate with AI" button (batch convert has no single subtitle).</param>
     /// <param name="sourceLanguage">Language code ("en") that picks the source column of a
     /// multilingual glossary file on import, and is written to a TBX export; null or "auto" when unknown.</param>
+    /// <param name="engineSettings">The active engine’s working settings.</param>
     /// <param name="targetLanguage">The same for the target column.</param>
-    public void Initialize(AiReviewContextGenerate? generateContext = null, string? sourceLanguage = null, string? targetLanguage = null)
+    public void Initialize(AiReviewContextGenerate? generateContext = null, string? sourceLanguage = null, string? targetLanguage = null, SeLlamaCppAdvanced? engineSettings = null)
     {
         _generateContext = generateContext;
         _sourceLanguage = sourceLanguage;
         _targetLanguage = targetLanguage;
         CanGenerate = generateContext != null;
 
-        var settings = Se.Settings.AutoTranslate.LlamaCppAdvanced;
+        _settings = engineSettings ?? Se.Settings.AutoTranslate.LlamaCppAdvanced;
+        var settings = _settings;
 
         Formalities = new ObservableCollection<string>
         {
@@ -199,7 +202,7 @@ public partial class LlamaCppAdvancedSettingsViewModel : ObservableObject
         }
 
         _generateCancellation?.Cancel();
-        var settings = Se.Settings.AutoTranslate.LlamaCppAdvanced;
+        var settings = _settings;
         settings.Synopsis = Synopsis?.Trim() ?? string.Empty;
         settings.Glossary = Glossary?.Trim() ?? string.Empty;
         settings.HistoryPairs = Math.Clamp(HistoryPairs, 0, 50);

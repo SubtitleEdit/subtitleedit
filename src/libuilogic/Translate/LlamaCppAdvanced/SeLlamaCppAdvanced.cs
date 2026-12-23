@@ -5,7 +5,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 /// sampling overrides. Sampling values of -1 mean "not set" and fall back to the curated
 /// model's recommended value, then to the server default.
 /// </summary>
-public class SeLlamaCppAdvanced
+public record SeLlamaCppAdvanced
 {
     public int BatchSize { get; set; } = 10;
     public int HistoryPairs { get; set; } = 12;
