@@ -19688,6 +19688,13 @@ public partial class MainViewModel :
             return;
         }
 
+        if (selectedItems.Count > 1)
+        {
+            // Closing the dialog gives the focus back to the text box, if it had it before. With
+            // several lines selected, the color is still for all of them (#17769).
+            colorTextBoxSelection = _ => false;
+        }
+
         if (IsFormatTeletext)
         {
             await ShowTeletextColorPicker(selectedItems, colorTextBoxSelection);
