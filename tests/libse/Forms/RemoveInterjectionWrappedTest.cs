@@ -26,6 +26,9 @@ public class RemoveInterjectionWrappedTest
     [InlineData("Llaman a\nla puerta.", true)]
     [InlineData("Llaman\na la\npuerta.", false)]
     [InlineData("<i>Llaman a la</i>\n<i>puerta.</i>", true)]
+    [InlineData("{\\an8}Llaman a la\npuerta.", true)]
+    [InlineData("{\\i1}Llaman a la\npuerta.{\\i0}", false)]
+    [InlineData("<i>Llaman a la</i>\n{\\b1}puerta.{\\b0}", true)]
     public void WrappedPhraseTakesPrecedenceOverItsLastWord(string input, bool separateLines)
     {
         var remover = Remover(["Puerta.", "Llaman a la puerta."], separateLines);
@@ -81,6 +84,18 @@ public class RemoveInterjectionWrappedTest
         var text = "Llaman a la" + Environment.NewLine + "<i>puerta.</i>";
         var remover = Remover(["Puerta.", "Llaman a la puerta."], skip: [skip]);
         Assert.Equal(text, remover.RemoveTextFromHearImpaired(text, "es"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AssOverrideInSkipEntryStillProtectsThePhrase(bool removeBrackets)
+    {
+        var text = "Llaman a la" + Environment.NewLine + @"{\i1}puerta.{\i0}";
+        var remover = Remover(["Puerta.", "Llaman a la puerta."], skip: [@"{\i1}puerta.{\i0}"]);
+        remover.Settings.RemoveTextBetweenBrackets = removeBrackets;
+        var expected = removeBrackets ? Utilities.RemoveSsaTags(text) : text;
+        Assert.Equal(expected, remover.RemoveTextFromHearImpaired(text, "es"));
     }
 
     [Fact]

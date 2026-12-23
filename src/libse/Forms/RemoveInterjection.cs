@@ -268,7 +268,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 // An entry containing a tag may no longer match once styling is stripped.
                 foreach (var skip in context.InterjectionsSkipIfStartsWith)
                 {
-                    if (skip.Contains('<') && styled.Contains(skip, StringComparison.OrdinalIgnoreCase))
+                    if ((skip.Contains('<') || skip.Contains(@"{\")) && styled.Contains(skip, StringComparison.OrdinalIgnoreCase))
                     {
                         return false;
                     }

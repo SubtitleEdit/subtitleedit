@@ -2304,6 +2304,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 {
                     // A shorter entry must not remove just the last line. If punctuation
                     // or the skip list rules out the whole phrase, keep the original cue.
+                    context.Text = original;
                     return _removeInterjection.CanRemoveWrappedPhrase(context, joined, phrase) ? string.Empty : text;
                 }
             }
@@ -2313,6 +2314,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private static string WithoutFormattingTags(string text)
         {
+            if (text.Contains(@"{\"))
+            {
+                text = Utilities.RemoveSsaTags(text);
+            }
+
             if (!text.Contains('<'))
             {
                 return text;
