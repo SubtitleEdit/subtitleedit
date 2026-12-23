@@ -1006,6 +1006,21 @@ public class SettingsPage : UserControl
                 }
             }),
 
+            new SettingsItem(Se.Language.Options.Settings.WaveformJumpPosition, () => new ComboBox
+            {
+                DataContext = _vm,
+                ItemsSource = new[]
+                {
+                    Se.Language.Options.Settings.WaveformKeepIfVisible,
+                    Se.Language.Options.Settings.WaveformCenterSubtitle,
+                    Se.Language.Options.Settings.WaveformNearLeftEdge,
+                },
+                [!SelectingItemsControl.SelectedIndexProperty] = new Binding(nameof(_vm.WaveformJumpPositionIndex))
+                {
+                    Mode = BindingMode.TwoWay,
+                }
+            }),
+
             new SettingsItem(Se.Language.Options.Settings.WaveformExtractAudioFormat,
                 () => UiUtil.MakeComboBox(_vm.WaveformExtractAudioFormats, _vm, nameof(_vm.SelectedWaveformExtractAudioFormat))),
             new SettingsItem(Se.Language.Options.Settings.WaveformExtractAudioSampleRate,
