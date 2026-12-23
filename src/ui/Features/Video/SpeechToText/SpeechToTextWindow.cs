@@ -791,16 +791,17 @@ public class SpeechToTextWindow : Window
             button.Classes.Add("tool");
             AutomationProperties.SetName(button, text);
 
+            button.BindIsEnabled(vm, nameof(vm.IsTranscribeEnabled));
+
             void Update()
             {
                 button.Classes.Set("active", vm.IsBatchMode == batch);
-                button.IsEnabled = vm.IsTranscribeEnabled;
             }
 
             Update();
             vm.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName is nameof(vm.IsBatchMode) or nameof(vm.IsTranscribeEnabled))
+                if (e.PropertyName == nameof(vm.IsBatchMode))
                 {
                     Update();
                 }
