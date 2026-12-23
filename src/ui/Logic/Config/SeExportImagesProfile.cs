@@ -43,6 +43,7 @@ public class SeExportImagesProfile
     public string OverridePosition { get; set; }
     public string Error { get; set; }
     public bool IsForced { get; set; }
+    public bool CropTransparentPixels { get; set; }
     public bool IsFullFrame { get; set; }
     public string FullFrameBackgroundColor { get; set; }
     public Export3DMode Mode3D { get; set; }

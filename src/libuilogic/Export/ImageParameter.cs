@@ -53,6 +53,24 @@ public class ImageParameter
     public SKPointI? OverridePosition { get; set; }
     public string Error { get; set; }
     public bool IsForced { get; set; }
+    public bool CropTransparentPixels { get; set; }
+
+    // Resolve the original anchor before changing the bitmap size. The trimmed PNG's
+    // top-left then moves by exactly the transparent columns and rows removed.
+    public void ApplyTransparentCrop()
+    {
+        if (!CropTransparentPixels)
+        {
+            return;
+        }
+
+        var position = FullFrameImage.GetPosition(this, Bitmap.Width, Bitmap.Height);
+        var trim = Bitmap.TrimTransparentPixels();
+        Bitmap.Dispose();
+        Bitmap = trim.TrimmedBitmap;
+        OverridePosition = new SKPointI(position.X + trim.Left, position.Y + trim.Top);
+    }
+
     public bool IsFullFrame { get; set; }
 
     /// <summary>

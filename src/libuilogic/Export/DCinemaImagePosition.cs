@@ -7,6 +7,11 @@ internal static class DCinemaImagePosition
     // D-Cinema measures each offset as a percentage from the aligned edge of the frame.
     public static (string HorizontalAlignment, string VerticalAlignment, string HPos, string VPos) Get(ImageParameter param)
     {
+        if (param.CropTransparentPixels && param.OverridePosition is { } position)
+        {
+            return ("left", "top", Percent(position.X, param.ScreenWidth), Percent(position.Y, param.ScreenHeight));
+        }
+
         var horizontal = param.Alignment switch
         {
             ExportAlignment.TopLeft or ExportAlignment.MiddleLeft or ExportAlignment.BottomLeft => "left",

@@ -58,6 +58,8 @@ public class LanguageExport
     public string TitleExportDCinemaSmpte2014Mxf { get; set; }
     public string TitleExportDCinemaSmpte2014PngMxf { get; set; }
     public string ImageBasedSubtitleSaved { get; set; }
+    public string CropTransparentPixels { get; set; }
+    public string CropTransparentPixelsHint { get; set; }
     public string FullFrameImage { get; set; }
     public string FullFrameImageHint { get; set; }
     public string Stereo3D { get; set; }
@@ -159,6 +161,8 @@ public class LanguageExport
         TitleExportDCinemaSmpte2014Mxf = "D-Cinema SMPTE 2014 (MXF)";
         TitleExportDCinemaSmpte2014PngMxf = "D-Cinema SMPTE 2014/png (MXF)";
         ImageBasedSubtitleSaved = "Image-based subtitle saved";
+        CropTransparentPixels = "Crop transparent pixels";
+        CropTransparentPixelsHint = "Trim transparent edges from each PNG and adjust the XML position to keep the subtitle in place";
         FullFrameImage = "Full frame image";
         FullFrameImageHint = "Make each image the size of the video frame, with the subtitle in its place";
         Stereo3D = "3D";

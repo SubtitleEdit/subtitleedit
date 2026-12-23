@@ -320,6 +320,15 @@ public class ExportImageBasedWindow : Window
             ToolTip.SetTip(fullFrameColor, Se.Language.General.BackgroundColor);
         }
 
+        var crop = Switch(vm, nameof(vm.CropTransparentPixels), Se.Language.File.Export.CropTransparentPixels);
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(crop, Se.Language.File.Export.CropTransparentPixelsHint);
+        }
+
+        var cropRow = SwitchRow(crop, Se.Language.File.Export.CropTransparentPixels)
+            .WithBindIsVisible(vm, nameof(vm.IsCropVisible));
+
         var fullFrameRow = SwitchRow(fullFrame, Se.Language.File.Export.FullFrameImage, fullFrameColor)
             .WithBindIsVisible(vm, nameof(vm.IsFullFrameVisible));
 
@@ -379,6 +388,7 @@ public class ExportImageBasedWindow : Window
             Row(Se.Language.General.Resolution, resolution),
             Row(Se.Language.General.FrameRate, frameRate),
             fullFrameRow,
+            cropRow,
             hdrRow,
             mode3DRow,
             depth3DRow,

@@ -85,6 +85,8 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
     [ObservableProperty] private int _boxPaddingRight;
     [ObservableProperty] private int _boxPaddingTop;
     [ObservableProperty] private int _boxPaddingBottom;
+    [ObservableProperty] private bool _cropTransparentPixels;
+    [ObservableProperty] private bool _isCropVisible;
     [ObservableProperty] private bool _isFullFrame;
     [ObservableProperty] private Color _fullFrameBackgroundColor;
     [ObservableProperty] private bool _isFullFrameVisible;
@@ -526,12 +528,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
                 }
 
                 var ip = imageParameters[i];
-                ip.Bitmap = GenerateBitmap(ip);
-                // "{\pos(x,y)}" anchors the rendered text, so it needs the bitmap size - and
-                // the coordinates are in the script's own resolution, not the export canvas.
-                ExportTextTags.ApplyPositionTag(ip, Subtitles[order[i]].Text, _scriptWidth, _scriptHeight);
-                // 3D goes last: each eye's copy is placed where the flat subtitle ended up.
-                Stereo3DImage.Apply(ip);
+                RenderAndPosition(ip, Subtitles[order[i]].Text);
                 exportImageHandler.CreateParagraph(ip);
 
                 lock (_generateLock)
@@ -675,6 +672,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             LeftRightMargin = SelectedLeftRightMargin,
             IsRightToLeft = IsRightToLeft,
             FramesPerSecond = SelectedFrameRate,
+            CropTransparentPixels = IsCropVisible && CropTransparentPixels,
             IsFullFrame = IsFullFrameVisible && IsFullFrame,
             FullFrameBackgroundColor = FullFrameBackgroundColor.ToSKColor(),
             HdrWhiteNits = IsHdrPaletteVisible && IsHdrPalette ? SelectedHdrWhiteNits : 0,
@@ -762,9 +760,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             vm =>
             {
                 var ip = GetImageParameter(Subtitles.IndexOf(SelectedSubtitle));
-                ip.Bitmap = GenerateBitmap(ip);
-                ExportTextTags.ApplyPositionTag(ip, SelectedSubtitle.Text, _scriptWidth, _scriptHeight);
-                Stereo3DImage.Apply(ip);
+                RenderAndPosition(ip, SelectedSubtitle.Text);
                 var position = CalculatePosition(ip, ip.Bitmap.Width, ip.Bitmap.Height);
                 vm.Initialize(ip.Bitmap, ip.ScreenWidth, ip.ScreenHeight, position.X, position.Y);
             });
@@ -819,6 +815,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
         // are dropped on (Final Cut Pro & co), and Blu-ray sup, which SE4 offered it for too. The
         // other formats position the subtitle themselves from its own bitmap size.
         IsFullFrameVisible = exportHandler.ExportImageType is ExportImageType.Fcp or ExportImageType.BluRaySup;
+        IsCropVisible = exportHandler.ExportImageType == ExportImageType.DCinemaPng;
         IsHdrPaletteVisible = exportHandler.ExportImageType == ExportImageType.BluRaySup;
 
         // D-Cinema has no packed 3D frame to draw into; like SE4 it keeps only the depth, which it
@@ -901,10 +898,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
 
         var idx = Subtitles.IndexOf(selected);
         var ip = GetImageParameter(idx);
-        ip.Bitmap = GenerateBitmap(ip);
-        ExportTextTags.ApplyPositionTag(ip, text, _scriptWidth, _scriptHeight);
-        // Preview what gets exported - with 3D on, both eyes' copies.
-        Stereo3DImage.Apply(ip);
+        RenderAndPosition(ip, text);
         BitmapPreview = ip.Bitmap.ToAvaloniaBitmap();
         var position = CalculatePosition(ip, BitmapPreview.Size.Width, BitmapPreview.Size.Height);
 
@@ -924,6 +918,16 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
     private static SKPointI CalculatePosition(ImageParameter ip, double width, double height)
     {
         return FullFrameImage.GetPosition(ip, (int)width, (int)height);
+    }
+
+    private void RenderAndPosition(ImageParameter ip, string? text)
+    {
+        ip.Bitmap = GenerateBitmap(ip);
+        // Resolve script coordinates against the original bitmap before trimming its edges.
+        ExportTextTags.ApplyPositionTag(ip, text, _scriptWidth, _scriptHeight);
+        ip.ApplyTransparentCrop();
+        // 3D goes last so each eye uses the final placement.
+        Stereo3DImage.Apply(ip);
     }
 
     public static SKBitmap GenerateBitmap(ImageParameter ip)
@@ -1075,6 +1079,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
     partial void OnOutlineColorChanged(Color value) => _dirty = true;
     partial void OnShadowColorChanged(Color value) => _dirty = true;
     partial void OnBoxColorChanged(Color value) => _dirty = true;
+    partial void OnCropTransparentPixelsChanged(bool value) => _dirty = true;
     partial void OnFullFrameBackgroundColorChanged(Color value) => _dirty = true;
     partial void OnBoxPaddingLeftChanged(int value) => _dirty = true;
     partial void OnBoxPaddingRightChanged(int value) => _dirty = true;
@@ -1279,6 +1284,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             SelectedPaddingTopBottom = profile.PaddingTopBottom;
             SelectedLineSpacing = profile.LineSpacingPercent;
             SelectedFrameRate = FrameRates.Contains(profile.FramesPerSecond) ? profile.FramesPerSecond : 25;
+            CropTransparentPixels = profile.CropTransparentPixels;
             IsFullFrame = profile.IsFullFrame;
             FullFrameBackgroundColor = profile.FullFrameBackgroundColor.FromHex().ToAvaloniaColor();
             IsHdrPalette = profile.IsHdrPalette;
@@ -1328,6 +1334,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             profile.FramesPerSecond = ReferenceEquals(profile, _videoFrameRateProfile) && SelectedFrameRate == _videoFrameRate
                 ? _videoFrameRateProfileValue
                 : SelectedFrameRate;
+            profile.CropTransparentPixels = CropTransparentPixels;
             profile.IsFullFrame = IsFullFrame;
             profile.FullFrameBackgroundColor = FullFrameBackgroundColor.FromColorToHex(true);
             profile.IsHdrPalette = IsHdrPalette;
