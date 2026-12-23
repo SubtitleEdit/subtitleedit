@@ -138,8 +138,10 @@ public class SubtitleGridInverseSelectionTests : IDisposable
         Assert.Equal(3, vm.SubtitleGridSelectedItems.Count);
     }
 
-    [AvaloniaFact]
-    public async Task GridColorPicker_AppliesToEverySelectedRowEvenWhenEditorHasFocus()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GridColorPicker_AppliesToEverySelectedRowEvenWhenEditorHasFocus(bool dialogGivesFocusBack)
     {
         using var settings = new SettingsScope("Tools.LastColorPickerColor", "Tools.LastColorPickerColor1",
             "Tools.LastColorPickerColor2", "Tools.LastColorPickerColor3", "Tools.LastColorPickerColor4",
@@ -158,6 +160,12 @@ public class SubtitleGridInverseSelectionTests : IDisposable
         var dialog = Assert.Single(window.OwnedWindows.OfType<ColorPickerWindow>());
         var picker = Assert.IsType<ColorPickerViewModel>(dialog.DataContext);
         picker.SelectedColor = Avalonia.Media.Colors.Red;
+        if (dialogGivesFocusBack)
+        {
+            // What a desktop does when the dialog closes, but the headless platform does not (#17769).
+            dialog.Closing += (_, _) => vm.EditTextBox.Focus();
+        }
+
         picker.OkCommand.Execute(null);
         await pick;
         await SettleAsync(window);
