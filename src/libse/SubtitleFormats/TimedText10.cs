@@ -470,7 +470,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             string text = p.Text.RemoveControlCharactersButWhiteSpace();
 
             string region = GetEffect(p, "region");
-            if (p != null && !string.IsNullOrEmpty(p.Region) && regions.Contains(region))
+            if (p != null && !string.IsNullOrEmpty(p.Region) && regions.Contains(p.Region))
             {
                 region = p.Region;
             }
