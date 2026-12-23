@@ -67,7 +67,9 @@ public static class CloneReferenceTail
     public static string GetPreparedFileName(string referenceFileName)
     {
         var folder = Path.GetDirectoryName(referenceFileName) ?? string.Empty;
-        return Path.Combine(folder, PreparedFolderName, VoiceCloneImporter.ReferenceName(Path.GetFileNameWithoutExtension(referenceFileName), string.Empty, ".sidon.wav".Length));
+        // Keep the historical suffix allowance so long names still resolve to their existing cache entries.
+        const int suffixReserve = 10;
+        return Path.Combine(folder, PreparedFolderName, VoiceCloneImporter.ReferenceName(Path.GetFileNameWithoutExtension(referenceFileName), string.Empty, suffixReserve));
     }
 
     /// <summary>

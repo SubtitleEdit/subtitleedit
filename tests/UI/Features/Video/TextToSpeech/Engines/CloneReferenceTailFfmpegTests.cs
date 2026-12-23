@@ -15,8 +15,10 @@ public class CloneReferenceTailFfmpegTests
     private const double ToneSeconds = 2.0;
     private const double NoiseSeconds = 0.3;
 
-    [Fact]
-    public async Task PrepareAsync_TrimsTheNoiseTail_PadsWithSilence_AndCaches()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PrepareAsync_TrimsTheNoiseTail_PadsWithSilence_AndCaches(bool hasSidonCache)
     {
         if (!FfmpegRuns())
         {
@@ -30,12 +32,15 @@ public class CloneReferenceTailFfmpegTests
             var reference = Path.Combine(folder, "voice.wav");
             await MakeReferenceAsync(reference);
 
-            // Older Higgs builds cached Sidon-restored audio even when cleaning was disabled.
-            var cached = CloneReferenceTail.GetPreparedFileName(reference);
-            Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
-            File.WriteAllBytes(cached, new byte[CloneReferenceTail.MinimumPreparedBytes]);
             var stamp = CloneReferenceTail.BuildStamp(reference);
-            File.WriteAllText(cached + ".stamp", stamp + "|sidon");
+            if (hasSidonCache)
+            {
+                // Older Higgs builds cached Sidon-restored audio even when cleaning was disabled.
+                var cached = CloneReferenceTail.GetPreparedFileName(reference);
+                Directory.CreateDirectory(Path.GetDirectoryName(cached)!);
+                File.WriteAllBytes(cached, new byte[CloneReferenceTail.MinimumPreparedBytes]);
+                File.WriteAllText(cached + ".stamp", stamp + "|sidon");
+            }
 
             var prepared = await CloneReferenceTail.PrepareAsync(reference, "Test engine", CancellationToken.None);
 
