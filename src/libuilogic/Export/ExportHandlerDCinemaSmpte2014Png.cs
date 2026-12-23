@@ -45,53 +45,7 @@ public class ExportHandlerDCinemaSmpte2014Png : IExportHandler
         string uuidString = Guid.NewGuid().ToString().RemoveChar('-').Insert(8, "-").Insert(13, "-").Insert(18, "-").Insert(23, "-");
         SaveImage(uuidString, param.Bitmap.ToPngArray());
 
-        string verticalAlignment = "bottom";
-        string horizontalAlignment = "center";
-        string vPos = "9.7";
-        string hPos = "0";
-
-        switch (param.Alignment)
-        {
-            case ExportAlignment.BottomLeft:
-                verticalAlignment = "bottom";
-                horizontalAlignment = "left";
-                hPos = "10";
-                break;
-            case ExportAlignment.BottomRight:
-                verticalAlignment = "bottom";
-                horizontalAlignment = "right";
-                hPos = "10";
-                break;
-            case ExportAlignment.MiddleCenter:
-                verticalAlignment = "center";
-                vPos = "0";
-                break;
-            case ExportAlignment.MiddleLeft:
-                verticalAlignment = "center";
-                horizontalAlignment = "left";
-                hPos = "10";
-                vPos = "0";
-                break;
-            case ExportAlignment.MiddleRight:
-                verticalAlignment = "center";
-                horizontalAlignment = "right";
-                hPos = "10";
-                vPos = "0";
-                break;
-            case ExportAlignment.TopCenter:
-                verticalAlignment = "top";
-                break;
-            case ExportAlignment.TopLeft:
-                verticalAlignment = "top";
-                horizontalAlignment = "left";
-                hPos = "10";
-                break;
-            case ExportAlignment.TopRight:
-                verticalAlignment = "top";
-                horizontalAlignment = "right";
-                hPos = "10";
-                break;
-        }
+        var (horizontalAlignment, verticalAlignment, hPos, vPos) = DCinemaImagePosition.Get(param);
 
         _sb.AppendLine("<Subtitle SpotNumber=\"" + _imagesSavedCount + "\" FadeUpTime=\"" + "00:00:00:00" + "\" FadeDownTime=\"" + "00:00:00:00" + "\" TimeIn=\"" +
                       new TimeCode(param.StartTime).ToHHMMSSFF() + "\" TimeOut=\"" + new TimeCode( param.EndTime).ToHHMMSSFF() + "\">");
