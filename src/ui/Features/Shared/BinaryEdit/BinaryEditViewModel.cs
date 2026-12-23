@@ -2371,8 +2371,8 @@ public partial class BinaryEditViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The frame rate an export is written at. D-Cinema SMPTE converts its cue times with the
-    /// global current frame rate, so its header must declare that one too.
+    /// Binary Edit uses the project rate for D-Cinema SMPTE and the bitmap source rate
+    /// for the other formats when available.
     /// </summary>
     internal static double GetExportFrameRate(IExportHandler exportHandler, double binaryEditFrameRate, double currentFrameRate)
     {

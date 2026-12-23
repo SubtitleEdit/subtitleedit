@@ -61,6 +61,33 @@ public class ExportImageBasedFullFrameTests : IDisposable
         return vm;
     }
 
+    [AvaloniaFact]
+    public void SmpteExportsStartWithCurrentReelPropertiesAndNoFont()
+    {
+        var settings = Nikse.SubtitleEdit.Core.Common.Configuration.Settings.SubtitleSettings;
+        var original = (settings.CurrentDCinemaMovieTitle, settings.CurrentDCinemaAnnotation, settings.DCinemaFadeDownTime);
+        try
+        {
+            settings.CurrentDCinemaMovieTitle = "Movie & trailer";
+            settings.CurrentDCinemaAnnotation = "Reel one";
+            settings.DCinemaFadeDownTime = 6;
+            foreach (var handler in new ExportHandlerDCinemaSmpte2014Png[] { new(), new ExportHandlerDCinemaSmpte2014Mxf() })
+            {
+                Assert.True(BuildViewModel(handler).ShowSmpteProperties);
+                Assert.Equal("Movie & trailer", handler.Properties.MovieTitle);
+                Assert.Equal("Reel one", handler.Properties.Annotation);
+                Assert.Equal(6, handler.Properties.FadeDownFrames);
+                Assert.Null(handler.Properties.Font);
+            }
+
+            Assert.False(BuildViewModel(new ExportHandlerDCinemaInteropPng()).ShowSmpteProperties);
+        }
+        finally
+        {
+            (settings.CurrentDCinemaMovieTitle, settings.CurrentDCinemaAnnotation, settings.DCinemaFadeDownTime) = original;
+        }
+    }
+
     private ExportImageBasedWindow BuildWindow(IExportHandler handler)
     {
         var window = new ExportImageBasedWindow(BuildViewModel(handler));

@@ -242,6 +242,20 @@ The **IMSC 1.1 image profile** export writes the TTML file plus one PNG per subt
 
 **Characters missing from the font.** If the chosen font has no glyph for a character, such as the music note ♪ in Times New Roman or Open Sans, that character is drawn with another installed font that has it, as text boxes on screen do. The rest of the line keeps the chosen font. This also works inside right-to-left lines, for example Arabic or Hebrew with a font that only covers Latin text.
 
+#### D-Cinema SMPTE 2014/PNG
+
+Choose **D-Cinema SMPTE properties** beside the profile selector to review the movie title, annotation, reel number, language, start time and fades. These values come from the current D-Cinema properties. Changes here apply only while this export window is open. Fade times are in frames at the selected export rate.
+
+![D-Cinema SMPTE properties beside the profile selector in the image export window](../screenshots/smpte-export.png)
+
+Leave **LoadFont** off unless your delivery requires it. For a PNG folder, turn on **Include LoadFont reference in XML** and enter the font ID and URI. The exporter writes the reference to `index.xml`. Supply the corresponding font separately if required.
+
+![PNG folder export with the LoadFont reference enabled](../screenshots/smpte-png.png)
+
+For **D-Cinema SMPTE 2014/png (MXF)**, choose the TrueType or OpenType font file to embed under the same UUID. The font selected in the image export window still controls how the PNGs look.
+
+![MXF export with a font selected for embedding](../screenshots/smpte-mxf.png)
+
 #### Text effects
 
 Tick **Text effect** (next to the bold and right-to-left check boxes) and press the settings button beside it to pick a **Preset** and tune it with **Strength**, **Letter spacing**, **Curve** and **Wave**. Every size in a preset scales with the font size, and presets use the window's font, outline and shadow colours where that is natural (the "signature" looks such as gold, chrome and fire bring their own palette). The presets, as listed in the settings window:

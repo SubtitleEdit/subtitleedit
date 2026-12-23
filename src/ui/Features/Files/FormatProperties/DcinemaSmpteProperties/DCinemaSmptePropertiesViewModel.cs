@@ -592,6 +592,17 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
                Guid.TryParseExact(FontUri.Substring(9), "D", out id) && id != Guid.Empty;
     }
 
+    internal static bool IsReadableFont(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        using var font = SkiaSharp.SKTypeface.FromFile(path);
+        return font != null;
+    }
+
     private async Task AcceptPngProperties()
     {
         var lang = Se.Language.File.PropertiesDCinema;
@@ -610,7 +621,7 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
                 return;
             }
 
-            if (IsMxfExport && !File.Exists(MxfFontFile))
+            if (IsMxfExport && !IsReadableFont(MxfFontFile))
             {
                 await MessageBox.Show(Window!, Se.Language.General.Error, lang.FontFileMissing, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;

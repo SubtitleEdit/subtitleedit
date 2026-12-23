@@ -31,7 +31,8 @@ public class DCinemaSmptePropertiesMxfTests
         var original = new DCinemaPngProperties { MovieTitle = "The Crossing", Language = "ja", FadeUpFrames = 5 };
         vm.InitializePngExport(original, mxf, 24);
         var window = new DCinemaSmptePropertiesWindow(vm);
-        var file = Path.GetTempFileName();
+        var file = Path.Combine(AppContext.BaseDirectory, "Files", "SeTrimTest.ttf");
+        Assert.True(DCinemaSmptePropertiesViewModel.IsReadableFont(file));
         try
         {
             window.Show();
@@ -60,7 +61,21 @@ public class DCinemaSmptePropertiesMxfTests
         finally
         {
             window.Close();
-            File.Delete(file);
+        }
+    }
+
+    [Fact]
+    public void MxfCannotEmbedAnUnrelatedFileAsAFont()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "Not a font");
+            Assert.False(DCinemaSmptePropertiesViewModel.IsReadableFont(path));
+        }
+        finally
+        {
+            File.Delete(path);
         }
     }
 
