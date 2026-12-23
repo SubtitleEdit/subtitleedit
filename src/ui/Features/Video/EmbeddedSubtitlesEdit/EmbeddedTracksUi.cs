@@ -11,6 +11,10 @@ using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using Icon = Optris.Icons.Avalonia.Icon;
 
 namespace Nikse.SubtitleEdit.Features.Video.EmbeddedSubtitlesEdit;
@@ -45,6 +49,73 @@ internal static class EmbeddedTracksUi
             new Binding(nameof(EmbeddedTrack.Deleted)) { Converter = DeletedToOpacity });
     }
 
+    public static void AttachTrackKeys(TableView grid, Action<KeyEventArgs> handleKey)
+    {
+        grid.KeyDown += (_, e) => handleKey(e);
+        grid.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.A && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
+            {
+                grid.Selection.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.KeyModifiers == KeyModifiers.Control && e.Key is Key.Up or Key.Down)
+            {
+                // Reorder before the grid handles row navigation.
+                handleKey(e);
+            }
+        }, RoutingStrategies.Tunnel);
+    }
+
+    /// <summary>
+    /// The selected tracks in list order. Reads the selected row numbers from the selection model
+    /// (SelectedItems can miss the automatically selected first row, see
+    /// <see cref="TableViewExtras.SyncSelectedItemsWithSelection"/>) and falls back to the current
+    /// track alone when the table does not agree with it, e.g. in the middle of a list update.
+    /// </summary>
+    public static List<EmbeddedTrack> GetSelectedTracks(TableView tableView, ObservableCollection<EmbeddedTrack> tracks, EmbeddedTrack? current)
+    {
+        if (current == null || !tracks.Contains(current))
+        {
+            return new List<EmbeddedTrack>();
+        }
+
+        var selected = tableView.Selection.SelectedIndexes
+            .Where(i => i >= 0 && i < tracks.Count)
+            .Distinct()
+            .OrderBy(i => i)
+            .Select(i => tracks[i])
+            .ToList();
+
+        return selected.Contains(current) ? selected : new List<EmbeddedTrack> { current };
+    }
+
+    /// <summary>
+    /// Marks all the tracks for deletion, or removes the mark when every one of them has it.
+    /// </summary>
+    public static void ToggleDeleted(List<EmbeddedTrack> selected)
+    {
+        var deleted = !selected.All(t => t.Deleted);
+        foreach (var track in selected)
+        {
+            track.Deleted = deleted;
+        }
+    }
+
+    /// <summary>True when at least one selected track has an unselected track to move past.</summary>
+    public static bool CanMove(ObservableCollection<EmbeddedTrack> tracks, List<EmbeddedTrack> selected, ListMoveDirection direction)
+    {
+        if (selected.Count == 0)
+        {
+            return false;
+        }
+
+        var edge = direction == ListMoveDirection.Up
+            ? tracks.Take(selected.Count)
+            : tracks.Skip(tracks.Count - selected.Count);
+        return !edge.SequenceEqual(selected);
+    }
+
     /// <summary>
     /// The track actions as icon buttons for the list header: add (a file or the current
     /// subtitle), edit, delete/undelete, preview, and move up/down. Hidden until a video is chosen.
@@ -61,9 +132,9 @@ internal static class EmbeddedTracksUi
         }
 
         var buttonEdit = EditorChrome.CreateToolButton("fa-solid fa-pen", Se.Language.General.Edit, commands.Edit, 26)
-            .WithBindEnabled("IsTrackSelected");
+            .WithBindEnabled("IsSingleTrackSelected");
 
-        // Delete toggles the mark, so the name follows the selected track: Delete / Undelete.
+        // Offer Undelete only when every selected track is marked.
         var buttonDelete = EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.General.Delete, commands.Delete, 26)
             .WithBindEnabled("IsTrackSelected");
         buttonDelete.Bind(AutomationProperties.NameProperty, new Binding("DeleteText"));
@@ -73,7 +144,7 @@ internal static class EmbeddedTracksUi
         }
 
         var buttonPreview = EditorChrome.CreateToolButton("fa-solid fa-eye", Se.Language.General.Preview, commands.Preview, 26)
-            .WithBindEnabled("IsTrackSelected");
+            .WithBindEnabled("IsSingleTrackSelected");
 
         var buttonMoveUp = EditorChrome.CreateToolButton("fa-solid fa-arrow-up", Se.Language.General.MoveUp, commands.MoveUp, 26)
             .WithBindEnabled("IsMoveUpEnabled");
@@ -124,7 +195,7 @@ internal static class EmbeddedTracksUi
             DataContext = vm,
             Command = commands.Edit,
         };
-        menuEdit.Bind(MenuItem.IsEnabledProperty, new Binding("IsTrackSelected") { Source = vm });
+        menuEdit.Bind(MenuItem.IsEnabledProperty, new Binding("IsSingleTrackSelected") { Source = vm });
 
         var menuDelete = new MenuItem
         {
@@ -143,7 +214,7 @@ internal static class EmbeddedTracksUi
             DataContext = vm,
             Command = commands.Preview,
         };
-        menuPreview.Bind(MenuItem.IsEnabledProperty, new Binding("IsTrackSelected") { Source = vm });
+        menuPreview.Bind(MenuItem.IsEnabledProperty, new Binding("IsSingleTrackSelected") { Source = vm });
 
         var menuMoveUp = new MenuItem
         {

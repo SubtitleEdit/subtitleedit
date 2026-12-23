@@ -1,4 +1,7 @@
+using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Headless.XUnit;
+using System.Collections.ObjectModel;
 using Nikse.SubtitleEdit.Features.Video.EmbeddedSubtitlesEdit;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -124,6 +127,128 @@ public class EmbeddedSubtitlesEditTests : IDisposable
         var args = FfmpegGenerator.AlterEmbeddedTracksMatroska(tracks, new List<EmbeddedTrack>(), "in.mkv", "out.mkv");
 
         Assert.Contains("-metadata:s:s:0 title=\"Director's 'cut'\"", args);
+    }
+
+    private sealed record Editor(Window Window, TableView Grid, Func<bool> Single, Func<string> DeleteText,
+        Func<bool> CanMoveUp, Func<bool> CanMoveDown, Action<bool> SetGenerating) : IDisposable
+    {
+        public void Dispose() => Window.Close();
+    }
+
+    private static Editor CreateEditor(bool mp4)
+    {
+        var service = new WindowService(new NullServiceProvider());
+        if (mp4)
+        {
+            var vm = new EmbeddedSubtitlesEditMp4ViewModel(new FolderHelper(), new FileHelper(), service);
+            var window = new EmbeddedSubtitlesEditMp4Window(vm);
+            vm.VideoFileName = "movie.mp4";
+            vm.TracksReady = true;
+            return new Editor(window, vm.TracksGrid, () => vm.IsSingleTrackSelected, () => vm.DeleteText,
+                () => vm.IsMoveUpEnabled, () => vm.IsMoveDownEnabled, value => vm.IsGenerating = value);
+        }
+        else
+        {
+            var vm = new EmbeddedSubtitlesEditViewModel(new FileHelper(), service);
+            var window = new EmbeddedSubtitlesEditWindow(vm);
+            vm.VideoFileName = "movie.mkv";
+            return new Editor(window, vm.TracksGrid, () => vm.IsSingleTrackSelected, () => vm.DeleteText,
+                () => vm.IsMoveUpEnabled, () => vm.IsMoveDownEnabled, value => vm.IsGenerating = value);
+        }
+    }
+
+    private static void Press(TableView grid, Key key, KeyModifiers modifiers = KeyModifiers.None)
+    {
+        var args = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = key, KeyModifiers = modifiers };
+        grid.RaiseEvent(args);
+        Assert.True(args.Handled);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Delete_UsesWholeSelectionAndRestoresOnlyWhenAllMarked(bool mp4)
+    {
+        using var editor = CreateEditor(mp4);
+        var grid = editor.Grid;
+        var tracks = Assert.IsType<ObservableCollection<EmbeddedTrack>>(grid.ItemsSource);
+        for (var i = 0; i < 54; i++)
+        {
+            tracks.Add(new EmbeddedTrack { Number = i });
+        }
+
+        Assert.True(editor.Single());
+        grid.SelectedIndex = 1;
+        Press(grid, Key.Delete);
+        Assert.Equal(Se.Language.General.Undelete, editor.DeleteText());
+        grid.SelectedIndex = 0;
+        grid.Selection.SelectRange(0, 53);
+        grid.Selection.Deselect(0);
+        grid.Selection.Deselect(12);
+        Assert.False(editor.Single());
+        Assert.Equal(Se.Language.General.Delete, editor.DeleteText());
+        Press(grid, Key.Delete);
+        Assert.Equal(new[] { 0, 12 }, tracks.Where(t => !t.Deleted).Select(t => t.Number));
+        Assert.Equal(Se.Language.General.Undelete, editor.DeleteText());
+        Press(grid, Key.Delete);
+        Assert.All(tracks, t => Assert.False(t.Deleted));
+
+        grid.SelectedIndex = 5;
+        Press(grid, Key.A, KeyModifiers.Control);
+        Assert.Equal(54, grid.Selection.Count);
+        Press(grid, Key.Delete);
+        Assert.All(tracks, t => Assert.True(t.Deleted));
+        Assert.False(editor.CanMoveUp());
+        Assert.False(editor.CanMoveDown());
+        grid.SelectedIndex = 6;
+        Assert.True(editor.Single());
+        Press(grid, Key.A, KeyModifiers.Meta);
+        Assert.Equal(54, grid.Selection.Count);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Move_KeepsSelectedTracksAndRespectsEdgesAndGenerationLock(bool mp4)
+    {
+        using var editor = CreateEditor(mp4);
+        var grid = editor.Grid;
+        var tracks = Assert.IsType<ObservableCollection<EmbeddedTrack>>(grid.ItemsSource);
+        var rows = Enumerable.Range(0, 5).Select(i => new EmbeddedTrack { Number = i }).ToArray();
+        foreach (var row in rows)
+        {
+            tracks.Add(row);
+        }
+
+        grid.Selection.SelectRange(2, 3); // Row zero is already selected.
+        Assert.True(editor.CanMoveUp());
+        Press(grid, Key.Up, KeyModifiers.Control);
+        Assert.Equal(new[] { 0, 2, 3, 1, 4 }, tracks.Select(t => t.Number));
+        Assert.False(editor.CanMoveUp());
+        Assert.True(editor.CanMoveDown());
+        Press(grid, Key.Down, KeyModifiers.Control);
+        Press(grid, Key.Down, KeyModifiers.Control);
+        Assert.Equal(new[] { 1, 4, 0, 2, 3 }, tracks.Select(t => t.Number));
+        Assert.Same(rows[0], grid.SelectedItem);
+        Assert.False(editor.CanMoveDown());
+        Assert.False(editor.Single());
+
+        editor.SetGenerating(true);
+        try
+        {
+            Assert.False(editor.CanMoveUp());
+            Press(grid, Key.Up, KeyModifiers.Control);
+            Press(grid, Key.Delete);
+            Assert.All(tracks, t => Assert.False(t.Deleted));
+            Assert.Equal(new[] { 1, 4, 0, 2, 3 }, tracks.Select(t => t.Number));
+        }
+        finally
+        {
+            editor.SetGenerating(false);
+        }
+
+        Press(grid, Key.Delete);
+        Assert.Equal(new[] { 0, 2, 3 }, tracks.Where(t => t.Deleted).Select(t => t.Number));
     }
 
     [AvaloniaFact]

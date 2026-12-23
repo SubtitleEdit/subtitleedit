@@ -36,6 +36,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<EmbeddedTrack> _tracks;
     [ObservableProperty] private EmbeddedTrack? _selectedTrck;
     [ObservableProperty] private bool _isTrackSelected;
+    [ObservableProperty] private bool _isSingleTrackSelected;
     [ObservableProperty] private bool _isMoveUpEnabled;
     [ObservableProperty] private bool _isMoveDownEnabled;
     [ObservableProperty] private string _deleteText;
@@ -442,12 +443,15 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     [RelayCommand]
     private void Delete()
     {
-        var selectedTrack = SelectedTrck;
-        if (selectedTrack != null && CanEditTracks)
+        var selected = GetSelectedTracks();
+        if (selected.Count > 0 && CanEditTracks)
         {
-            selectedTrack.Deleted = !selectedTrack.Deleted;
+            EmbeddedTracksUi.ToggleDeleted(selected);
+            UpdateTrackListState();
         }
     }
+
+    private List<EmbeddedTrack> GetSelectedTracks() => EmbeddedTracksUi.GetSelectedTracks(TracksGrid, Tracks, SelectedTrck);
 
     partial void OnSelectedTrckChanged(EmbeddedTrack? oldValue, EmbeddedTrack? newValue)
     {
@@ -472,13 +476,14 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
         }
     }
 
-    private void UpdateTrackListState()
+    internal void UpdateTrackListState()
     {
-        var index = SelectedTrck == null ? -1 : Tracks.IndexOf(SelectedTrck);
-        IsTrackSelected = index >= 0 && CanEditTracks;
-        IsMoveUpEnabled = index > 0 && CanEditTracks;
-        IsMoveDownEnabled = index >= 0 && index < Tracks.Count - 1 && CanEditTracks;
-        DeleteText = SelectedTrck?.Deleted == true ? Se.Language.General.Undelete : Se.Language.General.Delete;
+        var selected = GetSelectedTracks();
+        IsTrackSelected = selected.Count > 0 && CanEditTracks;
+        IsSingleTrackSelected = selected.Count == 1 && CanEditTracks;
+        IsMoveUpEnabled = CanEditTracks && EmbeddedTracksUi.CanMove(Tracks, selected, ListMoveDirection.Up);
+        IsMoveDownEnabled = CanEditTracks && EmbeddedTracksUi.CanMove(Tracks, selected, ListMoveDirection.Down);
+        DeleteText = selected.Count > 0 && selected.TrueForAll(t => t.Deleted) ? Se.Language.General.Undelete : Se.Language.General.Delete;
     }
 
     // The list order is the output subtitle track order, see FfmpegGenerator.AlterEmbeddedTracks*.
@@ -497,6 +502,14 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
             return;
         }
 
+        var selected = GetSelectedTracks();
+        if (selected.Count > 1)
+        {
+            TableViewExtras.MoveSelectedRows(TracksGrid, Tracks, direction, selected);
+            UpdateTrackListState();
+            return;
+        }
+
         ListReorder.Move(Tracks, new[] { index }, direction);
         SelectedTrck = track;
         SelectAndScrollToRow(Tracks.IndexOf(track));
@@ -507,7 +520,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     private async Task Preview()
     {
         var selectedTrack = SelectedTrck;
-        if (selectedTrack == null || Window == null)
+        if (selectedTrack == null || Window == null || !IsSingleTrackSelected)
         {
             return;
         }
@@ -520,24 +533,10 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Clear()
-    {
-        if (!CanEditTracks)
-        {
-            return;
-        }
-
-        foreach (var track in Tracks)
-        {
-            track.Deleted = true;
-        }
-    }
-
-    [RelayCommand]
     private async Task Edit()
     {
         var selectedTrack = SelectedTrck;
-        if (Window == null || selectedTrack == null || !CanEditTracks)
+        if (Window == null || selectedTrack == null || !IsSingleTrackSelected)
         {
             return;
         }

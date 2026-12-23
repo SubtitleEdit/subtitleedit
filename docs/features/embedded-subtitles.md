@@ -54,10 +54,13 @@ Common text formats such as SRT, WebVTT, ASSA, and SSA can be embedded. Unsuppor
 
 ## Remove or Edit Existing Tracks
 
-- Select a track and click **Delete** to mark it for removal.
-- Select a track and click **Edit** to change language/title, default, or forced flags.
-- Select a track and click **Preview** to inspect its contents.
-- Click **Clear** to mark all tracks for removal.
+In both editors, use **Ctrl+click** (**Cmd+click** on macOS) to select individual tracks or **Shift+click** to select a range.
+
+- **Delete** marks all selected tracks for removal. If every selected track is already marked, the action changes to **Undelete** and removes the marks.
+- **Move up** and **Move down** move the selected tracks one position while preserving their relative order. The list determines the output track order.
+- Select a single track to **Edit** its title, language, default or forced flags, or to **Preview** its contents.
+
+To keep just a few tracks, select all tracks, Ctrl+click (Cmd+click on macOS) the ones you want to keep to deselect them, then click **Delete**.
 
 Changes are applied only when you click **Generate** and create the new video file.
 
@@ -76,7 +79,9 @@ When the loaded video is `.mp4`, `.m4v` or `.mov`, **Video → Add/remove embedd
 | Key | Action |
 |-----|--------|
 | Insert | Add an external subtitle file |
-| Delete | Mark the selected track for deletion / undo deletion mark |
+| Ctrl+A (Cmd+A on macOS) | Select all tracks when the list has focus |
+| Delete | Mark selected tracks for removal or undo their marks |
+| Ctrl+Up / Ctrl+Down | Move selected tracks up or down |
 | Escape | Close or cancel generation |
 | F1 | Show help (default key, [changeable](shortcuts.md#worth-knowing)) |
 
