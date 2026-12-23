@@ -37,6 +37,17 @@ public class NOcrSpaceDetectorNumberSpaceTests
         Assert.Equal(expected, string.Concat(result.Select(m => m.Text)));
     }
 
+    [Theory]
+    [InlineData("One")]
+    [InlineData("O’Connor")]
+    [InlineData("O'clock")]
+    [InlineData("OOps")]
+    public void NarrowGapBeforeWordIsNotPartOfANumber(string word)
+    {
+        var letters = word.Select(c => Glyph(c.ToString())).ToArray();
+        Assert.Equal("1 " + word, Fix(8, [Glyph("1"), Space(9), .. letters]));
+    }
+
     [Fact]
     public void OneBeforeRingJoinsNumbersButPreservesWords()
     {

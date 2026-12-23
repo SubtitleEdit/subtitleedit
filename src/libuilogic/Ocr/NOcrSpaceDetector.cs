@@ -363,12 +363,26 @@ public class NOcrSpaceDetector
             var endsWithOne = match.Text.EndsWith('1');
             var following = i + 2 < matches.Count ? matches[i + 2].Text : string.Empty;
             var next = following.Length > 0 ? following[0] : '\0';
-            // The digit fixer can resolve a ring as zero only once it
-            // belongs to the number. Keep the space before words like One.
-            var zero = following == "O" && (i + 3 == matches.Count ||
-                matches[i + 3].Text is "O" or "0" || !matches[i + 3].Text.Any(char.IsLetter));
+            // The digit fixer needs the ring joined to the number. Check
+            // the entire run before applying either spacing limit so a
+            // narrow gap before "One" or "O'Connor" survives as well.
+            var zero = endsWithOne && following == "O";
+            if (zero)
+            {
+                var end = i + 3;
+                while (end < matches.Count && matches[end].Text == "O")
+                {
+                    end++;
+                }
+
+                if (end < matches.Count && (matches[end].Text is "'" or "’" || matches[end].Text.Any(char.IsLetter)))
+                {
+                    continue;
+                }
+            }
+
             int limit;
-            if ((char.IsDigit(next) && (endsWithOne || next == '1')) || (endsWithOne && zero))
+            if ((char.IsDigit(next) && (endsWithOne || next == '1')) || zero)
             {
                 limit = pixelsAreSpace * 2;
             }
