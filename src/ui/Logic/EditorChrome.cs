@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -622,19 +621,9 @@ internal static partial class EditorChrome
 
     internal static TextBlock MakeSectionHeader(string text)
     {
-        CultureInfo culture;
-        try
-        {
-            culture = CultureInfo.GetCultureInfo(Se.Language.CultureName ?? string.Empty);
-        }
-        catch (CultureNotFoundException)
-        {
-            culture = CultureInfo.InvariantCulture;
-        }
-
         return new TextBlock
         {
-            Text = text.ToUpper(culture),
+            Text = Se.Language.ToUpper(text),
             FontSize = ScaledFont(11),
             FontWeight = FontWeight.SemiBold,
             LetterSpacing = 0.6,
