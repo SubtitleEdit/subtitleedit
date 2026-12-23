@@ -1652,7 +1652,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 var yPos = Convert.ToDouble(originArr[1].TrimEnd('%'), CultureInfo.InvariantCulture);
                 var yExtent = Convert.ToDouble(extentArr[1].TrimEnd('%'), CultureInfo.InvariantCulture);
-                if (yPos + yExtent > 75 && displayAlign == "after")
+                var bottomEdge = Math.Min(100, yPos + yExtent);
+
+                if (displayAlign == "after" && bottomEdge > 75)
+                {
+                    return true;
+                }
+
+                if (displayAlign == "center")
+                {
+                    var centerAnchor = yPos + (bottomEdge - yPos) / 2;
+                    if (centerAnchor >= 70)
+                    {
+                        return true;
+                    }
+                }
+
+                if (displayAlign == "before" && yPos >= 70)
                 {
                     return true;
                 }
