@@ -11,6 +11,7 @@ using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -46,6 +47,24 @@ internal static class EmbeddedTracksUi
     {
         TableViewExtras.BindRowProperty(tableView, Visual.OpacityProperty,
             new Binding(nameof(EmbeddedTrack.Deleted)) { Converter = DeletedToOpacity });
+    }
+
+    public static void AttachTrackKeys(TableView grid, Action<KeyEventArgs> handleKey)
+    {
+        grid.KeyDown += (_, e) => handleKey(e);
+        grid.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key == Key.A && e.KeyModifiers is KeyModifiers.Control or KeyModifiers.Meta)
+            {
+                grid.Selection.SelectAll();
+                e.Handled = true;
+            }
+            else if (e.KeyModifiers == KeyModifiers.Control && e.Key is Key.Up or Key.Down)
+            {
+                // Reorder before the grid handles row navigation.
+                handleKey(e);
+            }
+        }, RoutingStrategies.Tunnel);
     }
 
     /// <summary>

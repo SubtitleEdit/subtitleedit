@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Data;
-using Avalonia.Input;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
@@ -145,15 +144,7 @@ public class EmbeddedSubtitlesEditWindow : Window
         dataGridTracks.Bind(TableView.ItemsSourceProperty, new Binding(nameof(vm.Tracks)) { Source = vm });
         TableViewExtras.BindSelectedItem(dataGridTracks, vm, nameof(vm.SelectedTrck));
         dataGridTracks.SelectionChanged += (_, _) => vm.UpdateTrackListState();
-        dataGridTracks.KeyDown += (s, e) => vm.OnTracksGridKeyDown(e);
-        dataGridTracks.AddHandler(InputElement.KeyDownEvent, (object? _, KeyEventArgs e) =>
-        {
-            // Ctrl+Up/Down reorders - handled on tunnel, before the grid's own row navigation.
-            if (e.KeyModifiers == KeyModifiers.Control && e.Key is Key.Up or Key.Down)
-            {
-                vm.OnTracksGridKeyDown(e);
-            }
-        }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        EmbeddedTracksUi.AttachTrackKeys(dataGridTracks, vm.OnTracksGridKeyDown);
         dataGridTracks.AcceptOnRowDoubleTapOrEnter(vm.EditCommand);
         vm.TracksGrid = dataGridTracks;
 
