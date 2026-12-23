@@ -1084,9 +1084,7 @@ public class InitWaveform
             [UiUtil.DesignFontSizeProperty] = 12,
             MaxHeight = 22,
             MinHeight = 22,
-            Padding = new Thickness(2, 2, 0, 2),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
+            Padding = new Thickness(4, 1, 0, 1),
             // The adjacent "Speed" TextBlock is not auto-associated, so name the combo box explicitly.
             [AutomationProperties.NameProperty] = Se.Language.General.PlaybackSpeed,
         };
@@ -1103,6 +1101,7 @@ public class InitWaveform
         var panelSpeed = new StackPanel
         {
             Orientation = Orientation.Horizontal,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(settingSpeed.LeftMargin, 0, settingSpeed.RightMargin, 0),
             Children =
@@ -1216,9 +1215,7 @@ public class InitWaveform
             // The Fluent ComboBox theme forces MinWidth ~64; clear it so the box shrinks to the
             // widest item ("0.25") instead of leaving a wide gap before the drop-down arrow.
             MinWidth = 0,
-            Padding = new Thickness(4, 2, 0, 2),
-            Background = Brushes.Transparent,
-            BorderThickness = new Thickness(0),
+            Padding = new Thickness(4, 1, 0, 1),
             [ToolTip.TipProperty] = UiUtil.MakeToolTip(languageHints.SeekAmountHint, shortcuts),
             [AutomationProperties.NameProperty] = string.Format(languageHints.SeekAmountHint, string.Empty).TrimEnd(),
         };
@@ -1239,6 +1236,7 @@ public class InitWaveform
         var panelVideoSeek = new StackPanel
         {
             Orientation = Orientation.Horizontal,
+            Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(settingVideoSeek.LeftMargin, 0, settingVideoSeek.RightMargin, 0),
             Children =
