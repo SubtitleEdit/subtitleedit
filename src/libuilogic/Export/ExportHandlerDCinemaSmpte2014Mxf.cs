@@ -53,6 +53,11 @@ public class ExportHandlerDCinemaSmpte2014Mxf : ExportHandlerDCinemaSmpte2014Png
 
         // Throws (before the file is created) when there are more images than
         // TimedTextMxfWriter.MaxResources - one track file cannot hold them.
+        if (Properties.Font is { } font)
+        {
+            writer.Resources.Add(new TimedTextMxfResource(font.ResourceId, TimedTextMxfResource.MimeTypeFont, File.ReadAllBytes(font.FileName)));
+        }
+
         writer.Resources.AddRange(_images);
         writer.Write(_fileName, xml);
         _images.Clear();

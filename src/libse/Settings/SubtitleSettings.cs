@@ -20,6 +20,7 @@ namespace Nikse.SubtitleEdit.Core.Settings
         public bool DCinemaAutoGenerateSubtitleId { get; set; }
 
         public string CurrentDCinemaSubtitleId { get; set; }
+        public string CurrentDCinemaAnnotation { get; set; } = "This is a subtitle file";
         public string CurrentDCinemaMovieTitle { get; set; }
         public string CurrentDCinemaReelNumber { get; set; }
         public string CurrentDCinemaIssueDate { get; set; }
