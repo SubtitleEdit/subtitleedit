@@ -1925,13 +1925,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 if (double.TryParse(originArr[1].TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out var yPos) &&
                     double.TryParse(extentArr[1].TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out var yExtent))
                 {
-                    var bottomEdge = yPos + yExtent;
-                    if (bottomEdge >= 80)
+                    var bottomEdge = Math.Min(100, yPos + yExtent);
+
+                    if (displayAlign == "after" && bottomEdge > 75)
                     {
                         return true;
                     }
 
-                    if (displayAlign == "after" && yPos > 50)
+                    if (displayAlign == "center")
+                    {
+                        var centerAnchor = yPos + (bottomEdge - yPos) / 2;
+                        if (centerAnchor >= 70)
+                        {
+                            return true;
+                        }
+                    }
+
+                    if (displayAlign == "before" && yPos >= 70)
                     {
                         return true;
                     }
