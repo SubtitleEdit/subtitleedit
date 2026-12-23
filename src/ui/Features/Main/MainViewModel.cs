@@ -11029,6 +11029,10 @@ public partial class MainViewModel :
 
         _updateAudioVisualizer = true;
 
+        // The old track's extraction would otherwise read on when the new track needs none of its
+        // own (saved waveform, or auto-generate off).
+        CancelVideoJobs();
+
         _ = LoadWaveformAndSpectrogram(_videoFileName, forceGeneration);
     }
 

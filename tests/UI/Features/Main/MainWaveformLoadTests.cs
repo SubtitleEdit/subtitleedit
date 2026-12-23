@@ -403,14 +403,18 @@ public class MainWaveformLoadTests
 
     [AvaloniaTheory]
     [InlineData("VideoCloseFile", true)]
+    [InlineData("ReloadWaveformForCurrentAudioTrack", true)]
     [InlineData("ResetSubtitle", false)]
-    public async Task RunningExtraction_IsKilledWithItsVideoOnly(string method, bool expectKilled)
+    public async Task RunningExtraction_IsKilledWithItsVideoOrAudioTrack(string method, bool expectKilled)
     {
         if (OperatingSystem.IsWindows())
         {
             Assert.Skip("Uses sleep as a stand-in for a long-running ffmpeg.");
         }
 
+        // The track switch loads the next waveform; that must not start a real extraction here.
+        using var settings = new SettingsScope("Waveform.WaveformAutoGenerate");
+        Se.Settings.Waveform.WaveformAutoGenerate = false;
         var (window, vm) = CreateMainViewModel();
         using var process = new Process { StartInfo = new ProcessStartInfo("sleep", "60") { UseShellExecute = false } };
         var processId = 0;
