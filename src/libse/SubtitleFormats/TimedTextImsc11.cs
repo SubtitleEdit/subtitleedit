@@ -144,10 +144,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             var div = xml.DocumentElement.SelectSingleNode("ttml:body", namespaceManager).SelectSingleNode("ttml:div", namespaceManager);
             var body = xml.DocumentElement.SelectSingleNode("ttml:body", namespaceManager);
+            var headIndex = TtmlHeadIndex.Build(xml);
             var defaultRegion = body?.Attributes?["region"]?.Value;
             foreach (var p in subtitle.Paragraphs)
             {
-                var paragraphNode = MakeParagraph(xml, p, defaultRegion);
+                var paragraphNode = MakeParagraph(xml, p, defaultRegion, headIndex);
                 div.AppendChild(paragraphNode);
             }
 
@@ -275,7 +276,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return node.Attributes?["xml:id"]?.Value ?? node.Attributes?["id"]?.Value ?? string.Empty;
         }
 
-        private static XmlNode MakeParagraph(XmlDocument xml, Paragraph p, string defaultRegion)
+        private static XmlNode MakeParagraph(XmlDocument xml, Paragraph p, string defaultRegion, TtmlHeadIndex headIndex)
         {
             var timeCodeFormat = Configuration.Settings.SubtitleSettings.TimedTextImsc11TimeCodeFormat;
             if (string.IsNullOrEmpty(timeCodeFormat))
@@ -295,7 +296,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             paragraph.Attributes.Append(end);
 
             XmlAttribute region = xml.CreateAttribute("region");
-            region.InnerText = GetRegionFromText(p.Text, defaultRegion);
+            // Loading approximates custom regions with alignment tags for editing. Keep
+            // the exact ID while that alignment is unchanged, even after text edits.
+            var alignment = GetRegionFromText(p.Text);
+            region.InnerText = !string.IsNullOrEmpty(p.Region) && headIndex.GetRegions(p.Region).Count > 0 &&
+                               alignment == GetRegionFromText(GetAssStyleFromRegion(p.Region, headIndex))
+                ? p.Region
+                : alignment ?? (string.IsNullOrEmpty(defaultRegion) ? "region.bottomCenter" : defaultRegion);
             paragraph.Attributes.Append(region);
 
             // Trying to parse and convert paragraph content
@@ -357,7 +364,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
         }
 
-        private static string GetRegionFromText(string text, string defaultRegion)
+        private static string GetRegionFromText(string text)
         {
             if (text.StartsWith(@"{\an7", StringComparison.Ordinal))
             {
@@ -401,12 +408,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return "region.bottomRight";
             }
 
-            if (!string.IsNullOrEmpty(defaultRegion))
-            {
-                return defaultRegion;
-            }
-
-            return "region.bottomCenter";
+            return text.StartsWith(@"{\an2", StringComparison.Ordinal) ? "region.bottomCenter" : null;
         }
 
         private static string GetAssStyleFromRegionName(string region)
