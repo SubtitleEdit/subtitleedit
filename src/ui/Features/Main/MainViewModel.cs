@@ -39417,6 +39417,7 @@ public partial class MainViewModel :
             {
                 PauseVideoAndFreezePlayhead(vp);
                 vp.SeekToSubtitleStart(seconds);
+                PinPlayheadTo(seconds);
                 PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 FocusEditTextBox();
                 return;
@@ -39443,7 +39444,8 @@ public partial class MainViewModel :
             {
                 seconds = Math.Max(0, seconds - 1.0);
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
+                SeekVideoPlayer(vp, seconds);
+                PinPlayheadTo(seconds);
                 PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
@@ -39452,7 +39454,8 @@ public partial class MainViewModel :
             {
                 seconds = Math.Max(0, seconds - 0.5);
                 PauseVideoAndFreezePlayhead(vp);
-                vp.Position = seconds;
+                SeekVideoPlayer(vp, seconds);
+                PinPlayheadTo(seconds);
                 PositionWaveformOnSubtitleJump(selectedItem, seconds);
                 return;
             }
@@ -39470,6 +39473,7 @@ public partial class MainViewModel :
             // SubtitleDoubleClickActionType.GoToSubtitleAndPause
             PauseVideoAndFreezePlayhead(vp);
             vp.SeekToSubtitleStart(seconds);
+            PinPlayheadTo(seconds);
             PositionWaveformOnSubtitleJump(selectedItem, seconds);
         }
     }
