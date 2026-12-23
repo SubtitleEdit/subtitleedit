@@ -108,6 +108,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     // Both sets of peaks for the same audio: as it is, and with music and effects removed.
     private WavePeakData2? _normalPeaks;
     private WavePeakData2? _speechPeaks;
+    private readonly IsolatedSpeechCache _isolatedSpeech = new();
     private string _speechPeakFileName = string.Empty;
     private bool _disposed;
 
@@ -640,8 +641,13 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         try
         {
             Directory.CreateDirectory(workFolder);
-            var audioFileName = Path.Combine(workFolder, "audio.wav");
-            if (!await ExtractAudioAsync(audioFileName, cancellationToken))
+            var input = isolation is { } selectedModel
+                ? IsolatedSpeechCache.Input.Read(_videoFileName, _audioTrackNumber,
+                    _engine.GetModelForCmdLine(selectedModel.Model.Name))
+                : null;
+            var cachedSpeech = isolation == null ? null : _isolatedSpeech.Find(input);
+            var audioFileName = cachedSpeech ?? Path.Combine(workFolder, "audio.wav");
+            if (cachedSpeech == null && !await ExtractAudioAsync(audioFileName, cancellationToken))
             {
                 await MessageBox.Show(Window, Se.Language.General.Error, l.ExtractAudioFailed, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 StatusText = l.Intro;
@@ -650,25 +656,30 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
             if (isolation is { } separator)
             {
-                // Indeterminate until the separator reports progress.
-                StatusText = l.IsolatingSpeech;
-                IsProgressIndeterminate = true;
-                var speechFileName = await IsolateSpeechAsync(separator.Model.Name, audioFileName, workFolder, cancellationToken);
-                IsProgressIndeterminate = false;
-                if (speechFileName != null)
+                if (cachedSpeech == null)
                 {
-                    audioFileName = speechFileName;
+                    // Indeterminate until the separator reports progress.
+                    StatusText = l.IsolatingSpeech;
+                    IsProgressIndeterminate = true;
+                    var speechFileName = await IsolateSpeechAsync(separator.Model.Name, audioFileName, workFolder, cancellationToken);
+                    IsProgressIndeterminate = false;
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (speechFileName != null)
+                    {
+                        audioFileName = _isolatedSpeech.Keep(input, speechFileName);
+                    }
+                    else
+                    {
+                        isolationFailed = true;
+                        ShowSpeechOnly = false;
+                    }
                 }
 
-                if (_speechPeaks != null)
+                if (!isolationFailed && _speechPeaks != null)
                 {
                     // Show what the aligner hears - that is what the new time codes were fitted to.
                     IsSpeechOnlyAvailable = true;
                     ShowSpeechOnly = true;
-                }
-                else
-                {
-                    isolationFailed = true;
                 }
             }
 
@@ -788,6 +799,10 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             _cancellation?.Dispose();
             _cancellation = null;
             TryDeleteFolder(workFolder);
+            if (_disposed)
+            {
+                _isolatedSpeech.Clear();
+            }
         }
     }
 
@@ -1574,6 +1589,11 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        if (!IsAligning)
+        {
+            _isolatedSpeech.Clear();
+        }
+
         _positionTimer?.Stop();
         _positionTimer = null;
         VideoPlayer?.CloseAndDisposePlayer();
