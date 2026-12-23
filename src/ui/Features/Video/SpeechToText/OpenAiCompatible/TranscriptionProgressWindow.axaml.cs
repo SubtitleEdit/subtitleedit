@@ -80,7 +80,7 @@ public class TranscriptionProgressWindow : Window
         segmentsHeader.Bind(TextBlock.TextProperty, new Binding(nameof(TranscriptionProgressViewModel.SegmentCount))
         {
             Converter = new Avalonia.Data.Converters.FuncValueConverter<int, string>(count =>
-                string.Format(Se.Language.General.TranscriptionProgressReceivedSegmentsFormat, count).ToUpperInvariant()),
+                Se.Language.ToUpper(string.Format(Se.Language.General.TranscriptionProgressReceivedSegmentsFormat, count))),
         });
         var segmentsSection = EditorChrome.MakeFillSection(segmentsHeader, EditorChrome.MakeListFrame(segmentsList, clearListBackground: true));
 

@@ -1,4 +1,5 @@
-﻿using System.Text.Encodings.Web;
+﻿using System.Globalization;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Nikse.SubtitleEdit.Logic.Config.Language.Assa;
 using Nikse.SubtitleEdit.Logic.Config.Language.Edit;
@@ -18,6 +19,21 @@ public class SeLanguage
     public string Version { get; set; } = Se.Version;
     public string TranslatedBy { get; set; } = string.Empty;
     public string CultureName { get; set; } = "en-US";
+
+    internal string ToUpper(string text)
+    {
+        CultureInfo culture;
+        try
+        {
+            culture = CultureInfo.GetCultureInfo(CultureName ?? string.Empty);
+        }
+        catch (CultureNotFoundException)
+        {
+            culture = CultureInfo.InvariantCulture;
+        }
+
+        return text.ToUpper(culture);
+    }
 
     public LanguageGeneral General { get; set; } = new();
     public LanguageMain Main { get; set; } = new();

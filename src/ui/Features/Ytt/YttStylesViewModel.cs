@@ -362,7 +362,7 @@ public partial class YttStylesViewModel : ObservableObject, IClosingCleanup
         var outline = pen.EdgeType == 3 ? 2.5f : 0;
         var shadow = pen.EdgeType switch { 1 => 2.5f, 2 => 1f, 4 => 2f, _ => 0f };
         var fontName = FontHelper.GetSkiaFontNameFromLibAssaFontName(YttPen.GetFontName(pen.FontStyle));
-        var displayText = pen.FontStyle == 7 ? text.ToUpperInvariant() : text;
+        var displayText = pen.FontStyle == 7 ? Se.Language.ToUpper(text) : text;
 
         using var textBitmap = TextToImageGenerator.GenerateImageWithPadding(
             displayText,

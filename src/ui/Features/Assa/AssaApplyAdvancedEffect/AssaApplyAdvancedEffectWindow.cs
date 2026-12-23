@@ -439,7 +439,7 @@ public class AssaApplyAdvancedEffectWindow : Window
                 new Icon { Value = IconNames.Tune, FontSize = 16, Foreground = new SolidColorBrush(accent) },
                 new TextBlock
                 {
-                    Text = Se.Language.Assa.AdvancedEffectCustomize.ToUpperInvariant(),
+                    Text = Se.Language.ToUpper(Se.Language.Assa.AdvancedEffectCustomize),
                     FontSize = UiUtil.ScaledFontSize(11),
                     FontWeight = FontWeight.SemiBold,
                     Foreground = new SolidColorBrush(accent),
@@ -483,7 +483,7 @@ public class AssaApplyAdvancedEffectWindow : Window
                 new Icon { Value = IconNames.FormatListChecks, FontSize = 16, Foreground = new SolidColorBrush(accent) },
                 new TextBlock
                 {
-                    Text = Se.Language.General.ApplyTo.ToUpperInvariant(),
+                    Text = Se.Language.ToUpper(Se.Language.General.ApplyTo),
                     FontSize = UiUtil.ScaledFontSize(11),
                     FontWeight = FontWeight.SemiBold,
                     Foreground = new SolidColorBrush(accent),

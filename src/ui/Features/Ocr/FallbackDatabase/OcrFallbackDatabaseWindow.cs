@@ -5,6 +5,7 @@ using Avalonia.Data;
 using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace Nikse.SubtitleEdit.Features.Ocr.FallbackDatabase;
 
@@ -25,7 +26,7 @@ public class OcrFallbackDatabaseWindow : Window
         var labelDatabase = EditorChrome.MakeBoundSectionHeader(nameof(vm.Label));
         labelDatabase.Bind(TextBlock.TextProperty, new Binding(nameof(vm.Label))
         {
-            Converter = new FuncValueConverter<string?, string>(text => (text ?? string.Empty).ToUpperInvariant()),
+            Converter = new FuncValueConverter<string?, string>(text => Se.Language.ToUpper(text ?? string.Empty)),
         });
 
         var comboBoxDatabases = new ComboBox
