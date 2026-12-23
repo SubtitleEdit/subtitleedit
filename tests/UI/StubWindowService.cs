@@ -8,7 +8,7 @@ namespace UITests;
 /// never runs - the EBU save options dialog opens the font picker, for instance. Every member
 /// throws, so a test that does take such a path fails loudly instead of silently doing nothing.
 /// </summary>
-public sealed class StubWindowService : IWindowService
+public class StubWindowService : IWindowService
 {
     public T ShowWindow<T>(Window owner, Action<T>? configure = null) where T : Window
         => throw new NotSupportedException();
@@ -24,7 +24,7 @@ public sealed class StubWindowService : IWindowService
     public Task<T> ShowDialogAsync<T>(Window owner, Action<T>? configure = null) where T : Window
         => throw new NotSupportedException();
 
-    public Task<TViewModel> ShowDialogAsync<TWindow, TViewModel>(
+    public virtual Task<TViewModel> ShowDialogAsync<TWindow, TViewModel>(
         Window owner,
         Action<TViewModel>? configureViewModel = null,
         Action<TWindow>? configureWindow = null)
