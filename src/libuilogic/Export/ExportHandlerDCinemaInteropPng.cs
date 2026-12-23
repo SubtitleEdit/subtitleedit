@@ -39,53 +39,7 @@ public class ExportHandlerDCinemaInteropPng : IExportHandler
         string fileName = Path.Combine(_folderName, numberString + ".png");
         File.WriteAllBytes(fileName, param.Bitmap.ToPngArray());
 
-        string verticalAlignment = "bottom";
-        string horizontalAlignment = "center";
-        string vPos = "9.7";
-        string hPos = "0";
-
-        switch (param.Alignment)
-        {
-            case ExportAlignment.BottomLeft:
-                verticalAlignment = "bottom";
-                horizontalAlignment = "left";
-                hPos = "10";
-                break;
-            case ExportAlignment.BottomRight:
-                verticalAlignment = "bottom";
-                horizontalAlignment = "right";
-                hPos = "10";
-                break;
-            case ExportAlignment.MiddleCenter:
-                verticalAlignment = "center";
-                vPos = "0";
-                break;
-            case ExportAlignment.MiddleLeft:
-                verticalAlignment = "center";
-                horizontalAlignment = "left";
-                hPos = "10";
-                vPos = "0";
-                break;
-            case ExportAlignment.MiddleRight:
-                verticalAlignment = "center";
-                horizontalAlignment = "right";
-                hPos = "10";
-                vPos = "0";
-                break;
-            case ExportAlignment.TopCenter:
-                verticalAlignment = "top";
-                break;
-            case ExportAlignment.TopLeft:
-                verticalAlignment = "top";
-                horizontalAlignment = "left";
-                hPos = "10";
-                break;
-            case ExportAlignment.TopRight:
-                verticalAlignment = "top";
-                horizontalAlignment = "right";
-                hPos = "10";
-                break;
-        }
+        var (horizontalAlignment, verticalAlignment, hPos, vPos) = DCinemaImagePosition.Get(param);
 
         _sb.AppendLine("<Subtitle FadeDownTime=\"" + 0 + "\" FadeUpTime=\"" + 0 + "\" TimeOut=\"" + DCinemaInterop.ConvertToTimeString(new TimeCode(param.EndTime)) +
                        "\" TimeIn=\"" +
