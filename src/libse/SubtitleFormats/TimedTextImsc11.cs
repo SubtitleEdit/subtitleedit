@@ -300,7 +300,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // the exact ID while that alignment is unchanged, even after text edits.
             var alignment = GetRegionFromText(p.Text);
             region.InnerText = !string.IsNullOrEmpty(p.Region) && headIndex.GetRegions(p.Region).Count > 0 &&
-                               alignment == GetRegionFromText(GetAssStyleFromRegion(p.Region, headIndex))
+                               alignment == GetRegionFromText(p.ImscImportedAlignment ?? GetAssStyleFromRegion(p.Region, headIndex))
                 ? p.Region
                 : alignment ?? (string.IsNullOrEmpty(defaultRegion) ? "region.bottomCenter" : defaultRegion);
             paragraph.Attributes.Append(region);
@@ -632,7 +632,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 // Keep the region name: the alignment tag above only snaps to the screen thirds,
                 // the video preview positions the line from the region box itself.
-                var p = new Paragraph(begin, end, text) { Region = region?.InnerText };
+                // Region geometry can change in Properties. Compare future text edits
+                // against the alignment generated at import, not the new geometry.
+                var p = new Paragraph(begin, end, text)
+                {
+                    Region = region?.InnerText,
+                    ImscImportedAlignment = assStyle,
+                };
                 subtitle.Paragraphs.Add(p);
             }
 

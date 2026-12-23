@@ -162,6 +162,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     public string Extra { get; set; }
     public string Language { get; set; }
     public string Region { get; set; }
+    private string? ImscImportedAlignment { get; set; }
     public string Effect { get; set; }
     public bool IsComment { get; set; }
     public string MarginL { get; set; }
@@ -311,6 +312,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         _number = p.Number;
         Language = p.Language;
         Region = p.Region;
+        ImscImportedAlignment = p.ImscImportedAlignment;
         Extra = p.Extra;
         Effect = p.Effect;
         IsComment = p.IsComment;
@@ -339,6 +341,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Extra = paragraph.Extra;
         Language = paragraph.Language;
         Region = paragraph.Region;
+        ImscImportedAlignment = paragraph.ImscImportedAlignment;
         Effect = paragraph.Effect;
         IsComment = paragraph.IsComment;
         MarginL = paragraph.MarginL;
@@ -379,6 +382,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             Style = Style,
             Language = Language,
             Region = Region,
+            ImscImportedAlignment = ImscImportedAlignment,
             Effect = Effect,
             IsComment = IsComment,
             MarginL = MarginL,
@@ -408,6 +412,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             Style = Style,
             Language = Language,
             Region = Region,
+            ImscImportedAlignment = ImscImportedAlignment,
             Effect = Effect,
             IsComment = IsComment,
             MarginL = MarginL,
@@ -1562,6 +1567,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Extra = p.Extra;
         Language = p.Language;
         Region = p.Region;
+        ImscImportedAlignment = p.ImscImportedAlignment;
         Effect = p.Effect;
         IsComment = p.IsComment;
         MarginL = p.MarginL;
@@ -1596,6 +1602,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Extra = src.Extra;
         Language = src.Language;
         Region = src.Region;
+        ImscImportedAlignment = src.ImscImportedAlignment;
         Effect = src.Effect;
         IsComment = src.IsComment;
         MarginL = src.MarginL;
