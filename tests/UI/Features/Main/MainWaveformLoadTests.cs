@@ -10,6 +10,7 @@ using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Logic.VideoPlayers;
+using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
 using SkiaSharp;
 
 namespace UITests.Features.Main;
@@ -403,14 +404,18 @@ public class MainWaveformLoadTests
 
     [AvaloniaTheory]
     [InlineData("VideoCloseFile", true)]
+    [InlineData("ReloadWaveformForCurrentAudioTrack", true)]
     [InlineData("ResetSubtitle", false)]
-    public async Task RunningExtraction_IsKilledWithItsVideoOnly(string method, bool expectKilled)
+    public async Task RunningExtraction_IsKilledWithItsVideoOrAudioTrack(string method, bool expectKilled)
     {
         if (OperatingSystem.IsWindows())
         {
             Assert.Skip("Uses sleep as a stand-in for a long-running ffmpeg.");
         }
 
+        // The track switch loads the next waveform; that must not start a real extraction here.
+        using var settings = new SettingsScope("Waveform.WaveformAutoGenerate");
+        Se.Settings.Waveform.WaveformAutoGenerate = false;
         var (window, vm) = CreateMainViewModel();
         using var process = new Process { StartInfo = new ProcessStartInfo("sleep", "60") { UseShellExecute = false } };
         var processId = 0;
@@ -419,7 +424,7 @@ public class MainWaveformLoadTests
         {
             typeof(MainViewModel).GetField("_videoFileName", NonPublic)!.SetValue(vm, "a.mkv");
             var request = vm.BeginWaveformLoad("a.mkv", 1);
-            var token = GetVideoJobsSource(vm).Token;
+            var token = GetTrackJobsSource(vm).Token;
             var temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wav");
             extraction = (Task)Invoke(vm, "ExtractWaveformAndSpectrogramAndShotChanges",
                 [process, temp, "a.wav", "a.spec", request, token, 0d])!;
@@ -516,14 +521,26 @@ public class MainWaveformLoadTests
                 return Loaded.Task;
             }
 
+            if (method.Name == nameof(IVideoPlayer.GetAudioTracks))
+            {
+                return new List<AudioTrackInfo>();
+            }
+
+            if (method.Name == "get_Duration")
+            {
+                return 60d;
+            }
+
             return method.ReturnType.IsValueType && method.ReturnType != typeof(void)
                 ? Activator.CreateInstance(method.ReturnType)
                 : null;
         }
     }
 
-    [AvaloniaFact]
-    public async Task CloseDuringPlayerLoad_DoesNotReopenVideoOrRequestWaveform()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PlayerLoad_IsCancelledByCloseButSurvivesTrackSwitch(bool closeVideo)
     {
         var (window, vm) = CreateMainViewModel();
         var control = vm.GetVideoPlayerControl()!;
@@ -531,21 +548,50 @@ public class MainWaveformLoadTests
         var original = field.GetValue(control);
         var player = DispatchProxy.Create<IVideoPlayer, DelayedPlayer>();
         var delayed = (DelayedPlayer)player;
+        using var settings = new SettingsScope("Waveform.WaveformAutoGenerate");
+        Se.Settings.Waveform.WaveformAutoGenerate = false;
+        var fileName = typeof(MainViewModel).GetField("_videoFileName", NonPublic)!;
         try
         {
             field.SetValue(control, player);
+            fileName.SetValue(vm, "old.mkv");
             var open = (Task)Invoke(vm, "VideoOpenFile", ["delayed.mkv", -1, 0d])!;
             await delayed.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            Invoke(vm, "VideoCloseFile");
             var sequence = typeof(MainViewModel).GetField("_waveformLoadSequence", NonPublic)!;
-            var closedSequence = sequence.GetValue(vm);
+            var loadingSequence = sequence.GetValue(vm);
+            if (closeVideo)
+            {
+                Invoke(vm, "VideoCloseFile");
+            }
+            else
+            {
+                Invoke(vm, "PickAudioTrack", [new AudioTrackInfo { Id = 2, FfIndex = 2 }]);
+                Assert.Null(typeof(MainViewModel).GetField("_audioTrack", NonPublic)!.GetValue(vm));
+                Assert.Equal(loadingSequence, sequence.GetValue(vm)); // No new request for old.mkv.
+            }
+
+            var sequenceBeforeCompletion = sequence.GetValue(vm);
             delayed.Loaded.SetResult();
             await open.WaitAsync(TimeSpan.FromSeconds(5));
 
-            Assert.False(vm.IsVideoLoaded);
-            Assert.Equal(string.Empty, typeof(MainViewModel).GetField("_videoFileName", NonPublic)!.GetValue(vm));
-            Assert.Equal(string.Empty, control.GetType().GetField("_videoFileName", NonPublic)!.GetValue(control));
-            Assert.Equal(closedSequence, sequence.GetValue(vm));
+            var expected = closeVideo ? string.Empty : "delayed.mkv";
+            Assert.Equal(expected, fileName.GetValue(vm));
+            Assert.Equal(expected, control.GetType().GetField("_videoFileName", NonPublic)!.GetValue(control));
+            Assert.Equal(!closeVideo, vm.IsVideoLoaded);
+            Assert.Equal(closeVideo, GetTrackJobsSource(vm).IsCancellationRequested);
+            if (closeVideo)
+            {
+                Assert.Equal(sequenceBeforeCompletion, sequence.GetValue(vm));
+            }
+            else
+            {
+                var track = GetTrackJobsSource(vm);
+                var video = (CancellationTokenSource)typeof(MainViewModel).GetField("_videoOpenTokenSource", NonPublic)!.GetValue(vm)!;
+                Invoke(vm, "PickAudioTrack", [new AudioTrackInfo { Id = 2, FfIndex = 2 }]);
+                Assert.True(track.IsCancellationRequested);
+                Assert.False(video.IsCancellationRequested);
+                Assert.False(GetTrackJobsSource(vm).IsCancellationRequested);
+            }
         }
         finally
         {
@@ -568,7 +614,7 @@ public class MainWaveformLoadTests
         using var process = new Process { StartInfo = new ProcessStartInfo("sleep", "30") { UseShellExecute = false } };
         try
         {
-            var token = GetVideoJobsSource(vm).Token;
+            var token = GetTrackJobsSource(vm).Token;
             using var registration = (CancellationTokenRegistration)Invoke(vm, "StartVideoJob", [process, token])!;
             Invoke(vm, "CancelVideoJobs");
             Assert.True(process.WaitForExit(5000));
@@ -601,7 +647,7 @@ public class MainWaveformLoadTests
         // A video open that was still in flight cancels the previous jobs before starting its own.
         Invoke(vm, "CancelVideoJobs");
 
-        Assert.True(GetVideoJobsSource(vm).IsCancellationRequested);
+        Assert.True(GetTrackJobsSource(vm).IsCancellationRequested);
     }
 
     private const BindingFlags NonPublic = BindingFlags.NonPublic | BindingFlags.Instance;
@@ -609,8 +655,8 @@ public class MainWaveformLoadTests
     private static object? Invoke(MainViewModel vm, string method, object?[]? args = null) =>
         typeof(MainViewModel).GetMethod(method, NonPublic)!.Invoke(vm, args);
 
-    private static CancellationTokenSource GetVideoJobsSource(MainViewModel vm) =>
-        (CancellationTokenSource)typeof(MainViewModel).GetField("_videoOpenTokenSource", NonPublic)!.GetValue(vm)!;
+    private static CancellationTokenSource GetTrackJobsSource(MainViewModel vm) =>
+        (CancellationTokenSource)typeof(MainViewModel).GetField("_trackJobsTokenSource", NonPublic)!.GetValue(vm)!;
 
     private static void MakeFifo(string path)
     {
