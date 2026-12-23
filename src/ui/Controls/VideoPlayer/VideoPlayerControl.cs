@@ -20,6 +20,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 
@@ -1127,7 +1128,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
         /// (session restore, fullscreen, undock) pass it here instead of seeking afterwards:
         /// a later seek leaves the player showing 0:00 for a moment and then jumping (#13329).
         /// </param>
-        internal async Task Open(string videoFileName, double startPositionSeconds = 0)
+        internal async Task Open(string videoFileName, double startPositionSeconds = 0, CancellationToken token = default)
         {
             if (IsDisposed)
             {
@@ -1159,7 +1160,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
             // The control may have been torn down while LoadFile was awaiting (fullscreen
             // closed mid-open, a second layout rebuild). Starting the position timer then
             // would poll the disposed player from the dispatcher for the rest of the session.
-            if (IsDisposed)
+            if (IsDisposed || token.IsCancellationRequested)
             {
                 return;
             }

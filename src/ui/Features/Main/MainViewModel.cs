@@ -964,6 +964,8 @@ public partial class MainViewModel :
     private const double FrameStepPlaySeekWaitMs = 250; // players that can't report seek completion: assume the seek landed after this
     private const double FrameStepPlayMaxMs = 700; // safety cap: end the blip even if mpv's clock never reaches the stop point
     private CancellationTokenSource _videoOpenTokenSource;
+    private readonly Lock _videoJobStartLock = new();
+    private int _videoOpenSequence;
     private CancellationTokenSource? _speakFromLineCts;
     private readonly HashSet<string> _waveformsBeingGenerated = new(StringComparer.OrdinalIgnoreCase);
     private readonly Lock _waveformsBeingGeneratedLock = new();
@@ -3556,7 +3558,6 @@ public partial class MainViewModel :
 
     private void ResetSubtitle(SubtitleFormat? format = null, bool keepVideo = false)
     {
-        _videoOpenTokenSource?.Cancel();
         ResetPlaySelection();
         ClearSecondarySubtitle();
         IsSmpteTimingEnabled = false;
@@ -13381,7 +13382,7 @@ public partial class MainViewModel :
             UpdateShotChangesListMenuItem();
             if (AudioVisualizer.ShotChanges.Count == 0)
             {
-                ExtractShotChanges(new(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence));
+                ExtractShotChanges(new(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence), _videoOpenTokenSource.Token);
             }
 
             LoadChapters();
@@ -31712,7 +31713,6 @@ public partial class MainViewModel :
 
     internal async void OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        _videoOpenTokenSource?.Cancel();
         StopSpeakFromLine();
         _microphoneRecorder?.Dispose();
         _microphoneRecorder = null;
@@ -31825,6 +31825,7 @@ public partial class MainViewModel :
     private void CleanUp()
     {
         _isCleanedUp = true;
+        CancelVideoJobs();
         StopBackgroundWork();
         StopSpeechOnlyWaveform();
 
@@ -32278,7 +32279,14 @@ public partial class MainViewModel :
 
     private async Task VideoOpenFile(string videoFileName, int desiredAudioTrackId = -1, double startPositionSeconds = 0) // OpenVideoFile
     {
+        // A close or a newer open can overtake us even before the player is available.
+        var openSequence = ++_videoOpenSequence;
         await _startupFfmpeg;
+        if (_isCleanedUp || openSequence != _videoOpenSequence)
+        {
+            return;
+        }
+
         var vp = GetVideoPlayerControl();
         if (vp == null)
         {
@@ -32292,6 +32300,11 @@ public partial class MainViewModel :
             while (vp == null && DateTime.UtcNow < waitUntil)
             {
                 await Task.Delay(50);
+                if (_isCleanedUp || openSequence != _videoOpenSequence)
+                {
+                    return;
+                }
+
                 vp = GetVideoPlayerControl();
             }
 
@@ -32303,21 +32316,26 @@ public partial class MainViewModel :
             }
         }
 
-        _videoOpenTokenSource?.Cancel();
+        CancelVideoJobs();
+        var token = _videoOpenTokenSource.Token;
         Interlocked.Increment(ref _waveformLoadSequence);
         _audioTrack = null;
         ApplyFrontCenterAudio(); // off while loading - the new file may be stereo (#17233)
         ClearSubtitleEndPreview();
-        await vp.Open(videoFileName, startPositionSeconds);
+        await vp.Open(videoFileName, startPositionSeconds, token);
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
+
         _videoFileName = videoFileName;
         UpdateFrameGridOffset(videoFileName);
         RefreshSubtitlePreview();
 
         if (IsValidUrl(videoFileName))
         {
-            _videoFileName = videoFileName;
             await AddEmptyWaveform(videoFileName);
-            if (_videoFileName == videoFileName)
+            if (!token.IsCancellationRequested && _videoFileName == videoFileName)
             {
                 IsVideoLoaded = true;
             }
@@ -32333,6 +32351,10 @@ public partial class MainViewModel :
         // filename ({hash}.wav) on the first open vs. a track-suffixed one ({hash}-N.wav) on
         // later opens, causing the waveform to be regenerated on re-open.
         await vp.WaitForPlayersReadyAsync();
+        if (token.IsCancellationRequested)
+        {
+            return;
+        }
 
         // Resolve _audioTrack before LoadWaveformAndSpectrogram so it sees the right FfIndex (and we don't race LoadAudioTrackMenuItems).
         if (vp.VideoPlayer != null)
@@ -32435,7 +32457,7 @@ public partial class MainViewModel :
         new(video, track, Interlocked.Increment(ref _waveformLoadSequence));
 
     private bool IsCurrent(WaveformRequest request) =>
-        request.Sequence == Volatile.Read(ref _waveformLoadSequence) && request.Video == _videoFileName;
+        !_isCleanedUp && request.Sequence == Volatile.Read(ref _waveformLoadSequence) && request.Video == _videoFileName;
 
     // Check ownership on the UI thread, after any intervening track switch or video close.
     private void PostWaveformUpdate(WaveformRequest request, Action apply,
@@ -32558,7 +32580,7 @@ public partial class MainViewModel :
                 UpdateShotChangesListMenuItem();
                 if (AudioVisualizer.ShotChanges.Count == 0)
                 {
-                    ExtractShotChanges(request);
+                    ExtractShotChanges(request, _videoOpenTokenSource.Token);
                 }
             }
 
@@ -32814,8 +32836,9 @@ public partial class MainViewModel :
             }
 
             var request = new WaveformRequest(videoFileName, trackNumber, _waveformLoadSequence);
+            var token = _videoOpenTokenSource.Token;
             _ = Task.Run(() => ExtractWaveformAndSpectrogramAndShotChanges(process, tempWaveFileName,
-                peakWaveFileName, spectrogramFileName, request, totalDurationSeconds));
+                peakWaveFileName, spectrogramFileName, request, token, totalDurationSeconds));
         }
         catch
         {
@@ -33355,6 +33378,7 @@ public partial class MainViewModel :
         string peakWaveFileName,
         string spectrogramFolderName,
         WaveformRequest request,
+        CancellationToken token,
         double totalDurationSeconds = 0)
     {
         var videoFileName = request.Video;
@@ -33364,7 +33388,7 @@ public partial class MainViewModel :
         Process? previousProcess;
         lock (_waveformsBeingGeneratedLock)
         {
-            if (!IsCurrent(request))
+            if (!IsCurrent(request) || token.IsCancellationRequested)
             {
                 _waveformsBeingGenerated.Remove(peakWaveFileName);
                 process.Dispose();
@@ -33396,7 +33420,11 @@ public partial class MainViewModel :
 
         try
         {
-            process.Start();
+            using var killOnCancel = StartVideoJob(process, token);
+            if (killOnCancel == null)
+            {
+                return;
+            }
 
             // When ffmpeg progress was enabled (StartWaveformExtraction), drain its stdout and turn
             // "out_time_us" into a live percentage in the status label.
@@ -33406,10 +33434,10 @@ public partial class MainViewModel :
                 process.BeginOutputReadLine();
             }
 
-            _videoOpenTokenSource = new CancellationTokenSource();
-            while (!process.HasExited)
+            await process.WaitForExitAsync(CancellationToken.None);
+            if (token.IsCancellationRequested)
             {
-                await Task.Delay(100, _videoOpenTokenSource.Token);
+                return;
             }
 
             // A newer extraction superseded us (and likely killed our ffmpeg). Bail silently so we
@@ -33459,12 +33487,6 @@ public partial class MainViewModel :
                 return;
             }
 
-            if (_videoOpenTokenSource.IsCancellationRequested)
-            {
-                DeleteTempFile(tempWaveFileName);
-                return;
-            }
-
             if (File.Exists(tempWaveFileName))
             {
                 WaveformGeneratingText = Se.Language.Main.GeneratingWaveformDotDotDot;
@@ -33483,7 +33505,7 @@ public partial class MainViewModel :
                 if (Se.Settings.Waveform.GenerateSpectrogram)
                 {
                     WaveformGeneratingText = Se.Language.Main.GeneratingSpectrogramDotDotDot;
-                    spectrogram = waveFile.GenerateSpectrogram(delayMilliseconds, spectrogramFolderName, _videoOpenTokenSource.Token);
+                    spectrogram = waveFile.GenerateSpectrogram(delayMilliseconds, spectrogramFolderName, token);
                     if (WasCancelled())
                     {
                         spectrogram.Dispose();
@@ -33494,9 +33516,8 @@ public partial class MainViewModel :
 
                 PostExtractedWaveform(request, peakWaveFileName, wavePeaks, spectrogram);
 
-                if (_videoOpenTokenSource.IsCancellationRequested)
+                if (token.IsCancellationRequested)
                 {
-                    DeleteTempFile(tempWaveFileName);
                     return;
                 }
             }
@@ -33506,7 +33527,7 @@ public partial class MainViewModel :
             if (Se.Settings.Waveform.ShotChangesAutoGenerate && IsCurrent(request) &&
                 await Dispatcher.UIThread.InvokeAsync(() => CanUpdateShotChanges(request) && AudioVisualizer?.ShotChanges.Count == 0))
             {
-                ExtractShotChanges(request);
+                ExtractShotChanges(request, token);
             }
         }
         finally
@@ -33519,7 +33540,8 @@ public partial class MainViewModel :
                 WaveformGeneratingText = string.Empty;
             }
 
-            System.Threading.Interlocked.CompareExchange(ref _currentWaveExtractionProcess, null, process);
+            Interlocked.CompareExchange(ref _currentWaveExtractionProcess, null, process);
+            process.Dispose();
             DeleteTempFile(tempWaveFileName);
             lock (_waveformsBeingGeneratedLock)
             {
@@ -33577,10 +33599,11 @@ public partial class MainViewModel :
         });
     }
 
-    private void ExtractShotChanges(WaveformRequest request)
+    private void ExtractShotChanges(WaveformRequest request, CancellationToken token)
     {
         var videoFileName = request.Video;
-        if (!Se.Settings.Waveform.ShotChangesAutoGenerate || !CanUpdateShotChanges(request))
+        if (!Se.Settings.Waveform.ShotChangesAutoGenerate || token.IsCancellationRequested ||
+            !CanUpdateShotChanges(request))
         {
             return;
         }
@@ -33623,7 +33646,13 @@ public partial class MainViewModel :
 
         var ffmpegProcess = FfmpegGenerator.GetProcess(arguments, onFfmpegOutput);
 #pragma warning disable CA1416 // Validate platform compatibility
-        ffmpegProcess.Start();
+        var registration = StartVideoJob(ffmpegProcess, token);
+        if (registration == null)
+        {
+            ffmpegProcess.Dispose();
+            return;
+        }
+
         try
         {
             // Scene detection decodes every frame of the whole video with all cores. At
@@ -33643,32 +33672,25 @@ public partial class MainViewModel :
 
         _ = Task.Run(async () =>
         {
+            using var ownedProcess = ffmpegProcess;
+            using var killOnCancel = registration.Value;
             var publishedCount = 0;
             while (!ffmpegProcess.HasExited)
             {
-                if (_videoOpenTokenSource.IsCancellationRequested || !CanUpdateShotChanges(request))
+                if (!CanUpdateShotChanges(request))
                 {
-                    try
-                    {
-                        ffmpegProcess.Kill(true);
-                    }
-                    catch
-                    {
-                        // ignore
-                    }
-
+                    KillProcess(ffmpegProcess);
                     break;
                 }
 
                 publishedCount = PublishShotChanges(request, collected, publishedCount);
 
-                // Deliberately NOT the cancellation token: cancel almost always lands
-                // while this delay is pending, and a token here would throw us out of
-                // the loop before the Kill above ever runs, orphaning ffmpeg.
                 await Task.Delay(100, CancellationToken.None).ConfigureAwait(false);
             }
 
-            if (!_videoOpenTokenSource.IsCancellationRequested && CanUpdateShotChanges(request))
+            // Drain the redirected streams before saving the last cuts and disposing the process.
+            await ffmpegProcess.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+            if (!token.IsCancellationRequested && CanUpdateShotChanges(request))
             {
                 PublishShotChanges(request, collected, publishedCount);
 
@@ -33768,11 +33790,63 @@ public partial class MainViewModel :
         });
     }
 
+    // Stops the ffmpeg jobs (waveform extraction, shot changes) reading the current video.
+    // Cancel() runs their kill registrations synchronously, so this also works on app exit.
+    // After CleanUp the source stays cancelled: a video load still in flight when the window closed
+    // must not start an ffmpeg that nothing would stop.
+    private void CancelVideoJobs()
+    {
+        var previous = _videoOpenTokenSource;
+        if (!_isCleanedUp)
+        {
+            _videoOpenTokenSource = new CancellationTokenSource();
+        }
+
+        lock (_videoJobStartLock)
+        {
+            previous.Cancel();
+        }
+    }
+
+    // Shutdown can exit the app immediately after cancellation. Don't leave a running
+    // child waiting for a worker to register its kill callback.
+    private CancellationTokenRegistration? StartVideoJob(Process process, CancellationToken token)
+    {
+        lock (_videoJobStartLock)
+        {
+            if (token.IsCancellationRequested)
+            {
+                return null;
+            }
+
+            process.Start();
+            return token.Register(() => KillProcess(process));
+        }
+    }
+
+    private static void KillProcess(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+#pragma warning disable CA1416 // Validate platform compatibility
+                process.Kill(true);
+#pragma warning restore CA1416
+            }
+        }
+        catch
+        {
+            // best effort - already gone or disposed
+        }
+    }
+
     private void VideoCloseFile()
     {
         _deferredStartupVideo = null;
+        _videoOpenSequence++;
         Interlocked.Increment(ref _waveformLoadSequence);
-        _videoOpenTokenSource?.Cancel();
+        CancelVideoJobs();
         ClearSubtitleEndPreview();
         GetVideoPlayerControl()?.Close();
         _videoFileName = string.Empty;

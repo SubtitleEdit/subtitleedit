@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
@@ -399,6 +400,217 @@ public class MainWaveformLoadTests
             window.Close();
         }
     }
+
+    [AvaloniaTheory]
+    [InlineData("VideoCloseFile", true)]
+    [InlineData("ResetSubtitle", false)]
+    public async Task RunningExtraction_IsKilledWithItsVideoOnly(string method, bool expectKilled)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Uses sleep as a stand-in for a long-running ffmpeg.");
+        }
+
+        var (window, vm) = CreateMainViewModel();
+        using var process = new Process { StartInfo = new ProcessStartInfo("sleep", "60") { UseShellExecute = false } };
+        var processId = 0;
+        Task? extraction = null;
+        try
+        {
+            typeof(MainViewModel).GetField("_videoFileName", NonPublic)!.SetValue(vm, "a.mkv");
+            var request = vm.BeginWaveformLoad("a.mkv", 1);
+            var token = GetVideoJobsSource(vm).Token;
+            var temp = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".wav");
+            extraction = (Task)Invoke(vm, "ExtractWaveformAndSpectrogramAndShotChanges",
+                [process, temp, "a.wav", "a.spec", request, token, 0d])!;
+            processId = process.Id;
+
+            var target = typeof(MainViewModel).GetMethod(method, NonPublic)!;
+            target.Invoke(vm, target.GetParameters().Select(p => p.DefaultValue).ToArray());
+
+            if (expectKilled)
+            {
+                // The worker waits for the process to exit, so it completing means ffmpeg is gone.
+                await extraction.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.ThrowsAny<ArgumentException>(() => Process.GetProcessById(processId));
+            }
+            else
+            {
+                await Task.Delay(500);
+                Assert.False(process.HasExited);
+            }
+        }
+        finally
+        {
+            if (extraction is { IsCompleted: false })
+            {
+                Invoke(vm, "CancelVideoJobs");
+                await extraction.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ClosingTheVideo_KillsTheRunningFfmpegExtraction()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Uses a shell script as a stand-in for ffmpeg.");
+        }
+
+        var folder = Path.Combine(SettingsIsolationFixture.SettingsDirectory, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        var pidFile = Path.Combine(folder, "extract.pid");
+        var video = Path.Combine(folder, "movie.mkv");
+        File.WriteAllBytes(video, Guid.NewGuid().ToByteArray());
+        var ffmpeg = Path.Combine(folder, "ffmpeg");
+        File.WriteAllText(ffmpeg, $"#!/bin/sh\ncase \"$*\" in *.wav*) ;; *) exit 0 ;; esac\necho $$ > '{pidFile}'\nexec sleep 30\n");
+        if (!OperatingSystem.IsWindows()) // skipped above; this is for the analyzer
+        {
+            File.SetUnixFileMode(ffmpeg, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        using var settings = new SettingsScope("General.FfmpegPath");
+        var (window, vm) = CreateMainViewModel();
+        var previousFfmpeg = Configuration.Settings.General.FFmpegLocation;
+        try
+        {
+            // The extraction reads the first, the "is ffmpeg installed" check the second.
+            Se.Settings.General.FfmpegPath = ffmpeg;
+            Configuration.Settings.General.FFmpegLocation = ffmpeg;
+            typeof(MainViewModel).GetField("_videoFileName", NonPublic)!.SetValue(vm, video);
+            Invoke(vm, "StartWaveformExtraction",
+                [video, -1, Path.Combine(folder, "peaks.wav"), Path.Combine(folder, "spectrogram")]);
+            for (var i = 0; i < 100 && (!File.Exists(pidFile) || new FileInfo(pidFile).Length == 0); i++)
+            {
+                await Task.Delay(50);
+            }
+
+            using var process = Process.GetProcessById(int.Parse(File.ReadAllText(pidFile)));
+            Invoke(vm, "VideoCloseFile");
+
+            Assert.True(process.WaitForExit(5000), "ffmpeg outlived its video");
+        }
+        finally
+        {
+            Configuration.Settings.General.FFmpegLocation = previousFfmpeg;
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    public class DelayedPlayer : DispatchProxy
+    {
+        public readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource Loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method!.Name == nameof(IVideoPlayer.LoadFile))
+            {
+                Started.TrySetResult();
+                return Loaded.Task;
+            }
+
+            return method.ReturnType.IsValueType && method.ReturnType != typeof(void)
+                ? Activator.CreateInstance(method.ReturnType)
+                : null;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task CloseDuringPlayerLoad_DoesNotReopenVideoOrRequestWaveform()
+    {
+        var (window, vm) = CreateMainViewModel();
+        var control = vm.GetVideoPlayerControl()!;
+        var field = control.GetType().GetField("_videoPlayerInstance", NonPublic)!;
+        var original = field.GetValue(control);
+        var player = DispatchProxy.Create<IVideoPlayer, DelayedPlayer>();
+        var delayed = (DelayedPlayer)player;
+        try
+        {
+            field.SetValue(control, player);
+            var open = (Task)Invoke(vm, "VideoOpenFile", ["delayed.mkv", -1, 0d])!;
+            await delayed.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Invoke(vm, "VideoCloseFile");
+            var sequence = typeof(MainViewModel).GetField("_waveformLoadSequence", NonPublic)!;
+            var closedSequence = sequence.GetValue(vm);
+            delayed.Loaded.SetResult();
+            await open.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.False(vm.IsVideoLoaded);
+            Assert.Equal(string.Empty, typeof(MainViewModel).GetField("_videoFileName", NonPublic)!.GetValue(vm));
+            Assert.Equal(string.Empty, control.GetType().GetField("_videoFileName", NonPublic)!.GetValue(control));
+            Assert.Equal(closedSequence, sequence.GetValue(vm));
+        }
+        finally
+        {
+            delayed.Loaded.TrySetResult();
+            field.SetValue(control, original);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void VideoJob_IsCancellableBeforeWorkerStarts()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Uses sleep as a stand-in for ffmpeg.");
+        }
+
+        var (window, vm) = CreateMainViewModel();
+        using var process = new Process { StartInfo = new ProcessStartInfo("sleep", "30") { UseShellExecute = false } };
+        try
+        {
+            var token = GetVideoJobsSource(vm).Token;
+            using var registration = (CancellationTokenRegistration)Invoke(vm, "StartVideoJob", [process, token])!;
+            Invoke(vm, "CancelVideoJobs");
+            Assert.True(process.WaitForExit(5000));
+
+            using var late = new Process();
+            Assert.Null(Invoke(vm, "StartVideoJob", [late, token]));
+        }
+        finally
+        {
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void VideoJobs_StayCancelledAfterTheWindowClosed()
+    {
+        var (window, vm) = CreateMainViewModel();
+        window.SuppressSaveChangesPromptOnClose(vm);
+        window.Close();
+
+        var request = vm.BeginWaveformLoad(string.Empty, -1);
+        var visualizer = vm.AudioVisualizer!;
+        visualizer.ShotChanges = [];
+        vm.PublishShotChanges(request, [1], 0);
+        Invoke(vm, "CleanUp");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(visualizer.ShotChanges);
+
+        // A video open that was still in flight cancels the previous jobs before starting its own.
+        Invoke(vm, "CancelVideoJobs");
+
+        Assert.True(GetVideoJobsSource(vm).IsCancellationRequested);
+    }
+
+    private const BindingFlags NonPublic = BindingFlags.NonPublic | BindingFlags.Instance;
+
+    private static object? Invoke(MainViewModel vm, string method, object?[]? args = null) =>
+        typeof(MainViewModel).GetMethod(method, NonPublic)!.Invoke(vm, args);
+
+    private static CancellationTokenSource GetVideoJobsSource(MainViewModel vm) =>
+        (CancellationTokenSource)typeof(MainViewModel).GetField("_videoOpenTokenSource", NonPublic)!.GetValue(vm)!;
 
     private static void MakeFifo(string path)
     {
