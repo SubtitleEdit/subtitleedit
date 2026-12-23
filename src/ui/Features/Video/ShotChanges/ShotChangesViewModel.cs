@@ -327,6 +327,21 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
     {
         _timerGenerate.StopAndDispose(TimerGenerateElapsed);
         _sleepInhibitor.Dispose();
+
+        // Closed with X or Escape while generating: nothing is left to stop ffmpeg.
+        try
+        {
+            if (_ffmpegProcess is { HasExited: false })
+            {
+#pragma warning disable CA1416
+                _ffmpegProcess.Kill(true);
+#pragma warning restore CA1416
+            }
+        }
+        catch
+        {
+            // best effort - already gone
+        }
     }
 
     /// <summary>

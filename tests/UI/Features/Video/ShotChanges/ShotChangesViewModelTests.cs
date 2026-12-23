@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Video.ShotChanges;
+using System.Diagnostics;
 
 namespace UITests.Features.Video.ShotChanges;
 
@@ -42,6 +44,44 @@ public class ShotChangesViewModelTests : IDisposable
         File.WriteAllText(fileName, content);
         _files.Add(fileName);
         return fileName;
+    }
+
+    [AvaloniaFact]
+    public async Task ClosingTheWindowWhileGenerating_KillsFfmpeg()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Uses a shell script as a stand-in for ffmpeg.");
+        }
+
+        var pidFile = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pid");
+        var ffmpeg = WriteTempFile(".sh", $"#!/bin/sh\ncase \"$*\" in *scene*) ;; *) exit 0 ;; esac\necho $$ > '{pidFile}'\nexec sleep 30\n");
+        _files.Add(pidFile);
+        if (!OperatingSystem.IsWindows()) // skipped above; this is for the analyzer
+        {
+            File.SetUnixFileMode(ffmpeg, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        var previousFfmpeg = Configuration.Settings.General.FFmpegLocation;
+        var vm = ShowWindow();
+        try
+        {
+            Configuration.Settings.General.FFmpegLocation = ffmpeg;
+            vm.GenerateShotChangesFfmpegCommand.Execute(null);
+            for (var i = 0; i < 100 && (!File.Exists(pidFile) || new FileInfo(pidFile).Length == 0); i++)
+            {
+                await Task.Delay(50);
+            }
+
+            using var process = Process.GetProcessById(int.Parse(File.ReadAllText(pidFile)));
+            _windows[0].Close();
+
+            Assert.True(process.WaitForExit(5000), "ffmpeg outlived its window");
+        }
+        finally
+        {
+            Configuration.Settings.General.FFmpegLocation = previousFfmpeg;
+        }
     }
 
     [AvaloniaFact]
