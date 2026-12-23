@@ -2,6 +2,12 @@
 
 public class LanguageFile
 {
+    public string RegionBoundsError { get; set; } = "Keep the region inside the frame and give it a positive width and height.";
+    public string RegionPercentOnly { get; set; } = "Only regions with percentage origin and extent can be edited.";
+    public string RegionPresetName { get; set; } = "Preset name";
+    public string RegionSavePreset { get; set; } = "Save preset";
+    public string RegionDisplayAlign { get; set; } = "Display alignment";
+    public string RegionTextAlign { get; set; } = "Text alignment";
     public LanguageEbuSaveOptions EbuSaveOptions { get; set; } = new();
     public LanguageImport Import { get; set; } = new();
     public LanguageExport Export { get; set; } = new();

@@ -44,14 +44,18 @@ public partial class TimedTextImsc11PropertiesViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<string> _fileExtensions = null!;
     [ObservableProperty] private string _selectedFileExtension = string.Empty;
 
+    public ImscRegionEditor Editor { get; }
+
     public Window? Window { get; set; }
 
     public bool OkPressed { get; private set; }
 
     private Subtitle _subtitle = new();
+    private string _header = string.Empty;
 
     public TimedTextImsc11PropertiesViewModel()
     {
+        Editor = new ImscRegionEditor(this);
         TimeBases = [NotAvailable, "media", "clock", "smpte"];
         SelectedTimeBase = TimeBases[0];
 
@@ -96,9 +100,9 @@ public partial class TimedTextImsc11PropertiesViewModel : ObservableObject
         if (string.IsNullOrEmpty(header))
         {
             header = new TimedTextImsc11().ToText(new Subtitle(), "tt");
-            subtitle.Header = header;
         }
 
+        _header = header;
         try
         {
             var doc = XDocument.Load(new MemoryStream(Encoding.UTF8.GetBytes(header)));
@@ -181,6 +185,8 @@ public partial class TimedTextImsc11PropertiesViewModel : ObservableObject
             {
                 SelectedDefaultRegion = DefaultRegions[0];
             }
+
+            Editor.Load(root);
         }
         catch
         {
@@ -206,7 +212,7 @@ public partial class TimedTextImsc11PropertiesViewModel : ObservableObject
 
     private void WriteValuesToXml()
     {
-        var header = _subtitle.Header;
+        var header = _header;
         if (string.IsNullOrEmpty(header))
         {
             return;
@@ -292,6 +298,7 @@ public partial class TimedTextImsc11PropertiesViewModel : ObservableObject
                 }
             }
 
+            Editor.Write(root);
             _subtitle.Header = doc.ToString();
         }
         catch
@@ -335,7 +342,13 @@ public partial class TimedTextImsc11PropertiesViewModel : ObservableObject
     [RelayCommand]
     private void Ok()
     {
+        if (Editor.Regions.Any(r => !r.FitsFrame))
+        {
+            return;
+        }
+
         WriteValuesToXml();
+        Se.Settings.Formats.TimedTextImsc11Presets = Editor.Presets.ToList();
         
         if (!string.IsNullOrEmpty(SelectedFileExtension))
         {

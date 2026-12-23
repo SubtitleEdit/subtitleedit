@@ -48,11 +48,13 @@ public class TimedTextImsc11PropertiesWindow : Window
 
         var buttonBar = EditorChrome.MakeDockedCancelOkBar(null, UiUtil.MakeButtonCancel(vm.CancelCommand), UiUtil.MakeButtonOk(vm.OkCommand));
 
-        Content = FormatPropertiesChrome.MakeRoot(
-            buttonBar,
-            EditorChrome.MakeEditorSection(Se.Language.General.General, general, first: true),
-            EditorChrome.MakeEditorSection(Se.Language.General.Timing, timing),
-            EditorChrome.MakeEditorSection(Se.Language.General.Style, style));
+        var properties = new StackPanel();
+        properties.Children.Add(EditorChrome.MakeEditorSection(Se.Language.General.General, general, first: true));
+        properties.Children.Add(EditorChrome.MakeEditorSection(Se.Language.General.Timing, timing));
+        properties.Children.Add(EditorChrome.MakeEditorSection(Se.Language.General.Style, style));
+
+        Content = FormatPropertiesChrome.MakeContentRoot(FormatPropertiesChrome.SideBySide(properties,
+            ImscRegionPanel.Create(vm.Editor)), buttonBar);
 
         UiUtil.FocusOnFirstActivation(this, textBoxTitle); // initial focus on an input, not an action button - a focused button clicks on bare Space
         KeyDown += (_, e) => vm.OnKeyDown(e);

@@ -62,6 +62,7 @@ public class SeFormats
     public string TimedTextItunesSelectedPreset { get; set; }
     public List<SeItunesTimedTextPreset> TimedTextItunesPresets { get; set; }
 
+    public List<SeImscRegionPreset> TimedTextImsc11Presets { get; set; } = [];
     public string TimedTextImsc11TimeCodeFormat { get; set; }
     public string TimedTextImsc11FileExtension { get; set; }
 
