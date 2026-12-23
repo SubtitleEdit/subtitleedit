@@ -22,6 +22,7 @@ public class NOcrDb
     private bool _preferGraveI;
     private bool _spanish;
     private bool _english;
+    private bool _dutch;
 
     // Italian and Vietnamese use ì regularly. Language only breaks ties for
     // ambiguous marks, since a subtitle can switch languages mid-sentence.
@@ -31,6 +32,7 @@ public class NOcrDb
         var preferGraveI = code is "it" or "ita" or "vi" or "vie";
         lock (_lock)
         {
+            _dutch = code is "nl" or "nld" or "dut";
             _english = code is "en" or "eng";
             _spanish = code is "es" or "spa";
             if (_preferGraveI != preferGraveI)
@@ -52,6 +54,7 @@ public class NOcrDb
         FileName = fileName;
 
         _preferGraveI = db._preferGraveI;
+        _dutch = db._dutch;
         _english = db._english;
         _spanish = db._spanish;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
@@ -698,6 +701,10 @@ public class NOcrDb
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 text = ChooseBarLetter("", next, after, () => false);
             }
+            else if (_dutch && next == "k" && (Adjacent(2) is "" or "." or "," or "?" or "!" or "…" or ":" or ";"))
+            {
+                text = "I";
+            }
             else if (_english && next is "n" or "m" or "s" or "S" or "t" &&
                      StartsWithEnglishCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
@@ -765,6 +772,13 @@ public class NOcrDb
                         capitals++;
                     }
                 }
+            }
+
+            // A Roman numeral can have just one non-bar capital. Skip
+            // adjacent bars so both strokes in VII get the same reading.
+            if (capitals == 1 && (previous is "V" or "X" || Adjacent(1) is "V" or "X"))
+            {
+                return true;
             }
 
             // A single preceding capital is also common in names like "Al".

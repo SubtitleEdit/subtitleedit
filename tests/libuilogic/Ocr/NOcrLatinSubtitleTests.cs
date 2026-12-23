@@ -900,6 +900,8 @@ public class NOcrLatinSubtitleTests
     [InlineData("round-period", ".", 27, false)]
     [InlineData("narrow-period", ".", 27, false)]
     [InlineData("italic-thin-f", "f", 1, true)]
+    [InlineData("dutch-e-acute", "é", 1, false)]
+    [InlineData("dutch-e-grave", "è", 1, false)]
     [InlineData("percent-wide", "%", 0, false)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
@@ -995,6 +997,37 @@ public class NOcrLatinSubtitleTests
         var match = db.GetMatch(parent, [upper, lower], upper, 1, true, 25);
         Assert.Equal("%", match?.Text);
         Assert.Equal(2, match!.ExpandCount);
+    }
+
+    [Fact]
+    public void DutchSubtitle_IdenticalBarsInPronounNumeralsAndWords()
+    {
+        var db = LoadLatin();
+        ImageSplitterItem2 Bar()
+        {
+            using var image = new SKBitmap(6, 43);
+            image.Erase(SKColors.White);
+            return new ImageSplitterItem2(0, 0, new NikseBitmap2(image));
+        }
+
+        var bar = Bar();
+        var second = Bar();
+        var v = Letter("roman-v", 0);
+        var k = Letter("dutch-k", 0);
+        string? Read(List<ImageSplitterItem2> word) =>
+            db.GetMatch(bar.NikseBitmap!, word, bar, 0, true, 25)?.Text;
+
+        Assert.Equal("l", Read([bar, k]));
+        db.SetLanguageHint("nl-NL");
+        Assert.Equal("I", Read([bar, k]));
+        Assert.Equal("I", Read([v, bar]));
+        Assert.Equal("I", Read([v, bar, second]));
+        Assert.Equal("I", Read([v, second, bar]));
+        Assert.Equal("I", Read([bar, v]));
+        Assert.Equal("l", Read([v, bar, Letter("a", 9), k]));
+        Assert.Equal("l", Read([Letter("e", 9), bar, k]));
+        db.SetLanguageHint("en");
+        Assert.Equal("l", Read([bar, k]));
     }
 
     [Fact]
