@@ -503,6 +503,86 @@ public class MainWaveformLoadTests
         }
     }
 
+    public class DelayedPlayer : DispatchProxy
+    {
+        public readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public readonly TaskCompletionSource Loaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method!.Name == nameof(IVideoPlayer.LoadFile))
+            {
+                Started.TrySetResult();
+                return Loaded.Task;
+            }
+
+            return method.ReturnType.IsValueType && method.ReturnType != typeof(void)
+                ? Activator.CreateInstance(method.ReturnType)
+                : null;
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task CloseDuringPlayerLoad_DoesNotReopenVideoOrRequestWaveform()
+    {
+        var (window, vm) = CreateMainViewModel();
+        var control = vm.GetVideoPlayerControl()!;
+        var field = control.GetType().GetField("_videoPlayerInstance", NonPublic)!;
+        var original = field.GetValue(control);
+        var player = DispatchProxy.Create<IVideoPlayer, DelayedPlayer>();
+        var delayed = (DelayedPlayer)player;
+        try
+        {
+            field.SetValue(control, player);
+            var open = (Task)Invoke(vm, "VideoOpenFile", ["delayed.mkv", -1, 0d])!;
+            await delayed.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Invoke(vm, "VideoCloseFile");
+            var sequence = typeof(MainViewModel).GetField("_waveformLoadSequence", NonPublic)!;
+            var closedSequence = sequence.GetValue(vm);
+            delayed.Loaded.SetResult();
+            await open.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.False(vm.IsVideoLoaded);
+            Assert.Equal(string.Empty, typeof(MainViewModel).GetField("_videoFileName", NonPublic)!.GetValue(vm));
+            Assert.Equal(string.Empty, control.GetType().GetField("_videoFileName", NonPublic)!.GetValue(control));
+            Assert.Equal(closedSequence, sequence.GetValue(vm));
+        }
+        finally
+        {
+            delayed.Loaded.TrySetResult();
+            field.SetValue(control, original);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void VideoJob_IsCancellableBeforeWorkerStarts()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Uses sleep as a stand-in for ffmpeg.");
+        }
+
+        var (window, vm) = CreateMainViewModel();
+        using var process = new Process { StartInfo = new ProcessStartInfo("sleep", "30") { UseShellExecute = false } };
+        try
+        {
+            var token = GetVideoJobsSource(vm).Token;
+            using var registration = (CancellationTokenRegistration)Invoke(vm, "StartVideoJob", [process, token])!;
+            Invoke(vm, "CancelVideoJobs");
+            Assert.True(process.WaitForExit(5000));
+
+            using var late = new Process();
+            Assert.Null(Invoke(vm, "StartVideoJob", [late, token]));
+        }
+        finally
+        {
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void VideoJobs_StayCancelledAfterTheWindowClosed()
     {
@@ -510,7 +590,14 @@ public class MainWaveformLoadTests
         window.SuppressSaveChangesPromptOnClose(vm);
         window.Close();
 
+        var request = vm.BeginWaveformLoad(string.Empty, -1);
+        var visualizer = vm.AudioVisualizer!;
+        visualizer.ShotChanges = [];
+        vm.PublishShotChanges(request, [1], 0);
         Invoke(vm, "CleanUp");
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(visualizer.ShotChanges);
+
         // A video open that was still in flight cancels the previous jobs before starting its own.
         Invoke(vm, "CancelVideoJobs");
 
