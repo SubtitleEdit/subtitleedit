@@ -6,6 +6,11 @@ public class LanguageFilePropertiesDCinema
     public string GenerateIdAuto { get; internal set; }
     public string SubtitleId { get; internal set; }
     public string GenerateId { get; internal set; }
+    public string Annotation { get; internal set; }
+    public string IncludeFontReference { get; internal set; }
+    public string EmbedFont { get; internal set; }
+    public string InvalidFontReference { get; internal set; }
+    public string InvalidStartTime { get; internal set; }
     public string MovieTitle { get; internal set; }
     public string ReelNumber { get; internal set; }
     public string IssueDate { get; internal set; }
@@ -35,6 +40,11 @@ public class LanguageFilePropertiesDCinema
         GenerateIdAuto = "Generate new ID on save";
         SubtitleId = "Subtitle ID";
         GenerateId = "Generate ID";
+        Annotation = "Annotation";
+        IncludeFontReference = "Include LoadFont reference in XML";
+        EmbedFont = "Include LoadFont and embed the font in MXF";
+        InvalidFontReference = "Enter a font ID and a valid urn:uuid: font URI, or generate a new URI.";
+        InvalidStartTime = "Enter a start time in HH:MM:SS:FF at the selected frame rate.";
         MovieTitle = "Movie title";
         ReelNumber = "Reel number";
         IssueDate = "Issue date";

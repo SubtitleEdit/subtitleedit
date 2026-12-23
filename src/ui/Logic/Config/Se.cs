@@ -1552,6 +1552,7 @@ public class Se
 
         ss.CurrentDCinemaSubtitleId = dc.CurrentDCinemaSubtitleId;
         ss.CurrentDCinemaMovieTitle = dc.CurrentDCinemaMovieTitle;
+        ss.CurrentDCinemaAnnotation = dc.CurrentDCinemaAnnotation;
         ss.CurrentDCinemaReelNumber = dc.CurrentDCinemaReelNumber;
         ss.CurrentDCinemaIssueDate = dc.CurrentDCinemaIssueDate;
         ss.CurrentDCinemaLanguage = dc.CurrentDCinemaLanguage;

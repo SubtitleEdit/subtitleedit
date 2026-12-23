@@ -91,7 +91,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 "<dcst:SubtitleReel xmlns:dcst=\"http://www.smpte-ra.org/schemas/428-7/2014/DCST\">" + Environment.NewLine +
                 "  <dcst:Id>" + DCinemaSmpte2007.GenerateId() + "</dcst:Id>" + Environment.NewLine +
                 "  <dcst:ContentTitleText></dcst:ContentTitleText> " + Environment.NewLine +
-                "  <dcst:AnnotationText>This is a subtitle file</dcst:AnnotationText>" + Environment.NewLine +
+                "  <dcst:AnnotationText></dcst:AnnotationText>" + Environment.NewLine +
                 "  <dcst:IssueDate>2012-06-26T12:33:59</dcst:IssueDate>" + Environment.NewLine +
                 "  <dcst:ReelNumber>1</dcst:ReelNumber>" + Environment.NewLine +
                 "  <dcst:Language>en</dcst:Language>" + Environment.NewLine +
@@ -122,6 +122,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
 
             xml.DocumentElement.SelectSingleNode("dcst:ContentTitleText", nsmgr).InnerText = ss.CurrentDCinemaMovieTitle;
+            xml.DocumentElement.SelectSingleNode("dcst:AnnotationText", nsmgr).InnerText = ss.CurrentDCinemaAnnotation;
             if (string.IsNullOrEmpty(ss.CurrentDCinemaSubtitleId) || !ss.CurrentDCinemaSubtitleId.StartsWith("urn:uuid:"))
             {
                 ss.CurrentDCinemaSubtitleId = "urn:uuid:" + Guid.NewGuid();
@@ -698,6 +699,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     ss.CurrentDCinemaLanguage = node.InnerText;
                 }
 
+                ss.CurrentDCinemaAnnotation = xml.DocumentElement.SelectSingleNode("AnnotationText")?.InnerText ?? string.Empty;
                 node = xml.DocumentElement.SelectSingleNode("ContentTitleText");
                 if (node != null)
                 {

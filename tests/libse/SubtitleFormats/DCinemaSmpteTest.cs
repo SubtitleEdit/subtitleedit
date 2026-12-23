@@ -82,6 +82,28 @@ public class DCinemaSmpteTest
 
     [Theory]
     [MemberData(nameof(SmpteFormats))]
+    public void AnnotationRoundTrips(SubtitleFormat format, string dcstYear)
+    {
+        var settings = Configuration.Settings.SubtitleSettings;
+        var previous = settings.CurrentDCinemaAnnotation;
+        try
+        {
+            var xml = SmpteReel(dcstYear, "Vposition", "Valign")
+                .Replace("<IssueDate>", "<AnnotationText>A &amp; B</AnnotationText><IssueDate>");
+            var subtitle = new Subtitle();
+            format.LoadSubtitle(subtitle, xml.SplitToLines(), null);
+            Assert.Equal("A & B", settings.CurrentDCinemaAnnotation);
+            settings.CurrentDCinemaAnnotation = "New <title>";
+            Assert.Contains("New &lt;title&gt;", format.ToText(subtitle, "Movie"));
+        }
+        finally
+        {
+            settings.CurrentDCinemaAnnotation = previous;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(SmpteFormats))]
     public void Smpte_InteropCasedAttributes_KeepsTwoLines(SubtitleFormat format, string dcstYear)
     {
         var lines = SmpteReel(dcstYear, "VPosition", "VAlign").SplitToLines();

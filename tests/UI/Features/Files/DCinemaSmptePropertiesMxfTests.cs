@@ -1,4 +1,7 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.Controls;
+using Avalonia.LogicalTree;
+using Nikse.SubtitleEdit.UiLogic.Export;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
@@ -17,6 +20,63 @@ public class DCinemaSmptePropertiesMxfTests
         services.AddSubtitleEditServices();
         var provider = services.BuildServiceProvider();
         return provider.GetRequiredService<DCinemaSmptePropertiesViewModel>();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PngExport_FontFieldsAreOptInAndOnlyMxfRequiresAFile(bool mxf)
+    {
+        var vm = MakeViewModel();
+        var original = new DCinemaPngProperties { MovieTitle = "The Crossing", Language = "ja", FadeUpFrames = 5 };
+        vm.InitializePngExport(original, mxf, 24);
+        var window = new DCinemaSmptePropertiesWindow(vm);
+        var file = Path.Combine(AppContext.BaseDirectory, "Files", "SeTrimTest.ttf");
+        Assert.True(DCinemaSmptePropertiesViewModel.IsReadableFont(file));
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var toggle = Assert.Single(window.GetLogicalDescendants().OfType<ToggleSwitch>());
+            Assert.False(toggle.IsChecked);
+            Assert.Equal("ja", vm.SelectedLanguage);
+            Assert.Equal(5, vm.FadeUpTime);
+            vm.MxfFontFile = mxf ? file : string.Empty;
+            vm.FontId = "Arial Unicode MS";
+            vm.Annotation = "Trailer";
+            toggle.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            var fields = window.GetLogicalDescendants().OfType<TextBox>().Where(t => t.IsEffectivelyVisible).ToArray();
+            Assert.Contains(fields, t => t.Text == vm.FontUri);
+            Assert.Equal(mxf, fields.Any(t => t.Text == file));
+
+            vm.OkCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.OkPressed);
+            Assert.Null(original.Font);
+            Assert.Equal("Trailer", vm.PngProperties!.Annotation);
+            Assert.Equal("Arial Unicode MS", vm.PngProperties.Font!.Id);
+            Assert.Equal(mxf ? file : string.Empty, vm.PngProperties.Font.FileName);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Fact]
+    public void MxfCannotEmbedAnUnrelatedFileAsAFont()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "Not a font");
+            Assert.False(DCinemaSmptePropertiesViewModel.IsReadableFont(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private static Subtitle MakeSubtitle()

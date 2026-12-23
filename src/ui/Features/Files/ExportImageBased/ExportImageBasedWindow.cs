@@ -678,6 +678,11 @@ public class ExportImageBasedWindow : Window
         var buttonProfiles = EditorChrome.CreateToolButton("fa-solid fa-sliders", Se.Language.File.Export.ExportImagesProfiles, vm.ShowProfileCommand, 28);
         var profile = Horizontal(EditorChrome.MakeDimLabel(Se.Language.General.Profile, new Thickness(0, 0, 2, 0)), comboProfile, buttonProfiles);
 
+        var smpte = EditorChrome.MakeTextToolButton("fa-solid fa-film", Se.Language.File.PropertiesDCinema.Title, vm.EditSmptePropertiesCommand)
+            .WithBindIsVisible(vm, nameof(vm.ShowSmpteProperties));
+        smpte.Bind(IsEnabledProperty, new Binding(nameof(vm.IsGenerating)) { Source = vm, Converter = InverseBooleanConverter.Instance });
+        profile.Children.Add(smpte);
+
         var buttonExport = UiUtil.MakeButton(Se.Language.General.ExportDotDotDot, vm.ExportCommand)
             .WithBindIsVisible(vm, nameof(vm.IsExportButtonVisible));
         buttonExport.IsDefault = true; // the dialog's accept button - Enter runs it (#14586)

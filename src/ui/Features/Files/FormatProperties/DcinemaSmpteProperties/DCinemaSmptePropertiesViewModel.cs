@@ -4,6 +4,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.UiLogic.Export;
 using Nikse.SubtitleEdit.Core.ContainerFormats.MaterialExchangeFormat;
 using Nikse.SubtitleEdit.Core.Forms;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
@@ -32,6 +33,10 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
 
     [ObservableProperty] private bool _generateIdAuto;
     [ObservableProperty] private string _subtitleId = string.Empty;
+    [ObservableProperty] private string _annotation = "This is a subtitle file";
+    [ObservableProperty] private bool _includeFont;
+    internal DCinemaPngProperties? PngProperties { get; private set; }
+    private int _pngRate;
     [ObservableProperty] private string _movieTitle = string.Empty;
     [ObservableProperty] private int _reelNumber;
     [ObservableProperty] private string _selectedLanguage = string.Empty;
@@ -102,6 +107,7 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
                 ? reelNumber
                 : 1;
 
+            Annotation = ss.CurrentDCinemaAnnotation;
             MovieTitle = ss.CurrentDCinemaMovieTitle ?? string.Empty;
             SelectedLanguage = !string.IsNullOrEmpty(ss.CurrentDCinemaLanguage)
                 ? ss.CurrentDCinemaLanguage
@@ -205,6 +211,7 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
 
         // Save to Current settings (for existing subtitles)
         ss.CurrentDCinemaSubtitleId = SubtitleId;
+        ss.CurrentDCinemaAnnotation = Annotation;
         ss.CurrentDCinemaMovieTitle = MovieTitle;
         ss.CurrentDCinemaReelNumber = ReelNumber.ToString();
         ss.CurrentDCinemaEditRate = EditRate;
@@ -492,6 +499,12 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
     [RelayCommand]
     private async Task Ok()
     {
+        if (PngProperties != null)
+        {
+            await AcceptPngProperties();
+            return;
+        }
+
         if (!DCinemaEditRate.IsStandard(EditRate))
         {
             await MessageBox.Show(Window!, Se.Language.General.Error, string.Format(Se.Language.File.PropertiesDCinema.EditRateInvalid, EditRate, string.Join(", ", DCinemaEditRate.StandardValues)), MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -540,6 +553,96 @@ public partial class DCinemaSmptePropertiesViewModel : ObservableObject
     internal void Initialize(Subtitle subtitle, SubtitleFormat format)
     {
         InitializeCore(subtitle, format);
+    }
+
+    internal void InitializePngExport(DCinemaPngProperties properties, bool mxf, double frameRate)
+    {
+        WindowTitle = Se.Language.File.PropertiesDCinema.Title;
+        PngProperties = properties;
+        IsMxfExport = mxf;
+        _pngRate = (int)Math.Round(frameRate, MidpointRounding.AwayFromZero);
+        MovieTitle = properties.MovieTitle;
+        Annotation = properties.Annotation;
+        ReelNumber = properties.ReelNumber;
+        if (!Languages.Contains(properties.Language))
+        {
+            Languages.Insert(0, properties.Language);
+        }
+
+        SelectedLanguage = properties.Language;
+        StartTime = properties.StartTime;
+        FadeUpTime = properties.FadeUpFrames;
+        FadeDownTime = properties.FadeDownFrames;
+        IncludeFont = properties.Font != null;
+        var settings = Configuration.Settings.SubtitleSettings;
+        FontId = properties.Font?.Id ?? (string.IsNullOrWhiteSpace(settings.CurrentDCinemaFontId) ? "Font" : settings.CurrentDCinemaFontId);
+        FontUri = properties.Font != null ? "urn:uuid:" + properties.Font.ResourceId : settings.CurrentDCinemaFontUri ?? string.Empty;
+        if (!TryGetFontUuid(out _))
+        {
+            GenerateFontUri();
+        }
+
+        MxfFontFile = properties.Font?.FileName ?? Se.Settings.File.DCinemaSmpte.MxfFontFile;
+    }
+
+    private bool TryGetFontUuid(out Guid id)
+    {
+        id = Guid.Empty;
+        return FontUri.StartsWith("urn:uuid:", StringComparison.OrdinalIgnoreCase) &&
+               Guid.TryParseExact(FontUri.Substring(9), "D", out id) && id != Guid.Empty;
+    }
+
+    internal static bool IsReadableFont(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return false;
+        }
+
+        using var font = SkiaSharp.SKTypeface.FromFile(path);
+        return font != null;
+    }
+
+    private async Task AcceptPngProperties()
+    {
+        var lang = Se.Language.File.PropertiesDCinema;
+        if (!TimedTextMxfWriter.TryParseTimeCode(StartTime, _pngRate, out var frames))
+        {
+            await MessageBox.Show(Window!, Se.Language.General.Error, lang.InvalidStartTime, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        DCinemaPngFont? font = null;
+        if (IncludeFont)
+        {
+            if (string.IsNullOrWhiteSpace(FontId) || !TryGetFontUuid(out var id))
+            {
+                await MessageBox.Show(Window!, Se.Language.General.Error, lang.InvalidFontReference, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            if (IsMxfExport && !IsReadableFont(MxfFontFile))
+            {
+                await MessageBox.Show(Window!, Se.Language.General.Error, lang.FontFileMissing, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            font = new DCinemaPngFont(FontId.Trim(), id, IsMxfExport ? MxfFontFile : string.Empty);
+        }
+
+        PngProperties = new DCinemaPngProperties
+        {
+            MovieTitle = MovieTitle,
+            Annotation = Annotation,
+            Language = SelectedLanguage,
+            ReelNumber = ReelNumber,
+            StartTime = TimedTextMxfWriter.ToTimeCode(frames, _pngRate),
+            FadeUpFrames = FadeUpTime,
+            FadeDownFrames = FadeDownTime,
+            Font = font,
+        };
+        OkPressed = true;
+        Window?.Close();
     }
 
     internal void InitializeMxfExport(Subtitle subtitle, TimeSpan? videoDuration)
