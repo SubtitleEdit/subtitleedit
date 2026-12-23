@@ -1,5 +1,6 @@
 ﻿using Avalonia.Platform;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,6 +23,66 @@ public class OcrInitializer : IOcrInitializer
     /// matches was trained or optimized by the user and survives a version upgrade.
     /// </summary>
     private const string ShippedHashesFileName = "shipped-hashes.txt";
+
+    private static Stream OpenArchive() => AssetLoader.Open(new Uri("avares://SubtitleEdit/Assets/Ocr.zip"));
+
+    // Compare with this build, not the hash from the last successful unpack.
+    // The latter can belong to an older version when training prevented an upgrade.
+    internal static bool? IsShippedNOcrDatabaseModified(string fileName)
+    {
+        using var archive = new ZipArchive(OpenArchive(), ZipArchiveMode.Read);
+        var entry = archive.GetEntry(Path.GetFileName(fileName));
+        if (entry == null || !fileName.EndsWith(".nocr", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        using var source = entry.Open();
+        return GetFileHash(fileName) != Convert.ToHexString(SHA256.HashData(source));
+    }
+
+    internal static NOcrDb ResetNOcrDatabase(string fileName, string backupFileName)
+    {
+        var folder = Path.GetDirectoryName(fileName)!;
+        var name = Path.GetFileName(fileName);
+        using var archive = new ZipArchive(OpenArchive(), ZipArchiveMode.Read);
+        var entry = archive.GetEntry(name) ?? throw new FileNotFoundException(name);
+        var staged = Path.Combine(folder, Path.GetRandomFileName());
+        try
+        {
+            // Validate the replacement before touching the live file. Keep the
+            // backup selectable and never overwrite a concurrent backup.
+            entry.ExtractToFile(staged);
+            var database = new NOcrDb(staged);
+            if (database.TotalCharacterCount == 0)
+            {
+                throw new InvalidDataException(name);
+            }
+
+            var hash = GetFileHash(staged);
+            File.Copy(fileName, backupFileName, overwrite: false);
+            File.Move(staged, fileName, overwrite: true);
+            database.FileName = fileName;
+
+            // A metadata failure must not leave the UI using the old database.
+            try
+            {
+                var hashes = ReadShippedHashes(folder);
+                hashes[name] = hash;
+                WriteShippedHashes(folder, hashes);
+            }
+            catch (Exception ex)
+            {
+                Se.LogError(ex, "Could not update the shipped OCR database hashes");
+            }
+
+            return database;
+        }
+        finally
+        {
+            File.Delete(staged);
+        }
+    }
 
     public async Task UpdateOcrDictionariesIfNeeded()
     {
@@ -50,7 +111,7 @@ public class OcrInitializer : IOcrInitializer
             Directory.CreateDirectory(outputDir);
             var shippedHashes = ReadShippedHashes(outputDir);
             var changed = false;
-            using var zipStream = AssetLoader.Open(new Uri("avares://SubtitleEdit/Assets/Ocr.zip"));
+            using var zipStream = OpenArchive();
             using var archive = new ZipArchive(zipStream, ZipArchiveMode.Read);
             foreach (var entry in archive.Entries)
             {

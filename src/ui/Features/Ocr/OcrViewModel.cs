@@ -40,6 +40,7 @@ using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Dictionaries;
 using Nikse.SubtitleEdit.Logic.Download;
+using Nikse.SubtitleEdit.Logic.Initializers;
 using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Logic.Ocr;
 using Nikse.SubtitleEdit.Logic.Ocr.GoogleLens;
@@ -1775,6 +1776,31 @@ public partial class OcrViewModel : ObservableObject
         var result =
             await _windowService.ShowDialogAsync<NOcrSettingsWindow, NOcrSettingsViewModel>(Window!,
                 vm => { vm.Initialize(_nOcrDb!); });
+
+        if (result.ResetBackupPath is { } backupPath)
+        {
+            var fileName = _nOcrDb!.FileName;
+            var ocr = Se.Language.Ocr;
+            try
+            {
+                _nOcrDb = OcrInitializer.ResetNOcrDatabase(fileName, backupPath);
+                _binaryOcrFallbackNOcrDb = null;
+                _nOcrAddHistoryManager.Clear();
+                IsInspectAdditionsVisible = false;
+                var backup = Path.GetFileNameWithoutExtension(backupPath);
+                NOcrDatabases.Add(backup);
+                await MessageBox.Show(Window!, ocr.NOcrResetTitle,
+                    string.Format(ocr.NOcrResetDoneXY, Path.GetFileNameWithoutExtension(fileName), backup),
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                Se.LogError(ex, $"Failed to reset nOCR database '{fileName}'");
+                await MessageBox.Show(Window!, ocr.NOcrResetTitle, ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+            return;
+        }
 
         if (result.EditPressed)
         {
