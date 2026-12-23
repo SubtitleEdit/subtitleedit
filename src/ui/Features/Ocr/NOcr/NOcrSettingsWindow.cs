@@ -47,6 +47,23 @@ public class NOcrSettingsWindow : Window
             Children = { labelTitle, actions },
         };
 
+        if (vm.ShippedDatabaseModified is bool modified)
+        {
+            var reset = EditorChrome.MakeTextToolButton(IconNames.Restore, Se.Language.Ocr.NOcrReset, vm.ResetCommand);
+            reset.HorizontalAlignment = HorizontalAlignment.Left;
+            reset.IsEnabled = modified;
+            if (!modified)
+            {
+                ToolTip.SetTip(reset, Se.Language.Ocr.NOcrAlreadyShipped);
+                ToolTip.SetShowOnDisabled(reset, true);
+            }
+
+            var hint = EditorChrome.MakeDimLabel(Se.Language.Ocr.NOcrResetHint, default);
+            hint.MaxWidth = 460;
+            hint.TextWrapping = TextWrapping.Wrap;
+            content.Children.Add(new StackPanel { Spacing = 4, Children = { reset, hint } });
+        }
+
         var section = EditorChrome.MakeEditorSection(Se.Language.Ocr.NOcrDatabase, content, first: true);
         section.MinWidth = 380;
 

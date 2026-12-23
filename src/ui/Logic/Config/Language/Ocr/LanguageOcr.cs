@@ -179,6 +179,13 @@ public class LanguageOcr
     public string NOcrLineAlgorithm { get; set; }
     public string NOcrLineAlgorithmHint { get; set; }
     public string NOcrSelectAction { get; set; }
+    public string NOcrReset { get; set; }
+    public string NOcrResetHint { get; set; }
+    public string NOcrAlreadyShipped { get; set; }
+    public string NOcrResetTitle { get; set; }
+    public string NOcrResetQuestionXY { get; set; }
+    public string NOcrBackUpAndReset { get; set; }
+    public string NOcrResetDoneXY { get; set; }
     public string NOcrDeleteDatabase { get; set; }
     public string NOcrDeleteDatabaseDetails { get; set; }
     public string NOcrDeleteItem { get; set; }
@@ -401,6 +408,13 @@ public class LanguageOcr
         NOcrLineAlgorithm = "Algorithm";
         NOcrLineAlgorithmHint = "Algorithm used by Auto-draw to generate foreground/background lines";
         NOcrSelectAction = "Select action to perform on nOCR database \"{0}\"";
+        NOcrReset = "Reset to shipped database…";
+        NOcrResetHint = "Automatically backs up your current database.";
+        NOcrAlreadyShipped = "This database already matches the shipped version.";
+        NOcrResetTitle = "Reset nOCR database";
+        NOcrResetQuestionXY = "Reset \"{0}\" to the shipped database?\n\nSubtitle Edit will save your current database as \"{1}\" before replacing it with the included version.";
+        NOcrBackUpAndReset = "Back up and reset";
+        NOcrResetDoneXY = "Database \"{0}\" has been reset.\n\nYou can select your backup \"{1}\" from the nOCR database list.";
         NOcrDeleteDatabase = "Delete nOCR database?";
         NOcrDeleteDatabaseDetails = "Do you want to delete the current nOCR database \"{0}\" with {1:#,###,##0} items?";
         NOcrDeleteItem = "Delete nOCR item?";
