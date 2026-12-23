@@ -40,20 +40,21 @@ public class EmbeddedSubtitlesMediaTests
     [InlineData("mp4", false)]
     [InlineData("mkv", true)]
     [InlineData("mp4", true)]
-    public async Task Generate_OnlyKeepsSelectedSurvivorsInListOrder(string extension, bool reorder)
+    public async Task Generate_WritesOnlyRetainedTracksInListOrder(string extension, bool reorder)
     {
-        var ffmpeg = FfmpegHelper.GetSystemFfmpegPath();
-        if (string.IsNullOrEmpty(ffmpeg))
+        // A runner can have a usable FFmpeg older than the app's auto-discovery minimum.
+        // Look for both tools together so verification uses the same installation.
+        var suffix = OperatingSystem.IsWindows() ? ".exe" : "";
+        var tools = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
+            .Where(Path.IsPathFullyQualified)
+            .Select(dir => (Ffmpeg: Path.Combine(dir, "ffmpeg" + suffix), Probe: Path.Combine(dir, "ffprobe" + suffix)))
+            .FirstOrDefault(pair => File.Exists(pair.Ffmpeg) && File.Exists(pair.Probe));
+        if (tools.Ffmpeg == null)
         {
-            Assert.Skip("Requires a supported FFmpeg on PATH.");
+            Assert.Skip("Requires ffmpeg and ffprobe together on PATH.");
         }
 
-        var probe = Path.Combine(Path.GetDirectoryName(ffmpeg)!, OperatingSystem.IsWindows() ? "ffprobe.exe" : "ffprobe");
-        if (!File.Exists(probe))
-        {
-            Assert.Skip("Requires ffprobe alongside FFmpeg.");
-        }
-
+        var (ffmpeg, probe) = tools;
         var oldPath = Se.Settings.General.FfmpegPath;
         var oldCorePath = Configuration.Settings.General.FFmpegLocation;
         var folder = Directory.CreateTempSubdirectory("se embedded ");
@@ -70,11 +71,18 @@ public class EmbeddedSubtitlesMediaTests
             Assert.Equal(new[] { "video", "audio" }.Concat(Enumerable.Repeat("subtitle", expected.Length)),
                 streams.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
+            var languages = await Run(probe, ["-v", "error", "-select_streams", "s", "-show_entries",
+                "stream_tags=language", "-of", "csv=p=0", output]);
+            Assert.Equal(reorder ? new[] { "fra", "deu", "eng", "eng" } : new[] { "eng", "eng" },
+                languages.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
             // Compare actual cues, including the two English tracks that share a language tag.
             for (var i = 0; i < expected.Length; i++)
             {
                 var srt = await Run(ffmpeg, ["-v", "error", "-i", output, "-map", $"0:s:{i}", "-f", "srt", "-"]);
-                Assert.Equal($"Source track {expected[i]}", srt.Trim().Split('\n').Last());
+                var lines = srt.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                Assert.Equal(3, lines.Length);
+                Assert.Equal($"Source track {expected[i]}", lines[2]);
             }
         }
         finally
@@ -202,6 +210,7 @@ public class EmbeddedSubtitlesMediaTests
         catch (TimeoutException)
         {
             process.Kill(true);
+            await process.WaitForExitAsync();
             throw;
         }
 
