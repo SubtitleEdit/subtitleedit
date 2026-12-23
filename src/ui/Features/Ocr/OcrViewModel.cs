@@ -1772,7 +1772,12 @@ public partial class OcrViewModel : ObservableObject
     [RelayCommand]
     private async Task ShowNOcrSettings()
     {
-        InitNOcrDb();
+        await _nOcrAddHistoryManager.PendingSave;
+        if (IsOcrRunning || !InitNOcrDb())
+        {
+            return;
+        }
+
         var result =
             await _windowService.ShowDialogAsync<NOcrSettingsWindow, NOcrSettingsViewModel>(Window!,
                 vm => { vm.Initialize(_nOcrDb!); });
@@ -3520,11 +3525,7 @@ public partial class OcrViewModel : ObservableObject
                                     OcrSubtitleItems.IndexOf(item));
                                 IsInspectAdditionsVisible = true;
                                 _nOcrDb.Add(result.NOcrChar);
-                                var nOcrDbToSave = _nOcrDb;
-                                _ = Task.Run(() => nOcrDbToSave!.Save())
-                                    .ContinueWith(
-                                        t => Se.LogError(t.Exception!, $"Failed to save nOCR database '{nOcrDbToSave!.FileName}'"),
-                                        TaskContinuationOptions.OnlyOnFaulted);
+                                _nOcrAddHistoryManager.SaveInBackground(_nOcrDb);
                                 _ = Task.Run(() => RunNOcrLoop(selectedIndices.Where(p => p >= i).ToList(), cancellationToken));
                             }
                             else if (result.AbortPressed)

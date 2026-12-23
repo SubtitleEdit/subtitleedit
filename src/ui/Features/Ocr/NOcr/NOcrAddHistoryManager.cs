@@ -1,6 +1,9 @@
-﻿using Nikse.SubtitleEdit.UiLogic.Ocr;
+﻿using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Ocr.NOcr;
 
@@ -22,6 +25,25 @@ public class NOcrAddHistoryManager
 
         var item = new NOcrAddHistoryItem(nOcrChar, previewBitmap, lineIndex);
         Items.Add(item);
+    }
+
+    // The OCR loop and inspector share this history. Finish their queued
+    // writes before settings compares, backs up or replaces the database.
+    internal Task PendingSave { get; private set; } = Task.CompletedTask;
+
+    internal void SaveInBackground(NOcrDb database)
+    {
+        PendingSave = PendingSave.ContinueWith(_ =>
+        {
+            try
+            {
+                database.Save();
+            }
+            catch (Exception ex)
+            {
+                Se.LogError(ex, $"Failed to save nOCR database '{database.FileName}'");
+            }
+        }, TaskScheduler.Default);
     }
 
     public void Clear()

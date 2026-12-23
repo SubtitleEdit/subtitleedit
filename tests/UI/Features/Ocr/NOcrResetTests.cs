@@ -123,6 +123,23 @@ public class NOcrResetTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task BackupIncludesPendingTrainingAndNoLateSaveReplacesTheReset()
+    {
+        var db = CreateDatabase("Latin");
+        var history = new NOcrAddHistoryManager();
+        db.Add(new NOcrChar("a") { Width = 5, Height = 10 });
+        history.SaveInBackground(db);
+        db.Add(new NOcrChar("b") { Width = 5, Height = 10 });
+        history.SaveInBackground(db);
+        await history.PendingSave;
+
+        var backup = Path.Combine(_folder.FullName, "backup.nocr");
+        OcrInitializer.ResetNOcrDatabase(db.FileName, backup);
+        Assert.Equal(2, new NOcrDb(backup).TotalCharacterCount);
+        Assert.False(OcrInitializer.IsShippedNOcrDatabaseModified(db.FileName));
+    }
+
+    [AvaloniaFact]
     public void BackupCollisionPreservesBothFiles()
     {
         var db = CreateDatabase("Latin");

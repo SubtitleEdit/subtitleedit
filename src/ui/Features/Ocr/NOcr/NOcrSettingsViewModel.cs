@@ -6,8 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
-using Nikse.SubtitleEdit.UiLogic.Ocr;
 using Nikse.SubtitleEdit.Logic.Initializers;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -20,9 +20,9 @@ public partial class NOcrSettingsViewModel : ObservableObject
 
     [ObservableProperty] private string _actionText;
 
-    public bool EditPressed { get; set; }
     public bool? ShippedDatabaseModified { get; private set; }
     public string? ResetBackupPath { get; private set; }
+    public bool EditPressed { get; set; }
     public bool DeletePressed { get; set; }
     public bool NewPressed { get; set; }
     public bool RenamePressed { get; set; }
