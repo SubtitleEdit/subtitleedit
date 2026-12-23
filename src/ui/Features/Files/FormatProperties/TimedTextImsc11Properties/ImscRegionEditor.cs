@@ -17,6 +17,7 @@ public partial class ImscRegionEditor : ObservableObject
     private readonly Dictionary<string, SeImscRegion> _original = new();
     private readonly TimedTextImsc11PropertiesViewModel _owner;
 
+    public ObservableCollection<string> RegionIds { get; } = [];
     public ObservableCollection<SeImscRegion> Regions { get; } = [];
     public ObservableCollection<SeImscRegionPreset> Presets { get; } = [];
     [ObservableProperty] private SeImscRegion? _selected;
@@ -55,6 +56,7 @@ public partial class ImscRegionEditor : ObservableObject
             if (region.FitsFrame && _original.TryAdd(id, region))
             {
                 Regions.Add(region);
+                RegionIds.Add(region.Id);
             }
         }
 
@@ -109,7 +111,9 @@ public partial class ImscRegionEditor : ObservableObject
     {
         if (Preset != null)
         {
-            Presets.Remove(Preset);
+            var deleted = Preset;
+            Preset = null;
+            Presets.Remove(deleted);
             Name = string.Empty;
         }
     }
@@ -117,7 +121,7 @@ public partial class ImscRegionEditor : ObservableObject
     [RelayCommand]
     private void ApplyPreset()
     {
-        if (Preset is not { } preset)
+        if (Preset is not { } preset || Regions.Any(r => !r.FitsFrame))
         {
             return;
         }
@@ -132,6 +136,7 @@ public partial class ImscRegionEditor : ObservableObject
             else if (!_owner.DefaultRegions.Contains(region.Id))
             {
                 Regions.Add(region);
+                RegionIds.Add(region.Id);
                 _owner.DefaultRegions.Add(region.Id);
             }
         }
@@ -161,7 +166,13 @@ public partial class ImscRegionEditor : ObservableObject
                 if (layout == null)
                 {
                     layout = new XElement(Tt + "layout");
-                    root.Element(Tt + "head")?.Add(layout);
+                    var head = root.Element(Tt + "head");
+                    if (head == null)
+                    {
+                        head = new XElement(Tt + "head");
+                        root.AddFirst(head);
+                    }
+                    head.Add(layout);
                 }
                 node = new XElement(Tt + "region", new XAttribute(XNamespace.Xml + "id", region.Id));
                 layout.Add(node);

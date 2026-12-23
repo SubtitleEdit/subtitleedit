@@ -4,7 +4,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
-using System.Collections.ObjectModel;
 using System.Linq;
 using static Nikse.SubtitleEdit.Features.Files.FormatProperties.FormatPropertiesChrome;
 
@@ -25,8 +24,7 @@ internal static class ImscRegionPanel
         var save = UiUtil.MakeButton(f.RegionSavePreset, editor.SavePresetCommand);
         var presets = MakeRows(MakeActions(preset, apply, delete), MakeActions(name, save));
 
-        var ids = new ObservableCollection<string>(editor.Regions.Select(r => r.Id));
-        var region = Combo(new ComboBox { ItemsSource = ids, Width = 240 }, g.Region, 240);
+        var region = Combo(new ComboBox { ItemsSource = editor.RegionIds, Width = 240 }, g.Region, 240);
         NumericUpDown Field(string title) => Number(UiUtil.MakeNumericUpDownThreeDecimals(0, 100, 106, editor), title, 106);
         var x = Field(g.Left);
         var y = Field(g.Top);
@@ -68,14 +66,6 @@ internal static class ImscRegionPanel
         {
             refreshing = true;
             var r = editor.Selected;
-            foreach (var item in editor.Regions)
-            {
-                if (!ids.Contains(item.Id))
-                {
-                    ids.Add(item.Id);
-                }
-            }
-
             region.SelectedItem = r?.Id;
             fields.IsEnabled = r != null;
             frame.IsVisible = r != null;
@@ -97,7 +87,8 @@ internal static class ImscRegionPanel
                 box.Height = (double)r.Height * frame.Height / 100;
             }
 
-            apply.IsEnabled = delete.IsEnabled = editor.Preset != null;
+            apply.IsEnabled = valid && editor.Preset != null;
+            delete.IsEnabled = editor.Preset != null;
             save.IsEnabled = valid && r != null && !string.IsNullOrWhiteSpace(editor.Name);
             refreshing = false;
         }

@@ -78,7 +78,50 @@ public class ImscRegionEditorTests
         Assert.Equal("region.topCenter", other.SelectedDefaultRegion);
         Assert.Equal(editor.Regions.ToArray(), other.Editor.Regions.ToArray());
         editor.DeletePresetCommand.Execute(null);
+        Assert.Null(editor.Preset);
         Assert.DoesNotContain(editor.Presets, p => p.Name == "Full frame");
+    }
+
+    [AvaloniaFact]
+    public void PresetCreatesMissingHeadAndKeepsTheNewRegionOnSave()
+    {
+        const string xml = """
+            <tt xmlns="http://www.w3.org/ns/ttml"><body><div/></body></tt>
+            """;
+        var vm = new TimedTextImsc11PropertiesViewModel();
+        var sub = new Subtitle { Header = xml };
+        vm.Initialize(sub);
+        var custom = new SeImscRegion("custom", 10, 70, 80, 20, "after", "center");
+        vm.Editor.Preset = new SeImscRegionPreset("Demo", custom.Id, [custom]);
+        vm.Editor.ApplyPresetCommand.Execute(null);
+        var root = XElement.Parse(xml);
+        vm.Editor.Write(root);
+        sub.Header = root.ToString();
+        Assert.Equal("head", root.Elements().First().Name.LocalName);
+        var saved = new TimedTextImsc11().ToText(sub, "test");
+        Assert.Contains("custom", TimedText10.GetRegionsFromHeader(saved));
+    }
+
+    [AvaloniaFact]
+    public void AddingRegionRefreshesChoicesEvenIfSelectedRegionDoesNotChange()
+    {
+        var vm = new TimedTextImsc11PropertiesViewModel();
+        vm.Initialize(new Subtitle());
+        var editor = vm.Editor;
+        var current = editor.Selected!;
+        var extra = current with { Id = "extra" };
+        editor.Preset = new SeImscRegionPreset("Demo", current.Id, [current, extra]);
+        editor.ApplyPresetCommand.Execute(null);
+        Assert.Equal(current, editor.Selected);
+        Assert.Contains(extra.Id, editor.RegionIds);
+        Assert.Contains(extra.Id, vm.DefaultRegions);
+
+        editor.Selected = extra;
+        editor.Update(extra with { Width = 0 });
+        editor.Preset = new SeImscRegionPreset("Other", current.Id, [current]);
+        editor.ApplyPresetCommand.Execute(null);
+        Assert.Equal(extra.Id, editor.Selected?.Id);
+        Assert.False(editor.Selected!.FitsFrame);
     }
 
     [AvaloniaFact]
