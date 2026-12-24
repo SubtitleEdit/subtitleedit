@@ -9209,10 +9209,11 @@ public partial class MainViewModel :
     /// </summary>
     private void EndToolApply(ToolApply toolApply, Action apply)
     {
+        var previousHeader = _subtitle.Header;
         RunWithoutChangeDetection(apply);
 
         var changed = CountChangedRows(toolApply.Before);
-        if (changed > 0)
+        if (changed > 0 || previousHeader != _subtitle.Header)
         {
             _undoRedoManager.Do(MakeUndoRedoObject(toolApply.Name));
         }
@@ -10486,14 +10487,14 @@ public partial class MainViewModel :
     }
 
     /// <summary>
-    /// A plugin that changes the EBU STL disk format code (ArteCheck sets STL30.01 → STL25.01 when it
+    /// Changing the EBU STL disk format code (ArteCheck sets STL30.01 → STL25.01 when it
     /// converts to 25 fps) changes the frame rate the file is saved in, so the toolbar frame rate
     /// follows - like opening an STL file does. Otherwise the grid kept showing, and frame mode kept
     /// snapping edits to, the old frame rate. A loaded video still wins.
     /// </summary>
-    private void FollowEbuHeaderFrameRate(string? oldHeader, string newHeader)
+    private void FollowEbuHeaderFrameRate(string? oldHeader, string? newHeader)
     {
-        if (SelectedSubtitleFormat is not Ebu || _mediaInfo != null || !Ebu.IsStlHeader(newHeader))
+        if (SelectedSubtitleFormat is not Ebu || _mediaInfo != null || newHeader == null || !Ebu.IsStlHeader(newHeader))
         {
             return;
         }
@@ -15385,8 +15386,36 @@ public partial class MainViewModel :
         var result = await ShowDialogAsync<ChangeFrameRateWindow, ChangeFrameRateViewModel>(vm => { vm.Initialize(_videoFileName, (double)(_mediaInfo?.FramesRate ?? 0), Se.Settings.General.CurrentFrameRate, _subtitleFileName); });
         if (result.OkPressed)
         {
-            EndToolApply(toolApply, () => ChangeFrameRateViewModel.ChangeFrameRate(Subtitles, result.SelectedFromFrameRate, result.SelectedToFrameRate));
+            EndToolApply(toolApply, () =>
+            {
+                ChangeFrameRateViewModel.ChangeFrameRate(Subtitles, result.SelectedFromFrameRate, result.SelectedToFrameRate);
+                if (SelectedSubtitleFormat is Ebu && result.SelectedFromFrameRate != result.SelectedToFrameRate)
+                {
+                    UpdateEbuFrameRate(result.SelectedToFrameRate);
+                }
+            });
         }
+    }
+
+    private void UpdateEbuFrameRate(double target)
+    {
+        var header = _subtitle.Header;
+        // Only write codes that Ebu.FrameRate reads back as the requested rate. In particular,
+        // STL23 and STL29 mean 23 and 29, not 23.976 and 29.97.
+        if (!Ebu.IsStlHeader(header) || target is not (23 or 24 or 25 or 29 or 30 or 35 or 48 or 50 or 60))
+        {
+            return;
+        }
+
+        // Ebu.Save takes both the declaration and the timecode frame fields from the GSI.
+        var code = FormattableString.Invariant($"STL{target:00}.01");
+        _subtitle.Header = header[..3] + code + header[11..];
+        if (Ebu.EbuUiHelper is UiEbuSaveHelper helper && helper.TryGetFrameRate(_subtitle.Header, out _))
+        {
+            helper.SetFrameRate(_subtitle.Header, target);
+        }
+
+        FollowEbuHeaderFrameRate(header, _subtitle.Header);
     }
 
     [RelayCommand]
@@ -26903,7 +26932,9 @@ public partial class MainViewModel :
             }
         }
 
+        var previousHeader = _subtitle.Header;
         _subtitle.Header = undoRedoObject.SubtitleHeader;
+        FollowEbuHeaderFrameRate(previousHeader, _subtitle.Header);
         _subtitle.Footer = undoRedoObject.SubtitleFooter;
 
         // Restore the original-subtitle file-level state too - the undo hash covers it,
