@@ -473,7 +473,7 @@ public sealed class SwearWordAudioProcessor
     private static async Task RunAsync(string fileName, string arguments, CancellationToken cancellationToken, Action<string>? onLine = null)
     {
         Se.WriteToolsLog($"{fileName} {arguments}");
-        using var process = Start(fileName, arguments);
+        using var process = Start(fileName, arguments, textOutput: true);
         var output = CollectErrors(process, onLine);
         process.OutputDataReceived += (_, e) => Append(output, e.Data, onLine);
         process.BeginOutputReadLine();
@@ -492,7 +492,7 @@ public sealed class SwearWordAudioProcessor
         }
     }
 
-    private static Process Start(string fileName, string arguments, bool redirectInput = false)
+    private static Process Start(string fileName, string arguments, bool redirectInput = false, bool textOutput = false)
     {
         var process = new Process
         {
@@ -502,6 +502,8 @@ public sealed class SwearWordAudioProcessor
                 UseShellExecute = false,
                 RedirectStandardInput = redirectInput,
                 RedirectStandardOutput = true,
+                StandardOutputEncoding = textOutput ? Encoding.UTF8 : null,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 WorkingDirectory = Path.GetDirectoryName(fileName) ?? string.Empty,
             },

@@ -729,6 +729,7 @@ public sealed class BurnedInSubtitleRemover
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 RedirectStandardInput = redirectInput,
                 WorkingDirectory = workingDirectory ??

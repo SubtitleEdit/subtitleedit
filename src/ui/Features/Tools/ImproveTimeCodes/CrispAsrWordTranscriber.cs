@@ -3,6 +3,7 @@ using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Files.ImportPlainText;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.UiLogic.AudioToText;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -118,15 +119,7 @@ public sealed class CrispAsrWordTranscriber
         Se.WriteToolsLog($"{_executable} {arguments}");
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo(_executable, arguments)
-            {
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                WorkingDirectory = Path.GetDirectoryName(_executable),
-            },
+            StartInfo = CrispAsrProcess.CreateStartInfo(_executable, arguments),
         };
 
         var errors = new StringBuilder();

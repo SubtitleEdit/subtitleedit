@@ -2,10 +2,10 @@ using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.UiLogic.AudioToText;
 using Nikse.SubtitleEdit.UiLogic.Common;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -178,15 +178,8 @@ public sealed class IrodoriTtsCrispAsr : ITtsEngine, IPerLineCloneEngine
 
             var port = LocalServerHelper.FindFreeLoopbackPort();
             var voices = GetSetVoicesFolder();
-            var start = new ProcessStartInfo
-            {
-                FileName = Executable,
-                WorkingDirectory = voices,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
+            var start = CrispAsrProcess.CreateStartInfo(Executable);
+            start.WorkingDirectory = voices;
             foreach (var argument in new[]
             {
                 "--server", "--host", "127.0.0.1", "--port", port.ToString(System.Globalization.CultureInfo.InvariantCulture),

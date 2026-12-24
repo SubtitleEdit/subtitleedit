@@ -47,6 +47,7 @@ public class FfmpegGenerator
         if (dataReceivedHandler != null)
         {
             processMakeVideo.StartInfo.RedirectStandardOutput = true;
+            processMakeVideo.StartInfo.StandardErrorEncoding = Encoding.UTF8;
             processMakeVideo.StartInfo.RedirectStandardError = true;
             processMakeVideo.OutputDataReceived += dataReceivedHandler;
             processMakeVideo.ErrorDataReceived += dataReceivedHandler;
@@ -684,6 +685,7 @@ public class FfmpegGenerator
                 Arguments = arguments,
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
             }
         };
@@ -1748,6 +1750,7 @@ public class FfmpegGenerator
                 FileName = GetFfmpegLocation(),
                 Arguments = parameters,
                 UseShellExecute = false,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
                 CreateNoWindow = true,
@@ -1805,6 +1808,7 @@ public class FfmpegGenerator
                 // pegged for as long as the video plays, from the moment the dialog opened.
                 Arguments = $"-skip_frame nokey -i \"{inputVideoFileName}\" -an -sn -dn -vf select='eq(pict_type\\,I)',showinfo -f null -",
                 UseShellExecute = false,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 RedirectStandardOutput = false,
                 CreateNoWindow = true,

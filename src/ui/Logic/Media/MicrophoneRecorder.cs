@@ -55,6 +55,7 @@ public sealed class MicrophoneRecorder : IDisposable
                 Arguments = arguments,
                 UseShellExecute = false,
                 RedirectStandardInput = true,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 RedirectStandardOutput = true,
                 CreateNoWindow = true,

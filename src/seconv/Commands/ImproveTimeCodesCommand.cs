@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
@@ -266,6 +267,7 @@ internal sealed class ImproveTimeCodesCommand : AsyncCommand<ImproveTimeCodesCom
         {
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            StandardErrorEncoding = Encoding.UTF8,
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
