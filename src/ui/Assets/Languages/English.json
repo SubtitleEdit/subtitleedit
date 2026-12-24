@@ -4423,6 +4423,7 @@
       "textBoxButtonShowRecordSpeech": "Text box: show record speech button (microphone to text)",
       "waveformSingleClickAction": "Waveform single-click action",
       "waveformJumpPosition": "Waveform position when jumping to a subtitle",
+      "waveformJumpOffsetPercent": "Subtitle start offset from left edge (%)",
       "waveformKeepIfVisible": "Keep position if visible, otherwise center",
       "waveformCenterSubtitle": "Always center subtitle",
       "waveformNearLeftEdge": "Align subtitle start near left edge",

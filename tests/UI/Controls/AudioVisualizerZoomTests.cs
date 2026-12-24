@@ -12,9 +12,9 @@ public class AudioVisualizerZoomTests
     [AvaloniaTheory]
     [InlineData(true, true, false, 9, 6)]
     [InlineData(true, false, true, 9, 6)]
-    [InlineData(true, false, false, 9.5, 8)]
-    [InlineData(false, true, true, 9.5, 8)]
-    [InlineData(false, false, true, 9.5, 8)]
+    [InlineData(true, false, false, 9, 9)]
+    [InlineData(false, true, true, 9, 9)]
+    [InlineData(false, false, true, 9, 9)]
     public void HorizontalZoomRespectsCenterSettings(bool center, bool playing, bool centerPaused,
         double zoomedInStart, double zoomedOutStart)
     {
@@ -50,7 +50,7 @@ public class AudioVisualizerZoomTests
 
             av.CurrentVideoPositionSeconds = 0.25;
             av.ZoomFactor = 1;
-            Assert.Equal(center && (playing || centerPaused) ? 0 : 8, av.StartPositionSeconds);
+            Assert.Equal(center && (playing || centerPaused) ? 0 : 9, av.StartPositionSeconds);
         }
         finally
         {
@@ -62,7 +62,7 @@ public class AudioVisualizerZoomTests
     [AvaloniaTheory]
     [InlineData(1, 5)]
     [InlineData(5, 1)]
-    public void ZoomKeepsLeftAlignedSubtitleStartInPlace(double fromZoom, double toZoom)
+    public void ZoomKeepsLeftEdgeUntilTheNextSubtitleJump(double fromZoom, double toZoom)
     {
         WithoutCentering(() =>
         {
@@ -71,12 +71,16 @@ public class AudioVisualizerZoomTests
             av.CurrentVideoPositionSeconds = 30;
             av.PositionOnSubtitleJump(line, 30, WaveformJumpPosition.NearLeftEdge, WaveformJumpSource.DoubleClick);
 
+            var left = av.StartPositionSeconds;
             // In small steps, as the slider and the wheel do it.
             for (var i = 1; i <= 40; i++)
             {
                 av.ZoomFactor = fromZoom + (toZoom - fromZoom) * i / 40;
-                Assert.Equal(0.07, (30 - av.StartPositionSeconds) / (av.EndPositionSeconds - av.StartPositionSeconds), 6);
+                Assert.Equal(left, av.StartPositionSeconds);
             }
+
+            av.PositionOnSubtitleJump(line, 30, WaveformJumpPosition.NearLeftEdge, WaveformJumpSource.DoubleClick);
+            Assert.Equal(0.07, (30 - av.StartPositionSeconds) / (av.EndPositionSeconds - av.StartPositionSeconds), 6);
         });
     }
 
@@ -96,7 +100,7 @@ public class AudioVisualizerZoomTests
     }
 
     [AvaloniaFact]
-    public void ZoomOutNearBeginningStopsAtZero()
+    public void ZoomOutNearBeginningKeepsLeftEdge()
     {
         WithoutCentering(() =>
         {
@@ -104,7 +108,7 @@ public class AudioVisualizerZoomTests
             av.StartPositionSeconds = 1;
             av.CurrentVideoPositionSeconds = 2;
             av.ZoomFactor = 0.5;
-            Assert.Equal(0, av.StartPositionSeconds);
+            Assert.Equal(1, av.StartPositionSeconds);
         });
     }
 

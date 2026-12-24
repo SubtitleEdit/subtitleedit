@@ -1021,6 +1021,13 @@ public class SettingsPage : UserControl
                 }
             }),
 
+            new SettingsItem(Se.Language.Options.Settings.WaveformJumpOffsetPercent, () =>
+            {
+                var offset = MakeNumericUpDownInt(nameof(_vm.WaveformJumpOffsetPercent), 0, SeWaveform.MaximumJumpOffsetPercent);
+                offset[!Control.IsEnabledProperty] = new Binding(nameof(_vm.IsWaveformJumpOffsetEnabled)) { Source = _vm };
+                return offset;
+            }),
+
             new SettingsItem(Se.Language.Options.Settings.WaveformExtractAudioFormat,
                 () => UiUtil.MakeComboBox(_vm.WaveformExtractAudioFormats, _vm, nameof(_vm.SelectedWaveformExtractAudioFormat))),
             new SettingsItem(Se.Language.Options.Settings.WaveformExtractAudioSampleRate,
