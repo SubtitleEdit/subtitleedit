@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.OpenAiCompatible;
+using Nikse.SubtitleEdit.UiLogic.AudioToText;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -44,15 +45,7 @@ public sealed class CrispAsrAlignOnlyRunner : IForcedAlignmentRunner
 
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo(_executable, arguments)
-            {
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                WorkingDirectory = Path.GetDirectoryName(_executable),
-            },
+            StartInfo = CrispAsrProcess.CreateStartInfo(_executable, arguments),
         };
 
         var stdErr = new StringBuilder();
