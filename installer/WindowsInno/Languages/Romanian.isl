@@ -41,15 +41,15 @@ ErrorTitle=Eroare
 
 ; *** SetupLdr messages
 SetupLdrStartupMessage=Va fi instalat programul %1. Vrei să continui?
-LdrCannotCreateTemp=Nu pot crea o filă temporară. Instalare abandonată
-LdrCannotExecTemp=Nu pot executa o filă din dosarul temporar. Instalare abandonată
+LdrCannotCreateTemp=Nu pot crea un fișier temporar. Instalare abandonată
+LdrCannotExecTemp=Nu pot executa un fișier din dosarul temporar. Instalare abandonată
 HelpTextNote=
 
 ; *** Startup error messages
 LastErrorMessage=%1.%n%nEroarea %2: %3
-SetupFileMissing=Fila %1 lipsește din dosarul de instalare. Corectează problema sau folosește o altă copie a programului.
-SetupFileCorrupt=Filele de instalare sunt stricate (corupte). Folosește o altă copie a programului.
-SetupFileCorruptOrWrongVer=Filele de instalare sunt stricate (corupte) sau sunt incompatibile cu această versiune a Instalatorului. Remediază problema sau folosește o altă copie a programului.
+SetupFileMissing=Fișierul %1 lipsește din dosarul de instalare. Corectează problema sau folosește o altă copie a programului.
+SetupFileCorrupt=Fișierele de instalare sunt stricate (corupte). Folosește o altă copie a programului.
+SetupFileCorruptOrWrongVer=Fișierele de instalare sunt stricate (corupte) sau sunt incompatibile cu această versiune a Instalatorului. Remediază problema sau folosește o altă copie a programului.
 InvalidParameter=Un parametru invalid a fost trecut către linia de comandă:%n%n%1
 SetupAlreadyRunning=Instalarea rulează deja.
 WindowsVersionNotSupported=Acest program nu suportă versiunea de Windows care rulează pe calculatorul tău.
@@ -221,7 +221,7 @@ ErrorDownloadSizeFailed=Obținerea mărimii a eșuat: %1 %2
 ErrorFileHash1=Hașul filei a eșuat: %1
 ErrorFileHash2=Hașul filei e nevalid: așteptat %1, găsit %2
 ErrorProgress=Progres nevalid: %1 of %2
-ErrorFileSize=Mărime a filei nevalidă: așteptată %1, găsită %2
+ErrorFileSize=Mărime nevalidă a fișierului: așteptată %1, găsită %2
 
 ; *** "Preparing to Install" wizard page
 WizardPreparing=Pregătire pentru Instalare
@@ -242,11 +242,11 @@ InstallingLabel=Așteaptă să se termine instalarea [name] pe calculator.
 ; *** "Setup Completed" wizard page
 FinishedHeadingLabel=Finalizarea Instalării [name]
 FinishedLabelNoIcons=Instalarea [name] pe calculator a fost terminată.
-FinishedLabel=Instalarea [name] pe calculator a fost terminată. Aplicația poate fi lansată prin clicarea pe icoanele instalate.
+FinishedLabel=Instalarea [name] pe calculator a fost terminată. Aplicația poate fi lansată dând clic pe pictogramele instalate.
 ClickFinish=Apasă pe Finalizează pentru a părăsi Instalatorul.
 FinishedRestartLabel=Pentru a termina instalarea [name], trebuie repornit calculatorul. Vrei să fie repornit acum?
 FinishedRestartMessage=Pentru a termina instalarea [name], trebuie repornit calculatorul.%n%nVrei să fie repornit acum?
-ShowReadmeCheck=Da, vreau să văd fila de informare (README)
+ShowReadmeCheck=Da, vreau să văd fișierul de informare (README)
 YesRadio=&Da, repornește calculatorul acum
 NoRadio=&Nu, voi reporni eu calculatorul mai târziu
 ; used for example as 'Run MyProg.exe'
@@ -256,9 +256,9 @@ RunEntryShellExec=Vezi %1
 
 ; *** "Setup Needs the Next Disk" stuff
 ChangeDiskTitle=Instalatorul Necesită Discul Următor
-SelectDiskLabel2=Introdu Discul %1 și apasă pe OK.%n%nDacă filele de pe acest disc pot fi găsite într-un alt dosar decât cel afișat mai jos, introdu calea corectă sau apasă pe Explorează.
+SelectDiskLabel2=Introdu Discul %1 și apasă pe OK.%n%nDacă fișierele de pe acest disc pot fi găsite într-un alt dosar decât cel afișat mai jos, introdu calea corectă sau apasă pe Explorează.
 PathLabel=&Cale:
-FileNotInDir2=Fila "%1" nu poate fi găsită în "%2". Introdu discul corect sau selectează alt dosar.
+FileNotInDir2=Fișierul "%1" nu poate fi găsit în "%2". Introdu discul corect sau selectează alt dosar.
 SelectDirectoryLabel=Specifică locul discului următor.
 
 ; *** Installation phase messages
@@ -303,23 +303,23 @@ SourceIsCorrupted=Fila sursă este stricată (coruptă)
 SourceDoesntExist=Fila sursă "%1" nu există
 ExistingFileReadOnly2=Fila deja existentă nu poate fi înlocuită pentru că-i marcată doar-citire.
 ExistingFileReadOnlyRetry=Înlătu&ră atributul doar-citire și reîncearcă
-ExistingFileReadOnlyKeepExisting=&Păstrează fila existentă
+ExistingFileReadOnlyKeepExisting=&Păstrează fișierul existent
 ErrorReadingExistingDest=A apărut o eroare la citirea filei deja existente:
 FileExistsSelectAction=Selectează acțiunea
 FileExists2=Fila există deja.
-FileExistsOverwriteExisting=&Suprascrie fila existentă
-FileExistsKeepExisting=&Păstrează fila existentă
+FileExistsOverwriteExisting=&Suprascrie fișierul existent
+FileExistsKeepExisting=&Păstrează fișierul existent
 FileExistsOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
 ExistingFileNewerSelectAction=Selectează acțiunea
-ExistingFileNewer2=Fila existentă e mai nouă decât cea pe care încearcă Instalatorul s-o instaleze.
-ExistingFileNewerOverwriteExisting=&Suprascrie fila existentă
-ExistingFileNewerKeepExisting=&Păstrează fila existentă (recomandat)
+ExistingFileNewer2=Fișierul existent e mai nou decât cel pe care încearcă Instalatorul s-o instaleze.
+ExistingFileNewerOverwriteExisting=&Suprascrie fișierul existent
+ExistingFileNewerKeepExisting=&Păstrează fișierul existent (recomandat)
 ExistingFileNewerOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
 ErrorChangingAttr=A apărut o eroare în timpul schimbării atributelor filei deja existente:
 ErrorCreatingTemp=A apărut o eroare în timpul creării filei în dosarul de destinație:
 ErrorReadingSource=A apărut o eroare în timpul citirii filei sursă:
 ErrorCopying=A apărut o eroare în timpul copierii filei:
-ErrorReplacingExistingFile=A apărut o eroare în timpul înlocuirii filei deja existente:
+ErrorReplacingExistingFile=A apărut o eroare în timpul înlocuirii fișierului deja existente:
 ErrorRestartReplace=Repornirea/Înlocuirea a eșuat:
 ErrorRenamingTemp=A apărut o eroare în timpul renumirii unei file din dosarul de destinație:
 ErrorRegisterServer=Nu pot înregistra DLL/OCX: %1
@@ -341,9 +341,9 @@ ErrorOpeningReadme=A apărut o eroare la deschiderea filei de informare (README)
 ErrorRestartingComputer=Instalatorul nu a putut reporni calculatorul. Va trebui să-l repornești manual.
 
 ; *** Uninstaller messages
-UninstallNotFound=Fila "%1" nu există. Dezinstalarea nu poate fi făcută.
-UninstallOpenError=Fila "%1" nu poate fi deschisă. Dezinstalarea nu poate fi făcută
-UninstallUnsupportedVer=Fila "%1" ce conține jurnalul de dezinstalare este într-un format nerecunoscut de această versiune a dezinstalatorului. Dezinstalarea nu poate fi făcută
+UninstallNotFound=Fișierul "%1" nu există. Dezinstalarea nu poate fi făcută.
+UninstallOpenError=Fișierul "%1" nu poate fi deschis. Dezinstalarea nu poate fi făcută
+UninstallUnsupportedVer=Fișierul "%1" care conține jurnalul de dezinstalare este într-un format nerecunoscut de această versiune a dezinstalatorului. Dezinstalarea nu poate fi făcută
 UninstallUnknownEntry=A fost întâlnită o intrare necunoscută (%1) în jurnalul de dezinstalare
 ConfirmUninstall=Sigur vrei să înlături complet %1 și componentele sale?
 UninstallOnlyOnWin64=Această instalare poate fi dezinstalată doar pe un sistem Windows 64-biți.
