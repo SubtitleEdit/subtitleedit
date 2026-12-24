@@ -49,6 +49,7 @@ public class NOcrSpaceDetectorTests
         var apostrophe = Mark("'", 18, 15);
         e.Italic = apostrophe.Italic = true;
         Assert.Equal("e'd", Fix(e, new(" "), apostrophe, Mark("d", 26)));
+        Assert.Equal("e 'd'", Fix(e, new(" "), apostrophe, Mark("d", 26), Mark("'", 46)));
         Assert.Equal("e 'do'", Fix(e, new(" "), apostrophe, Mark("d", 26), Mark("o", 46), Mark("'", 65)));
     }
 

@@ -299,7 +299,8 @@ public class NOcrSpaceDetector
                     matches[i + 2].Text == " " || matches[i + 2].Text == Environment.NewLine) => b.Height,
                 (_, "'" or "’") when IsItalicLetterOrDigit(left) && right.Italic &&
                     i + 2 < matches.Count && matches[i + 2].Text is "d" or "s" or "m" or "t" &&
-                    (i + 3 == matches.Count || !IsAlphanumeric(matches[i + 3])) => a.Height * 0.35,
+                    (i + 3 == matches.Count || matches[i + 3].Text is not ("'" or "’") &&
+                        !IsAlphanumeric(matches[i + 3])) => a.Height * 0.35,
                 ("-", "-") => Math.Min(a.Width, b.Width) * 0.5,
                 (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
