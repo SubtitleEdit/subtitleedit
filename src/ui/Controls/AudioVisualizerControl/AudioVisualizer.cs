@@ -6096,7 +6096,7 @@ public partial class AudioVisualizer : Control
         StartPositionSeconds = Math.Max(0, position - halfWidthInSeconds);
     }
 
-    internal void CenterOnPosition(SubtitleLineViewModel line)
+    internal void CenterOnPosition(SubtitleLineViewModel line, double? seekSeconds = null)
     {
         if (WavePeaks == null)
         {
@@ -6109,7 +6109,15 @@ public partial class AudioVisualizer : Control
         // Centering a line that does not fit would push its start out of view on the left, so show
         // the start near the left edge instead (#17826).
         var leftSpaceSeconds = spaceSeconds > 0 ? spaceSeconds / 2.0 : visibleSeconds * NearLeftEdgeFraction;
-        StartPositionSeconds = Math.Max(0, line.StartTime.TotalSeconds - leftSpaceSeconds);
+        var start = line.StartTime.TotalSeconds - leftSpaceSeconds;
+        // Next/previous time code can seek to the end of the cue. Leave the same margin
+        // on the right when the start and the seek point cannot both fit.
+        if (spaceSeconds <= 0 && seekSeconds is { } target && target >= start + visibleSeconds)
+        {
+            start = target - visibleSeconds * (1 - NearLeftEdgeFraction);
+        }
+
+        StartPositionSeconds = Math.Max(0, start);
     }
 
     internal void SetDisplayMode(WaveformDisplayMode displayMode)

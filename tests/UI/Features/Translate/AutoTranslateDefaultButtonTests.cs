@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Translate;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Media;
@@ -190,5 +191,48 @@ public class AutoTranslateDefaultButtonTests : TestWithFreshSettings
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(vm.OkPressed);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, false)]
+    public async Task OnlyPartialDubbingRequiresConfirmation(bool forDubbing, bool complete, bool accept)
+    {
+        var (vm, window) = OpenWindow();
+        try
+        {
+            vm.ForDubbing = forDubbing;
+            vm.Rows[0].TranslatedText = "Hallo.";
+            vm.Rows[1].TranslatedText = complete ? "Wie geht es dir?" : "  ";
+            vm.HasTranslatedSomething = true;
+
+            var ok = vm.OkCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            if (forDubbing && !complete)
+            {
+                var question = Assert.Single(window.OwnedWindows);
+                Assert.False(vm.OkPressed);
+                question.Close(accept ? MessageBoxResult.Yes : MessageBoxResult.No);
+            }
+
+            await ok;
+            if (forDubbing && !complete && !accept)
+            {
+                Assert.False(vm.OkPressed);
+                Assert.True(window.IsVisible);
+                Assert.Same(vm.Rows[1], vm.SelectedTranslateRow);
+                Assert.Equal("Hallo.", vm.Rows[0].TranslatedText);
+            }
+            else
+            {
+                Assert.True(vm.OkPressed);
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }

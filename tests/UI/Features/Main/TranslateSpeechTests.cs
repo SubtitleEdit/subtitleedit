@@ -11,7 +11,9 @@ using Nikse.SubtitleEdit.Features.Translate;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.ReviewSpeech;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.VoiceCloneConsent;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.UiLogic.Translate;
@@ -70,6 +72,7 @@ public class TranslateSpeechTests : IDisposable
                     Set(speechToText, nameof(speechToText.OkPressed), true);
                     break;
                 case AutoTranslateViewModel translate when !CancelTranslation:
+                    Assert.True(translate.ForDubbing);
                     translate.Rows.Clear(); // the window fills them when it is shown
                     translate.Rows.Add(new TranslateRow { Text = "Good morning.", TranslatedText = "Guten Morgen." });
                     translate.Rows.Add(new TranslateRow { Text = "I am sorry.", TranslatedText = "Es tut mir leid." });
@@ -205,5 +208,55 @@ public class TranslateSpeechTests : IDisposable
         Assert.Equal(("Piper", "My voice", false, false), (settings.Engine, settings.Voice, settings.GenerateVideoFile, settings.RemoveOriginalSpeech));
         Assert.Equal("French", settings.CosyVoice3CrispAsrLanguage);
         Assert.Equal((new CosyVoice3CrispAsr().Name, "de"), (settings.TranslateSpeechEngine, settings.TranslateSpeechLanguage));
+    }
+
+    [AvaloniaFact]
+    public async Task ReviewKeepsDubbingLanguageWhenFirstRowLoadsModels()
+    {
+        var vm = new ReviewSpeechViewModel(new FolderHelper(), new StubWindowService());
+        var window = new ReviewSpeechWindow(vm);
+        try
+        {
+            var engine = new CosyVoice3CrispAsr();
+            var voice = PerLineVoiceClone.CreateVoice();
+            var languages = CosyVoice3Languages.All.ToArray();
+            var german = languages.Single(l => l.Code == "de");
+            var step = new TtsStepResult
+            {
+                Paragraph = new Paragraph("Hallo", 1000, 3000),
+                Text = "Hallo",
+                Voice = voice,
+                EngineName = engine.Name,
+            };
+
+            var otherEngine = new SupertonicCrispAsr();
+            vm.Initialize([step], [engine, otherEngine], engine, [voice], voice, languages, german, _videoFileName, Path.GetTempPath(), null);
+            for (var i = 0; i < 200 && vm.Models.Count == 0; i++)
+            {
+                await Task.Delay(10);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Assert.NotEmpty(vm.Models);
+            Assert.Equal("de", vm.SelectedLanguage?.Code);
+
+            vm.SelectedLanguage = vm.Languages.Single(l => l.Code == "es");
+            await vm.SelectedEngineChangedAsync();
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("es", vm.SelectedLanguage?.Code);
+            // A cast can switch engines between rows. Returning to the first speaker
+            // should keep the language chosen in this review.
+            vm.SelectedEngine = otherEngine;
+            await vm.SelectedEngineChangedAsync();
+            Assert.NotEmpty(vm.Languages);
+            vm.SelectedEngine = engine;
+            await vm.SelectedEngineChangedAsync();
+            Assert.Equal("es", vm.SelectedLanguage?.Code);
+            Assert.Equal("French", Se.Settings.Video.TextToSpeech.CosyVoice3CrispAsrLanguage);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 }

@@ -14368,7 +14368,7 @@ public partial class MainViewModel :
 
         var languageCode = isTranslated
             ? LanguageAutoDetect.AutoDetectGoogleLanguageOrNull(GetUpdateSubtitle()) ?? Se.Settings.AutoTranslate.AutoTranslateLastTarget
-            : await AutoTranslateSubtitle();
+            : await AutoTranslateSubtitle(forDubbing: true);
         if (string.IsNullOrEmpty(languageCode))
         {
             return;
@@ -15621,9 +15621,13 @@ public partial class MainViewModel :
 
     /// <summary>Opens auto-translate for the whole subtitle and takes over the translation.</summary>
     /// <returns>The code of the language it was translated into; null when it was not.</returns>
-    private async Task<string?> AutoTranslateSubtitle()
+    private async Task<string?> AutoTranslateSubtitle(bool forDubbing = false)
     {
-        var result = await ShowDialogAsync<AutoTranslateWindow, AutoTranslateViewModel>(vm => { vm.Initialize(GetUpdateSubtitle()); });
+        var result = await ShowDialogAsync<AutoTranslateWindow, AutoTranslateViewModel>(vm =>
+        {
+            vm.ForDubbing = forDubbing;
+            vm.Initialize(GetUpdateSubtitle());
+        });
 
         if (!result.OkPressed)
         {
@@ -39785,7 +39789,7 @@ public partial class MainViewModel :
             if (seconds <= AudioVisualizer.StartPositionSeconds ||
                 seconds + 0.2 >= AudioVisualizer.EndPositionSeconds)
             {
-                AudioVisualizer.CenterOnPosition(selectedItem);
+                AudioVisualizer.CenterOnPosition(selectedItem, seconds);
                 _updateAudioVisualizer = true;
             }
         }
