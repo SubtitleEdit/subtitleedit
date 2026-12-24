@@ -212,7 +212,7 @@ ReadyMemoGroup=Dosarul Meniului de Start:
 ReadyMemoTasks=Sarcini Suplimentare:
 
 ; *** TDownloadWizardPage wizard page and DownloadTemporaryFile
-DownloadingLabel=Descarc file suplimentare...
+DownloadingLabel=Descarc fișiere suplimentare...
 ButtonStopDownload=O&prește descărcarea
 StopDownload=Sigur vrei să oprești descărcarea?
 ErrorDownloadAborted=Descărcare abandonată
@@ -228,11 +228,11 @@ WizardPreparing=Pregătire pentru Instalare
 PreparingDesc=Instalatorul pregătește instalarea [name] pe calculator.
 PreviousInstallNotCompleted=Instalarea/dezinstalarea anterioară a unui program nu a fost terminată. Va trebui să repornești calculatorul pentru a termina operația precedentă.%n%nDupă repornirea calculatorului, rulează Instalatorul din nou pentru a realiza instalarea [name].
 CannotContinue=Instalarea nu poate continua. Apasă pe Anulează pentru a o închide.
-ApplicationsFound=Aplicațiile următoare folosesc file care trebuie actualizate de către Instalator. Este recomandat să permiți Instalatorului să închidă automat aplicațiile respective.
-ApplicationsFound2=Aplicațiile următoare folosesc file care trebuie actualizate de către Instalator. Este recomandat să permiți Instalatorului să închidă automat aplicațiile respective. După ce instalarea e terminată, Instalatorul va încerca să repornească aplicațiile.
+ApplicationsFound=Aplicațiile următoare folosesc fișiere care trebuie actualizate de către Instalator. Este recomandat să permiți Instalatorului să închidă automat aplicațiile respective.
+ApplicationsFound2=Aplicațiile următoare folosesc fișiere care trebuie actualizate de către Instalator. Este recomandat să permiți Instalatorului să închidă automat aplicațiile respective. După ce instalarea e terminată, Instalatorul va încerca să repornească aplicațiile.
 CloseApplications=Închide &automat aplicațiile
 DontCloseApplications=Nu închi&de aplicațiile
-ErrorCloseApplications=Instalatorul nu a putut închide automat toate aplicațiile. Înainte de a continua, e recomandat să închizi manual toate aplicațiile care folosesc file ce trebuie actualizate de Instalator.
+ErrorCloseApplications=Instalatorul nu a putut închide automat toate aplicațiile. Înainte de a continua, e recomandat să închizi manual toate aplicațiile care folosesc fișiere care trebuie actualizate de Instalator.
 PrepareToInstallNeedsRestart=Instalatorul trebuie să repornescă calculatorul. După repornire, rulează Instalatorul din nou pentru a termina instalarea [name].%n%nVrei să repornești acum?
 
 ; *** "Installing" wizard page
@@ -378,8 +378,8 @@ CreateQuickLaunchIcon=Creează o scurtătură în Bara de &Lansare Rapidă ("Qui
 ProgramOnTheWeb=%1 pe internet
 UninstallProgram=Dezinstalează %1
 LaunchProgram=Lansează %1
-AssocFileExtension=&Asociază %1 cu extensia de file %2
-AssocingFileExtension=Asociez %1 cu extensia de file %2...
+AssocFileExtension=&Asociază %1 cu extensia de fișier %2
+AssocingFileExtension=Asociez %1 cu extensia de fișier %2...
 AutoStartProgramGroupDescription=Pornire:
 AutoStartProgram=Pornește automat %1
 AddonHostProgramNotFound=%1 nu poate fi găsit în dosarul selectat.%n%nVrei să continui oricum?
