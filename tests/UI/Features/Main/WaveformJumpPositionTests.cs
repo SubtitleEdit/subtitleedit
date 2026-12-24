@@ -5,6 +5,7 @@ using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
 using System.Text.Json;
+using UITests;
 
 namespace Tests.Features.Main;
 
@@ -15,10 +16,46 @@ public class WaveformJumpPositionTests
     {
         var settings = JsonSerializer.Deserialize("""{"Waveform":{}}""", SeJsonContext.Default.Se)!;
         Assert.Equal(WaveformJumpPosition.KeepIfVisible, settings.Waveform.JumpPosition);
+        Assert.Equal(7, settings.Waveform.JumpOffsetPercent);
         settings.Waveform.JumpPosition = WaveformJumpPosition.NearLeftEdge;
+        settings.Waveform.JumpOffsetPercent = 23;
         var saved = JsonSerializer.Serialize(settings, SeJsonContext.Default.Se);
-        Assert.Equal(WaveformJumpPosition.NearLeftEdge,
-            JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!.Waveform.JumpPosition);
+        var restored = JsonSerializer.Deserialize(saved, SeJsonContext.Default.Se)!.Waveform;
+        Assert.Equal(WaveformJumpPosition.NearLeftEdge, restored.JumpPosition);
+        Assert.Equal(23, restored.JumpOffsetPercent);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, 1, 2, 15, 15)]
+    [InlineData(25, 1, 12, 15, 12.5)]
+    [InlineData(25, 5, 1, 15, 14.5)]
+    [InlineData(90, 1, 2, 15, 6)]
+    [InlineData(25, 1, 2, 1, 0)]
+    [InlineData(25, 1, 2, 28, 21)]
+    public void JumpOffsetUsesVisibleWidthAndRespectsMediaBounds(int percent, double zoom, double duration,
+        double start, double expected)
+    {
+        using var scope = new SettingsScope("Waveform.JumpOffsetPercent");
+        Se.Settings.Waveform.JumpOffsetPercent = percent;
+        var waveform = new AudioVisualizer
+        {
+            WavePeaks = new WavePeakData2(100, new WavePeak2[3000]),
+            ZoomFactor = zoom,
+        };
+        waveform.Measure(new Size(1000, 100));
+        waveform.Arrange(new Rect(0, 0, 1000, 100));
+        var line = new SubtitleLineViewModel
+        {
+            StartTime = TimeSpan.FromSeconds(start),
+            EndTime = TimeSpan.FromSeconds(start + duration),
+        };
+
+        foreach (var source in Enum.GetValues<WaveformJumpSource>())
+        {
+            waveform.StartPositionSeconds = 3;
+            waveform.PositionOnSubtitleJump(line, start, WaveformJumpPosition.NearLeftEdge, source);
+            Assert.Equal(expected, waveform.StartPositionSeconds, 6);
+        }
     }
 
     [AvaloniaTheory]
@@ -87,6 +124,8 @@ public class WaveformJumpPositionTests
     [InlineData(1, 0.3, 20, 0)] // the view cannot start before zero
     public void CenteringKeepsTheStartOfALongLineInView(double zoom, double start, double duration, double expected)
     {
+        using var scope = new SettingsScope("Waveform.JumpOffsetPercent");
+        Se.Settings.Waveform.JumpOffsetPercent = 40;
         var waveform = new AudioVisualizer
         {
             WavePeaks = new WavePeakData2(100, new WavePeak2[20000]),

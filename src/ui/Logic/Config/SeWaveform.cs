@@ -25,6 +25,14 @@ public class SeWaveform
     public bool ShowToolbar { get; set; }
     public bool ShowOriginalSubtitle { get; set; }
     public WaveformJumpPosition JumpPosition { get; set; }
+    internal const int MaximumJumpOffsetPercent = 90;
+    private int _jumpOffsetPercent = 7;
+    public int JumpOffsetPercent
+    {
+        get => _jumpOffsetPercent;
+        set => _jumpOffsetPercent = System.Math.Clamp(value, 0, MaximumJumpOffsetPercent);
+    }
+
     public bool CenterVideoPosition { get; set; }
 
     // SE 4 parity for the "Center" toggle: keep the play-head centered (and keep

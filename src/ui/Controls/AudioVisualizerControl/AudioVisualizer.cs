@@ -1043,26 +1043,6 @@ public partial class AudioVisualizer : Control
         {
             CenterOnPosition(CurrentVideoPositionSeconds);
         }
-        else if (!_pointerDragActive)
-        {
-            KeepPlayheadInPlace(change.GetOldValue<double>());
-        }
-    }
-
-    /// <summary>
-    /// Zooms around the playhead: a visible playhead stays at the same x, so a subtitle start just
-    /// jumped to keeps its place (#17826). A playhead out of view leaves the left edge fixed.
-    /// </summary>
-    private void KeepPlayheadInPlace(double oldZoomFactor)
-    {
-        var secondsFromLeft = CurrentVideoPositionSeconds - StartPositionSeconds;
-        var oldVisibleSeconds = Bounds.Width / (WavePeaks!.SampleRate * oldZoomFactor);
-        if (oldZoomFactor <= 0 || secondsFromLeft < 0 || secondsFromLeft > oldVisibleSeconds)
-        {
-            return;
-        }
-
-        StartPositionSeconds = CurrentVideoPositionSeconds - secondsFromLeft * oldZoomFactor / ZoomFactor;
     }
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
@@ -6041,9 +6021,6 @@ public partial class AudioVisualizer : Control
         return v / (max - from);
     }
 
-    // Where a subtitle start sits when it is placed near the left edge, as a part of the visible width.
-    private const double NearLeftEdgeFraction = 0.07;
-
     internal void PositionOnSubtitleJump(SubtitleLineViewModel line, double seconds, WaveformJumpPosition mode,
         WaveformJumpSource source)
     {
@@ -6055,9 +6032,8 @@ public partial class AudioVisualizer : Control
         switch (mode)
         {
             case WaveformJumpPosition.NearLeftEdge:
-                // Keep the seek point 7% from the left edge at any zoom level.
                 var visibleSeconds = EndPositionSeconds - StartPositionSeconds;
-                StartPositionSeconds = seconds - visibleSeconds * NearLeftEdgeFraction;
+                StartPositionSeconds = seconds - visibleSeconds * (Se.Settings.Waveform.JumpOffsetPercent / 100.0);
                 break;
             case WaveformJumpPosition.CenterSubtitle:
                 CenterOnPosition(line);
@@ -6108,13 +6084,14 @@ public partial class AudioVisualizer : Control
 
         // Centering a line that does not fit would push its start out of view on the left, so show
         // the start near the left edge instead (#17826).
-        var leftSpaceSeconds = spaceSeconds > 0 ? spaceSeconds / 2.0 : visibleSeconds * NearLeftEdgeFraction;
+        const double edgeMargin = 0.07;
+        var leftSpaceSeconds = spaceSeconds > 0 ? spaceSeconds / 2.0 : visibleSeconds * edgeMargin;
         var start = line.StartTime.TotalSeconds - leftSpaceSeconds;
         // Next/previous time code can seek to the end of the cue. Leave the same margin
         // on the right when the start and the seek point cannot both fit.
         if (spaceSeconds <= 0 && seekSeconds is { } target && target >= start + visibleSeconds)
         {
-            start = target - visibleSeconds * (1 - NearLeftEdgeFraction);
+            start = target - visibleSeconds * (1 - edgeMargin);
         }
 
         StartPositionSeconds = Math.Max(0, start);
