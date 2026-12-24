@@ -64,6 +64,7 @@ internal class IconNames
     public const string FolderOpen = "mdi-folder-open";
     public const string FormatClear = "mdi-format-clear";
     public const string FormatFont = "mdi-format-font";
+    public const string FormatSize = "mdi-format-size";
     public const string FormatListChecks = "mdi-format-list-checks";
     public const string FormTextBox = "mdi-form-textbox";
     public const string Help = "mdi-help";

@@ -109,6 +109,7 @@ public class EditSectionTimeControlsHeightTests
             TextBoxShowButtonUnderline = true,
             TextBoxShowButtonAlignment = true,
             TextBoxShowButtonSplit = true,
+            TextBoxShowButtonFont = true,
             TextBoxShowButtonColor = true,
             TextBoxShowButtonRemoveFormatting = true,
             TextBoxShowButtonRecordSpeech = true,

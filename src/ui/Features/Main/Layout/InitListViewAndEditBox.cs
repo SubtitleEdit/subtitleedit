@@ -2385,6 +2385,16 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(alignmentButton);
         }
 
+        // A flyout takes focus before its menu item runs. Remember which editor opened it.
+        var originalLastFocused = false;
+        if (Se.Settings.Appearance.TextBoxShowButtonSplit || Se.Settings.Appearance.TextBoxShowButtonFont)
+        {
+            void TrackFocus(object? sender, RoutedEventArgs e) => originalLastFocused = vm.EditTextBoxOriginal.IsFocused;
+            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+            subtitleGrid.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+        }
+
         if (Se.Settings.Appearance.TextBoxShowButtonSplit)
         {
             var splitFlyout = new MenuFlyout();
@@ -2397,15 +2407,6 @@ public static partial class InitListViewAndEditBox
             splitFlyout.Items.Add(splitVideoItem);
             splitFlyout.Items.Add(splitCursorItem);
             var splitButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.ViewSplitVertical, Se.Language.Main.SplitHint);
-
-            // The split commands use the caret of the focused text box (#14434), but by the time a
-            // menu item is clicked the focus has moved to the button. Follow the focus itself, not
-            // the mouse press on the button, so the keyboard and screen readers work too.
-            var originalLastFocused = false;
-            void TrackFocus(object? sender, RoutedEventArgs e) => originalLastFocused = vm.EditTextBoxOriginal.IsFocused;
-            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
-            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
-            subtitleGrid.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
 
             void Split(System.Windows.Input.ICommand command)
             {
@@ -2430,6 +2431,38 @@ public static partial class InitListViewAndEditBox
         {
             var colorButton = UiUtil.MakeButton(vm.ShowColorPickerOrSelectedTextCommand, IconNames.Palette, Se.Language.Main.ColorHint);
             buttonPanel.Children.Add(colorButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxShowButtonFont)
+        {
+            var fontFlyout = new MenuFlyout();
+            WindowService.SuspendUndockedTopmostWhileOpen(fontFlyout);
+            ITextBoxWrapper? GetTargetEditor()
+            {
+                var target = originalLastFocused ? vm.EditTextBoxOriginal : vm.EditTextBox;
+                return target.IsReadOnly || (originalLastFocused && !vm.CanEditOriginal) ? null : target;
+            }
+
+            var fontNameItem = new MenuItem { Header = Se.Language.General.FontNameDotDotDot };
+            fontNameItem.Click += async (_, _) => await vm.TextBoxFontNameForTarget(GetTargetEditor());
+            var fontSizeMenu = new MenuItem { Header = Se.Language.General.FontSize };
+            foreach (var size in new[] { 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 42, 48, 56, 64, 72, 80, 90, 100, 120, 144 })
+            {
+                var sizeItem = new MenuItem { Header = size.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+                sizeItem.Click += (_, _) =>
+                {
+                    if (GetTargetEditor() is { } target)
+                    {
+                        vm.TextBoxFontSizeForTarget(target, size);
+                    }
+                };
+                fontSizeMenu.Items.Add(sizeItem);
+            }
+            fontFlyout.Items.Add(fontNameItem);
+            fontFlyout.Items.Add(fontSizeMenu);
+            var fontButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.FormatSize, Se.Language.Main.FontHint);
+            fontButton.Flyout = fontFlyout;
+            buttonPanel.Children.Add(fontButton);
         }
 
         if (Se.Settings.Appearance.TextBoxShowButtonRemoveFormatting)
@@ -3311,5 +3344,4 @@ public static partial class InitListViewAndEditBox
             },
             RoutingStrategies.Tunnel);
     }
-
 }

@@ -1,4 +1,4 @@
-﻿using Avalonia.Media;
+using Avalonia.Media;
 using static Nikse.SubtitleEdit.Features.Main.Layout.InitLayout;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
@@ -149,6 +149,7 @@ public class SeAppearance
     public bool TextBoxShowButtonUnderline { get; set; }
     public bool TextBoxShowButtonSplit { get; set; }
     public bool TextBoxShowButtonColor { get; set; }
+    public bool TextBoxShowButtonFont { get; set; }
     public bool TextBoxShowButtonRemoveFormatting { get; set; }
     public bool TextBoxShowButtonAiAssistant { get; set; }
     public bool TextBoxShowButtonRecordSpeech { get; set; }
@@ -244,6 +245,7 @@ public class SeAppearance
         TextBoxShowButtonUnderline = false;
         TextBoxShowButtonSplit = false;
         TextBoxShowButtonColor = false;
+        TextBoxShowButtonFont = false;
         TextBoxShowButtonRemoveFormatting = false;
         TextBoxShowButtonAiAssistant = true;
         TextBoxShowButtonRecordSpeech = false;

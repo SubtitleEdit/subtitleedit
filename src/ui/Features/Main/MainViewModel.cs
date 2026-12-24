@@ -23143,10 +23143,19 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private async Task TextBoxFontName()
+    private Task TextBoxFontName() => TextBoxFontNameForTarget(GetFormattingTextBox());
+
+    internal void TextBoxFontSizeForTarget(ITextBoxWrapper tb, int size)
     {
-        var tb = GetFormattingTextBox();
-        if (tb == null || tb.Text == null)
+        var start = Math.Min(tb.SelectionStart, tb.SelectionEnd);
+        var length = Math.Abs(tb.SelectionEnd - tb.SelectionStart);
+        tb.Text = FontTagHelper.ApplyFontSizeTag(tb.Text ?? string.Empty, start, length, size, SelectedSubtitleFormat is AdvancedSubStationAlpha);
+        tb.Focus();
+    }
+
+    internal async Task TextBoxFontNameForTarget(ITextBoxWrapper? tb)
+    {
+        if (tb == null || tb.IsReadOnly || tb.Text is not { } text)
         {
             return;
         }
@@ -23158,27 +23167,28 @@ public partial class MainViewModel :
         var result =
             await ShowDialogAsync<PickFontNameWindow, PickFontNameViewModel>(vm => { vm.Initialize(); });
 
-        if (!result.OkPressed || result.SelectedFontName == null)
+        if (!result.OkPressed || result.SelectedFontName == null || tb.IsReadOnly || tb.Text != text)
         {
             return;
         }
 
         var isAssa = SelectedSubtitleFormat is AdvancedSubStationAlpha;
-        if (selectionLength == 0 || selectionLength == tb.Text.Length)
+        if (selectionLength == 0 || selectionLength == text.Length)
         {
-            tb.Text = _fontNameService.SetFontName(tb.Text, result.SelectedFontName, isAssa);
+            var cleaned = FontTagHelper.StripFontNameTags(text, isAssa);
+            tb.Text = _fontNameService.SetFontName(cleaned, result.SelectedFontName, isAssa);
         }
         else
         {
-            var selectedText = tb.Text.Substring(selectionStart, selectionLength);
+            var selectedText = FontTagHelper.StripFontNameTags(text.Substring(selectionStart, selectionLength), isAssa);
             selectedText = _fontNameService.SetFontName(selectedText, result.SelectedFontName, isAssa);
 
             if (isAssa)
             {
-                selectedText += "{\\fn}"; // reset to style font name after the selection
+                selectedText += FontTagHelper.RestoreAss(text[..selectionEnd], false);
             }
 
-            tb.Text = tb.Text
+            tb.Text = text
                 .Remove(selectionStart, selectionLength)
                 .Insert(selectionStart, selectedText);
 

@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
@@ -322,6 +322,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _textBoxButtonShowUnderline;
     [ObservableProperty] private bool _textBoxButtonShowSplit;
     [ObservableProperty] private bool _textBoxButtonShowColor;
+    [ObservableProperty] private bool _textBoxButtonShowFont;
     [ObservableProperty] private bool _textBoxButtonShowRemoveFormatting;
     [ObservableProperty] private bool _textBoxButtonShowAiAssistant;
     [ObservableProperty] private bool _textBoxButtonShowRecordSpeech;
@@ -1148,6 +1149,7 @@ public partial class SettingsViewModel : ObservableObject
         TextBoxButtonShowUnderline = appearance.TextBoxShowButtonUnderline;
         TextBoxButtonShowSplit = appearance.TextBoxShowButtonSplit;
         TextBoxButtonShowColor = appearance.TextBoxShowButtonColor;
+        TextBoxButtonShowFont = appearance.TextBoxShowButtonFont;
         TextBoxButtonShowRemoveFormatting = appearance.TextBoxShowButtonRemoveFormatting;
         TextBoxButtonShowAiAssistant = appearance.TextBoxShowButtonAiAssistant;
         TextBoxButtonShowRecordSpeech = appearance.TextBoxShowButtonRecordSpeech;
@@ -2089,6 +2091,7 @@ public partial class SettingsViewModel : ObservableObject
         appearance.TextBoxShowButtonUnderline = TextBoxButtonShowUnderline;
         appearance.TextBoxShowButtonSplit = TextBoxButtonShowSplit;
         appearance.TextBoxShowButtonColor = TextBoxButtonShowColor;
+        appearance.TextBoxShowButtonFont = TextBoxButtonShowFont;
         appearance.TextBoxShowButtonRemoveFormatting = TextBoxButtonShowRemoveFormatting;
         appearance.TextBoxShowButtonAiAssistant = TextBoxButtonShowAiAssistant;
         appearance.TextBoxShowButtonRecordSpeech = TextBoxButtonShowRecordSpeech;

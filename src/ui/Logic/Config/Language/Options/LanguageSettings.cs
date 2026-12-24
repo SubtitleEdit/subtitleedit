@@ -1,4 +1,4 @@
-﻿using Nikse.SubtitleEdit.Core.Enums;
+using Nikse.SubtitleEdit.Core.Enums;
 
 namespace Nikse.SubtitleEdit.Logic.Config.Language.Options;
 
@@ -396,6 +396,7 @@ public class LanguageSettings
     public string TextBoxButtonShowUnderline { get; set; }
     public string TextBoxButtonShowSplit { get; set; }
     public string TextBoxButtonShowColor { get; set; }
+    public string TextBoxButtonShowFont { get; set; }
     public string TextBoxButtonShowRemoveFormatting { get; set; }
     public string TextBoxButtonShowAiAssistant { get; set; }
     public string TextBoxButtonShowRecordSpeech { get; set; }
@@ -837,6 +838,7 @@ public class LanguageSettings
         TextBoxButtonShowUnderline = "Text box: show underline button";
         TextBoxButtonShowSplit = "Text box: show split button";
         TextBoxButtonShowColor = "Text box: show color button";
+        TextBoxButtonShowFont = "Text box: show font button";
         TextBoxButtonShowRemoveFormatting = "Text box: show remove formatting button";
         TextBoxButtonShowAiAssistant = "Text box: show AI assistant button";
         TextBoxButtonShowRecordSpeech = "Text box: show record speech button (microphone to text)";
