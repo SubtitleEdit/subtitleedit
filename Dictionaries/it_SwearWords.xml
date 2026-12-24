@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="cazzo" Replacement="cavolo" />
+  <Word Text="cazzi" Replacement="cavoli" />
+  <Word Text="del cazzo" Replacement="da due soldi" />
+  <Word Text="cazzata" Replacement="sciocchezza" />
+  <Word Text="cazzate" Replacement="sciocchezze" />
+  <Word Text="cazzone*" Replacement="scemo" />
+  <Word Text="incazzat*" Replacement="arrabbiato" />
+  <Word Text="incazzare" Replacement="arrabbiare" />
+  <Word Text="merda" Replacement="schifo" />
+  <Word Text="merde" Replacement="schifezze" />
+  <Word Text="stronzo" Replacement="scemo" />
+  <Word Text="stronzi" Replacement="scemi" />
+  <Word Text="stronza" Replacement="strega" />
+  <Word Text="stronze" Replacement="streghe" />
+  <Word Text="stronzata" Replacement="sciocchezza" />
+  <Word Text="stronzate" Replacement="sciocchezze" />
+  <Word Text="vaffanculo" Replacement="va' a quel paese" />
+  <Word Text="fanculo" Replacement="al diavolo" />
+  <Word Text="affanculo" Replacement="al diavolo" />
+  <Word Text="puttana" Replacement="strega" />
+  <Word Text="puttane" Replacement="streghe" />
+  <Word Text="figlio di puttana" Replacement="mascalzone" />
+  <Word Text="figli di puttana" Replacement="mascalzoni" />
+  <Word Text="puttanata" Replacement="sciocchezza" />
+  <Word Text="puttanate" Replacement="sciocchezze" />
+  <Word Text="troia" Replacement="strega" />
+  <Word Text="troie" Replacement="streghe" />
+  <Word Text="bastardo" Replacement="mascalzone" />
+  <Word Text="bastardi" Replacement="mascalzoni" />
+  <Word Text="bastarda" Replacement="strega" />
+  <Word Text="coglione" Replacement="scemo" />
+  <Word Text="coglioni" Replacement="scemi" />
+  <Word Text="minchia" Replacement="accidenti" />
+  <Word Text="fottut*" Replacement="benedetto" />
+  <Word Text="fottere" Replacement="imbrogliare" />
+  <Word Text="fottiti" Replacement="sparisci" />
+  <Word Text="fotte" Replacement="importa" />
+  <Word Text="scopare" Replacement="baciare" />
+  <Word Text="figa" Replacement="accidenti" />
+  <Word Text="fica" Replacement="accidenti" />
+  <Word Text="porco dio" Replacement="accidenti" />
+  <Word Text="porca puttana" Replacement="porca miseria" />
+  <Word Text="porca troia" Replacement="porca miseria" />
+  <Word Text="rompicoglioni" Replacement="rompiscatole" />
+  <Word Text="leccaculo" Replacement="ruffiano" />
+  <Word Text="frocio" Replacement="scemo" />
+  <Word Text="froci" Replacement="scemi" />
+  <Word Text="culo" Replacement="sedere" Mild="true" />
+  <Word Text="dannat*" Replacement="benedetto" Mild="true" />
+  <Word Text="maledetto" Replacement="benedetto" Mild="true" />
+  <Word Text="maledetta" Replacement="benedetta" Mild="true" />
+  <Word Text="maledetti" Replacement="benedetti" Mild="true" />
+  <Word Text="maledette" Replacement="benedette" Mild="true" />
+  <Word Text="cretin*" Replacement="sciocco" Mild="true" />
+  <Word Text="idiota" Replacement="sciocco" Mild="true" />
+  <Word Text="idioti" Replacement="sciocchi" Mild="true" />
+  <Word Text="pisciare" Replacement="innaffiare" Mild="true" />
+</SwearWords>

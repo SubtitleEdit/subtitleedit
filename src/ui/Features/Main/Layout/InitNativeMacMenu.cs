@@ -497,6 +497,7 @@ public static class InitNativeMacMenu
             Item(Clean(lVideo.ReEncodeVideoForBetterSubtitlingDotDotDot), v => v.VideoReEncodeCommand),
             Item(Clean(lVideo.CutVideoDotDotDot), v => v.VideoCutCommand),
             Item(Clean(lVideo.BackgroundMusic.GenerateBackgroundMusicDotDotDot), v => v.ShowVideoBackgroundMusicCommand),
+            Item(Clean(lVideo.RemoveSwearWords.RemoveSwearWordsDotDotDot), v => v.ShowVideoRemoveSwearWordsCommand),
             Item(Clean(lVideo.RemuxVideoDotDotDot), v => v.ShowVideoRemuxVideoCommand),
             Item(Clean(lVideo.SyncToAudioDotDotDot), v => v.ShowSyncToAudioCommand),
 

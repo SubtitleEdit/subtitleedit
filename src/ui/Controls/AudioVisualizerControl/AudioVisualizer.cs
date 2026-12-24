@@ -83,6 +83,9 @@ public partial class AudioVisualizer : Control
     [GeneratedStyledProperty]
     public partial bool DrawGridLines { get; set; }
 
+    /// <summary>False where the blocks are not subtitle lines, so number, duration and CPS mean nothing.</summary>
+    public bool ShowParagraphFooter { get; set; } = true;
+
     [GeneratedStyledProperty]
     public partial bool IsReadOnly { get; set; }
 
@@ -4767,7 +4770,7 @@ public partial class AudioVisualizer : Control
     private void DrawParagraphFooter(DrawingContext context, SubtitleLineViewModel paragraph,
         double currentRegionLeft, double currentRegionWidth, ref RenderContext renderCtx)
     {
-        if (!Se.Settings.Waveform.WaveformShowNumberAndDuration && !Se.Settings.Waveform.WaveformShowCps)
+        if (!ShowParagraphFooter || (!Se.Settings.Waveform.WaveformShowNumberAndDuration && !Se.Settings.Waveform.WaveformShowCps))
         {
             return;
         }

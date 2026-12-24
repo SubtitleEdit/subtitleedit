@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="fuck" Replacement="søren" />
+  <Word Text="fucking" Replacement="pokkers" />
+  <Word Text="fucked" Replacement="ødelagt" />
+  <Word Text="fuck dig" Replacement="skrid" />
+  <Word Text="fuck af" Replacement="skrid" />
+  <Word Text="fucker*" Replacement="fjols" />
+  <Word Text="motherfucker*" Replacement="skurk" />
+  <Word Text="for fuck's sake" Replacement="for søren" />
+  <Word Text="lort" Replacement="skidt" />
+  <Word Text="lorte*" Replacement="elendig" />
+  <Word Text="lortet" Replacement="skidtet" />
+  <Word Text="pis" Replacement="pjat" />
+  <Word Text="pisse*" Replacement="vældig" />
+  <Word Text="pis mig i øret" Replacement="lad mig være" />
+  <Word Text="skide" Replacement="vældig" />
+  <Word Text="skiderik*" Replacement="slubbert" />
+  <Word Text="skidespræller*" Replacement="slubbert" />
+  <Word Text="røvhul" Replacement="fjols" />
+  <Word Text="røvhuller*" Replacement="fjolser" />
+  <Word Text="røv" Replacement="ende" />
+  <Word Text="røven" Replacement="enden" />
+  <Word Text="røvsyg" Replacement="kedelig" />
+  <Word Text="røvsygt" Replacement="kedeligt" />
+  <Word Text="rend mig i røven" Replacement="lad mig være" />
+  <Word Text="kælling" Replacement="heks" />
+  <Word Text="kællinge*" Replacement="hekse" />
+  <Word Text="luder" Replacement="heks" />
+  <Word Text="ludere" Replacement="hekse" />
+  <Word Text="luder*" Replacement="heks" />
+  <Word Text="kusse*" Replacement="fjols" />
+  <Word Text="fisse*" Replacement="fjols" />
+  <Word Text="pik" Replacement="tap" />
+  <Word Text="pikhoved*" Replacement="fjols" />
+  <Word Text="pikspiller*" Replacement="fjols" />
+  <Word Text="kneppe" Replacement="kysse" />
+  <Word Text="knepper" Replacement="kysser" />
+  <Word Text="kneppet" Replacement="kysset" />
+  <Word Text="kneppe*" Replacement="kysse" />
+  <Word Text="bitch" Replacement="heks" />
+  <Word Text="bitches" Replacement="hekse" />
+  <Word Text="shit" Replacement="pokkers" />
+  <Word Text="bullshit" Replacement="vrøvl" />
+  <Word Text="svin" Replacement="skarn" Mild="true" />
+  <Word Text="møgsvin" Replacement="skarn" />
+  <Word Text="møgkælling*" Replacement="heks" />
+  <Word Text="idiot" Replacement="fjols" Mild="true" />
+  <Word Text="idioter" Replacement="fjolser" Mild="true" />
+  <Word Text="bøsserøv*" Replacement="fjols" />
+  <Word Text="spasser*" Replacement="fjols" />
+  <Word Text="mongol" Replacement="fjols" />
+  <Word Text="mongoler" Replacement="fjolser" />
+  <Word Text="kraftedme" Replacement="søreme" />
+  <Word Text="edderbankemig" Replacement="søreme" />
+  <Word Text="edderbankeme" Replacement="søreme" />
+  <Word Text="satans" Replacement="pokkers" />
+  <Word Text="satan" Replacement="pokker" />
+  <Word Text="satan i helvede" Replacement="pokkers også" />
+  <Word Text="for helvede" Replacement="for søren" />
+  <Word Text="for satan" Replacement="for pokker" />
+  <Word Text="for fanden" Replacement="for søren" />
+  <Word Text="fanden" Replacement="pokker" Mild="true" />
+  <Word Text="fandens" Replacement="pokkers" Mild="true" />
+  <Word Text="fandme" Replacement="søreme" Mild="true" />
+  <Word Text="sgu" Replacement="skam" Mild="true" />
+  <Word Text="sateme" Replacement="søreme" Mild="true" />
+  <Word Text="helvede" Replacement="pokker" Mild="true" />
+  <Word Text="helvedes" Replacement="pokkers" Mild="true" />
+  <Word Text="møg" Replacement="skidt" Mild="true" />
+  <Word Text="skid" Replacement="prut" Mild="true" />
+</SwearWords>

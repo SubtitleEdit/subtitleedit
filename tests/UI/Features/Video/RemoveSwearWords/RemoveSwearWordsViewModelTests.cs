@@ -1,0 +1,73 @@
+using Avalonia.Headless.XUnit;
+using Nikse.SubtitleEdit.Features.Video.RemoveSwearWords;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
+
+namespace UITests.Features.Video.RemoveSwearWords;
+
+public class RemoveSwearWordsViewModelTests
+{
+    private static readonly SwearWord Hell = new("hell", "heck", true);
+    private static readonly SwearWord Bastard = new("bastard", "rascal", false);
+
+    private static RemoveSwearWordsViewModel Make() => new(new StubWindowService(), new StubFileHelper());
+
+    [AvaloniaFact]
+    public void FoundItems_KeepWhatTheUserDidWhenTheListIsLookedUpAgain()
+    {
+        var words = SwearWordListTests.Words("What the hell. You bastard!");
+        using var vm = Make();
+        vm.SetFoundItems(words, new List<SwearWordHit> { new(4, 1, Bastard) });
+        vm.Items[0].Action = SwearWordAction.Beep;
+        vm.Items[0].IsSelected = false;
+
+        vm.SetFoundItems(words, new List<SwearWordHit> { new(2, 1, Hell), new(4, 1, Bastard) });
+
+        Assert.Equal(new[] { "hell", "bastard" }, vm.Items.Select(p => p.Word));
+        Assert.Equal(SwearWordAction.Beep, vm.Items[1].Action);
+        Assert.False(vm.Items[1].IsSelected);
+        Assert.Same(vm.Items[1], vm.SelectedItem);
+        Assert.Equal(("What the ", "."), (vm.Items[0].SentenceBefore, vm.Items[0].SentenceAfter));
+        Assert.True(vm.HasSelection);
+    }
+
+    [AvaloniaFact]
+    public void StartEarlier_LeavesWordsMovedByHandAlone()
+    {
+        using var vm = Make();
+        vm.StartEarlierMilliseconds = 0;
+        vm.SetFoundItems(SwearWordListTests.Words("What the hell. You bastard!"), new List<SwearWordHit> { new(2, 1, Hell), new(4, 1, Bastard) });
+        vm.Items[1].IsMovedByHand = true;
+
+        vm.StartEarlierMilliseconds = 100;
+
+        Assert.Equal(1.9, vm.Items[0].StartSeconds, 3);
+        Assert.Equal(4.0, vm.Items[1].StartSeconds, 3);
+    }
+
+    [AvaloniaFact]
+    public void Window_OpensAndCloses()
+    {
+        var vm = Make();
+        vm.Initialize(Path.Combine(Path.GetTempPath(), "no-such-video.mp4"), -1, null);
+        var window = new RemoveSwearWordsWindow(vm);
+        window.Show();
+        vm.SetFoundItems(SwearWordListTests.Words("What the hell."), new List<SwearWordHit> { new(2, 1, Hell) });
+
+        Assert.True(vm.HasSelectedItem);
+        window.Close();
+    }
+
+    [Theory]
+    [InlineData("en", "English")]
+    [InlineData("de", "German")]
+    public void FindLanguage_KnowsCodesAndEnglishNames(string code, string name)
+    {
+        var engine = new CosyVoice3CrispAsr();
+
+        Assert.Equal(name, SwearWordVoiceCloner.FindLanguage(new[] { new TtsLanguage("x", "Other"), new TtsLanguage("y", name) }, code, engine)!.Code);
+        Assert.Equal(code, SwearWordVoiceCloner.FindLanguage(new[] { new TtsLanguage("y", code) }, code, engine)!.Code);
+        Assert.Null(SwearWordVoiceCloner.FindLanguage(Array.Empty<TtsLanguage>(), code, engine));
+        Assert.Throws<InvalidOperationException>(() => SwearWordVoiceCloner.FindLanguage(new[] { new TtsLanguage("x", "Other") }, code, engine));
+    }
+}

@@ -13,6 +13,7 @@ public class LanguageVideo
     public LanguageVideoOcr VideoOcr { get; set; } = new();
     public LanguageRemoveBurnedIn RemoveBurnedIn { get; set; } = new();
     public LanguageBackgroundMusic BackgroundMusic { get; set; } = new();
+    public LanguageRemoveSwearWords RemoveSwearWords { get; set; } = new();
     public string GoToVideoPosition { get; set; }
     public string GoToVideoPositionDotDotDot { get; set; }
     public string GenerateBlankVideoDotDotDot { get; set; }

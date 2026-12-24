@@ -169,6 +169,7 @@ using Nikse.SubtitleEdit.Features.Tools.SplitBreakLongLines;
 using Nikse.SubtitleEdit.Features.Tools.SplitSubtitle;
 using Nikse.SubtitleEdit.Features.Translate;
 using Nikse.SubtitleEdit.Features.Video.BackgroundMusic;
+using Nikse.SubtitleEdit.Features.Video.RemoveSwearWords;
 using Nikse.SubtitleEdit.Features.Video.BlankVideo;
 using Nikse.SubtitleEdit.Features.Video.BurnIn;
 using Nikse.SubtitleEdit.Features.Video.CutVideo;
@@ -14256,6 +14257,30 @@ public partial class MainViewModel :
             WindowService.KeepTopmostWhileOwnerActive(window, Window);
             vm.Initialize(_videoFileName);
         });
+    }
+
+    [RelayCommand]
+    private async Task ShowVideoRemoveSwearWords()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_videoFileName))
+        {
+            ShowVideoNotLoadedMessage();
+            return;
+        }
+
+        if (!await RequireFfmpegOk())
+        {
+            return;
+        }
+
+        GetVideoPlayerControl()?.VideoPlayer.Pause();
+        await ShowDialogAsync<RemoveSwearWordsWindow, RemoveSwearWordsViewModel>(
+            vm => { vm.Initialize(_videoFileName, _audioTrack?.FfIndex ?? -1, AudioVisualizer); });
     }
 
     private Window? _remuxVideoWindow;

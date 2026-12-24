@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="fuck" Replacement="heck" />
+  <Word Text="fucks" Replacement="hecks" />
+  <Word Text="fucked" Replacement="wrecked" />
+  <Word Text="fucker*" Replacement="jerk" />
+  <Word Text="fuckin" Replacement="freaking" />
+  <Word Text="fucking" Replacement="freaking" />
+  <Word Text="fuck*" Replacement="freaking" />
+  <Word Text="motherfucker*" Replacement="jerk" />
+  <Word Text="motherfuck*" Replacement="freaking" />
+  <Word Text="fuck off" Replacement="get lost" />
+  <Word Text="fuck you" Replacement="forget you" />
+  <Word Text="shit" Replacement="crud" />
+  <Word Text="shits" Replacement="cruds" />
+  <Word Text="shitty" Replacement="lousy" />
+  <Word Text="shithead*" Replacement="jerk" />
+  <Word Text="shithole*" Replacement="dump" />
+  <Word Text="shitload*" Replacement="bunch" />
+  <Word Text="shitface*" Replacement="jerk" />
+  <Word Text="shitting" Replacement="kidding" />
+  <Word Text="shite" Replacement="crud" />
+  <Word Text="shitshow*" Replacement="mess" />
+  <Word Text="bullshit*" Replacement="nonsense" />
+  <Word Text="horseshit" Replacement="nonsense" />
+  <Word Text="dipshit*" Replacement="fool" />
+  <Word Text="asshole*" Replacement="jerk" />
+  <Word Text="arsehole*" Replacement="jerk" />
+  <Word Text="dumbass*" Replacement="dummy" />
+  <Word Text="jackass*" Replacement="fool" />
+  <Word Text="smartass*" Replacement="wise guy" />
+  <Word Text="badass*" Replacement="tough" />
+  <Word Text="bitch" Replacement="witch" />
+  <Word Text="bitches" Replacement="witches" />
+  <Word Text="bitch*" Replacement="whining" />
+  <Word Text="son of a bitch" Replacement="son of a gun" />
+  <Word Text="sons of bitches" Replacement="sons of guns" />
+  <Word Text="bastard" Replacement="rascal" />
+  <Word Text="bastards" Replacement="rascals" />
+  <Word Text="goddamn*" Replacement="darn" />
+  <Word Text="goddam" Replacement="darn" />
+  <Word Text="god damn" Replacement="darn" />
+  <Word Text="cunt*" Replacement="jerk" />
+  <Word Text="dick" Replacement="jerk" />
+  <Word Text="dickhead*" Replacement="jerk" />
+  <Word Text="cock" Replacement="rooster" />
+  <Word Text="cocksucker*" Replacement="jerk" />
+  <Word Text="prick" Replacement="jerk" />
+  <Word Text="pricks" Replacement="jerks" />
+  <Word Text="pussy" Replacement="wimp" />
+  <Word Text="pussies" Replacement="wimps" />
+  <Word Text="twat" Replacement="twit" />
+  <Word Text="twats" Replacement="twits" />
+  <Word Text="wanker*" Replacement="twit" />
+  <Word Text="bollocks" Replacement="nonsense" />
+  <Word Text="slut" Replacement="flirt" />
+  <Word Text="sluts" Replacement="flirts" />
+  <Word Text="slutty" Replacement="flirty" />
+  <Word Text="whore*" Replacement="flirt" />
+  <Word Text="piss off" Replacement="get lost" />
+  <Word Text="pissed off" Replacement="ticked off" />
+  <Word Text="pissed" Replacement="angry" />
+  <Word Text="piss*" Replacement="ticked" />
+  <Word Text="ass" Replacement="butt" Mild="true" />
+  <Word Text="arse" Replacement="bum" Mild="true" />
+  <Word Text="damn" Replacement="darn" Mild="true" />
+  <Word Text="damned" Replacement="darned" Mild="true" />
+  <Word Text="dammit" Replacement="darn it" Mild="true" />
+  <Word Text="damnit" Replacement="darn it" Mild="true" />
+  <Word Text="hell" Replacement="heck" Mild="true" />
+  <Word Text="crap" Replacement="crud" Mild="true" />
+  <Word Text="crappy" Replacement="lousy" Mild="true" />
+  <Word Text="bloody" Replacement="blooming" Mild="true" />
+  <Word Text="bugger*" Replacement="bother" Mild="true" />
+  <Word Text="god" Replacement="gosh" Mild="true" />
+  <Word Text="jesus christ" Replacement="jeepers" Mild="true" />
+  <Word Text="jesus" Replacement="jeez" Mild="true" />
+  <Word Text="christ" Replacement="crikey" Mild="true" />
+  <Word Text="screw you" Replacement="forget you" Mild="true" />
+</SwearWords>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="caralho" Replacement="caramba" />
+  <Word Text="do caralho" Replacement="e tanto" />
+  <Word Text="porra" Replacement="poxa" />
+  <Word Text="merda" Replacement="droga" />
+  <Word Text="merdas" Replacement="bobagens" />
+  <Word Text="puta" Replacement="danada" />
+  <Word Text="putas" Replacement="danadas" />
+  <Word Text="puto" Replacement="bravo" />
+  <Word Text="putos" Replacement="bravos" />
+  <Word Text="puta que pariu" Replacement="puxa vida" />
+  <Word Text="puta que o pariu" Replacement="puxa vida" />
+  <Word Text="filho da puta" Replacement="safado" />
+  <Word Text="filhos da puta" Replacement="safados" />
+  <Word Text="filha da puta" Replacement="safada" />
+  <Word Text="foda" Replacement="dureza" />
+  <Word Text="foder" Replacement="estragar" />
+  <Word Text="fodido" Replacement="ferrado" />
+  <Word Text="fodida" Replacement="ferrada" />
+  <Word Text="fodidos" Replacement="ferrados" />
+  <Word Text="fode*" Replacement="estraga" />
+  <Word Text="foda-se" Replacement="dane-se" />
+  <Word Text="foda se" Replacement="dane-se" />
+  <Word Text="fodeu" Replacement="danou-se" />
+  <Word Text="vai se foder" Replacement="vai ver se eu estou na esquina" />
+  <Word Text="cu" Replacement="traseiro" />
+  <Word Text="vai tomar no cu" Replacement="vai passear" />
+  <Word Text="tomar no cu" Replacement="passear" />
+  <Word Text="cuzão" Replacement="bobão" />
+  <Word Text="cuzões" Replacement="bobões" />
+  <Word Text="buceta" Replacement="caramba" />
+  <Word Text="boceta" Replacement="caramba" />
+  <Word Text="viado" Replacement="bobo" />
+  <Word Text="viados" Replacement="bobos" />
+  <Word Text="arrombado*" Replacement="safado" />
+  <Word Text="arrombada*" Replacement="safada" />
+  <Word Text="cacete" Replacement="caramba" />
+  <Word Text="corno" Replacement="bobo" />
+  <Word Text="cabrão" Replacement="malandro" />
+  <Word Text="cabrões" Replacement="malandros" />
+  <Word Text="paneleiro*" Replacement="bobo" />
+  <Word Text="piroca" Replacement="caramba" />
+  <Word Text="vadia" Replacement="bruxa" />
+  <Word Text="vadias" Replacement="bruxas" />
+  <Word Text="vagabunda*" Replacement="bruxa" />
+  <Word Text="escroto*" Replacement="nojento" />
+  <Word Text="punheta" Replacement="bobagem" />
+  <Word Text="punheteiro*" Replacement="bobo" />
+  <Word Text="bunda" Replacement="bumbum" Mild="true" />
+  <Word Text="bosta" Replacement="droga" Mild="true" />
+  <Word Text="cagar" Replacement="estragar" Mild="true" />
+  <Word Text="cagada" Replacement="trapalhada" Mild="true" />
+  <Word Text="cagadas" Replacement="trapalhadas" Mild="true" />
+  <Word Text="maldito*" Replacement="danado" Mild="true" />
+  <Word Text="maldita*" Replacement="danada" Mild="true" />
+  <Word Text="idiota*" Replacement="bobo" Mild="true" />
+  <Word Text="desgraçado*" Replacement="malandro" Mild="true" />
+  <Word Text="desgraçada*" Replacement="malandra" Mild="true" />
+</SwearWords>

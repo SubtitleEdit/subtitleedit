@@ -24,6 +24,7 @@ public class ShortcutsMenuCommandNamesTests
     [InlineData(nameof(MainViewModel.ShowVideoSetOffsetCommand))]
     [InlineData(nameof(MainViewModel.ShowVideoRemuxVideoCommand))]
     [InlineData(nameof(MainViewModel.ShowVideoBackgroundMusicCommand))]
+    [InlineData(nameof(MainViewModel.ShowVideoRemoveSwearWordsCommand))]
     [InlineData(nameof(MainViewModel.ShowSyncToAudioCommand))]
     [InlineData(nameof(MainViewModel.ShowSyncAudioTrackCommand))]
     public void MenuCommand_HasACleanName(string command)

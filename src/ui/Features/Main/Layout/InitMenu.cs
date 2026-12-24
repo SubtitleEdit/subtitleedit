@@ -702,6 +702,11 @@ public static class InitMenu
             },
             new MenuItem
             {
+                Header = Se.Language.Video.RemoveSwearWords.RemoveSwearWordsDotDotDot,
+                Command = vm.ShowVideoRemoveSwearWordsCommand,
+            },
+            new MenuItem
+            {
                 Header = Se.Language.Video.RemuxVideoDotDotDot,
                 Command = vm.ShowVideoRemuxVideoCommand,
             },

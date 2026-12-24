@@ -162,6 +162,7 @@ using Nikse.SubtitleEdit.Features.Tools.SplitSubtitle;
 using Nikse.SubtitleEdit.Features.Translate;
 using Nikse.SubtitleEdit.Features.Translate.LlamaCppEngineSettings;
 using Nikse.SubtitleEdit.Features.Video.BackgroundMusic;
+using Nikse.SubtitleEdit.Features.Video.RemoveSwearWords;
 using Nikse.SubtitleEdit.Features.Video.BlankVideo;
 using Nikse.SubtitleEdit.Features.Video.BurnIn;
 using Nikse.SubtitleEdit.Features.Video.Chapters;
@@ -408,6 +409,8 @@ public static class DependencyInjectionExtensions
         collection.AddTransient<BinaryResizeImagesViewModel>();
         collection.AddTransient<BinarySettingsViewModel>();
         collection.AddTransient<BackgroundMusicViewModel>();
+        collection.AddTransient<RemoveSwearWordsViewModel>();
+        collection.AddTransient<SwearWordListViewModel>();
         collection.AddTransient<BlankVideoViewModel>();
         collection.AddTransient<BookmarkEditViewModel>();
         collection.AddTransient<BookmarksListViewModel>();
