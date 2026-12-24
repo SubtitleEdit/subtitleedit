@@ -12,8 +12,8 @@ namespace Nikse.SubtitleEdit.Features.Video.VideoOcr;
 /// <summary>
 /// Sharpens the subtitle boundaries after line building. The scan samples the video at a
 /// few frames per second, so every start/end time snaps to that grid - 200ms bins at the
-/// default 5 fps. For each boundary this re-extracts just the one coarse interval around
-/// it at <see cref="FineFps"/>, computes the same brightness masks the grouper uses, and
+/// default 5 fps. For each boundary this re-extracts just the source frames around it
+/// (see <see cref="GetSearchWindow"/>), computes the same brightness masks the grouper uses, and
 /// finds the frame where the subtitle actually appears or disappears. No OCR is involved,
 /// so the cost is two tiny ffmpeg calls per subtitle.
 /// </summary>
@@ -83,35 +83,60 @@ public static class VideoOcrTimingRefiner
     {
         var coarseStepMs = 1000.0 / context.CoarseFps;
 
-        // Start: the subtitle was first seen on the coarse frame at StartMs, so the true
-        // appearance lies within the coarse step before it.
+        // Start: first seen on the coarse frame at StartMs. End: last seen on the coarse frame
+        // before EndMs. GetSearchWindow tells how far the real change can be from those times.
         var startReference = LoadCoarseMask(context, (int)Math.Round((line.StartMs - context.OffsetMs) * context.CoarseFps / 1000.0));
         if (startReference != null)
         {
-            var windowStart = Math.Max(0, line.StartMs - coarseStepMs);
-            var frames = await ExtractWindowAsync(context, windowStart, line.StartMs - windowStart + 60, cancellationToken);
-            var refined = PickTransition(GetSimilarities(frames, startReference, context), findStart: true, FallbackStepMs);
+            var (windowStart, windowEnd) = GetSearchWindow(line.StartMs, coarseStepMs);
+            var frames = await ExtractWindowAsync(context, windowStart, windowEnd, cancellationToken);
+            line.StartMs = RefineStart(line.StartMs, line.EndMs, GetSimilarities(frames, startReference, context));
             CleanUp(frames);
-            if (refined.HasValue && refined.Value < line.StartMs)
-            {
-                line.StartMs = refined.Value;
-            }
         }
 
-        // End: the subtitle was last seen on the coarse frame before EndMs, so the true
-        // disappearance lies within the final coarse step.
         var endReference = LoadCoarseMask(context, (int)Math.Round((line.EndMs - context.OffsetMs) * context.CoarseFps / 1000.0) - 1);
         if (endReference != null)
         {
-            var windowStart = Math.Max(0, line.EndMs - coarseStepMs);
-            var frames = await ExtractWindowAsync(context, windowStart, line.EndMs - windowStart + 60, cancellationToken);
-            var refined = PickTransition(GetSimilarities(frames, endReference, context), findStart: false, FallbackStepMs);
+            var (windowStart, windowEnd) = GetSearchWindow(line.EndMs, coarseStepMs);
+            var frames = await ExtractWindowAsync(context, windowStart, windowEnd, cancellationToken);
+            line.EndMs = RefineEnd(line.StartMs, line.EndMs, GetSimilarities(frames, endReference, context));
             CleanUp(frames);
-            if (refined.HasValue && refined.Value < line.EndMs && refined.Value > line.StartMs)
-            {
-                line.EndMs = refined.Value;
-            }
         }
+    }
+
+    /// <summary>
+    /// The part of the video that can hold the change behind a coarse time. The scan's ffmpeg
+    /// "fps" filter rounds to the nearest output frame, so a coarse frame shows the video up to
+    /// half a step after its own time: text appearing at 40.28 is already on the frame at 40.2.
+    /// The change is therefore up to half a step before or after the coarse time. The full step
+    /// before it costs little and still covers a coarse frame that missed the text.
+    /// </summary>
+    internal static (double StartMs, double EndMs) GetSearchWindow(double coarseMs, double coarseStepMs)
+    {
+        return (Math.Max(0, coarseMs - coarseStepMs), coarseMs + coarseStepMs / 2.0);
+    }
+
+    /// <summary>The start from the search window's frames, before or after the coarse start.</summary>
+    internal static double RefineStart(double startMs, double endMs, IReadOnlyList<(double TimeMs, bool IsSimilar)> frames)
+    {
+        var refined = PickTransition(frames, findStart: true, FallbackStepMs);
+        return refined.HasValue && refined.Value < endMs ? refined.Value : startMs;
+    }
+
+    /// <summary>
+    /// The end from the search window's frames, before or after the coarse end. Text still shown
+    /// on the window's last frame has no visible end there (the scanned range or the video stops
+    /// first), so that never moves the end later.
+    /// </summary>
+    internal static double RefineEnd(double startMs, double endMs, IReadOnlyList<(double TimeMs, bool IsSimilar)> frames)
+    {
+        var refined = PickTransition(frames, findStart: false, FallbackStepMs);
+        if (!refined.HasValue || refined.Value <= startMs || (frames[^1].IsSimilar && refined.Value > endMs))
+        {
+            return endMs;
+        }
+
+        return refined.Value;
     }
 
     /// <summary>
@@ -194,8 +219,13 @@ public static class VideoOcrTimingRefiner
     /// each label off by up to one source frame - the dominant part of the remaining error.
     /// </summary>
     private static async Task<List<(string FileName, double TimeMs)>> ExtractWindowAsync(
-        Context context, double windowStartMs, double lengthMs, CancellationToken cancellationToken)
+        Context context, double windowStartMs, double windowEndMs, CancellationToken cancellationToken)
     {
+        // ffmpeg's "-t" can drop the last frame of the window (it rounds to the frame rate, which
+        // matters for low ones), so ask for more and cut by the frames' real times below.
+        const double extraMs = 150;
+        var lengthMs = windowEndMs - windowStartMs + extraMs;
+
         var folder = Path.Combine(context.FramesFolder, "refine_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
 
@@ -280,6 +310,12 @@ public static class VideoOcrTimingRefiner
             lock (frameTimes)
             {
                 time = frameTimes.TryGetValue(i, out var t) ? t : windowStartMs + i * FallbackStepMs;
+            }
+
+            // The first frame always stays: CleanUp finds the folder by it.
+            if (i > 0 && time > windowEndMs + 1)
+            {
+                break;
             }
 
             result.Add((files[i], time));
