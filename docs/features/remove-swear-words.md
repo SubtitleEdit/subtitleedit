@@ -79,8 +79,6 @@ Your changes are kept in `<language>_SwearWords_User.xml` in the Dictionaries fo
 
 You are asked before anything is downloaded.
 
-On macOS, FireRedTTS3 can take minutes per sentence here, as it is slow to change voice. Another engine is a better choice.
-
 ## Keyboard Shortcuts
 
 | Key | Action |
