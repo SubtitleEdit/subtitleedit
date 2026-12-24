@@ -112,3 +112,19 @@ jobs:
             **/TestResults/**/*.trx
             tests/UI/TestResults/**/*.log
           if-no-files-found: ignore
+
+  windows-encoding:
+    name: Windows encoding (CP936 and CP1252)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test CrispASR process settings
+        run: dotnet test tests/libuilogic/LibUiLogicTests.csproj -c Release --filter Category=ExternalToolEncoding -- RunConfiguration.TreatNoTestsAsError=true
+
+      - name: Test external tool settings and legacy Windows pipes
+        run: dotnet test tests/UI/UITests.csproj -c Release -p:RunAnalyzers=false --filter Category=ExternalToolEncoding --logger "console;verbosity=normal" -- RunConfiguration.TreatNoTestsAsError=true

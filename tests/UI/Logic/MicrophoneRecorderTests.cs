@@ -13,6 +13,7 @@ namespace UITests.Logic;
 public class MicrophoneRecorderTests
 {
     [Fact]
+    [Trait("Category", "ExternalToolEncoding")]
     public void DeviceProbe_PreservesUtf8DshowNameForCapture()
     {
         var info = MicrophoneRecorder.CreateDeviceProbeStartInfo("ffmpeg", "-list_devices true -f dshow -i dummy");
