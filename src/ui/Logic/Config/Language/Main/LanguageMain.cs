@@ -1,4 +1,4 @@
-﻿namespace Nikse.SubtitleEdit.Logic.Config.Language.Main;
+namespace Nikse.SubtitleEdit.Logic.Config.Language.Main;
 
 public class LanguageMain
 {
@@ -178,6 +178,7 @@ public class LanguageMain
     public string VideoBrightnessSetTo { get; set; }
     public string VideoContrastSetTo { get; set; }
     public string ColorHint { get; set; }
+    public string FontHint { get; set; }
     public string RemoveFormattingHint { get; set; }
     public string AssaResolutionResamplerDone { get; set; }
     public string SnappedXTimesToFrames { get; set; }
@@ -395,6 +396,7 @@ public class LanguageMain
         VideoBrightnessSetTo = "Brightness: {0}";
         VideoContrastSetTo = "Contrast: {0}";
         ColorHint = "Color selected lines";
+        FontHint = "Set font and size for selected text";
         RemoveFormattingHint = "Remove formatting from selected lines";
         AssaResolutionResamplerDone = "ASSA resolution changed.";
         SnappedXTimesToFrames = "Snapped {0} time codes to frames at {1:0.###} fps";

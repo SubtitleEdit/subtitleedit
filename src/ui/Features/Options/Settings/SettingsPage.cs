@@ -1318,6 +1318,7 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAlignment, nameof(_vm.TextBoxButtonShowAlignment)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowSplit, nameof(_vm.TextBoxButtonShowSplit)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowColor, nameof(_vm.TextBoxButtonShowColor)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowFont, nameof(_vm.TextBoxButtonShowFont)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRemoveFormatting, nameof(_vm.TextBoxButtonShowRemoveFormatting)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAiAssistant, nameof(_vm.TextBoxButtonShowAiAssistant)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRecordSpeech, nameof(_vm.TextBoxButtonShowRecordSpeech)),

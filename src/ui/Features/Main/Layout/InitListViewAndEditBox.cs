@@ -2432,6 +2432,83 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(colorButton);
         }
 
+        if (Se.Settings.Appearance.TextBoxShowButtonFont)
+        {
+            var fontFlyout = new MenuFlyout();
+            WindowService.SuspendUndockedTopmostWhileOpen(fontFlyout);
+            var fontNameItem = new MenuItem { Header = Se.Language.General.FontNameDotDotDot };
+            fontNameItem.Click += (_, _) =>
+            {
+                var tb = vm.EditTextBoxOriginal.IsFocused ? vm.EditTextBoxOriginal : vm.EditTextBox;
+                var isAssa = vm.SelectedSubtitleFormat is Nikse.SubtitleEdit.Core.SubtitleFormats.AdvancedSubStationAlpha;
+                var before = tb.Text ?? string.Empty;
+                if (!isAssa)
+                {
+                    var cleaned = System.Text.RegularExpressions.Regex.Replace(
+                        before,
+                        @"<font\s+face=[""'][^""']*[""']\s*>([\s\S]*?)</font>",
+                        "$1",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    cleaned = System.Text.RegularExpressions.Regex.Replace(
+                        cleaned,
+                        @"(<font\b[^>]*?)\s+face=[""'][^""']*[""']",
+                        "$1",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                    tb.Text = cleaned;
+                }
+                else
+                {
+                    tb.Text = System.Text.RegularExpressions.Regex.Replace(before, @"\{\\fn[^}]*\}", string.Empty);
+                }
+
+                tb.Focus();
+                if (vm.TextBoxFontNameCommand.CanExecute(null))
+                {
+                    vm.TextBoxFontNameCommand.Execute(null);
+                }
+            };
+            var fontSizeMenu = new MenuItem { Header = Se.Language.General.FontSize };
+            foreach (var size in new[] { 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 42, 48, 56, 64, 72, 80, 90, 100, 120, 144 })
+            {
+                var capturedSize = size;
+                var sizeItem = new MenuItem { Header = capturedSize.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+                sizeItem.Click += (_, _) =>
+                {
+                    var tb = vm.EditTextBoxOriginal.IsFocused ? vm.EditTextBoxOriginal : vm.EditTextBox;
+                    var text = tb.Text ?? string.Empty;
+                    var start = Math.Min(tb.SelectionStart, tb.SelectionEnd);
+                    var len = Math.Abs(tb.SelectionEnd - tb.SelectionStart);
+                    var isAssa = vm.SelectedSubtitleFormat is Nikse.SubtitleEdit.Core.SubtitleFormats.AdvancedSubStationAlpha;
+                    var openTag = isAssa ? $"{{\\fs{capturedSize}}}" : $"<font size=\"{capturedSize}\">";
+                    var closeTag = isAssa ? @"{\fs}" : "</font>";
+                    if (len == 0 || len == text.Length)
+                    {
+                        var cleaned = isAssa
+                            ? System.Text.RegularExpressions.Regex.Replace(text, @"\{\\fs\d*(?:\.\d+)?\}", string.Empty)
+                            : System.Text.RegularExpressions.Regex.Replace(text, @"<font\s+size=[""']\d+[""']\s*>([\s\S]*?)</font>", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        if (!isAssa)
+                        {
+                            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"(<font\b[^>]*?)\s+size=[""']\d+[""']", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                        }
+                        tb.Text = isAssa ? openTag + cleaned : openTag + cleaned + closeTag;
+                    }
+                    else
+                    {
+                        var sel = text.Substring(start, len);
+                        tb.Text = text.Remove(start, len).Insert(start, openTag + sel + closeTag);
+                    }
+                    tb.Focus();
+                };
+                fontSizeMenu.Items.Add(sizeItem);
+            }
+            fontFlyout.Items.Add(fontNameItem);
+            fontFlyout.Items.Add(fontSizeMenu);
+            var fontButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.FormatSize, Se.Language.Main.FontHint);
+            fontButton.Flyout = fontFlyout;
+            buttonPanel.Children.Add(fontButton);
+        }
+
+
         if (Se.Settings.Appearance.TextBoxShowButtonRemoveFormatting)
         {
             var removeFormattingButton = UiUtil.MakeButton(vm.RemoveFormattingAllCommand, IconNames.FormatClear, Se.Language.Main.RemoveFormattingHint);
