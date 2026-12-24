@@ -227,6 +227,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Media
                     sb.AppendLine(args.Data);
                 };
                 process.StartInfo.RedirectStandardOutput = true;
+                process.StartInfo.StandardErrorEncoding = Encoding.UTF8;
                 process.StartInfo.RedirectStandardError = true;
                 process.Start();
                 process.BeginOutputReadLine();

@@ -39370,6 +39370,7 @@ public partial class MainViewModel :
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true
             };
 

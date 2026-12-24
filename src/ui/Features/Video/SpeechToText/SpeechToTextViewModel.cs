@@ -5401,6 +5401,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
         _audioExtractProcess.ErrorDataReceived += (sender, args) => { _ffmpegLog.AppendLine(args.Data); };
 
+        _audioExtractProcess.StartInfo.StandardErrorEncoding = Encoding.UTF8;
         _audioExtractProcess.StartInfo.RedirectStandardError = true;
 #pragma warning disable CA1416
         _audioExtractProcess.Start();

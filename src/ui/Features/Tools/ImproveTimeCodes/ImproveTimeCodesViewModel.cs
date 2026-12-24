@@ -24,6 +24,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -1385,7 +1386,9 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
+                StandardOutputEncoding = Encoding.UTF8,
                 RedirectStandardOutput = true,
                 WorkingDirectory = workingDirectory ?? string.Empty,
             },

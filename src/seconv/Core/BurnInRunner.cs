@@ -1,6 +1,7 @@
 using Nikse.SubtitleEdit.UiLogic.Media;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
@@ -240,6 +241,7 @@ internal static class BurnInRunner
                 Arguments = BuildArguments(Path.GetFullPath(videoFileName), stagingFileName, ffmpegArgs),
                 WorkingDirectory = workFolder,
                 UseShellExecute = false,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 CreateNoWindow = true,
             }

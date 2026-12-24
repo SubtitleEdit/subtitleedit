@@ -502,6 +502,7 @@ public sealed class SwearWordAudioProcessor
                 UseShellExecute = false,
                 RedirectStandardInput = redirectInput,
                 RedirectStandardOutput = true,
+                StandardErrorEncoding = Encoding.UTF8,
                 RedirectStandardError = true,
                 WorkingDirectory = Path.GetDirectoryName(fileName) ?? string.Empty,
             },
