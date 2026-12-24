@@ -69,6 +69,57 @@ public class FixCommonErrorsEditBoxTests
         Assert.Equal(line.Text, paragraph.Text);
     }
 
+    private static void ClickRow(Window window, TableView grid, int index)
+    {
+        // Click past the Apply checkbox in the fixes grid.
+        var row = grid.ContainerFromIndex(index)!;
+        var point = row.TranslatePoint(new Point(110, row.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    [AvaloniaFact]
+    public void SelectingAnotherPreviewLine_ClearsHighlightButKeepsApplyChecked()
+    {
+        var (vm, first, paragraph) = MakeVm("Hello");
+        paragraph.Number = first.Number = 1;
+        var other = new Paragraph("World", 4000, 5000) { Number = 2 };
+        vm.FixedSubtitle.Paragraphs.Add(other);
+        var second = new SubtitleLineViewModel(other, new SubRip());
+        vm.Paragraphs.Add(second);
+        vm.IsStepOne = false;
+        var window = new FixCommonErrorsWindow(vm);
+        try
+        {
+            var fix = new FixDisplayItem(other, 2, "Spaces", " World", "World", true);
+            vm.VisibleFixes.Add(fix);
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var fixes = window.GetVisualDescendants().OfType<TableView>()
+                .Single(grid => grid.ItemsSource == vm.VisibleFixes);
+
+            ClickRow(window, fixes, 0);
+            Assert.Same(second, vm.SelectedParagraph);
+            Assert.Same(fix, vm.SelectedFix);
+
+            ClickRow(window, vm.GridSubtitles, 0);
+            Assert.Same(first, vm.SelectedParagraph);
+            Assert.Null(fixes.SelectedItem);
+            Assert.Null(vm.SelectedFix);
+            Assert.True(fix.IsSelected);
+
+            ClickRow(window, fixes, 0);
+            Assert.Same(second, vm.SelectedParagraph);
+            Assert.Same(fix, fixes.SelectedItem);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void ClickingAlreadySelectedFirstFix_ReturnsPreviewToItsLine()
     {
@@ -91,6 +142,8 @@ public class FixCommonErrorsEditBoxTests
             Dispatcher.UIThread.RunJobs();
             var fixes = window.GetVisualDescendants().OfType<TableView>()
                 .Single(grid => grid.ItemsSource == vm.VisibleFixes);
+            Assert.Null(fixes.SelectedItem);
+            fixes.SelectedIndex = 0;
             Assert.Same(fix, fixes.SelectedItem);
             var preview = vm.GridSubtitles.GetRowsScrollViewer()!;
             preview.ScrollToEnd();
@@ -98,14 +151,7 @@ public class FixCommonErrorsEditBoxTests
             Assert.True(preview.Offset.Y > 0);
             Assert.Same(first, vm.GridSubtitles.SelectedItem);
 
-            var row = fixes.ContainerFromIndex(0)!;
-            // Click the number column, just past the Apply checkbox.
-            var point = row.TranslatePoint(new Point(110, row.Bounds.Height / 2), window)!.Value;
-            window.MouseMove(point);
-            window.MouseDown(point, MouseButton.Left);
-            window.MouseUp(point, MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-
+            ClickRow(window, fixes, 0);
             Assert.Equal(0, preview.Offset.Y);
         }
         finally

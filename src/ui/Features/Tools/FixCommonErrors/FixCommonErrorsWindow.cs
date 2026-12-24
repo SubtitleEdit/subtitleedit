@@ -498,7 +498,7 @@ public class FixCommonErrorsWindow : Window
 
     private Grid MakeStep2Grid()
     {
-        var dataGridFixes = TableViewExtras.MakeTableView();
+        var dataGridFixes = TableViewExtras.MakeTableView(alwaysSelected: false);
         dataGridFixes.DataContext = _vm;
         dataGridFixes.ItemsSource = _vm.VisibleFixes;
 
@@ -626,22 +626,35 @@ public class FixCommonErrorsWindow : Window
         // selected row's checkbox is the piece the old DataGridCheckboxMultiSelect provided.
         TableViewExtras.AddSpaceToggle<FixDisplayItem>(dataGridFixes,
             item => item.IsSelected, _vm.SetFixesSelected);
-        // Keep the subtitle preview following the focused fix (the old helper's
-        // onFocusedItemChanged callback).
+        // Following a fix must preserve the user's selection, including multi-selection.
+        var followingFix = false;
+        void ShowFix(FixDisplayItem item)
+        {
+            followingFix = true;
+            try
+            {
+                _vm.SelectAndScrollTo(item);
+            }
+            finally
+            {
+                followingFix = false;
+            }
+        }
+
         dataGridFixes.SelectionChanged += (_, _) =>
         {
             if (dataGridFixes.SelectedItem is FixDisplayItem item)
             {
-                _vm.SelectAndScrollTo(item);
+                ShowFix(item);
             }
         };
-        // AlwaysSelected preselects the first fix, so clicking it won't raise SelectionChanged.
+        // Clicking a highlighted fix after scrolling the preview won't raise SelectionChanged.
         dataGridFixes.AddHandler(InputElement.TappedEvent, (_, e) =>
         {
             // Bound cells can have the displayed value as their data context.
             if ((e.Source as Visual)?.FindAncestorOfType<TableViewRow>(includeSelf: true)?.DataContext is FixDisplayItem item)
             {
-                _vm.SelectAndScrollTo(item);
+                ShowFix(item);
             }
         }, handledEventsToo: true);
 
@@ -852,6 +865,13 @@ public class FixCommonErrorsWindow : Window
         dataGridSubtitles.Bind(TableView.SelectedItemProperty, new Binding(nameof(_vm.SelectedParagraph)));
         AutomationProperties.SetName(dataGridSubtitles, Se.Language.General.Preview);
         _vm.GridSubtitles = dataGridSubtitles;
+        dataGridSubtitles.SelectionChanged += (_, _) =>
+        {
+            if (!followingFix)
+            {
+                dataGridFixes.Selection.Clear();
+            }
+        };
         // Home/End jump to the first/last row even when focus is on the grid itself
         // (this replaces the hand-rolled tunnel handler the DataGrid needed).
         TableViewExtras.AttachListNavigation(dataGridSubtitles);
