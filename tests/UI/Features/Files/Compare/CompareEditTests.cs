@@ -503,6 +503,259 @@ public class CompareEditTests : IDisposable
         Assert.Equal(first + 3, vm.Rows.IndexOf(vm.SelectedRow!));
     }
 
+    [AvaloniaTheory]
+    [InlineData("second")]
+    [InlineData("top")]
+    [InlineData("clipped")]
+    [InlineData("bottom")]
+    public void TakeReference_InTheDifferencesView_KeepsTheRowsAboveInPlace(string where)
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        if (where is "top" or "clipped")
+        {
+            // Line the first row up with the top of the view, or hide its first few pixels.
+            var hidden = where == "clipped" ? 10 : 0;
+            scrollViewer.Offset = new Vector(0, scrollViewer.Offset.Y + VisibleRows(vm, scrollViewer)[0].Top + hidden);
+            Settle(window);
+            Assert.Equal(-hidden, VisibleRows(vm, scrollViewer)[0].Top, 1.0);
+        }
+
+        var visible = VisibleRows(vm, scrollViewer);
+        var index = where switch
+        {
+            "top" or "clipped" => visible[0].Index,
+            "bottom" => visible[^1].Index,
+            _ => visible[1].Index,
+        };
+        var row = vm.Rows[index];
+        var top = RowTop(vm, scrollViewer, index);
+        var aboveId = vm.Rows[index - 1].Left.Line!.Id;
+        var aboveTop = where == "second" ? RowTop(vm, scrollViewer, index - 1) : 0; // off screen rows may not exist
+        var nextId = vm.Rows[index + 1].Left.Line!.Id;
+
+        vm.TakeReferenceCommand.Execute(row);
+        Settle(window);
+
+        Assert.Equal(nextId, vm.Rows[index].Left.Line!.Id);
+        Assert.Same(vm.Rows[index], vm.SelectedRow);
+        Assert.Equal(aboveId, vm.Rows[index - 1].Left.Line!.Id);
+        if (where == "bottom")
+        {
+            // The row moving up is selected, so the list may scroll to show all of it.
+            Assert.InRange(RowTop(vm, scrollViewer, index), 0, top + 1);
+        }
+        else
+        {
+            Assert.Equal(top, RowTop(vm, scrollViewer, index), 1.0);
+            if (where == "second")
+            {
+                Assert.Equal(aboveTop, RowTop(vm, scrollViewer, index - 1), 1.0);
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void TakeReference_WhenOnlyTheBottomOfATallRowIsVisible_KeepsTheShorterReplacementVisible()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        var index = VisibleRows(vm, scrollViewer).Skip(1).First(p =>
+            vm.RowsView!.ContainerFromIndex(p.Index)!.Bounds.Height >
+            vm.RowsView.ContainerFromIndex(p.Index + 1)!.Bounds.Height + 5).Index;
+        var bottom = RowTop(vm, scrollViewer, index + 1);
+        scrollViewer.Offset = new Vector(0, scrollViewer.Offset.Y + bottom - 5);
+        Settle(window);
+        Assert.Equal(index, VisibleRows(vm, scrollViewer)[0].Index);
+        Assert.Equal(5, RowTop(vm, scrollViewer, index + 1), 1.0);
+
+        vm.TakeReferenceCommand.Execute(vm.Rows[index]);
+        Settle(window);
+
+        Assert.Same(vm.Rows[index], vm.SelectedRow);
+        Assert.Contains(VisibleRows(vm, scrollViewer), p => p.Index == index);
+    }
+
+    [AvaloniaFact]
+    public void TakeReference_ByClickingTheArrow_DoesNotMoveTheList()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        var index = VisibleRows(vm, scrollViewer)[2].Index;
+        var top = RowTop(vm, scrollViewer, index);
+        var nextId = vm.Rows[index + 1].Left.Line!.Id;
+        var arrow = vm.RowsView!.ContainerFromIndex(index)!.GetVisualDescendants().OfType<Button>()
+            .First(p => p.Command == vm.TakeReferenceCommand && p.IsEffectivelyVisible);
+        var point = arrow.TranslatePoint(new Point(arrow.Bounds.Width / 2, arrow.Bounds.Height / 2), window)!.Value;
+
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Settle(window);
+
+        Assert.Equal(1, vm.PendingChangeCount);
+        Assert.Equal(nextId, vm.Rows[index].Left.Line!.Id);
+        Assert.Equal(top, RowTop(vm, scrollViewer, index), 1.0);
+    }
+
+    [AvaloniaFact]
+    public void TakeReference_OnTheLastDifference_SelectsTheOneBefore()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(int.MaxValue);
+        var count = vm.Rows.Count;
+        var previousId = vm.Rows[count - 2].Left.Line!.Id;
+
+        vm.TakeReferenceCommand.Execute(vm.Rows[count - 1]);
+        Settle(window);
+
+        Assert.Equal(count - 1, vm.Rows.Count);
+        Assert.Equal(previousId, vm.SelectedRow!.Left.Line!.Id);
+        Assert.Contains(VisibleRows(vm, scrollViewer), p => p.Index == count - 2);
+    }
+
+    [AvaloniaFact]
+    public void TakeReference_OnTheOnlyDifference_EmptiesTheList()
+    {
+        var vm = Open(MakeLines(("One", 0), ("Too", 2000)), MakeLines(("One", 0), ("Two", 2000)));
+        vm.ShowDifferencesCommand.Execute(null);
+        Settle();
+
+        vm.TakeReferenceCommand.Execute(Assert.Single(vm.Rows));
+        Settle();
+
+        Assert.Empty(vm.Rows);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("delete")]
+    [InlineData("insert")]
+    [InlineData("undo")]
+    public void ChangingTheDifferences_DoesNotMoveTheList(string change)
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        var index = VisibleRows(vm, scrollViewer)[2].Index;
+        var aboveId = vm.Rows[index - 1].Left.Line!.Id;
+
+        if (change == "insert")
+        {
+            // Deleting leaves its reference line behind as a row that can be inserted again.
+            vm.DeleteCurrentLineCommand.Execute(vm.Rows[index]);
+            Settle(window);
+        }
+        else if (change == "undo")
+        {
+            vm.TakeReferenceCommand.Execute(vm.Rows[index]);
+            Settle(window);
+        }
+
+        // Undo brings a line back, so it is the selected line that stays put there.
+        var held = change == "undo" ? vm.Rows.IndexOf(vm.SelectedRow!) : index - 1;
+        var heldId = vm.Rows[held].Left.Line!.Id;
+        var heldTop = RowTop(vm, scrollViewer, held);
+        if (change == "delete")
+        {
+            vm.DeleteCurrentLineCommand.Execute(vm.Rows[index]);
+        }
+        else if (change == "insert")
+        {
+            Assert.Equal(CompareRowKind.OnlyRight, vm.Rows[index].Kind);
+            vm.TakeReferenceCommand.Execute(vm.Rows[index]);
+        }
+        else
+        {
+            vm.UndoCommand.Execute(null);
+        }
+
+        Settle(window);
+
+        Assert.Equal(aboveId, vm.Rows[index - 1].Left.Line!.Id);
+        var heldNow = vm.Rows.ToList().FindIndex(p => p.Left.Line?.Id == heldId);
+        Assert.Equal(heldTop, RowTop(vm, scrollViewer, heldNow), 1.0);
+    }
+
+    [AvaloniaFact]
+    public void SwitchingToDifferences_WithTheSelectedLineFilteredOut_KeepsThePlace()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        vm.ShowAllCommand.Execute(null);
+        Settle(window);
+        var visible = VisibleRows(vm, scrollViewer);
+        var index = visible.Skip(1).First(p => vm.Rows[p.Index].Kind == CompareRowKind.Same).Index;
+        vm.SelectedRow = vm.Rows[index];
+        Settle(window);
+        var top = RowTop(vm, scrollViewer, index);
+        var nextId = vm.Rows.Skip(index).First(p => p.Kind != CompareRowKind.Same).Left.Line!.Id;
+
+        vm.ShowDifferencesCommand.Execute(null);
+        Settle(window);
+
+        Assert.Equal(nextId, vm.SelectedRow!.Left.Line!.Id);
+        Assert.Equal(top, RowTop(vm, scrollViewer, vm.Rows.IndexOf(vm.SelectedRow)), 1.0);
+    }
+
+    [AvaloniaFact]
+    public void SyncPoint_WithTheCurrentLineFilteredOut_SelectsItAfterRealigning()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        vm.ShowAllCommand.Execute(null);
+        Settle(window);
+        var index = VisibleRows(vm, scrollViewer).Skip(1).First(p => vm.Rows[p.Index].Kind == CompareRowKind.Same).Index;
+        var currentId = vm.Rows[index].Left.Line!.Id;
+        var referenceId = vm.Rows[index + 1].Right.Line!.Id;
+        vm.PickSyncCurrentCommand.Execute(vm.Rows[index]);
+        vm.ShowDifferencesCommand.Execute(null);
+        Settle(window);
+        Assert.DoesNotContain(vm.Rows, p => p.Left.Line?.Id == currentId);
+
+        vm.PickSyncReferenceCommand.Execute(vm.Rows.Single(p => p.Right.Line?.Id == referenceId));
+        Settle(window);
+
+        Assert.Equal(currentId, vm.SelectedRow!.Left.Line!.Id);
+        Assert.Contains(VisibleRows(vm, scrollViewer), p => p.Index == vm.Rows.IndexOf(vm.SelectedRow));
+    }
+
+    /// <summary>A long list of mixed row heights in the differences view, scrolled down to row <paramref name="scrollTo"/> or the end.</summary>
+    private (CompareViewModel Vm, CompareWindow Window, ScrollViewer ScrollViewer) OpenDifferences(int scrollTo)
+    {
+        var left = new ObservableCollection<SubtitleLineViewModel>();
+        var right = new ObservableCollection<SubtitleLineViewModel>();
+        for (var i = 0; i < 600; i++)
+        {
+            var text = i % 4 != 0 ? "Line " + i : "Line " + i + Environment.NewLine + "second" + Environment.NewLine + "third";
+            left.Add(MakeLine(text, i * 2000, i + 1));
+            right.Add(MakeLine(i % 3 != 0 ? text + " x" : text, i * 2000, i + 1));
+        }
+
+        var vm = Open(left, right);
+        var window = new CompareWindow(vm) { Width = 1300, Height = 800 };
+        _windows.Add(window);
+        window.Show();
+        window.Activate();
+        Settle(window);
+        vm.ShowDifferencesCommand.Execute(null);
+        Settle(window);
+
+        var scrollViewer = vm.RowsView!.GetVisualDescendants().OfType<ScrollViewer>().First();
+        var offset = -1d;
+        while (FirstVisibleRow(vm, scrollViewer) < scrollTo && scrollViewer.Offset.Y > offset)
+        {
+            offset = scrollViewer.Offset.Y;
+            scrollViewer.Offset = new Vector(0, offset + 300);
+            Settle(window);
+        }
+
+        return (vm, window, scrollViewer);
+    }
+
+    private static List<(int Index, double Top)> VisibleRows(CompareViewModel vm, ScrollViewer scrollViewer)
+    {
+        return vm.RowsView!.GetRealizedContainers()
+            .Select(c => (Container: c, Top: c.TranslatePoint(new Point(0, 0), scrollViewer)!.Value.Y))
+            .Where(p => p.Top + p.Container.Bounds.Height > 0 && p.Top < scrollViewer.Viewport.Height)
+            .OrderBy(p => p.Top)
+            .Select(p => (vm.RowsView.IndexFromContainer(p.Container), p.Top))
+            .ToList();
+    }
+
+    private static double RowTop(CompareViewModel vm, ScrollViewer scrollViewer, int index) =>
+        vm.RowsView!.ContainerFromIndex(index)!.TranslatePoint(new Point(0, 0), scrollViewer)!.Value.Y;
+
     private (CompareViewModel Vm, CompareWindow Window, ScrollViewer ScrollViewer) OpenScrolledAwayFromFocusedRow()
     {
         var left = new ObservableCollection<SubtitleLineViewModel>();
@@ -535,15 +788,8 @@ public class CompareEditTests : IDisposable
         return (vm, window, scrollViewer);
     }
 
-    private static int FirstVisibleRow(CompareViewModel vm, ScrollViewer scrollViewer)
-    {
-        return vm.RowsView!.GetRealizedContainers()
-            .Select(c => (Container: c, Top: c.TranslatePoint(new Point(0, 0), scrollViewer)!.Value.Y))
-            .Where(p => p.Top + p.Container.Bounds.Height > 0 && p.Top < scrollViewer.Viewport.Height)
-            .OrderBy(p => p.Top)
-            .Select(p => vm.RowsView.IndexFromContainer(p.Container))
-            .First();
-    }
+    private static int FirstVisibleRow(CompareViewModel vm, ScrollViewer scrollViewer) =>
+        VisibleRows(vm, scrollViewer).First().Index;
 
     private CompareViewModel Open(ObservableCollection<SubtitleLineViewModel> left, ObservableCollection<SubtitleLineViewModel> right)
     {
