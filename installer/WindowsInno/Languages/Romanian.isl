@@ -48,8 +48,8 @@ HelpTextNote=
 ; *** Startup error messages
 LastErrorMessage=%1.%n%nEroarea %2: %3
 SetupFileMissing=Fila %1 lipsește din dosarul de instalare. Corectează problema sau folosește o altă copie a programului.
-SetupFileCorrupt=Filele de instalare sînt stricate (corupte). Folosește o altă copie a programului.
-SetupFileCorruptOrWrongVer=Filele de instalare sînt stricate (corupte) sau sînt incompatibile cu această versiune a Instalatorului. Remediază problema sau folosește o altă copie a programului.
+SetupFileCorrupt=Filele de instalare sunt stricate (corupte). Folosește o altă copie a programului.
+SetupFileCorruptOrWrongVer=Filele de instalare sunt stricate (corupte) sau sunt incompatibile cu această versiune a Instalatorului. Remediază problema sau folosește o altă copie a programului.
 InvalidParameter=Un parametru invalid a fost trecut către linia de comandă:%n%n%1
 SetupAlreadyRunning=Instalarea rulează deja.
 WindowsVersionNotSupported=Acest program nu suportă versiunea de Windows care rulează pe calculatorul tău.
@@ -126,18 +126,18 @@ IncorrectPassword=Parola pe care ai introdus-o nu este corectă. Reîncearcă.
 
 ; *** "License Agreement" wizard page
 WizardLicense=Acord de Licențiere
-LicenseLabel=Citește informațiile următoare înainte de a continua, sînt importante.
+LicenseLabel=Citește informațiile următoare înainte de a continua, sunt importante.
 LicenseLabel3=Citește următorul Acord de Licențiere. Trebuie să accepți termenii acestui acord înainte de a continua instalarea.
 LicenseAccepted=&Accept licența
 LicenseNotAccepted=&Nu accept licența
 
 ; *** "Information" wizard pages
 WizardInfoBefore=Informații
-InfoBeforeLabel=Citește informațiile următoare înainte de a continua, sînt importante.
-InfoBeforeClickLabel=Cînd ești gata de a trece la Instalare, clichează pe Continuă.
+InfoBeforeLabel=Citește informațiile următoare înainte de a continua, sunt importante.
+InfoBeforeClickLabel=Când ești gata de a trece la Instalare, clichează pe Continuă.
 WizardInfoAfter=Informații
-InfoAfterLabel=Citește informațiile următoare înainte de a continua, sînt importante.
-InfoAfterClickLabel=Cînd ești gata de a trece la Instalare, clichează pe Continuă.
+InfoAfterLabel=Citește informațiile următoare înainte de a continua, sunt importante.
+InfoAfterClickLabel=Când ești gata de a trece la Instalare, clichează pe Continuă.
 
 ; *** "User Information" wizard page
 WizardUserInfo=Informații despre Utilizator
@@ -177,7 +177,7 @@ FullInstallation=Instalare Completă
 CompactInstallation=Instalare Compactă
 CustomInstallation=Instalare Personalizată
 NoUninstallWarningTitle=Componentele Există
-NoUninstallWarning=Instalatorul a detectat că următoarele componente sînt deja instalate pe calculator:%n%n%1%n%nDeselectarea lor nu le va dezinstala.%n%nVrei să continui oricum?
+NoUninstallWarning=Instalatorul a detectat că următoarele componente sunt deja instalate pe calculator:%n%n%1%n%nDeselectarea lor nu le va dezinstala.%n%nVrei să continui oricum?
 ComponentSize1=%1 KB
 ComponentSize2=%1 MB
 ComponentsDiskSpaceGBLabel=Selecția curentă necesită cel puțin [gb] GB spațiu de stocare.
@@ -248,7 +248,7 @@ FinishedRestartLabel=Pentru a termina instalarea [name], trebuie repornit calcul
 FinishedRestartMessage=Pentru a termina instalarea [name], trebuie repornit calculatorul.%n%nVrei să fie repornit acum?
 ShowReadmeCheck=Da, vreau să văd fila de informare (README)
 YesRadio=&Da, repornește calculatorul acum
-NoRadio=&Nu, voi reporni eu calculatorul mai tîrziu
+NoRadio=&Nu, voi reporni eu calculatorul mai târziu
 ; used for example as 'Run MyProg.exe'
 RunEntryExec=Rulează %1
 ; used for example as 'View Readme.txt'
@@ -256,7 +256,7 @@ RunEntryShellExec=Vezi %1
 
 ; *** "Setup Needs the Next Disk" stuff
 ChangeDiskTitle=Instalatorul Necesită Discul Următor
-SelectDiskLabel2=Introdu Discul %1 și clichează pe OK.%n%nDacă filele de pe acest disc pot fi găsite într-un alt dosar decît cel afișat mai jos, introdu calea corectă sau clichează pe Explorează.
+SelectDiskLabel2=Introdu Discul %1 și clichează pe OK.%n%nDacă filele de pe acest disc pot fi găsite într-un alt dosar decât cel afișat mai jos, introdu calea corectă sau clichează pe Explorează.
 PathLabel=&Cale:
 FileNotInDir2=Fila "%1" nu poate fi găsită în "%2". Introdu discul corect sau selectează alt dosar.
 SelectDirectoryLabel=Specifică locul discului următor.
@@ -311,7 +311,7 @@ FileExistsOverwriteExisting=&Suprascrie fila existentă
 FileExistsKeepExisting=&Păstrează fila existentă
 FileExistsOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
 ExistingFileNewerSelectAction=Selectează acțiunea
-ExistingFileNewer2=Fila existentă e mai nouă decît cea pe care încearcă Instalatorul s-o instaleze.
+ExistingFileNewer2=Fila existentă e mai nouă decât cea pe care încearcă Instalatorul s-o instaleze.
 ExistingFileNewerOverwriteExisting=&Suprascrie fila existentă
 ExistingFileNewerKeepExisting=&Păstrează fila existentă (recomandat)
 ExistingFileNewerOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
@@ -323,7 +323,7 @@ ErrorReplacingExistingFile=A apărut o eroare în timpul înlocuirii filei deja 
 ErrorRestartReplace=Repornirea/Înlocuirea a eșuat:
 ErrorRenamingTemp=A apărut o eroare în timpul renumirii unei file din dosarul de destinație:
 ErrorRegisterServer=Nu pot înregistra DLL/OCX: %1
-ErrorRegSvr32Failed=RegSvr32 a eșuat, avînd codul de ieșire %1
+ErrorRegSvr32Failed=RegSvr32 a eșuat, având codul de ieșire %1
 ErrorRegisterTypeLib=Nu pot înregistra biblioteca de tipuri: %1
 
 ; *** Uninstall display name markings
@@ -344,7 +344,7 @@ ErrorRestartingComputer=Instalatorul nu a putut reporni calculatorul. Va trebui 
 UninstallNotFound=Fila "%1" nu există. Dezinstalarea nu poate fi făcută.
 UninstallOpenError=Fila "%1" nu poate fi deschisă. Dezinstalarea nu poate fi făcută
 UninstallUnsupportedVer=Fila "%1" ce conține jurnalul de dezinstalare este într-un format nerecunoscut de această versiune a dezinstalatorului. Dezinstalarea nu poate fi făcută
-UninstallUnknownEntry=A fost întîlnită o intrare necunoscută (%1) în jurnalul de dezinstalare
+UninstallUnknownEntry=A fost întâlnită o intrare necunoscută (%1) în jurnalul de dezinstalare
 ConfirmUninstall=Sigur vrei să înlături complet %1 și componentele sale?
 UninstallOnlyOnWin64=Această instalare poate fi dezinstalată doar pe un sistem Windows 64-biți.
 OnlyAdminCanUninstall=Această instalare poate fi dezinstalată doar de către un utilizator cu drepturi de Administrator.
