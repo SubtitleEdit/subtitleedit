@@ -19,12 +19,13 @@ namespace Nikse.SubtitleEdit.Controls;
 internal static class CompactSpinner
 {
     private const double ButtonWidth = 22;
+    private const double CompactHeight = 26;
 
-    internal static void Attach(ButtonSpinner spinner)
+    internal static void Attach(ButtonSpinner spinner, bool compact = false)
     {
         spinner.Background = EditorChrome.FieldBrush;
         spinner.BorderBrush = EditorChrome.FieldBorderBrush;
-        spinner.MinHeight = 28;
+        spinner.MinHeight = compact ? CompactHeight : 28;
         spinner.TemplateApplied -= OnTemplateApplied;
         spinner.TemplateApplied += OnTemplateApplied;
     }
@@ -71,8 +72,14 @@ internal static class CompactSpinner
     /// Overriding those resources on the text box (as Fluent 2's editable ComboBox does for its
     /// inner text box) leaves the spinner's single border and bottom line.
     /// </summary>
-    internal static void MakeInnerTextBoxBorderless(TextBox textBox)
+    internal static void MakeInnerTextBoxBorderless(TextBox textBox, bool compact = false)
     {
+        if (compact)
+        {
+            textBox.MinHeight = 0;
+            textBox.Padding = new Avalonia.Thickness(10, 0, 4, 0);
+        }
+
         var resources = textBox.Resources;
         resources["TextControlBackgroundPointerOver"] = Brushes.Transparent;
         resources["TextControlBackgroundFocused"] = Brushes.Transparent;
@@ -83,8 +90,14 @@ internal static class CompactSpinner
 
     private static void OnTemplateApplied(object? sender, TemplateAppliedEventArgs e)
     {
+        var compact = sender is ButtonSpinner { MinHeight: CompactHeight };
         if (e.NameScope.Find<StackPanel>("PART_SpinnerPanel") is { } panel)
         {
+            if (compact)
+            {
+                panel.Spacing = 0;
+                panel.Margin = new Avalonia.Thickness(0);
+            }
             panel.Orientation = Orientation.Vertical;
             panel.VerticalAlignment = VerticalAlignment.Center;
 
@@ -115,7 +128,12 @@ internal static class CompactSpinner
             {
                 button.Width = ButtonWidth;
                 button.MinWidth = 0;
-                button.Height = 13;
+                // Split the space inside the top and bottom borders between the two arrows.
+                button.Height = compact ? 12 : 13;
+                if (compact)
+                {
+                    button.Margin = new Avalonia.Thickness(0);
+                }
                 button.MinHeight = 0;
                 button.Padding = new Avalonia.Thickness(0);
                 button.BorderThickness = new Avalonia.Thickness(0);

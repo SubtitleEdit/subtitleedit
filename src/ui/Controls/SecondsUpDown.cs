@@ -36,6 +36,8 @@ public class SecondsUpDown : TemplatedControl
 
     public event EventHandler<TimeSpan>? ValueChanged;
 
+    internal bool IsCompact { get; init; }
+
     public SecondsUpDown()
     {
         Template = CreateTemplate();
@@ -105,7 +107,7 @@ public class SecondsUpDown : TemplatedControl
                 Background = Brushes.Transparent,
             };
 
-            CompactSpinner.MakeInnerTextBoxBorderless(textBox);
+            CompactSpinner.MakeInnerTextBoxBorderless(textBox, control.IsCompact);
 
             var grid = new Grid
             {
@@ -149,7 +151,7 @@ public class SecondsUpDown : TemplatedControl
         _spinner = e.NameScope.Find<ButtonSpinner>("PART_Spinner");
         if (_spinner != null)
         {
-            CompactSpinner.Attach(_spinner);
+            CompactSpinner.Attach(_spinner, IsCompact);
         }
 
         if (_spinner != null)

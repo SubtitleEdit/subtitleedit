@@ -1731,6 +1731,8 @@ public static partial class InitListViewAndEditBox
             VerticalAlignment = VerticalAlignment.Top,
         };
         
+        var timeFieldHeight = Math.Max(28, EditorChrome.FieldHeight);
+
         // Start Time controls
         var startTimePanel = new StackPanel
         {
@@ -1746,6 +1748,8 @@ public static partial class InitListViewAndEditBox
         startTimePanel.Children.Add(startTimeLabel);
         var timeCodeUpDown = new TimeCodeUpDown
         {
+            IsCompact = true,
+            Height = timeFieldHeight,
             DataContext = vm,
             UseVideoOffset = true,
             [AutomationProperties.NameProperty] = Se.Language.General.StartTime,
@@ -1787,6 +1791,8 @@ public static partial class InitListViewAndEditBox
         endTimePanel.Children.Add(endTimeLabel);
         var endCodeUpDown = new TimeCodeUpDown
         {
+            IsCompact = true,
+            Height = timeFieldHeight,
             DataContext = vm,
             // Like the start time above: the row holds a video-relative time, the box shows
             // (and reads back) "time code + video offset", so it matches the grid's Hide column.
@@ -1822,6 +1828,8 @@ public static partial class InitListViewAndEditBox
         durationPanel.Children.Add(durationLabel);
         var durationUpDown = new SecondsUpDown
         {
+            IsCompact = true,
+            Height = timeFieldHeight,
             DataContext = vm,
             [AutomationProperties.NameProperty] = Se.Language.General.Duration,
             [!SecondsUpDown.ValueProperty] = new Binding($"{nameof(vm.SelectedSubtitle)}.{nameof(SubtitleLineViewModel.Duration)}")
@@ -1839,6 +1847,29 @@ public static partial class InitListViewAndEditBox
         vm.EditBoxDurationUpDown = durationUpDown;
         durationPanel.Children.Add(durationUpDown);
         timeControlsPanel.Children.Add(durationPanel);
+
+        // Fit the three time fields once per layout, including their labels and spacing.
+        // Leave the drag minimum to the text column so a shorter panel can still scroll.
+        void FitTimeFields(object? sender, EventArgs e)
+        {
+            if (durationPanel.Bounds.Height <= 0 || editGrid.Parent is not Grid host)
+            {
+                return;
+            }
+
+            durationPanel.LayoutUpdated -= FitTimeFields;
+            var row = host.RowDefinitions[Grid.GetRow(editGrid)];
+            var height = Math.Ceiling(durationPanel.Bounds.Bottom + EditGridMargin * 2);
+            if (row.Height.IsAbsolute && row.Height.Value < height)
+            {
+                row.Height = new GridLength(height);
+            }
+        }
+
+        if (vm.ShowUpDownStartTime && vm.ShowUpDownEndTime && vm.ShowUpDownDuration)
+        {
+            durationPanel.LayoutUpdated += FitTimeFields;
+        }
 
 
         // Layer display

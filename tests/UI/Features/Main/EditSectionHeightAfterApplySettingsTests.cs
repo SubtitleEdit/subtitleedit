@@ -60,9 +60,11 @@ public class EditSectionHeightAfterApplySettingsTests
             Se.Settings.Appearance.ShowUpDownEndTime = true;
             var (window, vm) = CreateMainViewModel();
             double dragged;
+            double initialHeight;
             try
             {
                 var row = Assert.IsType<RowDefinition>(vm.EditSectionRow);
+                initialHeight = row.Height.Value;
                 dragged = row.MinHeight + 90;
                 row.Height = new GridLength(dragged);
                 Dispatcher.UIThread.RunJobs();
@@ -83,7 +85,7 @@ public class EditSectionHeightAfterApplySettingsTests
             {
                 var row = Assert.IsType<RowDefinition>(next.EditSectionRow);
                 Assert.True(row.Height.IsAbsolute);
-                Assert.Equal(remember ? dragged : row.MinHeight, row.Height.Value, 1);
+                Assert.Equal(remember ? dragged : initialHeight, row.Height.Value, 1);
             }
             finally
             {
