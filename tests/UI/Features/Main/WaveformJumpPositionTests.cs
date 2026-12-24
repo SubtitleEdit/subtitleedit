@@ -73,4 +73,42 @@ public class WaveformJumpPositionTests
             Assert.Equal(expected, waveform.StartPositionSeconds, 4);
         }
     }
+
+    // The view is 10 seconds wide at 100% zoom and 2 seconds at 500%. Double-click and Enter center
+    // the line in both modes, as the start is out of view to begin with.
+    [AvaloniaTheory]
+    [InlineData(1, 50, 20, 49.3)] // does not fit: start 7% into the view
+    [InlineData(5, 50, 20, 49.86)]
+    [InlineData(5, 50, 3, 49.86)]
+    [InlineData(1, 50, 10, 49.3)] // exactly as long as the view
+    [InlineData(1, 50, 9.8, 49.9)] // just fits: still centered, start visible
+    [InlineData(1, 50, 2, 46)]
+    [InlineData(5, 50, 1, 49.5)]
+    [InlineData(1, 0.3, 20, 0)] // the view cannot start before zero
+    public void CenteringKeepsTheStartOfALongLineInView(double zoom, double start, double duration, double expected)
+    {
+        var waveform = new AudioVisualizer
+        {
+            WavePeaks = new WavePeakData2(100, new WavePeak2[20000]),
+            ZoomFactor = zoom,
+        };
+        waveform.Measure(new Size(1000, 100));
+        waveform.Arrange(new Rect(0, 0, 1000, 100));
+        var line = new SubtitleLineViewModel
+        {
+            StartTime = TimeSpan.FromSeconds(start),
+            EndTime = TimeSpan.FromSeconds(start + duration),
+        };
+
+        foreach (var mode in new[] { WaveformJumpPosition.CenterSubtitle, WaveformJumpPosition.KeepIfVisible })
+        {
+            foreach (var source in new[] { WaveformJumpSource.DoubleClick, WaveformJumpSource.Enter })
+            {
+                waveform.StartPositionSeconds = 150;
+                waveform.PositionOnSubtitleJump(line, start, mode, source);
+                Assert.Equal(expected, waveform.StartPositionSeconds, 4);
+                Assert.InRange(start, waveform.StartPositionSeconds, waveform.EndPositionSeconds);
+            }
+        }
+    }
 }
