@@ -14,6 +14,16 @@ public partial class ToolbarItemDisplay : ObservableObject
     public string Name { get; }
     public SeWaveformToolbarItemType Type { get; }
 
+    public bool HasMargins => Type is not (SeWaveformToolbarItemType.LineBreak1 or SeWaveformToolbarItemType.LineBreak2);
+    public bool HasFontSize => HasMargins && Type != SeWaveformToolbarItemType.VideoPositionSlider;
+
+    public string Hint => Type switch
+    {
+        SeWaveformToolbarItemType.TimelineTrackGrouping => string.Format(Se.Language.Waveform.TimelineGroupTracksByToolbarHint, Se.Language.Waveform.ShowTimelineTracks),
+        SeWaveformToolbarItemType.EditOriginalTiming => Se.Language.Waveform.EditOriginalTimingToolbarHint,
+        _ => string.Empty,
+    };
+
     public ToolbarItemDisplay(SeWaveformToolbarItemType type, bool isVisible, int fontSize, int leftMargin, int rightMargin, int width)
     {
         Type = type;

@@ -817,7 +817,7 @@ public class InitWaveform
         {
             Value = IconNames.ArrowLeftRightBold,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0, 4, 0),
+            Margin = new Thickness(0, 0, 4, 0),
             FontSize = settingHorizontalZoom.FontSize,
         };
         var sliderHorizontalZoom = new Slider
@@ -844,8 +844,7 @@ public class InitWaveform
         var labelHorizontalZoom = new TextBlock
         {
             HorizontalAlignment = HorizontalAlignment.Center,
-            FontSize = UiUtil.ScaledFontSize(10),
-            [UiUtil.DesignFontSizeProperty] = 10,
+            FontSize = settingHorizontalZoom.FontSize,
             Margin = new Thickness(0, -15, 0, 0),
         };
         labelHorizontalZoom.Bind(TextBlock.TextProperty, new Binding(nameof(vm.AudioVisualizer) + "." + nameof(vm.AudioVisualizer.ZoomFactor))
@@ -854,20 +853,14 @@ public class InitWaveform
             Converter = new Avalonia.Data.Converters.FuncValueConverter<double, int>(v => (int)(v * 100)),
         });
 
-        var panelHorizontalZoom = new StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(settingHorizontalZoom.LeftMargin, 0, settingHorizontalZoom.RightMargin, 0),
-            Children = { sliderHorizontalZoom, labelHorizontalZoom },
-        };
+        var panelHorizontalZoom = MakeZoomPanel(settingHorizontalZoom, iconHorizontal, sliderHorizontalZoom, labelHorizontalZoom);
 
         var settingVerticalZoom = GetToolbarSettingFor(SeWaveformToolbarItemType.VerticalZoom);
         var iconVertical = new Icon
         {
             Value = IconNames.ArrowUpDownBold,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0, 4, 0),
+            Margin = new Thickness(0, 0, 4, 0),
             FontSize = settingVerticalZoom.FontSize,
         };
         var sliderVerticalZoom = new Slider
@@ -894,8 +887,7 @@ public class InitWaveform
         var labelVerticalZoom = new TextBlock
         {
             HorizontalAlignment = HorizontalAlignment.Center,
-            FontSize = UiUtil.ScaledFontSize(10),
-            [UiUtil.DesignFontSizeProperty] = 10,
+            FontSize = settingVerticalZoom.FontSize,
             Margin = new Thickness(0, -15, 0, 0),
         };
         labelVerticalZoom.Bind(TextBlock.TextProperty, new Binding(nameof(vm.AudioVisualizer) + "." + nameof(vm.AudioVisualizer.VerticalZoomFactor))
@@ -904,13 +896,7 @@ public class InitWaveform
             Converter = new Avalonia.Data.Converters.FuncValueConverter<double, int>(v => (int)(v * 100)),
         });
 
-        var panelVerticalZoom = new StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(settingVerticalZoom.LeftMargin, 0, settingVerticalZoom.RightMargin, 0),
-            Children = { sliderVerticalZoom, labelVerticalZoom },
-        };
+        var panelVerticalZoom = MakeZoomPanel(settingVerticalZoom, iconVertical, sliderVerticalZoom, labelVerticalZoom);
 
         var settingPosition = GetToolbarSettingFor(SeWaveformToolbarItemType.VideoPositionSlider);
         var sliderPosition = new Slider
@@ -1078,13 +1064,11 @@ public class InitWaveform
 
         var settingSpeed = GetToolbarSettingFor(SeWaveformToolbarItemType.PlaybackSpeed);
         var labelSpeed = UiUtil.MakeLabel(Se.Language.General.Speed);
+        labelSpeed.FontSize = settingSpeed.FontSize;
         var comboBoxSpeed = new ComboBox
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 10, 0),
-            FontSize = UiUtil.ScaledFontSize(12),
-            [UiUtil.DesignFontSizeProperty] = 12,
-            MaxHeight = 22,
+            FontSize = settingSpeed.FontSize,
             MinHeight = 22,
             Padding = new Thickness(6, 2, 0, 2),
             Background = Brushes.Transparent,
@@ -1125,15 +1109,13 @@ public class InitWaveform
         {
             Value = IconNames.Waveform,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(10, 0, 4, 0),
-            FontSize = 18,
+            Margin = new Thickness(0, 0, 4, 0),
+            FontSize = settingAudioTrack.FontSize + 6,
         };
         var comboBoxAudioTrack = new ComboBox
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 10, 0),
             FontSize = settingAudioTrack.FontSize,
-            MaxHeight = 22,
             MinHeight = 22,
             MinWidth = 0,
             Padding = new Thickness(4, 2, 0, 2),
@@ -1161,6 +1143,7 @@ public class InitWaveform
             DataContext = vm,
             [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.SelectCurrentSubtitleWhilePlaying)) { Mode = BindingMode.TwoWay },
             VerticalAlignment = VerticalAlignment.Center,
+            FontSize = settingAutoSelectOnPlay.FontSize,
             Margin = new Thickness(settingAutoSelectOnPlay.LeftMargin, 0, settingAutoSelectOnPlay.RightMargin, 0),
             [ToolTip.TipProperty] = UiUtil.MakeToolTip(languageHints.SelectCurrentLineWhilePlayingHint, shortcuts),
         };
@@ -1189,6 +1172,7 @@ public class InitWaveform
             DataContext = vm,
             [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.WaveformCenter)) { Mode = BindingMode.TwoWay },
             VerticalAlignment = VerticalAlignment.Center,
+            FontSize = settingCenter.FontSize,
             Margin = new Thickness(settingCenter.LeftMargin, 0, settingCenter.RightMargin, 0),
             [ToolTip.TipProperty] = UiUtil.MakeToolTip(languageHints.CenterWaveformHint, shortcuts),
         };
@@ -1211,9 +1195,7 @@ public class InitWaveform
         {
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalContentAlignment = HorizontalAlignment.Center,
-            FontSize = UiUtil.ScaledFontSize(12),
-            [UiUtil.DesignFontSizeProperty] = 12,
-            MaxHeight = 22,
+            FontSize = settingVideoSeek.FontSize,
             MinHeight = 22,
             // The Fluent ComboBox theme forces MinWidth ~64; clear it so the box shrinks to the
             // widest item ("0.25") instead of leaving a wide gap before the drop-down arrow.
@@ -1279,15 +1261,13 @@ public class InitWaveform
         {
             Value = IconNames.Tune,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(4, 0, 2, 0),
-            FontSize = 18,
+            Margin = new Thickness(0, 0, 2, 0),
+            FontSize = settingRuleProfile.FontSize + 6,
         };
         var comboBoxRuleProfile = new ComboBox
         {
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 4, 0),
             FontSize = settingRuleProfile.FontSize,
-            MaxHeight = 22,
             MinHeight = 22,
             MinWidth = 0,
             MaxWidth = 180,
@@ -1325,6 +1305,7 @@ public class InitWaveform
         var settingMore = GetToolbarSettingFor(SeWaveformToolbarItemType.More);
         var buttonMore = new NonSpaceButton
         {
+            FontSize = settingMore.FontSize,
             Margin = new Thickness(settingMore.LeftMargin, 0, settingMore.RightMargin, 0),
             [ToolTip.TipProperty] = UiUtil.MakeToolTip(Se.Language.General.More, shortcuts),
         };
@@ -1436,9 +1417,7 @@ public class InitWaveform
             buttonSetEndAndGoToNext,
             buttonPlayFromJustBeforeText,
             buttonRemoveBlankLines,
-            iconHorizontal,
             panelHorizontalZoom,
-            iconVertical,
             panelVerticalZoom,
             sliderPosition,
             timeCodePosition,
@@ -1513,6 +1492,18 @@ public class InitWaveform
         }
 
         return items;
+    }
+
+    // Keep the icon and slider on the same line and apply the margins to the whole item.
+    private static StackPanel MakeZoomPanel(SeWaveformToolbarItem setting, Icon icon, Slider slider, TextBlock label)
+    {
+        return new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(setting.LeftMargin, 0, setting.RightMargin, 0),
+            Children = { icon, new StackPanel { Children = { slider, label }, VerticalAlignment = VerticalAlignment.Center } },
+        };
     }
 
     private static SeWaveformToolbarItem GetToolbarSettingFor(SeWaveformToolbarItemType type)
@@ -1668,9 +1659,7 @@ public class InitWaveform
         Button buttonSetEndAndGoToNext,
         Button buttonPlayFromJustBeforeText,
         Button buttonRemoveBlankLines,
-        Icon iconHorizontal,
         StackPanel panelHorizontalZoom,
-        Icon iconVertical,
         StackPanel panelVerticalZoom,
         Slider sliderPosition,
         TimeCodeUpDown timeCodePosition,
@@ -1751,11 +1740,9 @@ public class InitWaveform
                     toolbarButtonForSort.Add(new SortedControl { Sort = item.SortOrder, Control = buttonRemoveBlankLines });
                     break;
                 case SeWaveformToolbarItemType.HorizontalZoom:
-                    toolbarButtonForSort.Add(new SortedControl { Sort = item.SortOrder, Control = iconHorizontal });
                     toolbarButtonForSort.Add(new SortedControl { Sort = item.SortOrder, Control = panelHorizontalZoom });
                     break;
                 case SeWaveformToolbarItemType.VerticalZoom:
-                    toolbarButtonForSort.Add(new SortedControl { Sort = item.SortOrder, Control = iconVertical });
                     toolbarButtonForSort.Add(new SortedControl { Sort = item.SortOrder, Control = panelVerticalZoom });
                     break;
                 case SeWaveformToolbarItemType.VideoPositionSlider:

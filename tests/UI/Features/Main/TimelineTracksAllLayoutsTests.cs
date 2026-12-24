@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -7,8 +8,10 @@ using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Features.Options.Settings.WaveformToolbarItems;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Item = Nikse.SubtitleEdit.Logic.Config.SeWaveformToolbarItemType;
 
 namespace UITests.Features.Main;
 
@@ -19,6 +22,66 @@ namespace UITests.Features.Main;
 /// </summary>
 public class TimelineTracksAllLayoutsTests
 {
+    [AvaloniaFact]
+    public async Task ToolbarChangesApplyToWholeItemsAndKeepTheResizedWaveform()
+    {
+        using var scope = new FreshSettings();
+        Se.Settings.General.LayoutNumber = 1;
+        Item[] visible = [Item.Play, Item.HorizontalZoom, Item.VerticalZoom, Item.PlaybackSpeed, Item.VideoSeek, Item.More];
+        foreach (var item in Se.Settings.Waveform.ToolbarItems)
+        {
+            item.IsVisible = visible.Contains(item.Type);
+        }
+
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            FindWaveformRow(vm)!.Height = new GridLength(240);
+            Settle(window);
+            var task = vm.ConfigureWaveformToolbarItemsCommand.ExecuteAsync(null);
+            Settle(window);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<WaveformToolbarItemsWindow>());
+            var editor = Assert.IsType<WaveformToolbarItemsViewModel>(dialog.DataContext);
+            var fields = dialog.GetVisualDescendants().OfType<NumericUpDown>().Where(n => n.IsEffectivelyVisible).ToArray();
+            Assert.Equal(3, fields.Length);
+            foreach (var type in visible)
+            {
+                editor.SelectedToolbarItem = editor.ToolbarItems.Single(i => i.Type == type);
+                fields[0].Value = 24;
+                fields[1].Value = 31;
+                fields[2].Value = 17;
+            }
+
+            editor.OkCommand.Execute(null);
+            await task;
+            Settle(window);
+
+            Assert.Equal(240, FindWaveformRow(vm)!.Height.Value, 1);
+            var toolbar = Assert.IsType<WrapPanel>(vm.ButtonWaveformPlay.Parent);
+            Assert.Equal(visible.Length, toolbar.Children.Count);
+            Assert.All(toolbar.Children, child => Assert.Equal(new Thickness(31, 0, 17, 0), child.Margin));
+            Assert.All(toolbar.Children.OfType<Button>(), button => Assert.Equal(24, button.FontSize));
+            var combos = toolbar.GetVisualDescendants().OfType<ComboBox>().ToList();
+            Assert.Equal(2, combos.Count);
+            Assert.All(combos, combo =>
+            {
+                Assert.Equal(24, combo.FontSize);
+                Assert.True(combo.Bounds.Height > 22);
+            });
+            var zooms = toolbar.Children.OfType<StackPanel>().Where(panel => panel.GetVisualDescendants().OfType<Slider>().Any()).ToList();
+            Assert.Equal(2, zooms.Count);
+            foreach (var zoom in zooms)
+            {
+                Assert.Equal(24, Assert.Single(zoom.Children.OfType<Optris.Icons.Avalonia.Icon>()).FontSize);
+                Assert.Contains(zoom.GetVisualDescendants().OfType<TextBlock>(), label => label.FontSize == 24);
+            }
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false, false)]
     [InlineData(false, true)]
