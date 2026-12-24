@@ -460,26 +460,7 @@ public class FireRedTts3AudioCpp : ITtsEngine, IPerLineCloneEngine
     /// </remarks>
     private static string WriteServerConfig(int port, string backend, string modelKey)
     {
-        var config = new Dictionary<string, object>
-        {
-            ["host"] = "127.0.0.1",
-            ["port"] = port,
-            ["backend"] = backend,
-            ["threads"] = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2)),
-            ["lazy_load"] = true,
-            ["models"] = new[]
-            {
-                new Dictionary<string, object>
-                {
-                    ["id"] = ServerModelId,
-                    ["family"] = FamilyName,
-                    ["path"] = GetModelPath(modelKey),
-                    // The Base package declares the clone task only (Instruct adds tts/design).
-                    ["task"] = "clon",
-                    ["mode"] = "offline",
-                },
-            },
-        };
+        var config = BuildServerConfig(port, backend, GetModelPath(modelKey), AudioCppRuntime.HasSpeakerEncoderReuseBug());
 
         var configPath = Path.Combine(AudioCppRuntime.GetSetEngineFolder(), "fireredtts3-server.json");
         File.WriteAllText(
@@ -489,6 +470,42 @@ public class FireRedTts3AudioCpp : ITtsEngine, IPerLineCloneEngine
 
         Se.WriteToolsLog($"FireRedTTS3 (audio.cpp): server config written to {configPath} (model={modelKey}, backend={backend})");
         return configPath;
+    }
+
+    /// <param name="hasSpeakerEncoderReuseBug">
+    /// See <see cref="AudioCppRuntime.HasSpeakerEncoderReuseBug(string)"/>. Here the garbage
+    /// embedding keeps the model from ever predicting the end of the line, so it ran to its cap of
+    /// 400 patches: 64 s of audio and minutes of work for a 2.5 s line, whenever two voices in a
+    /// row padded to the same multiple of 0.16 s. mem_saver rebuilds the speaker encoder for each
+    /// new reference, which avoids that at about half a second per request. Every build that has
+    /// this family knows the option.
+    /// </param>
+    internal static Dictionary<string, object> BuildServerConfig(int port, string backend, string modelPath, bool hasSpeakerEncoderReuseBug)
+    {
+        var model = new Dictionary<string, object>
+        {
+            ["id"] = ServerModelId,
+            ["family"] = FamilyName,
+            ["path"] = modelPath,
+            // The Base package declares the clone task only (Instruct adds tts/design).
+            ["task"] = "clon",
+            ["mode"] = "offline",
+        };
+
+        if (hasSpeakerEncoderReuseBug)
+        {
+            model["session_options"] = new Dictionary<string, object> { ["fireredtts3.mem_saver"] = "true" };
+        }
+
+        return new Dictionary<string, object>
+        {
+            ["host"] = "127.0.0.1",
+            ["port"] = port,
+            ["backend"] = backend,
+            ["threads"] = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2)),
+            ["lazy_load"] = true,
+            ["models"] = new[] { model },
+        };
     }
 
     /// <summary>
