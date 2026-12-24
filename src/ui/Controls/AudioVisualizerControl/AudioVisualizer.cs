@@ -1029,18 +1029,40 @@ public partial class AudioVisualizer : Control
 
         // Wheel, slider and shortcuts all change ZoomFactor. While paused the cursor
         // timer only recenters on a seek, so adjust the view here without seeking.
-        if (change.Property != ZoomFactorProperty || GetIsVideoPlaying == null ||
-            !Se.Settings.Waveform.CenterVideoPosition || WavePeaks == null ||
+        // Main waveform only (GetIsVideoPlaying is set): the linked waveforms in other windows
+        // mirror each other's start position and zoom, and must not move the view themselves.
+        if (change.Property != ZoomFactorProperty || GetIsVideoPlaying == null || WavePeaks == null ||
             WavePeaks.SampleRate <= 0 || Bounds.Width <= 0 || ZoomFactor <= 0)
         {
             return;
         }
 
         // A deliberate zoom can recenter immediately after a drag ends.
-        if (GetIsVideoPlaying() || (Se.Settings.Waveform.CenterVideoPositionAlsoWhenPaused && !_pointerDragActive))
+        if (Se.Settings.Waveform.CenterVideoPosition &&
+            (GetIsVideoPlaying() || (Se.Settings.Waveform.CenterVideoPositionAlsoWhenPaused && !_pointerDragActive)))
         {
             CenterOnPosition(CurrentVideoPositionSeconds);
         }
+        else if (!_pointerDragActive)
+        {
+            KeepPlayheadInPlace(change.GetOldValue<double>());
+        }
+    }
+
+    /// <summary>
+    /// Zooms around the playhead: a visible playhead stays at the same x, so a subtitle start just
+    /// jumped to keeps its place (#17826). A playhead out of view leaves the left edge fixed.
+    /// </summary>
+    private void KeepPlayheadInPlace(double oldZoomFactor)
+    {
+        var secondsFromLeft = CurrentVideoPositionSeconds - StartPositionSeconds;
+        var oldVisibleSeconds = Bounds.Width / (WavePeaks!.SampleRate * oldZoomFactor);
+        if (oldZoomFactor <= 0 || secondsFromLeft < 0 || secondsFromLeft > oldVisibleSeconds)
+        {
+            return;
+        }
+
+        StartPositionSeconds = CurrentVideoPositionSeconds - secondsFromLeft * oldZoomFactor / ZoomFactor;
     }
 
     private void OnKeyUp(object? sender, KeyEventArgs e)
@@ -6019,6 +6041,9 @@ public partial class AudioVisualizer : Control
         return v / (max - from);
     }
 
+    // Where a subtitle start sits when it is placed near the left edge, as a part of the visible width.
+    private const double NearLeftEdgeFraction = 0.07;
+
     internal void PositionOnSubtitleJump(SubtitleLineViewModel line, double seconds, WaveformJumpPosition mode,
         WaveformJumpSource source)
     {
@@ -6032,7 +6057,7 @@ public partial class AudioVisualizer : Control
             case WaveformJumpPosition.NearLeftEdge:
                 // Keep the seek point 7% from the left edge at any zoom level.
                 var visibleSeconds = EndPositionSeconds - StartPositionSeconds;
-                StartPositionSeconds = seconds - visibleSeconds * 0.07;
+                StartPositionSeconds = seconds - visibleSeconds * NearLeftEdgeFraction;
                 break;
             case WaveformJumpPosition.CenterSubtitle:
                 CenterOnPosition(line);
@@ -6078,8 +6103,13 @@ public partial class AudioVisualizer : Control
             return;
         }
 
-        var halfWidthInSeconds = (Bounds.Width / 2.0) / (WavePeaks.SampleRate * ZoomFactor) - (line.Duration.TotalSeconds / 2.0);
-        StartPositionSeconds = Math.Max(0, line.StartTime.TotalSeconds - halfWidthInSeconds);
+        var visibleSeconds = Bounds.Width / (WavePeaks.SampleRate * ZoomFactor);
+        var spaceSeconds = visibleSeconds - line.Duration.TotalSeconds;
+
+        // Centering a line that does not fit would push its start out of view on the left, so show
+        // the start near the left edge instead (#17826).
+        var leftSpaceSeconds = spaceSeconds > 0 ? spaceSeconds / 2.0 : visibleSeconds * NearLeftEdgeFraction;
+        StartPositionSeconds = Math.Max(0, line.StartTime.TotalSeconds - leftSpaceSeconds);
     }
 
     internal void SetDisplayMode(WaveformDisplayMode displayMode)
