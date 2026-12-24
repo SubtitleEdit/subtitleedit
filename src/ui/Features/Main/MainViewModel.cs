@@ -24265,21 +24265,7 @@ public partial class MainViewModel :
         Se.Settings.Waveform.ToolbarItems = result.ResultToolbarItems;
         Se.SaveSettings();
 
-        // Rebuild the layout so the waveform toolbar reflects the new item set/order (the toolbar
-        // is built once in InitWaveform.MakeWaveform, with no incremental update path). While the
-        // video controls are undocked, re-run the undock flow instead of SetLayout: SetLayout
-        // rebuilds docked video/waveform panels in the main window alongside the still-open
-        // undocked windows (#12520), whereas the undock flow recreates the undocked windows (with
-        // the new toolbar) and keeps the main window on the video-less layout - same handling as
-        // the Options/Settings close path.
-        if (AreVideoControlsUndocked)
-        {
-            UndockControls(_undockMode);
-        }
-        else
-        {
-            SetLayout(Se.Settings.General.LayoutNumber);
-        }
+        RebuildLayoutPreservingPositions();
     }
 
 

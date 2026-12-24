@@ -43,6 +43,8 @@ public class WaveformToolbarItemsWindow : Window
         {
             var checkBox = new CheckBox { MinWidth = 0 };
             checkBox.Bind(CheckBox.IsCheckedProperty, new Binding(nameof(ToolbarItemDisplay.IsVisible)) { Mode = BindingMode.TwoWay });
+            // The fields and hint must follow the item even when its checkbox handles the click.
+            checkBox.Click += (_, _) => listBox.SelectedItem = checkBox.DataContext;
             // Shift+Tab back into the list lands on this check box rather than the row, and a
             // check box with no content is announced as a nameless "check box" (#12087).
             checkBox.Bind(AutomationProperties.NameProperty, new Binding(nameof(ToolbarItemDisplay.Name)));
@@ -76,6 +78,18 @@ public class WaveformToolbarItemsWindow : Window
         var rowWidth = EditorChrome.MakeLabeledRow(Se.Language.General.Width, numericUpDownWidth, LabelWidth);
         rowWidth.Bind(IsVisibleProperty, new Binding(nameof(vm.IsWidthVisible)));
 
+        var rowFontSize = EditorChrome.MakeLabeledRow(Se.Language.General.FontSize, UiUtil.MakeNumericUpDownInt(6, 72, 12, 100, vm, nameof(vm.SelectedFontSize)).AsField(Se.Language.General.FontSize, themeForeground: true), LabelWidth);
+        rowFontSize.Bind(IsEnabledProperty, new Binding(nameof(vm.SelectedToolbarItem) + "." + nameof(ToolbarItemDisplay.HasFontSize)));
+
+        var rowLeftMargin = EditorChrome.MakeLabeledRow(Se.Language.General.LeftMargin, UiUtil.MakeNumericUpDownInt(0, 100, 5, 100, vm, nameof(vm.SelectedLeftMargin)).AsField(Se.Language.General.LeftMargin, themeForeground: true), LabelWidth);
+        rowLeftMargin.Bind(IsEnabledProperty, new Binding(nameof(vm.SelectedToolbarItem) + "." + nameof(ToolbarItemDisplay.HasMargins)));
+
+        var rowRightMargin = EditorChrome.MakeLabeledRow(Se.Language.General.RightMargin, UiUtil.MakeNumericUpDownInt(0, 100, 5, 100, vm, nameof(vm.SelectedRightMargin)).AsField(Se.Language.General.RightMargin, themeForeground: true), LabelWidth);
+        rowRightMargin.Bind(IsEnabledProperty, new Binding(nameof(vm.SelectedToolbarItem) + "." + nameof(ToolbarItemDisplay.HasMargins)));
+
+        var hint = new TextBlock { MaxWidth = 220, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        hint.Bind(TextBlock.TextProperty, new Binding(nameof(vm.SelectedToolbarItem) + "." + nameof(ToolbarItemDisplay.Hint)));
+
         var sidePanel = new StackPanel
         {
             Orientation = Orientation.Vertical,
@@ -85,10 +99,11 @@ public class WaveformToolbarItemsWindow : Window
             Children =
             {
                 moveButtons,
-                EditorChrome.MakeLabeledRow(Se.Language.General.FontSize, UiUtil.MakeNumericUpDownInt(6, 72, 12, 100, vm, nameof(vm.SelectedFontSize)).AsField(Se.Language.General.FontSize, themeForeground: true), LabelWidth),
-                EditorChrome.MakeLabeledRow(Se.Language.General.LeftMargin, UiUtil.MakeNumericUpDownInt(0, 100, 5, 100, vm, nameof(vm.SelectedLeftMargin)).AsField(Se.Language.General.LeftMargin, themeForeground: true), LabelWidth),
-                EditorChrome.MakeLabeledRow(Se.Language.General.RightMargin, UiUtil.MakeNumericUpDownInt(0, 100, 5, 100, vm, nameof(vm.SelectedRightMargin)).AsField(Se.Language.General.RightMargin, themeForeground: true), LabelWidth),
+                rowFontSize,
+                rowLeftMargin,
+                rowRightMargin,
                 rowWidth,
+                hint,
             },
         };
 

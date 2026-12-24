@@ -25,8 +25,10 @@ public class LanguageWaveform
     public string ShowOriginalSubtitle { get; set; }
     public string LockOriginalToTranslation { get; set; }
     public string EditOriginalTiming { get; set; }
+    public string EditOriginalTimingToolbarHint { get; set; }
     public string EditOriginalTimingReadOnly { get; set; }
     public string TimelineGroupTracksBy { get; set; }
+    public string TimelineGroupTracksByToolbarHint { get; set; }
     public string TimelineShowThumbnails { get; set; }
     public string TimelineThumbnailHeight { get; set; }
     public string ShowTimelineTracks { get; set; }
@@ -79,8 +81,10 @@ public class LanguageWaveform
         ShowOriginalSubtitle = "Show original subtitle";
         LockOriginalToTranslation = "Lock original to translation";
         EditOriginalTiming = "Edit original subtitle timing";
+        EditOriginalTimingToolbarHint = "This button appears when the original subtitle column is visible. Use it to switch between editing the timing of the translation and the original.";
         EditOriginalTimingReadOnly = "The original subtitle is read-only - turn on File > Edit original subtitle to edit its timing";
         TimelineGroupTracksBy = "Group subtitle tracks by";
+        TimelineGroupTracksByToolbarHint = "This button appears when “{0}” is enabled. Use it to group tracks by layer, actor or style.";
         TimelineShowThumbnails = "Show video thumbnails";
         TimelineThumbnailHeight = "Video thumbnail height (px)";
         ShowTimelineTracks = "Show subtitle tracks above waveform";
