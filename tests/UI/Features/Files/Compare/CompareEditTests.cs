@@ -555,6 +555,26 @@ public class CompareEditTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void TakeReference_WhenOnlyTheBottomOfATallRowIsVisible_KeepsTheShorterReplacementVisible()
+    {
+        var (vm, window, scrollViewer) = OpenDifferences(100);
+        var index = VisibleRows(vm, scrollViewer).Skip(1).First(p =>
+            vm.RowsView!.ContainerFromIndex(p.Index)!.Bounds.Height >
+            vm.RowsView.ContainerFromIndex(p.Index + 1)!.Bounds.Height + 5).Index;
+        var bottom = RowTop(vm, scrollViewer, index + 1);
+        scrollViewer.Offset = new Vector(0, scrollViewer.Offset.Y + bottom - 5);
+        Settle(window);
+        Assert.Equal(index, VisibleRows(vm, scrollViewer)[0].Index);
+        Assert.Equal(5, RowTop(vm, scrollViewer, index + 1), 1.0);
+
+        vm.TakeReferenceCommand.Execute(vm.Rows[index]);
+        Settle(window);
+
+        Assert.Same(vm.Rows[index], vm.SelectedRow);
+        Assert.Contains(VisibleRows(vm, scrollViewer), p => p.Index == index);
+    }
+
+    [AvaloniaFact]
     public void TakeReference_ByClickingTheArrow_DoesNotMoveTheList()
     {
         var (vm, window, scrollViewer) = OpenDifferences(100);
@@ -768,15 +788,8 @@ public class CompareEditTests : IDisposable
         return (vm, window, scrollViewer);
     }
 
-    private static int FirstVisibleRow(CompareViewModel vm, ScrollViewer scrollViewer)
-    {
-        return vm.RowsView!.GetRealizedContainers()
-            .Select(c => (Container: c, Top: c.TranslatePoint(new Point(0, 0), scrollViewer)!.Value.Y))
-            .Where(p => p.Top + p.Container.Bounds.Height > 0 && p.Top < scrollViewer.Viewport.Height)
-            .OrderBy(p => p.Top)
-            .Select(p => vm.RowsView.IndexFromContainer(p.Container))
-            .First();
-    }
+    private static int FirstVisibleRow(CompareViewModel vm, ScrollViewer scrollViewer) =>
+        VisibleRows(vm, scrollViewer).First().Index;
 
     private CompareViewModel Open(ObservableCollection<SubtitleLineViewModel> left, ObservableCollection<SubtitleLineViewModel> right)
     {

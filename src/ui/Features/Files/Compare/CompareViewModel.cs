@@ -1380,6 +1380,12 @@ public partial class CompareViewModel : ObservableObject
                 continue;
             }
 
+            // A shorter replacement can disappear entirely above the viewport at the old offset.
+            if (top < 0 && top + container.Bounds.Height <= 0)
+            {
+                top = 0;
+            }
+
             if (container.TranslatePoint(new Point(0, 0), scrollViewer) is not { } point ||
                 Math.Abs(point.Y - top) <= 0.5)
             {
@@ -1563,18 +1569,16 @@ public partial class CompareViewModel : ObservableObject
         // offset points at other rows; the selected row then got scrolled to the edge of the view,
         // or out of it (#17366). A position out of view is only the list's estimate, so not used.
         double? rowTop = null;
-        if (row != null && GetRowTop(row, scrollViewer) is { } top && top < scrollViewer!.Viewport.Height &&
-            top + RowsView!.ContainerFromItem(row)!.Bounds.Height > 0)
+        if (row != null && scrollViewer != null && RowsView?.ContainerFromItem(row) is Control container &&
+            container.TranslatePoint(new Point(0, 0), scrollViewer) is { } point &&
+            point.Y < scrollViewer.Viewport.Height && point.Y + container.Bounds.Height > 0)
         {
-            rowTop = top;
+            rowTop = point.Y;
         }
 
         var leftId = lineId ?? row?.Left.Line?.Id;
         var rightId = row?.Right.Line?.Id;
-        var rowsAbove = Rows.Take(row == null ? 0 : Math.Max(0, Rows.IndexOf(row)))
-            .Reverse()
-            .Select(p => (LeftId: p.Left.Line?.Id, RightId: p.Right.Line?.Id))
-            .ToList();
+        var previousRows = Rows; // Compare replaces the collection.
 
         Compare();
 
@@ -1607,8 +1611,17 @@ public partial class CompareViewModel : ObservableObject
         var index = FindRowIndex(leftId, rightId);
         if (index < 0)
         {
-            var above = rowsAbove.Select(p => FindRowIndex(p.LeftId, p.RightId)).FirstOrDefault(i => i >= 0, -1);
-            index = Math.Min(above + 1, Rows.Count - 1);
+            index = 0;
+            for (var i = row == null ? -1 : previousRows.IndexOf(row) - 1; i >= 0; i--)
+            {
+                var previous = previousRows[i];
+                var above = FindRowIndex(previous.Left.Line?.Id, previous.Right.Line?.Id);
+                if (above >= 0)
+                {
+                    index = Math.Min(above + 1, Rows.Count - 1);
+                    break;
+                }
+            }
         }
 
         Dispatcher.UIThread.Post(() =>
