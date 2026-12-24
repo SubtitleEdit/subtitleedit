@@ -1,6 +1,7 @@
 using Nikse.SubtitleEdit.Features.Video.BackgroundMusic;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.CloneReferenceCleaning;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
+using System.Text.Json;
 
 namespace UITests.Features.Video.TextToSpeech.Engines;
 
@@ -130,5 +131,45 @@ public class AudioCppRuntimeBuildInfoTests
     public void PreviousBuild_LacksAceStep_SoMusicAsksForTheUpdate()
     {
         Assert.DoesNotContain(AceStepAudioCpp.FamilyName, AudioCppRuntime.ParseBuiltModelFamilies(BuildInfo2026_09_17)!);
+    }
+
+    // The build dates on either side of the fix are the 2026-11-15 and 2026-11-21 releases.
+    [Theory]
+    [InlineData("2026-10-04T07:55:04Z by Build audio.cpp IndexTTS release archives", true)]
+    [InlineData("2026-11-15T07:09:26Z by Build audio.cpp IndexTTS release archives", true)]
+    [InlineData("2026-11-21T23:36:53Z by Build audio.cpp IndexTTS release archives", false)]
+    [InlineData("2026-12-22T04:07:50Z", false)]
+    [InlineData("yesterday", false)]
+    [InlineData("", false)]
+    public void HasSpeakerEncoderReuseBug_GoesByTheBuildDate(string built, bool expected)
+    {
+        Assert.Equal(expected, AudioCppRuntime.HasSpeakerEncoderReuseBug($"backend     : metal (arm64)\r\nbuilt       : {built}\r\nlicense : x\r\n"));
+    }
+
+    [Fact]
+    public void HasSpeakerEncoderReuseBug_NoBuiltLine_IsTrusted()
+    {
+        Assert.False(AudioCppRuntime.HasSpeakerEncoderReuseBug(BuildInfo2026_10_04));
+    }
+
+    /// <summary>
+    /// With the bug, FireRedTTS3 ran on for minutes when two voices in a row had about the same
+    /// length; mem_saver is what keeps it from reusing the broken speaker encoder graph.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FireRedTts3Config_RebuildsTheSpeakerEncoderOnlyOnBuildsWithTheBug(bool hasBug)
+    {
+        var json = JsonSerializer.Serialize(FireRedTts3AudioCpp.BuildServerConfig(1234, "metal", "/models/f.gguf", hasBug));
+        using var document = JsonDocument.Parse(json);
+        var model = document.RootElement.GetProperty("models")[0];
+
+        Assert.Equal("/models/f.gguf", model.GetProperty("path").GetString());
+        Assert.Equal(hasBug, model.TryGetProperty("session_options", out var options));
+        if (hasBug)
+        {
+            Assert.Equal("true", options.GetProperty("fireredtts3.mem_saver").GetString());
+        }
     }
 }

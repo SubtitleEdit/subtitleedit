@@ -2,6 +2,7 @@
 using Nikse.SubtitleEdit.Logic.Download;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 
@@ -70,10 +71,16 @@ public static class AudioCppRuntime
     /// </summary>
     public static IReadOnlyCollection<string>? GetBuiltModelFamilies()
     {
+        var buildInfo = ReadBuildInfo();
+        return buildInfo == null ? null : ParseBuiltModelFamilies(buildInfo);
+    }
+
+    private static string? ReadBuildInfo()
+    {
         try
         {
             var buildInfo = Path.Combine(GetSetEngineFolder(), "BUILD-INFO.txt");
-            return File.Exists(buildInfo) ? ParseBuiltModelFamilies(File.ReadAllText(buildInfo)) : null;
+            return File.Exists(buildInfo) ? File.ReadAllText(buildInfo) : null;
         }
         catch
         {
@@ -81,23 +88,54 @@ public static class AudioCppRuntime
         }
     }
 
-    public static IReadOnlyCollection<string>? ParseBuiltModelFamilies(string buildInfoText)
+    public static IReadOnlyCollection<string>? ParseBuiltModelFamilies(string buildInfoText) =>
+        ReadBuildInfoValue(buildInfoText, "models")?
+            .Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToArray();
+
+    /// <summary>Value of a <c>name : value</c> line in BUILD-INFO.txt, or null without one.</summary>
+    private static string? ReadBuildInfoValue(string buildInfoText, string name)
     {
         foreach (var rawLine in buildInfoText.Split('\n'))
         {
             var line = rawLine.Trim();
             var colon = line.IndexOf(':');
-            if (colon <= 0 || !line[..colon].Trim().Equals("models", StringComparison.OrdinalIgnoreCase))
+            if (colon > 0 && line[..colon].Trim().Equals(name, StringComparison.OrdinalIgnoreCase))
             {
-                continue;
+                return line[(colon + 1)..].Trim();
             }
-
-            return line[(colon + 1)..]
-                .Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .ToArray();
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Between our last build with the speaker encoder bug (2026-11-15, audio.cpp v0.9.5) and the
+    /// first one without it (2026-11-21, v0.9.6).
+    /// </summary>
+    private static readonly DateTimeOffset SpeakerEncoderReuseFixed = new(2026, 11, 20, 0, 0, 0, TimeSpan.Zero);
+
+    /// <summary>
+    /// Whether the installed runtime computes a wrong speaker embedding when it reuses its CAMPPlus
+    /// graph - see <see cref="HasSpeakerEncoderReuseBug(string)"/>.
+    /// </summary>
+    public static bool HasSpeakerEncoderReuseBug() =>
+        ReadBuildInfo() is { } buildInfo && HasSpeakerEncoderReuseBug(buildInfo);
+
+    /// <summary>
+    /// audio.cpp before v0.9.6 wrote the constants of the CAMPPlus speaker encoder graph once, into
+    /// memory the graph then used as scratch. A new reference with the same frame count as the
+    /// previous one reuses the graph, so its embedding came out as garbage (norm 168 instead of
+    /// 22), and stayed in the reference cache for later requests with that voice. Fixed upstream in
+    /// https://github.com/0xShug0/audio.cpp/pull/1284. A build without a readable date is trusted,
+    /// like in <see cref="SupportsFamily"/>.
+    /// </summary>
+    public static bool HasSpeakerEncoderReuseBug(string buildInfoText)
+    {
+        // "2026-10-04T07:55:04Z by Build audio.cpp IndexTTS release archives"
+        var built = ReadBuildInfoValue(buildInfoText, "built")?.Split(' ')[0];
+        return DateTimeOffset.TryParse(built, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var date)
+               && date < SpeakerEncoderReuseFixed;
     }
 
     /// <summary>
