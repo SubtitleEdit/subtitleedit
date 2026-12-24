@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="putain" Replacement="punaise" />
+  <Word Text="putains" Replacement="punaises" />
+  <Word Text="pute" Replacement="chipie" />
+  <Word Text="putes" Replacement="chipies" />
+  <Word Text="merde" Replacement="mince" />
+  <Word Text="merdes" Replacement="bêtises" />
+  <Word Text="merdique*" Replacement="nul" />
+  <Word Text="emmerde*" Replacement="embête" />
+  <Word Text="connard*" Replacement="nigaud" />
+  <Word Text="connasse*" Replacement="chipie" />
+  <Word Text="con" Replacement="idiot" />
+  <Word Text="cons" Replacement="idiots" />
+  <Word Text="conne" Replacement="idiote" />
+  <Word Text="connes" Replacement="idiotes" />
+  <Word Text="connerie" Replacement="bêtise" />
+  <Word Text="conneries" Replacement="bêtises" />
+  <Word Text="salope" Replacement="chipie" />
+  <Word Text="salopes" Replacement="chipies" />
+  <Word Text="saloperie" Replacement="cochonnerie" />
+  <Word Text="saloperies" Replacement="cochonneries" />
+  <Word Text="salaud*" Replacement="vaurien" />
+  <Word Text="salopard*" Replacement="vaurien" />
+  <Word Text="enculé*" Replacement="nigaud" />
+  <Word Text="enculer" Replacement="embêter" />
+  <Word Text="va te faire enculer" Replacement="va te faire voir" />
+  <Word Text="bordel" Replacement="bazar" />
+  <Word Text="bordel de merde" Replacement="nom d'un chien" />
+  <Word Text="foutre" Replacement="faire" />
+  <Word Text="va te faire foutre" Replacement="va te faire voir" />
+  <Word Text="foutu*" Replacement="fichu" />
+  <Word Text="fils de pute" Replacement="vaurien" />
+  <Word Text="nique*" Replacement="embête" />
+  <Word Text="niquer" Replacement="embêter" />
+  <Word Text="ta gueule" Replacement="tais-toi" />
+  <Word Text="ferme ta gueule" Replacement="tais-toi" />
+  <Word Text="gueule" Replacement="figure" />
+  <Word Text="branleur*" Replacement="fainéant" />
+  <Word Text="couille*" Replacement="andouille" />
+  <Word Text="couilles" Replacement="pieds" />
+  <Word Text="chier" Replacement="râler" />
+  <Word Text="fait chier" Replacement="c'est pénible" />
+  <Word Text="faire chier" Replacement="embêter" />
+  <Word Text="chiant" Replacement="pénible" />
+  <Word Text="chiante*" Replacement="pénible" />
+  <Word Text="bite" Replacement="zigounette" />
+  <Word Text="bâtard*" Replacement="vaurien" />
+  <Word Text="trou du cul" Replacement="nigaud" />
+  <Word Text="cul" Replacement="derrière" Mild="true" />
+  <Word Text="merdeux" Replacement="morveux" Mild="true" />
+  <Word Text="crétin*" Replacement="nigaud" Mild="true" />
+  <Word Text="pisser" Replacement="arroser" Mild="true" />
+  <Word Text="foutre le camp" Replacement="ficher le camp" Mild="true" />
+</SwearWords>

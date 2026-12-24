@@ -377,6 +377,7 @@ public static class ShortcutsMain
         { nameof(MainViewModel.ShowVideoSetOffsetCommand), Se.Language.General.SetVideoOffset },
         { nameof(MainViewModel.ShowVideoRemuxVideoCommand), MenuTextToName(Se.Language.Video.RemuxVideoDotDotDot) },
         { nameof(MainViewModel.ShowVideoBackgroundMusicCommand), Se.Language.Video.BackgroundMusic.Title },
+        { nameof(MainViewModel.ShowVideoRemoveSwearWordsCommand), Se.Language.Video.RemoveSwearWords.Title },
         { nameof(MainViewModel.ShowSyncToAudioCommand), Se.Language.Video.SyncToAudioTitle },
         { nameof(MainViewModel.ShowSyncAudioTrackCommand), Se.Language.Video.SyncAudioTrackTitle },
 
@@ -1075,6 +1076,7 @@ public static class ShortcutsMain
         AddShortcut(shortcuts, vm.ShowVideoSetOffsetCommand, nameof(vm.ShowVideoSetOffsetCommand), ShortcutCategory.General, ShortcutGroup.Video);
         AddShortcut(shortcuts, vm.ShowVideoRemuxVideoCommand, nameof(vm.ShowVideoRemuxVideoCommand), ShortcutCategory.General, ShortcutGroup.Video);
         AddShortcut(shortcuts, vm.ShowVideoBackgroundMusicCommand, nameof(vm.ShowVideoBackgroundMusicCommand), ShortcutCategory.General, ShortcutGroup.Video);
+        AddShortcut(shortcuts, vm.ShowVideoRemoveSwearWordsCommand, nameof(vm.ShowVideoRemoveSwearWordsCommand), ShortcutCategory.General, ShortcutGroup.Video);
         AddShortcut(shortcuts, vm.ShowSyncToAudioCommand, nameof(vm.ShowSyncToAudioCommand), ShortcutCategory.General, ShortcutGroup.Sync);
         AddShortcut(shortcuts, vm.ShowSyncAudioTrackCommand, nameof(vm.ShowSyncAudioTrackCommand), ShortcutCategory.General, ShortcutGroup.Sync);
 

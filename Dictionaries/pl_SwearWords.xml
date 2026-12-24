@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="kurwa" Replacement="kurczę" />
+  <Word Text="kurwy" Replacement="wiedźmy" />
+  <Word Text="kurwo" Replacement="wiedźmo" />
+  <Word Text="kurwę" Replacement="wiedźmę" />
+  <Word Text="kurw*" Replacement="kurczę" />
+  <Word Text="kurewsk*" Replacement="okropnie" />
+  <Word Text="wkurw*" Replacement="wkurzać" />
+  <Word Text="wkurwia" Replacement="wkurza" />
+  <Word Text="wkurwiony" Replacement="wkurzony" />
+  <Word Text="wkurwiona" Replacement="wkurzona" />
+  <Word Text="kurwa mać" Replacement="kurczę blade" />
+  <Word Text="chuj" Replacement="łobuz" />
+  <Word Text="chuja" Replacement="łobuza" />
+  <Word Text="chuje" Replacement="łobuzy" />
+  <Word Text="chujowy" Replacement="kiepski" />
+  <Word Text="chujow*" Replacement="kiepsko" />
+  <Word Text="huj" Replacement="łobuz" />
+  <Word Text="na chuj" Replacement="po co" />
+  <Word Text="chuj*" Replacement="łobuz" />
+  <Word Text="jebać" Replacement="lać" />
+  <Word Text="jebany" Replacement="przeklęty" />
+  <Word Text="jebana" Replacement="przeklęta" />
+  <Word Text="jebane" Replacement="przeklęte" />
+  <Word Text="jebani" Replacement="przeklęci" />
+  <Word Text="jeban*" Replacement="przeklęty" />
+  <Word Text="pojebany" Replacement="szalony" />
+  <Word Text="pojeban*" Replacement="szalony" />
+  <Word Text="zajebist*" Replacement="super" />
+  <Word Text="zajebiście" Replacement="świetnie" />
+  <Word Text="wyjeb*" Replacement="wyrzucić" />
+  <Word Text="najeb*" Replacement="napić" />
+  <Word Text="zjeb*" Replacement="zepsuć" />
+  <Word Text="rozjeb*" Replacement="rozwalić" />
+  <Word Text="jeb*" Replacement="walić" />
+  <Word Text="pierdol*" Replacement="pleść" />
+  <Word Text="pierdolić" Replacement="pleść" />
+  <Word Text="spierdalaj" Replacement="spadaj" />
+  <Word Text="spierdalajcie" Replacement="spadajcie" />
+  <Word Text="spierdal*" Replacement="spadać" />
+  <Word Text="wypierdal*" Replacement="wynosić się" />
+  <Word Text="odpierdol*" Replacement="odczep" />
+  <Word Text="opierdal*" Replacement="ochrzaniać" />
+  <Word Text="popierdol*" Replacement="szalony" />
+  <Word Text="pierdolony" Replacement="przeklęty" />
+  <Word Text="pierdolona" Replacement="przeklęta" />
+  <Word Text="pierdolone" Replacement="przeklęte" />
+  <Word Text="zapierdal*" Replacement="pędzić" />
+  <Word Text="napierdal*" Replacement="walić" />
+  <Word Text="skurwysyn" Replacement="drań" />
+  <Word Text="skurwysyny" Replacement="dranie" />
+  <Word Text="skurwiel*" Replacement="drań" />
+  <Word Text="skurwysyn*" Replacement="drań" />
+  <Word Text="pizda" Replacement="oferma" />
+  <Word Text="pizd*" Replacement="oferma" />
+  <Word Text="cipa" Replacement="oferma" />
+  <Word Text="sukinsyn*" Replacement="drań" />
+  <Word Text="suka" Replacement="wiedźma" />
+  <Word Text="suki" Replacement="wiedźmy" />
+  <Word Text="suko" Replacement="wiedźmo" />
+  <Word Text="dziwka" Replacement="wiedźma" />
+  <Word Text="dziwki" Replacement="wiedźmy" />
+  <Word Text="dziwk*" Replacement="wiedźma" />
+  <Word Text="gówno" Replacement="bzdura" />
+  <Word Text="gówna" Replacement="bzdury" />
+  <Word Text="gówniany" Replacement="kiepski" />
+  <Word Text="gówn*" Replacement="bzdura" />
+  <Word Text="dupek" Replacement="głupek" />
+  <Word Text="dupki" Replacement="głupki" />
+  <Word Text="dupku" Replacement="głupku" />
+  <Word Text="dupa" Replacement="tyłek" Mild="true" />
+  <Word Text="dupę" Replacement="tyłek" Mild="true" />
+  <Word Text="dupie" Replacement="tyłku" Mild="true" />
+  <Word Text="dupy" Replacement="tyłka" Mild="true" />
+  <Word Text="cholera" Replacement="kurczę" Mild="true" />
+  <Word Text="cholery" Replacement="licha" Mild="true" />
+  <Word Text="cholern*" Replacement="okropny" Mild="true" />
+  <Word Text="srać" Replacement="robić" Mild="true" />
+  <Word Text="szlag" Replacement="licho" Mild="true" />
+</SwearWords>

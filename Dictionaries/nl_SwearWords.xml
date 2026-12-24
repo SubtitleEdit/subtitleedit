@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="kut" Replacement="balen" />
+  <Word Text="kutte" Replacement="balen" />
+  <Word Text="kutwijf" Replacement="heks" />
+  <Word Text="kutwijven" Replacement="heksen" />
+  <Word Text="kut*" Replacement="stom" />
+  <Word Text="godverdomme" Replacement="verdorie" />
+  <Word Text="gvd" Replacement="verdorie" />
+  <Word Text="godverdegodver*" Replacement="potverdorie" />
+  <Word Text="verdomme" Replacement="verdorie" />
+  <Word Text="verdomde" Replacement="verdraaide" />
+  <Word Text="klootzak" Replacement="sukkel" />
+  <Word Text="klootzakken" Replacement="sukkels" />
+  <Word Text="kloten" Replacement="balen" />
+  <Word Text="klote" Replacement="waardeloos" />
+  <Word Text="kloterig" Replacement="waardeloos" />
+  <Word Text="lul" Replacement="sukkel" />
+  <Word Text="lullen" Replacement="kletsen" />
+  <Word Text="lullig" Replacement="flauw" />
+  <Word Text="eikel" Replacement="sukkel" />
+  <Word Text="eikels" Replacement="sukkels" />
+  <Word Text="hoer" Replacement="heks" />
+  <Word Text="hoeren" Replacement="heksen" />
+  <Word Text="hoerenzoon" Replacement="schurk" />
+  <Word Text="hoerenzonen" Replacement="schurken" />
+  <Word Text="teef" Replacement="heks" />
+  <Word Text="teven" Replacement="heksen" />
+  <Word Text="slet" Replacement="heks" />
+  <Word Text="sletten" Replacement="heksen" />
+  <Word Text="trut" Replacement="tuthola" />
+  <Word Text="trutten" Replacement="tuthola's" />
+  <Word Text="neuken" Replacement="zoenen" />
+  <Word Text="neuk*" Replacement="zoen" />
+  <Word Text="geneukt" Replacement="gezoend" />
+  <Word Text="fuck" Replacement="verdorie" />
+  <Word Text="fucking" Replacement="verdraaide" />
+  <Word Text="fuck you" Replacement="bekijk het maar" />
+  <Word Text="shit" Replacement="balen" />
+  <Word Text="bullshit" Replacement="onzin" />
+  <Word Text="kanker" Replacement="stom" Mild="true" />
+  <Word Text="kankerlijer*" Replacement="ellendeling" />
+  <Word Text="kankerhond*" Replacement="ellendeling" />
+  <Word Text="kankerwijf" Replacement="heks" />
+  <Word Text="kankerzooi" Replacement="rotzooi" />
+  <Word Text="tering" Replacement="jee" />
+  <Word Text="teringlijer*" Replacement="ellendeling" />
+  <Word Text="tyfus" Replacement="jee" />
+  <Word Text="tyfuslijer*" Replacement="ellendeling" />
+  <Word Text="kolere*" Replacement="stom" />
+  <Word Text="opflikker*" Replacement="ophoepelen" />
+  <Word Text="rot op" Replacement="ga weg" />
+  <Word Text="oprotten" Replacement="ophoepelen" />
+  <Word Text="flikker op" Replacement="ga weg" />
+  <Word Text="klerelijer*" Replacement="ellendeling" />
+  <Word Text="klerezooi" Replacement="rotzooi" />
+  <Word Text="klerewijf" Replacement="heks" />
+  <Word Text="klerewijven" Replacement="heksen" />
+  <Word Text="mongool" Replacement="sukkel" />
+  <Word Text="mongolen" Replacement="sukkels" />
+  <Word Text="hou je bek" Replacement="wees stil" />
+  <Word Text="hou je kop" Replacement="wees stil" />
+  <Word Text="reet" Replacement="achterwerk" Mild="true" />
+  <Word Text="kont" Replacement="achterwerk" Mild="true" />
+  <Word Text="schijt" Replacement="lak" Mild="true" />
+  <Word Text="zeik*" Replacement="zeur" Mild="true" />
+  <Word Text="jezus" Replacement="jee" Mild="true" />
+  <Word Text="christus" Replacement="jeetje" Mild="true" />
+  <Word Text="bastaard" Replacement="boef" Mild="true" />
+  <Word Text="verrekte" Replacement="verdraaide" Mild="true" />
+  <Word Text="stik" Replacement="bekijk het" Mild="true" />
+</SwearWords>

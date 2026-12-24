@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="блядь" Replacement="блин" />
+  <Word Text="блять" Replacement="блин" />
+  <Word Text="бля" Replacement="блин" />
+  <Word Text="бляди" Replacement="блин" />
+  <Word Text="бляд*" Replacement="блин" />
+  <Word Text="хуй" Replacement="фиг" />
+  <Word Text="хуя" Replacement="фига" />
+  <Word Text="хуем" Replacement="фигом" />
+  <Word Text="хуйня" Replacement="ерунда" />
+  <Word Text="хуйню" Replacement="ерунду" />
+  <Word Text="хуйни" Replacement="ерунды" />
+  <Word Text="хуёво" Replacement="плохо" />
+  <Word Text="хуево" Replacement="плохо" />
+  <Word Text="хуёв*" Replacement="плохой" />
+  <Word Text="хуев*" Replacement="плохой" />
+  <Word Text="нахуй" Replacement="нафиг" />
+  <Word Text="на хуй" Replacement="нафиг" />
+  <Word Text="иди на хуй" Replacement="иди лесом" />
+  <Word Text="иди нахуй" Replacement="иди лесом" />
+  <Word Text="пошёл нахуй" Replacement="иди лесом" />
+  <Word Text="пошел нахуй" Replacement="иди лесом" />
+  <Word Text="пошёл на хуй" Replacement="иди лесом" />
+  <Word Text="пошел на хуй" Replacement="иди лесом" />
+  <Word Text="похуй" Replacement="всё равно" />
+  <Word Text="похую" Replacement="всё равно" />
+  <Word Text="охуел*" Replacement="обалдел" />
+  <Word Text="охуеть" Replacement="обалдеть" />
+  <Word Text="охуен*" Replacement="отличный" />
+  <Word Text="нихуя" Replacement="ничего" />
+  <Word Text="нихуя себе" Replacement="ничего себе" />
+  <Word Text="хули" Replacement="чего" />
+  <Word Text="пизда" Replacement="дура" />
+  <Word Text="пизде" Replacement="беде" />
+  <Word Text="пизду" Replacement="баню" />
+  <Word Text="пиздец" Replacement="капец" />
+  <Word Text="пиздеть" Replacement="врать" />
+  <Word Text="пиздишь" Replacement="врёшь" />
+  <Word Text="пиздёж" Replacement="враньё" />
+  <Word Text="пиздеж" Replacement="враньё" />
+  <Word Text="пизд*" Replacement="капец" />
+  <Word Text="спизд*" Replacement="стащил" />
+  <Word Text="распизд*" Replacement="растяпа" />
+  <Word Text="ебать" Replacement="офигеть" />
+  <Word Text="ебаный" Replacement="чёртов" />
+  <Word Text="ёбаный" Replacement="чёртов" />
+  <Word Text="ебаная" Replacement="чёртова" />
+  <Word Text="ёбаная" Replacement="чёртова" />
+  <Word Text="ебан*" Replacement="чёртов" />
+  <Word Text="ёбан*" Replacement="чёртов" />
+  <Word Text="еби*" Replacement="дури" />
+  <Word Text="ебу" Replacement="знаю" />
+  <Word Text="ебёт" Replacement="волнует" />
+  <Word Text="ебет" Replacement="волнует" />
+  <Word Text="ёб твою мать" Replacement="ёлки-палки" />
+  <Word Text="еб твою мать" Replacement="ёлки-палки" />
+  <Word Text="твою мать" Replacement="ёлки-палки" />
+  <Word Text="ебало" Replacement="лицо" />
+  <Word Text="ебну*" Replacement="стукну" />
+  <Word Text="ёбн*" Replacement="стукн" />
+  <Word Text="заебал*" Replacement="достал" />
+  <Word Text="заебись" Replacement="отлично" />
+  <Word Text="заеб*" Replacement="достать" />
+  <Word Text="наеб*" Replacement="обмануть" />
+  <Word Text="отъебись" Replacement="отстань" />
+  <Word Text="отъеби*" Replacement="отстань" />
+  <Word Text="разъеб*" Replacement="разбить" />
+  <Word Text="уёбок" Replacement="негодяй" />
+  <Word Text="уебок" Replacement="негодяй" />
+  <Word Text="уёб*" Replacement="негодяй" />
+  <Word Text="уеб*" Replacement="негодяй" />
+  <Word Text="долбоёб*" Replacement="болван" />
+  <Word Text="долбоеб*" Replacement="болван" />
+  <Word Text="выёб*" Replacement="выпендрёж" />
+  <Word Text="выеб*" Replacement="выпендрёж" />
+  <Word Text="сука" Replacement="зараза" />
+  <Word Text="суки" Replacement="заразы" />
+  <Word Text="суку" Replacement="заразу" />
+  <Word Text="сучка" Replacement="зараза" />
+  <Word Text="сучки" Replacement="заразы" />
+  <Word Text="сукин сын" Replacement="негодяй" />
+  <Word Text="мудак" Replacement="болван" />
+  <Word Text="мудаки" Replacement="болваны" />
+  <Word Text="мудак*" Replacement="болван" />
+  <Word Text="мудил*" Replacement="болван" />
+  <Word Text="гандон*" Replacement="негодяй" />
+  <Word Text="гондон*" Replacement="негодяй" />
+  <Word Text="шлюха" Replacement="ведьма" />
+  <Word Text="шлюхи" Replacement="ведьмы" />
+  <Word Text="шлюх*" Replacement="ведьма" />
+  <Word Text="пидор*" Replacement="негодяй" />
+  <Word Text="пидорас*" Replacement="негодяй" />
+  <Word Text="говно" Replacement="ерунда" />
+  <Word Text="говна" Replacement="ерунды" />
+  <Word Text="говн*" Replacement="ерунда" />
+  <Word Text="дерьмо" Replacement="ерунда" />
+  <Word Text="дерьма" Replacement="ерунды" />
+  <Word Text="дерьм*" Replacement="ерунда" />
+  <Word Text="жопа" Replacement="попа" Mild="true" />
+  <Word Text="жопу" Replacement="попу" Mild="true" />
+  <Word Text="жопе" Replacement="попе" Mild="true" />
+  <Word Text="жопы" Replacement="попы" Mild="true" />
+  <Word Text="жоп*" Replacement="попа" Mild="true" />
+  <Word Text="срать" Replacement="плевать" Mild="true" />
+  <Word Text="насрать" Replacement="плевать" Mild="true" />
+  <Word Text="чёрт" Replacement="блин" Mild="true" />
+  <Word Text="черт" Replacement="блин" Mild="true" />
+  <Word Text="чёрт возьми" Replacement="вот это да" Mild="true" />
+  <Word Text="черт возьми" Replacement="вот это да" Mild="true" />
+  <Word Text="сволочь" Replacement="негодяй" Mild="true" />
+  <Word Text="сволоч*" Replacement="негодяи" Mild="true" />
+  <Word Text="ублюдок" Replacement="негодяй" Mild="true" />
+  <Word Text="ублюдки" Replacement="негодяи" Mild="true" />
+</SwearWords>

@@ -109,6 +109,7 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 - `chapters.png` — Chapters window
 - `remux-video.png` — Remux video window
 - `background-music.png` — Generate background music window
+- `remove-swear-words.png` — Remove swear words in speech window
 
 ## Translation
 

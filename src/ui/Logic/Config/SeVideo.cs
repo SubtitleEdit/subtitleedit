@@ -14,6 +14,7 @@ public class SeVideo
     public SeVideoTextToSpeech TextToSpeech { get; set; }
     public SeVideoOcr VideoOcr { get; set; }
     public SeVideoBackgroundMusic BackgroundMusic { get; set; }
+    public SeVideoRemoveSwearWords RemoveSwearWords { get; set; }
     public string VideoPlayer { get; set; }
     public bool MacOsMetalMigrationApplied { get; set; }
     public double Volume { get; set; }
@@ -189,6 +190,7 @@ public class SeVideo
         TextToSpeech = new();
         VideoOcr = new();
         BackgroundMusic = new();
+        RemoveSwearWords = new();
         VideoPlayer = OperatingSystem.IsMacOS() ? VideoPlayerName.MpvMetal
             : OperatingSystem.IsWindows() ? VideoPlayerName.MpvWid
             : VideoPlayerName.MpvOpenGl;

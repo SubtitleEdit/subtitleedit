@@ -217,6 +217,9 @@
     - title: "Generate Background Music"
       url: features/background-music.html
       desc: "Generate looping instrumental music locally (ACE-Step) and add it to the video or under TTS speech"
+    - title: "Remove Swear Words in Speech"
+      url: features/remove-swear-words.html
+      desc: "Find swear words in a video's audio and mute, beep or replace them with a cloned voice"
 - name: "Translation"
   items:
     - title: "Auto Translate"

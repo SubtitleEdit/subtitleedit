@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="scheiße" Replacement="Mist" />
+  <Word Text="scheisse" Replacement="Mist" />
+  <Word Text="scheiß" Replacement="blöd" />
+  <Word Text="scheiss" Replacement="blöd" />
+  <Word Text="scheiße*" Replacement="Mist" />
+  <Word Text="scheiß*" Replacement="blöd" />
+  <Word Text="scheiss*" Replacement="blöd" />
+  <Word Text="beschissen*" Replacement="mies" />
+  <Word Text="verschissen*" Replacement="mies" />
+  <Word Text="bullshit" Replacement="Unsinn" />
+  <Word Text="arschloch" Replacement="Blödmann" />
+  <Word Text="arschlöcher*" Replacement="Blödmänner" />
+  <Word Text="arschlochs" Replacement="Blödmanns" />
+  <Word Text="arsch" Replacement="Hintern" />
+  <Word Text="arschgeige*" Replacement="Blödmann" />
+  <Word Text="verarsch*" Replacement="veräppeln" />
+  <Word Text="am arsch" Replacement="am Ende" />
+  <Word Text="leck mich am arsch" Replacement="lass mich in Ruhe" />
+  <Word Text="fick" Replacement="Mist" />
+  <Word Text="ficken" Replacement="ärgern" />
+  <Word Text="gefickt" Replacement="geärgert" />
+  <Word Text="fickt" Replacement="ärgert" />
+  <Word Text="fick dich" Replacement="hau ab" />
+  <Word Text="verfickt*" Replacement="verflixt" />
+  <Word Text="fuck" Replacement="Mist" />
+  <Word Text="fucking" Replacement="verflixt" />
+  <Word Text="wichser*" Replacement="Blödmann" />
+  <Word Text="hurensohn*" Replacement="Blödmann" />
+  <Word Text="hurensöhne*" Replacement="Blödmänner" />
+  <Word Text="hure" Replacement="Ziege" />
+  <Word Text="huren" Replacement="Ziegen" />
+  <Word Text="nutte*" Replacement="Ziege" />
+  <Word Text="schlampe*" Replacement="Ziege" />
+  <Word Text="fotze*" Replacement="Ziege" />
+  <Word Text="miststück*" Replacement="Biest" />
+  <Word Text="schwanzlutscher*" Replacement="Blödmann" />
+  <Word Text="missgeburt*" Replacement="Blödmann" />
+  <Word Text="bastard" Replacement="Schuft" />
+  <Word Text="bastarde" Replacement="Schufte" />
+  <Word Text="fresse" Replacement="Klappe" />
+  <Word Text="halt die fresse" Replacement="sei still" />
+  <Word Text="pisser*" Replacement="Blödmann" />
+  <Word Text="verpiss dich" Replacement="hau ab" />
+  <Word Text="verpisst euch" Replacement="haut ab" />
+  <Word Text="verpiss*" Replacement="verschwinde" />
+  <Word Text="verdammt" Replacement="verflixt" Mild="true" />
+  <Word Text="verdammte" Replacement="verflixte" Mild="true" />
+  <Word Text="verdammter" Replacement="verflixter" Mild="true" />
+  <Word Text="verdammtes" Replacement="verflixtes" Mild="true" />
+  <Word Text="verdammten" Replacement="verflixten" Mild="true" />
+  <Word Text="verdammtem" Replacement="verflixtem" Mild="true" />
+  <Word Text="verflucht*" Replacement="verflixt" Mild="true" />
+  <Word Text="kacke" Replacement="Mist" Mild="true" />
+  <Word Text="kackt" Replacement="nervt" Mild="true" />
+  <Word Text="kackscheiße" Replacement="Mist" Mild="true" />
+  <Word Text="idiot" Replacement="Dummkopf" Mild="true" />
+  <Word Text="idioten" Replacement="Dummköpfe" Mild="true" />
+  <Word Text="mistkerl*" Replacement="Schuft" Mild="true" />
+  <Word Text="blödes schwein" Replacement="blöder Kerl" Mild="true" />
+</SwearWords>

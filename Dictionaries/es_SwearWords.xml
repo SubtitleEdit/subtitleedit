@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="joder" Replacement="jolín" />
+  <Word Text="jodido" Replacement="dichoso" />
+  <Word Text="jodida" Replacement="dichosa" />
+  <Word Text="jodidos" Replacement="dichosos" />
+  <Word Text="jodidas" Replacement="dichosas" />
+  <Word Text="jodiendo" Replacement="fastidiando" />
+  <Word Text="jode" Replacement="fastidia" />
+  <Word Text="jodas" Replacement="fastidies" />
+  <Word Text="no me jodas" Replacement="no me digas" />
+  <Word Text="jodete" Replacement="fastídiate" />
+  <Word Text="jódete" Replacement="fastídiate" />
+  <Word Text="jod*" Replacement="fastidiar" />
+  <Word Text="mierda" Replacement="porras" />
+  <Word Text="mierdas" Replacement="tonterías" />
+  <Word Text="vete a la mierda" Replacement="vete a paseo" />
+  <Word Text="a la mierda" Replacement="a paseo" />
+  <Word Text="puta" Replacement="dichosa" />
+  <Word Text="putas" Replacement="dichosas" />
+  <Word Text="puto" Replacement="dichoso" />
+  <Word Text="putos" Replacement="dichosos" />
+  <Word Text="puta madre" Replacement="madre mía" />
+  <Word Text="de puta madre" Replacement="estupendo" />
+  <Word Text="hijo de puta" Replacement="sinvergüenza" />
+  <Word Text="hijos de puta" Replacement="sinvergüenzas" />
+  <Word Text="hija de puta" Replacement="sinvergüenza" />
+  <Word Text="hijo de la chingada" Replacement="sinvergüenza" />
+  <Word Text="hijoputa*" Replacement="sinvergüenza" />
+  <Word Text="puñetero*" Replacement="dichoso" />
+  <Word Text="puñetera*" Replacement="dichosa" />
+  <Word Text="cabrón" Replacement="granuja" />
+  <Word Text="cabron" Replacement="granuja" />
+  <Word Text="cabrones" Replacement="granujas" />
+  <Word Text="cabrona*" Replacement="granuja" />
+  <Word Text="coño" Replacement="caramba" />
+  <Word Text="gilipollas" Replacement="tonto" />
+  <Word Text="gilipollez" Replacement="tontería" />
+  <Word Text="gilipolleces" Replacement="tonterías" />
+  <Word Text="capullo*" Replacement="tonto" />
+  <Word Text="cojones" Replacement="narices" />
+  <Word Text="de cojones" Replacement="de narices" />
+  <Word Text="cojonudo*" Replacement="estupendo" />
+  <Word Text="polla*" Replacement="narices" />
+  <Word Text="follar" Replacement="besar" />
+  <Word Text="follando" Replacement="besando" />
+  <Word Text="hostia" Replacement="caramba" />
+  <Word Text="hostias" Replacement="caramba" />
+  <Word Text="zorra*" Replacement="bruja" />
+  <Word Text="maricón" Replacement="tonto" />
+  <Word Text="maricones" Replacement="tontos" />
+  <Word Text="chingar" Replacement="fastidiar" />
+  <Word Text="chinga*" Replacement="fastidia" />
+  <Word Text="chingado" Replacement="dichoso" />
+  <Word Text="chingada" Replacement="porra" />
+  <Word Text="pendejo" Replacement="tonto" />
+  <Word Text="pendejos" Replacement="tontos" />
+  <Word Text="pendeja*" Replacement="tonta" />
+  <Word Text="pendejada*" Replacement="tontería" />
+  <Word Text="verga" Replacement="porra" />
+  <Word Text="culero*" Replacement="tonto" />
+  <Word Text="pinche" Replacement="dichoso" />
+  <Word Text="pinches" Replacement="dichosos" />
+  <Word Text="boludo*" Replacement="tonto" />
+  <Word Text="pelotudo*" Replacement="tonto" />
+  <Word Text="concha de tu madre" Replacement="madre mía" />
+  <Word Text="carajo" Replacement="caramba" />
+  <Word Text="vete al carajo" Replacement="vete a paseo" />
+  <Word Text="culo" Replacement="trasero" Mild="true" />
+  <Word Text="cagar*" Replacement="estropear" Mild="true" />
+  <Word Text="cagado" Replacement="estropeado" Mild="true" />
+  <Word Text="imbécil" Replacement="bobo" Mild="true" />
+  <Word Text="imbéciles" Replacement="bobos" Mild="true" />
+  <Word Text="idiota*" Replacement="bobo" Mild="true" />
+  <Word Text="maldito" Replacement="dichoso" Mild="true" />
+  <Word Text="maldita" Replacement="dichosa" Mild="true" />
+  <Word Text="malditos" Replacement="dichosos" Mild="true" />
+  <Word Text="malditas" Replacement="dichosas" Mild="true" />
+</SwearWords>
