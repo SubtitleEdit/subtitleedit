@@ -13,6 +13,18 @@ namespace UITests.Logic;
 public class MicrophoneRecorderTests
 {
     [Fact]
+    public void DeviceProbe_PreservesUtf8DshowNameForCapture()
+    {
+        var info = MicrophoneRecorder.CreateDeviceProbeStartInfo("ffmpeg", "-list_devices true -f dshow -i dummy");
+        Assert.NotNull(info.StandardErrorEncoding);
+        var output = info.StandardErrorEncoding.GetString("[dshow @ 1] \"マイク (USB)\" (audio)\r\n"u8);
+
+        var device = Assert.Single(MicrophoneRecorder.ParseDshowAudioDevices(output));
+        var arguments = MicrophoneRecorder.BuildWindowsCaptureArguments(device, "test.wav");
+        Assert.Contains("audio=\"マイク (USB)\"", arguments);
+    }
+
+    [Fact]
     public void ParseDshowAudioDevices_ReturnsAudioDevicesOnly_InOrder()
     {
         const string output = """

@@ -9,6 +9,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -519,27 +520,32 @@ public class YtDlpDownloadService : IYtDlpDownloadService
     // a stalled extractor can't leave the save-as flow stuck behind a spinner.
     private static readonly TimeSpan TitleFetchTimeout = TimeSpan.FromSeconds(15);
 
+    internal static ProcessStartInfo CreateTitleStartInfo(string executable)
+    {
+        return new ProcessStartInfo(executable)
+        {
+            // --print implies --simulate/--quiet, so nothing is downloaded.
+            // Force UTF-8 at both ends so yt-dlp doesn't discard characters on a legacy code page.
+            ArgumentList = { "--no-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "title" },
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+    }
+
     public async Task<string?> GetVideoTitleAsync(string url, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!File.Exists(GetFullFileName()))
+        var executable = GetFullFileName();
+        if (!File.Exists(executable))
         {
             return null;
         }
 
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = GetFullFileName(),
-                // --print implies --simulate/--quiet, so nothing is downloaded.
-                ArgumentList = { "--no-playlist", "--no-warnings", "--print", "title" },
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            },
-        };
+        using var process = new Process { StartInfo = CreateTitleStartInfo(executable) };
         foreach (var a in GetCookiesArguments()) process.StartInfo.ArgumentList.Add(a);
         process.StartInfo.ArgumentList.Add(url);
 
