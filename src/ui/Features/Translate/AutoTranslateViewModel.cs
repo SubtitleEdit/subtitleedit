@@ -40,6 +40,7 @@ public partial class AutoTranslateViewModel : ObservableObject
 {
     [ObservableProperty] private ObservableCollection<TranslateRow> _rows;
     public Window? Window { get; set; }
+    internal bool ForDubbing { get; set; }
     public bool OkPressed { get; set; }
 
     [ObservableProperty] private ObservableCollection<IAutoTranslator> _autoTranslators;
@@ -903,8 +904,24 @@ public partial class AutoTranslateViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Ok()
+    private async Task Ok()
     {
+        if (ForDubbing && Window != null && HasUsableTranslation)
+        {
+            var missing = Rows.FirstOrDefault(r => !string.IsNullOrWhiteSpace(r.Text) && string.IsNullOrWhiteSpace(r.TranslatedText));
+            if (missing != null)
+            {
+                var language = Se.Language.Video.TranslateSpeech;
+                var answer = await MessageBox.Show(Window, language.Title, language.DubUntranslatedLinesQuestion,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+                if (answer != MessageBoxResult.Yes)
+                {
+                    SelectAndScrollToRow(Rows.IndexOf(missing));
+                    return;
+                }
+            }
+        }
+
         OkPressed = true;
         Window?.Close();
     }
@@ -1942,7 +1959,7 @@ public partial class AutoTranslateViewModel : ObservableObject
 
                 if (_autoStart && !_abort && !_translationFailed && HasTranslatedSomething && !HasDictionaryMatches)
                 {
-                    Ok();
+                    OkCommand.Execute(null);
                 }
             });
         }
@@ -3476,7 +3493,7 @@ public partial class AutoTranslateViewModel : ObservableObject
         {
             case DefaultButtonAction.Ok:
                 e.Handled = true;
-                Ok();
+                OkCommand.Execute(null);
                 break;
             case DefaultButtonAction.Translate:
                 e.Handled = true;

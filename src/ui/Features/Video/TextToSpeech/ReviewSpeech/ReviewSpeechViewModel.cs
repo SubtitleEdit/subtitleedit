@@ -44,6 +44,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
     [ObservableProperty] private Voice? _selectedVoice;
     [ObservableProperty] private ObservableCollection<TtsLanguage> _languages;
     [ObservableProperty] private TtsLanguage? _selectedLanguage;
+    private ITtsEngine? _languageEngine;
     [ObservableProperty] private ObservableCollection<string> _regions;
     [ObservableProperty] private string? _selectedRegion;
     [ObservableProperty] private string _regionLabel = Se.Language.General.Region;
@@ -467,6 +468,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
         PerLineVoiceClone.InsertIfSupported(Voices, engine, _videoFileName);
         SelectedVoice = voice;
 
+        _languageEngine = engine;
         Languages.AddRange(languages);
         SelectedLanguage = language;
         _waveFolder = waveFolder;
@@ -2069,17 +2071,24 @@ public partial class ReviewSpeechViewModel : ObservableObject
         // with null passed instead, leaving the language combo empty (#12093).
         if (engine.HasLanguageParameter && SelectedVoice != null)
         {
-            var languages = await engine.GetLanguages(SelectedVoice, SelectedModel);
-            Languages.Clear();
-            foreach (var language in languages)
-            {
-                Languages.Add(language);
-            }
-
-            // Same preference order as SelectedModelChanged: the saved language, then English,
-            // then whatever comes first.
-            SelectedLanguage = ResolveSavedLanguage(engine);
+            SetLanguages(engine, await engine.GetLanguages(SelectedVoice, SelectedModel));
         }
+    }
+
+    private void SetLanguages(ITtsEngine engine, TtsLanguage[] languages)
+    {
+        if (engine != SelectedEngine)
+        {
+            return;
+        }
+
+        // The first row loads the models again. Keep the language supplied by the caller
+        // (or selected during review) even when the saved TTS preference differs.
+        var code = engine == _languageEngine ? SelectedLanguage?.Code : null;
+        _languageEngine = engine;
+        Languages.Clear();
+        Languages.AddRange(languages);
+        SelectedLanguage = languages.FirstOrDefault(l => l.Code == code) ?? ResolveSavedLanguage(engine);
     }
 
     /// <summary>
@@ -2156,14 +2165,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
 
             if (engine.HasLanguageParameter)
             {
-                var languages = await engine.GetLanguages(voice, model);
-                Languages.Clear();
-                foreach (var language in languages)
-                {
-                    Languages.Add(language);
-                }
-
-                SelectedLanguage = ResolveSavedLanguage(engine);
+                SetLanguages(engine, await engine.GetLanguages(voice, model));
             }
         });
     }

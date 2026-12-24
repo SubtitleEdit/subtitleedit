@@ -111,4 +111,26 @@ public class WaveformJumpPositionTests
             }
         }
     }
+
+    [AvaloniaTheory]
+    [InlineData(10, 50, 49.3)]
+    [InlineData(10, 60, 50.7)]
+    [InlineData(20, 70, 60.7)]
+    [InlineData(2, 52, 46)]
+    public void TimeCodeNavigationKeepsTheRequestedBoundaryVisible(double duration, double target, double expectedStart)
+    {
+        var waveform = new AudioVisualizer { WavePeaks = new WavePeakData2(100, new WavePeak2[20000]) };
+        waveform.Measure(new Size(1000, 100));
+        waveform.Arrange(new Rect(0, 0, 1000, 100));
+        var line = new SubtitleLineViewModel
+        {
+            StartTime = TimeSpan.FromSeconds(50),
+            EndTime = TimeSpan.FromSeconds(50 + duration),
+        };
+
+        waveform.CenterOnPosition(line, target);
+
+        Assert.Equal(expectedStart, waveform.StartPositionSeconds, 4);
+        Assert.InRange(target, waveform.StartPositionSeconds, waveform.EndPositionSeconds);
+    }
 }
