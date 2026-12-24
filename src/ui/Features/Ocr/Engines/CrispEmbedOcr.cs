@@ -272,27 +272,18 @@ public class CrispEmbedOcr : IDisposable
         return string.Join(Environment.NewLine, lines).Trim();
     }
 
-    /// <summary>
-    /// Runs one crispembed CLI invocation for the PP-OCRv6 pipeline and returns the recognized
-    /// text. --json keeps the result on a single line ("full_text" with "\n" between detected
-    /// regions), which is unambiguous next to the progress lines the CLI writes to stdout.
-    /// </summary>
-    private async Task<string> OcrViaCliPipeline(string imageFileName, CancellationToken cancellationToken)
+    internal static ProcessStartInfo CreateCliStartInfo(string executable, string arguments)
     {
-        var arguments = $"--ocr-pipeline \"{imageFileName}\" --ocr-engine ppocrv6 " +
-                        $"--ocr-det \"{_cliDetectorModel}\" --ocr-rec \"{_cliRecognizerModel}\" -t 4 --json";
-
-        using var process = new Process
+        var startInfo = new ProcessStartInfo(executable, arguments)
         {
-            StartInfo = new ProcessStartInfo(_cliExecutable, arguments)
-            {
-                WindowStyle = ProcessWindowStyle.Hidden,
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                WorkingDirectory = Path.GetDirectoryName(_cliExecutable),
-            },
+            WindowStyle = ProcessWindowStyle.Hidden,
+            CreateNoWindow = true,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            WorkingDirectory = Path.GetDirectoryName(executable),
         };
 
         // v0.17.7's n_threads audit made the PP-OCRv6 detector honor the CLI's -t 1 default where
@@ -303,8 +294,21 @@ public class CrispEmbedOcr : IDisposable
         // fast. Both are no-ops on v0.17.8 by design: an explicit -t wins over the fixed default,
         // and the env matches the new recognizer default. Diagnosed in CrispStrobe/CrispEmbed#45
         // (2026-08-09); output is byte-identical in every arm.
-        process.StartInfo.Environment["CRISPEMBED_CONV2D_MK"] = "1";
+        startInfo.Environment["CRISPEMBED_CONV2D_MK"] = "1";
+        return startInfo;
+    }
 
+    /// <summary>
+    /// Runs one crispembed CLI invocation for the PP-OCRv6 pipeline and returns the recognized
+    /// text. --json keeps the result on a single line ("full_text" with "\n" between detected
+    /// regions), which is unambiguous next to the progress lines the CLI writes to stdout.
+    /// </summary>
+    private async Task<string> OcrViaCliPipeline(string imageFileName, CancellationToken cancellationToken)
+    {
+        var arguments = $"--ocr-pipeline \"{imageFileName}\" --ocr-engine ppocrv6 " +
+                        $"--ocr-det \"{_cliDetectorModel}\" --ocr-rec \"{_cliRecognizerModel}\" -t 4 --json";
+
+        using var process = new Process { StartInfo = CreateCliStartInfo(_cliExecutable, arguments) };
         process.Start();
 
         var stdOutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);

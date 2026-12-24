@@ -1,3 +1,4 @@
+using System.Text;
 using Nikse.SubtitleEdit.Features.Ocr;
 using Nikse.SubtitleEdit.Features.Ocr.Engines;
 
@@ -60,6 +61,20 @@ public class CrispEmbedEngineTests
             .ToList();
 
         Assert.Equal(names.Count, names.Distinct().Count());
+    }
+
+    [Fact]
+    public void CreateCliStartInfo_DecodesRedirectedStreamsAsUtf8()
+    {
+        var startInfo = CrispEmbedOcr.CreateCliStartInfo("crispembed", "--json");
+
+        // A system code page can corrupt Japanese text while leaving the JSON valid (#18028).
+        Assert.NotNull(startInfo.StandardOutputEncoding);
+        Assert.Equal(Encoding.UTF8.CodePage, startInfo.StandardOutputEncoding.CodePage);
+        Assert.Equal(Encoding.UTF8.CodePage, startInfo.StandardErrorEncoding?.CodePage);
+        var json = """{"full_text":"今回の企画って何するか聞いてますか？"}"""u8;
+        var output = startInfo.StandardOutputEncoding.GetString(json);
+        Assert.Equal("今回の企画って何するか聞いてますか？", CrispEmbedOcr.ParseCliPipelineOutput(output));
     }
 
     [Theory]
