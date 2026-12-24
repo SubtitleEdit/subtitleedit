@@ -22,6 +22,10 @@ public static class VideoOcrTimingRefiner
     // Used only when a frame's real timestamp could not be parsed from ffmpeg's showinfo.
     private const double FallbackStepMs = 20;
 
+    // A frame this close below the similarity threshold probably shows the text too, with a
+    // bright background moving behind it.
+    private const int NearlySimilarMargin = 10;
+
     public sealed class Context
     {
         public string VideoFileName { get; init; } = string.Empty;
@@ -90,7 +94,12 @@ public static class VideoOcrTimingRefiner
         {
             var (windowStart, windowEnd) = GetSearchWindow(line.StartMs, coarseStepMs);
             var frames = await ExtractWindowAsync(context, windowStart, windowEnd, cancellationToken);
-            line.StartMs = RefineStart(line.StartMs, line.EndMs, GetSimilarities(frames, startReference, context));
+            var similarities = GetSimilarities(frames, startReference, context);
+            line.StartMs = RefineStart(
+                line.StartMs,
+                line.EndMs,
+                AtLeast(similarities, context.ImageSimilarityPercent),
+                AtLeast(similarities, context.ImageSimilarityPercent - NearlySimilarMargin));
             CleanUp(frames);
         }
 
@@ -99,7 +108,7 @@ public static class VideoOcrTimingRefiner
         {
             var (windowStart, windowEnd) = GetSearchWindow(line.EndMs, coarseStepMs);
             var frames = await ExtractWindowAsync(context, windowStart, windowEnd, cancellationToken);
-            line.EndMs = RefineEnd(line.StartMs, line.EndMs, GetSimilarities(frames, endReference, context));
+            line.EndMs = RefineEnd(line.StartMs, line.EndMs, AtLeast(GetSimilarities(frames, endReference, context), context.ImageSimilarityPercent));
             CleanUp(frames);
         }
     }
@@ -116,11 +125,36 @@ public static class VideoOcrTimingRefiner
         return (Math.Max(0, coarseMs - coarseStepMs), coarseMs + coarseStepMs / 2.0);
     }
 
-    /// <summary>The start from the search window's frames, before or after the coarse start.</summary>
-    internal static double RefineStart(double startMs, double endMs, IReadOnlyList<(double TimeMs, bool IsSimilar)> frames)
+    /// <summary>
+    /// The start from the search window's frames, before or after the coarse start.
+    /// <paramref name="nearlySimilar"/> holds the same frames with a lower threshold: when the
+    /// frame before the found start is nearly similar the text was probably already there, so
+    /// the start does not move later than the coarse one.
+    /// </summary>
+    internal static double RefineStart(
+        double startMs,
+        double endMs,
+        IReadOnlyList<(double TimeMs, bool IsSimilar)> frames,
+        IReadOnlyList<(double TimeMs, bool IsSimilar)> nearlySimilar)
     {
         var refined = PickTransition(frames, findStart: true, FallbackStepMs);
-        return refined.HasValue && refined.Value < endMs ? refined.Value : startMs;
+        if (!refined.HasValue || refined.Value >= endMs)
+        {
+            return startMs;
+        }
+
+        if (refined.Value > startMs)
+        {
+            for (var i = 1; i < frames.Count; i++)
+            {
+                if (frames[i].IsSimilar)
+                {
+                    return nearlySimilar[i - 1].IsSimilar ? startMs : refined.Value;
+                }
+            }
+        }
+
+        return refined.Value;
     }
 
     /// <summary>
@@ -172,20 +206,33 @@ public static class VideoOcrTimingRefiner
         return null;
     }
 
-    private static List<(double TimeMs, bool IsSimilar)> GetSimilarities(
+    private static List<(double TimeMs, bool IsSimilar)> AtLeast(List<(double TimeMs, double Percent)> similarities, int thresholdPercent)
+    {
+        return similarities.Select(p => (p.TimeMs, p.Percent >= thresholdPercent)).ToList();
+    }
+
+    /// <summary>How much each frame looks like the reference; -1 for an unreadable or blank one.</summary>
+    private static List<(double TimeMs, double Percent)> GetSimilarities(
         List<(string FileName, double TimeMs)> frames, byte[] reference, Context context)
     {
-        var result = new List<(double, bool)>(frames.Count);
+        var result = new List<(double, double)>(frames.Count);
         foreach (var frame in frames)
         {
+            var percent = -1.0;
             var mask = VideoOcrFrameGrouper.MakeThumbnail(frame.FileName, context.BrightnessMinimum);
-            var similar = mask != null &&
-                          mask.Length == reference.Length &&
-                          (context.BrightnessMinimum > 0
-                              ? !VideoOcrFrameGrouper.IsBlank(mask) &&
-                                VideoOcrFrameGrouper.GetMaskSimilarityPercent(reference, mask) >= context.ImageSimilarityPercent
-                              : VideoOcrFrameGrouper.GetSimilarityPercent(reference, mask) >= context.ImageSimilarityPercent);
-            result.Add((frame.TimeMs, similar));
+            if (mask != null && mask.Length == reference.Length)
+            {
+                if (context.BrightnessMinimum <= 0)
+                {
+                    percent = VideoOcrFrameGrouper.GetSimilarityPercent(reference, mask);
+                }
+                else if (!VideoOcrFrameGrouper.IsBlank(mask))
+                {
+                    percent = VideoOcrFrameGrouper.GetMaskSimilarityPercent(reference, mask);
+                }
+            }
+
+            result.Add((frame.TimeMs, percent));
         }
 
         return result;

@@ -100,7 +100,7 @@ public class VideoOcrTimingRefinerTests
     [InlineData(40200, 40120)] // off the grid, on the coarse frame after it
     public void RefineStart_FindsTheRealStart_OnBothSidesOfTheCoarseTime(double coarseMs, double realMs)
     {
-        Assert.Equal(realMs, VideoOcrTimingRefiner.RefineStart(coarseMs, 43200, Frames(coarseMs, realMs, 43200)));
+        Assert.Equal(realMs, VideoOcrTimingRefiner.RefineStart(coarseMs, 43200, Frames(coarseMs, realMs, 43200), Frames(coarseMs, realMs, 43200)));
     }
 
     [Theory]
@@ -124,14 +124,14 @@ public class VideoOcrTimingRefinerTests
     {
         var frames = Frames(40200, 99998, 99999);
 
-        Assert.Equal(40200, VideoOcrTimingRefiner.RefineStart(40200, 43200, frames));
+        Assert.Equal(40200, VideoOcrTimingRefiner.RefineStart(40200, 43200, frames, frames));
         Assert.Equal(40200, VideoOcrTimingRefiner.RefineEnd(39000, 40200, frames));
     }
 
     [Fact]
     public void Refine_NeverTurnsALineInsideOut()
     {
-        Assert.Equal(40200, VideoOcrTimingRefiner.RefineStart(40200, 40240, Frames(40200, 40280, 43200)));
+        Assert.Equal(40200, VideoOcrTimingRefiner.RefineStart(40200, 40240, Frames(40200, 40280, 43200), Frames(40200, 40280, 43200)));
         Assert.Equal(43200, VideoOcrTimingRefiner.RefineEnd(43160, 43200, Frames(43200, 40200, 43120)));
     }
 
@@ -140,5 +140,13 @@ public class VideoOcrTimingRefinerTests
     {
         Assert.Equal((40000, 40300), VideoOcrTimingRefiner.GetSearchWindow(40200, CoarseStepMs));
         Assert.Equal((0, 200), VideoOcrTimingRefiner.GetSearchWindow(100, CoarseStepMs));
+    }
+
+    [Fact]
+    public void RefineStart_NearlySimilarFrameBeforeTheFoundStart_DoesNotMoveLater()
+    {
+        // Bright moving background: the text is there from 40200, but its first frames are just
+        // below the threshold.
+        Assert.Equal(40200, VideoOcrTimingRefiner.RefineStart(40200, 43200, Frames(40200, 40280, 43200), Frames(40200, 40200, 43200)));
     }
 }
