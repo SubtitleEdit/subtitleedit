@@ -902,6 +902,8 @@ public class NOcrLatinSubtitleTests
     [InlineData("italic-thin-f", "f", 1, true)]
     [InlineData("dutch-e-acute", "é", 1, false)]
     [InlineData("dutch-e-grave", "è", 1, false)]
+    [InlineData("fraction-slash", "/", 0, false)]
+    [InlineData("italic-r", "r", 12, true)]
     [InlineData("percent-wide", "%", 0, false)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
@@ -970,12 +972,14 @@ public class NOcrLatinSubtitleTests
         }
     }
 
-    [Fact]
-    public void SplitPercentConsumesBothOverlappingPieces()
+    [Theory]
+    [InlineData("percent-upper", "percent-lower", 1, "%", false)]
+    [InlineData("italic-apostrophe", "italic-t", 2, "'t", true)]
+    public void ShippedDatabase_ConsumesBothOverlappingPieces(string first, string second, int secondTop, string text, bool italic)
     {
         var db = LoadLatin();
-        var parent = new NikseBitmap2(46, 38);
-        ImageSplitterItem2 Piece(string name, int left)
+        var parent = new NikseBitmap2(46, 46);
+        ImageSplitterItem2 Piece(string name, int left, int top)
         {
             using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", name + ".png"));
             for (var y = 0; y < image.Height; y++)
@@ -984,19 +988,23 @@ public class NOcrLatinSubtitleTests
                 {
                     if (image.GetPixel(x, y).Alpha > 150)
                     {
-                        parent.SetPixel(left + x, y + 1, SKColors.White);
+                        parent.SetPixel(left + x, y + top, SKColors.White);
                     }
                 }
             }
 
-            return new ImageSplitterItem2(left, 1, new NikseBitmap2(image)) { Top = 1 };
+            return new ImageSplitterItem2(left, top, new NikseBitmap2(image)) { Top = top };
         }
 
-        var upper = Piece("percent-upper", 1);
-        var lower = Piece("percent-lower", 9);
-        var match = db.GetMatch(parent, [upper, lower], upper, 1, true, 25);
-        Assert.Equal("%", match?.Text);
-        Assert.Equal(2, match!.ExpandCount);
+        var left = Piece(first, 1, 1);
+        var right = Piece(second, 9, secondTop);
+        foreach (var batch in new[] { true, false })
+        {
+            var match = db.GetMatch(parent, [left, right], left, 1, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
+            Assert.Equal(text, match?.Text);
+            Assert.Equal(italic, match!.Italic);
+            Assert.Equal(2, match.ExpandCount);
+        }
     }
 
     [Fact]
@@ -1033,12 +1041,14 @@ public class NOcrLatinSubtitleTests
         Assert.Equal("l", Read([bar, k]));
     }
 
-    [Fact]
-    public void EnglishHintResolvesBarBeforeSlWithoutChangingOtherLanguages()
+    [Theory]
+    [InlineData("s", "l", 0)]
+    [InlineData("r", "e", 9)]
+    public void EnglishHintResolvesInitialBarWithoutChangingOtherLanguages(string first, string second, int top)
     {
         var db = LoadLatin();
         var bar = Letter("bar", 0);
-        List<ImageSplitterItem2> letters = [bar, Letter("s", 9), Letter("l", 0), Letter("a", 9)];
+        List<ImageSplitterItem2> letters = [bar, Letter(first, 9), Letter(second, top), Letter("a", 9)];
         string? Read() => db.GetMatch(bar.NikseBitmap!, letters, bar, 0, true, 25, lastDitch: true)?.Text;
 
         db.SetLanguageHint("en-US");
