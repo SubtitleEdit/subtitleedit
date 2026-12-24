@@ -1,5 +1,8 @@
 using System.Globalization;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Forms.FixCommonErrors;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
@@ -37,6 +40,48 @@ public class FixCommonErrorsParagraphIdTests : IDisposable
     public void Dispose()
     {
         Se.Settings.Tools.FixCommonErrors.Profiles = _originalProfiles;
+    }
+
+    [AvaloniaFact]
+    public async Task DeletingOneOfTwoAffectedLines_LeavesRemainingFixUnhighlighted()
+    {
+        Se.Settings.Tools.FixCommonErrors.Profiles[0].SelectedRules = [nameof(FixUnneededSpaces)];
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Hello  there", 0, 2000));
+        subtitle.Paragraphs.Add(new Paragraph("No change", 2500, 4000));
+        subtitle.Paragraphs.Add(new Paragraph("Goodbye  there", 4500, 6000));
+        subtitle.Renumber();
+        var vm = new FixCommonErrorsViewModel(new FakeNamesList(), null!, null!);
+        vm.Initialize(subtitle, new SubRip());
+        var window = new FixCommonErrorsWindow(vm);
+        var prompt = Se.Settings.General.PromptBeforeDelete;
+        try
+        {
+            Se.Settings.General.PromptBeforeDelete = false;
+            window.Show();
+            await vm.ToApplyFixesCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+            var fixes = window.GetVisualDescendants().OfType<TableView>()
+                .Single(grid => grid.ItemsSource == vm.VisibleFixes);
+            Assert.Equal(2, vm.VisibleFixes.Count);
+            fixes.SelectedIndex = 0;
+
+            await vm.DeleteSelectedLinesCommand.ExecuteAsync(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var remaining = Assert.Single(vm.VisibleFixes);
+            Assert.Null(fixes.SelectedItem);
+            Assert.Null(vm.SelectedFix);
+            Assert.Equal("No change", vm.SelectedParagraph?.Text);
+            fixes.SelectedIndex = 0;
+            Assert.Same(remaining, vm.SelectedFix);
+            Assert.Equal("Goodbye  there", vm.SelectedParagraph?.Text);
+        }
+        finally
+        {
+            Se.Settings.General.PromptBeforeDelete = prompt;
+            window.Close();
+        }
     }
 
     [AvaloniaFact]
