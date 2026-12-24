@@ -141,6 +141,11 @@ public partial class TextToSpeechViewModel : ObservableObject
 
     // The source-language subtitle, when one is loaded - the transcript of what the video says.
     private Subtitle? _originalSubtitle;
+
+    /// <summary>Code of the language a video is being dubbed into, or empty for plain text to speech.</summary>
+    private string _translateSpeechLanguage = string.Empty;
+    private int _audioTrackFfIndex = -1;
+    private bool? _removeOriginalSpeechToRestore;
     private Dictionary<long, Paragraph>? _originalByStartMs;
 
     // Reference clip per paragraph for the per-line clone voice, cut before generation starts.
@@ -265,6 +270,38 @@ public partial class TextToSpeechViewModel : ObservableObject
         }
     }
 
+    private bool IsTranslatingSpeech => !string.IsNullOrEmpty(_translateSpeechLanguage);
+
+    /// <summary>
+    /// For "Translate speech": starts ready to dub the video into another language - each line in the
+    /// voice that says it in the video, with the original speech taken out. The user can still
+    /// change all of it, and what Text to Speech itself was last used with is left as it was.
+    /// </summary>
+    /// <param name="audioTrackFfIndex">The audio track with the speech, or -1 for the first one.</param>
+    public void PrepareForTranslatedSpeech(string languageCode, int audioTrackFfIndex)
+    {
+        _translateSpeechLanguage = languageCode;
+        _audioTrackFfIndex = audioTrackFfIndex;
+
+        // The advanced window shows and edits the setting itself; closing puts it back.
+        _removeOriginalSpeechToRestore = Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech;
+        Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech = true;
+    }
+
+    /// <summary>The engine chosen last time for the same language, else the one that suits it.</summary>
+    private ITtsEngine? PickTranslateSpeechEngine()
+    {
+        var settings = Se.Settings.Video.TextToSpeech;
+        var remembered = settings.TranslateSpeechLanguage == _translateSpeechLanguage
+            ? Engines.FirstOrDefault(p => p.Name == settings.TranslateSpeechEngine)
+            : null;
+        return remembered ?? TranslateSpeechDefaults.PickEngine(Engines, _translateSpeechLanguage);
+    }
+
+    /// <summary>"Clone from video" when translating speech; null when the last used voice is wanted.</summary>
+    private Voice? FindTranslateSpeechVoice() =>
+        IsTranslatingSpeech ? Voices.FirstOrDefault(PerLineVoiceClone.IsSelected) : null;
+
     private ITtsEngine? RestoreEngine(string? name)
     {
         if (Engines.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)) is { } engine)
@@ -293,7 +330,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             savedEngine = "Chatterbox TTS (CrispASR)";
         }
 
-        var lastEngine = RestoreEngine(savedEngine);
+        var lastEngine = (IsTranslatingSpeech ? PickTranslateSpeechEngine() : null) ?? RestoreEngine(savedEngine);
         if (lastEngine != null)
         {
             SelectedEngine = lastEngine;
@@ -312,7 +349,7 @@ public partial class TextToSpeechViewModel : ObservableObject
 
         ApplyInstructionForEngine(SelectedEngine);
 
-        var lastVoice = Voices.FirstOrDefault(v => v.Name == Se.Settings.Video.TextToSpeech.Voice);
+        var lastVoice = FindTranslateSpeechVoice() ?? Voices.FirstOrDefault(v => v.Name == Se.Settings.Video.TextToSpeech.Voice);
         if (lastVoice == null)
         {
             lastVoice = Voices.FirstOrDefault(p => p.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase) ||
@@ -325,7 +362,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         }
 
         DoReviewAudioClips = Se.Settings.Video.TextToSpeech.ReviewAudioClips;
-        DoGenerateVideoFile = Se.Settings.Video.TextToSpeech.GenerateVideoFile;
+        DoGenerateVideoFile = IsTranslatingSpeech || Se.Settings.Video.TextToSpeech.GenerateVideoFile;
         DoAddBackgroundMusic = Se.Settings.Video.BackgroundMusic.AddToTextToSpeech;
 
         if (SelectedEngine is AzureSpeech)
@@ -358,10 +395,21 @@ public partial class TextToSpeechViewModel : ObservableObject
 
     private void SaveSettings()
     {
-        Se.Settings.Video.TextToSpeech.Engine = SelectedEngine?.Name ?? string.Empty;
-        Se.Settings.Video.TextToSpeech.Voice = SelectedVoice?.Name ?? string.Empty;
+        // The language a video is dubbed into is not what the user picked for the engine itself.
+        var languageName = (IsTranslatingSpeech ? GetSavedLanguageName(SelectedEngine) : SelectedLanguage?.Name) ?? string.Empty;
+        if (IsTranslatingSpeech)
+        {
+            Se.Settings.Video.TextToSpeech.TranslateSpeechEngine = SelectedEngine?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.TranslateSpeechLanguage = _translateSpeechLanguage;
+        }
+        else
+        {
+            Se.Settings.Video.TextToSpeech.Engine = SelectedEngine?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.Voice = SelectedVoice?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.GenerateVideoFile = DoGenerateVideoFile;
+        }
+
         Se.Settings.Video.TextToSpeech.ReviewAudioClips = DoReviewAudioClips;
-        Se.Settings.Video.TextToSpeech.GenerateVideoFile = DoGenerateVideoFile;
         Se.Settings.Video.BackgroundMusic.AddToTextToSpeech = DoAddBackgroundMusic;
 
         if (SelectedEngine is AzureSpeech)
@@ -375,7 +423,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             Se.Settings.Video.TextToSpeech.ElevenLabsModel = SelectedModel ?? string.Empty;
             // Read back by name on model change (this file + ReviewSpeechViewModel) but was never
             // written anywhere, so the language choice silently reset to English every time.
-            Se.Settings.Video.TextToSpeech.ElevenLabsLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.ElevenLabsLanguage = languageName;
         }
         else if (SelectedEngine is MistralSpeech)
         {
@@ -403,7 +451,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             // Shared instruction text with the qwen3-tts.cpp engine so the same voice
             // description applies whichever Qwen3 backend the user picks.
             Se.Settings.Video.TextToSpeech.Qwen3TtsCppInstruction = (Instruction ?? string.Empty).Trim();
-            Se.Settings.Video.TextToSpeech.Qwen3TtsCrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.Qwen3TtsCrispAsrLanguage = languageName;
         }
         else if (SelectedEngine is VibeVoiceCrispAsr)
         {
@@ -424,7 +472,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         else if (SelectedEngine is Confucius4TtsCrispAsr)
         {
             Se.Settings.Video.TextToSpeech.Confucius4TtsCrispAsrModel = SelectedModel ?? Confucius4TtsCrispAsr.DefaultModelKey;
-            Se.Settings.Video.TextToSpeech.Confucius4TtsCrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.Confucius4TtsCrispAsrLanguage = languageName;
         }
         else if (SelectedEngine is IndexTts25AudioCpp)
         {
@@ -446,7 +494,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         else if (SelectedEngine is FireRedTts3AudioCpp)
         {
             Se.Settings.Video.TextToSpeech.FireRedTts3AudioCppModel = SelectedModel ?? FireRedTts3AudioCpp.DefaultModelKey;
-            Se.Settings.Video.TextToSpeech.FireRedTts3AudioCppLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.FireRedTts3AudioCppLanguage = languageName;
         }
         else if (SelectedEngine is KugelAudioAudioCpp)
         {
@@ -472,7 +520,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         else if (SelectedEngine is CosyVoice3CrispAsr)
         {
             Se.Settings.Video.TextToSpeech.CosyVoice3CrispAsrModel = SelectedModel ?? CosyVoice3CrispAsr.DefaultModelKey;
-            Se.Settings.Video.TextToSpeech.CosyVoice3CrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.CosyVoice3CrispAsrLanguage = languageName;
         }
         else if (SelectedEngine is F5TtsCrispAsr)
         {
@@ -485,12 +533,12 @@ public partial class TextToSpeechViewModel : ObservableObject
         else if (SelectedEngine is OmniVoiceCrispAsr)
         {
             Se.Settings.Video.TextToSpeech.OmniVoiceCrispAsrModel = SelectedModel ?? OmniVoiceCrispAsr.DefaultModelKey;
-            Se.Settings.Video.TextToSpeech.OmniVoiceCrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.OmniVoiceCrispAsrLanguage = languageName;
         }
         else if (SelectedEngine is MossTtsCrispAsr)
         {
             Se.Settings.Video.TextToSpeech.MossTtsCrispAsrModel = SelectedModel ?? MossTtsCrispAsr.DefaultModelKey;
-            Se.Settings.Video.TextToSpeech.MossTtsCrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.MossTtsCrispAsrLanguage = languageName;
         }
         else if (SelectedEngine is OmniVoiceTtsCpp)
         {
@@ -504,12 +552,12 @@ public partial class TextToSpeechViewModel : ObservableObject
             // language the user picked for the multilingual Base model.
             if (ChatterboxTtsCpp.ResolveModelKey(SelectedModel) != ChatterboxTtsCpp.ModelKeyTurbo)
             {
-                Se.Settings.Video.TextToSpeech.ChatterboxCrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+                Se.Settings.Video.TextToSpeech.ChatterboxCrispAsrLanguage = languageName;
             }
         }
         else if (SelectedEngine is SupertonicCrispAsr)
         {
-            Se.Settings.Video.TextToSpeech.SupertonicCrispAsrLanguage = SelectedLanguage?.Name ?? string.Empty;
+            Se.Settings.Video.TextToSpeech.SupertonicCrispAsrLanguage = languageName;
         }
         else if (SelectedEngine is KokoroTtsCpp)
         {
@@ -2513,7 +2561,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         }
 
         var originalAudioFileName = Path.Combine(workFolder, "original.wav");
-        await FfmpegGenerator.ExtractAudioForSeparation(_videoFileName, originalAudioFileName).StartAndWaitAsync(cancellationToken);
+        await FfmpegGenerator.ExtractAudioForSeparation(_videoFileName, originalAudioFileName, _audioTrackFfIndex).StartAndWaitAsync(cancellationToken);
         if (!File.Exists(originalAudioFileName))
         {
             Se.WriteToolsLog($"TTS remove original speech: ffmpeg could not extract the audio of \"{_videoFileName}\"", true);
@@ -2888,6 +2936,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             // So a regenerate that has to cut its own reference clip transcribes it with what the
             // video says, not with the translation being dubbed over it.
             vm.ReferenceTextOf = GetSpokenTextInVideo;
+            vm.AudioTrackFfIndex = videoFileNameForReview == _videoFileName ? _audioTrackFfIndex : -1;
 
             if (peaksForReview == null || peaksForReview.Peaks.Count == 0)
             {
@@ -3411,7 +3460,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             using var addAudioProcess = backgroundFileName != null
                 ? FfmpegGenerator.AddAudioTrackWithBackground(_videoFileName, backgroundFileName, audioFileName, outputFileName, audioEncoding, stereo, ducking ? duckingVolume : 100, ffmpegOutputHandler)
                 : ducking
-                    ? FfmpegGenerator.AddAudioTrackWithDucking(_videoFileName, audioFileName, outputFileName, audioEncoding, stereo, duckingVolume, ffmpegOutputHandler)
+                    ? FfmpegGenerator.AddAudioTrackWithDucking(_videoFileName, audioFileName, outputFileName, audioEncoding, stereo, duckingVolume, ffmpegOutputHandler, _audioTrackFfIndex)
                     : FfmpegGenerator.AddAudioTrack(_videoFileName, audioFileName, outputFileName, audioEncoding, stereo, ffmpegOutputHandler);
             await addAudioProcess.StartAndWaitAsync(cancellationToken);
             ffmpegExitCode = addAudioProcess.ExitCode;
@@ -4184,7 +4233,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             GetSpokenTextInVideo,
             clipFolder,
             videoDurationSeconds,
-            audioTrackFfIndex: -1,
+            audioTrackFfIndex: _audioTrackFfIndex,
             // The progress bar is 0-100, like every other stage reports (a raw 0-1 fraction
             // left it pinned at 0 for the whole clip-cutting phase).
             progress: (done, total) => ProgressValue = total == 0 ? 0 : (double)done / total * 100.0,
@@ -4244,7 +4293,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             GetSpokenTextInVideo(longest.paragraph),
             Path.Combine(_waveFolder, "clone-reference-preview"),
             _mediaInfo?.Duration.TotalSeconds ?? 0,
-            audioTrackFfIndex: -1,
+            audioTrackFfIndex: _audioTrackFfIndex,
             cancellationToken);
 
         if (clipFileName != null && await EnsureCloneReferenceCleanerAsync())
@@ -4315,7 +4364,7 @@ public partial class TextToSpeechViewModel : ObservableObject
     /// original-language audio) instead of speaking the line (#14480). A missing transcript
     /// merely costs some clone fidelity on the engines that use it; a wrong one costs the dub.
     /// </remarks>
-    private string? GetSpokenTextInVideo(Paragraph paragraph)
+    internal string? GetSpokenTextInVideo(Paragraph paragraph)
     {
         if (_originalSubtitle == null || _originalSubtitle.Paragraphs.Count == 0)
         {
@@ -4349,8 +4398,17 @@ public partial class TextToSpeechViewModel : ObservableObject
             return null;
         }
 
-        var original = HtmlUtil.RemoveHtmlTags(best.Text ?? string.Empty, alsoSsaTags: true);
-        return string.IsNullOrWhiteSpace(original) ? null : Utilities.UnbreakLine(original);
+        // A merged line says all of the original lines it covers. With only the first of them as the
+        // transcript, an engine takes the rest of the clip for the start of what it is to speak.
+        var spoken = _originalSubtitle.Paragraphs
+            .Where(p => ReferenceEquals(p, best) ||
+                        (p.StartTime.TotalMilliseconds > best.StartTime.TotalMilliseconds &&
+                         p.EndTime.TotalMilliseconds <= paragraph.EndTime.TotalMilliseconds + 1))
+            .OrderBy(p => p.StartTime.TotalMilliseconds)
+            .Select(p => Utilities.UnbreakLine(HtmlUtil.RemoveHtmlTags(p.Text ?? string.Empty, alsoSsaTags: true)))
+            .Where(p => !string.IsNullOrWhiteSpace(p));
+        var original = string.Join(' ', spoken);
+        return original.Length == 0 ? null : original;
     }
 
     /// <summary>
@@ -4854,6 +4912,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             vm.ActorVoiceMappings.AddRange(_actorVoiceMappings);
             vm.SubtitleFileName = GetLoadedSubtitleFileName();
             vm.ReferenceTextOf = GetSpokenTextInVideo;
+            vm.AudioTrackFfIndex = _audioTrackFfIndex;
         });
 
         if (result.OkPressed)
@@ -5045,7 +5104,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             AddPerLineCloneVoiceIfSupported(engine);
             IsVoiceCountVisible = Voices.Count > 0;
 
-            var lastVoice = Voices.FirstOrDefault(v => v.Name == Se.Settings.Video.TextToSpeech.Voice);
+            var lastVoice = FindTranslateSpeechVoice() ?? Voices.FirstOrDefault(v => v.Name == Se.Settings.Video.TextToSpeech.Voice);
             if (lastVoice == null)
             {
                 lastVoice = Voices.FirstOrDefault(p => p.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase) ||
@@ -5098,6 +5157,14 @@ public partial class TextToSpeechViewModel : ObservableObject
                                            ?? Languages.FirstOrDefault(),
                     _ => Languages.FirstOrDefault(),
                 };
+
+                if (IsTranslatingSpeech)
+                {
+                    // With no entry for it, "Auto" or nothing lets the engine tell from the text;
+                    // the usual default would have it speak the text as if it were English.
+                    SelectedLanguage = TranslateSpeechDefaults.FindLanguage(Languages, _translateSpeechLanguage)
+                                       ?? Languages.FirstOrDefault(p => string.IsNullOrEmpty(p.Code));
+                }
             }
             else if (SelectedVoice == null)
             {
@@ -5464,6 +5531,11 @@ public partial class TextToSpeechViewModel : ObservableObject
         // whole app dying when this window closes (#12626) left nothing in error-log.txt, which
         // points at a hard (native) crash - the last breadcrumb then names the step that died.
         Se.WriteToolsLog($"TTS window: closing (okPressed={OkPressed})");
+
+        if (_removeOriginalSpeechToRestore is { } removeOriginalSpeech)
+        {
+            Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech = removeOriginalSpeech;
+        }
 
         // Title-bar close during a run: cancel the pipeline so it unwinds instead of running
         // headless against a closed window (progress writes, folder picker, message boxes) while

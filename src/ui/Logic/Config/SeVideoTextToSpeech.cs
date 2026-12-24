@@ -22,6 +22,10 @@ public class SeVideoTextToSpeech
     public string DubbingEngine { get; set; }
     public string DubbingVoice { get; set; }
     public string DubbingLanguage { get; set; }
+
+    /// <summary>The engine last used to dub a video into a language ("Translate speech"), and that language.</summary>
+    public string TranslateSpeechEngine { get; set; }
+    public string TranslateSpeechLanguage { get; set; }
     public bool PlayWithSpeechLowerVideoVolume { get; set; }
     public bool PlayWithSpeechPauseVideoWhenLate { get; set; }
     public string AllTalkUrl { get; set; }
@@ -231,6 +235,8 @@ public class SeVideoTextToSpeech
         SpeakFromLineEngine = string.Empty;
         SpeakFromLineVoice = string.Empty;
         SpeakFromLineLanguage = string.Empty;
+        TranslateSpeechEngine = string.Empty;
+        TranslateSpeechLanguage = string.Empty;
         DubbingEngine = string.Empty;
         DubbingVoice = string.Empty;
         DubbingLanguage = string.Empty;

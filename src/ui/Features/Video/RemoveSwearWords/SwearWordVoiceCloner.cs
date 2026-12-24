@@ -7,7 +7,6 @@ using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -88,11 +87,7 @@ public sealed class SwearWordVoiceCloner
             return null;
         }
 
-        // Some engines go by code, others by the English name.
-        var englishName = CultureInfo.GetCultureInfo(languageCode).EnglishName;
-        return languages.FirstOrDefault(p => p.Code.Equals(languageCode, StringComparison.OrdinalIgnoreCase))
-               ?? languages.FirstOrDefault(p => p.Code.Equals(englishName, StringComparison.OrdinalIgnoreCase))
-               ?? languages.FirstOrDefault(p => p.Code.StartsWith(languageCode + "-", StringComparison.OrdinalIgnoreCase))
+        return TranslateSpeechDefaults.FindLanguage(languages, languageCode)
                ?? throw new InvalidOperationException(string.Format(Se.Language.Video.RemoveSwearWords.LanguageNotSupportedByEngineX, engine.Name));
     }
 }

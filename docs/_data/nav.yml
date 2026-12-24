@@ -220,6 +220,9 @@
     - title: "Remove Swear Words in Speech"
       url: features/remove-swear-words.html
       desc: "Find swear words in a video's audio and mute, beep or replace them with a cloned voice"
+    - title: "Translate Speech"
+      url: features/translate-speech.html
+      desc: "Dub a video into another language in the voices of the people who speak in it"
 - name: "Translation"
   items:
     - title: "Auto Translate"

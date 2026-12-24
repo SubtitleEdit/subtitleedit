@@ -707,6 +707,11 @@ public static class InitMenu
             },
             new MenuItem
             {
+                Header = Se.Language.Video.TranslateSpeech.TranslateSpeechDotDotDot,
+                Command = vm.ShowVideoTranslateSpeechCommand,
+            },
+            new MenuItem
+            {
                 Header = Se.Language.Video.RemuxVideoDotDotDot,
                 Command = vm.ShowVideoRemuxVideoCommand,
             },

@@ -34,4 +34,16 @@ public class AddAudioTrackGeneratePtsTests
 
         Assert.StartsWith(Expected, process.StartInfo.Arguments);
     }
+
+    [Theory]
+    [InlineData(-1, "[0:a]volume", "-map 0:a:0")]
+    [InlineData(2, "[0:2]volume", "-map 0:2")]
+    public void OriginalSound_ComesFromTheChosenTrack(int audioTrackFfIndex, string ducking, string separation)
+    {
+        using var mix = FfmpegGenerator.AddAudioTrackWithDucking("in.mkv", "tts.wav", "out.mkv", string.Empty, null, 15, audioTrackFfIndex: audioTrackFfIndex);
+        using var extract = FfmpegGenerator.ExtractAudioForSeparation("in.mkv", "out.wav", audioTrackFfIndex);
+
+        Assert.Contains(ducking, mix.StartInfo.Arguments);
+        Assert.Contains(separation, extract.StartInfo.Arguments);
+    }
 }
