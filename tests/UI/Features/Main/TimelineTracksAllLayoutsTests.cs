@@ -22,11 +22,14 @@ namespace UITests.Features.Main;
 /// </summary>
 public class TimelineTracksAllLayoutsTests
 {
-    [AvaloniaFact]
-    public async Task ToolbarChangesApplyToWholeItemsAndKeepTheResizedWaveform()
+    [AvaloniaTheory]
+    [InlineData(1.0, 24)]
+    [InlineData(1.25, 30)]
+    public async Task ToolbarChangesApplyToWholeItemsAndKeepTheResizedWaveform(double scale, double expectedSize)
     {
         using var scope = new FreshSettings();
         Se.Settings.General.LayoutNumber = 1;
+        Se.Settings.Appearance.FontScale = scale;
         Item[] visible = [Item.Play, Item.HorizontalZoom, Item.VerticalZoom, Item.PlaybackSpeed, Item.VideoSeek, Item.More];
         foreach (var item in Se.Settings.Waveform.ToolbarItems)
         {
@@ -60,12 +63,12 @@ public class TimelineTracksAllLayoutsTests
             var toolbar = Assert.IsType<WrapPanel>(vm.ButtonWaveformPlay.Parent);
             Assert.Equal(visible.Length, toolbar.Children.Count);
             Assert.All(toolbar.Children, child => Assert.Equal(new Thickness(31, 0, 17, 0), child.Margin));
-            Assert.All(toolbar.Children.OfType<Button>(), button => Assert.Equal(24, button.FontSize));
+            Assert.All(toolbar.Children.OfType<Button>(), button => Assert.Equal(expectedSize, button.FontSize));
             var combos = toolbar.GetVisualDescendants().OfType<ComboBox>().ToList();
             Assert.Equal(2, combos.Count);
             Assert.All(combos, combo =>
             {
-                Assert.Equal(24, combo.FontSize);
+                Assert.Equal(expectedSize, combo.FontSize);
                 Assert.True(combo.Bounds.Height > 22);
             });
             var zooms = toolbar.Children.OfType<StackPanel>().Where(panel => panel.GetVisualDescendants().OfType<Slider>().Any()).ToList();
@@ -73,7 +76,7 @@ public class TimelineTracksAllLayoutsTests
             foreach (var zoom in zooms)
             {
                 Assert.Equal(24, Assert.Single(zoom.Children.OfType<Optris.Icons.Avalonia.Icon>()).FontSize);
-                Assert.Contains(zoom.GetVisualDescendants().OfType<TextBlock>(), label => label.FontSize == 24);
+                Assert.Contains(zoom.GetVisualDescendants().OfType<TextBlock>(), label => label.FontSize == expectedSize);
             }
         }
         finally
