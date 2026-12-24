@@ -19,6 +19,7 @@ public class EbuFrameRateTests
 {
     [AvaloniaTheory]
     [InlineData(23.976, 25, "STL23.01", "STL25.01", 24)]
+    [InlineData(23.976, 25, "STL25.01", "STL25.01", 24)] // A rate override on the target code.
     [InlineData(25, 30, "STL25.01", "STL30.01", 25)]
     public async Task ChangeFrameRate_SavesHeaderAndFramesTogether(double from, double to, string source, string target, int frame)
     {
@@ -51,7 +52,12 @@ public class EbuFrameRateTests
             }.ToString();
             vm.GetUpdateSubtitle().Header = header;
             var helper = new UiEbuSaveHelper();
-            helper.SetFrameRate(header, from);
+            // Exercise both a plain loaded file and a fractional rate selected in properties.
+            if (from == 23.976)
+            {
+                helper.SetFrameRate(header, from);
+            }
+
             Ebu.EbuUiHelper = helper;
             vm.CommitTypedFrameRate(from.ToString(System.Globalization.CultureInfo.InvariantCulture));
             undo.Reset();
@@ -80,10 +86,19 @@ public class EbuFrameRateTests
             var reopened = new Subtitle();
             new Ebu().LoadSubtitle(reopened, bytes);
             Assert.Equal(to, Ebu.ReadHeader(bytes).FrameRate);
-            Assert.Equal("Test", Assert.Single(reopened.Paragraphs).Text);
+            var cue = Assert.Single(reopened.Paragraphs);
+            Assert.Equal("Test", cue.Text);
+            Assert.InRange(Math.Abs(cue.StartTime.TotalMilliseconds - frame * 1000.0 / to), 0, 1);
 
             vm.UndoCommand.Execute(null);
             Assert.Equal(header, vm.GetUpdateSubtitle().Header);
+            Assert.Equal(from, Se.Settings.General.CurrentFrameRate, 3);
+            if (from == 23.976)
+            {
+                Assert.True(helper.TryGetFrameRate(header, out var restored));
+                Assert.Equal(from, restored);
+            }
+
             Assert.Equal(TimeSpan.FromSeconds(1), vm.Subtitles[0].StartTime);
             vm.RedoCommand.Execute(null);
             Assert.Equal(expected, vm.GetUpdateSubtitle().Header);

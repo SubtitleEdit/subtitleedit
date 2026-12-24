@@ -9210,10 +9210,11 @@ public partial class MainViewModel :
     private void EndToolApply(ToolApply toolApply, Action apply)
     {
         var previousHeader = _subtitle.Header;
+        var previousRate = GetEbuFrameRateOverride();
         RunWithoutChangeDetection(apply);
 
         var changed = CountChangedRows(toolApply.Before);
-        if (changed > 0 || previousHeader != _subtitle.Header)
+        if (changed > 0 || previousHeader != _subtitle.Header || previousRate != GetEbuFrameRateOverride())
         {
             _undoRedoManager.Do(MakeUndoRedoObject(toolApply.Name));
         }
@@ -10505,7 +10506,7 @@ public partial class MainViewModel :
             return;
         }
 
-        var frameRate = new Ebu.EbuGeneralSubtitleInformation { DiskFormatCode = diskFormatCode }.FrameRate;
+        var frameRate = GetEbuFrameRateOverride() ?? new Ebu.EbuGeneralSubtitleInformation { DiskFormatCode = diskFormatCode }.FrameRate;
         if (Math.Abs(frameRate - Se.Settings.General.CurrentFrameRate) < 0.001)
         {
             return;
@@ -15397,6 +15398,14 @@ public partial class MainViewModel :
         }
     }
 
+    // A rate chosen in EBU properties can differ from the disk code and is stored outside
+    // the header. Keep it with the undo snapshot, including when only the override changes.
+    private double? GetEbuFrameRateOverride()
+    {
+        return Ebu.EbuUiHelper is UiEbuSaveHelper helper &&
+               helper.TryGetFrameRate(_subtitle.Header, out var rate) ? rate : null;
+    }
+
     private void UpdateEbuFrameRate(double target)
     {
         var header = _subtitle.Header;
@@ -15412,10 +15421,10 @@ public partial class MainViewModel :
         _subtitle.Header = header[..3] + code + header[11..];
         if (Ebu.EbuUiHelper is UiEbuSaveHelper helper && helper.TryGetFrameRate(_subtitle.Header, out _))
         {
-            helper.SetFrameRate(_subtitle.Header, target);
+            helper.SetFrameRate(null, 0);
         }
 
-        FollowEbuHeaderFrameRate(header, _subtitle.Header);
+        FollowEbuHeaderFrameRate(null, _subtitle.Header);
     }
 
     [RelayCommand]
@@ -26888,6 +26897,7 @@ public partial class MainViewModel :
         {
             SelectedEncodingDisplayName = SelectedEncoding.DisplayName,
             SubtitleHeader = _subtitle.Header,
+            EbuFrameRateOverride = GetEbuFrameRateOverride(),
             SubtitleFooter = _subtitle.Footer,
             SubtitleFileNameOriginal = _subtitleFileNameOriginal,
             SubtitleHeaderOriginal = _subtitleOriginal?.Header,
@@ -26933,8 +26943,14 @@ public partial class MainViewModel :
         }
 
         var previousHeader = _subtitle.Header;
+        var previousRate = GetEbuFrameRateOverride();
         _subtitle.Header = undoRedoObject.SubtitleHeader;
-        FollowEbuHeaderFrameRate(previousHeader, _subtitle.Header);
+        if (Ebu.EbuUiHelper is UiEbuSaveHelper helper && GetEbuFrameRateOverride() != undoRedoObject.EbuFrameRateOverride)
+        {
+            helper.SetFrameRate(_subtitle.Header, undoRedoObject.EbuFrameRateOverride ?? 0);
+        }
+
+        FollowEbuHeaderFrameRate(previousRate == undoRedoObject.EbuFrameRateOverride ? previousHeader : null, _subtitle.Header);
         _subtitle.Footer = undoRedoObject.SubtitleFooter;
 
         // Restore the original-subtitle file-level state too - the undo hash covers it,
@@ -34122,6 +34138,11 @@ public partial class MainViewModel :
             hash = hash * 23 + (_subtitleFileNameOriginal?.GetHashCode() ?? 0);
             hash = hash * 23 + (SelectedEncoding.DisplayName?.GetHashCode() ?? 0);
             hash = hash * 23 + (_subtitle.Header is { } header ? string.GetHashCode(header.AsSpan().Trim()) : 0);
+            if (GetEbuFrameRateOverride() is { } ebuRate)
+            {
+                hash = hash * 23 + ebuRate.GetHashCode();
+            }
+
             hash = hash * 23 + (_subtitle.Footer is { } footer ? string.GetHashCode(footer.AsSpan().Trim()) : 0);
 
             _subtitleOriginal ??= new Subtitle();
@@ -34194,6 +34215,11 @@ public partial class MainViewModel :
             hash = hash * 23 + (_subtitleFileName?.GetHashCode() ?? 0);
             hash = hash * 23 + (SelectedEncoding.DisplayName?.GetHashCode() ?? 0);
             hash = hash * 23 + (_subtitle.Header is { } header ? string.GetHashCode(header.AsSpan().Trim()) : 0);
+            if (GetEbuFrameRateOverride() is { } ebuRate)
+            {
+                hash = hash * 23 + ebuRate.GetHashCode();
+            }
+
             hash = hash * 23 + (_subtitle.Footer is { } footer ? string.GetHashCode(footer.AsSpan().Trim()) : 0);
 
             var count = Subtitles.Count;
