@@ -12,6 +12,7 @@ public class UndoRedoItem
     public string SubtitleFileName { get; set; }
     public string? SelectedEncodingDisplayName { get; set; }
     public string? SubtitleHeader { get; set; }
+    public double? EbuFrameRateOverride { get; set; }
     public string? SubtitleFooter { get; set; }
 
     // The original-subtitle file-level state must be part of the snapshot: the undo
@@ -79,6 +80,7 @@ public class UndoRedoItem
         {
             SelectedEncodingDisplayName = item.SelectedEncodingDisplayName,
             SubtitleHeader = item.SubtitleHeader,
+            EbuFrameRateOverride = item.EbuFrameRateOverride,
             SubtitleFooter = item.SubtitleFooter,
             SubtitleFileNameOriginal = item.SubtitleFileNameOriginal,
             SubtitleHeaderOriginal = item.SubtitleHeaderOriginal,
