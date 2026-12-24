@@ -55,6 +55,7 @@ public class EditSectionTimeControlsHeightTests
             Assert.Equal(showEndTime ? (showLayer ? 5 : 3) : 2, visible.Count);
 
             Assert.True(scroll.Bounds.Bottom <= editGrid.Bounds.Height + 0.5);
+            Assert.True(visible[showEndTime ? 2 : 1].Bounds.Bottom <= scroll.Viewport.Height + 0.5);
             if (showLayer)
             {
                 Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
@@ -80,9 +81,25 @@ public class EditSectionTimeControlsHeightTests
                 Assert.Equal(panelWidth, timeControls.Bounds.Width, 1);
                 Assert.Equal(scroll.Bounds.Width, scroll.Viewport.Width, 1);
             }
-            else if (!showEndTime)
+            else
             {
                 Assert.True(scroll.Extent.Height <= scroll.Viewport.Height);
+                if (showEndTime)
+                {
+                    var row = vm.EditSectionRow!;
+                    row.Height = new GridLength(row.MinHeight);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+                    scroll.ScrollToEnd();
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.True(scroll.Offset.Y > 0);
+
+                    vm.ApplySettings();
+                    Dispatcher.UIThread.RunJobs();
+                    var rebuilt = window.GetLogicalDescendants().OfType<ScrollViewer>()
+                        .Single(s => s.Content is StackPanel { Name: InitListViewAndEditBox.TimeControlsPanelName });
+                    Assert.True(rebuilt.Extent.Height <= rebuilt.Viewport.Height);
+                }
             }
         }
         finally

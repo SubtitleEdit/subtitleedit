@@ -999,6 +999,8 @@ public class InitWaveform
         var timeCodePosition = new TimeCodeUpDown
         {
             UseVideoOffset = true,
+            IsCompact = true,
+            Height = Math.Max(26, settingPositionText.FontSize * 1.5 + 6),
             VerticalAlignment = VerticalAlignment.Center,
             FontSize = settingPositionText.FontSize,
             Margin = new Thickness(settingPositionText.LeftMargin, 0, settingPositionText.RightMargin, 0),
@@ -1084,7 +1086,7 @@ public class InitWaveform
             [UiUtil.DesignFontSizeProperty] = 12,
             MaxHeight = 22,
             MinHeight = 22,
-            Padding = new Thickness(2, 2, 0, 2),
+            Padding = new Thickness(6, 2, 0, 2),
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             // The adjacent "Speed" TextBlock is not auto-associated, so name the combo box explicitly.

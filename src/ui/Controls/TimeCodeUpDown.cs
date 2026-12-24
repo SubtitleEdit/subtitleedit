@@ -22,6 +22,8 @@ namespace Nikse.SubtitleEdit.Controls
     {
         public bool UseVideoOffset { get; set; } = false;
 
+        internal bool IsCompact { get; init; }
+
         private TextBox? _textBox;
         private ButtonSpinner? _spinner;
         private string _textBuffer = "00:00:00:000";
@@ -105,7 +107,7 @@ namespace Nikse.SubtitleEdit.Controls
             _spinner = e.NameScope.Find<ButtonSpinner>("PART_Spinner");
             if (_spinner != null)
             {
-                CompactSpinner.Attach(_spinner);
+                CompactSpinner.Attach(_spinner, IsCompact);
             }
 
             if (_spinner != null)
@@ -241,7 +243,7 @@ namespace Nikse.SubtitleEdit.Controls
                     CaretIndex = control.LastPartCaretIndex,
                 };
 
-                CompactSpinner.MakeInnerTextBoxBorderless(textBox);
+                CompactSpinner.MakeInnerTextBoxBorderless(textBox, control.IsCompact);
 
                 var grid = new Grid
                 {
