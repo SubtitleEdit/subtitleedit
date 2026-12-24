@@ -358,14 +358,7 @@ public class YtDlpDownloadService : IYtDlpDownloadService
 
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = GetFullFileName(),
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            },
+            StartInfo = CreateDownloadStartInfo(GetFullFileName()),
             EnableRaisingEvents = true,
         };
         foreach (var a in args) process.StartInfo.ArgumentList.Add(a);
@@ -477,14 +470,7 @@ public class YtDlpDownloadService : IYtDlpDownloadService
 
         using var process = new Process
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = GetFullFileName(),
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            },
+            StartInfo = CreateDownloadStartInfo(GetFullFileName()),
         };
         foreach (var a in args) process.StartInfo.ArgumentList.Add(a);
 
@@ -516,17 +502,12 @@ public class YtDlpDownloadService : IYtDlpDownloadService
         }
     }
 
-    // The title fetch is a live network round-trip to the video site; cap it so
-    // a stalled extractor can't leave the save-as flow stuck behind a spinner.
-    private static readonly TimeSpan TitleFetchTimeout = TimeSpan.FromSeconds(15);
-
-    internal static ProcessStartInfo CreateTitleStartInfo(string executable)
+    internal static ProcessStartInfo CreateDownloadStartInfo(string executable)
     {
         return new ProcessStartInfo(executable)
         {
-            // --print implies --simulate/--quiet, so nothing is downloaded.
             // Force UTF-8 at both ends so yt-dlp doesn't discard characters on a legacy code page.
-            ArgumentList = { "--no-playlist", "--no-warnings", "--encoding", "utf-8", "--print", "title" },
+            ArgumentList = { "--encoding", "utf-8" },
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -534,6 +515,21 @@ public class YtDlpDownloadService : IYtDlpDownloadService
             UseShellExecute = false,
             CreateNoWindow = true,
         };
+    }
+
+    // The title fetch is a live network round-trip to the video site; cap it so
+    // a stalled extractor can't leave the save-as flow stuck behind a spinner.
+    private static readonly TimeSpan TitleFetchTimeout = TimeSpan.FromSeconds(15);
+
+    internal static ProcessStartInfo CreateTitleStartInfo(string executable)
+    {
+        var info = CreateDownloadStartInfo(executable);
+        // --print implies --simulate/--quiet, so nothing is downloaded.
+        info.ArgumentList.Add("--no-playlist");
+        info.ArgumentList.Add("--no-warnings");
+        info.ArgumentList.Add("--print");
+        info.ArgumentList.Add("title");
+        return info;
     }
 
     public async Task<string?> GetVideoTitleAsync(string url, CancellationToken cancellationToken)

@@ -15,6 +15,17 @@ public class UnpackerTests : IDisposable
         Directory.CreateDirectory(_tempFolder);
     }
 
+    [Fact]
+    public void Extraction_PreservesUnicodeInProgressAndErrors()
+    {
+        var info = Unpacker.CreateExtractionStartInfo("7za.exe", "日本語.7z", "output folder");
+        Assert.Contains("-sccUTF-8", info.ArgumentList);
+        Assert.NotNull(info.StandardOutputEncoding);
+        Assert.NotNull(info.StandardErrorEncoding);
+        Assert.Equal("Extracting archive: 日本語.7z", info.StandardOutputEncoding.GetString("Extracting archive: 日本語.7z"u8));
+        Assert.Equal("ERROR: 日本語.7z", info.StandardErrorEncoding.GetString("ERROR: 日本語.7z"u8));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

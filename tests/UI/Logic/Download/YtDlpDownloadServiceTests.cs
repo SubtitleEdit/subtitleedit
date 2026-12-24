@@ -4,6 +4,15 @@ namespace UITests.Logic.Download;
 
 public class YtDlpDownloadServiceTests
 {
+    [Fact]
+    public void Downloads_PreserveUnicodeInErrors()
+    {
+        var info = YtDlpDownloadService.CreateDownloadStartInfo("yt-dlp");
+        Assert.Equal(new[] { "--encoding", "utf-8" }, info.ArgumentList);
+        Assert.NotNull(info.StandardErrorEncoding);
+        Assert.Equal("ERROR: 日本語", info.StandardErrorEncoding.GetString("ERROR: 日本語"u8));
+    }
+
     [Theory]
     [InlineData("2025.07.21", true)]   // definitively older → nag
     [InlineData(YtDlpDownloadService.CurrentVersion, false)] // current → don't nag

@@ -5,8 +5,10 @@ using SharpCompress.Archives.SevenZip;
 using SharpCompress.Readers;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 
 namespace Nikse.SubtitleEdit.Logic.SevenZipExtractor;
@@ -153,6 +155,21 @@ public static class Unpacker
         return null;
     }
 
+    internal static ProcessStartInfo CreateExtractionStartInfo(string executable, string archive, string destination)
+    {
+        return new ProcessStartInfo(executable)
+        {
+            // 7za defaults to the Windows OEM code page, which can lose file names.
+            ArgumentList = { "x", archive, "-o" + destination, "-y", "-sccUTF-8" },
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+    }
+
     private static void Unpack7ZipViaSystemExecutable(string sevenZipPath, string tempFileName, string dir, string skipFolderLevel, CancellationTokenSource cancellationTokenSource, Action<string> updateProgressText)
     {
         // Extract to a temporary directory if we need to skip folder levels
@@ -165,17 +182,9 @@ public static class Unpacker
                 Directory.CreateDirectory(extractPath);
             }
 
-            using var process = new System.Diagnostics.Process
+            using var process = new Process
             {
-                StartInfo = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = sevenZipPath,
-                    Arguments = $"x \"{tempFileName}\" -o\"{extractPath}\" -y",
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
+                StartInfo = CreateExtractionStartInfo(sevenZipPath, tempFileName, extractPath),
             };
 
             process.Start();
@@ -221,7 +230,7 @@ public static class Unpacker
             if (process.ExitCode != 0)
             {
                 var error = errorReader.Result;
-                throw new Exception($"7zz extraction failed with exit code {process.ExitCode} (command: \"{sevenZipPath}\" x \"{tempFileName}\" -o\"{extractPath}\" -y): {error}");
+                throw new Exception($"7zz extraction failed with exit code {process.ExitCode} (command: \"{sevenZipPath}\" x \"{tempFileName}\" -o\"{extractPath}\" -y -sccUTF-8): {error}");
             }
 
             // If we need to skip folder levels, move files from temp to final destination
@@ -279,17 +288,9 @@ public static class Unpacker
                 Directory.CreateDirectory(extractPath);
             }
 
-            using var process = new System.Diagnostics.Process
+            using var process = new Process
             {
-                StartInfo = new System.Diagnostics.ProcessStartInfo
-                {
-                    FileName = sevenZipPath,
-                    Arguments = $"x \"{tempFileName}\" -o\"{extractPath}\" -y",
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                }
+                StartInfo = CreateExtractionStartInfo(sevenZipPath, tempFileName, extractPath),
             };
 
             try
@@ -298,7 +299,7 @@ public static class Unpacker
             }
             catch (Exception exception)
             {
-                throw new Exception($"Could not start 7-zip (command: \"{sevenZipPath}\" x \"{tempFileName}\" -o\"{extractPath}\" -y)", exception);
+                throw new Exception($"Could not start 7-zip (command: \"{sevenZipPath}\" x \"{tempFileName}\" -o\"{extractPath}\" -y -sccUTF-8)", exception);
             }
 
             // See the note above: stderr must be drained while 7-zip is still running.
@@ -340,7 +341,7 @@ public static class Unpacker
             if (process.ExitCode != 0)
             {
                 var error = errorReader.Result;
-                throw new Exception($"7zip extraction failed with exit code {process.ExitCode} (command: \"{sevenZipPath}\" x \"{tempFileName}\" -o\"{extractPath}\" -y): {error}");
+                throw new Exception($"7zip extraction failed with exit code {process.ExitCode} (command: \"{sevenZipPath}\" x \"{tempFileName}\" -o\"{extractPath}\" -y -sccUTF-8): {error}");
             }
 
             // If we need to skip folder levels, move files from temp to final destination
