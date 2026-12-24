@@ -61,8 +61,8 @@ WinVersionTooLowError=Acest program necesită %1 versiunea %2 sau mai nouă.
 WinVersionTooHighError=Acest program nu poate fi instalat pe %1 versiunea %2 sau mai nouă.
 AdminPrivilegesRequired=Trebuie să fii logat ca Administrator pentru instalarea acestui program.
 PowerUserPrivilegesRequired=Trebuie să fii logat ca Administrator sau ca Membru al Grupului de Utilizatori Pricepuți ("Power Users") pentru a instala acest program.
-SetupAppRunningError=Instalatorul a detectat că %1 rulează în acest moment.%n%nÎnchide toate instanțele programului respectiv, apoi clichează OK pentru a continua sau Anulează pentru a abandona instalarea.
-UninstallAppRunningError=Dezinstalatorul a detectat că %1 rulează în acest moment.%n%nÎnchide toate instanțele programului respectiv, apoi clichează OK pentru a continua sau Anulează pentru a abandona dezinstalarea.
+SetupAppRunningError=Instalatorul a detectat că %1 rulează în acest moment.%n%nÎnchide toate instanțele programului respectiv, apoi apasă OK pentru a continua sau Anulează pentru a abandona instalarea.
+UninstallAppRunningError=Dezinstalatorul a detectat că %1 rulează în acest moment.%n%nÎnchide toate instanțele programului respectiv, apoi apasă OK pentru a continua sau Anulează pentru a abandona dezinstalarea.
 
 ; *** Startup questions
 PrivilegesRequiredOverrideTitle=Select Modul de Instalare al Instalatorului
@@ -107,10 +107,10 @@ SelectLanguageTitle=Selectarea Limbii Instalatorului
 SelectLanguageLabel=Selectează limba folosită pentru instalare:
 
 ; *** Common wizard text
-ClickNext=Clichează pe Continuă pentru a avansa cu instalarea sau pe Anulează pentru a o abandona.
+ClickNext=Apasă pe Continuă pentru a avansa cu instalarea sau pe Anulează pentru a o abandona.
 BeveledLabel=
 BrowseDialogTitle=Explorare după Dosar
-BrowseDialogLabel=Selectează un dosar din lista de mai jos, apoi clichează pe OK.
+BrowseDialogLabel=Selectează un dosar din lista de mai jos, apoi apasă pe OK.
 NewFolderName=Dosar Nou
 
 ; *** "Welcome" wizard page
@@ -120,7 +120,7 @@ WelcomeLabel2=Programul [name/ver] va fi instalat pe calculator.%n%nEste recoman
 ; *** "Password" wizard page
 WizardPassword=Parolă
 PasswordLabel1=Această instalare este protejată prin parolă.
-PasswordLabel3=Completează parola, apoi clichează pe Continuă pentru a merge mai departe. Tipul literelor din parolă (Majuscule/minuscule) este luat în considerare.
+PasswordLabel3=Completează parola, apoi apasă pe Continuă pentru a merge mai departe. Tipul literelor din parolă (Majuscule/minuscule) este luat în considerare.
 PasswordEditLabel=&Parolă:
 IncorrectPassword=Parola pe care ai introdus-o nu este corectă. Reîncearcă.
 
@@ -134,10 +134,10 @@ LicenseNotAccepted=&Nu accept licența
 ; *** "Information" wizard pages
 WizardInfoBefore=Informații
 InfoBeforeLabel=Citește informațiile următoare înainte de a continua, sunt importante.
-InfoBeforeClickLabel=Când ești gata de a trece la Instalare, clichează pe Continuă.
+InfoBeforeClickLabel=Când ești gata de a trece la Instalare, apasă pe Continuă.
 WizardInfoAfter=Informații
 InfoAfterLabel=Citește informațiile următoare înainte de a continua, sunt importante.
-InfoAfterClickLabel=Când ești gata de a trece la Instalare, clichează pe Continuă.
+InfoAfterClickLabel=Când ești gata de a trece la Instalare, apasă pe Continuă.
 
 ; *** "User Information" wizard page
 WizardUserInfo=Informații despre Utilizator
@@ -151,7 +151,7 @@ UserInfoNameRequired=Trebuie să introduci un nume.
 WizardSelectDir=Selectarea Locului de Destinație
 SelectDirDesc=Unde vrei să instalezi [name]?
 SelectDirLabel3=Instalatorul va pune [name] în dosarul specificat mai jos.
-SelectDirBrowseLabel=Pentru a avansa cu instalarea, clichează pe Continuă. Dacă vrei să selectezi un alt dosar, clichează pe Explorează.
+SelectDirBrowseLabel=Pentru a avansa cu instalarea, apasă pe Continuă. Dacă vrei să selectezi un alt dosar, apasă pe Explorează.
 DiskSpaceGBLabel=Este necesar un spațiu liber de stocare de cel puțin [gb] GB.
 DiskSpaceMBLabel=Este necesar un spațiu liber de stocare de cel puțin [mb] MB.
 CannotInstallToNetworkDrive=Instalatorul nu poate realiza instalarea pe un dispozitiv de rețea.
@@ -171,7 +171,7 @@ DirDoesntExist=Dosarul:%n%n%1%n%nnu există. Vrei ca el să fie creat?
 ; *** "Select Components" wizard page
 WizardSelectComponents=Selectarea Componentelor
 SelectComponentsDesc=Care dintre componente trebuie instalate?
-SelectComponentsLabel2=Selectează componentele de instalat; deselectează componentele care nu trebuie instalate. Clichează pe Continuă pentru a merge mai departe.
+SelectComponentsLabel2=Selectează componentele de instalat; deselectează componentele care nu trebuie instalate. Apasă pe Continuă pentru a merge mai departe.
 FullInstallation=Instalare Completă
 ; if possible don't translate 'Compact' as 'Minimal' (I mean 'Minimal' in your language)
 CompactInstallation=Instalare Compactă
@@ -186,13 +186,13 @@ ComponentsDiskSpaceMBLabel=Selecția curentă necesită cel puțin [mb] MB spaț
 ; *** "Select Additional Tasks" wizard page
 WizardSelectTasks=Selectarea Sarcinilor Suplimentare
 SelectTasksDesc=Ce sarcini suplimentare trebuie îndeplinite?
-SelectTasksLabel2=Selectează sarcinile suplimentare care trebuie îndeplinite în timpul instalării [name], apoi clichează pe Continuă.
+SelectTasksLabel2=Selectează sarcinile suplimentare care trebuie îndeplinite în timpul instalării [name], apoi apasă pe Continuă.
 
 ; *** "Select Start Menu Folder" wizard page
 WizardSelectProgramGroup=Selectarea Dosarului din Meniul de Start
 SelectStartMenuFolderDesc=Unde trebuie să fie plasate scurtăturile programului?
 SelectStartMenuFolderLabel3=Scurtăturile vor fi plasate în dosarul specificat mai jos al Meniului de Start.
-SelectStartMenuFolderBrowseLabel=Pentru a avansa cu instalarea, clichează pe Continuă. Dacă vrei să selectezi un alt dosar, clichează pe Explorează.
+SelectStartMenuFolderBrowseLabel=Pentru a avansa cu instalarea, apasă pe Continuă. Dacă vrei să selectezi un alt dosar, apasă pe Explorează.
 MustEnterGroupName=Trebuie să introduci numele dosarului.
 GroupNameTooLong=Numele dosarului sau al căii este prea lung.
 InvalidGroupName=Numele dosarului nu este valid.
@@ -202,8 +202,8 @@ NoProgramGroupCheck2=Nu crea un &dosar în Meniul de Start
 ; *** "Ready to Install" wizard page
 WizardReady=Pregătit de Instalare
 ReadyLabel1=Instalatorul e pregătit pentru instalarea [name] pe calculator.
-ReadyLabel2a=Clichează pe Instalează pentru a continua cu instalarea, sau clichează pe Înapoi dacă vrei să revezi sau să schimbi setările.
-ReadyLabel2b=Clichează pe Instalează pentru a continua cu instalarea.
+ReadyLabel2a=Apasă pe Instalează pentru a continua cu instalarea, sau apasă pe Înapoi dacă vrei să revezi sau să schimbi setările.
+ReadyLabel2b=Apasă pe Instalează pentru a continua cu instalarea.
 ReadyMemoUserInfo=Info Utilizator:
 ReadyMemoDir=Loc de Destinație:
 ReadyMemoType=Tip de Instalare:
@@ -227,7 +227,7 @@ ErrorFileSize=Mărime a filei nevalidă: așteptată %1, găsită %2
 WizardPreparing=Pregătire pentru Instalare
 PreparingDesc=Instalatorul pregătește instalarea [name] pe calculator.
 PreviousInstallNotCompleted=Instalarea/dezinstalarea anterioară a unui program nu a fost terminată. Va trebui să repornești calculatorul pentru a termina operația precedentă.%n%nDupă repornirea calculatorului, rulează Instalatorul din nou pentru a realiza instalarea [name].
-CannotContinue=Instalarea nu poate continua. Clichează pe Anulează pentru a o închide.
+CannotContinue=Instalarea nu poate continua. Apasă pe Anulează pentru a o închide.
 ApplicationsFound=Aplicațiile următoare folosesc file care trebuie actualizate de către Instalator. Este recomandat să permiți Instalatorului să închidă automat aplicațiile respective.
 ApplicationsFound2=Aplicațiile următoare folosesc file care trebuie actualizate de către Instalator. Este recomandat să permiți Instalatorului să închidă automat aplicațiile respective. După ce instalarea e terminată, Instalatorul va încerca să repornească aplicațiile.
 CloseApplications=Închide &automat aplicațiile
@@ -243,7 +243,7 @@ InstallingLabel=Așteaptă să se termine instalarea [name] pe calculator.
 FinishedHeadingLabel=Finalizarea Instalării [name]
 FinishedLabelNoIcons=Instalarea [name] pe calculator a fost terminată.
 FinishedLabel=Instalarea [name] pe calculator a fost terminată. Aplicația poate fi lansată prin clicarea pe icoanele instalate.
-ClickFinish=Clichează pe Finalizează pentru a părăsi Instalatorul.
+ClickFinish=Apasă pe Finalizează pentru a părăsi Instalatorul.
 FinishedRestartLabel=Pentru a termina instalarea [name], trebuie repornit calculatorul. Vrei să fie repornit acum?
 FinishedRestartMessage=Pentru a termina instalarea [name], trebuie repornit calculatorul.%n%nVrei să fie repornit acum?
 ShowReadmeCheck=Da, vreau să văd fila de informare (README)
@@ -256,7 +256,7 @@ RunEntryShellExec=Vezi %1
 
 ; *** "Setup Needs the Next Disk" stuff
 ChangeDiskTitle=Instalatorul Necesită Discul Următor
-SelectDiskLabel2=Introdu Discul %1 și clichează pe OK.%n%nDacă filele de pe acest disc pot fi găsite într-un alt dosar decât cel afișat mai jos, introdu calea corectă sau clichează pe Explorează.
+SelectDiskLabel2=Introdu Discul %1 și apasă pe OK.%n%nDacă filele de pe acest disc pot fi găsite într-un alt dosar decât cel afișat mai jos, introdu calea corectă sau apasă pe Explorează.
 PathLabel=&Cale:
 FileNotInDir2=Fila "%1" nu poate fi găsită în "%2". Introdu discul corect sau selectează alt dosar.
 SelectDirectoryLabel=Specifică locul discului următor.
