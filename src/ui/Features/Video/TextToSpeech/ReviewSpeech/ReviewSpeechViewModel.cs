@@ -44,7 +44,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
     [ObservableProperty] private Voice? _selectedVoice;
     [ObservableProperty] private ObservableCollection<TtsLanguage> _languages;
     [ObservableProperty] private TtsLanguage? _selectedLanguage;
-    private ITtsEngine? _languageEngine;
+    private readonly Dictionary<ITtsEngine, string> _reviewLanguages = new();
     [ObservableProperty] private ObservableCollection<string> _regions;
     [ObservableProperty] private string? _selectedRegion;
     [ObservableProperty] private string _regionLabel = Se.Language.General.Region;
@@ -468,7 +468,6 @@ public partial class ReviewSpeechViewModel : ObservableObject
         PerLineVoiceClone.InsertIfSupported(Voices, engine, _videoFileName);
         SelectedVoice = voice;
 
-        _languageEngine = engine;
         Languages.AddRange(languages);
         SelectedLanguage = language;
         _waveFolder = waveFolder;
@@ -2071,21 +2070,29 @@ public partial class ReviewSpeechViewModel : ObservableObject
         // with null passed instead, leaving the language combo empty (#12093).
         if (engine.HasLanguageParameter && SelectedVoice != null)
         {
-            SetLanguages(engine, await engine.GetLanguages(SelectedVoice, SelectedModel));
+            await RefreshLanguagesAsync(engine, SelectedVoice, SelectedModel);
         }
     }
 
-    private void SetLanguages(ITtsEngine engine, TtsLanguage[] languages)
+    // A cast can switch engines as the selected row changes. Remember each engine's
+    // language for this review only, including the dubbing language supplied at startup.
+    partial void OnSelectedLanguageChanged(TtsLanguage? value)
     {
-        if (engine != SelectedEngine)
+        if (SelectedEngine != null && value != null)
+        {
+            _reviewLanguages[SelectedEngine] = value.Code;
+        }
+    }
+
+    private async Task RefreshLanguagesAsync(ITtsEngine engine, Voice voice, string? model)
+    {
+        var languages = await engine.GetLanguages(voice, model);
+        if (engine != SelectedEngine || model != SelectedModel)
         {
             return;
         }
 
-        // The first row loads the models again. Keep the language supplied by the caller
-        // (or selected during review) even when the saved TTS preference differs.
-        var code = engine == _languageEngine ? SelectedLanguage?.Code : null;
-        _languageEngine = engine;
+        var code = _reviewLanguages.GetValueOrDefault(engine);
         Languages.Clear();
         Languages.AddRange(languages);
         SelectedLanguage = languages.FirstOrDefault(l => l.Code == code) ?? ResolveSavedLanguage(engine);
@@ -2165,7 +2172,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
 
             if (engine.HasLanguageParameter)
             {
-                SetLanguages(engine, await engine.GetLanguages(voice, model));
+                await RefreshLanguagesAsync(engine, voice, model);
             }
         });
     }

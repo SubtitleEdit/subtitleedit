@@ -229,7 +229,8 @@ public class TranslateSpeechTests : IDisposable
                 EngineName = engine.Name,
             };
 
-            vm.Initialize([step], [engine], engine, [voice], voice, languages, german, _videoFileName, Path.GetTempPath(), null);
+            var otherEngine = new SupertonicCrispAsr();
+            vm.Initialize([step], [engine, otherEngine], engine, [voice], voice, languages, german, _videoFileName, Path.GetTempPath(), null);
             for (var i = 0; i < 200 && vm.Models.Count == 0; i++)
             {
                 await Task.Delay(10);
@@ -242,6 +243,14 @@ public class TranslateSpeechTests : IDisposable
             vm.SelectedLanguage = vm.Languages.Single(l => l.Code == "es");
             await vm.SelectedEngineChangedAsync();
             Dispatcher.UIThread.RunJobs();
+            Assert.Equal("es", vm.SelectedLanguage?.Code);
+            // A cast can switch engines between rows. Returning to the first speaker
+            // should keep the language chosen in this review.
+            vm.SelectedEngine = otherEngine;
+            await vm.SelectedEngineChangedAsync();
+            Assert.NotEmpty(vm.Languages);
+            vm.SelectedEngine = engine;
+            await vm.SelectedEngineChangedAsync();
             Assert.Equal("es", vm.SelectedLanguage?.Code);
             Assert.Equal("French", Se.Settings.Video.TextToSpeech.CosyVoice3CrispAsrLanguage);
         }
