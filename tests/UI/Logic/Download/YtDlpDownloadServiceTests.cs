@@ -53,6 +53,19 @@ public class YtDlpDownloadServiceTests
         Assert.Equal(expected, actual);
     }
 
+    [Fact]
+    public void TitleProbe_RequestsAndDecodesUtf8()
+    {
+        var info = YtDlpDownloadService.CreateTitleStartInfo("yt-dlp");
+        var index = info.ArgumentList.IndexOf("--encoding");
+        Assert.True(index >= 0);
+        Assert.Equal("utf-8", info.ArgumentList[index + 1], ignoreCase: true);
+
+        Assert.NotNull(info.StandardOutputEncoding);
+        var output = info.StandardOutputEncoding.GetString("日本語 — Café\r\n"u8);
+        Assert.Equal("日本語 — Café", YtDlpDownloadService.ExtractTitle(output));
+    }
+
     [Theory]
     [InlineData("My Cool Video\n", "My Cool Video")]
     [InlineData("  Spaced Title  \n", "Spaced Title")]
