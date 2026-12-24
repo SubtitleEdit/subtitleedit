@@ -1053,6 +1053,7 @@ public partial class MainViewModel :
     public MenuItem MenuItemAudioVisualizerMergeWithNext { get; set; }
     public MenuItem MenuItemAudioVisualizerSpeechToTextSelectedLines { get; set; }
     public MenuItem MenuItemAudioVisualizerSpeechToTextNewSelection { get; set; }
+    public MenuItem MenuItemAudioVisualizerVideoOcrNewSelection { get; set; }
     public MenuItem MenuItemAudioVisualizerExtractAudio { get; set; }
     public MenuItem MenuItemAudioVisualizerCloneVoice { get; set; }
     public MenuItem MenuItemAudioVisualizerCopy { get; set; }
@@ -1192,6 +1193,7 @@ public partial class MainViewModel :
         MenuItemAudioVisualizerMergeWithNext = new MenuItem();
         MenuItemAudioVisualizerSpeechToTextSelectedLines = new MenuItem();
         MenuItemAudioVisualizerSpeechToTextNewSelection = new MenuItem();
+        MenuItemAudioVisualizerVideoOcrNewSelection = new MenuItem();
         MenuItemAudioVisualizerExtractAudio = new MenuItem();
         MenuItemAudioVisualizerCloneVoice = new MenuItem();
         MenuItemAudioVisualizerCopy = new MenuItem();
@@ -23472,6 +23474,74 @@ public partial class MainViewModel :
         await SpeechToTextSelectedLines();
     }
 
+    /// <summary>
+    /// OCRs burned-in text in the waveform selection and adds the lines to the current subtitle
+    /// (#18027). The selection stays when the dialog is canceled, so it can be tried again.
+    /// </summary>
+    [RelayCommand]
+    private async Task WaveformVideoOcrNewSelection()
+    {
+        var selection = AudioVisualizer?.NewSelectionParagraph;
+        var videoFileName = _videoFileName;
+        if (Window == null || selection == null || string.IsNullOrEmpty(videoFileName) || !File.Exists(videoFileName))
+        {
+            return;
+        }
+
+        var ffmpegOk = await RequireFfmpegOk();
+        if (!ffmpegOk)
+        {
+            return;
+        }
+
+        var range = new VideoOcrTimeRange(
+            ToVideoSeconds(selection.StartTime.TotalSeconds),
+            ToVideoSeconds(selection.EndTime.TotalSeconds));
+        var toolApply = BeginToolApply(Se.Language.Waveform.VideoOcrNewSelectionDotDotDot);
+        var result = await ShowDialogAsync<VideoOcrWindow, VideoOcrViewModel>(vm => { vm.InitializeForInsert(videoFileName, range); });
+        if (!result.OkPressed || result.ResultSubtitle.Paragraphs.Count == 0)
+        {
+            return;
+        }
+
+        if (AudioVisualizer != null)
+        {
+            AudioVisualizer.NewSelectionParagraph = null;
+        }
+
+        EndToolApply(toolApply, () => InsertVideoOcrLines(result.ResultSubtitle));
+    }
+
+    /// <summary>Adds OCR lines, timed on the video's clock, between the existing lines.</summary>
+    internal void InsertVideoOcrLines(Subtitle ocrSubtitle)
+    {
+        // With SMPTE timing the rows run 1.001 slower than the video - see ToVideoSeconds.
+        var rowTimeFactor = IsSmpteTimingEnabled ? 1.0 / SmptePreviewStretch.Factor : 1.0;
+        SubtitleLineViewModel? first = null;
+        foreach (var p in ocrSubtitle.Paragraphs)
+        {
+            var line = new SubtitleLineViewModel(p, SelectedSubtitleFormat)
+            {
+                StartTime = TimeSpanExtensions.FromMillisecondsWholeMilliseconds(p.StartTime.TotalMilliseconds * rowTimeFactor),
+                EndTime = TimeSpanExtensions.FromMillisecondsWholeMilliseconds(p.EndTime.TotalMilliseconds * rowTimeFactor),
+            };
+            if (SelectedSubtitleFormat is AdvancedSubStationAlpha)
+            {
+                line.Text = AdvancedSubStationAlpha.FormatText(line.Text);
+            }
+
+            var index = _insertService.InsertInCorrectPosition(Subtitles, line);
+            SetDefaultAssaStyleForNewParagraph(line, index);
+            first ??= line;
+        }
+
+        Renumber();
+        if (first != null)
+        {
+            SelectAndScrollToSubtitle(first);
+        }
+    }
+
     [RelayCommand]
     private async Task WaveformNewSelectionPasteFromClipboard()
     {
@@ -40297,6 +40367,7 @@ public partial class MainViewModel :
         MenuItemAudioVisualizerMergeWithNext.IsVisible = false;
         MenuItemAudioVisualizerSpeechToTextSelectedLines.IsVisible = false;
         MenuItemAudioVisualizerSpeechToTextNewSelection.IsVisible = false;
+        MenuItemAudioVisualizerVideoOcrNewSelection.IsVisible = false;
         MenuItemAudioVisualizerExtractAudio.IsVisible = false;
         MenuItemAudioVisualizerCloneVoice.IsVisible = false;
         MenuItemAudioVisualizerCopy.IsVisible = false;
@@ -40310,6 +40381,8 @@ public partial class MainViewModel :
             MenuItemAudioVisualizerInsertNewSelection.IsVisible = true;
             MenuItemAudioVisualizerPasteNewSelection.IsVisible = true;
             MenuItemAudioVisualizerSpeechToTextNewSelection.IsVisible = !string.IsNullOrEmpty(_videoFileName);
+            // Frame extraction needs a local file, not a URL.
+            MenuItemAudioVisualizerVideoOcrNewSelection.IsVisible = File.Exists(_videoFileName);
             return;
         }
 

@@ -22,6 +22,19 @@ To fix an OCR mistake, press **Enter** (or **F2**) on a line — or right-click 
 **Italic** and **Delete** (the Delete key works too). Double-click a line to show the frame
 it came from in the preview.
 
+## Add on-screen text to the current subtitle
+
+To add a few on-screen texts (signs, questions, titles) to the subtitle you are editing:
+
+1. In the waveform, click and drag to select the time where the text is shown
+2. Right-click and choose **OCR burned-in text for new selection...**
+3. The window opens on that part of the video - drag the scan area around the text and click **Start OCR**
+4. Review the lines and click **Insert into current subtitle**
+
+The lines are added at their times in the video and the existing lines are kept. The scan area
+is only used this once: it does not change the saved area of the normal scan. Text darker than
+**Text brightness minimum** is not found, so lower it (0 = off) for dark or colored text.
+
 ## OCR Engines
 
 - **Apple Vision** (macOS) — the OCR built into macOS: local, fast, and nothing to download. Recommended on macOS.

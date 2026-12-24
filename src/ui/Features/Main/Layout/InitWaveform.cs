@@ -243,6 +243,14 @@ public class InitWaveform
             flyout.Items.Add(speechToTextNewSelectionMenuItem);
             vm.MenuItemAudioVisualizerSpeechToTextNewSelection = speechToTextNewSelectionMenuItem;
 
+            var videoOcrNewSelectionMenuItem = new MenuItem
+            {
+                Header = Se.Language.Waveform.VideoOcrNewSelectionDotDotDot,
+                Command = vm.WaveformVideoOcrNewSelectionCommand,
+            };
+            flyout.Items.Add(videoOcrNewSelectionMenuItem);
+            vm.MenuItemAudioVisualizerVideoOcrNewSelection = videoOcrNewSelectionMenuItem;
+
             var insertNewMenuItem = new MenuItem
             {
                 Header = Se.Language.General.InsertAtPositionAndFocusTextBox,

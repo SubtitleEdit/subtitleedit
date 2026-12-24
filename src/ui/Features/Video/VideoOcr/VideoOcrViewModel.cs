@@ -114,6 +114,15 @@ public partial class VideoOcrViewModel : ObservableObject
     public string ResultBoxesAssa { get; private set; } = string.Empty;
     public CropAreaSelector? CropSelector { get; set; }
 
+    /// <summary>
+    /// Opened for a waveform selection (#18027): OK inserts the lines into the current subtitle
+    /// instead of replacing it, and the scan area is not saved - a box around one on-screen text
+    /// must not become the default area of the normal scan.
+    /// </summary>
+    public bool IsInsertMode { get; private set; }
+
+    private VideoOcrTimeRange? _initialRange;
+
     private string _videoFileName = string.Empty;
 
     /// <summary>The video being OCR'ed - the window shows its file name in the title.</summary>
@@ -204,6 +213,15 @@ public partial class VideoOcrViewModel : ObservableObject
         _videoFileName = videoFileName;
     }
 
+    /// <summary>Opens on one part of the video, to insert its lines into the current subtitle.</summary>
+    public void InitializeForInsert(string videoFileName, VideoOcrTimeRange range)
+    {
+        Initialize(videoFileName);
+        IsInsertMode = true;
+        _initialRange = range;
+        TimeRanges = VideoOcrTimeRanges.FormatRange(range);
+    }
+
     internal void OnLoaded()
     {
         UiUtil.RestoreWindowPosition(Window);
@@ -257,7 +275,10 @@ public partial class VideoOcrViewModel : ObservableObject
                 SelectionHeight = (int)Math.Round(settings.CropHeightPercent * VideoHeight / 100.0);
                 ClampSelection();
 
-                PreviewPositionSeconds = Math.Min(DurationSeconds * 0.2, 120);
+                // The middle of the selection: its edges are often just before/after the text.
+                PreviewPositionSeconds = _initialRange is { } initialRange
+                    ? Math.Clamp((initialRange.StartSeconds + initialRange.EndSeconds) / 2.0, 0, DurationSeconds)
+                    : Math.Min(DurationSeconds * 0.2, 120);
                 LoadPreview();
             });
         });
@@ -1791,7 +1812,7 @@ public partial class VideoOcrViewModel : ObservableObject
         settings.FixOcrErrors = DoFixOcrErrors;
         settings.DictionaryFileName = SelectedDictionary?.DictionaryFileName ?? string.Empty;
 
-        if (VideoWidth > 0 && VideoHeight > 0)
+        if (!IsInsertMode && VideoWidth > 0 && VideoHeight > 0)
         {
             settings.CropXPercent = SelectionX * 100.0 / VideoWidth;
             settings.CropYPercent = SelectionY * 100.0 / VideoHeight;

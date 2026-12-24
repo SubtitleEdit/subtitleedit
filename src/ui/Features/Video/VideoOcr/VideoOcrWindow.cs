@@ -48,10 +48,15 @@ public class VideoOcrWindow : Window
 
         var buttonStart = UiUtil.MakeButton(Se.Language.Video.VideoOcr.StartOcr, vm.StartOcrCommand)
             .WithBindEnabled(nameof(vm.IsRunning), InverseBooleanConverter.Instance).AsPrimary();
-        var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand)
-            .WithBindEnabled(nameof(vm.IsOkEnabled));
+        var buttonOk = vm.IsInsertMode
+            ? UiUtil.MakeButton(Se.Language.Video.VideoOcr.InsertIntoCurrentSubtitle, vm.OkCommand)
+            : UiUtil.MakeButtonOk(vm.OkCommand);
+        buttonOk.IsDefault = true;
+        buttonOk.WithBindEnabled(nameof(vm.IsOkEnabled));
+
         var buttonRemoveBurnedIn = UiUtil.MakeButton(Se.Language.Video.RemoveBurnedIn.RemoveBurnedInDotDotDot, vm.RemoveBurnedInCommand)
             .WithBindEnabled(nameof(vm.IsOkEnabled));
+        buttonRemoveBurnedIn.IsVisible = !vm.IsInsertMode; // its black boxes replace the subtitle
         var buttonPanel = EditorChrome.MakeButtonBar(MakeStatusText(vm), UiUtil.MakeButtonCancel(vm.CancelCommand), buttonRemoveBurnedIn, buttonOk, buttonStart);
 
         // Preview on the left, the settings column on the right (it scrolls on its own), the

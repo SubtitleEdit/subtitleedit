@@ -228,6 +228,7 @@ The context menu changes dynamically based on context (e.g., whether a new selec
 | **Insert new selection** | Insert the drawn selection as a new subtitle |
 | **Paste new selection** | Paste subtitle from clipboard at current position |
 | **Speech to text for new selection...** | Transcribe the audio in the drawn selection |
+| **OCR burned-in text for new selection...** | Read on-screen text in the drawn selection and insert it into the current subtitle |
 | **Insert at position** | Insert a new empty subtitle at the video position |
 | **Paste from clipboard** | Paste subtitle text from clipboard |
 | **Insert subtitle file at position** | Import an entire subtitle file at the current video position |
