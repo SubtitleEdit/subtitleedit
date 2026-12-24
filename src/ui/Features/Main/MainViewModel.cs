@@ -11923,34 +11923,7 @@ public partial class MainViewModel :
 
         if (result.OkPressed && !result.IsBatchMode)
         {
-            ResetSubtitle();
-
-            _subtitle = result.TranscribedSubtitle;
-
-            if (SelectedSubtitleFormat is AdvancedSubStationAlpha)
-            {
-                foreach (var p in _subtitle.Paragraphs)
-                {
-                    p.Text = AdvancedSubStationAlpha.FormatText(p.Text);
-                }
-            }
-
-            // The placeholder name is derived from the video, so honor the "Save as: append
-            // language code" setting right away - the title then matches what "Save as..."
-            // (and batch mode's "Add language code to file name") would produce (issue #14613).
-            var baseName = _videoFileName ?? "transcription";
-            var nameWithoutExtension = Path.Combine(Path.GetDirectoryName(baseName) ?? string.Empty, Path.GetFileNameWithoutExtension(baseName));
-            nameWithoutExtension = AppendLanguageCodeToFileName(nameWithoutExtension, _subtitle);
-            _subtitleFileName = nameWithoutExtension + SelectedSubtitleFormat.Extension;
-            _converted = true;
-
-            SetSubtitles(_subtitle);
-            SelectAndScrollToRow(0);
-            ShowStatus(string.Format(Se.Language.Main.TranscriptionCompletedWithXLines, _subtitle.Paragraphs.Count));
-
-            // The subtitle content (and so its language) just changed without a
-            // file open, so re-evaluate the live spell check dictionary.
-            SetupLiveSpellCheck();
+            UseTranscription(result.TranscribedSubtitle);
         }
         else if (result.OkPressed && result.IsBatchMode && result.BatchItems.Count == 1)
         {
@@ -11973,6 +11946,39 @@ public partial class MainViewModel :
                 }
             }
         }
+    }
+
+    /// <summary>Makes what speech-to-text heard in the open video the subtitle.</summary>
+    private void UseTranscription(Subtitle transcription)
+    {
+        ResetSubtitle();
+
+        _subtitle = transcription;
+
+        if (SelectedSubtitleFormat is AdvancedSubStationAlpha)
+        {
+            foreach (var p in _subtitle.Paragraphs)
+            {
+                p.Text = AdvancedSubStationAlpha.FormatText(p.Text);
+            }
+        }
+
+        // The placeholder name is derived from the video, so honor the "Save as: append
+        // language code" setting right away - the title then matches what "Save as..."
+        // (and batch mode's "Add language code to file name") would produce (issue #14613).
+        var baseName = _videoFileName ?? "transcription";
+        var nameWithoutExtension = Path.Combine(Path.GetDirectoryName(baseName) ?? string.Empty, Path.GetFileNameWithoutExtension(baseName));
+        nameWithoutExtension = AppendLanguageCodeToFileName(nameWithoutExtension, _subtitle);
+        _subtitleFileName = nameWithoutExtension + SelectedSubtitleFormat.Extension;
+        _converted = true;
+
+        SetSubtitles(_subtitle);
+        SelectAndScrollToRow(0);
+        ShowStatus(string.Format(Se.Language.Main.TranscriptionCompletedWithXLines, _subtitle.Paragraphs.Count));
+
+        // The subtitle content (and so its language) just changed without a
+        // file open, so re-evaluate the live spell check dictionary.
+        SetupLiveSpellCheck();
     }
 
     [RelayCommand]
@@ -14188,7 +14194,8 @@ public partial class MainViewModel :
     }
 
     /// <param name="onlyRows">The rows <paramref name="subtitle"/> was built from, or null for the whole grid.</param>
-    private async Task TextToSpeech(Subtitle subtitle, Subtitle? originalSubtitle, ISet<SubtitleLineViewModel>? onlyRows)
+    /// <param name="translateSpeechLanguage">Start ready to dub the video into this language.</param>
+    private async Task TextToSpeech(Subtitle subtitle, Subtitle? originalSubtitle, ISet<SubtitleLineViewModel>? onlyRows, string? translateSpeechLanguage = null)
     {
         var result = await ShowDialogAsync<TextToSpeechWindow, TextToSpeechViewModel>(vm =>
         {
@@ -14201,6 +14208,10 @@ public partial class MainViewModel :
             vm.Initialize(subtitle, SelectedSubtitleFormat,
                 _videoFileName ?? string.Empty, AudioPeaks, Path.GetTempPath(),
                 originalSubtitle);
+            if (!string.IsNullOrEmpty(translateSpeechLanguage))
+            {
+                vm.PrepareForTranslatedSpeech(translateSpeechLanguage, _audioTrack?.FfIndex ?? -1);
+            }
         });
 
         // OK is the consent to apply the session's subtitle changes; Cancel/Escape/title-bar
@@ -14281,6 +14292,87 @@ public partial class MainViewModel :
         GetVideoPlayerControl()?.VideoPlayer.Pause();
         await ShowDialogAsync<RemoveSwearWordsWindow, RemoveSwearWordsViewModel>(
             vm => { vm.Initialize(_videoFileName, _audioTrack?.FfIndex ?? -1, AudioVisualizer); });
+    }
+
+    /// <summary>
+    /// Dubs the open video into another language: speech-to-text, auto-translate and text to speech
+    /// one after another, each in its own window. The subtitle is kept after each step, so a run that
+    /// was stopped goes on from the open subtitle.
+    /// </summary>
+    [RelayCommand]
+    private async Task ShowVideoTranslateSpeech()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_videoFileName))
+        {
+            ShowVideoNotLoadedMessage();
+            return;
+        }
+
+        if (!await RequireFfmpegOk())
+        {
+            return;
+        }
+
+        var l = Se.Language.Video.TranslateSpeech;
+        var isTranslated = ShowColumnOriginalText && Subtitles.Any(p => !p.IsReferenceOnly && !string.IsNullOrWhiteSpace(p.OriginalText));
+        var listen = IsEmpty;
+        if (!listen)
+        {
+            var answer = await MessageBox.Show(Window, l.Title, isTranslated ? l.UseOpenTranslationQuestion : l.UseOpenSubtitleQuestion,
+                MessageBoxButtons.Cancel, MessageBoxIcon.Question, l.UseOpenSubtitle, l.ListenToVideo);
+            if (answer != MessageBoxResult.Custom1 && answer != MessageBoxResult.Custom2)
+            {
+                return;
+            }
+
+            listen = answer == MessageBoxResult.Custom2;
+        }
+
+        // Asked first, so a "no" does not waste the transcription and the translation.
+        if (!await VoiceCloneConsentPrompt.EnsureAsync(TtsEngineCatalog.CreateVoiceCloningEngines()[0], Window,
+                () => ShowDialogAsync<VoiceCloneConsentWindow, VoiceCloneConsentViewModel>(_ => { })))
+        {
+            return;
+        }
+
+        GetVideoPlayerControl()?.VideoPlayer.Pause();
+        if (listen)
+        {
+            if (!await HasChangesContinue())
+            {
+                return;
+            }
+
+            var heard = await ShowDialogAsync<SpeechToTextWindow, SpeechToTextViewModel>(vm => { vm.Initialize(_videoFileName, _audioTrack?.FfIndex ?? -1); });
+            if (!heard.OkPressed || heard.IsBatchMode)
+            {
+                return;
+            }
+
+            if (heard.TranscribedSubtitle.Paragraphs.Count == 0)
+            {
+                await MessageBox.Show(Window, l.Title, l.NoSpeechFound, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            UseTranscription(heard.TranscribedSubtitle);
+            isTranslated = false;
+        }
+
+        var languageCode = isTranslated
+            ? LanguageAutoDetect.AutoDetectGoogleLanguage(GetUpdateSubtitle())
+            : await AutoTranslateSubtitle();
+        if (string.IsNullOrEmpty(languageCode))
+        {
+            return;
+        }
+
+        await TextToSpeech(GetUpdateSubtitle(), GetUpdateSubtitleOriginal(), null, languageCode);
     }
 
     private Window? _remuxVideoWindow;
@@ -15486,18 +15578,25 @@ public partial class MainViewModel :
             return;
         }
 
+        await AutoTranslateSubtitle();
+    }
+
+    /// <summary>Opens auto-translate for the whole subtitle and takes over the translation.</summary>
+    /// <returns>The code of the language it was translated into; null when it was not.</returns>
+    private async Task<string?> AutoTranslateSubtitle()
+    {
         var result = await ShowDialogAsync<AutoTranslateWindow, AutoTranslateViewModel>(vm => { vm.Initialize(GetUpdateSubtitle()); });
 
         if (!result.OkPressed)
         {
-            return;
+            return null;
         }
 
         // OK can be enabled after a run that returned only blank text. Leave every subtitle,
         // reference row, file name and language setting untouched.
         if (!result.HasUsableTranslation)
         {
-            return;
+            return null;
         }
 
         var wasOldTranslationChanged = _changeSubtitleHash != GetFastHash();
@@ -15534,6 +15633,7 @@ public partial class MainViewModel :
 
         OnSubtitleLanguageChanged();
         SwitchToTranslationOfCurrentRows(result.SelectedTargetLanguage?.TwoLetterIsoLanguageName, wasOldTranslationChanged);
+        return result.SelectedTargetLanguage?.TwoLetterIsoLanguageName ?? string.Empty;
     }
 
     /// <summary>

@@ -58,6 +58,7 @@ Subtitle Edit 5 is a rewrite of Subtitle Edit on Avalonia, so it runs on Windows
   - **Chapters** editor for Matroska, MP4 and OGM (see [Chapters](chapters.md)).
   - **Generate background music** with local ACE-Step, looped to the video's length (see [Background music](background-music.md)).
   - **Remove swear words in speech** - mutes, beeps or replaces swear words in the video's audio, with the music kept (see [Remove swear words](remove-swear-words.md)).
+  - **Translate speech** - dubs the video into another language in the voices of its speakers (see [Translate speech](translate-speech.md)).
 - **Burn-in** adds a logo/watermark, [3D video](burn-in.md#3d-video) (half side-by-side / top-bottom), burn-in of selected lines, and hardware encoders for the current OS (see [Effect and logo](burn-in.md#effect-and-logo)).
 - **PGS position monitor** in the image subtitle editor shows where every subtitle sits on the video canvas.
 

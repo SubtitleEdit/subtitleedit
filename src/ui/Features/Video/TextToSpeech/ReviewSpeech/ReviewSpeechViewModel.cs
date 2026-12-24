@@ -126,6 +126,9 @@ public partial class ReviewSpeechViewModel : ObservableObject
     // then the best guess left.
     public Func<Paragraph, string?>? ReferenceTextOf { get; set; }
 
+    /// <summary>The audio track to cut the voice of a line from, or -1 for the first one.</summary>
+    public int AudioTrackFfIndex { get; set; } = -1;
+
     public bool OkPressed { get; private set; }
 
     // Text edits made in this window, published on OK so the caller can offer to apply them to
@@ -1278,7 +1281,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
             SpokenTextInVideo(line),
             Path.Combine(_waveFolder, "clone-references-regenerate"),
             videoDurationSeconds: 0,
-            audioTrackFfIndex: -1,
+            audioTrackFfIndex: AudioTrackFfIndex,
             // Not _cancellationToken: it still belongs to the previous regenerate at this point
             // (this run replaces it further down), so cancelling one regenerate would abort the
             // next one's cut before it started. The cut is one short ffmpeg call anyway - the

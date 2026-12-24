@@ -1310,14 +1310,14 @@ public class FfmpegGenerator
     /// Extracts the first audio track as the 44.1 kHz stereo wav the source separation works in,
     /// so the separated background keeps the full quality of the original sound.
     /// </summary>
-    public static Process ExtractAudioForSeparation(string inputFileName, string outputWaveFileName, DataReceivedEventHandler? dataReceivedHandler = null)
+    public static Process ExtractAudioForSeparation(string inputFileName, string outputWaveFileName, int audioTrackFfIndex = -1, DataReceivedEventHandler? dataReceivedHandler = null)
     {
         var process = new Process
         {
             StartInfo =
             {
                 FileName = GetFfmpegLocation(),
-                Arguments = $"-nostdin -y -i \"{inputFileName}\" -vn -map 0:a:0 -ar 44100 -ac 2 \"{outputWaveFileName}\"",
+                Arguments = $"-nostdin -y -i \"{inputFileName}\" -vn -map {(audioTrackFfIndex >= 0 ? $"0:{audioTrackFfIndex}" : "0:a:0")} -ar 44100 -ac 2 \"{outputWaveFileName}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true
             }
