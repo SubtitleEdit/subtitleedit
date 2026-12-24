@@ -46,6 +46,37 @@ public class RemoveSwearWordsViewModelTests
     }
 
     [AvaloniaFact]
+    public void FoundItems_TakeAnEditedListReplacementUnlessTheUserWroteAnother()
+    {
+        var words = SwearWordListTests.Words("What the hell's that. You bastard!");
+        using var vm = Make();
+        vm.SetFoundItems(words, new List<SwearWordHit> { new(2, 1, Hell), new(5, 1, Bastard) });
+        Assert.Equal("heck's", vm.Items[0].Replacement);
+        vm.Items[1].Replacement = "scamp";
+
+        vm.SetFoundItems(words, new List<SwearWordHit> { new(2, 1, Hell with { Replacement = "devil" }), new(5, 1, Bastard with { Replacement = "rogue" }) });
+
+        Assert.Equal(new[] { "devil's", "scamp" }, vm.Items.Select(p => p.Replacement));
+    }
+
+    [AvaloniaFact]
+    public void Dispose_BeforeTheEnginesAreLoaded_KeepsTheSavedOne()
+    {
+        var settings = Nikse.SubtitleEdit.Logic.Config.Se.Settings.Video.RemoveSwearWords;
+        var saved = settings.VoiceEngine;
+        try
+        {
+            settings.VoiceEngine = "Some engine";
+            Make().Dispose();
+            Assert.Equal("Some engine", settings.VoiceEngine);
+        }
+        finally
+        {
+            settings.VoiceEngine = saved;
+        }
+    }
+
+    [AvaloniaFact]
     public void Window_OpensAndCloses()
     {
         var vm = Make();

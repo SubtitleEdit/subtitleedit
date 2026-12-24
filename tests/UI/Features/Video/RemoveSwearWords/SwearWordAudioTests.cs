@@ -221,6 +221,7 @@ public class SwearWordAudioTests
     [InlineData("truehd, 48000 Hz, 7.1, s32 (24 bit)", 8, "a.mkv", "-c:1 flac")]
     [InlineData("dts (DTS), 48000 Hz, 5.1(side), fltp, 1536 kb/s", 6, "a.mp4", "-c:1 aac -b:1 960k")]
     [InlineData("pcm_s16le, 48000 Hz, stereo, s16, 1536 kb/s", 2, "a.mov", "-c:1 pcm_s16le")]
+    [InlineData("mp2, 48000 Hz, stereo, s16p, 192 kb/s", 2, "a.mpg", "-c:1 mp2 -b:1 192k")]
     [InlineData("vorbis, 48000 Hz, stereo, fltp", 2, "a.webm", "-c:1 libopus -b:1 192k")]
     public void Export_KeepsTheCodecWhereItCan(string trackInfo, int channels, string output, string expected)
     {

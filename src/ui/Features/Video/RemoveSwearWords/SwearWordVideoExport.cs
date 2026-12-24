@@ -63,6 +63,7 @@ public static partial class SwearWordVideoExport
             "aac" or "flac" or "alac" => codec,
             "ac3" or "eac3" when channels <= 6 => codec,
             "mp3" when channels <= 2 => "libmp3lame",
+            "mp2" when channels <= 2 => "mp2", // an .mpg takes no aac
             "opus" => "libopus",
             _ when codec.StartsWith("pcm_", StringComparison.Ordinal) => codec,
             _ when extension is ".wmv" or ".asf" => "wmav2",
@@ -76,6 +77,7 @@ public static partial class SwearWordVideoExport
             "aac" => 160 * channels,
             "ac3" or "eac3" => 640,
             "libmp3lame" => 320,
+            "mp2" => 384,
             "libopus" => Math.Min(510, 256 * channels),
             "wmav2" => 192,
             _ => 0, // lossless

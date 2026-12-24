@@ -1,7 +1,9 @@
+using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Xml;
 using System.Xml.Linq;
 
 namespace Nikse.SubtitleEdit.Features.Video.RemoveSwearWords;
@@ -116,7 +118,18 @@ public static class SwearWordListFile
             return (new List<SwearWord>(), new HashSet<string>());
         }
 
-        var root = XDocument.Load(fileName).Root!;
+        XElement root;
+        try
+        {
+            root = XDocument.Load(fileName).Root!;
+        }
+        catch (XmlException exception)
+        {
+            // A file edited by hand can be broken; the rest of the lists still work.
+            Se.LogError(exception, "Could not read " + fileName);
+            return (new List<SwearWord>(), new HashSet<string>());
+        }
+
         var words = root.Elements(WordElement).Select(p => new SwearWord(
             (string?)p.Attribute(TextAttribute) ?? string.Empty,
             (string?)p.Attribute(ReplacementAttribute) ?? string.Empty,

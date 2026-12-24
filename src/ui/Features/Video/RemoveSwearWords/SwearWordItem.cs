@@ -25,6 +25,7 @@ public partial class SwearWordItem : ObservableObject
     private string _replacement;
 
     private readonly Action<SwearWordItem> _onChanged;
+    private string _listReplacement;
 
     public SwearWordItem(
         string word, string sentenceBefore, string sentenceAfter, int firstWordIndex, int lastWordIndex, double startSeconds, double endSeconds,
@@ -40,10 +41,11 @@ public partial class SwearWordItem : ObservableObject
         _isSelected = true;
         _action = action;
         _replacement = replacement;
+        _listReplacement = replacement;
         _onChanged = onChanged;
     }
 
-    /// <summary>The word as it was heard, or empty for a stretch the user marked.</summary>
+    /// <summary>The word as it was heard, or a note for a stretch the user marked.</summary>
     public string Word { get; }
     public string SentenceBefore { get; }
     public string SentenceAfter { get; }
@@ -82,6 +84,17 @@ public partial class SwearWordItem : ObservableObject
         Line.EndTime = TimeSpan.FromSeconds(endSeconds);
         Line.UpdateDuration();
         OnTimesChanged();
+    }
+
+    /// <summary>Takes the replacement of an edited word list, unless the user wrote another one here.</summary>
+    public void SetListReplacement(string replacement)
+    {
+        if (Replacement == _listReplacement)
+        {
+            Replacement = replacement;
+        }
+
+        _listReplacement = replacement;
     }
 
     public void OnTimesChanged() => OnPropertyChanged(nameof(StartTime));

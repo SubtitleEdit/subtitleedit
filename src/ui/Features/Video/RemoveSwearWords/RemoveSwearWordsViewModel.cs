@@ -89,7 +89,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     private readonly CrispAsrParakeet _engine = new();
     private readonly SleepInhibitorScope _sleepInhibitor = new("Remove swear words in speech");
     private readonly string _workFolder = Path.Combine(Path.GetTempPath(), "se-swear-words-" + Guid.NewGuid());
-    private readonly SwearWordVoiceCloner _voiceCloner;
+    private SwearWordVoiceCloner _voiceCloner;
     private readonly Dictionary<string, (string FileName, double StartSeconds)> _previews = new();
     private string _videoFileName = string.Empty;
     private int _initialAudioStreamIndex = -1;
@@ -272,15 +272,41 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         SelectedVoiceEngine = VoiceEngines.FirstOrDefault(p => p.Name == saved) ?? firstInstalled ?? VoiceEngines.FirstOrDefault();
     }
 
-    partial void OnSelectedAudioTrackChanged(SwearWordAudioTrack? value)
+    partial void OnSelectedAudioTrackChanged(SwearWordAudioTrack? oldValue, SwearWordAudioTrack? newValue)
     {
         SelectAudioTrackInPlayer();
+        ForgetMadeAudio();
+        if (oldValue != null && newValue != null && AudioVisualizer is { } visualizer)
+        {
+            // Without a saved waveform for this track, one is made when its words are looked for.
+            visualizer.WavePeaks = WavePeakData2.TryFromCache(_videoFileName, newValue.Track.StreamIndex);
+        }
+
+        if (_wordsSource is { } source && source.StreamIndex != newValue?.Track.StreamIndex)
+        {
+            // Another track says other things at other times, so its words must be found first.
+            var l = Se.Language.Video.RemoveSwearWords;
+            _words = new();
+            _wordsSource = null;
+            Items.Clear();
+            UpdateSelection();
+            ReloadWaveform();
+            EmptyTitle = l.NothingFoundYet;
+            EmptyHint = l.NothingFoundYetHint;
+            StatusText = l.Intro;
+        }
+    }
+
+    /// <summary>The previews and cloned clips come from the sound as it was then.</summary>
+    private void ForgetMadeAudio()
+    {
         _previews.Clear();
+        _voiceCloner = new SwearWordVoiceCloner(_workFolder);
     }
 
     partial void OnIncludeMildWordsChanged(bool value) => FindInHeardWords();
     partial void OnSelectedLanguageChanged(SwearWordLanguage? value) => FindInHeardWords();
-    partial void OnKeepBackgroundChanged(bool value) => _previews.Clear();
+    partial void OnKeepBackgroundChanged(bool value) => ForgetMadeAudio();
 
     partial void OnStartEarlierMillisecondsChanged(int value)
     {
@@ -390,6 +416,8 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     {
         if (_words.Count == 0 && _wordsSource == null)
         {
+            // A word marked by hand can still be replaced, in this language.
+            _languageCode = SelectedLanguage is { Code.Length: > 0 } language ? language.Code : _languageCode;
             return;
         }
 
@@ -415,15 +443,17 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         var items = new List<SwearWordItem>();
         foreach (var hit in hits)
         {
+            var said = Join(words, hit.FirstIndex, hit.LastIndex);
+            var replacement = GetReplacement(hit, said);
             if (before.TryGetValue(hit.FirstIndex, out var existing) && existing.LastWordIndex == hit.LastIndex)
             {
+                existing.SetListReplacement(replacement);
                 items.Add(existing);
                 continue;
             }
 
             var (first, last) = sentences.First(p => hit.FirstIndex >= p.First && hit.FirstIndex <= p.Last);
             var textBefore = Join(words, first, hit.FirstIndex - 1);
-            var said = Join(words, hit.FirstIndex, hit.LastIndex);
             var textAfter = Join(words, hit.LastIndex + 1, last);
 
             // The punctuation belongs to the sentence, not to the word.
@@ -433,7 +463,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
                 textBefore.Length == 0 ? string.Empty : textBefore + " ",
                 said[word.Length..] + (textAfter.Length == 0 ? string.Empty : " " + textAfter),
                 hit.FirstIndex, hit.LastIndex, GetStart(hit.FirstIndex), words[hit.LastIndex].EndSeconds,
-                DefaultAction, hit.Word.Replacement, OnItemChanged));
+                DefaultAction, replacement, OnItemChanged));
         }
 
         _isUpdating = true;
@@ -448,6 +478,12 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         SelectedItem = Items.FirstOrDefault(p => p.FirstWordIndex == selectedIndex) ?? Items.FirstOrDefault();
         ReloadWaveform();
     }
+
+    /// <summary>"the shit's broken" becomes "the crap's broken".</summary>
+    private static string GetReplacement(SwearWordHit hit, string said) =>
+        hit.Word.Replacement.Length > 0 && SwearWordMatcher.IsPossessive(SwearWordMatcher.Normalize(said))
+            ? hit.Word.Replacement + "'s"
+            : hit.Word.Replacement;
 
     private static string Join(List<SpeechToTextCheck.HeardWord> words, int first, int last) =>
         last < first ? string.Empty : string.Join(' ', words.Skip(first).Take(last - first + 1).Select(p => p.Word));
@@ -590,7 +626,13 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // Not when it is in view already: the waveform would jump away under a click or a drag.
         var visibleSeconds = visualizer.Bounds.Width / (visualizer.ZoomFactor * peaks.SampleRate);
+        if (seconds > visualizer.StartPositionSeconds && seconds < visualizer.StartPositionSeconds + visibleSeconds)
+        {
+            return;
+        }
+
         visualizer.StartPositionSeconds = Math.Max(0, seconds - (visibleSeconds / 2));
     }
 
@@ -934,7 +976,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         settings.IsolateSpeech = IsolateSpeech;
         settings.KeepBackground = KeepBackground;
         settings.StartEarlierMilliseconds = StartEarlierMilliseconds;
-        settings.VoiceEngine = SelectedVoiceEngine?.Name ?? string.Empty;
+        settings.VoiceEngine = SelectedVoiceEngine?.Name ?? settings.VoiceEngine; // none until they are loaded
         settings.SpeakWholeSentence = SpeakWholeSentence;
     }
 

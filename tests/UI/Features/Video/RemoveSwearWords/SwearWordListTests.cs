@@ -51,6 +51,23 @@ public class SwearWordListTests : IDisposable
         Assert.Single(Find("Espèce d\u2019enculé !", new SwearWord[] { new("enculé", "crétin", false) }));
     }
 
+    [Theory]
+    [InlineData("The shit's broken", 1)]
+    [InlineData("He'll say we'll", 0)] // not "hell"
+    public void Find_SeesAPossessive(string text, int expected)
+    {
+        Assert.Equal(expected, Find(text, new SwearWord[] { new("shit", "crap", false), new("hell", "heck", false) }).Count);
+    }
+
+    [Fact]
+    public void Load_BrokenUserFile_StillGivesTheShippedList()
+    {
+        File.WriteAllText(Path.Combine(_folder, "en_SwearWords.xml"), "<SwearWords><Word Text=\"one\" Replacement=\"1\" /></SwearWords>");
+        File.WriteAllText(Path.Combine(_folder, "en_SwearWords_User.xml"), "<SwearWords><Word");
+
+        Assert.Equal("one", Assert.Single(SwearWordListFile.Load(_folder, "en")).Text);
+    }
+
     // Ordinary words that hold, or start like, a swear word.
     [Theory]
     [InlineData("en", "The class will assess the bass in Scunthorpe, a cockpit and a shitake with Dickens and Hancock passing")]

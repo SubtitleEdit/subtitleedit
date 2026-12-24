@@ -75,7 +75,7 @@ public sealed class SwearWordMatcher
 
     private static bool IsTokenMatch(string pattern, string token)
     {
-        if (IsPlainMatch(pattern, token))
+        if (IsPlainMatch(pattern, token) || (IsPossessive(token) && IsPlainMatch(pattern, token[..^2])))
         {
             return true;
         }
@@ -88,6 +88,9 @@ public sealed class SwearWordMatcher
     private static bool IsPlainMatch(string pattern, string token) => pattern.EndsWith('*')
         ? token.StartsWith(pattern[..^1], StringComparison.Ordinal)
         : token == pattern;
+
+    /// <summary>"shit's", for both "of the shit" and "the shit is".</summary>
+    internal static bool IsPossessive(string token) => token.EndsWith("'s", StringComparison.Ordinal);
 
     private static string NormalizeEntryToken(string token) =>
         Normalize(token) + (token.EndsWith('*') ? "*" : string.Empty);
