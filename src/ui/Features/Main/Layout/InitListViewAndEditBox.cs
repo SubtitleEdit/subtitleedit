@@ -2436,69 +2436,19 @@ public static partial class InitListViewAndEditBox
         {
             var fontFlyout = new MenuFlyout();
             WindowService.SuspendUndockedTopmostWhileOpen(fontFlyout);
+            var fontOriginalLastFocused = false;
+            void TrackFontFocus(object? sender, RoutedEventArgs ev) => fontOriginalLastFocused = vm.EditTextBoxOriginal.IsFocused;
+            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFontFocus, handledEventsToo: true);
+            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFontFocus, handledEventsToo: true);
+            ITextBoxWrapper? GetTargetEditor() => fontOriginalLastFocused ? (vm.EditTextBoxOriginal.IsReadOnly ? null : vm.EditTextBoxOriginal) : vm.EditTextBox;
             var fontNameItem = new MenuItem { Header = Se.Language.General.FontNameDotDotDot };
-            fontNameItem.Click += (_, _) =>
-            {
-                var tb = vm.EditTextBoxOriginal.IsFocused ? vm.EditTextBoxOriginal : vm.EditTextBox;
-                var isAssa = vm.SelectedSubtitleFormat is Nikse.SubtitleEdit.Core.SubtitleFormats.AdvancedSubStationAlpha;
-                var before = tb.Text ?? string.Empty;
-                if (!isAssa)
-                {
-                    var cleaned = System.Text.RegularExpressions.Regex.Replace(
-                        before,
-                        @"<font\s+face=[""'][^""']*[""']\s*>([\s\S]*?)</font>",
-                        "$1",
-                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                    cleaned = System.Text.RegularExpressions.Regex.Replace(
-                        cleaned,
-                        @"(<font\b[^>]*?)\s+face=[""'][^""']*[""']",
-                        "$1",
-                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                    tb.Text = cleaned;
-                }
-                else
-                {
-                    tb.Text = System.Text.RegularExpressions.Regex.Replace(before, @"\{\\fn[^}]*\}", string.Empty);
-                }
-
-                tb.Focus();
-                if (vm.TextBoxFontNameCommand.CanExecute(null))
-                {
-                    vm.TextBoxFontNameCommand.Execute(null);
-                }
-            };
+            fontNameItem.Click += async (_, _) => { var target = GetTargetEditor(); if (target != null) { await vm.TextBoxFontNameForTarget(target); } };
             var fontSizeMenu = new MenuItem { Header = Se.Language.General.FontSize };
             foreach (var size in new[] { 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 42, 48, 56, 64, 72, 80, 90, 100, 120, 144 })
             {
                 var capturedSize = size;
                 var sizeItem = new MenuItem { Header = capturedSize.ToString(System.Globalization.CultureInfo.InvariantCulture) };
-                sizeItem.Click += (_, _) =>
-                {
-                    var tb = vm.EditTextBoxOriginal.IsFocused ? vm.EditTextBoxOriginal : vm.EditTextBox;
-                    var text = tb.Text ?? string.Empty;
-                    var start = Math.Min(tb.SelectionStart, tb.SelectionEnd);
-                    var len = Math.Abs(tb.SelectionEnd - tb.SelectionStart);
-                    var isAssa = vm.SelectedSubtitleFormat is Nikse.SubtitleEdit.Core.SubtitleFormats.AdvancedSubStationAlpha;
-                    var openTag = isAssa ? $"{{\\fs{capturedSize}}}" : $"<font size=\"{capturedSize}\">";
-                    var closeTag = isAssa ? @"{\fs}" : "</font>";
-                    if (len == 0 || len == text.Length)
-                    {
-                        var cleaned = isAssa
-                            ? System.Text.RegularExpressions.Regex.Replace(text, @"\{\\fs\d*(?:\.\d+)?\}", string.Empty)
-                            : System.Text.RegularExpressions.Regex.Replace(text, @"<font\s+size=[""']\d+[""']\s*>([\s\S]*?)</font>", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                        if (!isAssa)
-                        {
-                            cleaned = System.Text.RegularExpressions.Regex.Replace(cleaned, @"(<font\b[^>]*?)\s+size=[""']\d+[""']", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-                        }
-                        tb.Text = isAssa ? openTag + cleaned : openTag + cleaned + closeTag;
-                    }
-                    else
-                    {
-                        var sel = text.Substring(start, len);
-                        tb.Text = text.Remove(start, len).Insert(start, openTag + sel + closeTag);
-                    }
-                    tb.Focus();
-                };
+                sizeItem.Click += (_, _) => { var tb = GetTargetEditor(); if (tb == null) { return; } var text = tb.Text ?? string.Empty; var start = Math.Min(tb.SelectionStart, tb.SelectionEnd); var len = Math.Abs(tb.SelectionEnd - tb.SelectionStart); var isAssa = vm.SelectedSubtitleFormat is Nikse.SubtitleEdit.Core.SubtitleFormats.AdvancedSubStationAlpha; tb.Text = ApplyFontSizeTag(text, start, len, capturedSize, isAssa); tb.Focus(); };
                 fontSizeMenu.Items.Add(sizeItem);
             }
             fontFlyout.Items.Add(fontNameItem);
@@ -3388,5 +3338,9 @@ public static partial class InitListViewAndEditBox
             },
             RoutingStrategies.Tunnel);
     }
+    internal static string StripAssOverrideTag(string text, string prefix) { var bs = (char)92; var sb = new System.Text.StringBuilder(); var pos = 0; while (pos < text.Length) { var o = text.IndexOf('{', pos); if (o < 0) { sb.Append(text, pos, text.Length - pos); break; } sb.Append(text, pos, o - pos); var c = text.IndexOf('}', o + 1); if (c < 0) { sb.Append(text, o, text.Length - o); break; } var kept = text.Substring(o + 1, c - o - 1).Split(bs, StringSplitOptions.RemoveEmptyEntries).Where(t => !(t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && (prefix != "fs" || (t.Length > 2 && char.IsDigit(t[2]))))).ToArray(); if (kept.Length > 0) { sb.Append('{'); foreach (var k in kept) { sb.Append(bs).Append(k); } sb.Append('}'); } pos = c + 1; } return sb.ToString(); }
 
+    internal static string StripFontNameTags(string text, bool isAssa) { if (isAssa) { return StripAssOverrideTag(text, "fn"); } var c = System.Text.RegularExpressions.Regex.Replace(text, "<font\\s+face=[\"\x27][^\"\x27]*[\"\x27]\\s*>([\\s\\S]*?)</font>", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); return System.Text.RegularExpressions.Regex.Replace(c, "(<font\\b[^>]*?)\\s*face=[\"\x27][^\"\x27]*[\"\x27]", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+
+    internal static string ApplyFontSizeTag(string text, int start, int len, int size, bool isAssa) { var bs = (char)92; var openTag = isAssa ? "{" + bs + "fs" + size + "}" : "<font size=\"" + size + "\">"; var closeTag = isAssa ? "{" + bs + "fs}" : "</font>"; if (len == 0 || len == text.Length) { if (isAssa) { return openTag + StripAssOverrideTag(text, "fs"); } var c = System.Text.RegularExpressions.Regex.Replace(text, "<font\\s+size=[\"\x27]\\d+[\"\x27]\\s*>([\\s\\S]*?)</font>", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); c = System.Text.RegularExpressions.Regex.Replace(c, "(<font\\b[^>]*?)\\s+size=[\"\x27]\\d+[\"\x27]", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); return openTag + c + closeTag; } return text.Remove(start, len).Insert(start, openTag + text.Substring(start, len) + closeTag); }
 }

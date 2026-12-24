@@ -1,4 +1,4 @@
-﻿using Nikse.SubtitleEdit.UiLogic.Export;
+using Nikse.SubtitleEdit.UiLogic.Export;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
@@ -23118,9 +23118,10 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private async Task TextBoxFontName()
+    private Task TextBoxFontName() => TextBoxFontNameForTarget(GetFormattingTextBox());
+
+    internal async Task TextBoxFontNameForTarget(ITextBoxWrapper? tb)
     {
-        var tb = GetFormattingTextBox();
         if (tb == null || tb.Text == null)
         {
             return;
@@ -23141,11 +23142,14 @@ public partial class MainViewModel :
         var isAssa = SelectedSubtitleFormat is AdvancedSubStationAlpha;
         if (selectionLength == 0 || selectionLength == tb.Text.Length)
         {
-            tb.Text = _fontNameService.SetFontName(tb.Text, result.SelectedFontName, isAssa);
+            var cleaned = Nikse.SubtitleEdit.Features.Main.Layout.InitListViewAndEditBox.StripFontNameTags(tb.Text, isAssa);
+            tb.Text = _fontNameService.SetFontName(cleaned, result.SelectedFontName, isAssa);
         }
         else
         {
-            var selectedText = tb.Text.Substring(selectionStart, selectionLength);
+            var safeStart = Math.Clamp(selectionStart, 0, tb.Text.Length);
+            var safeLen = Math.Clamp(selectionLength, 0, tb.Text.Length - safeStart);
+            var selectedText = Nikse.SubtitleEdit.Features.Main.Layout.InitListViewAndEditBox.StripFontNameTags(tb.Text.Substring(safeStart, safeLen), isAssa);
             selectedText = _fontNameService.SetFontName(selectedText, result.SelectedFontName, isAssa);
 
             if (isAssa)
