@@ -172,4 +172,25 @@ public class AudioCppRuntimeBuildInfoTests
             Assert.Equal("true", options.GetProperty("fireredtts3.mem_saver").GetString());
         }
     }
+
+    /// <summary>
+    /// With the bug, IndexTTS 2.5 spoke from a garbage speaker embedding when two references in a
+    /// row had the same length.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void IndexTts25Config_ReleasesTheSpeakerEncoderOnlyOnBuildsWithTheBug(bool hasBug)
+    {
+        var json = JsonSerializer.Serialize(IndexTts25AudioCpp.BuildServerConfig(1234, "metal", "/models/i.gguf", hasBug));
+        using var document = JsonDocument.Parse(json);
+        var model = document.RootElement.GetProperty("models")[0];
+
+        Assert.Equal("/models/i.gguf", model.GetProperty("path").GetString());
+        Assert.Equal(hasBug, model.TryGetProperty("session_options", out var options));
+        if (hasBug)
+        {
+            Assert.Equal("true", options.GetProperty("index_tts2.mem_saver").GetString());
+        }
+    }
 }

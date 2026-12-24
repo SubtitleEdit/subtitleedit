@@ -485,25 +485,7 @@ public class IndexTts25AudioCpp : ITtsEngine, IPerLineCloneEngine
     /// </remarks>
     private static string WriteServerConfig(int port, string backend, string modelKey)
     {
-        var config = new Dictionary<string, object>
-        {
-            ["host"] = "127.0.0.1",
-            ["port"] = port,
-            ["backend"] = backend,
-            ["threads"] = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2)),
-            ["lazy_load"] = true,
-            ["models"] = new[]
-            {
-                new Dictionary<string, object>
-                {
-                    ["id"] = ServerModelId,
-                    ["family"] = FamilyName,
-                    ["path"] = GetModelPath(modelKey),
-                    ["task"] = "clon",
-                    ["mode"] = "offline",
-                },
-            },
-        };
+        var config = BuildServerConfig(port, backend, GetModelPath(modelKey), AudioCppRuntime.HasSpeakerEncoderReuseBug());
 
         var configPath = Path.Combine(GetSetEngineFolder(), "index-tts25-server.json");
         File.WriteAllText(
@@ -513,6 +495,39 @@ public class IndexTts25AudioCpp : ITtsEngine, IPerLineCloneEngine
 
         Se.WriteToolsLog($"IndexTTS 2.5 (audio.cpp): server config written to {configPath} (model={modelKey}, backend={backend})");
         return configPath;
+    }
+
+    /// <param name="hasSpeakerEncoderReuseBug">
+    /// See <see cref="AudioCppRuntime.HasSpeakerEncoderReuseBug(string)"/>. Here the line is
+    /// spoken from the garbage embedding when two references in a row have the same length, so it
+    /// comes out different from what the voice gives on a fresh server.
+    /// mem_saver releases the speaker encoder graph after each new reference, which avoids that.
+    /// </param>
+    internal static Dictionary<string, object> BuildServerConfig(int port, string backend, string modelPath, bool hasSpeakerEncoderReuseBug)
+    {
+        var model = new Dictionary<string, object>
+        {
+            ["id"] = ServerModelId,
+            ["family"] = FamilyName,
+            ["path"] = modelPath,
+            ["task"] = "clon",
+            ["mode"] = "offline",
+        };
+
+        if (hasSpeakerEncoderReuseBug)
+        {
+            model["session_options"] = new Dictionary<string, object> { ["index_tts2.mem_saver"] = "true" };
+        }
+
+        return new Dictionary<string, object>
+        {
+            ["host"] = "127.0.0.1",
+            ["port"] = port,
+            ["backend"] = backend,
+            ["threads"] = Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2)),
+            ["lazy_load"] = true,
+            ["models"] = new[] { model },
+        };
     }
 
     /// <summary>
