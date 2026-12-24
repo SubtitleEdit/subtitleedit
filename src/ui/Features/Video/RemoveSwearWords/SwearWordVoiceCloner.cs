@@ -32,13 +32,12 @@ public sealed class SwearWordVoiceCloner
 
     /// <summary>
     /// The engines that take a new voice for each clip without loading the model again, best first.
-    /// CosyVoice3 is the quickest of them here, where each sentence has a voice of its own. FireRedTTS3
-    /// is last on macOS: its server stalls for minutes when the voice changes (audio.cpp on Metal).
+    /// CosyVoice3 is the quickest of them here, where each sentence has a voice of its own.
     /// </summary>
     public static List<ITtsEngine> GetEngines() =>
         TtsEngineCatalog.CreateVoiceCloningEngines()
             .Where(p => p.SupportsPerLineVoiceCloning)
-            .OrderBy(p => p is CosyVoice3CrispAsr ? 0 : p is FireRedTts3AudioCpp && OperatingSystem.IsMacOS() ? 2 : 1)
+            .OrderBy(p => p is CosyVoice3CrispAsr ? 0 : 1)
             .ToList();
 
     /// <summary>Asks for the consent cloning needs and downloads what is missing.</summary>
