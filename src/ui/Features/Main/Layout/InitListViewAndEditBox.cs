@@ -2385,6 +2385,16 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(alignmentButton);
         }
 
+        // A flyout takes focus before its menu item runs. Remember which editor opened it.
+        var originalLastFocused = false;
+        if (Se.Settings.Appearance.TextBoxShowButtonSplit || Se.Settings.Appearance.TextBoxShowButtonFont)
+        {
+            void TrackFocus(object? sender, RoutedEventArgs e) => originalLastFocused = vm.EditTextBoxOriginal.IsFocused;
+            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+            subtitleGrid.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
+        }
+
         if (Se.Settings.Appearance.TextBoxShowButtonSplit)
         {
             var splitFlyout = new MenuFlyout();
@@ -2397,15 +2407,6 @@ public static partial class InitListViewAndEditBox
             splitFlyout.Items.Add(splitVideoItem);
             splitFlyout.Items.Add(splitCursorItem);
             var splitButton = UiUtil.MakeButton((CommunityToolkit.Mvvm.Input.IRelayCommand?)null, IconNames.ViewSplitVertical, Se.Language.Main.SplitHint);
-
-            // The split commands use the caret of the focused text box (#14434), but by the time a
-            // menu item is clicked the focus has moved to the button. Follow the focus itself, not
-            // the mouse press on the button, so the keyboard and screen readers work too.
-            var originalLastFocused = false;
-            void TrackFocus(object? sender, RoutedEventArgs e) => originalLastFocused = vm.EditTextBoxOriginal.IsFocused;
-            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
-            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
-            subtitleGrid.AddHandler(InputElement.GotFocusEvent, TrackFocus, handledEventsToo: true);
 
             void Split(System.Windows.Input.ICommand command)
             {
@@ -2436,19 +2437,25 @@ public static partial class InitListViewAndEditBox
         {
             var fontFlyout = new MenuFlyout();
             WindowService.SuspendUndockedTopmostWhileOpen(fontFlyout);
-            var fontOriginalLastFocused = false;
-            void TrackFontFocus(object? sender, RoutedEventArgs ev) => fontOriginalLastFocused = vm.EditTextBoxOriginal.IsFocused;
-            textEditor.AddHandler(InputElement.GotFocusEvent, TrackFontFocus, handledEventsToo: true);
-            textBoxOriginal.AddHandler(InputElement.GotFocusEvent, TrackFontFocus, handledEventsToo: true);
-            ITextBoxWrapper? GetTargetEditor() => fontOriginalLastFocused ? (vm.EditTextBoxOriginal.IsReadOnly ? null : vm.EditTextBoxOriginal) : vm.EditTextBox;
+            ITextBoxWrapper? GetTargetEditor()
+            {
+                var target = originalLastFocused ? vm.EditTextBoxOriginal : vm.EditTextBox;
+                return target.IsReadOnly || (originalLastFocused && !vm.CanEditOriginal) ? null : target;
+            }
+
             var fontNameItem = new MenuItem { Header = Se.Language.General.FontNameDotDotDot };
-            fontNameItem.Click += async (_, _) => { var target = GetTargetEditor(); if (target != null) { await vm.TextBoxFontNameForTarget(target); } };
+            fontNameItem.Click += async (_, _) => await vm.TextBoxFontNameForTarget(GetTargetEditor());
             var fontSizeMenu = new MenuItem { Header = Se.Language.General.FontSize };
             foreach (var size in new[] { 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 36, 40, 42, 48, 56, 64, 72, 80, 90, 100, 120, 144 })
             {
-                var capturedSize = size;
-                var sizeItem = new MenuItem { Header = capturedSize.ToString(System.Globalization.CultureInfo.InvariantCulture) };
-                sizeItem.Click += (_, _) => { var tb = GetTargetEditor(); if (tb == null) { return; } var text = tb.Text ?? string.Empty; var start = Math.Min(tb.SelectionStart, tb.SelectionEnd); var len = Math.Abs(tb.SelectionEnd - tb.SelectionStart); var isAssa = vm.SelectedSubtitleFormat is Nikse.SubtitleEdit.Core.SubtitleFormats.AdvancedSubStationAlpha; tb.Text = ApplyFontSizeTag(text, start, len, capturedSize, isAssa); tb.Focus(); };
+                var sizeItem = new MenuItem { Header = size.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+                sizeItem.Click += (_, _) =>
+                {
+                    if (GetTargetEditor() is { } target)
+                    {
+                        vm.TextBoxFontSizeForTarget(target, size);
+                    }
+                };
                 fontSizeMenu.Items.Add(sizeItem);
             }
             fontFlyout.Items.Add(fontNameItem);
@@ -2457,7 +2464,6 @@ public static partial class InitListViewAndEditBox
             fontButton.Flyout = fontFlyout;
             buttonPanel.Children.Add(fontButton);
         }
-
 
         if (Se.Settings.Appearance.TextBoxShowButtonRemoveFormatting)
         {
@@ -3338,9 +3344,4 @@ public static partial class InitListViewAndEditBox
             },
             RoutingStrategies.Tunnel);
     }
-    internal static string StripAssOverrideTag(string text, string prefix) { var bs = (char)92; var sb = new System.Text.StringBuilder(); var pos = 0; while (pos < text.Length) { var o = text.IndexOf('{', pos); if (o < 0) { sb.Append(text, pos, text.Length - pos); break; } sb.Append(text, pos, o - pos); var c = text.IndexOf('}', o + 1); if (c < 0) { sb.Append(text, o, text.Length - o); break; } var kept = text.Substring(o + 1, c - o - 1).Split(bs, StringSplitOptions.RemoveEmptyEntries).Where(t => !(t.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && (prefix != "fs" || (t.Length > 2 && char.IsDigit(t[2]))))).ToArray(); if (kept.Length > 0) { sb.Append('{'); foreach (var k in kept) { sb.Append(bs).Append(k); } sb.Append('}'); } pos = c + 1; } return sb.ToString(); }
-
-    internal static string StripFontNameTags(string text, bool isAssa) { if (isAssa) { return StripAssOverrideTag(text, "fn"); } var c = System.Text.RegularExpressions.Regex.Replace(text, "<font\\s+face=[\"\x27][^\"\x27]*[\"\x27]\\s*>([\\s\\S]*?)</font>", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); return System.Text.RegularExpressions.Regex.Replace(c, "(<font\\b[^>]*?)\\s*face=[\"\x27][^\"\x27]*[\"\x27]", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
-
-    internal static string ApplyFontSizeTag(string text, int start, int len, int size, bool isAssa) { var bs = (char)92; var openTag = isAssa ? "{" + bs + "fs" + size + "}" : "<font size=\"" + size + "\">"; var closeTag = isAssa ? "{" + bs + "fs}" : "</font>"; if (len == 0 || len == text.Length) { if (isAssa) { return openTag + StripAssOverrideTag(text, "fs"); } var c = System.Text.RegularExpressions.Regex.Replace(text, "<font\\s+size=[\"\x27]\\d+[\"\x27]\\s*>([\\s\\S]*?)</font>", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); c = System.Text.RegularExpressions.Regex.Replace(c, "(<font\\b[^>]*?)\\s+size=[\"\x27]\\d+[\"\x27]", "$1", System.Text.RegularExpressions.RegexOptions.IgnoreCase); return openTag + c + closeTag; } return text.Remove(start, len).Insert(start, openTag + text.Substring(start, len) + closeTag); }
 }
