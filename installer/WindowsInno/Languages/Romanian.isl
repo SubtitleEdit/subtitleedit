@@ -76,7 +76,7 @@ PrivilegesRequiredOverrideCurrentUserRecommended=Instalează doar pentru &mine (
 
 ; *** Misc. errors
 ErrorCreatingDir=Instalatorul nu a putut crea dosarul "%1"
-ErrorTooManyFilesInDir=Nu pot crea o filă în dosarul "%1" din cauză că are deja prea multe file
+ErrorTooManyFilesInDir=Nu pot crea un fișier în dosarul "%1" din cauză că are deja prea multe fișiere
 
 ; *** Setup common messages
 ExitSetupTitle=Abandonarea Instalării
@@ -218,8 +218,8 @@ StopDownload=Sigur vrei să oprești descărcarea?
 ErrorDownloadAborted=Descărcare abandonată
 ErrorDownloadFailed=Descărcare eșuată: %1 %2
 ErrorDownloadSizeFailed=Obținerea mărimii a eșuat: %1 %2
-ErrorFileHash1=Hașul filei a eșuat: %1
-ErrorFileHash2=Hașul filei e nevalid: așteptat %1, găsit %2
+ErrorFileHash1=Hash-ul fișierului a eșuat: %1
+ErrorFileHash2=Hash-ul fișierului este nevalid: așteptat %1, găsit %2
 ErrorProgress=Progres nevalid: %1 of %2
 ErrorFileSize=Mărime nevalidă a fișierului: așteptată %1, găsită %2
 
@@ -271,11 +271,11 @@ AbortRetryIgnoreCancel=Anulează instalarea
 ; *** Installation status messages
 StatusClosingApplications=Închid aplicațiile...
 StatusCreateDirs=Creez dosarele...
-StatusExtractFiles=Extrag filele...
+StatusExtractFiles=Extrag fișierele...
 StatusCreateIcons=Creez scurtăturile...
 StatusCreateIniEntries=Creez intrările INI...
 StatusCreateRegistryEntries=Creez intrările în registru...
-StatusRegisterFiles=Înregistrez filele...
+StatusRegisterFiles=Înregistrez fișierele...
 StatusSavingUninstall=Salvez informațiile de dezinstalare...
 StatusRunProgram=Finalizez instalarea...
 StatusRestartingApplications=Repornesc aplicațiile...
@@ -286,7 +286,7 @@ ErrorInternal2=Eroare Internă: %1
 ErrorFunctionFailedNoCode=%1 a eșuat
 ErrorFunctionFailed=%1 a eșuat; cod %2
 ErrorFunctionFailedWithMessage=%1 a eșuat; cod %2.%n%3
-ErrorExecutingProgram=Nu pot executa fila:%n%1
+ErrorExecutingProgram=Nu pot executa fișierul:%n%1
 
 ; *** Registry errors
 ErrorRegOpenKey=Eroare la deschiderea cheii de registru:%n%1\%2
@@ -297,16 +297,16 @@ ErrorRegWriteKey=Eroare la scrierea în cheia de registru:%n%1\%2
 ErrorIniEntry=Eroare la crearea intrării INI în fișierul "%1".
 
 ; *** File copying errors
-FileAbortRetryIgnoreSkipNotRecommended=&Sari peste această filă (nerecomandat)
+FileAbortRetryIgnoreSkipNotRecommended=&Sari peste acest fișier (nerecomandat)
 FileAbortRetryIgnoreIgnoreNotRecommended=&Ignoră eroarea și continuă (nerecomandat)
 SourceIsCorrupted=Fișierul sursă este stricat (corupt)
-SourceDoesntExist=Fila sursă "%1" nu există
+SourceDoesntExist=Fișierul sursă "%1" nu există
 ExistingFileReadOnly2=Fișierul deja existent nu poate fi înlocuit pentru că este marcat doar-citire.
 ExistingFileReadOnlyRetry=Înlătu&ră atributul doar-citire și reîncearcă
 ExistingFileReadOnlyKeepExisting=&Păstrează fișierul existent
-ErrorReadingExistingDest=A apărut o eroare la citirea filei deja existente:
+ErrorReadingExistingDest=A apărut o eroare la citirea fișierului deja existent:
 FileExistsSelectAction=Selectează acțiunea
-FileExists2=Fila există deja.
+FileExists2=Fișierul există deja.
 FileExistsOverwriteExisting=&Suprascrie fișierul existent
 FileExistsKeepExisting=&Păstrează fișierul existent
 FileExistsOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
@@ -352,12 +352,12 @@ UninstallStatusLabel=Așteaptă ca %1 să fie înlăturat de pe calculator.
 UninstalledAll=%1 a fost înlăturat cu succes de pe calculator.
 UninstalledMost=Dezinstalare completă a %1.%n%nAnumite elemente nu au putut fi înlăturate. Acestea pot fi înlăturate manual.
 UninstalledAndNeedsRestart=Pentru a termina dezinstalarea %1, calculatorul trebuie repornit.%n%nVrei să fie repornit acum?
-UninstallDataCorrupted=Fila "%1" este stricată (coruptă). Dezinstalarea nu poate fi făcută
+UninstallDataCorrupted=Fișierul "%1" este stricat (corupt). Dezinstalarea nu poate fi făcută
 
 ; *** Uninstallation phase messages
-ConfirmDeleteSharedFileTitle=Șterg Fila Partajată?
-ConfirmDeleteSharedFile2=Sistemul indică faptul că fila partajată următoare pare să nu mai fie folosită de vreun alt program. Vrei ca Dezinstalatorul să șteargă această filă partajată?%n%nDacă totuși mai există programe care folosesc fila și ea este ștearsă, acele programe ar putea să funcționeze greșit. Dacă nu ești sigur, alege Nu. Lăsarea filei în sistem nu va produce nici o neplăcere.
-SharedFileNameLabel=Nume Filă:
+ConfirmDeleteSharedFileTitle=Șterg fișierul partajat?
+ConfirmDeleteSharedFile2=Sistemul indică faptul că fișierul partajat următor pare să nu mai fie folosit de vreun alt program. Vrei ca Dezinstalatorul să șteargă acest fișier partajat?%n%nDacă totuși mai există programe care folosesc fișierul și acesta este șters, acele programe ar putea să funcționeze greșit. Dacă nu ești sigur, alege Nu. Lăsarea fișierului în sistem nu va produce nicio neplăcere.
+SharedFileNameLabel=Nume fișier:
 SharedFileLocationLabel=Loc:
 WizardUninstalling=Starea Dezinstalării
 StatusUninstalling=Dezinstalez %1...
