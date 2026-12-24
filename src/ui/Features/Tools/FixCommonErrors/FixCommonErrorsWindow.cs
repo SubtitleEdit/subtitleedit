@@ -649,14 +649,17 @@ public class FixCommonErrorsWindow : Window
             }
         };
         // Clicking a highlighted fix after scrolling the preview won't raise SelectionChanged.
-        dataGridFixes.AddHandler(InputElement.TappedEvent, (_, e) =>
+        void OnFixTapped(object? sender, TappedEventArgs e)
         {
             // Bound cells can have the displayed value as their data context.
             if ((e.Source as Visual)?.FindAncestorOfType<TableViewRow>(includeSelf: true)?.DataContext is FixDisplayItem item)
             {
                 ShowFix(item);
             }
-        }, handledEventsToo: true);
+        }
+
+        dataGridFixes.AddHandler(InputElement.TappedEvent, OnFixTapped, handledEventsToo: true);
+        dataGridFixes.AddHandler(InputElement.DoubleTappedEvent, OnFixTapped, handledEventsToo: true);
 
         // Fixes header: select all/none, re-scan and apply - the repeated step 2 action.
         var buttonSelectAll = EditorChrome.MakeTextToolButton("fa-solid fa-square-check", Se.Language.General.SelectAll, _vm.FixesSelectAllCommand);

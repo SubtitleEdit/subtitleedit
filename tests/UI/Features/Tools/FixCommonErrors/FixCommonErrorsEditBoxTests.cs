@@ -120,8 +120,10 @@ public class FixCommonErrorsEditBoxTests
         }
     }
 
-    [AvaloniaFact]
-    public void ClickingAlreadySelectedFirstFix_ReturnsPreviewToItsLine()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClickingAlreadySelectedFirstFix_ReturnsPreviewToItsLine(bool selectByClick)
     {
         var (vm, first, paragraph) = MakeVm("Hello");
         paragraph.Number = first.Number = 1;
@@ -143,7 +145,16 @@ public class FixCommonErrorsEditBoxTests
             var fixes = window.GetVisualDescendants().OfType<TableView>()
                 .Single(grid => grid.ItemsSource == vm.VisibleFixes);
             Assert.Null(fixes.SelectedItem);
-            fixes.SelectedIndex = 0;
+            if (selectByClick)
+            {
+                // A quick second click on the same row can be recognized as a double tap.
+                ClickRow(window, fixes, 0);
+            }
+            else
+            {
+                fixes.SelectedIndex = 0;
+            }
+
             Assert.Same(fix, fixes.SelectedItem);
             var preview = vm.GridSubtitles.GetRowsScrollViewer()!;
             preview.ScrollToEnd();
