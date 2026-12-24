@@ -15,6 +15,44 @@ public class NOcrSpaceDetectorTests
     private static string Fix(params NOcrChar[] chars) =>
         string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 9).Select(c => c.Text));
 
+    [Fact]
+    public void SplitQuote_RequiresTwoCloseAlignedStrokes()
+    {
+        var first = Mark("'", 0, 15);
+        var second = Mark("'", 12, 15);
+        Assert.Equal("''", Fix(first, Mark("'", 18, 15)));
+        second.ImageSplitterItem!.Top = 5;
+        Assert.Equal("''", Fix(first, second));
+        second.ImageSplitterItem.Top = 0;
+        Assert.Equal("\"", Fix(first, second));
+        Assert.Equal(2, first.ExpandCount);
+    }
+
+    [Theory]
+    [InlineData(",")]
+    [InlineData(".")]
+    public void ItalicQuote_ClosesAfterPunctuationButCanOpenTheNextWord(string punctuation)
+    {
+        var mark = Mark(punctuation, 0);
+        var quote = Mark("\"", 23, 15);
+        quote.Italic = true;
+        quote.ExpandCount = 2;
+        Assert.Equal(punctuation + "\"", Fix(mark, new(" "), quote));
+        Assert.Equal(punctuation + "\" a", Fix(mark, new(" "), quote, new(" "), Mark("a", 59)));
+        Assert.Equal(punctuation + " \"a", Fix(mark, new(" "), quote, Mark("a", 42)));
+    }
+
+    [Fact]
+    public void ItalicContraction_KeepsSpaceBeforeQuotedWord()
+    {
+        var e = Mark("e", 0, 33);
+        var apostrophe = Mark("'", 18, 15);
+        e.Italic = apostrophe.Italic = true;
+        Assert.Equal("e'd", Fix(e, new(" "), apostrophe, Mark("d", 26)));
+        Assert.Equal("e 'd'", Fix(e, new(" "), apostrophe, Mark("d", 26), Mark("'", 46)));
+        Assert.Equal("e 'do'", Fix(e, new(" "), apostrophe, Mark("d", 26), Mark("o", 46), Mark("'", 65)));
+    }
+
     [Theory]
     [InlineData("¿")]
     [InlineData("¡")]

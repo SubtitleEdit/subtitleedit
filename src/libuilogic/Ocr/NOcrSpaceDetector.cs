@@ -88,6 +88,7 @@ public class NOcrSpaceDetector
     public static List<NOcrChar> FixSpacingAfterRecognition(List<NOcrChar> matches, int pixelsAreSpace, List<ImageSplitterItem2>? letters)
     {
         FixStandaloneEllipses(matches);
+        JoinSplitQuotes(matches);
         RemoveFalseSpacesInNumbers(matches, pixelsAreSpace);
         RemoveFalseSpacesAroundPunctuation(matches);
         for (var i = matches.Count - 1; i > 0; i--)
@@ -234,6 +235,34 @@ public class NOcrSpaceDetector
             c.ImageSplitterItem?.NikseBitmap is { } b && b.Width * 4 >= b.Height * 3 && b.Height * 4 >= b.Width * 3;
     }
 
+    // Two aligned, closely spaced apostrophes can match individually before
+    // the matcher gets to try a two-piece double quote.
+    private static void JoinSplitQuotes(List<NOcrChar> matches)
+    {
+        for (var i = 1; i < matches.Count; i++)
+        {
+            var left = matches[i - 1];
+            var right = matches[i];
+            if (left.Text != "'" || right.Text != "'" || left.Italic != right.Italic ||
+                left.ExpandCount > 1 || right.ExpandCount > 1 ||
+                left.ImageSplitterItem is not { NikseBitmap: { } a } first ||
+                right.ImageSplitterItem is not { NikseBitmap: { } b } second)
+            {
+                continue;
+            }
+
+            var gap = second.X - first.X - a.Width;
+            if (gap >= 0 && gap <= Math.Min(a.Height, b.Height) * 0.25 &&
+                Math.Abs(first.Top - second.Top) <= 1 && Math.Abs(a.Height - b.Height) <= 1 &&
+                Math.Abs(a.Width - b.Width) <= 1 && a.Height > a.Width && b.Height > b.Width)
+            {
+                left.Text = "\"";
+                left.ExpandCount = 2;
+                matches.RemoveAt(i);
+            }
+        }
+    }
+
     // Narrow punctuation has more blank space on either side than a letter.
     // Use the glyph sizes, as the space threshold can vary even within one font.
     private static void RemoveFalseSpacesAroundPunctuation(List<NOcrChar> matches)
@@ -247,7 +276,8 @@ public class NOcrSpaceDetector
 
             var left = matches[i - 1];
             var right = matches[i + 1];
-            if (left.ExpandCount > 1 || right.ExpandCount > 1 ||
+            // The first piece of a split quote gives its left edge.
+            if (left.ExpandCount > 1 || right.ExpandCount > 1 && right.Text != "\"" ||
                 left.ImageSplitterItem?.NikseBitmap is not { } a ||
                 right.ImageSplitterItem?.NikseBitmap is not { } b)
             {
@@ -264,6 +294,13 @@ public class NOcrSpaceDetector
             // the third. Only join an ellipsis to the next word at line start.
             var limit = (left.Text, right.Text) switch
             {
+                // Italic slant moves raised punctuation away from the baseline.
+                ("." or ",", "\"") when right.Italic && (i + 2 == matches.Count ||
+                    matches[i + 2].Text == " " || matches[i + 2].Text == Environment.NewLine) => b.Height,
+                (_, "'" or "’") when IsItalicLetterOrDigit(left) && right.Italic &&
+                    i + 2 < matches.Count && matches[i + 2].Text is "d" or "s" or "m" or "t" &&
+                    (i + 3 == matches.Count || matches[i + 3].Text is not ("'" or "’") &&
+                        !IsAlphanumeric(matches[i + 3])) => a.Height * 0.35,
                 ("-", "-") => Math.Min(a.Width, b.Width) * 0.5,
                 (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,

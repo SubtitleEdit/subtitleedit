@@ -705,7 +705,7 @@ public class NOcrDb
             {
                 text = "I";
             }
-            else if (_english && next is "n" or "m" or "s" or "S" or "t" &&
+            else if (_english && next is "n" or "m" or "r" or "s" or "S" or "t" &&
                      StartsWithEnglishCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
                 text = "I";
@@ -824,7 +824,8 @@ public class NOcrDb
     // likely to be I (Instruct, Impossible, Island) than a lowercase l.
     private static bool StartsWithEnglishCapitalI(string after) =>
         after.ToLowerInvariant() is ['n', 'c' or 'd' or 'f' or 'g' or 'j' or 'l' or 'm' or 'n' or 'p' or 'q' or 's' or 't' or 'v', ..]
-            or ['m', 'b' or 'm' or 'p', ..] or ['s', 'l' or 'i' or 's', ..] or ['t', 'a', 'l', ..];
+            or ['m', 'b' or 'm' or 'p', ..] or ['r', 'a' or 'e' or 'i' or 'o' or 'u', ..]
+            or ['s', 'l' or 'i' or 's', ..] or ['t', 'a', 'l', ..];
 
     private static bool IsCapitalIWord(string after)
     {
