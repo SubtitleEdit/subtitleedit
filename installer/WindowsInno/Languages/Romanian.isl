@@ -1,4 +1,4 @@
-﻿; *** Inno Setup version 6.1.0+ Romanian messages ***
+﻿; *** Inno Setup version 6.5.0+ Romanian messages ***
 ; Translator : Alexandru Bogdan Munteanu (muntealb@gmail.com)
 ;
 ; To download user-contributed translations of this file, go to:
@@ -10,9 +10,9 @@
 ; two periods being displayed).
 
 [LangOptions]
-; The following three entries are very important. Be sure to read and 
+; The following three entries are very important. Be sure to read and
 ; understand the '[LangOptions] section' topic in the help file.
-LanguageName=Rom<00E2>n<0103>
+LanguageName=Română
 LanguageID=$0418
 LanguageCodePage=1250
 ; If the language you are translating to requires special font faces or
@@ -65,7 +65,7 @@ SetupAppRunningError=Instalatorul a detectat că %1 rulează în acest moment.%n
 UninstallAppRunningError=Dezinstalatorul a detectat că %1 rulează în acest moment.%n%nÎnchide toate instanțele programului respectiv, apoi apasă OK pentru a continua sau Anulează pentru a abandona dezinstalarea.
 
 ; *** Startup questions
-PrivilegesRequiredOverrideTitle=Select Modul de Instalare al Instalatorului
+PrivilegesRequiredOverrideTitle=Selectarea modului de instalare
 PrivilegesRequiredOverrideInstruction=Selectează modul de instalare
 PrivilegesRequiredOverrideText1=%1 poate fi instalat pentru toți utilizatorii (necesită calitatea de administrator), sau doar pentru tine.
 PrivilegesRequiredOverrideText2=%1 poate fi instalat doar pentru tine, sau pentru toți utilizatorii (necesită calitatea de administrator).
@@ -100,7 +100,7 @@ ButtonNoToAll=N&u la Tot
 ButtonFinish=&Finalizează
 ButtonBrowse=&Explorează...
 ButtonWizardBrowse=Explo&rează...
-ButtonNewFolder=Creea&ză Dosar Nou
+ButtonNewFolder=Creea&ză dosar nou
 
 ; *** "Select Language" dialog messages
 SelectLanguageTitle=Selectarea Limbii Instalatorului
@@ -196,7 +196,7 @@ SelectStartMenuFolderBrowseLabel=Pentru a avansa cu instalarea, apasă pe Contin
 MustEnterGroupName=Trebuie să introduci numele dosarului.
 GroupNameTooLong=Numele dosarului sau al căii este prea lung.
 InvalidGroupName=Numele dosarului nu este valid.
-BadGroupName=Numele dosarului nu poate include unul dintre caracterele următoarele:%n%n%1
+BadGroupName=Numele dosarului nu poate include unul dintre următoarele caractere:%n%n%1
 NoProgramGroupCheck2=Nu crea un &dosar în Meniul de Start
 
 ; *** "Ready to Install" wizard page
@@ -212,16 +212,24 @@ ReadyMemoGroup=Dosarul Meniului de Start:
 ReadyMemoTasks=Sarcini Suplimentare:
 
 ; *** TDownloadWizardPage wizard page and DownloadTemporaryFile
-DownloadingLabel=Descarc fișiere suplimentare...
+DownloadingLabel2=Descarc fișiere...
 ButtonStopDownload=O&prește descărcarea
 StopDownload=Sigur vrei să oprești descărcarea?
 ErrorDownloadAborted=Descărcare abandonată
 ErrorDownloadFailed=Descărcare eșuată: %1 %2
 ErrorDownloadSizeFailed=Obținerea mărimii a eșuat: %1 %2
-ErrorFileHash1=Hash-ul fișierului a eșuat: %1
-ErrorFileHash2=Hash-ul fișierului este nevalid: așteptat %1, găsit %2
-ErrorProgress=Progres nevalid: %1 of %2
+ErrorProgress=Progres nevalid: %1 din %2
 ErrorFileSize=Mărime nevalidă a fișierului: așteptată %1, găsită %2
+
+; *** Extraction
+ExtractingLabel=Extrag fișiere...
+ButtonStopExtraction=O&prește extragerea
+StopExtraction=Sigur vrei să oprești extragerea?
+ErrorExtractionAborted=Extragere abandonată
+ErrorExtractionFailed=Extragere eșuată: %1
+ArchiveIncorrectPassword=Parola este incorectă
+ArchiveIsCorrupted=Arhiva este coruptă
+ArchiveUnsupportedFormat=Formatul arhivei nu este acceptat
 
 ; *** "Preparing to Install" wizard page
 WizardPreparing=Pregătire pentru Instalare
@@ -233,7 +241,7 @@ ApplicationsFound2=Aplicațiile următoare folosesc fișiere care trebuie actual
 CloseApplications=Închide &automat aplicațiile
 DontCloseApplications=Nu închi&de aplicațiile
 ErrorCloseApplications=Instalatorul nu a putut închide automat toate aplicațiile. Înainte de a continua, e recomandat să închizi manual toate aplicațiile care folosesc fișiere care trebuie actualizate de Instalator.
-PrepareToInstallNeedsRestart=Instalatorul trebuie să repornescă calculatorul. După repornire, rulează Instalatorul din nou pentru a termina instalarea [name].%n%nVrei să repornești acum?
+PrepareToInstallNeedsRestart=Instalatorul trebuie să repornească calculatorul. După repornire, rulează Instalatorul din nou pentru a termina instalarea [name].%n%nVrei să repornești acum?
 
 ; *** "Installing" wizard page
 WizardInstalling=Instalare în Desfășurare
@@ -267,11 +275,15 @@ AbortRetryIgnoreSelectAction=Selectează acțiunea
 AbortRetryIgnoreRetry=Încearcă din &nou
 AbortRetryIgnoreIgnore=&Ignoră eroarea și continuă
 AbortRetryIgnoreCancel=Anulează instalarea
+RetryCancelSelectAction=Selectează acțiunea
+RetryCancelRetry=Încearcă din &nou
+RetryCancelCancel=Anulează
 
 ; *** Installation status messages
 StatusClosingApplications=Închid aplicațiile...
 StatusCreateDirs=Creez dosarele...
 StatusExtractFiles=Extrag fișierele...
+StatusDownloadFiles=Descarc fișiere...
 StatusCreateIcons=Creez scurtăturile...
 StatusCreateIniEntries=Creez intrările INI...
 StatusCreateRegistryEntries=Creez intrările în registru...
@@ -301,6 +313,14 @@ FileAbortRetryIgnoreSkipNotRecommended=&Sari peste acest fișier (nerecomandat)
 FileAbortRetryIgnoreIgnoreNotRecommended=&Ignoră eroarea și continuă (nerecomandat)
 SourceIsCorrupted=Fișierul sursă este stricat (corupt)
 SourceDoesntExist=Fișierul sursă "%1" nu există
+SourceVerificationFailed=Verificarea fișierului sursă a eșuat: %1
+VerificationSignatureDoesntExist=Fișierul de semnătură "%1" nu există
+VerificationSignatureInvalid=Fișierul de semnătură "%1" nu este valid
+VerificationKeyNotFound=Fișierul de semnătură "%1" folosește o cheie necunoscută
+VerificationFileNameIncorrect=Numele fișierului este incorect
+VerificationFileTagIncorrect=Eticheta fișierului este incorectă
+VerificationFileSizeIncorrect=Dimensiunea fișierului este incorectă
+VerificationFileHashIncorrect=Valoarea hash a fișierului este incorectă
 ExistingFileReadOnly2=Fișierul deja existent nu poate fi înlocuit pentru că este marcat doar-citire.
 ExistingFileReadOnlyRetry=Înlătu&ră atributul doar-citire și reîncearcă
 ExistingFileReadOnlyKeepExisting=&Păstrează fișierul existent
@@ -319,7 +339,9 @@ ErrorChangingAttr=A apărut o eroare în timpul schimbării atributelor fișieru
 ErrorCreatingTemp=A apărut o eroare în timpul creării fișierului în dosarul de destinație:
 ErrorReadingSource=A apărut o eroare în timpul citirii fișierului sursă:
 ErrorCopying=A apărut o eroare în timpul copierii fișierului:
-ErrorReplacingExistingFile=A apărut o eroare în timpul înlocuirii fișierului deja existente:
+ErrorDownloading=A apărut o eroare în timpul descărcării unui fișier:
+ErrorExtracting=A apărut o eroare în timpul extragerii unei arhive:
+ErrorReplacingExistingFile=A apărut o eroare în timpul înlocuirii fișierului deja existent:
 ErrorRestartReplace=Repornirea/Înlocuirea a eșuat:
 ErrorRenamingTemp=A apărut o eroare în timpul renumirii unui fișier din dosarul de destinație:
 ErrorRegisterServer=Nu pot înregistra DLL/OCX: %1
