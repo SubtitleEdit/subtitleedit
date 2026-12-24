@@ -14365,7 +14365,7 @@ public partial class MainViewModel :
         }
 
         var languageCode = isTranslated
-            ? LanguageAutoDetect.AutoDetectGoogleLanguage(GetUpdateSubtitle())
+            ? LanguageAutoDetect.AutoDetectGoogleLanguageOrNull(GetUpdateSubtitle()) ?? Se.Settings.AutoTranslate.AutoTranslateLastTarget
             : await AutoTranslateSubtitle();
         if (string.IsNullOrEmpty(languageCode))
         {

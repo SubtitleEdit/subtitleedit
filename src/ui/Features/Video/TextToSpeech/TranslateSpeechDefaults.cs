@@ -9,8 +9,15 @@ namespace Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 /// <summary>What Text to Speech starts on when a video is dubbed into another language (Video &gt; More &gt; Translate speech).</summary>
 internal static class TranslateSpeechDefaults
 {
-    /// <summary>ISO 639 codes that were replaced long ago; Google Translate still uses some.</summary>
-    private static readonly Dictionary<string, string> OldCodes = new() { ["iw"] = "he", ["in"] = "id", ["ji"] = "yi", ["jw"] = "jv" };
+    /// <summary>
+    /// Other codes for the same language: those ISO 639 replaced long ago, which Google Translate
+    /// still uses, and the more exact ones OmniVoice has where translators name a group ("ar").
+    /// </summary>
+    private static readonly Dictionary<string, string> OtherCodes = new()
+    {
+        ["iw"] = "he", ["in"] = "id", ["ji"] = "yi", ["jw"] = "jv",
+        ["ar"] = "arb", ["ku"] = "kmr", ["mg"] = "plt", ["ne"] = "npi", ["or"] = "ory", ["tl"] = "fil",
+    };
 
     /// <summary>
     /// The engine to clone the voices of the video with. The usual default, FireRedTTS3, garbles
@@ -35,8 +42,7 @@ internal static class TranslateSpeechDefaults
 
         var code = languageCode.Trim().Replace('_', '-');
         var language = code.Split('-')[0].ToLowerInvariant();
-        language = OldCodes.GetValueOrDefault(language, language);
-        var names = new List<string> { code, language };
+        var names = new List<string> { code, language, OtherCodes.GetValueOrDefault(language, language) };
         try
         {
             var culture = CultureInfo.GetCultureInfo(language);

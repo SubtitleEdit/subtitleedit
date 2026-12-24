@@ -23,6 +23,10 @@ public class TranslateSpeechDefaultsTests
     [InlineData("pt_BR", "pt")]
     [InlineData("zh-TW", "zh")]
     [InlineData("iw", "he")] // Google's old code for Hebrew
+    [InlineData("ar", "arb")]
+    [InlineData("ne", "npi")]
+    [InlineData("tl", "fil")]
+    [InlineData("ku", "kmr")]
     public void FindLanguage_KnowsTheCodesOfTranslators(string languageCode, string expected)
     {
         Assert.Equal(expected, TranslateSpeechDefaults.FindLanguage(OmniVoiceLanguages.All, languageCode)?.Code);

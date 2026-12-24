@@ -33,7 +33,7 @@ public class TranslateSpeechTests : IDisposable
 
     public TranslateSpeechTests()
     {
-        Se.Settings.Video.TextToSpeech = new SeVideoTextToSpeech { Engine = "Piper", Voice = "My voice", GenerateVideoFile = false, RemoveOriginalSpeech = false };
+        Se.Settings.Video.TextToSpeech = new SeVideoTextToSpeech { Engine = "Piper", Voice = "My voice", GenerateVideoFile = false, RemoveOriginalSpeech = false, CosyVoice3CrispAsrLanguage = "French" };
         Se.Settings.General.FfmpegPath = _videoFileName; // only checked for being there
     }
 
@@ -129,6 +129,18 @@ public class TranslateSpeechTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task MergedLine_IsClonedWithAllThatIsSaidInIt()
+    {
+        var vm = ShowMainWindow();
+        await vm.ShowVideoTranslateSpeechCommand.ExecuteAsync(null);
+        var textToSpeech = _dialogs.TextToSpeech!;
+
+        Assert.Equal("Good morning.", textToSpeech.GetSpokenTextInVideo(new Paragraph("Guten Morgen.", 1000, 3000)));
+        Assert.Equal("I am sorry.", textToSpeech.GetSpokenTextInVideo(new Paragraph("Es tut mir leid.", 4000, 6000)));
+        Assert.Equal("Good morning. I am sorry.", textToSpeech.GetSpokenTextInVideo(new Paragraph("Guten Morgen, es tut mir leid.", 1000, 6000)));
+    }
+
+    [AvaloniaFact]
     public async Task CancelledTranslation_StopsButKeepsWhatWasHeard()
     {
         _dialogs.CancelTranslation = true;
@@ -191,6 +203,7 @@ public class TranslateSpeechTests : IDisposable
 
         var settings = Se.Settings.Video.TextToSpeech;
         Assert.Equal(("Piper", "My voice", false, false), (settings.Engine, settings.Voice, settings.GenerateVideoFile, settings.RemoveOriginalSpeech));
+        Assert.Equal("French", settings.CosyVoice3CrispAsrLanguage);
         Assert.Equal((new CosyVoice3CrispAsr().Name, "de"), (settings.TranslateSpeechEngine, settings.TranslateSpeechLanguage));
     }
 }
