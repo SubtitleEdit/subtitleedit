@@ -309,6 +309,14 @@ public static class LlamaCppServerManager
     // JSON output, where the plain instruct models are much stronger. Kept to ~12 GB or below.
     public static readonly IReadOnlyList<LlamaCppModel> ReviewModels = new[]
     {
+        // AI Review and AI Assistant select the first model when there is no saved selection.
+        new LlamaCppModel("Gemma 4 E4B it (Q4_K_M)", "google_gemma-4-E4B-it-Q4_K_M.gguf", "5.4 GB",
+            "https://huggingface.co/bartowski/google_gemma-4-E4B-it-GGUF/resolve/main/google_gemma-4-E4B-it-Q4_K_M.gguf",
+            NoThinking: true),
+        new LlamaCppModel("Gemma 4 12B it (Q4_K_M)", "gemma-4-12B-it-Q4_K_M.gguf", "7.6 GB",
+            "https://huggingface.co/bartowski/gemma-4-12B-it-GGUF/resolve/main/gemma-4-12B-it-Q4_K_M.gguf",
+            NoThinking: true),
+
         // NoThinking instead of chatml+no-jinja - see the note in TranslateModels for the A/B data.
         new LlamaCppModel("Qwen 3.5 4B (Q4_K_M)", "Qwen_Qwen3.5-4B-Q4_K_M.gguf", "2.8 GB",
             "https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf",
@@ -337,7 +345,7 @@ public static class LlamaCppServerManager
             "https://huggingface.co/bartowski/google_gemma-3-12b-it-GGUF/resolve/main/google_gemma-3-12b-it-Q4_K_M.gguf",
             ChatTemplate: "gemma", NoJinja: true),
         // Gemma 4 uses its own embedded Jinja template - see the note in TranslateModels; the
-        // built-in "gemma" template above is the Gemma 2/3 format and must not be forced here.
+        // built-in "gemma" template is the Gemma 2/3 format and must not be forced here.
         // NoThinking for the same reason as there: the review client reads message.content too,
         // so a model that answers in reasoning_content returns an empty review.
         // E2B is the smallest option in this list - for laptops/iGPUs where even the 4B models
@@ -345,14 +353,8 @@ public static class LlamaCppServerManager
         new LlamaCppModel("Gemma 4 E2B it (Q4_K_M)", "google_gemma-4-E2B-it-Q4_K_M.gguf", "3.5 GB",
             "https://huggingface.co/bartowski/google_gemma-4-E2B-it-GGUF/resolve/main/google_gemma-4-E2B-it-Q4_K_M.gguf",
             NoThinking: true),
-        new LlamaCppModel("Gemma 4 E4B it (Q4_K_M)", "google_gemma-4-E4B-it-Q4_K_M.gguf", "5.4 GB",
-            "https://huggingface.co/bartowski/google_gemma-4-E4B-it-GGUF/resolve/main/google_gemma-4-E4B-it-Q4_K_M.gguf",
-            NoThinking: true),
         new LlamaCppModel("Gemma 4 E4B it (Q8_0)", "google_gemma-4-E4B-it-Q8_0.gguf", "8.0 GB",
             "https://huggingface.co/bartowski/google_gemma-4-E4B-it-GGUF/resolve/main/google_gemma-4-E4B-it-Q8_0.gguf",
-            NoThinking: true),
-        new LlamaCppModel("Gemma 4 12B it (Q4_K_M)", "gemma-4-12B-it-Q4_K_M.gguf", "7.6 GB",
-            "https://huggingface.co/bartowski/gemma-4-12B-it-GGUF/resolve/main/gemma-4-12B-it-Q4_K_M.gguf",
             NoThinking: true),
 
         // Different families for second opinions. Llama 3.1 is the strongest English
