@@ -3,6 +3,29 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta3 (24th of December 2026)
+
+* Video > More > Remove swear words in speech: mute, beep or replace detected words in the audio
+* Add an optional font name and size button to the text box - thx cosstell62-hash
+* Select, delete and reorder multiple embedded subtitle tracks at once
+* Save and reuse OpenAI Compatible API advanced profiles in Auto-translate and Batch convert - thx maskgo68
+* OCR: back up the current nOCR database and reset it to the bundled version
+* Improve Latin nOCR recognition of Dutch "Ik", Roman numerals and accented e - thx fraternl
+* D-Cinema SMPTE: apply reel properties and fades to PNG exports and support optional LoadFont in XML and MXF
+* Fix TTML/DFXP region handling when inserting subtitles or changing alignment - thx OmrSi
+* Exclude YouTube timed text span tags from character counts and characters per second
+* Fix Common Errors: keep the preview in sync when clicking highlighted fixes repeatedly - thx Jolar
+* Remove text for HI: handle question marks separately from custom delimiters - thx Hlsgs
+* Keep left-aligned subtitle jumps 7% from the left edge of the waveform - thx 114562175
+* Stop obsolete FFmpeg jobs when closing or replacing a video, switching audio tracks or closing Shot changes - thx mjuhasz
+* Fix voice switching in IndexTTS 2.5 and FireRedTTS3
+* Use the selected UI language for uppercase labels, including Turkish dotted and dotless i - thx bilimiyorum
+* Add Romanian to the Windows installer - thx cosstell62-hash
+* Update Polish translation - thx potplayer-fanpack
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta2 (23rd of December 2026)
 
 * Add "Fix markup" to Tools and Batch convert to repair broken and split tags - thx l0uev4-lab/ByteGath
