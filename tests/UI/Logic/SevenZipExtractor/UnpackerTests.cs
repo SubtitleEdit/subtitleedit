@@ -16,6 +16,7 @@ public class UnpackerTests : IDisposable
     }
 
     [Fact]
+    [Trait("Category", "ExternalToolEncoding")]
     public void Extraction_PreservesUnicodeInProgressAndErrors()
     {
         var info = Unpacker.CreateExtractionStartInfo("7za.exe", "日本語.7z", "output folder");

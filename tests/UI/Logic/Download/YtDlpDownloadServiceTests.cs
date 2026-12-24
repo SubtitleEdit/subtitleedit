@@ -5,6 +5,7 @@ namespace UITests.Logic.Download;
 public class YtDlpDownloadServiceTests
 {
     [Fact]
+    [Trait("Category", "ExternalToolEncoding")]
     public void Downloads_PreserveUnicodeInErrors()
     {
         var info = YtDlpDownloadService.CreateDownloadStartInfo("yt-dlp");
@@ -63,6 +64,7 @@ public class YtDlpDownloadServiceTests
     }
 
     [Fact]
+    [Trait("Category", "ExternalToolEncoding")]
     public void TitleProbe_RequestsAndDecodesUtf8()
     {
         var info = YtDlpDownloadService.CreateTitleStartInfo("yt-dlp");

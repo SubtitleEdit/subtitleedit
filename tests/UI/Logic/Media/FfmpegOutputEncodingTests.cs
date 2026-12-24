@@ -7,6 +7,7 @@ public class FfmpegOutputEncodingTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    [Trait("Category", "ExternalToolEncoding")]
     public void RedirectedDiagnostics_PreserveUnicodeFileNames(bool withHandler)
     {
         using var process = withHandler

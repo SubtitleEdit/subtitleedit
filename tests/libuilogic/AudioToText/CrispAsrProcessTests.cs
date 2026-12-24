@@ -5,6 +5,7 @@ namespace LibUiLogicTests.AudioToText;
 public class CrispAsrProcessTests
 {
     [Fact]
+    [Trait("Category", "ExternalToolEncoding")]
     public void Diagnostics_PreserveUtf8PathsOnBothStreams()
     {
         var info = CrispAsrProcess.CreateStartInfo("crispasr");

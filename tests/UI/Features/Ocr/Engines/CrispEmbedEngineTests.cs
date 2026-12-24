@@ -64,6 +64,7 @@ public class CrispEmbedEngineTests
     }
 
     [Fact]
+    [Trait("Category", "ExternalToolEncoding")]
     public void CreateCliStartInfo_DecodesRedirectedStreamsAsUtf8()
     {
         var startInfo = CrispEmbedOcr.CreateCliStartInfo("crispembed", "--json");
