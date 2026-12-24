@@ -1,4 +1,4 @@
-;* Subtitle Edit - installer localization script 
+﻿;* Subtitle Edit - installer localization script
 
 ; English
 [CustomMessages]
@@ -358,6 +358,20 @@ ptBR.tsk_ResetSettings=Resetar configurações do  Subtitle Edit
 ptBR.tsk_SetFileTypes=Associe arquivos de legenda comuns a Subtitle Edit
 ptBR.types_custom=Instalação personalizada
 ptBR.types_default=Instalação padrão
+
+; Romanian
+[CustomMessages]
+ro.sm_com_Changelog=Jurnalul de modificări Subtitle Edit
+ro.run_ViewChangelog=Vezi jurnalul de modificări
+ro.msg_DeleteSettings=Dorești să ștergi setările personale pentru Subtitle Edit?
+ro.tsk_AllUsers=Pentru toți utilizatorii
+ro.tsk_CurrentUser=Doar pentru utilizatorul curent
+ro.tsk_Other=Altele:
+ro.tsk_ResetDictionaries=Resetează dicționarele și șterge numele personalizate
+ro.tsk_ResetSettings=Resetează setările Subtitle Edit
+ro.tsk_SetFileTypes=Asociază fișierele uzuale de subtitrare cu Subtitle Edit
+ro.types_custom=Instalare personalizată
+ro.types_default=Instalare implicită
 
 ; Russian
 [CustomMessages]
