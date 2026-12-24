@@ -145,6 +145,7 @@ With a **new selection** (a range marked with click+drag):
 - **Insert new selection** - insert a subtitle covering the range
 - **Paste clipboard text to new selection** - insert the range with the clipboard text as its text
 - **Speech to text for new selection...** - transcribe the range (only with a video loaded)
+- **OCR burned-in text for new selection...** - read on-screen text in the range and insert it into the current subtitle (only with a local video file loaded), see [OCR burned-in subtitle](video-ocr.md#add-on-screen-text-to-the-current-subtitle)
 
 Elsewhere (the set shown depends on whether the click is on empty waveform, on a subtitle, or on the selected subtitle):
 - **Insert subtitle at video position and focus text box**

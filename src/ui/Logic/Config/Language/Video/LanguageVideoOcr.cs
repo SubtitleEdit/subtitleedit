@@ -16,6 +16,7 @@ public class LanguageVideoOcr
     public string TimeRangesHint { get; set; }
     public string KeepExistingLines { get; set; }
     public string InsertPreviewTime { get; set; }
+    public string InsertIntoCurrentSubtitle { get; set; }
     public string InvalidTimeRangeX { get; set; }
     public string TextBrightnessMinimum { get; set; }
     public string PostProcessing { get; set; }
@@ -71,6 +72,7 @@ public class LanguageVideoOcr
         KeepExistingLines = "Keep existing lines";
         TimeRangesHint = "Only scan these parts of the video, e.g. \"16:00-32:00; 36:00-41:00\". Times are m:ss or h:mm:ss, and an empty side means the start or end of the video (\"36:00-\"). Empty scans the whole video.";
         InsertPreviewTime = "Insert preview position as range start/end";
+        InsertIntoCurrentSubtitle = "Insert into current subtitle";
         InvalidTimeRangeX = "Invalid time range: \"{0}\"{1}{1}{2}";
         TextBrightnessMinimum = "Text brightness minimum (0=off)";
         PostProcessing = "Post-processing";

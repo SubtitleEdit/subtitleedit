@@ -139,6 +139,20 @@ public static class VideoOcrTimeRanges
             : timeSpan.ToString(@"m\:ss", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>One range with milliseconds, e.g. "1:02.500-1:08.250", as <see cref="Parse"/> reads it.</summary>
+    public static string FormatRange(VideoOcrTimeRange range)
+    {
+        return FormatTimeWithMilliseconds(range.StartSeconds) + "-" + FormatTimeWithMilliseconds(range.EndSeconds);
+    }
+
+    private static string FormatTimeWithMilliseconds(double seconds)
+    {
+        var timeSpan = TimeSpan.FromMilliseconds(Math.Max(0, Math.Round(seconds * 1000.0)));
+        return timeSpan.TotalHours >= 1
+            ? (int)timeSpan.TotalHours + timeSpan.ToString(@"\:mm\:ss\.fff", CultureInfo.InvariantCulture)
+            : timeSpan.ToString(@"m\:ss\.fff", CultureInfo.InvariantCulture);
+    }
+
     private static double ParseTime(string value)
     {
         var fraction = 0.0;
