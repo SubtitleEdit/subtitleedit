@@ -55,37 +55,37 @@ public partial class WindowsToolEncodingTests
             await control.WaitForExitAsync();
             Assert.Equal(0, control.ExitCode);
 
-            using var ffmpeg = FfmpegGenerator.GetProcess("-version", null);
-            ProcessStartInfo[] tools =
-            [
-                CrispEmbedOcr.CreateCliStartInfo("crispembed", "--json"),
-                MicrophoneRecorder.CreateDeviceProbeStartInfo("ffmpeg", "-list_devices true"),
-                YtDlpDownloadService.CreateTitleStartInfo("yt-dlp"),
-                YtDlpDownloadService.CreateDownloadStartInfo("yt-dlp"),
-                Unpacker.CreateExtractionStartInfo("7za", "archive.7z", "output"),
-                CrispAsrProcess.CreateStartInfo("crispasr"),
-                ffmpeg.StartInfo,
-            ];
+            await Check(CrispEmbedOcr.CreateCliStartInfo("crispembed", "--json"));
+            await Check(MicrophoneRecorder.CreateDeviceProbeStartInfo("ffmpeg", "-list_devices true"));
+            await Check(YtDlpDownloadService.CreateTitleStartInfo("yt-dlp"));
+            await Check(YtDlpDownloadService.CreateDownloadStartInfo("yt-dlp"));
+            await Check(Unpacker.CreateExtractionStartInfo("7za", "archive.7z", "output"));
+            await Check(CrispAsrProcess.CreateStartInfo("crispasr"));
 
-            foreach (var info in tools)
-            {
-                // FFmpeg can carry binary media on stdout. Only its diagnostics are text.
-                var checkOutput = info != ffmpeg.StartInfo;
-                using var process = Start(info);
-                var output = await process.StandardOutput.ReadToEndAsync();
-                var error = await process.StandardError.ReadToEndAsync();
-                await process.WaitForExitAsync();
-                Assert.Equal(0, process.ExitCode);
-                Assert.Equal(sample, error);
-                if (checkOutput)
-                {
-                    Assert.Equal(sample, output);
-                }
-            }
+            // FFmpeg can carry binary media on stdout. Only its diagnostics are text.
+            using var ffmpeg = FfmpegGenerator.GetProcess("-version", null);
+            using var decoder = FfmpegGenerator.DecodeToRawPcm("in.wav", "out.raw", 16000, 1, (_, _) => { });
+            await Check(ffmpeg.StartInfo, checkOutput: false);
+            await Check(decoder.StartInfo, checkOutput: false);
         }
         finally
         {
             folder.Delete(true);
+        }
+
+        async Task Check(ProcessStartInfo info, bool checkOutput = true)
+        {
+            using var process = Start(info);
+            var output = process.StandardOutput.ReadToEndAsync();
+            var error = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            Assert.Equal(0, process.ExitCode);
+            Assert.Equal(sample, await error);
+            var text = await output;
+            if (checkOutput)
+            {
+                Assert.Equal(sample, text);
+            }
         }
 
         // Replace only the command. TYPE copies the same BOM-less bytes to both

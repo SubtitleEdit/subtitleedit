@@ -123,8 +123,15 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # A missing filter match or skipped Windows probe must not count as verification.
       - name: Test CrispASR process settings
-        run: dotnet test tests/libuilogic/LibUiLogicTests.csproj -c Release --filter Category=ExternalToolEncoding -- RunConfiguration.TreatNoTestsAsError=true
+        run: >-
+          dotnet test tests/libuilogic/LibUiLogicTests.csproj -c Release
+          --filter Category=ExternalToolEncoding
+          -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
 
       - name: Test external tool settings and legacy Windows pipes
-        run: dotnet test tests/UI/UITests.csproj -c Release -p:RunAnalyzers=false --filter Category=ExternalToolEncoding --logger "console;verbosity=normal" -- RunConfiguration.TreatNoTestsAsError=true
+        run: >-
+          dotnet test tests/UI/UITests.csproj -c Release -p:RunAnalyzers=false
+          --filter Category=ExternalToolEncoding --logger "console;verbosity=normal"
+          -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
