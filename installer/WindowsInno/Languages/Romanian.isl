@@ -299,9 +299,9 @@ ErrorIniEntry=Eroare la crearea intrării INI în fișierul "%1".
 ; *** File copying errors
 FileAbortRetryIgnoreSkipNotRecommended=&Sari peste această filă (nerecomandat)
 FileAbortRetryIgnoreIgnoreNotRecommended=&Ignoră eroarea și continuă (nerecomandat)
-SourceIsCorrupted=Fila sursă este stricată (coruptă)
+SourceIsCorrupted=Fișierul sursă este stricat (corupt)
 SourceDoesntExist=Fila sursă "%1" nu există
-ExistingFileReadOnly2=Fila deja existentă nu poate fi înlocuită pentru că-i marcată doar-citire.
+ExistingFileReadOnly2=Fișierul deja existent nu poate fi înlocuit pentru că este marcat doar-citire.
 ExistingFileReadOnlyRetry=Înlătu&ră atributul doar-citire și reîncearcă
 ExistingFileReadOnlyKeepExisting=&Păstrează fișierul existent
 ErrorReadingExistingDest=A apărut o eroare la citirea filei deja existente:
@@ -311,17 +311,17 @@ FileExistsOverwriteExisting=&Suprascrie fișierul existent
 FileExistsKeepExisting=&Păstrează fișierul existent
 FileExistsOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
 ExistingFileNewerSelectAction=Selectează acțiunea
-ExistingFileNewer2=Fișierul existent e mai nou decât cel pe care încearcă Instalatorul s-o instaleze.
+ExistingFileNewer2=Fișierul existent e mai nou decât cel pe care încearcă Instalatorul să-l instaleze.
 ExistingFileNewerOverwriteExisting=&Suprascrie fișierul existent
 ExistingFileNewerKeepExisting=&Păstrează fișierul existent (recomandat)
 ExistingFileNewerOverwriteOrKeepAll=&Fă la fel pentru conflictele următoare
-ErrorChangingAttr=A apărut o eroare în timpul schimbării atributelor filei deja existente:
-ErrorCreatingTemp=A apărut o eroare în timpul creării filei în dosarul de destinație:
-ErrorReadingSource=A apărut o eroare în timpul citirii filei sursă:
-ErrorCopying=A apărut o eroare în timpul copierii filei:
+ErrorChangingAttr=A apărut o eroare în timpul schimbării atributelor fișierului deja existent:
+ErrorCreatingTemp=A apărut o eroare în timpul creării fișierului în dosarul de destinație:
+ErrorReadingSource=A apărut o eroare în timpul citirii fișierului sursă:
+ErrorCopying=A apărut o eroare în timpul copierii fișierului:
 ErrorReplacingExistingFile=A apărut o eroare în timpul înlocuirii fișierului deja existente:
 ErrorRestartReplace=Repornirea/Înlocuirea a eșuat:
-ErrorRenamingTemp=A apărut o eroare în timpul renumirii unei file din dosarul de destinație:
+ErrorRenamingTemp=A apărut o eroare în timpul renumirii unui fișier din dosarul de destinație:
 ErrorRegisterServer=Nu pot înregistra DLL/OCX: %1
 ErrorRegSvr32Failed=RegSvr32 a eșuat, având codul de ieșire %1
 ErrorRegisterTypeLib=Nu pot înregistra biblioteca de tipuri: %1
@@ -337,7 +337,7 @@ UninstallDisplayNameMarkAllUsers=Toți utilizatorii
 UninstallDisplayNameMarkCurrentUser=Utilizatorul curent
 
 ; *** Post-installation errors
-ErrorOpeningReadme=A apărut o eroare la deschiderea filei de informare (README).
+ErrorOpeningReadme=A apărut o eroare la deschiderea fișierului de informare (README).
 ErrorRestartingComputer=Instalatorul nu a putut reporni calculatorul. Va trebui să-l repornești manual.
 
 ; *** Uninstaller messages
