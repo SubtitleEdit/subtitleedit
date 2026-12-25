@@ -37743,6 +37743,7 @@ public partial class MainViewModel :
         }
         else if (e.PropertyName is nameof(SubtitleLineViewModel.Text)
             or nameof(SubtitleLineViewModel.Actor)
+            or nameof(SubtitleLineViewModel.Style)
             or nameof(SubtitleLineViewModel.EndTime)
             or nameof(SubtitleLineViewModel.MarginV))
         {

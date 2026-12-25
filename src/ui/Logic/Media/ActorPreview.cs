@@ -43,7 +43,9 @@ internal readonly record struct ActorPreview(string Label, string Separator, int
             return;
         }
 
-        var sizes = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var styles = AdvancedSubStationAlpha.GetStylesFromHeader(subtitle.Header);
+        var styleNames = new HashSet<string>(styles, StringComparer.Ordinal);
+        var sizes = new Dictionary<string, decimal>(StringComparer.Ordinal);
         foreach (var line in subtitle.Paragraphs)
         {
             if (For(line, settings) is not { } actor)
@@ -51,10 +53,17 @@ internal readonly record struct ActorPreview(string Label, string Separator, int
                 continue;
             }
 
+            // ASS also writes the actor into a comma-delimited field. Keep separators
+            // in the visible label only, otherwise they shift the dialogue columns.
+            line.Actor = line.Actor.Replace(',', ';').ReplaceLineEndings(" ");
             var text = ColorTag(actor.TextColor) + line.Text;
             if (actor.Label.Length > 0)
             {
-                var style = string.IsNullOrEmpty(line.Extra) ? "Default" : line.Extra;
+                // Match AdvancedSubStationAlpha.ToText: an empty style selects the
+                // first style, while an unknown name falls back to Default.
+                var style = string.IsNullOrEmpty(line.Extra) && styles.Count > 0
+                    ? styles[0]
+                    : styleNames.Contains(line.Extra) ? line.Extra : "Default";
                 if (!sizes.TryGetValue(style, out var size))
                 {
                     size = AdvancedSubStationAlpha.GetSsaStyle(style, subtitle.Header).FontSize;

@@ -41,6 +41,23 @@ public class ActorPreviewTests
     }
 
     [AvaloniaFact]
+    public void EmptyStyleUsesFirstHeaderStyleAndActorCannotSplitAssFields()
+    {
+        var source = Sample();
+        source.Paragraphs[0].Extra = string.Empty;
+        source.Paragraphs[0].Actor = "Smith, Jane\nJr.";
+        var copy = new Subtitle(source, false);
+        ActorPreview.Apply(copy, new SeVideo { PreviewActorName = ActorNamePosition.Before });
+        var dialogue = Assert.Single(copy.ToText(new AdvancedSubStationAlpha()).SplitToLines(),
+            s => s.StartsWith("Dialogue:", StringComparison.Ordinal));
+        var fields = dialogue.Split(',', 10);
+        Assert.Equal("Dialogue", fields[3]);
+        Assert.Equal("Smith; Jane Jr.", fields[4]);
+        Assert.Equal(@"{\fs18}Smith, Jane Jr.:{\r} A very lovely day today.", fields[9]);
+        Assert.Equal("Smith, Jane\nJr.", source.Paragraphs[0].Actor);
+    }
+
+    [AvaloniaFact]
     public void TextOnlyKeepsExplicitOverridesAndSkipsMissingActorsAndDrawings()
     {
         var sub = Sample();
