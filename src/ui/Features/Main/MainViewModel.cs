@@ -20260,7 +20260,9 @@ public partial class MainViewModel :
             behavior, scope, surroundLeft, selectedItems.Select(p => p.Text), surroundRight);
         for (var i = 0; i < selectedItems.Count; i++)
         {
-            selectedItems[i].Text = newTexts[i];
+            selectedItems[i].Text = editTextBox is { IsFocused: true, IsReadOnly: false }
+                ? TextBoxAutoWrap.WrapAfterSurround(selectedItems[i].Text, newTexts[i], out _)
+                : newTexts[i];
         }
 
         if (reselectAll)

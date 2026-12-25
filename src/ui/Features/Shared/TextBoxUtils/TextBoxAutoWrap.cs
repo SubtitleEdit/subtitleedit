@@ -10,7 +10,7 @@ namespace Nikse.SubtitleEdit.Features.Shared.TextBoxUtils;
 /// <summary>
 /// "Auto-wrap while typing" from SE4 (#16087): when typing makes a single-line subtitle longer
 /// than the single line max length, the line is broken at its last space, so the next words go
-/// on line two. Only typed text triggers it - not paste, not the text swapping in when another
+/// on line two. Typing and Surround With trigger it - not paste, not the text swapping in when another
 /// row is selected - and only a single line, so a line the user broke by hand is left alone.
 /// Only the keystroke that pushes the line over the limit wraps: a line that was already too
 /// long when it landed in the box (a freshly opened file, or a profile that lowered the limit)
@@ -110,9 +110,39 @@ public static class TextBoxAutoWrap
         return true;
     }
 
+    // Surround With writes directly to the editor, bypassing TextInput (#18053).
+    // Only wrap an edit that crosses the limit, just as for typed input (#16219).
+    internal static string WrapAfterSurround(string before, string after, out int breakIndex)
+    {
+        breakIndex = -1;
+        var settings = Se.Settings.General;
+        var limit = settings.SubtitleLineMaximumLength;
+        if (!settings.SubtitleTextBoxAutoWrapWhileTyping || settings.MaxNumberOfLines < 2 || limit <= 0 ||
+            before.AsSpan().ContainsAny('\r', '\n') || after.AsSpan().ContainsAny('\r', '\n') ||
+            before.CountCharacters(false) > limit || after.CountCharacters(false) <= limit)
+        {
+            return after;
+        }
+
+        // A pair can add several characters, so the very last space may already be past the limit.
+        var space = LastSpaceOutsideTags(after);
+        while (space > 0 && after[..space].CountCharacters(false) > limit)
+        {
+            space = LastSpaceOutsideTags(after.AsSpan(0, space));
+        }
+
+        if (space <= 0)
+        {
+            return after;
+        }
+
+        breakIndex = space;
+        return after.Remove(space, 1).Insert(space, Environment.NewLine);
+    }
+
     // The last space that is not inside an HTML tag (<font face="Arial">) or an ASSA override
     // block ({\fn Times New Roman}) - breaking there would corrupt the tag. -1 when none.
-    private static int LastSpaceOutsideTags(string text)
+    private static int LastSpaceOutsideTags(ReadOnlySpan<char> text)
     {
         var lastSpace = -1;
         var inHtmlTag = false;

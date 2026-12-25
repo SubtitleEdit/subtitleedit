@@ -48,15 +48,36 @@ public static class TextBoxSurroundToggler
         // so "<i>Hello</i>" becomes "<i>♪ Hello ♪</i>".
         var newText = pre + Apply(behavior, surroundLeft, selectedText, surroundRight, out _) + post;
 
-        tb.Text = tb.Text
+        var updated = tb.Text
             .Remove(selectionStart, selectionLength)
             .Insert(selectionStart, newText);
 
+        selectionEnd = selectionStart + newText.Length;
+        if (!tb.IsReadOnly)
+        {
+            updated = TextBoxAutoWrap.WrapAfterSurround(tb.Text, updated, out var breakIndex);
+            if (breakIndex >= 0)
+            {
+                // A space becomes two characters on Windows. Map each endpoint independently.
+                var delta = Environment.NewLine.Length - 1;
+                if (selectionStart > breakIndex)
+                {
+                    selectionStart += delta;
+                }
+
+                if (selectionEnd > breakIndex)
+                {
+                    selectionEnd += delta;
+                }
+            }
+        }
+
+        tb.Text = updated;
         Dispatcher.UIThread.Post(() =>
         {
             tb.Focus();
             tb.SelectionStart = selectionStart;
-            tb.SelectionEnd = selectionStart + newText.Length;
+            tb.SelectionEnd = selectionEnd;
         });
 
         return true;
