@@ -25,6 +25,8 @@ public class SeEditMultipleReplace
     /// </summary>
     public bool NewestFirst { get; set; }
 
+    public Dictionary<string, double> ColumnWidths { get; set; } = new();
+
     public SeEditMultipleReplace()
     {
 

@@ -45,6 +45,9 @@ public class MultipleReplaceWindow : Window
         var rulesView = MakeRulesView(vm, out var textBoxNewFind);
         var fixesView = MakeFixesView(vm);
 
+        ConfigureColumnWidths(vm.RulesTable, 220);
+        ConfigureColumnWidths(vm.FixesTable!, 300);
+
         var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
         buttonOk.Classes.Add("primary");
         var buttonApply = UiUtil.MakeButton(Se.Language.General.Apply, vm.ApplyCommand);
@@ -117,6 +120,84 @@ public class MultipleReplaceWindow : Window
         Loaded += (_, _) => vm.OnLoaded();
         KeyDown += vm.OnKeyDown;
         AddHandler(KeyDownEvent, vm.OnPreviewKeyDown, RoutingStrategies.Tunnel);
+    }
+
+    private void ConfigureColumnWidths(TableView table, double preferredWidth)
+    {
+        var settings = Se.Settings.Edit.MultipleReplace;
+        var columns = table.Columns.OfType<SeTableViewColumn>().ToArray();
+        var defaults = columns.ToDictionary(c => c, c => c.Width);
+        if (Se.Settings.General.RememberPositionAndSize && settings.ColumnWidths != null)
+        {
+            foreach (var column in columns)
+            {
+                if (column.Tag is string key && settings.ColumnWidths.TryGetValue(key, out var width) &&
+                    double.IsFinite(width) && width > 0)
+                {
+                    column.Width = new GridLength(width);
+                }
+            }
+        }
+
+        // Keep the paired text columns close together on wide screens. On narrow screens
+        // let them share the available space. A MaxWidth would also limit manual resizing.
+        var paired = columns.Where(c => defaults[c] == GridLength.Star).ToArray();
+        table.SizeChanged += (_, e) =>
+        {
+            var available = e.NewSize.Width;
+            var stars = 0.0;
+            foreach (var column in columns)
+            {
+                if (paired.Contains(column) && column.Width == defaults[column])
+                {
+                    stars++;
+                }
+                else if (column.Width.IsStar)
+                {
+                    stars += column.Width.Value;
+                }
+                else
+                {
+                    available -= column.Width.Value;
+                }
+            }
+
+            var width = available >= stars * preferredWidth ? new GridLength(preferredWidth) : GridLength.Star;
+            foreach (var column in paired)
+            {
+                if (column.Width == defaults[column])
+                {
+                    defaults[column] = width;
+                    column.Width = width;
+                }
+            }
+        };
+
+        Closing += (_, _) =>
+        {
+            if (!Se.Settings.General.RememberPositionAndSize)
+            {
+                return;
+            }
+
+            var widths = settings.ColumnWidths ??= new();
+            foreach (var column in columns)
+            {
+                if (column.Tag is not string key)
+                {
+                    continue;
+                }
+
+                if (column.Width.IsAbsolute && column.Width != defaults[column])
+                {
+                    widths[key] = column.Width.Value;
+                }
+                else
+                {
+                    widths.Remove(key);
+                }
+            }
+        };
     }
 
     private static bool IsContextClick(PointerReleasedEventArgs e)
@@ -375,6 +456,7 @@ public class MultipleReplaceWindow : Window
         {
             new SeTableViewColumn
             {
+                Tag = "Active",
                 Header = string.Empty,
                 CellTheme = UiUtil.TableViewNoPaddingCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -384,6 +466,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "Actions",
                 Header = string.Empty,
                 CellTheme = UiUtil.TableViewNoPaddingCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -409,6 +492,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "RuleNumber",
                 Header = Se.Language.General.NumberSymbol,
                 CellTheme = UiUtil.TableViewCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -418,6 +502,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "Find",
                 Header = Se.Language.Edit.MultipleReplace.FindWhat,
                 CellTheme = UiUtil.TableViewCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -427,6 +512,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "ReplaceWith",
                 Header = Se.Language.General.ReplaceWith,
                 CellTheme = UiUtil.TableViewCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -437,6 +523,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "WholeWord",
                 Header = Se.Language.Edit.Find.WholeWord,
                 CellTheme = UiUtil.TableViewNoPaddingCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -450,6 +537,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "Description",
                 Header = Se.Language.General.Description,
                 CellTheme = UiUtil.TableViewCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -583,12 +671,7 @@ public class MultipleReplaceWindow : Window
         }
         buttonType.Click += (_, _) => vm.OpenRuleTypeMenu(buttonType, buttonType.DataContext as RuleTreeNode);
 
-        var text = new TextBlock
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            [!TextBlock.TextProperty] = new Binding(nameof(RuleTreeNode.Find)),
-        };
+        var text = MakeCellTextBlock(nameof(RuleTreeNode.Find));
 
         var row = new DockPanel { VerticalAlignment = VerticalAlignment.Center };
         DockPanel.SetDock(labelError, Dock.Left);
@@ -686,6 +769,7 @@ public class MultipleReplaceWindow : Window
         {
             new SeTableViewColumn
             {
+                Tag = "Apply",
                 Header = Se.Language.General.Apply,
                 CellTheme = UiUtil.TableViewNoPaddingCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -695,6 +779,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "SubtitleNumber",
                 Header = Se.Language.General.NumberSymbol,
                 CellTheme = UiUtil.TableViewCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -703,6 +788,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "Before",
                 Header = Se.Language.General.Before,
                 CellTheme = UiUtil.TableViewNoPaddingCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
@@ -720,6 +806,7 @@ public class MultipleReplaceWindow : Window
             },
             new SeTableViewColumn
             {
+                Tag = "After",
                 Header = Se.Language.General.After,
                 CellTheme = UiUtil.TableViewNoPaddingCellTheme,
                 HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
