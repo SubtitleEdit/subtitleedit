@@ -240,6 +240,8 @@ Style: Default,Trebuchet MS,24,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0
     [Fact]
     public async Task MergeContinuationLines_RunsBeforeTranslation_OriginalIsWhatWasTranslated()
     {
+        // A shorter line limit inherited from another test can wrap only the prefixed translation.
+        using var settings = new FreshSettings();
         const string input = @"1
 00:00:01,000 --> 00:00:02,000
 I will go to
