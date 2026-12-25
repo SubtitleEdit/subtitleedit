@@ -271,6 +271,7 @@ public class BatchConvertWindow : Window
                     VerticalAlignment = VerticalAlignment.Center,
                     Child = text,
                 };
+                pill.Bind(ToolTip.TipProperty, new Binding(nameof(BatchConvertItem.Status)));
                 pill.Bind(Border.BackgroundProperty, new Binding(nameof(BatchConvertItem.Status))
                 {
                     Converter = new BatchConvertStatusColorConverter(),

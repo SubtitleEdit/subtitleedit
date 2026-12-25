@@ -84,6 +84,50 @@ public class DoAutoTranslateTests
         return subtitle;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NonSpeechCues_DoNotStallTranslation(bool separate)
+    {
+        var subtitle = MakeSubtitle(4);
+        subtitle.Paragraphs[0].Text = "<i>...</i>";
+        subtitle.Paragraphs[1].Text = "♪";
+        subtitle.Paragraphs[2].Text = "—";
+        var translator = new FakeTranslator
+        {
+            Translation = text => text == "This is line number 3." ? "Dette er linje 3." : string.Empty,
+        };
+
+        var rows = await new DoAutoTranslate { TranslateEachLineSeparately = separate }.DoTranslate(
+            subtitle, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            translator, TestContext.Current.CancellationToken);
+
+        Assert.Equal("This is line number 3.", Assert.Single(translator.ReceivedTexts));
+        Assert.Equal("<i>...</i>", rows[0].TranslatedText);
+        Assert.Equal("♪", rows[1].TranslatedText);
+        Assert.Equal("—", rows[2].TranslatedText);
+        Assert.Equal("Dette er linje 3.", rows[3].TranslatedText);
+    }
+
+    [Theory]
+    [InlineData("<i>...</i>")]
+    [InlineData(@" {\p1}m 0 0 l 100 0{\p0}")]
+    [InlineData("🎬")]
+    public async Task MergedMode_KeepsSymbolsBetweenDialogueOutOfRequests(string cue)
+    {
+        var subtitle = MakeSubtitle(3);
+        subtitle.Paragraphs[1].Text = cue;
+        var translator = new FakeTranslator();
+
+        var rows = await new DoAutoTranslate().DoTranslate(
+            subtitle, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            translator, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new[] { "This is line number 0.", "This is line number 2." }, translator.ReceivedTexts);
+        Assert.Equal(cue, rows[1].TranslatedText);
+        Assert.Equal("XThis is line number 2.", rows[2].TranslatedText);
+    }
+
     [Fact]
     public async Task TranslateEachLineSeparately_StaysSingleLine_ForWholeRun()
     {

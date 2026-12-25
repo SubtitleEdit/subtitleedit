@@ -1235,6 +1235,23 @@ public class MergeAndSplitHelperTests
             Task.FromResult<Dictionary<int, string>?>(Results);
     }
 
+    [Fact]
+    public async Task ChatGptBatch_StopsBeforeSymbolOnlyCue()
+    {
+        var rows = MakeRows("Hello.", "Goodbye.", "…");
+        using var translator = new FixedCuesChatGptTranslator
+        {
+            Results = new Dictionary<int, string> { [1] = "Hej.", [2] = "Farvel.", [3] = "Unexpected" },
+        };
+
+        var count = await MergeAndSplitHelper.MergeAndTranslateIfPossible(
+            rows, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            0, translator, false, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, count);
+        Assert.Empty(rows[2].TranslatedText);
+    }
+
     // ChatGPT's batch path: each cue's reply is laid out against its own row's source.
     [Fact]
     public async Task ChatGptBatch_KeepsOneSpeakerPerLineForADialogueSource()
