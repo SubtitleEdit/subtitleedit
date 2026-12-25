@@ -113,6 +113,10 @@ public class DoAutoTranslateTests
     [InlineData("<i>...</i>")]
     [InlineData(@" {\p1}m 0 0 l 100 0{\p0}")]
     [InlineData("🎬")]
+    [InlineData("&hellip;")]
+    [InlineData("<i>&#8230;</i>")]
+    [InlineData("&nbsp;")]
+    [InlineData("&#x1F3AC;")]
     public async Task MergedMode_KeepsSymbolsBetweenDialogueOutOfRequests(string cue)
     {
         var subtitle = MakeSubtitle(3);
@@ -126,6 +130,22 @@ public class DoAutoTranslateTests
         Assert.Equal(new[] { "This is line number 0.", "This is line number 2." }, translator.ReceivedTexts);
         Assert.Equal(cue, rows[1].TranslatedText);
         Assert.Equal("XThis is line number 2.", rows[2].TranslatedText);
+    }
+
+    [Theory]
+    [InlineData("Hello&hellip;")]
+    [InlineData("&#x41;")]
+    public async Task DialogueWithEntities_IsSentVerbatim(string cue)
+    {
+        var subtitle = MakeSubtitle(1);
+        subtitle.Paragraphs[0].Text = cue;
+        var translator = new FakeTranslator();
+
+        await new DoAutoTranslate { TranslateEachLineSeparately = true }.DoTranslate(
+            subtitle, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            translator, TestContext.Current.CancellationToken);
+
+        Assert.Equal(cue, Assert.Single(translator.ReceivedTexts));
     }
 
     [Fact]

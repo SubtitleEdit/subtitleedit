@@ -1,5 +1,6 @@
 ﻿using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
@@ -184,8 +185,10 @@ public static partial class MergeAndSplitHelper
         return TrySplitStrategies(rows, target, index, tempSubtitle, formattingList, mergeResult, mergedTranslation, applyRowUpdate);
     }
 
-    private static bool HasNoDialogue(string input, Formatting formatting) =>
-        formatting.KeepsOriginalText || !HtmlUtil.RemoveHtmlTags(input, true).EnumerateRunes().Any(Rune.IsLetterOrDigit);
+    // Decode only for classification. Preserve the original spelling of entities in the cue.
+    internal static bool HasNoDialogue(string input, Formatting? formatting = null) =>
+        formatting?.KeepsOriginalText == true ||
+        !WebUtility.HtmlDecode(HtmlUtil.RemoveHtmlTags(input, true)).EnumerateRunes().Any(Rune.IsLetterOrDigit);
 
     [GeneratedRegex(@"(</font>|<font [^>]+>)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FontTags();

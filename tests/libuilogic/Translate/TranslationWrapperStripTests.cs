@@ -121,6 +121,34 @@ public class TranslationWrapperStripTests
         Assert.Equal("<i>Hello</i>", StrippedLine.Strip("<i>Hello</i>").Text);
     }
 
+    [Theory]
+    [InlineData(" 🎬 ")]
+    [InlineData("<i>...</i>")]
+    [InlineData("<i>&hellip;</i>")]
+    [InlineData("&#8230;")]
+    [InlineData("&nbsp;")]
+    [InlineData(@"{\p1}m 0 0 l 100 0{\p0}")]
+    public async Task NonDialogue_IsCopiedWithoutAClient(string cue)
+    {
+        using var translator = new FakeServerTranslator(string.Empty);
+        var token = TestContext.Current.CancellationToken;
+        var rows = new ObservableCollection<TranslateRow> { new() { Text = cue }, new() { Text = "Hello." } };
+
+        Assert.Equal(1, await translator.TranslateBatchAsync(rows, 0, "English", "Arabic", null, token));
+        Assert.Equal(cue, rows[0].TranslatedText);
+        Assert.Empty(rows[1].TranslatedText);
+        Assert.Equal(cue, await translator.Translate(cue, "English", "Arabic", token));
+    }
+
+    [Fact]
+    public void NonDialogue_IsExcludedFromContext()
+    {
+        TranslateRow[] rows = [new() { Text = "Hello.", TranslatedText = "Hej." }, new() { Text = "&hellip;", TranslatedText = "&hellip;" }];
+
+        Assert.Equal("Hello.", Assert.Single(AdvancedTranslatorBase.CollectHistory(rows, 2, 2)).Source);
+        Assert.Equal("Hello.", Assert.Single(AdvancedTranslatorBase.CollectFollowing(rows, 0, 2)).Source);
+    }
+
     [Fact]
     public async Task Batch_SendsLinesWithoutWrappers_AndRestoresDroppedItalics()
     {
@@ -129,6 +157,8 @@ public class TranslationWrapperStripTests
             new() { Text = "<i>Where were you last night?</i>" },
             new() { Text = "I was at the office." },
             new() { Text = "<i>Who else was there?</i>" },
+            new() { Text = "🎬" },
+            new() { Text = "Next batch." },
         };
 
         // The model drops the italics on line 1 and keeps them on line 3.
@@ -165,6 +195,8 @@ public class TranslationWrapperStripTests
             Assert.Equal(3, translated);
         }
 
+        Assert.Empty(rows[3].TranslatedText);
+        Assert.Empty(rows[4].TranslatedText);
         Assert.DoesNotContain("<i>", requestBody);
         Assert.Contains("Where were you last night?", requestBody);
         Assert.Equal("<i>أين كنت الليلة الماضية؟</i>", rows[0].TranslatedText);

@@ -72,6 +72,11 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     public async Task<string> Translate(string text, string sourceLanguageCode, string targetLanguageCode, CancellationToken cancellationToken)
     {
         var stripped = StrippedLine.StripForTranslation(text.Trim());
+        if (MergeAndSplitHelper.HasNoDialogue(stripped.Text))
+        {
+            return text;
+        }
+
         var lines = new List<LlamaCppAdvancedProtocol.BatchLine> { new(1, stripped.Text) };
         var map = await TranslateLinesAsync(lines, new List<LlamaCppAdvancedProtocol.HistoryPair>(), sourceLanguageCode, targetLanguageCode, cancellationToken);
         // An echo that survived the warmer retry in TranslateLinesAsync is accepted: the line may
@@ -103,21 +108,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         // After a batch had to be cut, later batches start at the size that worked instead of
         // failing at the full size again every time; the governor grows back towards the setting.
         var batchSize = _batchSizeGovernor.Limit(Math.Clamp(Settings.BatchSize, 1, 50));
-        if (MergeAndSplitHelper.IsKeptUntranslated(rows[index].Text))
-        {
-            var row = rows[index];
-            applyRowUpdate(() => row.TranslatedText = row.Text);
-            return 1;
-        }
-
-        // Stop the batch before the next music line kept in the source language (#9969).
-        var count = 1;
-        var maxCount = Math.Min(batchSize, rows.Count - index);
-        while (count < maxCount && !MergeAndSplitHelper.IsKeptUntranslated(rows[index + count].Text))
-        {
-            count++;
-        }
-
+        var count = Math.Min(batchSize, rows.Count - index);
         return await TranslateChunkAsync(rows, index, count, sourceLanguageCode, targetLanguageCode, applyRowUpdate, cancellationToken);
     }
 
@@ -127,15 +118,28 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         // break the alignment the reply schema guarantees), and with it the Formatting pass that
         // takes ASSA override blocks off every other engine's input. Strip them here instead:
         // they cost a lot of tokens, and small models "normalize" them into something that no
-        // longer matches the source (#13927). A pure override/drawing line strips to empty, and
-        // IsComplete then accepts the model's empty answer for it rather than failing the batch.
+        // longer matches the source (#13927). Pure drawings strip to empty.
         // Whole-line "<i>...</i>" and "♪ ... ♪" come off too and go back on afterwards - local
         // models drop them often (#16869).
         var lines = new List<LlamaCppAdvancedProtocol.BatchLine>(count);
         var stripped = new StrippedLine[count];
         for (var i = 0; i < count; i++)
         {
-            stripped[i] = StrippedLine.StripForTranslation(rows[index + i].Text);
+            var row = rows[index + i];
+            stripped[i] = StrippedLine.StripForTranslation(row.Text);
+            if (MergeAndSplitHelper.IsKeptUntranslated(row.Text) || MergeAndSplitHelper.HasNoDialogue(stripped[i].Text))
+            {
+                // Keep model line numbers contiguous. The next batch starts with the skipped cue.
+                if (i == 0)
+                {
+                    applyRowUpdate(() => row.TranslatedText = row.Text);
+                    return 1;
+                }
+
+                count = i;
+                break;
+            }
+
             lines.Add(new LlamaCppAdvancedProtocol.BatchLine(i + 1, stripped[i].Text));
         }
 
@@ -464,7 +468,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
             // otherwise fill the window twice per pair - once on each side (#13927).
             var source = StrippedLine.StripForTranslation(rows[i].Text).Text;
             var target = StrippedLine.StripForTranslation(rows[i].TranslatedText).Text;
-            if (source.Length == 0 || target.Length == 0)
+            if (MergeAndSplitHelper.HasNoDialogue(source) || target.Length == 0)
             {
                 continue; // a pure override/drawing line is no use as an example pair
             }
@@ -504,7 +508,7 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         for (var i = Math.Max(0, start); i < last && following.Count < maxLines; i++)
         {
             var source = StrippedLine.StripForTranslation(rows[i].Text).Text;
-            if (source.Length == 0 || !seen.Add(source))
+            if (MergeAndSplitHelper.HasNoDialogue(source) || !seen.Add(source))
             {
                 continue;
             }

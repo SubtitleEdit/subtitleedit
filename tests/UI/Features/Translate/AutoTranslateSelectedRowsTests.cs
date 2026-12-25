@@ -318,6 +318,10 @@ public class AutoTranslateSelectedRowsTests : TestWithFreshSettings
     [InlineData("Hello.", "Hej.", false)]
     [InlineData("<i>123</i>", "<i>123</i>", false)]
     [InlineData("...", "...", false)]
+    [InlineData("&hellip;", "&hellip;", false)]
+    [InlineData("<i>&#x1F3AC;</i>", "<i>&#x1F3AC;</i>", false)]
+    [InlineData(@"{\p1}m 0 0 l 100 0{\p0}", @"{\p1}m 0 0 l 100 0{\p0}", false)]
+    [InlineData("Hello&hellip;", "Hello&hellip;", true)]
     [InlineData("", "", false)]
     public void UnchangedTranslations_RequireMatchingWords(string source, string translation, bool expected)
     {
