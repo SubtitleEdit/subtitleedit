@@ -885,6 +885,14 @@ public class NOcrLatinSubtitleTests
     [InlineData("o-acute", "ó", 0, false)]
     [InlineData("a-ring", "å", 0, false)]
     [InlineData("italic-open-counter-o", "o", 10, true)]
+    [InlineData("condensed-e", "e", 17, false)]
+    [InlineData("condensed-a", "a", 17, false)]
+    [InlineData("condensed-acute-e", "é", 3, false)]
+    [InlineData("condensed-j", "j", 0, false)]
+    [InlineData("condensed-j", "j", 16, false)]
+    [InlineData("condensed-italic-e", "e", 19, true)]
+    [InlineData("condensed-italic-q", "Q", 4, true)]
+    [InlineData("condensed-asterisk", "*", 1, false)]
     [InlineData("sup-inverted-question", "¿", 12, false)]
     [InlineData("sup-italic-inverted-question", "¿", 11, true)]
     [InlineData("sup-a-acute", "á", 0, false)]
@@ -923,6 +931,7 @@ public class NOcrLatinSubtitleTests
     [InlineData("percent-three-pieces-wide", "fr", "%")]
     [InlineData("french-il", "fr", "Il")]
     [InlineData("spanish-llame", "es", "llame")]
+    [InlineData("spanish-el", "es", "Él")]
     public void ShippedDatabase_SplitWord(string fixture, string language, string expected)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"sup-{fixture}.png"));
@@ -1002,6 +1011,34 @@ public class NOcrLatinSubtitleTests
         var quote = db.GetMatch(parent, marks, marks[1], 1, true, 25);
         Assert.Equal("\"", quote?.Text);
         Assert.Equal(2, quote!.ExpandCount);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public void CondensedFrench_BarsAndRaisedApostrophe(int offset)
+    {
+        ImageSplitterItem2 Piece(string name, int left, int top)
+        {
+            using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"condensed-{name}.png"));
+            return new ImageSplitterItem2(left, top + offset, new NikseBitmap2(image))
+            {
+                Top = top + offset,
+                Baseline = 47 + offset,
+            };
+        }
+
+        var db = LoadLatin();
+        db.SetLanguageHint("fr");
+        var upper = Piece("capital-i", 0, 3);
+        var lower = Piece("lower-l", 14, 0);
+        var parent = new NikseBitmap2(80, 60);
+        List<ImageSplitterItem2> line = [upper, lower, new(" "), Piece("lower-l", 39, 0), Piece("apostrophe", 49, 4), Piece("a", 54, 17)];
+        string? Read(int i) => db.GetMatch(parent, line, line[i], line[i].Top, true, 25)?.Text;
+        Assert.Equal("I", Read(0));
+        Assert.Equal("l", Read(1));
+        Assert.Equal("l", Read(3));
+        Assert.Equal("'", Read(4));
     }
 
     [Fact]
