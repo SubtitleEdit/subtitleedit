@@ -268,7 +268,10 @@ public class NOcrSpaceDetector
             }
 
             var gap = second.X - first.X - a.Width;
-            if (gap >= 0 && gap <= Math.Min(a.Height, b.Height) / 3 &&
+            // Condensed quote strokes can be narrower than the gap between them.
+            var height = Math.Min(a.Height, b.Height);
+            var maxGap = Math.Max(a.Width, b.Width) * 4 <= height ? height / 3 : height / 4;
+            if (gap >= 0 && gap <= maxGap &&
                 Math.Abs(first.Top - second.Top) <= 1 && Math.Abs(a.Height - b.Height) <= 1 &&
                 Math.Abs(a.Width - b.Width) <= 1 && a.Height > a.Width && b.Height > b.Width)
             {

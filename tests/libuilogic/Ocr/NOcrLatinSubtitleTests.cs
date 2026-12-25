@@ -931,6 +931,7 @@ public class NOcrLatinSubtitleTests
     [InlineData("percent-three-pieces-wide", "fr", "%")]
     [InlineData("french-il", "fr", "Il")]
     [InlineData("spanish-llame", "es", "llame")]
+    [InlineData("spanish-el", "es", "Él")]
     public void ShippedDatabase_SplitWord(string fixture, string language, string expected)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"sup-{fixture}.png"));

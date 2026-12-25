@@ -48,6 +48,7 @@ public class NOcrSpaceDetectorTests
         var first = Mark("'", 0, 15);
         var second = Mark("'", 12, 15);
         Assert.Equal("''", Fix(first, Mark("'", 18, 15)));
+        Assert.Equal("''", Fix(first, Mark("'", 14, 15)));
         second.ImageSplitterItem!.Top = 5;
         Assert.Equal("''", Fix(first, second));
         second.ImageSplitterItem.Top = 0;
