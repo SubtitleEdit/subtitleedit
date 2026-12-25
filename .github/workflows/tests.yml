@@ -114,7 +114,7 @@ jobs:
           if-no-files-found: ignore
 
   windows-encoding:
-    name: Windows encoding (CP936 and CP1252)
+    name: Windows encoding and editor layout
     runs-on: windows-latest
     timeout-minutes: 20
     steps:
@@ -134,4 +134,10 @@ jobs:
         run: >-
           dotnet test tests/UI/UITests.csproj -c Release -p:RunAnalyzers=false
           --filter Category=ExternalToolEncoding --logger "console;verbosity=normal"
+          -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
+
+      - name: Test editor splitter persistence on Windows
+        run: >-
+          dotnet test tests/UI/UITests.csproj -c Release --no-build
+          --filter FullyQualifiedName~EditSectionHeightAfterApplySettingsTests
           -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true

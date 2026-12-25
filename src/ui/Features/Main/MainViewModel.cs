@@ -1061,10 +1061,9 @@ public partial class MainViewModel :
     public ITextBoxWrapper EditTextBoxOriginal { get; set; }
     public ITextBoxWrapper EditTextBox { get; set; }
 
-    // The row holding the edit box (the text box section below the grid). Kept so a layout
-    // rebuild - Settings OK/Apply, layout switch, undock - can hand a height the user dragged
-    // the splitter to over to the new row instead of snapping back to the minimum (#15318).
     internal RowDefinition? EditSectionRow { get; set; }
+    // A measured height can be larger than the minimum, and a user can drag to the minimum.
+    internal double? PreferredEditSectionHeight { get; set; }
     public TimeCodeUpDown? EditBoxStartTimeUpDown { get; set; }
     public TimeCodeUpDown? EditBoxEndTimeUpDown { get; set; }
     public SecondsUpDown? EditBoxDurationUpDown { get; set; }
@@ -16921,6 +16920,9 @@ public partial class MainViewModel :
             // An import or a reset brought its own column widths - don't let the rebuild below
             // carry the on-screen ones over them (#17217).
             SubtitleGridColumnManager = null;
+            // Undocked controls rebuild asynchronously without the docked grid restore below.
+            var height = Se.Settings.Appearance.CurrentLayoutPositions.EditSectionHeight;
+            PreferredEditSectionHeight = height > 0 && double.IsFinite(height) ? height : null;
         }
 
         if (AreVideoControlsUndocked)
@@ -32117,23 +32119,39 @@ public partial class MainViewModel :
         });
     }
 
-    /// <summary>
-    /// Opens the startup files handed over via <see cref="Program.PendingFileToOpen"/> /
-    /// <see cref="Program.PendingVideoToOpen"/> (CLI arguments, or a macOS File activation
-    /// from a Finder launch) into this window, restoring the saved layout first.
-    /// </summary>
-    private async Task OpenPendingStartupFilesAsync()
+    // A late Finder activation can follow an empty startup. Share the restore so it cannot
+    // undock twice or replace a splitter position the user has already changed.
+    private Task<bool>? _startupRestore;
+
+    private Task<bool> RestoreStartupLayoutAsync(bool reopeningRecent = false) =>
+        _startupRestore ??= RestoreStartupLayoutCoreAsync(reopeningRecent);
+
+    private async Task<bool> RestoreStartupLayoutCoreAsync(bool reopeningRecent)
     {
         await _startupLayoutReady.Task;
-        if (Se.Settings.General.RememberPositionAndSize)
+        if (!Se.Settings.General.RememberPositionAndSize)
         {
-            if (Se.Settings.General.UndockVideoControls)
-            {
-                UndockControls(GetSavedUndockMode());
-            }
-
-            InitLayout.RestoreLayoutPositions(Se.Settings.Appearance.CurrentLayoutPositions, ContentGrid.Children.FirstOrDefault() as Grid);
+            return false;
         }
+
+        var selfOpenUndocked = false;
+        if (Se.Settings.General.UndockVideoControls)
+        {
+            var mode = GetSavedUndockMode();
+            // Normally SubtitleOpen loads the video, waveform and audio track together.
+            selfOpenUndocked = reopeningRecent && UndockModeHelper.IsVideoUndocked(mode) && !Se.Settings.Video.AutoOpen;
+            UndockControls(mode, openVideoInUndockedWindow: !reopeningRecent || selfOpenUndocked);
+            // UndockControls posts a rebuild. Restore against the replacement grid.
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+        }
+
+        InitLayout.RestoreLayoutPositions(Se.Settings.Appearance.CurrentLayoutPositions, ContentGrid.Children.FirstOrDefault() as Grid);
+        return selfOpenUndocked;
+    }
+
+    private async Task OpenPendingStartupFilesAsync()
+    {
+        await RestoreStartupLayoutAsync();
 
         var hasCliVideo = !string.IsNullOrEmpty(Program.PendingVideoToOpen);
         if (!string.IsNullOrEmpty(Program.PendingFileToOpen))
@@ -32303,29 +32321,7 @@ public partial class MainViewModel :
                             _videoFileName = first.VideoFileName;
                         }
 
-                        if (Se.Settings.General.RememberPositionAndSize)
-                        {
-                            if (Se.Settings.General.UndockVideoControls)
-                            {
-                                // Let SubtitleOpen open the video the normal way, also when the video
-                                // is undocked: VideoOpenFile is what loads the waveform, spectrogram
-                                // and audio track. Leaving that to the undocked window's own open
-                                // started with an empty waveform until docked and undocked again.
-                                // Only with AutoOpen off (SubtitleOpen opens no video) does the
-                                // undocked window still open the video itself, as before.
-                                var undockMode = GetSavedUndockMode();
-                                var selfOpenUndocked = UndockModeHelper.IsVideoUndocked(undockMode) && !Se.Settings.Video.AutoOpen;
-                                UndockControls(undockMode, openVideoInUndockedWindow: selfOpenUndocked);
-                                skipLoadVideo |= selfOpenUndocked;
-
-                                // UndockControls builds the windows in a dispatcher post; let it run
-                                // first, or VideoOpenFile could still find the docked player that
-                                // post is about to dispose.
-                                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-                            }
-
-                            InitLayout.RestoreLayoutPositions(Se.Settings.Appearance.CurrentLayoutPositions, ContentGrid.Children.FirstOrDefault() as Grid);
-                        }
+                        skipLoadVideo |= await RestoreStartupLayoutAsync(reopeningRecent: true);
 
                         await SubtitleOpen(first.SubtitleFileName, first.VideoFileName, first.SelectedLine, null, skipLoadVideo, first.AudioTrack, first.VideoOffsetInMs);
 
@@ -32346,43 +32342,22 @@ public partial class MainViewModel :
             }
             else
             {
-                if (Se.Settings.General.RememberPositionAndSize)
-                {
-                    Dispatcher.UIThread.Post(void () =>
-                    {
-                        UiUtil.RestoreWindowPosition(Window);
-                        if (Se.Settings.General.UndockVideoControls)
-                        {
-                            UndockControls(GetSavedUndockMode());
-                        }
-
-                        InitLayout.RestoreLayoutPositions(Se.Settings.Appearance.CurrentLayoutPositions, ContentGrid.Children.FirstOrDefault() as Grid);
-                    });
-                }
-
                 Se.Settings.File.RecentFiles = Se.Settings.File.RecentFiles
                     .Where(p => File.Exists(p.SubtitleFileName))
                     .ToList();
 
-                PostDeferredStartupActivationCheck();
+                StartWithoutFile();
             }
         }
         else
         {
-            if (Se.Settings.General.RememberPositionAndSize)
-            {
-                Dispatcher.UIThread.Post(void () =>
-                {
-                    UiUtil.RestoreWindowPosition(Window);
-                    if (Se.Settings.General.UndockVideoControls)
-                    {
-                        UndockControls(GetSavedUndockMode());
-                    }
+            StartWithoutFile();
+        }
 
-                    InitLayout.RestoreLayoutPositions(Se.Settings.Appearance.CurrentLayoutPositions, ContentGrid.Children.FirstOrDefault() as Grid);
-                }, DispatcherPriority.Loaded);
-            }
-
+        void StartWithoutFile()
+        {
+            // MainWindowFactory already restored the window bounds for the primary window.
+            Dispatcher.UIThread.Post(async void () => await RestoreStartupLayoutAsync(), DispatcherPriority.Loaded);
             PostDeferredStartupActivationCheck();
         }
 
