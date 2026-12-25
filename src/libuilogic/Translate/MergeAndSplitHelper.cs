@@ -107,6 +107,16 @@ public static partial class MergeAndSplitHelper
             // which decides un-breaking from LanguagesAllowingLineMerging - both are properties
             // of the text being sent, not of the language being requested.
             formattingList = HandleFormatting(tempSubtitle, 0, TextRulesLanguage(source.Code));
+            // Engines may return an empty reply for punctuation or the "..." placeholder
+            // used for drawings and music symbols. There is no dialogue to retry in these cues.
+            if (formattingList[0].KeepsOriginalText ||
+                !HtmlUtil.RemoveHtmlTags(rows[index].Text, true).EnumerateRunes().Any(Rune.IsLetterOrDigit))
+            {
+                var row = rows[index];
+                applyRowUpdate(() => row.TranslatedText = row.Text);
+                return 1;
+            }
+
             // Any font markup left after extraction is local to part of a cue. Never
             // let a sentence split move it (or half of an opening tag) to another cue.
             var styled = Array.FindIndex(tempSubtitle, row => Formatting.HasFontMarkup(row.Text));

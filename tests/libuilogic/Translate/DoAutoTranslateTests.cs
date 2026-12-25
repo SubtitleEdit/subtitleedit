@@ -84,6 +84,30 @@ public class DoAutoTranslateTests
         return subtitle;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NonSpeechCues_DoNotStallTranslation(bool separate)
+    {
+        var subtitle = MakeSubtitle(4);
+        subtitle.Paragraphs[0].Text = "<i>...</i>";
+        subtitle.Paragraphs[1].Text = "♪";
+        subtitle.Paragraphs[2].Text = "—";
+        var translator = new FakeTranslator
+        {
+            Translation = text => text == "This is line number 3." ? "Dette er linje 3." : string.Empty,
+        };
+
+        var rows = await new DoAutoTranslate { TranslateEachLineSeparately = separate }.DoTranslate(
+            subtitle, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            translator, TestContext.Current.CancellationToken);
+
+        Assert.Equal("<i>...</i>", rows[0].TranslatedText);
+        Assert.Equal("♪", rows[1].TranslatedText);
+        Assert.Equal("—", rows[2].TranslatedText);
+        Assert.Equal("Dette er linje 3.", rows[3].TranslatedText);
+    }
+
     [Fact]
     public async Task TranslateEachLineSeparately_StaysSingleLine_ForWholeRun()
     {
