@@ -4,6 +4,28 @@ namespace LibUiLogicTests.AutoTranslate;
 
 public class LlamaCppTranslateTests
 {
+    [Theory]
+    [InlineData("Q4_K_M")]
+    [InlineData("Q8_0")]
+    public void BilgeTranslate_CuratedAndCustomModels_KeepEmbeddedChatTemplate(string quant)
+    {
+        var fileName = $"Orkhon-Bilge-gemma3-27b-translate-{quant}.gguf";
+        var model = Assert.Single(LlamaCppServerManager.TranslateModels, m => m.FileName == fileName);
+        Assert.EndsWith("/resolve/main/" + fileName, model.Url);
+        Assert.False(model.CompletionOnly);
+        Assert.Null(model.ChatTemplate);
+        Assert.False(model.NoJinja);
+        Assert.Equal(0, model.Temperature);
+        Assert.Equal("Translate the following segment into {1}, without additional explanation.", model.PromptTemplate);
+
+        var custom = LlamaCppServerManager.CreateCustomModel("Bilge", $"Bilge-Gemma3-27B-Translate-{quant}.gguf", model.Size);
+        Assert.Equal(model.PromptTemplate, custom.PromptTemplate);
+        Assert.Equal(model.Temperature, custom.Temperature);
+        Assert.False(custom.CompletionOnly);
+        Assert.Null(custom.ChatTemplate);
+        Assert.False(custom.NoJinja);
+    }
+
     [Fact]
     public void TranslateModels_MiLmMtEntries_AreCompletionOnlyWithEmbeddedTextTemplate()
     {

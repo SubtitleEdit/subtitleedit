@@ -67,6 +67,9 @@ public static class LlamaCppServerManager
     private const string HyMtPromptTemplate =
         "Translate the following text into {1}. Keep line breaks exactly the same. Note that you should only output the translated result without any additional explanation:";
 
+    private const string BilgePromptTemplate =
+        "Translate the following segment into {1}, without additional explanation.";
+
     // MiLMMT-46's trained raw-completion format (with language English names). The text sits
     // inside the template ({2}) and the trailing "{1}:" cue is mandatory - without it the model
     // does not switch language and just echo-loops the source. Its GGUF chat template is a pure
@@ -135,6 +138,15 @@ public static class LlamaCppServerManager
         new LlamaCppModel("TranslateGemma 12B (Q5_K_M)", "translategemma-12b-it-q5_k_m.gguf", "8.5 GB",
             "https://huggingface.co/NikolayKozloff/translategemma-12b-it-Q5_K_M-GGUF/resolve/main/translategemma-12b-it-q5_k_m.gguf",
             ChatTemplate: "gemma", NoJinja: true),
+
+        // Orkhon's community conversion of TÜBİTAK BİLGEM's English–Turkish translation model.
+        // Keep its embedded Gemma 3 chat template enabled.
+        new LlamaCppModel("Bilge Gemma 3 27B (Q4_K_M) - English ↔ Turkish", "Orkhon-Bilge-gemma3-27b-translate-Q4_K_M.gguf", "16.6 GB",
+            "https://huggingface.co/OrkhonAI/Orkhon-Bilge-gemma3-27b-translate-GGUF/resolve/main/Orkhon-Bilge-gemma3-27b-translate-Q4_K_M.gguf",
+            PromptTemplate: BilgePromptTemplate, Temperature: 0),
+        new LlamaCppModel("Bilge Gemma 3 27B (Q8_0) - English ↔ Turkish", "Orkhon-Bilge-gemma3-27b-translate-Q8_0.gguf", "28.7 GB",
+            "https://huggingface.co/OrkhonAI/Orkhon-Bilge-gemma3-27b-translate-GGUF/resolve/main/Orkhon-Bilge-gemma3-27b-translate-Q8_0.gguf",
+            PromptTemplate: BilgePromptTemplate, Temperature: 0),
 
         // MiLMMT-46 v1.0 (Xiaomi, 2026) - Gemma3-based translation-specialized models, 46
         // languages including Danish/Norwegian/Swedish (the gap in Hy-MT2's coverage, filled by Hy-MT3); the paper
@@ -662,7 +674,7 @@ public static class LlamaCppServerManager
     /// Picks the llama-server chat-template flags for a <c>.gguf</c> we do not curate (a file the user
     /// downloaded themselves, e.g. a TranslateGemma quant or size we do not offer). A curated entry with
     /// the same file name wins; otherwise the family is guessed from the file name, because getting this
-    /// wrong is not cosmetic: every Gemma (2/3) we ship needs <c>gemma</c> + <c>--no-jinja</c>
+    /// wrong is not cosmetic: most Gemma (2/3) models we ship need <c>gemma</c> + <c>--no-jinja</c>
     /// (TranslateGemma's embedded Jinja template is non-standard), and every Qwen needs
     /// <c>--reasoning off</c> (<c>NoThinking</c>) to suppress the hybrid template's thinking mode, which
     /// otherwise emits &lt;think&gt; blocks instead of a translation - see the note on the curated Qwen
@@ -687,6 +699,11 @@ public static class LlamaCppServerManager
         if (IsGemma4FileName(fileName))
         {
             return (null, false, true);
+        }
+
+        if (IsBilgeTranslateFileName(fileName))
+        {
+            return (null, false, false);
         }
 
         // Matches "translategemma-27b-it.Q4_K_M.gguf", "google_gemma-3-27b-it-Q4_K_M.gguf", etc.
@@ -749,6 +766,13 @@ public static class LlamaCppServerManager
     {
         var name = Path.GetFileName(fileNameOrPath);
         var (chatTemplate, noJinja, noThinking) = InferChatTemplate(name);
+        if (IsBilgeTranslateFileName(name))
+        {
+            return new LlamaCppModel(displayName, fileNameOrPath, size, Url: string.Empty,
+                ChatTemplate: chatTemplate, NoJinja: noJinja, NoThinking: noThinking,
+                PromptTemplate: BilgePromptTemplate, Temperature: 0);
+        }
+
         var isMiLmMt = name.Contains("milmmt", StringComparison.OrdinalIgnoreCase);
         // PLaMo 3 only: PLaMo 2 Translate uses the older "<|plamo:op|>" format.
         var isPlamo = (name.Contains("plamo-3", StringComparison.OrdinalIgnoreCase) ||
@@ -776,6 +800,11 @@ public static class LlamaCppServerManager
             Temperature: promptTemplate != null ? 0 : -1,
             CompletionOnly: promptTemplate != null,
             NoThinking: noThinking);
+    }
+
+    private static bool IsBilgeTranslateFileName(string fileName)
+    {
+        return fileName.Contains("bilge-gemma3-27b-translate", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
