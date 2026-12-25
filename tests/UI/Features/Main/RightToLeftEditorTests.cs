@@ -118,6 +118,42 @@ public class RightToLeftEditorTests : IDisposable
         Settle(window);
         Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
     }
+
+    [AvaloniaFact]
+    public void DisablingControlShiftRestoresContentDirectionAndIgnoresBothShiftKeys()
+    {
+        var general = Se.Settings.General;
+        var original = general.AllowCtrlShiftToChangeTextDirection;
+        try
+        {
+            general.AllowCtrlShiftToChangeTextDirection = true;
+            var (window, box, _) = Show(true, "שלום עולם");
+            void PressControlShift(Key key, PhysicalKey physicalKey)
+            {
+                window.KeyPress(key, RawInputModifiers.Control | RawInputModifiers.Shift, physicalKey, string.Empty);
+                window.KeyRelease(key, RawInputModifiers.Control, physicalKey, string.Empty);
+                Settle(window);
+            }
+
+            PressControlShift(Key.LeftShift, PhysicalKey.ShiftLeft);
+            Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+
+            general.AllowCtrlShiftToChangeTextDirection = false;
+            RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+            Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+            PressControlShift(Key.LeftShift, PhysicalKey.ShiftLeft);
+            Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+
+            box.Text = "English";
+            PressControlShift(Key.RightShift, PhysicalKey.ShiftRight);
+            Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+        }
+        finally
+        {
+            general.AllowCtrlShiftToChangeTextDirection = original;
+        }
+    }
+
     [AvaloniaFact]
     public void DirectionOverrideSurvivesContentAndModeChangesAndPreservesSelection()
     {
