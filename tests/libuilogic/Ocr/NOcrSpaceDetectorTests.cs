@@ -35,6 +35,14 @@ public class NOcrSpaceDetectorTests
     }
 
     [Fact]
+    public void CondensedDoubleQuote_StrokesMayBeFivePixelsApart()
+    {
+        NOcrChar Stroke(int x) => new("'") { ImageSplitterItem = new ImageSplitterItem2(x, 0, new NikseBitmap2(3, 16)) };
+        Assert.Equal("\"", Fix(Stroke(0), Stroke(8)));
+        Assert.Equal("''", Fix(Stroke(0), Stroke(9)));
+    }
+
+    [Fact]
     public void SplitQuote_RequiresTwoCloseAlignedStrokes()
     {
         var first = Mark("'", 0, 15);

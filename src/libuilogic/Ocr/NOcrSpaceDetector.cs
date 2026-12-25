@@ -268,7 +268,7 @@ public class NOcrSpaceDetector
             }
 
             var gap = second.X - first.X - a.Width;
-            if (gap >= 0 && gap <= Math.Min(a.Height, b.Height) * 0.25 &&
+            if (gap >= 0 && gap <= Math.Min(a.Height, b.Height) / 3 &&
                 Math.Abs(first.Top - second.Top) <= 1 && Math.Abs(a.Height - b.Height) <= 1 &&
                 Math.Abs(a.Width - b.Width) <= 1 && a.Height > a.Width && b.Height > b.Width)
             {

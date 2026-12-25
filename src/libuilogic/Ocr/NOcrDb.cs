@@ -725,7 +725,7 @@ public class NOcrDb
         {
             var next = BeyondBars(1);
             // In "All", skipping both bars leaves no following letter.
-            if (_spanish && match.Italic && previous is "A" or "E" && Adjacent(-2) == "" &&
+            if (_spanish && (previous == "É" || match.Italic && previous is "A" or "E") && Adjacent(-2) == "" &&
                 Adjacent(-1) == previous && Adjacent(1) == "" ||
                 next.Length > 0 && char.IsLower(next[0]) ||
                 _english && previous == "A" && next.Length == 0 && Adjacent(1) is "l" or "I")
@@ -1182,7 +1182,7 @@ public class NOcrDb
 
         var neighbor = list[index];
         var match = GetMatch(parentBitmap, list, neighbor, neighbor.Top, deepSeek, maxWrongPixels, lastDitch, italicFactor, BaselinePlacement.Unknown);
-        if (match?.Text == "f" && neighbor.NikseBitmap!.Height * 2 < neighbor.Baseline)
+        if (match?.Text is "f" or "I" or "l" && neighbor.NikseBitmap!.Height * 2 < neighbor.Baseline)
         {
             match = PlaceMark(match, GetBaselinePlacement(list, neighbor), neighbor);
         }
@@ -2783,6 +2783,10 @@ public class NOcrDb
         {
             (BaselinePlacement.OnBaseline, ",") when !HangsBelowBaseline(item) &&
                                                      item.NikseBitmap!.Height * 2 <= item.NikseBitmap.Width * 3 => ".",
+            // A narrow upright apostrophe can be identical to a scaled I or l.
+            // Require a short, raised stroke to avoid changing full-height bars.
+            (BaselinePlacement.AboveBaseline, "I" or "l") when item.NikseBitmap!.Height * 2 < item.Baseline &&
+                item.NikseBitmap.Height >= 3 * item.NikseBitmap.Width => "'",
             (BaselinePlacement.AboveBaseline, "f") when item.NikseBitmap!.Height * 2 < item.Baseline => "'",
             (BaselinePlacement.AboveBaseline, ",") => "'",
             (BaselinePlacement.AboveBaseline, "„") => "\"",
