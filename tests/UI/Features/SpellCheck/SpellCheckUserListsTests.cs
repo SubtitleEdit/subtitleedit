@@ -89,6 +89,39 @@ public class SpellCheckUserListsTests : TestWithFreshSettings
         Assert.Equal(0, manager.NoOfNames);
     }
 
+    [AvaloniaFact]
+    public void FailedSave_DoesNotAcceptWordOrRecordUndo()
+    {
+        var manager = new SpellCheckManager { WordSpellChecker = new FakeWord() };
+        var dialog = MakeDialog(manager);
+        // A directory in place of the file prevents a write even when running as root.
+        Directory.CreateDirectory(Path.Combine(Configuration.DictionariesDirectory, "en_US_user.xml"));
+        dialog.CurrentWord = "quibblox";
+        dialog.AddToUserDictionaryCommand.Execute(null);
+        dialog.OnClosingCleanup();
+        Assert.False(Accepted(manager, "quibblox"));
+        Assert.False(dialog.WordListsChanged);
+        Assert.False(dialog.UndoCommand.CanExecute(null));
+        Assert.Equal(0, manager.NoOfAddedWords);
+    }
+
+    [Fact]
+    public void Undo_UsesExistingNeutralDictionaryAndKeepsPreviousPhrase()
+    {
+        var folder = Configuration.DictionariesDirectory;
+        File.WriteAllText(Path.Combine(folder, "en_user.xml"), "<words><word>old phrase</word></words>");
+        var manager = new SpellCheckManager { WordSpellChecker = new FakeWord() };
+        manager.SetWordLanguage(new WordSpellCheckLanguage("English", 1033));
+        Assert.False(manager.AdToUserDictionary("old phrase"));
+        Assert.True(manager.AdToUserDictionary("quibblox"));
+        manager.RemoveFromUserDictionary("quibblox");
+        manager.ReloadWordLists();
+
+        Assert.False(Accepted(manager, "quibblox"));
+        Assert.False(File.Exists(Path.Combine(folder, "en_US_user.xml")));
+        Assert.Contains("old phrase", File.ReadAllText(Path.Combine(folder, "en_user.xml")));
+    }
+
     [Fact]
     public void LiveCheck_ReloadsDialogAdditionsAndPreservesIgnoreAll()
     {

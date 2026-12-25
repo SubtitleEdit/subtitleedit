@@ -244,9 +244,9 @@ public class SpellCheckWordLists
     public void RemoveUserWord(string word)
     {
         word = Utilities.NormalizeUserDictionaryWord(word);
+        Utilities.RemoveFromUserDictionary(word, LanguageName);
         _userWordList.Remove(word);
         _userPhraseList.Remove(word);
-        Utilities.RemoveFromUserDictionary(word, LanguageName);
     }
 
     public void RemoveName(string word)
@@ -394,7 +394,7 @@ public class SpellCheckWordLists
         }
 
         word = Utilities.NormalizeUserDictionaryWord(word);
-        if (word.Length == 0 || _userWordList.Contains(word))
+        if (word.Length == 0 || _userWordList.Contains(word) || _userPhraseList.Contains(word))
         {
             return false;
         }
