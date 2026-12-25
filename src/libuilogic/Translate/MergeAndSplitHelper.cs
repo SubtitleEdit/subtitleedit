@@ -109,8 +109,7 @@ public static partial class MergeAndSplitHelper
             formattingList = HandleFormatting(tempSubtitle, 0, TextRulesLanguage(source.Code));
             // Engines may return an empty reply for punctuation or the "..." placeholder
             // used for drawings and music symbols. There is no dialogue to retry in these cues.
-            if (formattingList[0].KeepsOriginalText ||
-                !HtmlUtil.RemoveHtmlTags(rows[index].Text, true).EnumerateRunes().Any(Rune.IsLetterOrDigit))
+            if (HasNoDialogue(tempSubtitle[0].Text, formattingList[0]))
             {
                 var row = rows[index];
                 applyRowUpdate(() => row.TranslatedText = row.Text);
@@ -119,22 +118,28 @@ public static partial class MergeAndSplitHelper
 
             // Any font markup left after extraction is local to part of a cue. Never
             // let a sentence split move it (or half of an opening tag) to another cue.
-            var styled = Array.FindIndex(tempSubtitle, row => Formatting.HasFontMarkup(row.Text));
-            if (styled == 0)
+            if (Formatting.HasFontMarkup(tempSubtitle[0].Text))
             {
                 return await TranslateFontRuns(tempSubtitle[0].Text, formattingList[0], rows[index], source, target,
                     autoTranslator, cancellationToken, applyRowUpdate);
             }
 
-            if (styled > 0)
+            // Stop before a cue that needs separate handling. Blank rows can still
+            // participate in the existing merge/split alignment.
+            for (var i = 1; i < count; i++)
             {
-                tempSubtitle = tempSubtitle[..styled];
+                if (Formatting.HasFontMarkup(tempSubtitle[i].Text) ||
+                    (!string.IsNullOrWhiteSpace(rows[index + i].Text) && HasNoDialogue(tempSubtitle[i].Text, formattingList[i])))
+                {
+                    tempSubtitle = tempSubtitle[..i];
+                    break;
+                }
             }
 
             noSentenceEndingSource = initialNoSentenceEndingSource;
             mergeResult = TryMergeLines(tempSubtitle, 0, maxChars, ref noSentenceEndingSource, noSentenceEndingTarget,
                 sourceLanguage, joinContinuousRowsWithLineBreak);
-            if (styled >= 0 || !mergeResult.ReachedEndOfRows || index + count >= rows.Count)
+            if (tempSubtitle.Length < count || !mergeResult.ReachedEndOfRows || index + count >= rows.Count)
             {
                 break;
             }
@@ -179,6 +184,9 @@ public static partial class MergeAndSplitHelper
         return TrySplitStrategies(rows, target, index, tempSubtitle, formattingList, mergeResult, mergedTranslation, applyRowUpdate);
     }
 
+    private static bool HasNoDialogue(string input, Formatting formatting) =>
+        formatting.KeepsOriginalText || !HtmlUtil.RemoveHtmlTags(input, true).EnumerateRunes().Any(Rune.IsLetterOrDigit);
+
     [GeneratedRegex(@"(</font>|<font [^>]+>)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FontTags();
 
@@ -207,7 +215,7 @@ public static partial class MergeAndSplitHelper
             var input = formatting.SetTagsAndReturnTrimmed(spoken, TextRulesLanguage(source.Code));
             // Dashes and punctuation outside a font tag form separate runs. Keep them
             // in place even when the engine returns nothing for punctuation alone.
-            if (formatting.KeepsOriginalText || !HtmlUtil.RemoveHtmlTags(input, true).EnumerateRunes().Any(Rune.IsLetterOrDigit))
+            if (HasNoDialogue(input, formatting))
             {
                 continue;
             }
@@ -243,7 +251,8 @@ public static partial class MergeAndSplitHelper
         for (var offset = 0; offset < count; offset++)
         {
             var original = rows[index + offset];
-            if (string.IsNullOrWhiteSpace(original.Text) || IsKeptUntranslated(original.Text) || Formatting.HasFontMarkup(batchRows[offset].Text))
+            if (IsKeptUntranslated(original.Text) || HasNoDialogue(batchRows[offset].Text, formatting[offset]) ||
+                Formatting.HasFontMarkup(batchRows[offset].Text))
             {
                 break;
             }
