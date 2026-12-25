@@ -951,6 +951,33 @@ public class NOcrLatinSubtitleTests
     }
 
     [Fact]
+    public void FrenchPronoun_DoesNotChangeTheLastStrokeOfRomanThree()
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-spanish-llame.png"));
+        var pieces = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(new NikseBitmap2(image), 12, false, true, 20, true);
+        var bar = pieces[0].NikseBitmap!;
+        var parent = new NikseBitmap2(3 * (bar.Width + 1), bar.Height);
+        var strokes = new List<ImageSplitterItem2>();
+        for (var i = 0; i < 3; i++)
+        {
+            var left = i * (bar.Width + 1);
+            strokes.Add(new ImageSplitterItem2(left, 0, bar));
+            for (var y = 0; y < bar.Height; y++)
+            {
+                for (var x = 0; x < bar.Width; x++)
+                {
+                    parent.SetPixel(left + x, y, bar.GetPixel(x, y));
+                }
+            }
+        }
+
+        var db = LoadLatin();
+        db.SetLanguageHint("fr");
+        Assert.All(strokes, stroke => Assert.Equal("I", db.GetMatch(parent, strokes, stroke, 0, true, 25)?.Text));
+        Assert.Equal("l", db.GetMatch(parent, strokes[1..], strokes[2], 0, true, 25)?.Text);
+    }
+
+    [Fact]
     public void FrenchElision_LeavesTheCloserPairForTheOpeningQuote()
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-raised-apostrophe.png"));

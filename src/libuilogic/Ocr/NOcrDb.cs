@@ -699,7 +699,8 @@ public class NOcrDb
         {
             text = "I";
         }
-        else if (_french && match.Italic && previous.Length == 0 && Adjacent(-1) is "l" or "I" && Adjacent(1) is "" or "s" or "S")
+        else if (_french && match.Italic && previous.Length == 0 && Adjacent(-2) == "" &&
+                 Adjacent(-1) is "l" or "I" && Adjacent(1) is "" or "s" or "S")
         {
             text = "l";
         }
@@ -724,7 +725,8 @@ public class NOcrDb
         {
             var next = BeyondBars(1);
             // In "All", skipping both bars leaves no following letter.
-            if (_spanish && match.Italic && previous is "A" or "E" && next.Length == 0 ||
+            if (_spanish && match.Italic && previous is "A" or "E" && Adjacent(-2) == "" &&
+                Adjacent(-1) == previous && Adjacent(1) == "" ||
                 next.Length > 0 && char.IsLower(next[0]) ||
                 _english && previous == "A" && next.Length == 0 && Adjacent(1) is "l" or "I")
             {
@@ -834,6 +836,12 @@ public class NOcrDb
                         capitals++;
                     }
                 }
+            }
+
+            // Three bars alone are the Roman numeral III, not a pronoun.
+            if (capitals == 0 && letterCount == 3)
+            {
+                return true;
             }
 
             // With a single V or X, allow one to three trailing bars
