@@ -57,6 +57,7 @@ public class VlcReloader : IVlcReloader
             else if (uiFormatType == typeof(YouTubeTimedText))
             {
                 subtitle = YttToAssa.Convert(new Subtitle(subtitle), VideoWidth, VideoHeight);
+                ActorPreview.Apply(subtitle, Se.Settings.Video);
                 SecondarySubtitleMerger.AddSecondarySubtitle(subtitle, subtitleSecondary, SmpteMode);
                 text = subtitle.ToText(_assFormat);
             }
@@ -65,6 +66,7 @@ public class VlcReloader : IVlcReloader
                 var defaultStyle = GetMpvPreviewStyle(Se.Settings.Video);
                 subtitle = new Subtitle(subtitle);
                 subtitle = WebVttToAssa.Convert(subtitle, defaultStyle, VideoWidth, VideoHeight);
+                ActorPreview.Apply(subtitle, Se.Settings.Video);
                 SecondarySubtitleMerger.AddSecondarySubtitle(subtitle, subtitleSecondary, SmpteMode);
                 text = subtitle.ToText(_assFormat);
             }
@@ -115,6 +117,7 @@ public class VlcReloader : IVlcReloader
                     SubtitlePositionToAssa.ApplyPositions(subtitle, oldSub.Header, usePositions);
                 }
 
+                ActorPreview.Apply(subtitle, Se.Settings.Video);
                 SecondarySubtitleMerger.AddSecondarySubtitle(subtitle, subtitleSecondary, SmpteMode);
                 var hash = subtitle.GetFastHashCode(null);
                 if (hash != _mpvSubOldHash || string.IsNullOrEmpty(_mpvTextOld))
