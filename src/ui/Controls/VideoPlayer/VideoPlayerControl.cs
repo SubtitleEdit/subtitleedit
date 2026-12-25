@@ -572,7 +572,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
             // ApplyControlsLayout, from the user's order and visibility (#15286)
             _gridProgress = new Grid
             {
-                RowDefinitions = new RowDefinitions("Auto,Auto"), // position slider when narrow + controls
+                RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), // slider, optional separate time code, controls
                 Margin = new Thickness(10, 4)
             };
 
@@ -1293,7 +1293,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
                     _positionSliderSpacing = control.Margin.Left;
                 }
 
-                _gridProgress.Add(control, 1, column);
+                _gridProgress.Add(control, 2, column);
             }
 
             var captionSpan = _gridProgress.ColumnDefinitions.Count - _captionColumn;
@@ -1304,7 +1304,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
 
             if (positionText.IsVisible)
             {
-                _gridProgress.Add(_textBlockProgress, 1, _captionColumn); // see UpdatePositionSliderRow
+                _gridProgress.Add(_textBlockProgress, 2, _captionColumn); // see UpdatePositionSliderRow
             }
 
             if (videoFileName.IsVisible)
@@ -1320,12 +1320,12 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
                     _textBlockVideoFileName.TextAlignment = TextAlignment.Right;
                 }
 
-                _gridProgress.Add(_textBlockVideoFileName, 1, _captionColumn, 1, captionSpan);
+                _gridProgress.Add(_textBlockVideoFileName, 2, _captionColumn, 1, captionSpan);
             }
 
             if (ordered.First(p => p.Type == SeVideoControlsItemType.PlayerName).IsVisible)
             {
-                _gridProgress.Add(_textBlockPlayerName, 1, _gridProgress.ColumnDefinitions.Count - 1);
+                _gridProgress.Add(_textBlockPlayerName, 2, _gridProgress.ColumnDefinitions.Count - 1);
             }
 
             UpdateVideoFileNameMaxWidth();
@@ -1442,30 +1442,47 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
         // or on their own row above them when those leave too little width.
         private void UpdatePositionSliderRow()
         {
-            var available = _gridProgress.Bounds.Width - _gridProgress.Children
-                .Where(p => p is not TextBlock && p != _sliderPosition)
-                .Sum(p => p.DesiredSize.Width);
-
-            // Moving back takes a bit more width, so resizing around the limit does not flicker.
-            var minWidth = (_isPositionSliderOnOwnRow ? 200 : 180) * UiTheme.FontScale;
-            _isPositionSliderOnOwnRow = _gridProgress.Bounds.Width > 0 && _sliderPosition.Parent != null && available < minWidth;
-
+            // Auto columns can also be widened by captions such as the player name.
+            var width = _gridProgress.Bounds.Width;
+            var available = width;
             var columnCount = _gridProgress.ColumnDefinitions.Count;
+            for (var i = 0; i < columnCount; i++)
+            {
+                if (i != _captionColumn)
+                {
+                    available -= _gridProgress.ColumnDefinitions[i].ActualWidth;
+                }
+            }
+
+            // Bounds can already be clipped. A wrapped time code needs the full row
+            // until it fits on one line again.
+            var layout = _textBlockProgress.Parent != null && width > 0 ? _textBlockProgress.TextLayout : null;
+            var wrapped = layout?.TextLines.Count > 1;
+            var textWidth = Math.Ceiling(layout?.WidthIncludingTrailingWhitespace ?? 0);
+            var minWidth = Math.Max(180 * UiTheme.FontScale, textWidth);
             if (_isPositionSliderOnOwnRow)
             {
-                // The text is to the right of the slider. The negative margin trims the blank space
-                // the slider has above and below its track.
-                var textWidth = _textBlockProgress.Parent == null ? 0 : _textBlockProgress.Bounds.Width + 5;
-                Place(_sliderPosition, 0, 0, columnCount, new Thickness(0, -10, textWidth, -10));
-                Place(_textBlockProgress, 0, 0, columnCount, new Thickness(0));
-                _textBlockProgress.HorizontalAlignment = HorizontalAlignment.Right;
+                minWidth += 20 * UiTheme.FontScale; // avoid flicker near the breakpoint
+            }
+
+            _isPositionSliderOnOwnRow = width > 0 && _sliderPosition.Parent != null && (wrapped || available < minWidth);
+            if (_isPositionSliderOnOwnRow)
+            {
+                // Keep at least a volume slider's worth of track, otherwise put the time below.
+                var reserve = textWidth > 0 ? textWidth + 5 : 0;
+                var stack = wrapped || (reserve > 0 && width - reserve < 80 * UiTheme.FontScale);
+                _textBlockProgress.TextWrapping = stack ? TextWrapping.Wrap : TextWrapping.NoWrap;
+                Place(_sliderPosition, 0, 0, columnCount, new Thickness(0, -10, stack ? 0 : reserve, -10));
+                Place(_textBlockProgress, stack ? 1 : 0, 0, columnCount, new Thickness(0));
+                _textBlockProgress.HorizontalAlignment = stack ? HorizontalAlignment.Center : HorizontalAlignment.Right;
                 _textBlockProgress.VerticalAlignment = VerticalAlignment.Center;
                 return;
             }
 
             // The text is centered under the slider, or to the right of the file name.
-            Place(_sliderPosition, 1, _captionColumn, 1, new Thickness(_positionSliderSpacing, 0, 0, 0));
-            Place(_textBlockProgress, 1, _captionColumn, _isVideoFileNameLeftOfPositionText ? columnCount - _captionColumn : 1, new Thickness(0));
+            _textBlockProgress.TextWrapping = TextWrapping.NoWrap;
+            Place(_sliderPosition, 2, _captionColumn, 1, new Thickness(_positionSliderSpacing, 0, 0, 0));
+            Place(_textBlockProgress, 2, _captionColumn, _isVideoFileNameLeftOfPositionText ? columnCount - _captionColumn : 1, new Thickness(0));
             _textBlockProgress.HorizontalAlignment = _isVideoFileNameLeftOfPositionText ? HorizontalAlignment.Right : HorizontalAlignment.Center;
             _textBlockProgress.VerticalAlignment = VerticalAlignment.Bottom;
 
@@ -1517,7 +1534,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
                 available = gridWidth - progressRight - gap;
             }
 
-            _textBlockVideoFileName.MaxWidth = available > 20 ? available : 20;
+            _textBlockVideoFileName.MaxWidth = Math.Max(0, available);
         }
 
         internal void Close()

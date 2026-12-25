@@ -279,24 +279,88 @@ public class VideoPlayerControlLayoutTests
     {
         var control = new VideoPlayerControl(new EmptyVideoPlayer());
         control.ApplyControlsLayout(SeVideoControlsItem.MakeDefaults());
-        control.SetPreviewCaptions("00:01:23.456 / 01:39:43.040", "movie.mkv", "libmpv");
+        control.SetPreviewCaptions(" 00:01:23:12 / 01:39:43:04 (SMPTE)", "movie.mkv", "libmpv");
         var slider = GetPositionSlider(control);
-        var timeCode = GetControlsGrid(control).Children.OfType<TextBlock>().Single(p => p.Text == control.ProgressText);
+        var grid = GetControlsGrid(control);
+        var timeCode = grid.Children.OfType<TextBlock>().Single(p => p.Text == control.ProgressText);
         var window = new Window { Width = 900, Height = 400, Content = control };
         window.Show();
-
-        foreach (var (width, row) in new[] { (900, 1), (240, 0), (900, 1) })
+        try
         {
-            window.Width = width;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var fullWidth = timeCode.Bounds.Width;
+            Assert.True(fullWidth > 0);
+            var fixedWidth = window.Width - grid.ColumnDefinitions[Grid.GetColumn(slider)].ActualWidth;
+
+            // Just too narrow for the full time code in the inline column.
+            Resize(fixedWidth + fullWidth - 10);
+            Assert.Equal(0, Grid.GetRow(slider));
+            Assert.Equal(0, Grid.GetRow(timeCode));
+            Assert.True(slider.Bounds.Right <= timeCode.Bounds.Left);
+
+            // The time code alone now takes almost the entire width.
+            Resize(fullWidth + 30);
+            Assert.Equal(0, Grid.GetRow(slider));
+            Assert.Equal(1, Grid.GetRow(timeCode));
+            Assert.Equal(grid.Bounds.Width, slider.Bounds.Width);
+            Assert.Equal(2, Grid.GetRow(GetButton(control, Se.Language.General.Play)));
+
+            // Even the time code alone cannot fit on a single line.
+            Resize(fullWidth, expectWrap: true);
+            Assert.True(timeCode.TextLayout.TextLines.Count > 1);
+            Assert.True(timeCode.Bounds.Bottom <= GetButton(control, Se.Language.General.Play).Bounds.Top);
+
+            Resize(900);
+            Assert.Equal(2, Grid.GetRow(slider));
+            Assert.Equal(2, Grid.GetRow(timeCode));
+
+            void Resize(double width, bool expectWrap = false)
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(slider.Bounds.Width >= 80);
+                if (!expectWrap)
+                {
+                    Assert.Equal(fullWidth, timeCode.Bounds.Width);
+                }
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void SliderLast_FileNameDoesNotOverlapTheTimeCode()
+    {
+        var control = new VideoPlayerControl(new EmptyVideoPlayer());
+        var items = SeVideoControlsItem.MakeDefaults();
+        items.Single(p => p.Type == SeVideoControlsItemType.PositionSlider).SortOrder = 100;
+        control.ApplyControlsLayout(items);
+        control.SetPreviewCaptions(" 00:01:23:12 / 01:39:43:04 (SMPTE)", "movie.mkv", "libmpv");
+        var grid = GetControlsGrid(control);
+        var timeCode = grid.Children.OfType<TextBlock>().Single(p => p.Text == control.ProgressText);
+        var fileName = grid.Children.OfType<TextBlock>().Single(p => p.Text == "movie.mkv");
+        var window = new Window { Width = 900, Height = 400, Content = control };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.Width -= grid.ColumnDefinitions.Last().ActualWidth - timeCode.Bounds.Width - 10;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal(row, Grid.GetRow(slider));
-            Assert.Equal(row, Grid.GetRow(timeCode));
-            Assert.Equal(1, Grid.GetRow(GetButton(control, Se.Language.General.Play)));
+            Assert.Equal(Grid.GetRow(fileName), Grid.GetRow(timeCode));
+            Assert.True(fileName.Bounds.Width == 0 || fileName.Bounds.Left >= timeCode.Bounds.Right);
         }
-
-        window.Close();
+        finally
+        {
+            window.Close();
+        }
     }
 }
