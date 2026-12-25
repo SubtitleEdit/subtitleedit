@@ -297,6 +297,7 @@ public class LanguageSettings
     public string FrameModeSnapToVideoFrames { get; set; }
     public string TextBoxLimitNewLines { get; set; }
     public string TextBoxAutoWrapWhileTyping { get; set; }
+    public string AllowCtrlShiftToChangeTextDirection { get; set; }
     public string MpvOpenGl { get; set; }
     public string MpvSoftwareRendering { get; set; }
     public string MpvMetalRendering { get; set; }
@@ -740,6 +741,7 @@ public class LanguageSettings
         FrameModeSnapToVideoFrames = "Store times on video frames (not frames within each second)";
         TextBoxLimitNewLines = "Limit number of lines in subtitle text box";
         TextBoxAutoWrapWhileTyping = "Auto-wrap while typing";
+        AllowCtrlShiftToChangeTextDirection = "Allow Ctrl+Shift to change text direction";
         MpvOpenGl = "libmpv - OpenGL";
         MpvWidRendering = "libmpv - Native Window ID rendering";
         MpvSoftwareRendering = "libmpv - Software rendering (slow)";

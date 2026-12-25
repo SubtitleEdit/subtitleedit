@@ -23,6 +23,7 @@ public partial class SeGeneral
     public int MaxNumberOfLines { get; set; }
     public bool SubtitleTextBoxLimitNewLines { get; set; } = true;
     public bool SubtitleTextBoxAutoWrapWhileTyping { get; set; }
+    public bool AllowCtrlShiftToChangeTextDirection { get; set; } = true;
     public double SubtitleMaximumCharactersPerSeconds { get; set; }
     public double SubtitleOptimalCharactersPerSeconds { get; set; }
     public double SubtitleMaximumWordsPerMinute { get; set; }

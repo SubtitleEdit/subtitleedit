@@ -197,6 +197,7 @@ public partial class SettingsViewModel : ObservableObject
         : Se.Language.Options.Settings.GapRangeMs;
     [ObservableProperty] private bool _textBoxLimitNewLines;
     [ObservableProperty] private bool _textBoxAutoWrapWhileTyping;
+    [ObservableProperty] private bool _allowCtrlShiftToChangeTextDirection;
     [ObservableProperty] private bool _autoSave;
     [ObservableProperty] private bool _checkSubtitleFileChangedOutside;
     [ObservableProperty] private bool _confirmOverwriteSubtitleFileChangedOutside;
@@ -990,6 +991,7 @@ public partial class SettingsViewModel : ObservableObject
         FrameModeSnapToVideoFrames = general.FrameModeSnapToVideoFrames;
         TextBoxLimitNewLines = general.SubtitleTextBoxLimitNewLines;
         TextBoxAutoWrapWhileTyping = general.SubtitleTextBoxAutoWrapWhileTyping;
+        AllowCtrlShiftToChangeTextDirection = general.AllowCtrlShiftToChangeTextDirection;
         NewEmptyDefaultMs = general.NewEmptyDefaultMs;
         TimeCodeUpDownStepMs = general.TimeCodeUpDownStepMs;
         MoveSelectedLinesStepMs = general.MoveSelectedLinesStepMs;
@@ -1950,6 +1952,7 @@ public partial class SettingsViewModel : ObservableObject
         general.FrameModeSnapToVideoFrames = FrameModeSnapToVideoFrames;
         general.SubtitleTextBoxLimitNewLines = TextBoxLimitNewLines;
         general.SubtitleTextBoxAutoWrapWhileTyping = TextBoxAutoWrapWhileTyping;
+        general.AllowCtrlShiftToChangeTextDirection = AllowCtrlShiftToChangeTextDirection;
         general.NewEmptyDefaultMs = NewEmptyDefaultMs ?? general.NewEmptyDefaultMs;
         general.TimeCodeUpDownStepMs = TimeCodeUpDownStepMs ?? general.TimeCodeUpDownStepMs;
         general.MoveSelectedLinesStepMs = MoveSelectedLinesStepMs ?? general.MoveSelectedLinesStepMs;

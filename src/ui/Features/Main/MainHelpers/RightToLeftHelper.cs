@@ -44,7 +44,14 @@ internal static class RightToLeftHelper
         AvaloniaProperty.RegisterAttached<TextBox, FlowDirection?>("TextDirectionOverride", typeof(RightToLeftHelper));
 
     private static FlowDirection GetTextBoxDirection(TextBox box, FlowDirection requested)
-        => box.GetValue(TextDirectionOverrideProperty) ?? GetContentDirection(box.Text, requested);
+    {
+        if (!Se.Settings.General.AllowCtrlShiftToChangeTextDirection)
+        {
+            box.ClearValue(TextDirectionOverrideProperty);
+        }
+
+        return box.GetValue(TextDirectionOverrideProperty) ?? GetContentDirection(box.Text, requested);
+    }
 
     // Follow the subtitle until the user chooses a direction for this editor (#16424).
     internal static void FollowContentDirection(TextBox textBox)
@@ -78,7 +85,7 @@ internal static class RightToLeftHelper
 
         textBox.AddHandler(InputElement.KeyUpEvent, (_, e) =>
         {
-            if (pending && shiftDirection is { } direction &&
+            if (Se.Settings.General.AllowCtrlShiftToChangeTextDirection && pending && shiftDirection is { } direction &&
                 e.Key is Key.LeftShift or Key.RightShift or Key.LeftCtrl or Key.RightCtrl)
             {
                 textBox.SetValue(TextDirectionOverrideProperty, direction);
