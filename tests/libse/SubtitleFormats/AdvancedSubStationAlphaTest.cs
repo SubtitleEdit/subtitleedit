@@ -27,6 +27,25 @@ Style: Default,Arial,20,&H00FFFFFF,&H0300FFFF,&H00000000,&H02000000,0,0,0,0,100,
 " + formatLine;
     }
 
+    [Theory]
+    [InlineData("One\ntwo\r\nthree\rfour\u2028five", @"One\Ntwo\Nthree\Nfour\Nfive")]
+    [InlineData("<i>One\ntwo\r\nthree\rfour\u2028five</i>", @"{\i1}One\Ntwo\Nthree\Nfour\Nfive{\i0}")]
+    [InlineData("One\r\r\ntwo\\Nthree", @"One\N\Ntwo\Nthree")]
+    public void ToText_EncodesAllCueBreaksOnOneDialogueLine(string input, string expected)
+    {
+        var subtitle = MakeSubtitle(HeaderWithEventsFormat(StandardEventsFormatLine));
+        subtitle.Paragraphs[0].Text = input;
+        subtitle.Paragraphs.Add(new Paragraph("Next", 2000, 3000));
+
+        var lines = new AdvancedSubStationAlpha().ToText(subtitle, string.Empty).SplitToLines();
+
+        var first = lines.FindIndex(line => line.StartsWith("Dialogue:", StringComparison.Ordinal));
+        Assert.True(first >= 0);
+        Assert.EndsWith("," + expected, lines[first]);
+        Assert.StartsWith("Dialogue:", lines[first + 1]);
+        Assert.EndsWith(",Next", lines[first + 1]);
+    }
+
     [Fact]
     public void ToText_HeaderWithStandardEventsFormatLine_DoesNotDuplicateIt()
     {

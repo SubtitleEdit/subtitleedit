@@ -1091,7 +1091,7 @@ public partial class AiReviewViewModel : ObservableObject
         {
             if (item.ParagraphIndex >= 0 && item.ParagraphIndex < applied.Paragraphs.Count)
             {
-                applied.Paragraphs[item.ParagraphIndex].Text = item.After;
+                applied.Paragraphs[item.ParagraphIndex].Text = item.After.NormalizeLineBreaks();
                 _appliedCount++;
             }
         }

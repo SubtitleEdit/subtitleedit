@@ -338,7 +338,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
                 {
                     // Rare path (HTML-style tags present): keep the original order -
                     // newline replace first, then tag conversion.
-                    sb.Append(FormatText(p.Text.Replace(Environment.NewLine, "\\N")));
+                    sb.Append(FormatText(string.Join(@"\N", p.Text.SplitToLines())));
                 }
                 else
                 {
@@ -387,19 +387,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             return sb;
         }
 
-        // Appends the text with Environment.NewLine replaced by "\N", matching
-        // string.Replace's left-to-right non-overlapping semantics without the
-        // intermediate string allocation.
+        // Match SplitToLines without allocating a list or substrings for each cue.
         private static void AppendTextWithAssaNewLines(StringBuilder sb, string text)
         {
             var span = text.AsSpan();
-            var newLine = Environment.NewLine.AsSpan();
-            var index = span.IndexOf(newLine, StringComparison.Ordinal);
-            while (index >= 0)
+            int index;
+            while ((index = span.IndexOfAny('\r', '\n', '\u2028')) >= 0)
             {
-                sb.Append(span[..index]).Append('\\').Append('N');
-                span = span[(index + newLine.Length)..];
-                index = span.IndexOf(newLine, StringComparison.Ordinal);
+                sb.Append(span[..index]).Append(@"\N");
+                var isCrLf = span[index] == '\r' && index + 1 < span.Length && span[index + 1] == '\n';
+                span = span[(index + (isCrLf ? 2 : 1))..];
             }
 
             sb.Append(span);
