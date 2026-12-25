@@ -113,6 +113,10 @@ public class DoAutoTranslateTests
     [InlineData("<i>...</i>")]
     [InlineData(@" {\p1}m 0 0 l 100 0{\p0}")]
     [InlineData("🎬")]
+    [InlineData("&hellip;")]
+    [InlineData("<i>&#8230;</i>")]
+    [InlineData("&nbsp;")]
+    [InlineData("&#x1F3AC;")]
     public async Task MergedMode_KeepsSymbolsBetweenDialogueOutOfRequests(string cue)
     {
         var subtitle = MakeSubtitle(3);
