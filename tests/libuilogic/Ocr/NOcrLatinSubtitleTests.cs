@@ -885,6 +885,11 @@ public class NOcrLatinSubtitleTests
     [InlineData("o-acute", "ó", 0, false)]
     [InlineData("a-ring", "å", 0, false)]
     [InlineData("italic-open-counter-o", "o", 10, true)]
+    [InlineData("sup-inverted-question", "¿", 12, false)]
+    [InlineData("sup-italic-inverted-question", "¿", 11, true)]
+    [InlineData("sup-a-acute", "á", 0, false)]
+    [InlineData("sup-a-grave", "à", 0, false)]
+    [InlineData("sup-italic-i-circumflex", "î", 0, true)]
     [InlineData("inverted-question", "¿", 10, false)]
     [InlineData("inverted-question-wide", "¿", 11, false)]
     [InlineData("inverted-exclamation", "¡", 9, false)]
@@ -911,6 +916,101 @@ public class NOcrLatinSubtitleTests
         using var image = SKBitmap.Decode(path);
         Assert.NotNull(image);
         Check(LoadLatin(), text, top, italic, new NikseBitmap2(image));
+    }
+
+    [Theory]
+    [InlineData("percent-three-pieces", "fr", "%")]
+    [InlineData("percent-three-pieces-wide", "fr", "%")]
+    [InlineData("french-il", "fr", "Il")]
+    [InlineData("spanish-llame", "es", "llame")]
+    public void ShippedDatabase_SplitWord(string fixture, string language, string expected)
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"sup-{fixture}.png"));
+        using var padded = new SKBitmap(image.Width + 4, image.Height + 4);
+        using var canvas = new SKCanvas(padded);
+        canvas.Clear(SKColors.Transparent);
+        canvas.DrawBitmap(image, 2, 2);
+        var parent = new NikseBitmap2(padded);
+        var letters = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(parent, 12, false, true, 20, true);
+        var db = LoadLatin();
+        db.SetLanguageHint(language);
+        foreach (var batch in new[] { true, false })
+        {
+            var text = "";
+            for (var i = 0; i < letters.Count; i++)
+            {
+                var item = letters[i];
+                var match = db.GetMatch(parent, letters, item, item.Top, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
+                Assert.NotNull(match);
+                text += match.Text;
+                i += Math.Max(0, match.ExpandCount - 1);
+            }
+
+            Assert.Equal(expected, text);
+        }
+    }
+
+    [Fact]
+    public void FrenchPronoun_DoesNotChangeTheLastStrokeOfRomanThree()
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-spanish-llame.png"));
+        var pieces = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(new NikseBitmap2(image), 12, false, true, 20, true);
+        var bar = pieces[0].NikseBitmap!;
+        var parent = new NikseBitmap2(3 * (bar.Width + 1), bar.Height);
+        var strokes = new List<ImageSplitterItem2>();
+        for (var i = 0; i < 3; i++)
+        {
+            var left = i * (bar.Width + 1);
+            strokes.Add(new ImageSplitterItem2(left, 0, bar));
+            for (var y = 0; y < bar.Height; y++)
+            {
+                for (var x = 0; x < bar.Width; x++)
+                {
+                    parent.SetPixel(left + x, y, bar.GetPixel(x, y));
+                }
+            }
+        }
+
+        var db = LoadLatin();
+        db.SetLanguageHint("fr");
+        Assert.All(strokes, stroke => Assert.Equal("I", db.GetMatch(parent, strokes, stroke, 0, true, 25)?.Text));
+        Assert.Equal("l", db.GetMatch(parent, strokes[1..], strokes[2], 0, true, 25)?.Text);
+    }
+
+    [Fact]
+    public void FrenchElision_LeavesTheCloserPairForTheOpeningQuote()
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-raised-apostrophe.png"));
+        var parent = new NikseBitmap2(36, 18);
+        var marks = new List<ImageSplitterItem2>();
+        foreach (var x in new[] { 1, 13, 23 })
+        {
+            var bitmap = new NikseBitmap2(image);
+            marks.Add(new ImageSplitterItem2(x, 1, bitmap) { Top = 1 });
+            for (var y = 0; y < image.Height; y++)
+            {
+                for (var column = 0; column < image.Width; column++)
+                {
+                    parent.SetPixel(x + column, y + 1, bitmap.GetPixel(column, y));
+                }
+            }
+        }
+
+        var db = LoadLatin();
+        db.SetLanguageHint("fr");
+        Assert.Equal("'", db.GetMatch(parent, marks, marks[0], 1, true, 25)?.Text);
+        var quote = db.GetMatch(parent, marks, marks[1], 1, true, 25);
+        Assert.Equal("\"", quote?.Text);
+        Assert.Equal(2, quote!.ExpandCount);
+    }
+
+    [Fact]
+    public void RaisedItalicApostrophe_UsesLineBaseline()
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-raised-apostrophe.png"));
+        var mark = new ImageSplitterItem2(0, 0, new NikseBitmap2(image)) { Baseline = 43 };
+        List<ImageSplitterItem2> letters = [mark, Letter("a", 9), Letter("b", 0), Letter("e", 9)];
+        Assert.Equal("'", LoadLatin().GetMatch(mark.NikseBitmap!, letters, mark, 0, true, 25)?.Text);
     }
 
     [Fact]

@@ -23,6 +23,7 @@ public class NOcrDb
     private bool _spanish;
     private bool _english;
     private bool _dutch;
+    private bool _french;
 
     // Italian and Vietnamese use ì regularly. Language only breaks ties for
     // ambiguous marks, since a subtitle can switch languages mid-sentence.
@@ -32,6 +33,7 @@ public class NOcrDb
         var preferGraveI = code is "it" or "ita" or "vi" or "vie";
         lock (_lock)
         {
+            _french = code is "fr" or "fra" or "fre";
             _dutch = code is "nl" or "nld" or "dut";
             _english = code is "en" or "eng";
             _spanish = code is "es" or "spa";
@@ -55,6 +57,7 @@ public class NOcrDb
 
         _preferGraveI = db._preferGraveI;
         _dutch = db._dutch;
+        _french = db._french;
         _english = db._english;
         _spanish = db._spanish;
         OcrCharacters = new List<NOcrChar>(db.OcrCharacters);
@@ -612,6 +615,14 @@ public class NOcrDb
             }
         }
 
+        // In French l'"...", the last two of three raised strokes form
+        // the opening quote. Leave that closer pair for the next match.
+        if (_french && match is { Text: "\"", ExpandCount: 2 } &&
+            IsApostropheBeforeQuote(list, list.IndexOf(item)))
+        {
+            return new NOcrChar(match) { Text = "'", ExpandCount = 0 };
+        }
+
         match ??= MatchUnplacedMark(item, placement);
         match = MatchStrokedLInLine(match, list, item, topMargin);
         if (match is { Text: "I" or "l", ExpandCount: <= 1 })
@@ -624,6 +635,23 @@ public class NOcrDb
         match = ResolveItalicSlash(match, parentBitmap, list, item, topMargin, deepSeek, maxWrongPixels, lastDitch,
             lastDitch && italicFactor == 0 ? 0.2 : italicFactor);
         return PlaceMark(match, placement, item);
+    }
+
+    private static bool IsApostropheBeforeQuote(List<ImageSplitterItem2> list, int index)
+    {
+        if (index < 0 || index + 2 >= list.Count ||
+            list[index] is not { NikseBitmap: { } a } first ||
+            list[index + 1] is not { NikseBitmap: { } b } second ||
+            list[index + 2] is not { NikseBitmap: { } c } third)
+        {
+            return false;
+        }
+
+        var gap = second.X - first.X - a.Width;
+        var quoteGap = third.X - second.X - b.Width;
+        return quoteGap >= 0 && quoteGap < gap && gap <= a.Height / 2 &&
+               Math.Abs(first.Top - third.Top) <= 1 && Math.Abs(a.Height - c.Height) <= 1 &&
+               Math.Abs(a.Width - c.Width) <= 1;
     }
 
     // A solid bar can be identical in "I" and "l". Resolve it outside the
@@ -655,6 +683,7 @@ public class NOcrDb
         var previous = BeyondBars(-1);
         // The second half of an expanded opening quote looks like a lone
         // apostrophe when queried independently of its first half.
+        var afterElision = _french && previous is "'" or "’";
         var quoted = (previous is "'" or "’") && Adjacent(-2) == "\"";
         if (match.Italic && previous == "m" && Adjacent(1) == "h" && Adjacent(-2) == "k" &&
             bitmap.Width * 4 > bitmap.Height && OcrCharacters.Any(c => c.Text == "/"))
@@ -663,9 +692,25 @@ public class NOcrDb
             return new NOcrChar(match) { Text = "/", Italic = false };
         }
 
-        // A speaker label or caption may be entirely in capitals. Do this
-        // before looking at a single neighbor, whose raw case can be wrong.
-        if (text == "l" && IsCapitalWord())
+        // Identical bars in French Il/Ils and Spanish llama have different
+        // readings. Check the word boundary before skipping either bar.
+        if (_french && previous.Length == 0 && Adjacent(-1) == "" && Adjacent(1) is "l" or "I" &&
+            (text == "l" || match.Italic) && Adjacent(2) is "" or "s" or "S")
+        {
+            text = "I";
+        }
+        else if (_french && match.Italic && previous.Length == 0 && Adjacent(-2) == "" &&
+                 Adjacent(-1) is "l" or "I" && Adjacent(1) is "" or "s" or "S")
+        {
+            text = "l";
+        }
+        else if (_spanish && match.Italic && previous.Length == 0 && BeyondBars(1) is "a" or "e" or "o" &&
+                 (Adjacent(-1) is "I" or "l" || Adjacent(1) is "I" or "l"))
+        {
+            text = "l";
+        }
+        // A speaker label or caption may be entirely in capitals.
+        else if (text == "l" && IsCapitalWord())
         {
             text = "I";
         }
@@ -680,7 +725,9 @@ public class NOcrDb
         {
             var next = BeyondBars(1);
             // In "All", skipping both bars leaves no following letter.
-            if (next.Length > 0 && char.IsLower(next[0]) ||
+            if (_spanish && match.Italic && previous is "A" or "E" && Adjacent(-2) == "" &&
+                Adjacent(-1) == previous && Adjacent(1) == "" ||
+                next.Length > 0 && char.IsLower(next[0]) ||
                 _english && previous == "A" && next.Length == 0 && Adjacent(1) is "l" or "I")
             {
                 text = "l";
@@ -691,7 +738,7 @@ public class NOcrDb
             // Both bars in "you'II" belong to the contraction.
             text = "l";
         }
-        else if (quoted || (previous is "" or "¿" or "¡" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
+        else if (quoted || (afterElision || previous is "" or "¿" or "¡" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
         {
             var next = Adjacent(1);
             if (next.Length > 0 && next[0] is '\'' or '’')
@@ -702,6 +749,15 @@ public class NOcrDb
                 text = ChooseBarLetter("", next, after, () => false);
             }
             else if (_dutch && next == "k" && (Adjacent(2) is "" or "." or "," or "?" or "!" or "…" or ":" or ";"))
+            {
+                text = "I";
+            }
+            else if (_french && (next is "è" or "é" || next == "\"" && IsApostropheBeforeQuote(list, index + 1)))
+            {
+                text = "l";
+            }
+            else if ((_french || _dutch) && next is "n" or "r" or "e" or "Q" &&
+                     StartsWithFrenchOrDutchCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
                 text = "I";
             }
@@ -782,6 +838,12 @@ public class NOcrDb
                 }
             }
 
+            // Three bars alone are the Roman numeral III, not a pronoun.
+            if (capitals == 0 && letterCount == 3)
+            {
+                return true;
+            }
+
             // With a single V or X, allow one to three trailing bars
             // (VI–VIII, XI–XIII) or one leading bar (IV, IX).
             if (capitals == 1 && (startsWithVOrX && letterCount <= 4 ||
@@ -810,11 +872,19 @@ public class NOcrDb
         return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
     }
 
+    private bool StartsWithFrenchOrDutchCapitalI(string after)
+    {
+        // Neighbours are raw matches. A short v can still read as V.
+        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('V', 'v');
+        return word is ['n', 'd' or 'v' or 'u', ..] or ['r', 'e', 'n', ..] ||
+               _dutch && word is "Q" or "edere" or "edereen" or "emand";
+    }
+
     // A Spanish word cannot start with l followed by these consonant
     // clusters. Keep real l + vowel words, ll and foreign contractions.
     private static bool IsSpanishCapitalIWord(string after)
     {
-        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('S', 's');
+        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('S', 's').Replace('V', 'v');
         return word is "d" or "r" or "owa" ||
                word is ['d' or 'g' or 'm' or 'n' or 'r' or 's', 'a' or 'e' or 'i' or 'o' or 'u' or 'á' or 'é' or 'í' or 'ó' or 'ú', ..] ||
                word is ['n', 'c' or 'd' or 'f' or 'g' or 'm' or 's' or 't' or 'v', ..] or ['m', 'p' or 'b', ..];
@@ -1111,7 +1181,13 @@ public class NOcrDb
         }
 
         var neighbor = list[index];
-        return GetMatch(parentBitmap, list, neighbor, neighbor.Top, deepSeek, maxWrongPixels, lastDitch, italicFactor, BaselinePlacement.Unknown)?.Text ?? string.Empty;
+        var match = GetMatch(parentBitmap, list, neighbor, neighbor.Top, deepSeek, maxWrongPixels, lastDitch, italicFactor, BaselinePlacement.Unknown);
+        if (match?.Text == "f" && neighbor.NikseBitmap!.Height * 2 < neighbor.Baseline)
+        {
+            match = PlaceMark(match, GetBaselinePlacement(list, neighbor), neighbor);
+        }
+
+        return match?.Text ?? string.Empty;
     }
 
     /// <summary>
@@ -2707,6 +2783,7 @@ public class NOcrDb
         {
             (BaselinePlacement.OnBaseline, ",") when !HangsBelowBaseline(item) &&
                                                      item.NikseBitmap!.Height * 2 <= item.NikseBitmap.Width * 3 => ".",
+            (BaselinePlacement.AboveBaseline, "f") when item.NikseBitmap!.Height * 2 < item.Baseline => "'",
             (BaselinePlacement.AboveBaseline, ",") => "'",
             (BaselinePlacement.AboveBaseline, "„") => "\"",
             (BaselinePlacement.AboveBaseline, "o" or "O" or "0" or "Q") when HasEnclosedHole(item.NikseBitmap!) => "°",
