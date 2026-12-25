@@ -754,6 +754,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
             var sliderPosition = new Slider
             {
                 Minimum = 0,
+                ZIndex = -1, // its trimmed blank space must not cover the buttons
                 [AutomationProperties.NameProperty] = Se.Language.General.VideoPosition,
             };
             if (Se.Settings.Appearance.ShowHints)
