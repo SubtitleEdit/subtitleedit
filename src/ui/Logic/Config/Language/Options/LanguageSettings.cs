@@ -420,6 +420,15 @@ public class LanguageSettings
     public string WaveformToolbarItems { get; set; }
     public string MatchIconColorToTheme { get; set; }
     public string AnimateEmptyVideoBackdrop { get; set; }
+    public string ShowActorName { get; set; }
+    public string ActorNameSize { get; set; }
+    public string UseActorColors { get; set; }
+    public string AboveSubtitle { get; set; }
+    public string BeforeSubtitle { get; set; }
+    public string ActorNameOnly { get; set; }
+    public string SubtitleTextOnly { get; set; }
+    public string ActorNameAndText { get; set; }
+    public string ActorDisplayOff { get; set; }
     public string SubtitlePreviewProperties { get; set; }
     public string UsePositionFromSubtitleFile { get; set; }
     public string MarginIsPartOfSubtitleArea { get; set; }
@@ -864,6 +873,15 @@ public class LanguageSettings
         WaveformToolbarItems = "Waveform toolbar items";
         MatchIconColorToTheme = "Match icon color to theme foreground color";
         AnimateEmptyVideoBackdrop = "Animate empty video backdrop";
+        ShowActorName = "Show actor name";
+        ActorNameSize = "Actor name size (%)";
+        UseActorColors = "Use actor colors";
+        AboveSubtitle = "Above subtitle";
+        BeforeSubtitle = "Before subtitle";
+        ActorNameOnly = "Actor name";
+        SubtitleTextOnly = "Subtitle text";
+        ActorNameAndText = "Both";
+        ActorDisplayOff = "Off";
         SubtitlePreviewProperties = "Subtitle preview properties";
         UsePositionFromSubtitleFile = "Use position from subtitle file (TTML/PAC/EBU STL)";
         MarginIsPartOfSubtitleArea = "Margin is part of the subtitle area";

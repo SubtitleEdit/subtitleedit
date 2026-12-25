@@ -99,6 +99,9 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _mpvPreviewFontBold;
     [ObservableProperty] private ObservableCollection<AlignmentItem> __mpvPreviewFontAlignments;
     [ObservableProperty] private AlignmentItem _mpvPreviewSelectedFontAlignment;
+    [ObservableProperty] private int _previewActorNameIndex;
+    [ObservableProperty] private int _previewActorNameSize;
+    [ObservableProperty] private int _previewActorColorsIndex;
     [ObservableProperty] private ObservableCollection<MpvJustifyDisplay> _mpvPreviewJustifyItems;
     [ObservableProperty] private MpvJustifyDisplay _mpvPreviewSelectedJustify;
     [ObservableProperty] private ObservableCollection<MpvDeinterlaceDisplay> _mpvDeinterlaceItems;
@@ -1327,6 +1330,9 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         MpvPreviewFontName = video.MpvPreviewFontName;
+        PreviewActorNameIndex = (int)video.PreviewActorName;
+        PreviewActorNameSize = video.PreviewActorNameSize;
+        PreviewActorColorsIndex = (int)video.PreviewActorColors;
         MpvPreviewFontSize = video.MpvPreviewFontSize;
         MpvPreviewFontBold = video.MpvPreviewFontBold;
         MpvPreviewMarginVertical = video.MpvPreviewMarginVertical;
@@ -2256,6 +2262,9 @@ public partial class SettingsViewModel : ObservableObject
         video.SecondarySubtitleRememberFile = RememberSecondarySubtitleFile;
 
         video.MpvPreviewFontName = MpvPreviewFontName;
+        video.PreviewActorName = (ActorNamePosition)PreviewActorNameIndex;
+        video.PreviewActorNameSize = PreviewActorNameSize;
+        video.PreviewActorColors = (ActorColorMode)PreviewActorColorsIndex;
         video.MpvPreviewFontSize = MpvPreviewFontSize;
         video.MpvPreviewFontBold = MpvPreviewFontBold;
         video.MpvPreviewMarginVertical = MpvPreviewMarginVertical;

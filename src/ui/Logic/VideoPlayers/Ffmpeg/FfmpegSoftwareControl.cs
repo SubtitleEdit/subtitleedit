@@ -310,6 +310,11 @@ public class FfmpegSoftwareControl : Control
             {
                 foreach (var run in line.Runs)
                 {
+                    if (run.SizePercent != 100)
+                    {
+                        formatted.SetFontSize(blockPaint.FontSize * run.SizePercent / 100, lineStart + run.Start, run.Length);
+                    }
+
                     if (run.Italic)
                     {
                         formatted.SetFontStyle(FontStyle.Italic, lineStart + run.Start, run.Length);

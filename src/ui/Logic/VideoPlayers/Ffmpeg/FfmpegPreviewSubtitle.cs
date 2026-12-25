@@ -23,7 +23,7 @@ namespace Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 public sealed class FfmpegPreviewSubtitle
 {
     /// <summary>A part of <see cref="Line.Text"/> shown italic, bold and/or in a color of its own.</summary>
-    public readonly record struct StyleRun(int Start, int Length, bool Italic, bool Bold, Color? Color = null);
+    public readonly record struct StyleRun(int Start, int Length, bool Italic, bool Bold, Color? Color = null, int SizePercent = 100);
 
     /// <param name="Alignment">The line's own "\an" (1-9), null for the style's alignment.</param>
     public sealed record Line(double StartSeconds, double EndSeconds, string Text, StyleRun[] Runs, bool Secondary, int? Alignment = null, TextStyle? Style = null);
@@ -169,7 +169,7 @@ public sealed class FfmpegPreviewSubtitle
         var header = assaSubtitle.Header;
         if (string.IsNullOrEmpty(header))
         {
-            return Build(assaSubtitle, null, false);
+            return Build(assaSubtitle, null, false, null);
         }
 
         var names = AdvancedSubStationAlpha.GetStylesFromHeader(header).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -200,10 +200,13 @@ public sealed class FfmpegPreviewSubtitle
     /// subtitle is copied, so the caller can keep editing it; in SMPTE mode the times get the
     /// same 1001/1000 stretch the mpv preview applies.
     /// </summary>
-    public static FfmpegPreviewSubtitle Build(Subtitle subtitle, Subtitle? secondary, bool smpteMode)
+    public static FfmpegPreviewSubtitle Build(Subtitle subtitle, Subtitle? secondary, bool smpteMode) =>
+        Build(subtitle, secondary, smpteMode, Se.Settings.Video);
+
+    internal static FfmpegPreviewSubtitle Build(Subtitle subtitle, Subtitle? secondary, bool smpteMode, SeVideo? preview)
     {
         var lines = new List<Line>(subtitle.Paragraphs.Count + (secondary?.Paragraphs.Count ?? 0));
-        Add(lines, subtitle.Paragraphs, false, smpteMode);
+        Add(lines, subtitle.Paragraphs, false, smpteMode, preview: preview);
         if (secondary != null)
         {
             Add(lines, secondary.Paragraphs, true, smpteMode);
@@ -213,7 +216,7 @@ public sealed class FfmpegPreviewSubtitle
         return new FfmpegPreviewSubtitle(lines.OrderBy(l => l.StartSeconds).ToArray(), secondaryStyle);
     }
 
-    private static void Add(List<Line> lines, IEnumerable<Paragraph> paragraphs, bool secondary, bool smpteMode, Func<string?, TextStyle>? resolveStyle = null)
+    private static void Add(List<Line> lines, IEnumerable<Paragraph> paragraphs, bool secondary, bool smpteMode, Func<string?, TextStyle>? resolveStyle = null, SeVideo? preview = null)
     {
         foreach (var paragraph in paragraphs)
         {
@@ -222,6 +225,30 @@ public sealed class FfmpegPreviewSubtitle
             if (string.IsNullOrWhiteSpace(text) || p.EndTime.TotalSeconds <= p.StartTime.TotalSeconds)
             {
                 continue;
+            }
+
+            if (preview != null && ActorPreview.For(p, preview) is { } actor)
+            {
+                var prefix = actor.Label.Length == 0 ? string.Empty : actor.Label + actor.Separator;
+                var styled = new List<StyleRun>(runs.Length + 2);
+                if (prefix.Length > 0)
+                {
+                    styled.Add(new StyleRun(0, actor.Label.Length, false, false, actor.NameColor, actor.Size));
+                }
+
+                // Apply the base color first so explicit colors still win.
+                if (actor.TextColor.HasValue)
+                {
+                    styled.Add(new StyleRun(prefix.Length, text.Length, false, false, actor.TextColor));
+                }
+
+                foreach (var run in runs)
+                {
+                    styled.Add(run with { Start = run.Start + prefix.Length });
+                }
+
+                runs = styled.ToArray();
+                text = prefix + text;
             }
 
             lines.Add(new Line(p.StartTime.TotalSeconds, p.EndTime.TotalSeconds, text, runs, secondary, alignment, resolveStyle?.Invoke(p.Extra)));

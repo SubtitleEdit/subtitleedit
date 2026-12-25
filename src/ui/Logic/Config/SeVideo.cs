@@ -7,6 +7,9 @@ using System.Text.Json.Serialization;
 
 namespace Nikse.SubtitleEdit.Logic.Config;
 
+public enum ActorNamePosition { Off, Above, Before }
+public enum ActorColorMode { Off, Name, Text, Both }
+
 public class SeVideo
 {
     public SeVideoBurnIn BurnIn { get; set; }
@@ -109,6 +112,9 @@ public class SeVideo
     /// where the alignment put it and only decides where the shorter lines sit within it.
     /// </summary>
     public string MpvPreviewJustify { get; set; }
+    public ActorNamePosition PreviewActorName { get; set; }
+    public int PreviewActorNameSize { get; set; } = 75;
+    public ActorColorMode PreviewActorColors { get; set; }
 
     /// <summary>
     /// mpv's "deinterlace" option for the video player: "no", "auto" or "yes" (#15827). "auto"

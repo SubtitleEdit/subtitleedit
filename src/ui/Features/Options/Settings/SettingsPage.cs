@@ -870,6 +870,9 @@ public class SettingsPage : UserControl
                     Se.Language.General.FontSize,
                     Se.Language.General.Bold,
                     Se.Language.General.Alignment,
+                    Se.Language.Options.Settings.ShowActorName,
+                    Se.Language.Options.Settings.ActorNameSize,
+                    Se.Language.Options.Settings.UseActorColors,
                     Se.Language.Options.Settings.TextJustify,
                     Se.Language.Options.Settings.UsePositionFromSubtitleFile,
                     Se.Language.General.Margin,
@@ -1676,7 +1679,7 @@ public class SettingsPage : UserControl
             ColumnSpacing = 12,
             RowSpacing = 6,
         };
-        for (var i = 0; i < 15; i++)
+        for (var i = 0; i < 18; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Auto) });
         }
@@ -1722,6 +1725,30 @@ public class SettingsPage : UserControl
 
         grid.Add(labelShadowWidth, 14);
         grid.Add(numericUpDownShadowWidth, 14, 1);
+
+        var settings = Se.Language.Options.Settings;
+        AddActorChoice(15, settings.ShowActorName, nameof(vm.PreviewActorNameIndex),
+            [settings.ActorDisplayOff, settings.AboveSubtitle, settings.BeforeSubtitle]);
+
+        var sizeLabel = SettingsChrome.MakeLabel(settings.ActorNameSize);
+        grid.Add(sizeLabel, 16);
+        grid.Add(UiUtil.MakeNumericUpDownInt(60, 100, 75, 130, vm, nameof(vm.PreviewActorNameSize)).WithLabeledBy(sizeLabel), 16, 1);
+
+        AddActorChoice(17, settings.UseActorColors, nameof(vm.PreviewActorColorsIndex),
+            [settings.ActorDisplayOff, settings.ActorNameOnly, settings.SubtitleTextOnly, settings.ActorNameAndText]);
+
+        void AddActorChoice(int row, string caption, string property, string[] items)
+        {
+            var label = SettingsChrome.MakeLabel(caption);
+            var choice = new ComboBox
+            {
+                ItemsSource = items,
+                [!SelectingItemsControl.SelectedIndexProperty] = new Binding(property) { Source = vm, Mode = BindingMode.TwoWay },
+            }.WithLabeledBy(label);
+            choice.Classes.Add(StretchInGroupClass);
+            grid.Add(label, row);
+            grid.Add(choice, row, 1);
+        }
 
         foreach (var child in grid.Children)
         {

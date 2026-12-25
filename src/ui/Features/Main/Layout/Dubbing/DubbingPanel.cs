@@ -35,16 +35,6 @@ internal static class DubbingPanel
 
     private static readonly ConditionalWeakTable<Control, Action> Refreshers = new();
 
-    private static readonly (Color Dark, Color Light, Color DarkText, Color LightText)[] SpeakerColors =
-    [
-        (Color.Parse("#3C3489"), Color.Parse("#EEEDFE"), Color.Parse("#CECBF6"), Color.Parse("#3C3489")),
-        (Color.Parse("#085041"), Color.Parse("#E1F5EE"), Color.Parse("#9FE1CB"), Color.Parse("#085041")),
-        (Color.Parse("#712B13"), Color.Parse("#FAECE7"), Color.Parse("#F5C4B3"), Color.Parse("#712B13")),
-        (Color.Parse("#72243E"), Color.Parse("#FBEAF0"), Color.Parse("#F4C0D1"), Color.Parse("#72243E")),
-        (Color.Parse("#0C447C"), Color.Parse("#E6F1FB"), Color.Parse("#B5D4F4"), Color.Parse("#0C447C")),
-        (Color.Parse("#633806"), Color.Parse("#FAEEDA"), Color.Parse("#FAC775"), Color.Parse("#633806")),
-    ];
-
     private static IBrush[]? _speakerBackgrounds;
     private static IBrush[]? _speakerForegrounds;
 
@@ -633,9 +623,9 @@ internal static class DubbingPanel
 
     private static Border MakeSpeakerChip(string actor)
     {
-        var index = GetSpeakerColorIndex(actor);
-        _speakerBackgrounds ??= SpeakerColors.Select(c => EditorChrome.Themed(c.Dark, c.Light)).ToArray();
-        _speakerForegrounds ??= SpeakerColors.Select(c => EditorChrome.Themed(c.DarkText, c.LightText)).ToArray();
+        var index = SpeakerPalette.GetIndex(actor);
+        _speakerBackgrounds ??= SpeakerPalette.Colors.Select(c => EditorChrome.Themed(c.Dark, c.Light)).ToArray();
+        _speakerForegrounds ??= SpeakerPalette.Colors.Select(c => EditorChrome.Themed(c.DarkText, c.LightText)).ToArray();
         return new Border
         {
             Background = _speakerBackgrounds[index],
@@ -653,18 +643,6 @@ internal static class DubbingPanel
         };
     }
 
-    /// <summary>The same speaker gets the same color in every run (string.GetHashCode is randomized per process).</summary>
-    internal static int GetSpeakerColorIndex(string actor)
-    {
-        var hash = 0;
-        foreach (var c in actor.ToUpperInvariant())
-        {
-            hash = unchecked(hash * 31 + c);
-        }
-
-        return (int)((uint)hash % (uint)SpeakerColors.Length);
-    }
-
     /// <summary>
     /// Fills a row's speaker line: the actor in their speaker color, then the engine and voice in a
     /// dimmer color, e.g. "Anna · Kokoro: af_heart". Returns the whole line as plain text.
@@ -677,8 +655,8 @@ internal static class DubbingPanel
         inlines.Clear();
         if (actor.Length > 0)
         {
-            _speakerForegrounds ??= SpeakerColors.Select(c => EditorChrome.Themed(c.DarkText, c.LightText)).ToArray();
-            inlines.Add(new Run(actor) { Foreground = _speakerForegrounds[GetSpeakerColorIndex(actor)], FontWeight = FontWeight.SemiBold });
+            _speakerForegrounds ??= SpeakerPalette.Colors.Select(c => EditorChrome.Themed(c.DarkText, c.LightText)).ToArray();
+            inlines.Add(new Run(actor) { Foreground = _speakerForegrounds[SpeakerPalette.GetIndex(actor)], FontWeight = FontWeight.SemiBold });
         }
 
         if (voiceText.Length > 0)

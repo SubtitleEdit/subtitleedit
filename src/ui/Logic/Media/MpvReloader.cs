@@ -233,6 +233,7 @@ public class MpvReloader : IMpvReloader
         {
             // Pens, window positions and karaoke timing, sized and placed like YouTube's player.
             subtitle = YttToAssa.Convert(subtitle, VideoWidth, VideoHeight);
+            ActorPreview.Apply(subtitle, Se.Settings.Video);
             SecondarySubtitleMerger.AddSecondarySubtitle(subtitle, subtitleSecondary, SmpteMode);
             AssaCentisecondTiming.FloorToCentiseconds(subtitle);
             return (subtitle, subtitle.ToText(_assFormat), 0, false);
@@ -244,6 +245,7 @@ public class MpvReloader : IMpvReloader
             // No extra copy here: "subtitle" is already RefreshMpv's private copy, and
             // Convert deep-copies its input again internally without mutating it.
             subtitle = WebVttToAssa.Convert(subtitle, defaultStyle, VideoWidth, VideoHeight);
+            ActorPreview.Apply(subtitle, Se.Settings.Video);
             SecondarySubtitleMerger.AddSecondarySubtitle(subtitle, subtitleSecondary, SmpteMode);
             AssaCentisecondTiming.FloorToCentiseconds(subtitle);
             // The WebVTT path never used the hash memo, so keep it untouched (HashValid false).
@@ -303,6 +305,7 @@ public class MpvReloader : IMpvReloader
             SubtitlePositionToAssa.ApplyPositions(subtitle, oldHeader, usePositions);
         }
 
+        ActorPreview.Apply(subtitle, Se.Settings.Video);
         SecondarySubtitleMerger.AddSecondarySubtitle(subtitle, subtitleSecondary, SmpteMode);
         // ASSA centiseconds rounded up past the frame lost the first frame (issue #15520).
         AssaCentisecondTiming.FloorToCentiseconds(subtitle);

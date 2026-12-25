@@ -14,6 +14,7 @@ using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.ActorVoices;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Main;
@@ -326,8 +327,8 @@ public class DubbingLayoutTests
     [Fact]
     public void SpeakerColors_AreStableAndIgnoreCase()
     {
-        Assert.Equal(DubbingPanel.GetSpeakerColorIndex("Anna"), DubbingPanel.GetSpeakerColorIndex("ANNA"));
-        Assert.InRange(DubbingPanel.GetSpeakerColorIndex("Narrator"), 0, 5);
+        Assert.Equal(SpeakerPalette.GetIndex("Anna"), SpeakerPalette.GetIndex("ANNA"));
+        Assert.InRange(SpeakerPalette.GetIndex("Narrator"), 0, 5);
     }
 
     [Fact]
