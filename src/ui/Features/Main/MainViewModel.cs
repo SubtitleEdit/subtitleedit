@@ -20255,12 +20255,15 @@ public partial class MainViewModel :
         // then cut off the last characters again (#16015).
         var editTextBox = selectedItems.Count == 1 ? GetFocusedTextBoxWrapper() ?? EditTextBox : null;
         var reselectAll = TextBoxSurroundToggler.IsWholeTextSelected(editTextBox);
+        var wrapEdit = editTextBox is { IsReadOnly: false } && (editTextBox.IsFocused || reselectAll);
 
         var newTexts = TextBoxSurroundToggler.ApplyToTexts(
             behavior, scope, surroundLeft, selectedItems.Select(p => p.Text), surroundRight);
         for (var i = 0; i < selectedItems.Count; i++)
         {
-            selectedItems[i].Text = newTexts[i];
+            selectedItems[i].Text = wrapEdit
+                ? TextBoxAutoWrap.WrapAfterSurround(selectedItems[i].Text, newTexts[i], out _)
+                : newTexts[i];
         }
 
         if (reselectAll)

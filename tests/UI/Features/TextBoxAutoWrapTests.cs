@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Threading;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Shared.TextBoxUtils;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -14,11 +16,13 @@ public class TextBoxAutoWrapTests : IDisposable
 {
     private readonly bool _originalAutoWrap = Se.Settings.General.SubtitleTextBoxAutoWrapWhileTyping;
     private readonly int _originalMaxLength = Se.Settings.General.SubtitleLineMaximumLength;
+    private readonly int _originalMaxLines = Se.Settings.General.MaxNumberOfLines;
 
     public void Dispose()
     {
         Se.Settings.General.SubtitleTextBoxAutoWrapWhileTyping = _originalAutoWrap;
         Se.Settings.General.SubtitleLineMaximumLength = _originalMaxLength;
+        Se.Settings.General.MaxNumberOfLines = _originalMaxLines;
     }
 
     [Fact]
@@ -145,6 +149,71 @@ public class TextBoxAutoWrapTests : IDisposable
         Type(textBox, string.Empty);
 
         Assert.Equal(text, textBox.Text);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("بريسبان", "(بريسبان)،", "أستراليا")]
+    [InlineData("أستراليا", "بريسبان،", "(أستراليا)")]
+    public void SurroundSelection_Crosses37Characters_WrapsAndKeepsSelection(string word, string first, string last)
+    {
+        // The combining mark in عاماً counts with its base character (#18053).
+        const string prefix = "(نايجيل)، 37 عاماً، ";
+        const string text = prefix + "بريسبان، أستراليا.";
+        Assert.Equal(37, text.CountCharacters(false));
+
+        var box = Surround(text, word, 37);
+        Assert.Equal(prefix + first + Environment.NewLine + last + ".", box.Text);
+        Assert.Equal("(" + word + ")", box.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void SurroundSelection_SpanningBreak_KeepsBothWordsSelected()
+    {
+        var box = Surround("One two three", "two three", 13);
+        Assert.Equal("One (two" + Environment.NewLine + "three)", box.Text);
+        Assert.Equal("(two" + Environment.NewLine + "three)", box.SelectedText);
+    }
+
+    [AvaloniaFact]
+    public void SurroundWholeText_SkipsSpacePastLimitAndSpacesInsideTags()
+    {
+        Se.Settings.General.SubtitleTextBoxAutoWrapWhileTyping = true;
+        Se.Settings.General.SubtitleLineMaximumLength = 11;
+        Se.Settings.General.MaxNumberOfLines = 2;
+        const string text = "One two end";
+        const string surrounded = "♪ One two end ♪";
+
+        var result = TextBoxAutoWrap.WrapAfterSurround(text, surrounded, out var index);
+        Assert.Equal("♪ One two" + Environment.NewLine + "end ♪", result);
+        Assert.Equal(9, index);
+
+        const string tagged = "<font face='Arial'>(abcdefghijk)</font>";
+        Assert.Equal(tagged, TextBoxAutoWrap.WrapAfterSurround("abcdefghijk", tagged, out _));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("Hello world", 11, false, 2, "Hello (world)")]
+    [InlineData("Hello world", 11, true, 1, "Hello (world)")]
+    [InlineData("Hello world", 10, true, 2, "Hello (world)")]
+    [InlineData("Hello world", 13, true, 2, "Hello (world)")]
+    [InlineData("Hello\nworld", 11, true, 2, "Hello\n(world)")]
+    public void SurroundSelection_LeavesLineBreaksAlone(string text, int limit, bool enabled, int maxLines, string expected)
+    {
+        var box = Surround(text, "world", limit, enabled, maxLines);
+        Assert.Equal(expected, box.Text);
+        Assert.Equal("(world)", box.SelectedText);
+    }
+
+    private static TextBox Surround(string text, string word, int limit, bool enabled = true, int maxLines = 2)
+    {
+        Se.Settings.General.SubtitleTextBoxAutoWrapWhileTyping = enabled;
+        Se.Settings.General.SubtitleLineMaximumLength = limit;
+        Se.Settings.General.MaxNumberOfLines = maxLines;
+        var start = text.IndexOf(word, StringComparison.Ordinal);
+        var box = new TextBox { AcceptsReturn = true, Text = text, SelectionStart = start, SelectionEnd = start + word.Length };
+        Assert.True(TextBoxSurroundToggler.ToggleSelection(new TextBoxWrapper(box), "(", ")"));
+        Dispatcher.UIThread.RunJobs();
+        return box;
     }
 
     private static void Type(TextBox textBox, string text)
