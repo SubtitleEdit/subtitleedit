@@ -17,7 +17,6 @@ using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
 using Optris.Icons.Avalonia;
-using System;
 using System.Linq;
 
 namespace Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
@@ -184,9 +183,18 @@ public class MultipleReplaceWindow : Window
             var widths = settings.ColumnWidths ??= new();
             foreach (var column in columns)
             {
-                if (column.Tag is string key && column.Width.IsAbsolute && column.Width != defaults[column])
+                if (column.Tag is not string key)
+                {
+                    continue;
+                }
+
+                if (column.Width.IsAbsolute && column.Width != defaults[column])
                 {
                     widths[key] = column.Width.Value;
+                }
+                else
+                {
+                    widths.Remove(key);
                 }
             }
         };

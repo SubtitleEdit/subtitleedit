@@ -72,17 +72,30 @@ public class MultipleReplaceLayoutTests
         try
         {
             Se.Settings.General.RememberPositionAndSize = remember;
+            var widths = Se.Settings.Edit.MultipleReplace.ColumnWidths;
+            widths["RuleNumber"] = 91;
             var vm = Open();
-            vm.RulesTable.Columns[3].Width = new GridLength(357);
-            vm.FixesTable!.Columns[3].Width = new GridLength(385);
-            vm.Window!.Close();
+            try
+            {
+                Assert.Equal(remember ? 91 : 56, vm.RulesTable.Columns[2].ActualWidth);
+                vm.RulesTable.Columns[2].Width = new GridLength(56);
+                vm.RulesTable.Columns[3].Width = new GridLength(357);
+                vm.FixesTable!.Columns[3].Width = new GridLength(385);
+                vm.Window!.Width = 1400;
+                Dispatcher.UIThread.RunJobs();
+            }
+            finally
+            {
+                vm.Window!.Close();
+            }
 
             vm = Open();
             try
             {
                 Assert.Equal(remember ? 357 : 220, vm.RulesTable.Columns[3].ActualWidth);
                 Assert.Equal(remember ? 385 : 300, vm.FixesTable!.Columns[3].ActualWidth);
-                Assert.Equal(remember ? 2 : 0, Se.Settings.Edit.MultipleReplace.ColumnWidths.Count);
+                Assert.Equal(remember ? 2 : 1, widths.Count);
+                Assert.Equal(!remember, widths.ContainsKey("RuleNumber"));
             }
             finally
             {
