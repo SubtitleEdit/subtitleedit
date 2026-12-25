@@ -1860,7 +1860,7 @@ public static partial class InitListViewAndEditBox
             durationPanel.LayoutUpdated -= FitTimeFields;
             var row = host.RowDefinitions[Grid.GetRow(editGrid)];
             var height = Math.Ceiling(durationPanel.Bounds.Bottom + EditGridMargin * 2);
-            if (row.Height.IsAbsolute && row.Height.Value < height)
+            if (vm.PreferredEditSectionHeight == null && row.Height.IsAbsolute && row.Height.Value < height)
             {
                 row.Height = new GridLength(height);
             }
@@ -2537,28 +2537,7 @@ public static partial class InitListViewAndEditBox
             Grid.SetRow(editGrid, editRowIndex);
             mainGrid.Children.Add(editGrid);
 
-            // GridSplitter overlaying the boundary between the subtitle grid (row 0) and the
-            // edit box (row 1) so the text box section can be resized vertically, like SE4
-            // (#10271). The splitter lives in the edit box's own row (no extra row - an extra
-            // row would shrink the grid viewport and break the grid scroll perf tests); with
-            // VerticalAlignment.Top it resizes the row above (grid, Star) and its own row
-            // (edit box, Auto -> becomes Pixel once the user drags). The negative top margin
-            // centers the 4 px strip on the boundary.
-            // With the text box above the grid the splitter sits on the edit row's bottom edge.
-            var above = editBoxPosition == SubtitleEditBoxPosition.Above;
-            var editBoxSplitter = new GridSplitter
-            {
-                Height = UiUtil.SplitterWidthOrHeight,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = above ? VerticalAlignment.Bottom : VerticalAlignment.Top,
-                Margin = above
-                    ? new Thickness(0, 0, 0, -UiUtil.SplitterWidthOrHeight / 2.0)
-                    : new Thickness(0, -UiUtil.SplitterWidthOrHeight / 2.0, 0, 0)
-            };
-            Grid.SetRow(editBoxSplitter, editRowIndex);
-            mainGrid.Children.Add(editBoxSplitter);
-
-            TrackEditSectionMinimumHeight(mainGrid.RowDefinitions[editRowIndex], textEditGrid);
+            AttachEditBoxSplitter(vm, mainGrid, editRowIndex, textEditGrid, editBoxPosition == SubtitleEditBoxPosition.Above);
         }
 
 
@@ -2618,23 +2597,47 @@ public static partial class InitListViewAndEditBox
     /// </summary>
     internal static void AttachDetachedEditBoxSplitter(MainViewModel vm, Grid hostGrid, Grid editSection)
     {
-        var row = MakeEditSectionRow(null);
-        hostGrid.RowDefinitions[1].Height = KeepUserEditSectionHeight(vm, row.Height, row.MinHeight);
-        hostGrid.RowDefinitions[1].MinHeight = row.MinHeight;
-        vm.EditSectionRow = hostGrid.RowDefinitions[1];
-
-        var editBoxSplitter = new GridSplitter
-        {
-            Height = UiUtil.SplitterWidthOrHeight,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(0, -UiUtil.SplitterWidthOrHeight / 2.0, 0, 0)
-        };
-        Grid.SetRow(editBoxSplitter, 1);
-        hostGrid.Children.Add(editBoxSplitter);
-
+        hostGrid.RowDefinitions[1] = MakeEditSectionRow(vm);
         var textEditGrid = editSection.Children.OfType<Grid>().First(g => g.Name == "SubtitleTextEditGrid");
-        TrackEditSectionMinimumHeight(hostGrid.RowDefinitions[1], textEditGrid);
+        AttachEditBoxSplitter(vm, hostGrid, 1, textEditGrid, above: false);
+    }
+
+    private static void AttachEditBoxSplitter(MainViewModel vm, Grid host, int index, Grid textEditGrid, bool above)
+    {
+        var row = host.RowDefinitions[index];
+        TrackEditSectionMinimumHeight(row, textEditGrid);
+
+        // Overlay the boundary so the larger hit target costs no grid or editor space.
+        const int grip = 8;
+        var line = new Border { Height = 1, Background = EditorChrome.SeparatorBrush, VerticalAlignment = VerticalAlignment.Center };
+        var splitter = new GridSplitter
+        {
+            Height = grip,
+            ResizeDirection = GridResizeDirection.Rows,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = above ? VerticalAlignment.Bottom : VerticalAlignment.Top,
+            Margin = above ? new Thickness(0, 0, 0, -grip / 2) : new Thickness(0, -grip / 2, 0, 0),
+            Template = new FuncControlTemplate<GridSplitter>((_, _) =>
+                new Border { Background = Brushes.Transparent, Child = line }),
+        };
+        splitter.PointerEntered += (_, _) => { line.Background = EditorChrome.AccentBrush; line.Height = 3; };
+        splitter.PointerExited += (_, _) => { line.Background = EditorChrome.SeparatorBrush; line.Height = 1; };
+
+        double before = 0;
+        void RememberChange()
+        {
+            if (row.Height.IsAbsolute && row.Height.Value != before)
+            {
+                vm.PreferredEditSectionHeight = row.Height.Value;
+            }
+        }
+
+        splitter.DragStarted += (_, _) => before = row.Height.Value;
+        splitter.DragCompleted += (_, _) => RememberChange();
+        splitter.AddHandler(InputElement.KeyDownEvent, (_, _) => before = row.Height.Value, RoutingStrategies.Tunnel);
+        splitter.AddHandler(InputElement.KeyDownEvent, (_, _) => RememberChange(), RoutingStrategies.Bubble, handledEventsToo: true);
+        Grid.SetRow(splitter, index);
+        host.Children.Add(splitter);
     }
 
     // Background for a grid cell tinted with the error color. The row's IsSelected goes along
@@ -2925,41 +2928,10 @@ public static partial class InitListViewAndEditBox
     /// layout pass replaces both with the measured value (TrackEditSectionMinimumHeight), based on
     /// the text column. The time controls scroll independently.
     /// </summary>
-    private static RowDefinition MakeEditSectionRow(MainViewModel? vm)
+    private static RowDefinition MakeEditSectionRow(MainViewModel vm)
     {
         var floor = EditGridMinimumHeight + EditGridMargin * 2;
-        var row = new RowDefinition(new GridLength(floor, GridUnitType.Pixel)) { MinHeight = floor };
-        if (vm != null)
-        {
-            row.Height = KeepUserEditSectionHeight(vm, row.Height, floor);
-            vm.EditSectionRow = row;
-        }
-
-        return row;
-    }
-
-    /// <summary>
-    /// The height for a freshly built edit section row: the previous row's height when the user
-    /// dragged it taller than its floor, otherwise <paramref name="defaultHeight"/>. Every layout
-    /// rebuild (Settings OK/Apply, layout switch, undock) creates a new row, so without this the
-    /// text box snapped back to its minimum size (#15318). A row still at its floor is the
-    /// untouched seed and is not carried over, so the new row keeps tracking the measured floor.
-    /// </summary>
-    private static GridLength KeepUserEditSectionHeight(MainViewModel vm, GridLength defaultHeight, double floor)
-    {
-        var oldRow = vm.EditSectionRow;
-        if (oldRow == null || !oldRow.Height.IsAbsolute)
-        {
-            return defaultHeight;
-        }
-
-        var oldHeight = oldRow.Height.Value;
-        if (oldHeight <= oldRow.MinHeight + 0.5 || oldHeight <= floor)
-        {
-            return defaultHeight;
-        }
-
-        return new GridLength(oldHeight, GridUnitType.Pixel);
+        return vm.EditSectionRow = new RowDefinition(new GridLength(vm.PreferredEditSectionHeight ?? floor)) { MinHeight = floor };
     }
 
     /// <summary>

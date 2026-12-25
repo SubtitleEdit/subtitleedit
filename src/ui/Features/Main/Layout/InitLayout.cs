@@ -52,12 +52,18 @@ public static partial class InitLayout
             return new LayoutPositions();
         }
 
-        var positions = new LayoutPositions();
+        // Use one field for every layout. Never turn an automatic fit into a user preference.
+        var editRow = FindEditRow(contentGrid);
+        var positions = new LayoutPositions
+        {
+            EditSectionHeight = editRow != null && contentGrid.DataContext is MainViewModel vm
+                ? vm.PreferredEditSectionHeight ?? 0 : 0,
+        };
 
         // Save main grid row heights + unit types
         foreach (var rowDef in contentGrid.RowDefinitions)
         {
-            positions.RowHeights.Add(rowDef.ActualHeight - TrackHeight(rowDef));
+            positions.RowHeights.Add(rowDef == editRow ? 0 : rowDef.ActualHeight - TrackHeight(rowDef));
             positions.RowUnitTypes.Add(rowDef.Height.GridUnitType);
         }
 
@@ -69,16 +75,14 @@ public static partial class InitLayout
         }
 
         // Look for nested grids
-        Grid? savedNestedGrid = null;
         foreach (var child in contentGrid.Children)
         {
             if (child is Border border && border.Child is Grid nestedGrid)
             {
-                savedNestedGrid = nestedGrid;
                 // Save nested grid row heights + unit types
                 foreach (var rowDef in nestedGrid.RowDefinitions)
                 {
-                    positions.NestedRowHeights.Add(rowDef.ActualHeight - TrackHeight(rowDef));
+                    positions.NestedRowHeights.Add(rowDef == editRow ? 0 : rowDef.ActualHeight - TrackHeight(rowDef));
                     positions.NestedRowUnitTypes.Add(rowDef.Height.GridUnitType);
                 }
 
@@ -93,47 +97,51 @@ public static partial class InitLayout
             }
         }
 
-        // In layouts such as 1 and 10 the edit splitter is deeper than the grids above.
-        // Save only a user-set height, not the minimum measured from the labels (#17821).
-        var editRow = FindEditRow(contentGrid);
-        if (editRow != null && editRow.Height.IsAbsolute && editRow.Height.Value > editRow.MinHeight + 0.5 &&
-            !contentGrid.RowDefinitions.Contains(editRow) && savedNestedGrid?.RowDefinitions.Contains(editRow) != true)
-        {
-            positions.EditSectionHeight = editRow.Height.Value;
-        }
-
         return positions;
     }
 
     public static void RestoreLayoutPositions(LayoutPositions positions, Grid? contentGrid)
     {
-        if (contentGrid == null ||
-            contentGrid.Children.Count == 0 ||
-            positions.ColumnWidths.Count + positions.RowHeights.Count == 0)
+        if (contentGrid == null || contentGrid.Children.Count == 0)
         {
             return;
         }
 
-        // Restore main grid row heights - preserve Pixel, restore Star ratio, keep Auto
-        for (var i = 0; i < Math.Min(contentGrid.RowDefinitions.Count, positions.RowHeights.Count); i++)
-        {
-            var savedHeight = positions.RowHeights[i];
-            var unitType = i < positions.RowUnitTypes.Count ? positions.RowUnitTypes[i] : GridUnitType.Pixel; // default pixel
-            if (savedHeight <= 0)
-            {
-                continue;
-            }
+        var editRow = FindEditRow(contentGrid);
+        var editHeight = positions.EditSectionHeight;
 
-            if (unitType == GridUnitType.Pixel)
+        void RestoreRows(Grid grid, List<double> heights, List<GridUnitType> units)
+        {
+            for (var i = 0; i < Math.Min(grid.RowDefinitions.Count, heights.Count); i++)
             {
-                contentGrid.RowDefinitions[i].Height = new GridLength(savedHeight + TrackHeight(contentGrid.RowDefinitions[i]), GridUnitType.Pixel);
+                var row = grid.RowDefinitions[i];
+                var height = heights[i];
+                var unit = i < units.Count ? units[i] : GridUnitType.Pixel;
+                if (height <= 0 || !double.IsFinite(height))
+                {
+                    continue;
+                }
+
+                if (row == editRow)
+                {
+                    // Older snapshots stored shallow editor rows only in the generic arrays.
+                    if (editHeight == 0 && unit == GridUnitType.Pixel && height > row.MinHeight)
+                    {
+                        editHeight = height;
+                    }
+                }
+                else if (unit == GridUnitType.Pixel)
+                {
+                    row.Height = new GridLength(height + TrackHeight(row));
+                }
+                else if (unit == GridUnitType.Star)
+                {
+                    row.Height = new GridLength(height, GridUnitType.Star);
+                }
             }
-            else if (unitType == GridUnitType.Star)
-            {
-                contentGrid.RowDefinitions[i].Height = new GridLength(savedHeight, GridUnitType.Star);
-            }
-            // Auto: do nothing
         }
+
+        RestoreRows(contentGrid, positions.RowHeights, positions.RowUnitTypes);
 
         // Restore main grid column widths - preserve Pixel, restore Star ratio, keep Auto
         for (var i = 0; i < Math.Min(contentGrid.ColumnDefinitions.Count, positions.ColumnWidths.Count); i++)
@@ -161,26 +169,7 @@ public static partial class InitLayout
         {
             if (child is Border border && border.Child is Grid nestedGrid)
             {
-                // Restore nested grid row heights - preserve Pixel, restore Star ratio, keep Auto
-                for (var i = 0; i < Math.Min(nestedGrid.RowDefinitions.Count, positions.NestedRowHeights.Count); i++)
-                {
-                    var savedHeight = positions.NestedRowHeights[i];
-                    var unitType = i < positions.NestedRowUnitTypes.Count ? positions.NestedRowUnitTypes[i] : GridUnitType.Pixel;
-                    if (savedHeight <= 0)
-                    {
-                        continue;
-                    }
-
-                    if (unitType == GridUnitType.Pixel)
-                    {
-                        nestedGrid.RowDefinitions[i].Height = new GridLength(savedHeight + TrackHeight(nestedGrid.RowDefinitions[i]), GridUnitType.Pixel);
-                    }
-                    else if (unitType == GridUnitType.Star)
-                    {
-                        nestedGrid.RowDefinitions[i].Height = new GridLength(savedHeight, GridUnitType.Star);
-                    }
-                    // Auto: do nothing
-                }
+                RestoreRows(nestedGrid, positions.NestedRowHeights, positions.NestedRowUnitTypes);
 
                 // Restore nested grid column widths (video/list view splitter) - preserve Pixel, restore Star ratio, keep Auto
                 for (var i = 0; i < Math.Min(nestedGrid.ColumnDefinitions.Count, positions.NestedColumnWidths.Count); i++)
@@ -207,11 +196,10 @@ public static partial class InitLayout
             }
         }
 
-        var editRow = FindEditRow(contentGrid);
-        if (editRow != null && editRow.Height.IsAbsolute &&
-            positions.EditSectionHeight > editRow.MinHeight && double.IsFinite(positions.EditSectionHeight))
+        if (editRow != null && contentGrid.DataContext is MainViewModel vm && editHeight > 0 && double.IsFinite(editHeight))
         {
-            editRow.Height = new GridLength(positions.EditSectionHeight);
+            vm.PreferredEditSectionHeight = editHeight;
+            editRow.Height = new GridLength(Math.Max(editHeight, editRow.MinHeight));
         }
     }
 
