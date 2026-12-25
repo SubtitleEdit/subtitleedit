@@ -138,25 +138,23 @@ internal static class RightToLeftHelper
     }
 
     /// <summary>
-    /// Re-runs the subtitle grid's cell bindings after the right to left mode
-    /// changed: the per line flow direction converter reads the setting, and
-    /// bindings do not re-evaluate on their own when a setting changes. Rebinding
-    /// the items source re-creates the rows; selection and scroll position are
-    /// restored.
+    /// Re-run the direction converter on visible cells. Newly realized rows read the
+    /// current setting when bound. Detaching ItemsSource during startup can leave
+    /// SelectedItem stuck on the first row even as the highlight moves (#18051).
     /// </summary>
-    internal static void RefreshDataGridBindings(TableView? grid, System.Collections.IEnumerable? itemsSource, object? selected)
+    internal static void RefreshDataGridBindings(TableView? grid)
     {
         if (grid == null)
         {
             return;
         }
 
-        grid.ItemsSource = null;
-        grid.ItemsSource = itemsSource;
-        if (selected != null)
+        foreach (var container in grid.GetRealizedContainers())
         {
-            grid.SelectedItem = selected;
-            grid.ScrollIntoView(selected);
+            if (container.DataContext is SubtitleLineViewModel line)
+            {
+                line.RefreshTextRendering();
+            }
         }
     }
 

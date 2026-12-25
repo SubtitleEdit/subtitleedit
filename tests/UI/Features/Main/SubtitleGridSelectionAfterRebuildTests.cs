@@ -1,10 +1,12 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Logic.Config;
 using System.Reflection;
 
 namespace UITests.Features.Main;
@@ -27,6 +29,42 @@ public class SubtitleGridSelectionAfterRebuildTests : IDisposable
         }
 
         _windows.Clear();
+    }
+
+    [AvaloniaFact]
+    public async Task RightToLeftRefresh_PlayTranslatePreservesTextAfterRestoringSelection()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        var (window, vm) = ShowMainWindowWithLines(0);
+
+        // Startup attaches the populated list before the posted selection of the
+        // remembered line. The RTL refresh can run while row 0 is still current (#18051).
+        var rows = Enumerable.Range(1, 12).Select(i => new SubtitleLineViewModel(
+            new Paragraph($"Line {i}", i * 2000, i * 2000 + 1500), null!) { Number = i }).ToList();
+        var expectedText = rows.Select(row => row.Text).ToArray();
+        typeof(MainViewModel).GetMethod("SetSubtitles", BindingFlags.Instance | BindingFlags.NonPublic,
+            [typeof(List<SubtitleLineViewModel>)])!.Invoke(vm, [rows]);
+        vm.RightToLeftToggleCommand.Execute(null);
+        vm.SelectAndScrollToSubtitle(vm.Subtitles[10]);
+        await SettleAsync(window);
+        Assert.Equal(FlowDirection.RightToLeft, vm.SubtitleGrid.FlowDirection);
+        Assert.Equal("Line 11", vm.EditTextBox.Text);
+
+        vm.EditTextBox.Focus();
+        vm.EditTextBox.SelectAll();
+        var previous = vm.GoToPrevSubtitlePlayTranslateCommand;
+        var next = vm.GoToNextSubtitlePlayTranslateCommand;
+        foreach (var (command, index) in new[] { (previous, 9), (previous, 8), (next, 9) })
+        {
+            command.Execute(null);
+            await SettleAsync(window);
+
+            Assert.Equal(expectedText, vm.Subtitles.Select(row => row.Text));
+            Assert.Same(vm.Subtitles[index], vm.SelectedSubtitle);
+            Assert.Same(vm.SelectedSubtitle, vm.SubtitleGrid.SelectedItem);
+            Assert.Equal(expectedText[index], vm.EditTextBox.SelectedText);
+        }
     }
 
     [AvaloniaFact]
