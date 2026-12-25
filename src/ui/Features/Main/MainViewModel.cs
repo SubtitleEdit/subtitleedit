@@ -16920,7 +16920,9 @@ public partial class MainViewModel :
             // An import or a reset brought its own column widths - don't let the rebuild below
             // carry the on-screen ones over them (#17217).
             SubtitleGridColumnManager = null;
-            PreferredEditSectionHeight = null;
+            // Undocked controls rebuild asynchronously without the docked grid restore below.
+            var height = Se.Settings.Appearance.CurrentLayoutPositions.EditSectionHeight;
+            PreferredEditSectionHeight = height > 0 && double.IsFinite(height) ? height : null;
         }
 
         if (AreVideoControlsUndocked)

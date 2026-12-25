@@ -2609,7 +2609,6 @@ public static partial class InitListViewAndEditBox
 
         // Overlay the boundary so the larger hit target costs no grid or editor space.
         const int grip = 8;
-        var line = new Border { Height = 1, Background = EditorChrome.SeparatorBrush, VerticalAlignment = VerticalAlignment.Center };
         var splitter = new GridSplitter
         {
             Height = grip,
@@ -2618,10 +2617,27 @@ public static partial class InitListViewAndEditBox
             VerticalAlignment = above ? VerticalAlignment.Bottom : VerticalAlignment.Top,
             Margin = above ? new Thickness(0, 0, 0, -grip / 2) : new Thickness(0, -grip / 2, 0, 0),
             Template = new FuncControlTemplate<GridSplitter>((_, _) =>
-                new Border { Background = Brushes.Transparent, Child = line }),
+            {
+                var line = new Border
+                {
+                    Height = 1,
+                    Background = EditorChrome.SeparatorBrush,
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                var target = new Border { Background = Brushes.Transparent, Child = line };
+                target.PointerEntered += (_, _) =>
+                {
+                    line.Background = EditorChrome.AccentBrush;
+                    line.Height = 3;
+                };
+                target.PointerExited += (_, _) =>
+                {
+                    line.Background = EditorChrome.SeparatorBrush;
+                    line.Height = 1;
+                };
+                return target;
+            }),
         };
-        splitter.PointerEntered += (_, _) => { line.Background = EditorChrome.AccentBrush; line.Height = 3; };
-        splitter.PointerExited += (_, _) => { line.Background = EditorChrome.SeparatorBrush; line.Height = 1; };
 
         double before = 0;
         void RememberChange()
@@ -2931,7 +2947,8 @@ public static partial class InitListViewAndEditBox
     private static RowDefinition MakeEditSectionRow(MainViewModel vm)
     {
         var floor = EditGridMinimumHeight + EditGridMargin * 2;
-        return vm.EditSectionRow = new RowDefinition(new GridLength(vm.PreferredEditSectionHeight ?? floor)) { MinHeight = floor };
+        vm.EditSectionRow = new RowDefinition(new GridLength(vm.PreferredEditSectionHeight ?? floor)) { MinHeight = floor };
+        return vm.EditSectionRow;
     }
 
     /// <summary>

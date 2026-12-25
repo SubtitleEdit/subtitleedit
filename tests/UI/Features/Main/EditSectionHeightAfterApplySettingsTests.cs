@@ -1,30 +1,49 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Layout;
-using Avalonia.VisualTree;
-using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.Layout;
-using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Features.Options.Settings;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Main;
 
-/// <summary>
-/// Settings OK/Apply rebuilds the whole main layout, which creates a new edit section row.
-/// A text box the user had dragged taller snapped back to its minimum size (#15318).
-/// </summary>
-public class EditSectionHeightAfterApplySettingsTests
+public class EditSectionHeightAfterApplySettingsTests : IDisposable
 {
+    private readonly Se _previousSettings = Se.Settings;
+    private readonly string? _previousPath = Se.SettingsFilePathOverride;
+    private readonly IServiceProvider _previousServices = Locator.Services;
+    private readonly bool _startupDone = Program.StartupFileDecisionDone;
+
+    public EditSectionHeightAfterApplySettingsTests()
+    {
+        Se.SettingsFilePathOverride = Path.Combine(SettingsIsolationFixture.SettingsDirectory, Guid.NewGuid() + ".json");
+        Se.Settings = new Se();
+        Se.Settings.General.SettingsBackupOn = false;
+        Se.Settings.General.LayoutMigrationVersion = Se.CurrentLayoutMigrationVersion;
+        // Don't schedule a delayed Finder activation check after the test window closes.
+        Program.StartupFileDecisionDone = true;
+    }
+
+    public void Dispose()
+    {
+        Program.StartupFileDecisionDone = _startupDone;
+        Locator.Services = _previousServices;
+        Se.SettingsFilePathOverride = _previousPath;
+        Se.Settings = _previousSettings;
+        Se.UpdateLibSeSettings();
+    }
+
     [AvaloniaFact]
     public void ApplySettings_KeepsDraggedEditSectionHeight()
     {
-        using var scope = new MainLayoutScope();
         Se.Settings.General.LayoutNumber = 1;
         var (window, vm) = CreateMainViewModel();
         try
@@ -38,6 +57,17 @@ public class EditSectionHeightAfterApplySettingsTests
             var newRow = Assert.IsType<RowDefinition>(vm.EditSectionRow);
             Assert.NotSame(oldRow, newRow);
             Assert.Equal(dragged, newRow.Height.Value, 1);
+
+            Se.Settings.Appearance.CurrentLayoutPositions = new() { EditSectionHeight = 250 };
+            vm.ApplySettings(useSavedLayoutAndZoom: true);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(250, vm.EditSectionRow!.Height.Value);
+
+            Se.Settings.Appearance.CurrentLayoutPositions = new();
+            vm.ApplySettings(useSavedLayoutAndZoom: true);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Null(vm.PreferredEditSectionHeight);
+            Assert.True(vm.EditSectionRow!.Height.Value < dragged);
         }
         finally
         {
@@ -57,70 +87,60 @@ public class EditSectionHeightAfterApplySettingsTests
     [InlineData(1, false)]
     public void Reopening_RestoresDraggedEditSectionHeightOnlyWhenEnabled(int layout, bool remember, bool minimum = false, bool above = false)
     {
-        var previous = Se.Settings;
-        var previousServices = Locator.Services;
-        var previousPath = Se.SettingsFilePathOverride;
+        Se.Settings.General.LayoutNumber = layout;
+        Se.Settings.Appearance.ShowUpDownEndTime = true;
+        Se.Settings.General.RememberPositionAndSize = remember;
+        Se.Settings.Appearance.SubtitleEditBoxPosition = (above ? SubtitleEditBoxPosition.Above : SubtitleEditBoxPosition.Below).ToString();
+        var (window, vm) = CreateMainViewModel();
+        double dragged;
+        double initialHeight;
         try
         {
-            Se.SettingsFilePathOverride = Path.Combine(SettingsIsolationFixture.SettingsDirectory, Guid.NewGuid() + ".json");
-            Se.Settings = new Se();
-            Se.Settings.General.SettingsBackupOn = false;
-            Se.Settings.General.LayoutNumber = layout;
-            Se.Settings.Appearance.ShowUpDownEndTime = true;
-            Se.Settings.General.RememberPositionAndSize = remember;
-            Se.Settings.Appearance.SubtitleEditBoxPosition = (above ? SubtitleEditBoxPosition.Above : SubtitleEditBoxPosition.Below).ToString();
-            var (window, vm) = CreateMainViewModel();
-            double dragged;
-            double initialHeight;
-            try
+            var row = Assert.IsType<RowDefinition>(vm.EditSectionRow);
+            initialHeight = row.Height.Value;
+            Assert.Equal(0, InitLayout.SaveLayoutPositions((Grid)vm.ContentGrid.Children[0]).EditSectionHeight);
+            if (minimum)
             {
-                var row = Assert.IsType<RowDefinition>(vm.EditSectionRow);
-                initialHeight = row.Height.Value;
-                Assert.Equal(0, InitLayout.SaveLayoutPositions((Grid)vm.ContentGrid.Children[0]).EditSectionHeight);
-                dragged = DragEditor(window, row, minimum ? -90 : 60);
-                if (minimum)
-                {
-                    Assert.Equal(row.MinHeight, dragged, 1);
-                    vm.ApplySettings();
-                    Dispatcher.UIThread.RunJobs();
-                    Assert.Equal(dragged, vm.EditSectionRow!.Height.Value, 1);
-                }
-
-                window.Close();
-                Assert.False(window.IsVisible);
-            }
-            finally
-            {
-                CloseWindow(window, vm);
+                DragEditor(window, row, 60);
             }
 
-            Se.LoadSettings();
-            Assert.Equal(dragged, Se.Settings.Appearance.CurrentLayoutPositions.EditSectionHeight, 1);
-            var (reopened, next) = CreateMainViewModel();
-            try
+            dragged = DragEditor(window, row, minimum ? -150 : 60);
+            if (minimum)
             {
-                var row = Assert.IsType<RowDefinition>(next.EditSectionRow);
-                Assert.True(row.Height.IsAbsolute);
-                Assert.Equal(remember ? dragged : initialHeight, row.Height.Value, 1);
+                Assert.Equal(row.MinHeight, dragged, 1);
+                vm.ApplySettings();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(dragged, vm.EditSectionRow!.Height.Value, 1);
             }
-            finally
-            {
-                CloseWindow(reopened, next);
-            }
+
+            window.Close();
+            Assert.False(window.IsVisible);
         }
         finally
         {
-            Se.SettingsFilePathOverride = previousPath;
-            Locator.Services = previousServices;
-            Se.Settings = previous;
-            Se.UpdateLibSeSettings();
+            CloseWindow(window, vm);
+        }
+
+        Assert.True(File.Exists(Se.SettingsFilePathOverride));
+        Se.LoadSettings();
+        Assert.Equal(layout, Se.Settings.General.LayoutNumber);
+        Assert.Equal(dragged, Se.Settings.Appearance.CurrentLayoutPositions.EditSectionHeight, 1);
+        var (reopened, next) = CreateMainViewModel();
+        try
+        {
+            var row = Assert.IsType<RowDefinition>(next.EditSectionRow);
+            Assert.True(row.Height.IsAbsolute);
+            Assert.Equal(remember ? dragged : initialHeight, row.Height.Value, 1);
+        }
+        finally
+        {
+            CloseWindow(reopened, next);
         }
     }
 
     [AvaloniaFact]
     public void LegacyNestedEditorHeight_SurvivesUpgradeAndKeyboardAdjustment()
     {
-        using var scope = new MainLayoutScope();
         Se.Settings.General.LayoutNumber = 7;
         var (window, vm) = CreateMainViewModel();
         try
@@ -150,44 +170,30 @@ public class EditSectionHeightAfterApplySettingsTests
     [AvaloniaFact]
     public async Task ReopeningRecentFile_RestoresEditorAfterStartupLayout()
     {
-        var previous = Se.Settings;
-        var services = Locator.Services;
-        var startupDone = Program.StartupFileDecisionDone;
+        Se.Settings.General.LayoutNumber = 13;
+        Se.Settings.Video.AutoOpen = false;
+        var file = Path.Combine(SettingsIsolationFixture.SettingsDirectory, Guid.NewGuid() + ".srt");
+        Directory.CreateDirectory(SettingsIsolationFixture.SettingsDirectory);
+        File.WriteAllText(file, "1\n00:00:01,000 --> 00:00:02,000\nRemember me\n");
+        Se.Settings.File.RecentFiles.Add(new RecentFile { SubtitleFileName = file });
+        Se.Settings.Appearance.CurrentLayoutPositions = new InitLayout.LayoutPositions
+        {
+            EditSectionHeight = 235,
+        };
+        var (window, vm) = CreateMainViewModel();
         try
         {
-            Se.Settings = new Se();
-            Se.Settings.General.LayoutNumber = 13;
-            Se.Settings.Video.AutoOpen = false;
-            var file = Path.Combine(SettingsIsolationFixture.SettingsDirectory, Guid.NewGuid() + ".srt");
-            Directory.CreateDirectory(SettingsIsolationFixture.SettingsDirectory);
-            File.WriteAllText(file, "1\n00:00:01,000 --> 00:00:02,000\nRemember me\n");
-            Se.Settings.File.RecentFiles.Add(new RecentFile { SubtitleFileName = file });
-            Se.Settings.Appearance.CurrentLayoutPositions = new InitLayout.LayoutPositions
+            for (var i = 0; i < 200 && !vm.Subtitles.Any(s => s.Text == "Remember me"); i++)
             {
-                EditSectionHeight = 235,
-            };
-            var (window, vm) = CreateMainViewModel();
-            try
-            {
-                for (var i = 0; i < 200 && !vm.Subtitles.Any(s => s.Text == "Remember me"); i++)
-                {
-                    await Task.Delay(20);
-                }
+                await Task.Delay(20);
+            }
 
-                Assert.Contains(vm.Subtitles, s => s.Text == "Remember me");
-                Assert.Equal(235, vm.EditSectionRow!.Height.Value, 1);
-            }
-            finally
-            {
-                CloseWindow(window, vm);
-            }
+            Assert.Contains(vm.Subtitles, s => s.Text == "Remember me");
+            Assert.Equal(235, vm.EditSectionRow!.Height.Value, 1);
         }
         finally
         {
-            Program.StartupFileDecisionDone = startupDone;
-            Locator.Services = services;
-            Se.Settings = previous;
-            Se.UpdateLibSeSettings();
+            CloseWindow(window, vm);
         }
     }
 
@@ -203,6 +209,7 @@ public class EditSectionHeightAfterApplySettingsTests
         var normal = line.Background;
         Assert.True(splitter.Bounds.Height >= 8);
         var start = splitter.TranslatePoint(new Point(splitter.Bounds.Width / 2, splitter.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(new Point(2, 2));
         window.MouseMove(start);
         Assert.NotSame(normal, line.Background);
         window.MouseDown(start, MouseButton.Left);
