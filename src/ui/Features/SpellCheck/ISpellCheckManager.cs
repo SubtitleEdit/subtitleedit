@@ -18,10 +18,12 @@ public interface ISpellCheckManager : ISpellChecker
     void AddIgnoreWord(string word);
     void ChangeWord(string fromWord, string toWord, SpellCheckWord spellCheckWord, SubtitleLineViewModel p);
     void ChangeAllWord(string fromWord, string toWord, SpellCheckWord spellCheckWord, SubtitleLineViewModel p);
-    void AddToNames(string currentWord);
-    void AdToUserDictionary(string currentWord);
+    bool AddToNames(string currentWord);
+    bool AdToUserDictionary(string currentWord);
     void RemoveIgnoreWord(string word);
     void RemoveChangeAllWord(string fromWord);
+    void SetWordLanguage(WordSpellCheckLanguage language);
+    void ReloadWordLists();
     void ReloadUseAlwaysList();
     void RemoveFromNames(string word);
     void RemoveFromUserDictionary(string word);

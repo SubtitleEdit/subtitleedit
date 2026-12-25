@@ -42,12 +42,12 @@ public class SpellCheckWordLists
     private readonly HashSet<string> _removedWords = new HashSet<string>();
     private readonly string _dictionaryFolder;
     private readonly Dictionary<string, string> _useAlwaysList = new Dictionary<string, string>();
-    private readonly string _languageName;
+    internal string LanguageName { get; }
 
     public SpellCheckWordLists(string fiveLetterName)
     {
         _dictionaryFolder = SpellCheckConfig.DictionariesFolder();
-        _languageName = fiveLetterName ?? throw new NullReferenceException(nameof(fiveLetterName));
+        LanguageName = fiveLetterName ?? throw new NullReferenceException(nameof(fiveLetterName));
         _nameList = new NameList(_dictionaryFolder, fiveLetterName, false, string.Empty);
         _names = _nameList.GetNames();
         var namesMultiWordList = _nameList.GetMultiNames();
@@ -205,7 +205,7 @@ public class SpellCheckWordLists
 
     private string GetUseAlwaysListFileName()
     {
-        return UseAlwaysListFile.GetFileName(_dictionaryFolder, _languageName);
+        return UseAlwaysListFile.GetFileName(_dictionaryFolder, LanguageName);
     }
 
     public void UseAlwaysListRemove(string key)
@@ -246,7 +246,7 @@ public class SpellCheckWordLists
         word = Utilities.NormalizeUserDictionaryWord(word);
         _userWordList.Remove(word);
         _userPhraseList.Remove(word);
-        Utilities.RemoveFromUserDictionary(word, _languageName);
+        Utilities.RemoveFromUserDictionary(word, LanguageName);
     }
 
     public void RemoveName(string word)
@@ -350,7 +350,7 @@ public class SpellCheckWordLists
     private void IndexName(string name)
     {
         _namesListUppercase.Add(name.ToUpperInvariant());
-        if (!_languageName.StartsWith("en_", StringComparison.OrdinalIgnoreCase))
+        if (!LanguageName.StartsWith("en_", StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
@@ -399,6 +399,7 @@ public class SpellCheckWordLists
             return false;
         }
 
+        Utilities.AddToUserDictionary(word, LanguageName);
         if (word.Contains(' '))
         {
             _userPhraseList.Add(word);
@@ -410,7 +411,6 @@ public class SpellCheckWordLists
 
         // Utilities.AddToUserDictionary also takes the word out of the file's <removed> list.
         _removedWords.Remove(word);
-        Utilities.AddToUserDictionary(word, _languageName);
         return true;
     }
 

@@ -11730,12 +11730,22 @@ public partial class MainViewModel :
         // "continue spell check from current line?" prompt asked on the next run.
         _spellCheckSessionInProgress = !result.ScanCompleted;
 
+        // Additions are saved immediately, even when the user closes the dialog early.
+        if (result.WordListsChanged)
+        {
+            _spellCheckManager.ReloadWordLists();
+        }
+
         if (result.OkPressed)
         {
             // Let live spell check follow the dictionary used in the spell check window - and
             // repaint the grid, which otherwise keeps the words underlined by the old dictionary.
             _currentSpellCheckDictionary = result.SelectedDictionary;
             SetupLiveSpellCheck();
+        }
+        else if (result.WordListsChanged)
+        {
+            RefreshLiveSpellCheck();
         }
 
         // Show the summary when the run finished or when the user closed early after making
