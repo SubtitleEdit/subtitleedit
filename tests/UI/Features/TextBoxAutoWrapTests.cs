@@ -187,7 +187,7 @@ public class TextBoxAutoWrapTests : IDisposable
         Assert.Equal("♪ One two" + Environment.NewLine + "end ♪", result);
         Assert.Equal(9, index);
 
-        const string tagged = "<font face="Arial">(abcdefghijk)</font>";
+        const string tagged = "<font face='Arial'>(abcdefghijk)</font>";
         Assert.Equal(tagged, TextBoxAutoWrap.WrapAfterSurround("abcdefghijk", tagged, out _));
     }
 
