@@ -199,7 +199,9 @@ public static partial class InitLayout
         if (editRow != null && contentGrid.DataContext is MainViewModel vm && editHeight > 0 && double.IsFinite(editHeight))
         {
             vm.PreferredEditSectionHeight = editHeight;
-            editRow.Height = new GridLength(Math.Max(editHeight, editRow.MinHeight));
+            // Grid enforces MinHeight when arranging. Keep the requested value intact if
+            // different font metrics temporarily require more room for the labels.
+            editRow.Height = new GridLength(editHeight);
         }
     }
 

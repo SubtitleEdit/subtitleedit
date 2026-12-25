@@ -131,10 +131,33 @@ public class EditSectionHeightAfterApplySettingsTests : IDisposable
             var row = Assert.IsType<RowDefinition>(next.EditSectionRow);
             Assert.True(row.Height.IsAbsolute);
             Assert.Equal(remember ? dragged : initialHeight, row.Height.Value, 1);
+            Assert.Equal(Math.Max(row.Height.Value, row.MinHeight), row.ActualHeight, 1);
         }
         finally
         {
             CloseWindow(reopened, next);
+        }
+    }
+
+    [AvaloniaFact]
+    public void LargerLabelMinimum_ConstrainsDisplayWithoutReplacingSavedHeight()
+    {
+        Se.Settings.General.LayoutNumber = 13;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var grid = (Grid)vm.ContentGrid.Children[0];
+            var row = vm.EditSectionRow!;
+            var preferred = row.MinHeight - 10;
+            InitLayout.RestoreLayoutPositions(new() { EditSectionHeight = preferred }, grid);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(preferred, row.Height.Value, 1);
+            Assert.Equal(row.MinHeight, row.ActualHeight, 1);
+            Assert.Equal(preferred, InitLayout.SaveLayoutPositions(grid).EditSectionHeight);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
         }
     }
 

@@ -2605,7 +2605,7 @@ public static partial class InitListViewAndEditBox
     private static void AttachEditBoxSplitter(MainViewModel vm, Grid host, int index, Grid textEditGrid, bool above)
     {
         var row = host.RowDefinitions[index];
-        TrackEditSectionMinimumHeight(row, textEditGrid);
+        TrackEditSectionMinimumHeight(vm, row, textEditGrid);
 
         // Overlay the boundary so the larger hit target costs no grid or editor space.
         const int grip = 8;
@@ -3208,7 +3208,7 @@ public static partial class InitListViewAndEditBox
     /// over the labels (#10271). Measured rather than stored: this is a derived layout fact,
     /// not something a user should configure.
     /// </summary>
-    private static void TrackEditSectionMinimumHeight(RowDefinition row, Grid textEditGrid)
+    private static void TrackEditSectionMinimumHeight(MainViewModel vm, RowDefinition row, Grid textEditGrid)
     {
         textEditGrid.LayoutUpdated += (_, _) =>
         {
@@ -3230,11 +3230,10 @@ public static partial class InitListViewAndEditBox
             // unconditional write here would spin.
             if (Math.Abs(row.MinHeight - needed) > 0.5)
             {
-                // Lift the fixed row along with its floor when it sits at (or below) the old
-                // floor - that is the untouched seed from MakeEditSectionRow, or a row the user
-                // dragged down to the limit before the UI font grew. A row the user dragged
-                // taller than the floor is left alone.
-                if (row.Height.IsAbsolute && row.Height.Value <= row.MinHeight + 0.5 && row.Height.Value < needed)
+                // Only lift the automatic seed. MinHeight constrains the displayed size
+                // without replacing a smaller manual preference after a font change.
+                if (vm.PreferredEditSectionHeight == null && row.Height.IsAbsolute &&
+                    row.Height.Value <= row.MinHeight + 0.5 && row.Height.Value < needed)
                 {
                     row.Height = new GridLength(needed, GridUnitType.Pixel);
                 }
