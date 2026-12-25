@@ -281,10 +281,12 @@ internal sealed class NoopSpellCheckManager : ISpellCheckManager
     public void AddIgnoreWord(string word) { }
     public void ChangeWord(string fromWord, string toWord, SpellCheckWord spellCheckWord, SubtitleLineViewModel p) { }
     public void ChangeAllWord(string fromWord, string toWord, SpellCheckWord spellCheckWord, SubtitleLineViewModel p) { }
-    public void AddToNames(string currentWord) { }
-    public void AdToUserDictionary(string currentWord) { }
+    public bool AddToNames(string currentWord) => false;
+    public bool AdToUserDictionary(string currentWord) => false;
     public void RemoveIgnoreWord(string word) { }
     public void RemoveChangeAllWord(string fromWord) { }
+    public void SetWordLanguage(WordSpellCheckLanguage language) { }
+    public void ReloadWordLists() { }
     public void ReloadUseAlwaysList() { }
     public void RemoveFromNames(string word) { }
     public void RemoveFromUserDictionary(string word) { }

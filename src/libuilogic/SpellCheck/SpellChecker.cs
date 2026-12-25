@@ -165,30 +165,68 @@ public class SpellChecker : ISpellChecker, IDoSpell
             _hunspellWeCantSpell = LoadHunspell(dictionaryFile, affixFile);
         }
 
-        _abbreviations = AbbreviationList.Load(
-            Path.GetDirectoryName(dictionaryFile) ?? string.Empty,
-            SpellCheckDictionaryDisplay.GetFiveLetterLanguageName(Path.GetFileNameWithoutExtension(dictionaryFile)) ?? _twoLetterLanguageCode);
+        var language = SpellCheckDictionaryDisplay.GetFiveLetterLanguageName(Path.GetFileNameWithoutExtension(dictionaryFile));
+        _abbreviations = AbbreviationList.Load(Path.GetDirectoryName(dictionaryFile) ?? string.Empty, language ?? _twoLetterLanguageCode);
+        LoadWordLists(string.IsNullOrEmpty(twoLetterLanguageCode) ? null : language ?? "en_US");
+        return true;
+    }
 
-        if (string.IsNullOrEmpty(twoLetterLanguageCode))
+    public void SetWordLanguage(WordSpellCheckLanguage language)
+    {
+        if (WordSpellChecker == null)
         {
-            WordLists = null;
-        }
-        else
-        {
-            var name = Path.GetFileNameWithoutExtension(dictionaryFile);
-            var fiveLetterCode = SpellCheckDictionaryDisplay.GetFiveLetterLanguageName(name);
-
-            try
-            {
-                WordLists = new SpellCheckWordLists(fiveLetterCode ?? "en_US");
-            }
-            catch (Exception exception)
-            {
-                SpellCheckConfig.LogError("Error loading names for SpellCheckManager: " + exception.Message);
-                WordLists = new SpellCheckWordLists(string.Empty);
-            }
+            return;
         }
 
+        WordSpellChecker.CurrentLanguage = language;
+        SkipAllList.Clear();
+        ChangeAllDictionary.Clear();
+        // Word supplies a localized display name and a Windows language ID, but no .dic file.
+        CultureInfo? culture = null;
+        try
+        {
+            culture = CultureInfo.GetCultureInfo(language.LanguageId);
+        }
+        catch (CultureNotFoundException ex)
+        {
+            SpellCheckConfig.LogError(ex.Message);
+        }
+
+        _twoLetterLanguageCode = culture?.TwoLetterISOLanguageName ?? string.Empty;
+        LoadWordLists(culture?.Name.Replace('-', '_'));
+    }
+
+    private static SpellCheckWordLists? ReadWordLists(string? language)
+    {
+        if (string.IsNullOrEmpty(language))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new SpellCheckWordLists(language);
+        }
+        catch (Exception exception)
+        {
+            SpellCheckConfig.LogError("Error loading word lists for " + language + ": " + exception.Message);
+            return null;
+        }
+    }
+
+    public void ReloadWordLists()
+    {
+        // A separate spell-check dialog can write to disk while live checking keeps the
+        // same dictionary. Keep session-only ignores and replacements intact.
+        if (WordLists != null)
+        {
+            WordLists = ReadWordLists(WordLists.LanguageName) ?? WordLists;
+        }
+    }
+
+    private void LoadWordLists(string? language)
+    {
+        WordLists = ReadWordLists(language);
         // Apply the persisted "use always" pairs - they were loaded from
         // <lang>_UseAlways.xml and then never consumed by anything.
         if (WordLists != null)
@@ -198,8 +236,6 @@ public class SpellChecker : ISpellChecker, IDoSpell
                 ChangeAllDictionary[pair.Key] = pair.Value;
             }
         }
-
-        return true;
     }
 
     public List<string> GetSuggestions(string word)
@@ -270,14 +306,14 @@ public class SpellChecker : ISpellChecker, IDoSpell
         }
     }
 
-    public void AddToNames(string word)
+    public bool AddToNames(string word)
     {
-        WordLists?.AddName(word);
+        return WordLists?.AddName(word) == true;
     }
 
-    public void AdToUserDictionary(string word)
+    public bool AdToUserDictionary(string word)
     {
-        WordLists?.AddUserWord(word);
+        return WordLists?.AddUserWord(word) == true;
     }
 
     /// <summary>

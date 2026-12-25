@@ -182,7 +182,7 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
                 var selectedLanguage = languages.FirstOrDefault(l => l.Name == SelectedDictionary?.Name);
                 if (selectedLanguage != null)
                 {
-                    _spellCheckManager.WordSpellChecker.CurrentLanguage = selectedLanguage;
+                    _spellCheckManager.SetWordLanguage(selectedLanguage);
                 }
             }
         }
@@ -246,17 +246,10 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
 
             if (Dictionaries.Count > 0)
             {
-                if (!string.IsNullOrEmpty(Se.Settings.SpellCheck.LastLanguageDictionaryName))
-                {
-                    SelectedDictionary = Dictionaries.FirstOrDefault(l => l.Name == Se.Settings.SpellCheck.LastLanguageDictionaryName);
-                }
-
-                if (SelectedDictionary == null)
-                {
-                    SelectedDictionary = Dictionaries.FirstOrDefault(l => l.Name.Contains("English", StringComparison.OrdinalIgnoreCase)) ?? Dictionaries[0];
-                }
-
-                _spellCheckManager.WordSpellChecker.CurrentLanguage = languages.FirstOrDefault(l => l.Name == SelectedDictionary.Name);
+                SelectedDictionary = Dictionaries.FirstOrDefault(l => l.Name == Se.Settings.SpellCheck.LastLanguageDictionaryName)
+                    ?? Dictionaries.FirstOrDefault(l => l.Name.Contains("English", StringComparison.OrdinalIgnoreCase))
+                    ?? Dictionaries[0];
+                _spellCheckManager.SetWordLanguage(languages.First(l => l.Name == SelectedDictionary.Name));
             }
 
             return;
@@ -764,7 +757,7 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
             return false;
         }
 
-        _spellCheckManager.WordSpellChecker!.CurrentLanguage = language;
+        _spellCheckManager.SetWordLanguage(language);
         SelectedDictionary = dictionary;
         return true;
     }
@@ -848,8 +841,15 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         DoSpellCheck();
     }
 
+    public bool WordListsChanged { get; private set; }
+
     [RelayCommand]
-    private void AddToNamesList()
+    private void AddToNamesList() => AddWord(SpellCheckUndoAction.AddToNames);
+
+    [RelayCommand]
+    private void AddToUserDictionary() => AddWord(SpellCheckUndoAction.AddToDictionary);
+
+    private void AddWord(SpellCheckUndoAction action)
     {
         if (string.IsNullOrWhiteSpace(CurrentWord))
         {
@@ -857,27 +857,37 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
             return;
         }
 
-        var status = string.Format(Se.Language.SpellCheck.WordXAddedToNamesList, CurrentWord);
-        PushUndo(status, SpellCheckUndoAction.AddToNames, CurrentWord);
-        _spellCheckManager.AddToNames(CurrentWord);
-        _spellCheckManager.NoOfNames++;
-        ShowStatus(status);
-        DoSpellCheck();
-    }
-
-    [RelayCommand]
-    private void AddToUserDictionary()
-    {
-        if (string.IsNullOrWhiteSpace(CurrentWord))
+        var isName = action == SpellCheckUndoAction.AddToNames;
+        try
         {
-            Dispatcher.UIThread.Invoke(() => { TextBoxWordNotFound.Focus(); });
+            var added = isName
+                ? _spellCheckManager.AddToNames(CurrentWord)
+                : _spellCheckManager.AdToUserDictionary(CurrentWord);
+            if (!added)
+            {
+                ShowStatus(string.Format(Se.Language.General.ErrorX, CurrentWord));
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+        {
+            ShowStatus(string.Format(Se.Language.General.ErrorX, ex.Message));
             return;
         }
 
-        var status = string.Format(Se.Language.SpellCheck.WordXAddedToUserDictionary, CurrentWord);
-        PushUndo(status, SpellCheckUndoAction.AddToDictionary, CurrentWord);
-        _spellCheckManager.AdToUserDictionary(CurrentWord);
-        _spellCheckManager.NoOfAddedWords++;
+        WordListsChanged = true;
+        var status = string.Format(isName ? Se.Language.SpellCheck.WordXAddedToNamesList :
+            Se.Language.SpellCheck.WordXAddedToUserDictionary, CurrentWord);
+        PushUndo(status, action, CurrentWord);
+        if (isName)
+        {
+            _spellCheckManager.NoOfNames++;
+        }
+        else
+        {
+            _spellCheckManager.NoOfAddedWords++;
+        }
+
         ShowStatus(status);
         DoSpellCheck();
     }

@@ -1276,12 +1276,28 @@ namespace Nikse.SubtitleEdit.Core.Common
             return trimmed.Normalize(NormalizationForm.FormC).ToLowerInvariant();
         }
 
+        // Undo must target the same file as Add, including the neutral-language fallback.
+        private static string GetUserDictionaryPath(string languageName)
+        {
+            var path = DictionaryFolder + languageName + "_user.xml";
+            if (!File.Exists(path) && languageName != null && languageName.Length > 2)
+            {
+                var neutral = DictionaryFolder + languageName.Substring(0, 2).ToLowerInvariant() + "_user.xml";
+                if (File.Exists(neutral))
+                {
+                    return neutral;
+                }
+            }
+
+            return path;
+        }
+
         public static void RemoveFromUserDictionary(string word, string languageName)
         {
             word = NormalizeUserDictionaryWord(word);
             if (word.Length > 0)
             {
-                string userWordsXmlFileName = DictionaryFolder + languageName + "_user.xml";
+                var userWordsXmlFileName = GetUserDictionaryPath(languageName);
                 var userWords = new XmlDocument();
                 if (File.Exists(userWordsXmlFileName))
                 {
@@ -1318,16 +1334,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             word = NormalizeUserDictionaryWord(word);
             if (word.Length > 0)
             {
-                var userWordsXmlFileName = DictionaryFolder + languageName + "_user.xml";
-                if (!File.Exists(userWordsXmlFileName) && languageName != null && languageName.Length > 2)
-                {
-                    var newFileName = DictionaryFolder + languageName.Substring(0, 2).ToLowerInvariant() + "_user.xml";
-                    if (File.Exists(newFileName))
-                    {
-                        userWordsXmlFileName = newFileName;
-                    }
-                }
-
+                var userWordsXmlFileName = GetUserDictionaryPath(languageName);
                 var userWords = new XmlDocument();
                 if (File.Exists(userWordsXmlFileName))
                 {
