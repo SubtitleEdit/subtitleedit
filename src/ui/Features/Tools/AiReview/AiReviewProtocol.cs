@@ -231,7 +231,7 @@ public static class AiReviewProtocol
                 continue;
             }
 
-            var text = (textElement.GetString() ?? string.Empty).Replace("\r\n", "\n").Replace("\n", Environment.NewLine).Trim();
+            var text = (textElement.GetString() ?? string.Empty).Trim().NormalizeLineBreaks();
             if (text.Length == 0)
             {
                 continue;

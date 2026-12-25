@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Tools.AiReview;
 using Nikse.SubtitleEdit.Features.Translate;
@@ -475,7 +476,7 @@ public partial class AiAssistantViewModel : ObservableObject
         }
 
         SaveSettings();
-        ResultToApply = ResultText.Trim();
+        ResultToApply = ResultText.Trim().NormalizeLineBreaks();
         ApplyPressed = true;
         Window?.Close();
     }

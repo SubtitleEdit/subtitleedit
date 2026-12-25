@@ -132,10 +132,10 @@ public class AiReviewTests
     [Fact]
     public void ParseChanges_NewLinesNormalized()
     {
-        var reply = """{"changes":[{"n":1,"text":"First line\nsecond line.","reason":"","category":"other"}]}""";
-        var changes = AiReviewProtocol.ParseChanges(reply, Lines((1, "Frst line\nsecond line.")));
+        var reply = """{"changes":[{"n":1,"text":"First\nsecond\r\nthird\rfourth\u2028last.","reason":"","category":"other"}]}""";
+        var changes = AiReviewProtocol.ParseChanges(reply, Lines((1, "Frst\nsecond\nthird\nfourth\nlast.")));
 
-        Assert.Contains(System.Environment.NewLine, changes[0].NewText);
+        Assert.Equal(string.Join(Environment.NewLine, "First", "second", "third", "fourth", "last."), Assert.Single(changes).NewText);
     }
 
     [Fact]

@@ -56,11 +56,11 @@ public class AiReviewEditAfterTests
         var item = MakeSuggestion("Their going home.", "There going home.");
         vm.AddSuggestionItem(item);
 
-        item.After = "They're going home.";
+        item.After = "They're\rgoing\u2028home.";
         vm.ApplyCommand.Execute(null);
 
         Assert.Single(applied);
-        Assert.Equal("They're going home.", applied[0].Paragraphs[0].Text);
+        Assert.Equal(string.Join(Environment.NewLine, "They're", "going", "home."), applied[0].Paragraphs[0].Text);
     }
 
     [AvaloniaFact]
