@@ -16,6 +16,25 @@ public class NOcrSpaceDetectorTests
         string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 9).Select(c => c.Text));
 
     [Fact]
+    public void TightSpacing_RespectsWordBoundaries()
+    {
+        Assert.Equal("Ik.", Fix(Mark("I", 0, 43), new(" "), Mark("k", 18, 43), Mark(".", 49)));
+        Assert.Equal("I know", Fix(Mark("I", 0, 43), new(" "), Mark("k", 18, 43), Mark("n", 49), Mark("o", 75), Mark("w", 99)));
+        Assert.Equal("1re", Fix(Mark("1", 0, 44), new(" "), Mark("r", 24), Mark("e", 42)));
+        Assert.Equal("1 red", Fix(Mark("1", 0, 44), new(" "), Mark("r", 24), Mark("e", 42), Mark("d", 62)));
+    }
+
+    [Fact]
+    public void ItalicClosingQuote_CanFollowALetter()
+    {
+        var e = Mark("e", 0, 33);
+        var quote = Mark("\"", 18, 15);
+        e.Italic = quote.Italic = true;
+        Assert.Equal("e\".", Fix(e, new(" "), quote, Mark(".", 39)));
+        Assert.Equal("e \"a", Fix(e, new(" "), quote, Mark("a", 39)));
+    }
+
+    [Fact]
     public void SplitQuote_RequiresTwoCloseAlignedStrokes()
     {
         var first = Mark("'", 0, 15);

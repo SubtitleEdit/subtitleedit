@@ -47,6 +47,13 @@ public class NOcrCaseFixer : INOcrCaseFixer
                     eligible = false;
                 }
 
+                // The accent on É extends above the cap height in SPÉCIMEN.
+                // Use the other letters to establish the common height.
+                if (letter == 'É')
+                {
+                    continue;
+                }
+
                 var height = glyph.ImageSplitterItem?.HeightAboveBaseline ?? 0;
                 minHeight = Math.Min(minHeight, height);
                 maxHeight = Math.Max(maxHeight, height);

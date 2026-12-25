@@ -96,6 +96,22 @@ public class NOcrSpaceDetector
             var right = matches[i];
             var hasSpace = matches[i - 1].Text == " ";
             var leftIndex = i - (hasSpace ? 2 : 1);
+            // The narrow 1 in the French ordinal "1re" can also fool the
+            // italic spacing pass. Keep a tight suffix attached in both styles.
+            if (leftIndex >= 0 && matches[leftIndex].Text == "1" && right.Text == "r" &&
+                i + 1 < matches.Count && matches[i + 1].Text == "e" &&
+                (i + 2 == matches.Count || string.IsNullOrWhiteSpace(matches[i + 2].Text)) &&
+                matches[leftIndex].ImageSplitterItem is { NikseBitmap: { } one } digitItem &&
+                right.ImageSplitterItem is { } suffix && suffix.X - digitItem.X - one.Width <= one.Height * 0.36)
+            {
+                if (hasSpace)
+                {
+                    matches.RemoveAt(i - 1);
+                }
+
+                continue;
+            }
+
             // Two capital A's are closest at their feet. A word gap there
             // can fall just short of the threshold for a tall accented line.
             // Check the tracking on both sides before separating a pair.
@@ -297,10 +313,17 @@ public class NOcrSpaceDetector
                 // Italic slant moves raised punctuation away from the baseline.
                 ("." or ",", "\"") when right.Italic && (i + 2 == matches.Count ||
                     matches[i + 2].Text == " " || matches[i + 2].Text == Environment.NewLine) => b.Height,
+                (_, "\"") when IsItalicLetterOrDigit(left) && right.Italic &&
+                    (i + 2 == matches.Count || matches[i + 2].Text == " " || matches[i + 2].Text == Environment.NewLine ||
+                     matches[i + 2].Text is "." or "," or "!" or "?") => a.Height * 0.35,
                 (_, "'" or "’") when IsItalicLetterOrDigit(left) && right.Italic &&
                     i + 2 < matches.Count && matches[i + 2].Text is "d" or "s" or "m" or "t" &&
                     (i + 3 == matches.Count || matches[i + 3].Text is not ("'" or "’") &&
                         !IsAlphanumeric(matches[i + 3])) => a.Height * 0.35,
+                // On short lines such as "Ik..." the ellipsis can lower the
+                // space threshold below the side bearings of the capital I.
+                ("I", "k") when (i == 1 || string.IsNullOrWhiteSpace(matches[i - 2].Text)) &&
+                    (i + 2 == matches.Count || !IsAlphanumeric(matches[i + 2])) => a.Height * 0.25,
                 ("-", "-") => Math.Min(a.Width, b.Width) * 0.5,
                 (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,

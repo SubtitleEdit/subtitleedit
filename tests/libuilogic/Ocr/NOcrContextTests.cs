@@ -22,6 +22,14 @@ public class NOcrContextTests
     }
 
     [Fact]
+    public void CapitalAccentDoesNotDistortTheWordHeight()
+    {
+        var letters = "SPÉClMEN".Select(c => Letter(c, c == 'É' ? 54 : 43)).ToList();
+        NOcrCaseFixer.FixUppercaseWords(letters);
+        Assert.Equal("SPÉCIMEN", string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Fact]
     public void ManualEntryProtectsOnlyItsOwnWord()
     {
         var letters = "HCl HCl".Select(c => Letter(c, 32)).ToList();
