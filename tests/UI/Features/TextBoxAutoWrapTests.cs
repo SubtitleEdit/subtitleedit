@@ -174,6 +174,23 @@ public class TextBoxAutoWrapTests : IDisposable
         Assert.Equal("(two" + Environment.NewLine + "three)", box.SelectedText);
     }
 
+    [AvaloniaFact]
+    public void SurroundWholeText_SkipsSpacePastLimitAndSpacesInsideTags()
+    {
+        Se.Settings.General.SubtitleTextBoxAutoWrapWhileTyping = true;
+        Se.Settings.General.SubtitleLineMaximumLength = 11;
+        Se.Settings.General.MaxNumberOfLines = 2;
+        const string text = "One two end";
+        const string surrounded = "♪ One two end ♪";
+
+        var result = TextBoxAutoWrap.WrapAfterSurround(text, surrounded, out var index);
+        Assert.Equal("♪ One two" + Environment.NewLine + "end ♪", result);
+        Assert.Equal(9, index);
+
+        const string tagged = "<font face="Arial">(abcdefghijk)</font>";
+        Assert.Equal(tagged, TextBoxAutoWrap.WrapAfterSurround("abcdefghijk", tagged, out _));
+    }
+
     [AvaloniaTheory]
     [InlineData("Hello world", 11, false, 2, "Hello (world)")]
     [InlineData("Hello world", 11, true, 1, "Hello (world)")]
