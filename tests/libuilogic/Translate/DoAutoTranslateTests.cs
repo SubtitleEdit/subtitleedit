@@ -132,6 +132,22 @@ public class DoAutoTranslateTests
         Assert.Equal("XThis is line number 2.", rows[2].TranslatedText);
     }
 
+    [Theory]
+    [InlineData("Hello&hellip;")]
+    [InlineData("&#x41;")]
+    public async Task DialogueWithEntities_IsSentVerbatim(string cue)
+    {
+        var subtitle = MakeSubtitle(1);
+        subtitle.Paragraphs[0].Text = cue;
+        var translator = new FakeTranslator();
+
+        await new DoAutoTranslate { TranslateEachLineSeparately = true }.DoTranslate(
+            subtitle, new TranslationPair("English", "en"), new TranslationPair("Danish", "da"),
+            translator, TestContext.Current.CancellationToken);
+
+        Assert.Equal(cue, Assert.Single(translator.ReceivedTexts));
+    }
+
     [Fact]
     public async Task TranslateEachLineSeparately_StaysSingleLine_ForWholeRun()
     {

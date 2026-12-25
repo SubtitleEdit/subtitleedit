@@ -29,6 +29,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -823,7 +824,8 @@ public partial class AutoTranslateViewModel : ObservableObject
         var source = HtmlUtil.RemoveHtmlTags(row.Text, true);
         var translation = HtmlUtil.RemoveHtmlTags(row.TranslatedText, true);
         return (source == translation || Words(source).SequenceEqual(Words(translation))) &&
-               source.EnumerateRunes().Any(Rune.IsLetter) &&
+               WebUtility.HtmlDecode(source).EnumerateRunes().Any(Rune.IsLetter) &&
+               StrippedLine.Strip(row.Text).Text.Length > 0 &&
                !MergeAndSplitHelper.IsKeptUntranslated(row.Text);
 
         static string[] Words(string text) => text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
