@@ -273,4 +273,30 @@ public class VideoPlayerControlLayoutTests
 
         Assert.DoesNotContain(GetControlsGrid(control).Children, p => p is Button b && AutomationProperties.GetName(b) == Se.Language.General.Stop);
     }
+
+    [AvaloniaFact]
+    public void Narrow_PositionSliderAndTimeCodeMoveAboveTheControls_AndBack()
+    {
+        var control = new VideoPlayerControl(new EmptyVideoPlayer());
+        control.ApplyControlsLayout(SeVideoControlsItem.MakeDefaults());
+        control.SetPreviewCaptions("00:01:23.456 / 01:39:43.040", "movie.mkv", "libmpv");
+        var slider = GetPositionSlider(control);
+        var timeCode = GetControlsGrid(control).Children.OfType<TextBlock>().Single(p => p.Text == control.ProgressText);
+        var window = new Window { Width = 900, Height = 400, Content = control };
+        window.Show();
+
+        foreach (var (width, row) in new[] { (900, 1), (240, 0), (900, 1) })
+        {
+            window.Width = width;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(row, Grid.GetRow(slider));
+            Assert.Equal(row, Grid.GetRow(timeCode));
+            Assert.Equal(1, Grid.GetRow(GetButton(control, Se.Language.General.Play)));
+        }
+
+        window.Close();
+    }
 }
