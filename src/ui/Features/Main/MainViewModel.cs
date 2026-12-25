@@ -2175,10 +2175,7 @@ public partial class MainViewModel :
     /// <summary>
     /// Focus the edit box and select all of its text, so typing replaces the line. Mirrors
     /// <see cref="FocusEditTextBox(bool)"/> rather than calling it: the select-all has to happen
-    /// after its second, delayed Focus() call, not between the two. The grid selection was just
-    /// changed and the text-box binding may not have propagated yet (same situation as
-    /// <see cref="GoToNextLineCursorAtEnd"/>), so make sure the box shows the selected line's
-    /// text before selecting it.
+    /// after its second, delayed Focus() call, not between the two.
     /// </summary>
     private void FocusEditTextBoxAndSelectAll()
     {
@@ -2194,11 +2191,8 @@ public partial class MainViewModel :
             await Task.Delay(10);
             EditTextBox.Focus();
 
-            if (SubtitleGrid.SelectedItem is SubtitleLineViewModel subtitle && EditTextBox.Text != subtitle.Text)
-            {
-                EditTextBox.Text = subtitle.Text;
-            }
-
+            // The editor is two-way bound to SelectedSubtitle.Text. Copying text from
+            // a stale grid SelectedItem here overwrites the newly selected line (#18051).
             EditTextBox.SelectAll();
         });
     }
@@ -21421,7 +21415,7 @@ public partial class MainViewModel :
                 Se.Settings.Appearance.RightToLeft = !Se.Settings.Appearance.RightToLeft;
                 IsRightToLeftEnabled = Se.Settings.Appearance.RightToLeft;
                 RightToLeftHelper.SetRightToLeftForDataGridAndText(Window);
-                RightToLeftHelper.RefreshDataGridBindings(SubtitleGrid, Subtitles, SelectedSubtitle);
+                RightToLeftHelper.RefreshDataGridBindings(SubtitleGrid);
                 RefreshVideoPreviewAfterRightToLeftChange();
                 return;
             }
@@ -21564,7 +21558,7 @@ public partial class MainViewModel :
             // (SetLayout only re-applies it for right to left), so the list is never
             // left in the previous direction when switching back to left to right.
             RightToLeftHelper.SetRightToLeftForDataGridAndText(Window);
-            RightToLeftHelper.RefreshDataGridBindings(SubtitleGrid, Subtitles, SelectedSubtitle);
+            RightToLeftHelper.RefreshDataGridBindings(SubtitleGrid);
 
             // Reopen the video into the freshly built player and restore the position
             // the user was at. This is now the only reopen (the rebuild skipped its
