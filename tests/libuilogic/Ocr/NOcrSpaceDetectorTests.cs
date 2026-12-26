@@ -15,6 +15,47 @@ public class NOcrSpaceDetectorTests
     private static string Fix(params NOcrChar[] chars) =>
         string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 9).Select(c => c.Text));
 
+    // Actual glyphs and positions from the two VobSub samples in #18089.
+    [Theory]
+    [InlineData("nn", true, 15, 6, "nn")] // Gewinner
+    [InlineData("nn", true, 15, 5, "nn")]
+    [InlineData("un", true, 14, 6, "un")] // Umgebung
+    [InlineData("mt", false, 21, 6, "mt")] // Kommt
+    [InlineData("mm", false, 23, 7, "mm")] // komm
+    [InlineData("rs", true, 16, 6, "r s")] // Gewinner sind
+    [InlineData("rv", false, 13, 6, "r v")] // Keiner von
+    public void DvdWordGaps_RespectLetterSpacing(string pair, bool italic, int offset, int threshold, string expected)
+    {
+        NOcrChar Glyph(char letter, int x)
+        {
+            var name = "dvd-" + (italic ? "italic-" : "") + letter + ".png";
+            using var image = SkiaSharp.SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", name));
+            return new NOcrChar(letter.ToString())
+            {
+                Italic = italic,
+                ImageSplitterItem = new ImageSplitterItem2(x, 0, new NikseBitmap2(image)) { Top = 19 - image.Height, Baseline = 19 }
+            };
+        }
+
+        var matches = NOcrSpaceDetector.FixSpacingAfterRecognition([Glyph(pair[0], 0), Glyph(pair[1], offset)], threshold);
+        Assert.Equal(expected, string.Concat(matches.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void JoinedLetters_DoNotSetTheWordGapFromTheirCombinedWidth()
+    {
+        var joined = new NOcrChar("oo")
+        {
+            ImageSplitterItem = new ImageSplitterItem2(0, 0, Ink(26, 13, (0, 0, 26, 13))) { Top = 6, Baseline = 19 }
+        };
+        var next = new NOcrChar("a")
+        {
+            ImageSplitterItem = new ImageSplitterItem2(34, 0, Ink(12, 13, (0, 0, 12, 13))) { Top = 6, Baseline = 19 }
+        };
+
+        Assert.Equal("oo a", Fix(joined, next));
+    }
+
     [Theory]
     [InlineData("t", "J", 11, false, "t. J")]
     [InlineData("rt", "J", 12, false, "rt. J")]
