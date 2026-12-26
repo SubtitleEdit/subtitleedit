@@ -2056,11 +2056,13 @@ namespace Nikse.SubtitleEdit.Core.Forms
             {
                 var start = boundaries[i - 1];
                 var end = boundaries[i];
-                var loneMarker = IsMarkerOnly(visible[start], marker) || IsMarkerOnly(visible[end], marker);
+                var loneStart = IsMarkerOnly(visible[start], marker);
+                var loneEnd = IsMarkerOnly(visible[end], marker);
+                var framedByNotes = loneStart && loneEnd && marker.All(MusicNotes.Contains);
                 var layout = CueLayout.Undetermined;
                 for (var j = start + 1; j <= end; j++)
                 {
-                    var current = ClassifyCueLine(visible[j], marker, loneMarker);
+                    var current = ClassifyCueLine(visible[j], marker, loneStart || loneEnd, framedByNotes);
                     if (current == CueLayout.Wrapped)
                     {
                         layout = current;
@@ -2171,7 +2173,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
         // Two markers on a line can enclose a sound ("Well, *door* come on")
         // or dialogue ("playing* Hello. *knock..."). Inspect the spaces next
         // to the markers, ignoring HTML and ASS overrides in the visible text.
-        private static CueLayout ClassifyCueLine(string line, string marker, bool loneMarker)
+        private static CueLayout ClassifyCueLine(string line, string marker, bool loneMarker, bool framedByNotes)
         {
             var first = IndexOfCueMarker(line, marker, 0);
             if (first <= 0)
@@ -2203,12 +2205,22 @@ namespace Nikse.SubtitleEdit.Core.Forms
             // In "Well, * door * come on" the comma continues the dialogue.
             // In "wind!* Hello. * rain" the sentence is between the markers.
             var spaceBefore = char.IsWhiteSpace(prefix[^1]);
-            var continuation = char.IsPunctuation(before[^1]) && !before.HasSentenceEnding();
-            if (continuation || (loneMarker && spaceBefore))
+            var suffix = WithoutFormattingTags(line.Substring(second + marker.Length));
+            var separatedAfter = suffix.Length == 0 || char.IsWhiteSpace(suffix[0]) || char.IsPunctuation(suffix[0]);
+            var continuation = char.IsPunctuation(before[^1]) && !before.HasSentenceEnding() && before[^1] != '！';
+            var separated = spaceBefore && separatedAfter;
+            if (suffix.Length > 0 && (spaceBefore || separatedAfter))
             {
-                var suffix = WithoutFormattingTags(line.Substring(second + marker.Length));
-                if (suffix.Length > 0 && (continuation || char.IsWhiteSpace(suffix[0]) || char.IsPunctuation(suffix[0])) &&
-                    !between.Trim().HasSentenceEnding())
+                // Standalone notes can frame a line with a punctuated inline
+                // sound ("Hello ♪ door! ♪ come on"). Keep the surrounding words.
+                if (framedByNotes && separated)
+                {
+                    return CueLayout.Inline;
+                }
+
+                var middle = between.TrimEnd();
+                if (!middle.HasSentenceEnding() && !middle.EndsWith('！') &&
+                    ((loneMarker && separated) || (continuation && (loneMarker || separated))))
                 {
                     return CueLayout.Inline;
                 }
@@ -2216,7 +2228,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
             // In "playing *Hello. *knock..." the trailing space belongs to
             // the dialogue. Punctuation inside the next sound is irrelevant.
-            if (!spaceBefore || char.IsWhiteSpace(between[0]) || char.IsWhiteSpace(between[^1]))
+            if (!spaceBefore || !separatedAfter || char.IsWhiteSpace(between[0]) || char.IsWhiteSpace(between[^1]))
             {
                 return CueLayout.Wrapped;
             }
@@ -2410,20 +2422,30 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return false;
         }
 
-        // A color like #ff0000 is part of the font tag. Ignore it both when
+        // Colors like #ff0000 and &HFF0000& belong to formatting tags. Skip them when
         // pairing markers across lines and when removing the actual cue.
         private static int IndexOfCueMarker(string text, string marker, int start)
         {
             var match = text.IndexOf(marker, start, StringComparison.Ordinal);
             while (start < match)
             {
-                var tag = text.IndexOf('<', start, match - start);
-                if (tag < 0)
+                var offset = text.AsSpan(start, match - start).IndexOfAny('<', '{');
+                if (offset < 0)
                 {
                     break;
                 }
 
-                start = tag + Math.Max(1, FormattingTagLength(text, tag, out _, out _));
+                var tag = start + offset;
+                if (text[tag] == '{')
+                {
+                    var end = text[tag + 1] == '\\' ? text.IndexOf('}', tag + 2) : -1;
+                    start = end < 0 ? tag + 1 : end + 1;
+                }
+                else
+                {
+                    start = tag + Math.Max(1, FormattingTagLength(text, tag, out _, out _));
+                }
+
                 if (start > match)
                 {
                     match = text.IndexOf(marker, start, StringComparison.Ordinal);

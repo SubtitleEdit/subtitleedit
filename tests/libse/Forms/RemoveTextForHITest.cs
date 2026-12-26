@@ -147,6 +147,15 @@ public class RemoveTextForHITest
     [InlineData("*", "*", "*|wind!* Hello. * rain|*", "Hello.")]
     [InlineData("#", "#", "# Listen.|Well, <font color=\"#ff0000\"># door #</font> come on.|# Bye.", "# Listen.|Well, come on.|# Bye.")]
     [InlineData("♪", "♪", "♪ Listen.|Well, ♪ door ♪ come on|♪ Bye.", "♪ Listen.|Well, come on|♪ Bye.")]
+    [InlineData("♪", "♪", "♪|Well, ♪ door! ♪ come on|♪", "Well, come on")]
+    [InlineData("♪", "♪", "♪|Hello ♪ door! ♪ come on.|♪", "Hello come on.")]
+    [InlineData("*", "*", "*|wind * Hello！ * rain|*", "Hello！")]
+    [InlineData("*", "*", "Wait. *music|playing,* Hello *door|shuts*", "Wait. Hello")]
+    [InlineData("*", "*", "Wait. *music|playing *Hello*door|shuts*", "Wait. Hello")]
+    [InlineData("&", "&", @"&wind& {\1c&HFF0000&}Hello.{\r} &rain&", @"{\1c&HFF0000&}Hello.{\r}")]
+    [InlineData("&", "&", @"Wait. &music|playing& {\1c&HFF0000&}Hello.{\r} &door|shuts&", @"Wait. {\1c&HFF0000&}Hello.{\r}")]
+    [InlineData("♪", "♪", "♪music|playing ♪ Hello. ♪ door|♪", "Hello.")]
+    [InlineData("*", "*", "Wait. *music|playing, * Hello. * door|shuts*", "Wait. Hello.")]
     public void Custom_SeparateCues_KeepDialogueBetweenThem(string start, string end, string input, string expected)
     {
         var remover = MakeRemover(start, end);
