@@ -18,6 +18,29 @@ public class NOcrLatinSubtitleTests
     }
 
     [Fact]
+    public void ShippedDatabase_DvdLowercaseTDoesNotMatchSmallComma()
+    {
+        Check(LoadLatin(), "t", 3, false, """
+            ..###..
+            ..###..
+            ..###..
+            #######
+            #######
+            ..###..
+            ..###..
+            ..###..
+            ..###..
+            ..###..
+            ..###..
+            ..###..
+            ..###..
+            ..###..
+            ..#####
+            ...####
+            """);
+    }
+
+    [Fact]
     public void ShippedDatabase_DottedIAndFlatTopFive()
     {
         var db = LoadLatin();
@@ -975,6 +998,17 @@ public class NOcrLatinSubtitleTests
     [InlineData("joined-dash-j", "-J", 0, false)]
     [InlineData("dvd-joined-lt", "lt", 0, false)]
     [InlineData("spanish-exclamation", "!", 0, false)]
+    [InlineData("italic-open-bracket", "[", 0, true)]
+    [InlineData("italic-close-bracket", "]", 0, true)]
+    [InlineData("italic-close-bracket-wide", "]", 3, true)]
+    [InlineData("small-comma", ",", 16, false)]
+    [InlineData("joined-t-period", "t.", 2, false)]
+    [InlineData("capital-q", "Q", 2, false)]
+    [InlineData("slanted-comma", ",", 34, false)]
+    [InlineData("narrow-zero", "0", 2, false)]
+    [InlineData("fraction-slash-upright", "/", 0, false)]
+    [InlineData("upright-bold-a", "a", 9, false)]
+    [InlineData("italic-round-e", "e", 15, true)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
@@ -1002,6 +1036,12 @@ public class NOcrLatinSubtitleTests
     [InlineData("dvd-right", "en", "Right.")]
     [InlineData("dvd-im", "en", "I'm")]
     [InlineData("theyll-joined", "en", "They'll")]
+    [InlineData("its", "en", "Its")]
+    [InlineData("item", "en", "Item")]
+    [InlineData("ichigaki", "en", "Ichigaki")]
+    [InlineData("imagine", "en", "Imagine")]
+    [InlineData("ida", "en", "Ida")]
+    [InlineData("iowa", "en", "Iowa")]
     public void ShippedDatabase_SplitWord(string fixture, string language, string expected)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"sup-{fixture}.png"));
@@ -1028,6 +1068,37 @@ public class NOcrLatinSubtitleTests
 
             Assert.Equal(expected, text);
         }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ShippedDatabase_KeepsThousandsSeparatorAndClosesDigitGaps(bool batch)
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-ten-thousand.png"));
+        var parent = new NikseBitmap2(image);
+        var letters = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(parent, NOcrSpaceDetector.SplitPixelsAreSpace, false, true, 20, true);
+        letters = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var pixelsAreSpace);
+        var db = LoadLatin();
+        db.SetLanguageHint("en");
+        var matches = new List<NOcrChar>();
+        for (var i = 0; i < letters.Count; i++)
+        {
+            var item = letters[i];
+            if (item.NikseBitmap == null)
+            {
+                matches.Add(new NOcrChar { Text = item.SpecialCharacter!, ImageSplitterItem = item });
+                continue;
+            }
+
+            var match = db.GetMatch(parent, letters, item, item.Top, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
+            Assert.NotNull(match);
+            matches.Add(new NOcrChar { Text = match.Text, ImageSplitterItem = item });
+            i += Math.Max(0, match.ExpandCount - 1);
+        }
+
+        var spaced = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
+        Assert.Equal("10,000", string.Concat(spaced.Select(m => m.Text)));
     }
 
     [Fact]

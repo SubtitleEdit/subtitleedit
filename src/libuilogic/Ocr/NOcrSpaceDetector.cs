@@ -622,6 +622,14 @@ public class NOcrSpaceDetector
             var endsWithOne = match.Text.EndsWith('1');
             var following = i + 2 < matches.Count ? matches[i + 2].Text : string.Empty;
             var next = following.Length > 0 ? following[0] : '\0';
+            // A whole number followed by a fraction needs the gap before
+            // the numerator, even when either side of the gap is a narrow 1.
+            if (char.IsDigit(next) && i + 4 < matches.Count && matches[i + 3].Text == "/" &&
+                matches[i + 4].Text is [var denominator] && char.IsDigit(denominator))
+            {
+                continue;
+            }
+
             // The digit fixer needs the ring joined to the number. Check
             // the entire run before applying either spacing limit so a
             // narrow gap before "One" or "O'Connor" survives as well.

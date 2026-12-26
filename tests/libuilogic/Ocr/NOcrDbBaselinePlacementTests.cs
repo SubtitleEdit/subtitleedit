@@ -140,6 +140,18 @@ public class NOcrDbBaselinePlacementTests
         Assert.Equal(".", Match(db, Line(dot, Baseline - 8)));
     }
 
+    [Theory]
+    [InlineData(12, ".")]
+    [InlineData(13, ",")]
+    public void BaselineMark_PreservesTallCommaWhenDescendersLowerTheBaseline(int height, string expected)
+    {
+        var mark = Solid(9, height);
+        var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
+        db.Add(Entry(",", mark, Baseline - height));
+
+        Assert.Equal(expected, Match(db, Line(mark, Baseline - height)));
+    }
+
     [Fact]
     public void CommaHangingBelowBaseline_StaysComma()
     {
