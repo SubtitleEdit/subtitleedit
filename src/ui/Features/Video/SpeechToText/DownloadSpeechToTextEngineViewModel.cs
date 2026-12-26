@@ -421,8 +421,6 @@ public partial class DownloadSpeechToTextEngineViewModel : ObservableObject, ICl
 
         try
         {
-            var customFolder = !string.Equals(folder, Se.DefaultCrispAsrFolder,
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
             foreach (var file in Directory.GetFiles(folder, "*", SearchOption.TopDirectoryOnly))
             {
                 var ext = Path.GetExtension(file).ToLowerInvariant();
@@ -431,15 +429,6 @@ public partial class DownloadSpeechToTextEngineViewModel : ObservableObject, ICl
                     || (!OperatingSystem.IsWindows()
                         && (name == "crispasr" || name == "crispasr-quantize"));
                 if (!isBinary)
-                {
-                    continue;
-                }
-
-                // User-selected build directories can contain unrelated programs and libraries.
-                // Only stale ggml backends need removing. Extraction replaces matching files.
-                if (customFolder && !(ext is ".dll" or ".so" or ".dylib" &&
-                    (name.StartsWith("ggml-", StringComparison.OrdinalIgnoreCase) ||
-                     name.StartsWith("libggml-", StringComparison.OrdinalIgnoreCase))))
                 {
                     continue;
                 }
