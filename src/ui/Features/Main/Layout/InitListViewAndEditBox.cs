@@ -192,7 +192,6 @@ public static partial class InitListViewAndEditBox
         var gridTextDisplayMode = SubtitleGridTextDisplayModeDisplay.FromSettings();
         var gapConverter = new DoubleToDisplayShortConverter();
         var inverseBooleanConverter = InverseBooleanConverter.Instance;
-        var textOneLineShortConverter = new TextOneLineShortConverter();
         var bookmarkColorConverter = new BookmarkColorToBrushConverter();
         var booleanToGridLengthConverter = new BooleanToGridLengthConverter();
         var booleanAndConverter = BooleanAndConverter.Instance;
@@ -1959,7 +1958,7 @@ public static partial class InitListViewAndEditBox
             DataContext = vm,
             Value = IconNames.Bookmark,
             [!Icon.ForegroundProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.BookmarkColor)) { Converter = new BookmarkColorToBrushConverter() },
-            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)) { Converter = notNullConverter },
+            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)) { Converter = notNullConverter, FallbackValue = false },
             Margin = new Thickness(6, 0, 0, 1),
             VerticalAlignment = VerticalAlignment.Center,
         };
@@ -1970,19 +1969,26 @@ public static partial class InitListViewAndEditBox
                 vm.AddOrEditBookmarkCommand.Execute(null);
             }
         };
-        var bookmarkLabel = new Label
+        var bookmarkLabel = new TextBlock
         {
             FontSize = UiUtil.ScaledFontSize(10),
             [UiUtil.DesignFontSizeProperty] = 10,
             VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(3, 0, 6, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
             DataContext = vm,
-            [!Label.ForegroundProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.BookmarkColor)) { Converter = new BookmarkColorToBrushConverter() },
-            [!Label.ContentProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)) { Converter = textOneLineShortConverter },
-            [!Label.IsVisibleProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)) { Converter = notNullConverter },
+            [!TextBlock.ForegroundProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.BookmarkColor)) { Converter = bookmarkColorConverter },
+            [!TextBlock.TextProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark))
+            {
+                Converter = new FuncValueConverter<string?, string>(note => note?.ReplaceLineEndings(" ").Trim() ?? string.Empty),
+            },
+            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)) { Converter = notNullConverter, FallbackValue = false },
         };
         if (Se.Settings.Appearance.ShowHints)
         {
-            // The label is cut to one short line; the tooltip shows the whole (multi-line) note.
+            // Keep the full note accessible even when only the icon fits.
+            bookmarkIcon.Bind(ToolTip.TipProperty, new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)));
             bookmarkLabel.Bind(ToolTip.TipProperty, new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Bookmark)));
         }
         bookmarkLabel.PointerPressed += (_, __) =>
@@ -1992,37 +1998,10 @@ public static partial class InitListViewAndEditBox
                 vm.AddOrEditBookmarkCommand.Execute(null);
             }
         };
-        var panelBookmark = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Center,
-            [!Label.IsVisibleProperty] = new Binding(nameof(vm.SelectedSubtitle)) { Converter = notNullConverter },
-            Children =
-            {
-                bookmarkIcon,
-                bookmarkLabel,
-            }
-        };
-
-
-        var panelForTextLabel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Center,
-            Children =
-            {
-                textLabel,
-                panelBookmark,
-            }
-        };
-
-
-        textEditGrid.Children.Add(panelForTextLabel);
 
         var textCharsSecLabel = new TextBlock
         {
+            TextTrimming = TextTrimming.LeadingCharacterEllipsis,
             HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Bottom,
             FontSize = UiUtil.ScaledFontSize(12),
@@ -2038,7 +2017,14 @@ public static partial class InitListViewAndEditBox
             Mode = BindingMode.OneWay
         });
         ErrorCellForegroundConverter.FollowBackground(textCharsSecLabel);
-        textEditGrid.Children.Add(textCharsSecLabel);
+        // Reserve the counter before laying out the note. Let the available
+        // width decide when a bookmark needs an ellipsis (#18085).
+        DockPanel.SetDock(textCharsSecLabel, Dock.Right);
+        textEditGrid.Children.Add(new DockPanel
+        {
+            Children = { textLabel, bookmarkIcon, textCharsSecLabel, bookmarkLabel },
+        });
+
         var textEditor = MakeTextBox(vm);
 
         textEditGrid.Children.Add(textEditor);

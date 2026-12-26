@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
@@ -170,6 +171,53 @@ public class EditSectionTimeControlsHeightTests
         finally
         {
             Se.Settings.Appearance = previous;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BookmarkUsesTheSpaceBeforeTheReadingSpeed(bool showOriginal)
+    {
+        using var settings = new FreshSettings();
+        Se.Settings.Appearance.ShowHints = true;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            // Leave enough room for the short note across different system fonts.
+            // Both notes exceed the old 25-character cutoff.
+            window.Width = 1560;
+            var note = showOriginal
+                ? "Check the timing\r\nagainst the original dialogue and leave enough space before the next speaker starts talking."
+                : "Check the time\r\non line 42.";
+            var line = new SubtitleLineViewModel
+            {
+                Text = "I will meet you at the station.",
+                OriginalText = "See you at the station.",
+                Bookmark = note,
+                StartTime = TimeSpan.FromSeconds(1),
+                EndTime = TimeSpan.FromSeconds(3),
+            };
+            vm.Subtitles.Add(line);
+            vm.SubtitleGrid.SelectedItem = line;
+            vm.ShowColumnOriginalText = showOriginal;
+            Dispatcher.UIThread.RunJobs();
+            Assert.NotEmpty(vm.EditTextCharactersPerSecond);
+
+            var grid = Assert.Single(window.GetLogicalDescendants().OfType<Grid>(), g => g.Name == "SubtitleTextEditGrid");
+            var labels = grid.GetVisualDescendants().OfType<TextBlock>().ToList();
+            var preview = Assert.Single(labels, t => t.Text?.StartsWith("Check the") == true);
+            var speed = Assert.Single(labels, t => t.Text == vm.EditTextCharactersPerSecond);
+            var right = preview.TranslatePoint(new Point(preview.Bounds.Width, 0), grid)!.Value.X;
+            Assert.True(right <= speed.TranslatePoint(default, grid)!.Value.X);
+            Assert.Equal(note.Replace("\r\n", " "), preview.Text);
+            Assert.Equal(showOriginal, Assert.Single(preview.TextLayout.TextLines).HasCollapsed);
+            Assert.False(Assert.Single(speed.TextLayout.TextLines).HasCollapsed);
+            Assert.Equal(note, ToolTip.GetTip(preview));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
         }
     }
 
