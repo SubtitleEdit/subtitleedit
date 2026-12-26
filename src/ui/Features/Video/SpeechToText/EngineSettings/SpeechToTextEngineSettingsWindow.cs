@@ -31,7 +31,8 @@ public class SpeechToTextEngineSettingsWindow : Window
         vm.Window = this;
         DataContext = vm;
 
-        var close = EditorChrome.AsPrimary(UiUtil.MakeButton(Se.Language.General.Close, vm.OkCommand));
+        var close = EditorChrome.AsPrimary(UiUtil.MakeButton(vm.IsInstallFolderReadOnly ? Se.Language.General.Close : Se.Language.General.Ok, vm.OkCommand));
+        close.IsDefault = !vm.IsInstallFolderReadOnly;
         Content = BuildContent(vm, close);
     }
 
@@ -127,14 +128,14 @@ public class SpeechToTextEngineSettingsWindow : Window
         grid.Add(MakeLabel(Se.Language.General.InstallFolder), 2, 0);
         var folderText = new TextBox
         {
-            IsReadOnly = true,
+            [!TextBox.IsReadOnlyProperty] = new Binding(nameof(vm.IsInstallFolderReadOnly)),
             Width = ValueWidth,
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
             Padding = new Thickness(0),
             VerticalContentAlignment = VerticalAlignment.Center,
             FontSize = UiUtil.ScaledFontSize(12),
-            [!TextBox.TextProperty] = new Binding(nameof(vm.InstallFolder)),
+            [!TextBox.TextProperty] = new Binding(nameof(vm.InstallFolder)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
         };
         AutomationProperties.SetName(folderText, Se.Language.General.InstallFolder);
         grid.Add(folderText, 2, 1);

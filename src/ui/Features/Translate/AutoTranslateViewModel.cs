@@ -1294,7 +1294,13 @@ public partial class AutoTranslateViewModel : ObservableObject
             return;
         }
 
+        var originalFolder = Se.CrispAsrFolder;
         await CrispAsrTranslateDownloadHelper.ShowEngineSettingsAsync(Window, _windowService);
+        if (originalFolder != Se.CrispAsrFolder)
+        {
+            PopulateCrispAsrModels(SelectedCrispAsrModel?.Model.Name);
+        }
+
         RefreshDownloadDots?.Invoke();
         RefreshEngineUpdateButton();
     }
@@ -1312,9 +1318,16 @@ public partial class AutoTranslateViewModel : ObservableObject
             return;
         }
 
+        var originalFolder = Se.LlamaCppFolder;
         await _windowService.ShowDialogAsync<LlamaCppEngineSettingsWindow, LlamaCppEngineSettingsViewModel>(
             Window!,
             vm => vm.Initialize(() => UpdateLlamaCppEngineAsync(string.Empty, askForBuild: true)));
+
+        if (originalFolder != Se.LlamaCppFolder)
+        {
+            SelectedLlamaCppModel = LlamaCppDownloadHelper.PopulateModels(LlamaCppModels, GetLlamaCppModelsForEngine(), SelectedLlamaCppModel?.Model.FileName);
+            UpdateLlamaCppServerButtonText();
+        }
 
         RefreshDownloadDots?.Invoke();
         RefreshEngineUpdateButton();

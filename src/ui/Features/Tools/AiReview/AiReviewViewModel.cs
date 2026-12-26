@@ -305,6 +305,7 @@ public partial class AiReviewViewModel : ObservableObject
             Window,
             vm => vm.Initialize(RedownloadLlamaCppEngineAsync));
 
+        UpdateLlamaCppServerButtonText();
         RefreshLlamaCppModels();
         RefreshEngines();
     }

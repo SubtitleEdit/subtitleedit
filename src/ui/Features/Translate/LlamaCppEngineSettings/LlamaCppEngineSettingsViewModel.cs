@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -7,6 +8,7 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Download;
@@ -30,7 +32,11 @@ public partial class LlamaCppEngineSettingsViewModel : ObservableObject
     [ObservableProperty] private string _statusLabel = string.Empty;
     [ObservableProperty] private IBrush _statusBrush = Brushes.Gray;
     [ObservableProperty] private string _releaseTag = LlamaCppDownloadService.PlatformReleaseTag;
-    [ObservableProperty] private string _installFolder = string.Empty;
+    private string _originalFolder = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RedownloadCommand))]
+    private string _installFolder = string.Empty;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DownloadButtonLabel))]
@@ -78,7 +84,7 @@ public partial class LlamaCppEngineSettingsViewModel : ObservableObject
 
     private void Refresh()
     {
-        InstallFolder = LlamaCppServerManager.GetAndCreateFolder();
+        InstallFolder = _originalFolder = LlamaCppServerManager.GetAndCreateFolder();
         IsInstalled = LlamaCppServerManager.IsEngineInstalled();
         BackendLabel = IsInstalled ? DetectInstalledBackend(InstallFolder) : Se.Language.General.NotInstalled;
         EngineUpdateStatus = IsInstalled
@@ -152,10 +158,13 @@ public partial class LlamaCppEngineSettingsViewModel : ObservableObject
         };
     }
 
-    [RelayCommand]
+    // The displayed build and the download action refer to the confirmed folder.
+    private bool CanRedownload() => InstallFolder == _originalFolder;
+
+    [RelayCommand(CanExecute = nameof(CanRedownload))]
     private async Task Redownload()
     {
-        if (_redownloadAsync == null)
+        if (_redownloadAsync == null || !CanRedownload())
         {
             return;
         }
@@ -167,7 +176,7 @@ public partial class LlamaCppEngineSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenFolder()
     {
-        if (Window == null || string.IsNullOrEmpty(InstallFolder))
+        if (Window == null || !Directory.Exists(InstallFolder))
         {
             return;
         }
@@ -182,9 +191,56 @@ public partial class LlamaCppEngineSettingsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void Ok()
+    private async Task SaveFolderAsync()
     {
+        var previous = Se.Settings.LlamaCppInstallFolder;
+        var model = Se.Settings.AutoTranslate.LlamaCppModel;
+        try
+        {
+            Se.Settings.LlamaCppInstallFolder = Se.PrepareEngineFolder(InstallFolder, Se.DefaultLlamaCppFolder);
+            if (!string.IsNullOrEmpty(model))
+            {
+                Se.Settings.AutoTranslate.LlamaCppModel = Path.Combine(Se.LlamaCppFolder, "models", Path.GetFileName(model));
+            }
+
+            Se.SaveSettings();
+        }
+        catch
+        {
+            Se.Settings.LlamaCppInstallFolder = previous;
+            Se.Settings.AutoTranslate.LlamaCppModel = model;
+            throw;
+        }
+
+        if (Se.LlamaCppFolder != _originalFolder)
+        {
+            LlamaCppServerManager.FolderOverride = Se.LlamaCppFolder;
+            if (LlamaCppServerManager.IsServerRunning)
+            {
+                await Task.Run(LlamaCppServerManager.StopServer);
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task Ok()
+    {
+        if (InstallFolder != _originalFolder)
+        {
+            try
+            {
+                await SaveFolderAsync();
+            }
+            catch (Exception ex)
+            {
+                if (Window != null)
+                {
+                    await MessageBox.Show(Window, Se.Language.General.Error, ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                return;
+            }
+        }
+
         OkPressed = true;
         Window?.Close();
     }

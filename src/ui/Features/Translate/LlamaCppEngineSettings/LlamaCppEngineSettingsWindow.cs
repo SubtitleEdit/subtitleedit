@@ -38,7 +38,7 @@ public class LlamaCppEngineSettingsWindow : Window
 
         var folderText = new TextBox
         {
-            IsReadOnly = true,
+            IsReadOnly = false,
             Width = ValueWidth,
             BorderThickness = new Thickness(0),
             Background = Brushes.Transparent,
@@ -48,7 +48,7 @@ public class LlamaCppEngineSettingsWindow : Window
             MinHeight = 0,
             VerticalContentAlignment = VerticalAlignment.Center,
             FontSize = EditorChrome.FieldFontSize,
-            [!TextBox.TextProperty] = new Binding(nameof(vm.InstallFolder)),
+            [!TextBox.TextProperty] = new Binding(nameof(vm.InstallFolder)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
         };
         AutomationProperties.SetName(folderText, Se.Language.General.InstallFolder);
 
@@ -84,7 +84,8 @@ public class LlamaCppEngineSettingsWindow : Window
         var redownload = EditorChrome.AsFlatAction(UiUtil.MakeButton(string.Empty, vm.RedownloadCommand)
             .WithIconLeftBindText(IconNames.Download, nameof(vm.DownloadButtonLabel)));
         var openFolder = EditorChrome.AsFlatAction(UiUtil.MakeButton(Se.Language.General.OpenContainingFolder, vm.OpenFolderCommand).WithIconLeft(IconNames.FolderOpen));
-        var close = EditorChrome.AsPrimary(UiUtil.MakeButton(Se.Language.General.Close, vm.OkCommand));
+        var close = EditorChrome.AsPrimary(UiUtil.MakeButton(Se.Language.General.Ok, vm.OkCommand));
+        close.IsDefault = true;
 
         var leftPanel = new StackPanel
         {

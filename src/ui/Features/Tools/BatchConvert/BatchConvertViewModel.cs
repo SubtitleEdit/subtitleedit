@@ -3480,7 +3480,13 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
             return;
         }
 
+        var originalFolder = Se.CrispAsrFolder;
         await CrispAsrTranslateDownloadHelper.ShowEngineSettingsAsync(Window, _windowService);
+        if (originalFolder != Se.CrispAsrFolder)
+        {
+            SelectedCrispAsrModel = CrispAsrTranslateDownloadHelper.PopulateModels(CrispAsrModels, SelectedCrispAsrModel?.Model.Name);
+        }
+
         RefreshAutoTranslateEngineDots?.Invoke();
     }
 

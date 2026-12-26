@@ -26,6 +26,8 @@ public class Se
     public static string Version { get; set; } = "v5.6.0-beta3";
 
     public SeGeneral General { get; set; } = new();
+    public string CrispAsrInstallFolder { get; set; } = string.Empty;
+    public string LlamaCppInstallFolder { get; set; } = string.Empty;
     public List<SeShortCut> Shortcuts { get; set; } = new();
     public List<SeCustomShortcut> CustomShortcuts { get; set; } = new();
     public int? ShortcutsMigrationVersion { get; set; }
@@ -220,8 +222,49 @@ public class Se
     public static string FfmpegLibFolder => Path.Combine(FfmpegFolder, "lib");
     public static string TextToSpeechFolder => Path.Combine(DataFolder, "TextToSpeech");
     public static string SpeechToTextFolder => Path.Combine(DataFolder, "SpeechToText");
-    public static string CrispAsrFolder => Path.Combine(DataFolder, "CrispASR");
-    public static string LlamaCppFolder => Path.Combine(DataFolder, "llama.cpp");
+    internal static string DefaultCrispAsrFolder => Path.Combine(DataFolder, "CrispASR");
+    internal static string DefaultLlamaCppFolder => Path.Combine(DataFolder, "llama.cpp");
+    public static string CrispAsrFolder => ResolveEngineFolder(Settings.CrispAsrInstallFolder, DefaultCrispAsrFolder);
+    public static string LlamaCppFolder => ResolveEngineFolder(Settings.LlamaCppInstallFolder, DefaultLlamaCppFolder);
+
+    private static string ResolveEngineFolder(string? folder, string defaultFolder)
+    {
+        // An external drive may have been disconnected since the last session.
+        return !string.IsNullOrWhiteSpace(folder) && Path.IsPathFullyQualified(folder) && Directory.Exists(folder)
+            ? folder : defaultFolder;
+    }
+
+    // Store the default as an empty override so portable installs can still move.
+    internal static string PrepareEngineFolder(string? input, string defaultFolder)
+    {
+        var folder = input?.Trim() ?? string.Empty;
+        if (folder.Length >= 2 && folder[0] == '"' && folder[^1] == '"')
+        {
+            folder = folder[1..^1];
+        }
+
+        if (folder.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (!Path.IsPathFullyQualified(folder))
+        {
+            throw new ArgumentException("Please enter an absolute folder path.");
+        }
+
+        folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        if (Path.GetDirectoryName(folder) == null || System.IO.File.Exists(folder) ||
+            (!Directory.Exists(folder) && folder.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ArgumentException("Please enter the engine folder, not an executable or a drive root.");
+        }
+
+        Directory.CreateDirectory(Path.Combine(folder, "models"));
+        return string.Equals(folder, defaultFolder, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+            ? string.Empty : folder;
+    }
+
     // audio.cpp is a multi-model runtime (TTS, ASR, VAD, separation), so it sits at the top
     // level like CrispASR and llama.cpp rather than under a single feature's folder — the
     // binaries are shared the moment a second audio.cpp-backed engine is added.
