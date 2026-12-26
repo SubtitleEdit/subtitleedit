@@ -121,6 +121,72 @@ public class RemoveTextForHITest
         Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
     }
 
+    [Theory]
+    [InlineData("Hello. [♪ singing]|Goodbye. ♪ thunder ♪ [♪ singing]", "Hello.|Goodbye.")]
+    [InlineData("- Hello. [♪ singing]|- Goodbye. ♪ thunder ♪ [♪ singing]", "- Hello.|- Goodbye.")]
+    [InlineData("Hello. (♪ singing)|Goodbye. ♪ thunder ♪ {♪ singing}", "Hello.|Goodbye.")]
+    [InlineData("Hello. [♪ singing]|Goodbye. [♪ singing] ♪ thunder ♪", "Hello.|Goodbye.")]
+    [InlineData("Wait here. [♪ hum] ♪music|playing♪ Hello. ♪door|shuts♪", "Wait here. Hello.")]
+    [InlineData("- Hello. [music|♪ singing]|- Goodbye. ♪ thunder ♪ [♪ singing|softly]", "- Hello.|- Goodbye.")]
+    [InlineData("Hello. (♪ singing|softly)|Goodbye. ♪ thunder ♪ {♪ singing|softly}", "Hello.|Goodbye.")]
+    [InlineData("Hello. ♪music|playing♪ Goodbye. ♪door|shuts♪ [music|♪]", "Hello. Goodbye.")]
+    [InlineData("♪music|playing♪ [JOHN] Hello. ♪door|shuts♪|[JILL] Bye. [music|playing]", "- Hello.|- Bye.")]
+    [InlineData("[JOHN] Hello. ♪rain|falling♪ Still there? ♪wind|blows♪|[JILL] Bye. [music|♪ singing]", "- Hello. Still there?|- Bye.")]
+    public void Custom_WrappedCues_IgnoreMarkersInOtherEnabledCues(string input, string expected)
+    {
+        var remover = MakeRemover("♪", "♪");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveTextBetweenSquares = true;
+        remover.Settings.RemoveTextBetweenParentheses = true;
+        remover.Settings.RemoveTextBetweenBrackets = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("Hello. ?♪ singing?|Goodbye. ♪ thunder ♪ ?♪ singing?")]
+    [InlineData("Hello? ?♪ singing?|Goodbye. ♪ thunder ♪ ?♪ singing?")]
+    [InlineData("Hello. ?♪ singing|softly?|Goodbye. ?music|♪? ♪thunder♪")]
+    [InlineData("- Hello. <i>?♪ singing?</i>|- Goodbye. ♪ thunder ♪ <i>?♪ singing?</i>")]
+    public void Custom_MarkerInsideQuestionMarks_DoesNotJoinSpeakers(string input)
+    {
+        var remover = MakeRemover("♪", "♪");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveTextBetweenQuestionMarks = true;
+
+        var lines = remover.RemoveTextFromHearImpaired(input.Replace("|", Environment.NewLine), "en").SplitToLines();
+        Assert.Contains("Hello", lines[0]);
+        Assert.Contains("Goodbye.", lines.Last());
+        Assert.DoesNotContain("Goodbye.", lines[0]);
+    }
+
+    [Theory]
+    [InlineData("♪", "- Hello.<i>?♪ singing?</i>|- Goodbye. ♪ thunder ♪<i>?♪ singing?</i> Did you hear that?", "- Hello.|- Goodbye. Did you hear that?")]
+    [InlineData("¶", "- Ça va ? ?¶ chant?|- Tu pars ? ¶ tonnerre ¶ ?¶ chant?", "- Ça va ?|- Tu pars ?")]
+    public void Custom_AdjacentQuestionCues_KeepSpeakerTurns(string marker, string input, string expected)
+    {
+        var remover = MakeRemover(marker, marker);
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveTextBetweenQuestionMarks = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("Hello. ?♪ rain ♪? ♪music|playing♪ Goodbye. ♪door|shuts♪")]
+    [InlineData("Hello? ♪music?|playing♪ Goodbye. ♪door|shuts♪")]
+    public void Custom_WrappedCues_WithQuestionMarks_KeepDialogue(string input)
+    {
+        var remover = MakeRemover("♪", "♪");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveTextBetweenQuestionMarks = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Contains("Goodbye.", remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
     [Fact]
     public void Custom_WrappedCues_KeepBothSpeakerDashes()
     {
