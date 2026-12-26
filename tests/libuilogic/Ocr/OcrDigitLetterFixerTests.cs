@@ -25,6 +25,7 @@ public class OcrDigitLetterFixerTests
     [InlineData("<i>♪ D00-wah-doo-wah</i>", "<i>♪ Doo-wah-doo-wah</i>")]
     [InlineData("the 197Os", "the 1970s")]
     [InlineData("9OO OOO", "900 000")]
+    [InlineData("1 OOO OOO", "1 000 000")]
     public void Fixes(string input, string expected)
     {
         Assert.Equal(expected, OcrDigitLetterFixer.Fix(input));
@@ -43,6 +44,8 @@ public class OcrDigitLetterFixerTests
     [InlineData("up by Øksfjord")]
     [InlineData("Ø is a letter")]
     [InlineData("З000 долларов.")] // Cyrillic "З" read for "3" - still a number
+    [InlineData("X197Os")]
+    [InlineData("Model X9 OOO")]
     public void LeavesAlone(string input)
     {
         Assert.Equal(input, OcrDigitLetterFixer.Fix(input));

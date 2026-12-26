@@ -88,6 +88,15 @@ public class NOcrSpaceDetectorTests
         Assert.Equal("\"A", Fix(first, initial));
     }
 
+    [Fact]
+    public void ItalicDate_KeepsSpaceBeforeYear()
+    {
+        const string date = "May 25, 2026";
+        var chars = date.Select(c => new NOcrChar(c.ToString()) { Italic = true }).ToList();
+        chars[7].ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = 11 };
+        Assert.Equal(date, string.Concat(NOcrSpaceDetector.RemoveFalseSpacesInNumbers(chars, 10).Select(c => c.Text)));
+    }
+
     [Theory]
     [InlineData(11, "25,000m")]
     [InlineData(18, "25, 000m")]

@@ -589,6 +589,7 @@ public class NOcrSpaceDetector
                 matches[i + 1].Text == " " && matches[i + 2] is { Italic: true, Text: [var a] } &&
                 matches[i + 3].Text is [var b] && matches[i + 4].Text is [var c] &&
                 char.IsDigit(a) && char.IsDigit(b) && char.IsDigit(c) &&
+                (i + 5 == matches.Count || matches[i + 5].Text is not [var nextDigit, ..] || !char.IsDigit(nextDigit)) &&
                 matches[i + 1].ImageSplitterItem?.SpacePixels <= pixelsAreSpace * 1.25)
             {
                 (deleteItems ??= new()).Add(matches[i + 1]);

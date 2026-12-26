@@ -18,8 +18,8 @@ public static partial class OcrDigitLetterFixer
 
     // Thousands may be grouped with a space ("900 OOO") and a decade
     // may end with a plural s ("197Os").
-    [GeneratedRegex(@"(?<=\d )O{3}(?![\p{L}\d])|(?<=\d{3})O(?=s\b)")]
-    private static partial Regex NumericSuffix();
+    [GeneratedRegex(@"\b(?:\d{1,3}(?: O{3})+\b|\d{3}O(?=s\b))")]
+    private static partial Regex GroupedNumberOrDecade();
 
     // A word of letters with zeros in it and no other digits.
     [GeneratedRegex(@"(?<![\p{L}\d])[\p{L}0]*0[\p{L}0]*(?![\p{L}\d])")]
@@ -53,7 +53,7 @@ public static partial class OcrDigitLetterFixer
                 m.Value.Any(char.IsDigit) && m.Value.Any(c => c is 'O' or 'Ø' or 'ø')
                     ? m.Value.Replace('O', '0').Replace('Ø', '0').Replace('ø', '0')
                     : m.Value);
-            text = NumericSuffix().Replace(text, m => new string('0', m.Length));
+            text = GroupedNumberOrDecade().Replace(text, m => m.Value.Replace('O', '0'));
         }
 
         if (text.Contains('0'))
