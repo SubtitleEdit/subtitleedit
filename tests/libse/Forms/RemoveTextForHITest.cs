@@ -145,6 +145,8 @@ public class RemoveTextForHITest
     [InlineData("♪", "♪", "♪|Well, ♪ door ♪, come on|♪", "Well, come on")]
     [InlineData("*", "*", "<i>*|wind!*</i> Hello. <i>* rain|falls*</i>", "Hello.")]
     [InlineData("*", "*", "*|wind!* Hello. * rain|*", "Hello.")]
+    [InlineData("#", "#", "# Listen.|Well, <font color=\"#ff0000\"># door #</font> come on.|# Bye.", "# Listen.|Well, come on.|# Bye.")]
+    [InlineData("♪", "♪", "♪ Listen.|Well, ♪ door ♪ come on|♪ Bye.", "♪ Listen.|Well, come on|♪ Bye.")]
     public void Custom_SeparateCues_KeepDialogueBetweenThem(string start, string end, string input, string expected)
     {
         var remover = MakeRemover(start, end);
@@ -152,6 +154,58 @@ public class RemoveTextForHITest
 
         var text = input.Replace("|", Environment.NewLine);
         Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",")]
+    [InlineData("！")]
+    [InlineData("？")]
+    [InlineData(".")]
+    [InlineData("…")]
+    [InlineData("。")]
+    [InlineData("؟")]
+    [InlineData("!”")]
+    public void Custom_InlineCueBetweenLoneNotes_PreservesDialogue(string ending)
+    {
+        var remover = MakeRemover("♪", "♪");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        var input = string.Join(Environment.NewLine, "♪", $"Well, ♪ door ♪ come on{ending}", "♪");
+
+        Assert.Equal($"Well, come on{ending}", remover.RemoveTextFromHearImpaired(input, "en"));
+    }
+
+    [Theory]
+    [InlineData(@"{\i1}♪ door ♪{\i0}", @"{\i1}{\i0} ")]
+    [InlineData(@"{\an8}♪ door ♪", @"{\an8} ")]
+    [InlineData(@"{\1c&HFF0000&}♪ door ♪{\r}", @"{\1c&HFF0000&}{\r} ")]
+    [InlineData(@"{\pos(123,456)\b1}♪ door ♪{\b0}", @"{\pos(123,456)\b1}{\b0} ")]
+    [InlineData("<b><u>♪ door ♪</u></b>", "")]
+    [InlineData("<font color=\"#ff0000\"><i>♪ door ♪</i></font>", "")]
+    public void Custom_InlineCueBetweenLoneNotes_PreservesOverrides(string cue, string remaining)
+    {
+        var remover = MakeRemover("♪", "♪");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        var input = string.Join(Environment.NewLine, "♪", $"Well, {cue} come on", "♪");
+
+        Assert.Equal($"Well, {remaining}come on", remover.RemoveTextFromHearImpaired(input, "en"));
+    }
+
+    [Theory]
+    [InlineData("Hello.", "...")]
+    [InlineData("<i>Hello.</i>", "...")]
+    [InlineData("<b><u>Hello!</u></b>", "…")]
+    [InlineData("<font color=\"#ff0000\">Hello?</font>", "!")]
+    [InlineData(@"{\i1}Hello.{\i0}", "?")]
+    [InlineData(@"{\an8}Hello{\r}", "。")]
+    [InlineData(@"{\1c&HFF0000&}Hello{\r}", ".")]
+    public void Custom_PunctuationInsideNextWrappedCue_DoesNotRemoveDialogue(string dialogue, string ending)
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        var input = string.Join(Environment.NewLine, "Wait. *music", $"playing *{dialogue} *knock{ending}", "knock*");
+
+        Assert.Equal($"Wait. {dialogue}", remover.RemoveTextFromHearImpaired(input, "en"));
     }
 
     [Theory]

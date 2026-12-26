@@ -1280,8 +1280,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 text = st.StrippedText;
             }
 
-            // fix 3 lines to two liners - if only two lines
-            if (noOfNamesRemoved >= 1 && Utilities.GetNumberOfLines(text) == 3)
+            // Reflow two sentences after speaker removal, but preserve lines
+            // deliberately kept separate around an inline custom cue.
+            if (!keepCustomLines && noOfNamesRemoved >= 1 && Utilities.GetNumberOfLines(text) == 3)
             {
                 var splitChars = new[] { '.', '?', '!' };
                 var splitParts = HtmlUtil.RemoveHtmlTags(text).RemoveChar(' ').Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
@@ -1993,8 +1994,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 MarkWrappedCues(original, joinNext, '(', ')', marker);
             }
 
-            var visible = new List<string>();
-            var firstLine = new List<int>();
+            var visible = new List<string>(original.Count);
+            var firstLine = new List<int>(original.Count + 1);
             var boundaries = new List<int>();
             for (var i = 0; i < original.Count; i++)
             {
@@ -2026,7 +2027,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             // own final line may safely be left out of the preceding pairs.
             if (boundaries.Count % 2 != 0)
             {
-                var last = WithoutFormattingTags(visible[visible.Count - 1]);
+                var last = WithoutFormattingTags(visible[^1]);
                 var opener = last.IndexOf(marker, StringComparison.Ordinal);
                 if (opener < 0 || last.Substring(0, opener).TrimStart(TrimStartNoiseChar).Length > 0 ||
                     Utilities.CountTagInText(last, marker) != 1)
@@ -2039,7 +2040,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
             if (Settings.RemoveTextBetweenQuestionMarks)
             {
-                var length = boundaries[boundaries.Count - 1] + 1;
+                var length = boundaries[^1] + 1;
                 var cues = WithoutFormattingTags(string.Join(" ", visible.Take(length)));
                 if (AmbiguousQuestionCue(length == visible.Count && trailingQuestion ? cues + "?" : cues, marker))
                 {
@@ -2055,57 +2056,24 @@ namespace Nikse.SubtitleEdit.Core.Forms
             {
                 var start = boundaries[i - 1];
                 var end = boundaries[i];
-                var inline = false;
-                var shared = false;
+                var loneMarker = IsMarkerOnly(visible[start], marker) || IsMarkerOnly(visible[end], marker);
+                var layout = CueLayout.Undetermined;
                 for (var j = start + 1; j <= end; j++)
                 {
-                    var line = visible[j];
-                    var first = IndexOfCueMarker(line, marker, 0);
-                    if (first <= 0)
+                    var current = ClassifyCueLine(visible[j], marker, loneMarker);
+                    if (current == CueLayout.Wrapped)
                     {
-                        continue;
+                        layout = current;
+                        break;
                     }
 
-                    var from = first + marker.Length;
-                    var to = IndexOfCueMarker(line, marker, from);
-                    if (to <= from)
+                    if (current == CueLayout.Inline && j < end)
                     {
-                        continue;
+                        layout = current;
                     }
-
-                    var prefix = WithoutFormattingTags(line.Substring(0, first));
-                    var between = WithoutFormattingTags(line.Substring(from, to - from));
-                    var before = prefix.TrimEnd();
-                    if (before.TrimStart(TrimStartNoiseChar).Length == 0 || between.All(IsCueSeparator))
-                    {
-                        continue;
-                    }
-
-                    // Look at visible boundaries even when styles enclose the cue.
-                    // A lone note can surround "Well, <i>♪door♪</i> Come on."
-                    var after = to + marker.Length;
-                    var suffix = WithoutFormattingTags(line.Substring(after));
-                    var spaceBefore = char.IsWhiteSpace(prefix[prefix.Length - 1]);
-                    var spaceAfter = suffix.Length == 0 || char.IsWhiteSpace(suffix[0]);
-                    var styledCue = line[first - 1] == '>' && after < line.Length && line[after] == '<' &&
-                                    FormattingTagLength(line, after, out _, out var closing) > 0 && closing;
-                    // In "<i>*wind!*</i> Hello. <i>*rain*</i>" the styles
-                    // close around each sound, not around the spoken words.
-                    var closesStyle = line[from] == '<' && FormattingTagLength(line, from, out _, out var endStyle) > 0 && endStyle;
-                    var inSentence = (spaceBefore || char.IsPunctuation(before[before.Length - 1])) &&
-                                     suffix.Length > 0 && (char.IsPunctuation(suffix[0]) || (spaceAfter && suffix.HasSentenceEnding()));
-                    var standalone = (styledCue || inSentence) && (IsMarkerOnly(visible[start], marker) || IsMarkerOnly(visible[end], marker));
-                    if (!closesStyle && (standalone || (spaceBefore && IsInlineCue(line, from, between, spaceAfter))))
-                    {
-                        inline |= j < end && (standalone || char.IsLetterOrDigit(between[0]));
-                        continue;
-                    }
-
-                    shared = true;
-                    break;
                 }
 
-                if (inline && !shared)
+                if (layout == CueLayout.Inline)
                 {
                     // Pairing the remaining outside markers on a later pass
                     // would swallow the dialogue around this inline cue.
@@ -2113,7 +2081,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 }
                 else
                 {
-                    pairs.Add((firstLine[start], firstLine[end + 1] - firstLine[start], shared));
+                    pairs.Add((firstLine[start], firstLine[end + 1] - firstLine[start], layout == CueLayout.Wrapped));
                 }
             }
 
@@ -2198,18 +2166,62 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return false;
         }
 
-        private static bool IsInlineCue(string line, int from, string between, bool spaceAfter)
+        private enum CueLayout { Undetermined, Inline, Wrapped }
+
+        // Two markers on a line can enclose a sound ("Well, *door* come on")
+        // or dialogue ("playing* Hello. *knock..."). Inspect the spaces next
+        // to the markers, ignoring HTML and ASS overrides in the visible text.
+        private static CueLayout ClassifyCueLine(string line, string marker, bool loneMarker)
         {
-            if (char.IsWhiteSpace(line[from]))
+            var first = IndexOfCueMarker(line, marker, 0);
+            if (first <= 0)
             {
-                return false;
+                return CueLayout.Undetermined;
             }
 
-            // In "playing *<i>Hello.</i> *door" the first star closes a cue.
-            // A style can sit on either side of the dialogue.
-            var style = line[from] == '<' && FormattingTagLength(line, from, out _, out _) > 0;
-            var separated = char.IsWhiteSpace(between[0]) || char.IsWhiteSpace(between[between.Length - 1]);
-            return !separated || line.HasSentenceEnding() || (!style && (spaceAfter || !char.IsLetterOrDigit(between[0])));
+            var from = first + marker.Length;
+            var second = IndexOfCueMarker(line, marker, from);
+            if (second <= from)
+            {
+                return CueLayout.Undetermined;
+            }
+
+            var prefix = WithoutFormattingTags(line.Substring(0, first));
+            var between = WithoutFormattingTags(line.Substring(from, second - from));
+            var before = prefix.TrimEnd();
+            if (before.TrimStart(TrimStartNoiseChar).Length == 0 || between.All(IsCueSeparator))
+            {
+                return CueLayout.Undetermined;
+            }
+
+            // In "wind *</i> Hello. <i>* rain" the style ends with the first sound.
+            if (line[from] == '<' && FormattingTagLength(line, from, out _, out var closing) > 0 && closing)
+            {
+                return CueLayout.Wrapped;
+            }
+
+            // In "Well, * door * come on" the comma continues the dialogue.
+            // In "wind!* Hello. * rain" the sentence is between the markers.
+            var spaceBefore = char.IsWhiteSpace(prefix[^1]);
+            var continuation = char.IsPunctuation(before[^1]) && !before.HasSentenceEnding();
+            if (continuation || (loneMarker && spaceBefore))
+            {
+                var suffix = WithoutFormattingTags(line.Substring(second + marker.Length));
+                if (suffix.Length > 0 && (continuation || char.IsWhiteSpace(suffix[0]) || char.IsPunctuation(suffix[0])) &&
+                    !between.Trim().HasSentenceEnding())
+                {
+                    return CueLayout.Inline;
+                }
+            }
+
+            // In "playing *Hello. *knock..." the trailing space belongs to
+            // the dialogue. Punctuation inside the next sound is irrelevant.
+            if (!spaceBefore || char.IsWhiteSpace(between[0]) || char.IsWhiteSpace(between[^1]))
+            {
+                return CueLayout.Wrapped;
+            }
+
+            return char.IsLetterOrDigit(between[0]) ? CueLayout.Inline : CueLayout.Undetermined;
         }
 
         private static bool IsMarkerOnly(string line, string marker)
