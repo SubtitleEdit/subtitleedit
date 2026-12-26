@@ -38,6 +38,17 @@ public class LlamaCppServerArgumentsTests
         Assert.DoesNotContain("-fa", Build(model, "-ngl 1", argsOnly: true));
     }
 
+    [Theory]
+    [InlineData("-fa on")]
+    [InlineData("--flash-attn auto")]
+    public void ExplicitFlashAttention_ReplacesModelDefault(string extraArgs)
+    {
+        var model = PlainModel with { DisableFlashAttentionOnMac = true };
+        var args = Build(model, extraArgs, argsOnly: false);
+        Assert.DoesNotContain("off", args);
+        Assert.Equal(extraArgs.Split(' '), args.TakeLast(2));
+    }
+
     [Fact]
     public void Default_AddsCuratedFlagsAndUserArgumentsLast()
     {

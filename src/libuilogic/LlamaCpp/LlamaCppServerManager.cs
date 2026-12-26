@@ -1212,6 +1212,7 @@ public static class LlamaCppServerManager
         string extraArgs,
         bool argsOnly)
     {
+        var userArgs = SplitCommandLineArguments(extraArgs);
         var args = new List<string> { "-m", modelPath };
         if (mmprojPath != null)
         {
@@ -1251,7 +1252,8 @@ public static class LlamaCppServerManager
             }
 
             // Rikai on M4 took 10 s for 40 cues with Flash Attention off vs 21 s with it on.
-            if (model.DisableFlashAttentionOnMac && OperatingSystem.IsMacOS())
+            if (model.DisableFlashAttentionOnMac && OperatingSystem.IsMacOS() &&
+                !userArgs.Any(arg => arg is "-fa" or "--flash-attn"))
             {
                 args.Add("-fa");
                 args.Add("off");
@@ -1281,7 +1283,7 @@ public static class LlamaCppServerManager
             }
         }
 
-        args.AddRange(SplitCommandLineArguments(extraArgs));
+        args.AddRange(userArgs);
         return args;
     }
 
