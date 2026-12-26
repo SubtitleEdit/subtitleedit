@@ -204,7 +204,7 @@ public class NOcrSpaceDetector
             // A descender on one side ("for you") extends below the baseline.
             var baseline = Math.Min(a.Top + a.HeightAboveBaseline, b.Top + b.HeightAboveBaseline);
             var minimumBody = char.IsLetter(left.Text[0])
-                ? baseline * (left.Text == "f" ? 0.23 : 0.25)
+                ? MinimumLetterBodyGap(baseline, left.Text == "f")
                 : Math.Max(height, baseline) * WideBodyGapShare;
             if (body < 0 || (hasSpace ? body >= height * 0.25 : body < minimumBody))
             {
@@ -373,10 +373,17 @@ public class NOcrSpaceDetector
             return gap;
         }
 
-        return c is 'y' or 'w' or 'V' or 'v' or 'j' or 'f' or 't' or 's' || threshold > a.Height * 0.5 && gap >= a.Height * 0.45
+        return c is 'y' or 'w' or 'V' or 'v' or 'j' or 'f' or 't' or 's' || threshold > a.Height * 0.5 && gap >= Math.Max(a.Height, a.Width) * 0.45
             ? UprightWordGap(first, second)
             : 0;
     }
+
+    // At DVD resolution even adjacent letters can have five clear pixels
+    // between their strokes (e.g. the italic nn in Gewinner at 19 px).
+    // Keep the wider clearance up to six pixels, then let the proportional
+    // threshold take over for larger glyphs and overhanging italic f.
+    private static double MinimumLetterBodyGap(int baseline, bool italicF = false) =>
+        Math.Max(baseline * (italicF ? 0.23 : 0.25), Math.Min(6, baseline * WideBodyGapShare));
 
     // A crossbar or descender can conceal a word boundary. Require
     // clearance both between boxes and on every row shared by the letters.
@@ -389,7 +396,7 @@ public class NOcrSpaceDetector
 
         var baseline = Math.Min(left.Top + left.HeightAboveBaseline, right.Top + right.HeightAboveBaseline);
         var gap = right.X - left.X - left.NikseBitmap.Width;
-        return baseline > 0 && gap >= baseline * 0.16 && BodyGap(left, right) >= baseline * 0.25 ? gap : 0;
+        return baseline > 0 && gap >= baseline * 0.16 && BodyGap(left, right) >= MinimumLetterBodyGap(baseline) ? gap : 0;
     }
 
     // Two aligned, closely spaced apostrophes can match individually before
