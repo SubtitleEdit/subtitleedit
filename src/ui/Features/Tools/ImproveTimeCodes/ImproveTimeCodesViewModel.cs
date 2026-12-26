@@ -375,17 +375,12 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (!File.Exists(_engine.GetExecutable()))
-        {
-            await DownloadEngineAsync();
-            return;
-        }
-
         await _windowService.ShowDialogAsync<SpeechToTextEngineSettingsWindow, SpeechToTextEngineSettingsViewModel>(
             Window,
             vm => vm.Initialize(_engine, DownloadEngineAsync));
 
         RefreshEngineStatus();
+        RefreshAlignerDisplay();
     }
 
     private Task DownloadEngineAsync() => DownloadEngineAsync(null);

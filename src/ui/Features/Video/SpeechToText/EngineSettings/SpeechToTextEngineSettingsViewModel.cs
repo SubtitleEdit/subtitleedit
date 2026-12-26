@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Download;
@@ -31,7 +32,12 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
     [ObservableProperty] private string _backendLabel = string.Empty;
     [ObservableProperty] private string _statusLabel = string.Empty;
     [ObservableProperty] private IBrush _statusBrush = Brushes.Gray;
-    [ObservableProperty] private string _installFolder = string.Empty;
+    private string _originalFolder = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(RedownloadCommand))]
+    private string _installFolder = string.Empty;
+    [ObservableProperty] private bool _isInstallFolderReadOnly = true;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DownloadButtonLabel))]
@@ -69,6 +75,7 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
     public void Initialize(ISpeechToTextEngine engine, Func<Task> redownloadAsync)
     {
         _engine = engine;
+        IsInstallFolderReadOnly = engine is not ICrispAsrEngine;
         _redownloadAsync = redownloadAsync;
 
         TitleText = engine.Name;
@@ -85,7 +92,7 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
             return;
         }
 
-        InstallFolder = _engine.GetAndCreateWhisperFolder();
+        InstallFolder = _originalFolder = _engine.GetAndCreateWhisperFolder();
         IsInstalled = _engine.IsEngineInstalled();
         var backendLabel = IsInstalled ? DetectBackend(_engine, InstallFolder) : Se.Language.General.NotInstalled;
         BackendLabel = backendLabel;
@@ -349,10 +356,13 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    // The displayed build and the download action refer to the confirmed folder.
+    private bool CanRedownload() => InstallFolder == _originalFolder;
+
+    [RelayCommand(CanExecute = nameof(CanRedownload))]
     private async Task Redownload()
     {
-        if (_redownloadAsync == null)
+        if (_redownloadAsync == null || !CanRedownload())
         {
             return;
         }
@@ -363,7 +373,7 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenFolder()
     {
-        if (Window == null || string.IsNullOrEmpty(InstallFolder))
+        if (Window == null || !Directory.Exists(InstallFolder))
         {
             return;
         }
@@ -377,9 +387,54 @@ public partial class SpeechToTextEngineSettingsViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private void Ok()
+    private void SaveFolder()
     {
+        var previous = Se.Settings.CrispAsrInstallFolder;
+        var translate = Se.Settings.AutoTranslate;
+        var exe = translate.CrispAsrExe;
+        var model = translate.CrispAsrModel;
+        try
+        {
+            Se.Settings.CrispAsrInstallFolder = Se.PrepareEngineFolder(InstallFolder, Se.DefaultCrispAsrFolder);
+            translate.CrispAsrExe = new CrispAsrMadlad().GetExecutable();
+            if (!string.IsNullOrEmpty(model))
+            {
+                translate.CrispAsrModel = Path.Combine(Se.CrispAsrFolder, "models", Path.GetFileName(model));
+            }
+
+            Se.SaveSettings();
+        }
+        catch
+        {
+            Se.Settings.CrispAsrInstallFolder = previous;
+            translate.CrispAsrExe = exe;
+            translate.CrispAsrModel = model;
+            throw;
+        }
+
+        Configuration.Settings.Tools.AutoTranslateCrispAsrExe = translate.CrispAsrExe;
+        Configuration.Settings.Tools.AutoTranslateCrispAsrModel = translate.CrispAsrModel;
+    }
+
+    [RelayCommand]
+    private async Task Ok()
+    {
+        if (_engine is ICrispAsrEngine && InstallFolder != _originalFolder)
+        {
+            try
+            {
+                SaveFolder();
+            }
+            catch (Exception ex)
+            {
+                if (Window != null)
+                {
+                    await MessageBox.Show(Window, Se.Language.General.Error, ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                return;
+            }
+        }
+
         OkPressed = true;
         Window?.Close();
     }

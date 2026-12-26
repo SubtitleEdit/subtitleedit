@@ -5981,10 +5981,8 @@ public partial class SpeechToTextViewModel : ObservableObject
         var canDownload = engine.CanBeDownloaded();
         var isInstalled = engine.IsEngineInstalled();
 
-        // Settings gear is for downloadable engines that already have a binary on disk.
-        // It opens a dialog with the installed backend, status and Re-download — which is
-        // also the answer to issue #11022 (switch backend after the initial install).
-        IsEngineSettingsButtonVisible = canDownload && isInstalled && IsSettingsCapable(engine);
+        // CrispASR can also point at an existing build outside the default folder.
+        IsEngineSettingsButtonVisible = engine is ICrispAsrEngine || (canDownload && isInstalled && IsSettingsCapable(engine));
 
         if (!canDownload || isInstalled)
         {
@@ -6037,14 +6035,24 @@ public partial class SpeechToTextViewModel : ObservableObject
         }
 
         var engine = GetEffectiveSelectedEngine();
-        if (!IsSettingsCapable(engine) || !engine.IsEngineInstalled())
+        if (!IsSettingsCapable(engine) || (engine is not ICrispAsrEngine && !engine.IsEngineInstalled()))
         {
             return;
         }
 
+        var originalFolder = Se.CrispAsrFolder;
         await _windowService.ShowDialogAsync<SpeechToTextEngineSettingsWindow, SpeechToTextEngineSettingsViewModel>(
             Window,
             vm => vm.Initialize(engine, async () => await ReDownloadWhisperEngine()));
+
+        if (engine is ICrispAsrEngine && originalFolder != Se.CrispAsrFolder)
+        {
+            RefreshDownloadStatus(null);
+            RefreshEngineCombo?.Invoke();
+            var choice = SelectedForcedAligner?.Choice;
+            UpdateForcedAlignerUi();
+            SelectedForcedAligner = ForcedAligners.FirstOrDefault(x => x.Choice == choice) ?? SelectedForcedAligner;
+        }
 
         UpdateEngineStatusUi(GetEffectiveSelectedEngine());
     }
