@@ -439,6 +439,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         AzureSttLanguage = Se.Settings.Tools.AzureSttLanguage;
         AzureSttDiarization = Se.Settings.Tools.AzureSttDiarization;
         AzureSttPhraseList = Se.Settings.Tools.AzureSttPhraseList;
+        RefreshAzurePhrasePresets();
         AzureSttTimeoutSeconds = Se.Settings.Tools.AzureSttTimeoutSeconds;
 
         GoogleCloudSttKeyFile = Se.Settings.Tools.GoogleCloudSttKeyFile;
@@ -6533,6 +6534,22 @@ public partial class SpeechToTextViewModel : ObservableObject
         KillRunningProcesses();
         _openAiCts?.Cancel();
         _sleepInhibitor.Dispose();
+
+        // Keep edits even when closing before audio extraction reaches online transcription.
+        // Leave the other online engine fields (including credentials) alone on Cancel.
+        if (Se.Settings.Tools.AzureSttPhraseList != (AzureSttPhraseList ?? string.Empty))
+        {
+            Se.Settings.Tools.AzureSttPhraseList = AzureSttPhraseList ?? string.Empty;
+            try
+            {
+                Se.SaveSettings();
+            }
+            catch (Exception ex)
+            {
+                // Keep the list in memory for the next settings save and finish closing safely.
+                Se.LogError(ex, "Could not save the Azure Speech phrase list");
+            }
+        }
 
         UiUtil.SaveWindowPosition(Window);
         Task.Run(() => { DeleteTempFiles(); });

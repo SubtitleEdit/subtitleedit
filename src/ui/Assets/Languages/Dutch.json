@@ -973,6 +973,7 @@
     "GoogleCloudSttDynamicBatching": "Dynamische batchverwerking (ongeveer 5x goedkoper, geen garantie op latentie)",
     "AzureSttRegionOrEndpoint": "Regio of eindpunt (leeg = tekst-naar-spraak-regio)",
     "AzureSttDiarization": "Sprekers onderscheiden",
+    "AzureSttPhraseCountX": "Zinnen: {0}",
     "AzureSttPhraseList": "Zinnenlijst (één zin per regel)",
     "OnlineSttApiKeyMissing": "Een API-sleutel is vereist. Voer uw API-sleutel in en probeer het opnieuw.",
     "OpenAiCompatibleSttAutoTranscribeOnAudioSelection": "Nieuwe golfvormselectie automatisch transcriberen via spraak-naar-tekst",

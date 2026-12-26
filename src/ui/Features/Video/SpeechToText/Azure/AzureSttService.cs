@@ -203,10 +203,12 @@ public class AzureSttService : ISttTranscriber
             return phrases;
         }
 
-        foreach (var line in phraseList.Split('\n'))
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        using var reader = new StringReader(phraseList);
+        while (reader.ReadLine() is { } line)
         {
             var phrase = line.Trim();
-            if (phrase.Length > 0 && !phrases.Contains(phrase))
+            if (phrase.Length > 0 && seen.Add(phrase))
             {
                 phrases.Add(phrase);
             }
