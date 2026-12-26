@@ -624,10 +624,19 @@ public class NOcrSpaceDetector
             var next = following.Length > 0 ? following[0] : '\0';
             // A whole number followed by a fraction needs the gap before
             // the numerator, even when either side of the gap is a narrow 1.
-            if (char.IsDigit(next) && i + 4 < matches.Count && matches[i + 3].Text == "/" &&
-                matches[i + 4].Text is [var denominator] && char.IsDigit(denominator))
+            if (char.IsDigit(next) && i + 4 < matches.Count && matches[i + 3].Text == "/")
             {
-                continue;
+                var end = i + 4;
+                while (end < matches.Count && matches[end].Text is [var denominatorDigit] && char.IsDigit(denominatorDigit))
+                {
+                    end++;
+                }
+
+                // A second slash indicates a split date such as "1 2/31/2026".
+                if (end > i + 4 && (end == matches.Count || matches[end].Text != "/"))
+                {
+                    continue;
+                }
             }
 
             // The digit fixer needs the ring joined to the number. Check
