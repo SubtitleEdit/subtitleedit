@@ -23,6 +23,24 @@ public class SplitterMarkLineTests
         Assert.Equal(new[] { 50, 60 }, letters.Where(l => l.NikseBitmap != null).Select(l => l.NikseBitmap!.Height));
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void PeriodAtUpperBaseline_StaysWithUpperLine(int gap)
+    {
+        var letters = Split(100 + gap, 30, (canvas, paint) =>
+        {
+            canvas.DrawRect(20, 0, 20, 50, paint);
+            canvas.DrawRect(46, 44, 6, 6, paint);
+            canvas.DrawRect(40, 50 + gap, 20, 50, paint);
+        });
+
+        Assert.Equal(2, GlyphLineCount(letters));
+        var firstLine = letters.TakeWhile(l => l.SpecialCharacter != Environment.NewLine);
+        Assert.Equal(new[] { 50, 6 }, firstLine.Where(l => l.NikseBitmap != null).Select(l => l.NikseBitmap!.Height));
+    }
+
     private static List<ImageSplitterItem2> Split(int height, int minLineHeight, Action<SKCanvas, SKPaint> draw)
     {
         var bmp = new SKBitmap(700, height);

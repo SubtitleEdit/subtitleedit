@@ -611,6 +611,7 @@ public class NikseBitmapImageSplitter2
         var top = a.Height;
         var bottom = -1;
         NikseBitmap2? merged = null;
+        int? baseline = null;
         for (var x = 0; x <= a.Width; x++)
         {
             var empty = true;
@@ -641,7 +642,8 @@ public class NikseBitmapImageSplitter2
                 }
 
                 // Require a body immediately below and more clearance above.
-                if (gap < band / 2 && top - start >= gap && bottom - top + 1 <= x - left + 1)
+                if (gap < band / 2 && top - start >= gap && bottom - top + 1 <= x - left + 1 &&
+                    bottom >= (baseline ??= UpperBaseline()))
                 {
                     if (merged == null)
                     {
@@ -672,6 +674,20 @@ public class NikseBitmapImageSplitter2
         {
             lower.Y += merged.CropTopTransparent(0) - offset;
             lower.NikseBitmap = merged;
+        }
+
+        // A period can sit directly above the next line. Only move marks that
+        // extend below the upper baseline. Measure it once, before moving any ink.
+        int UpperBaseline()
+        {
+            var glyphs = SplitHorizontalNew(upper, int.MaxValue);
+            foreach (var glyph in glyphs)
+            {
+                glyph.Top = glyph.Y - upper.Y;
+            }
+
+            SetBaseline(glyphs, 0);
+            return glyphs.FirstOrDefault(g => g.NikseBitmap != null)?.Baseline ?? a.Height;
         }
 
         static bool RowHasInk(NikseBitmap2 bitmap, int y, int left, int end)
