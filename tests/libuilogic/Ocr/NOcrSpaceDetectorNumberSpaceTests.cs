@@ -64,6 +64,23 @@ public class NOcrSpaceDetectorNumberSpaceTests
         Assert.Equal("1940", Fix(10, Glyph("1"), Space(13), Glyph("9"), Glyph("4"), Glyph("0")));
     }
 
+    [Theory]
+    [InlineData("3", "1", "2", "3 1/2")]
+    [InlineData("1", "3", "4", "1 3/4")]
+    public void MixedFraction_PreservesTheSpaceBeforeTheNumerator(string whole, string numerator, string denominator, string expected)
+    {
+        Assert.Equal(expected, Fix(12, Glyph(whole), Space(16), Glyph(numerator), Glyph("/"), Glyph(denominator)));
+    }
+
+    [Theory]
+    [InlineData("2/31/2026", "12/31/2026")]
+    [InlineData("1/5/24", "11/5/24")]
+    [InlineData("3/16", "1 3/16")]
+    public void DigitGapBeforeSlash_DistinguishesDatesFromMixedFractions(string rest, string expected)
+    {
+        Assert.Equal(expected, Fix(12, [Glyph("1"), Space(16), .. rest.Select(c => Glyph(c.ToString()))]));
+    }
+
     [Fact]
     public void DigitBeforeOne_IsTreatedTheSame()
     {

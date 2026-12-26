@@ -799,7 +799,7 @@ public class NOcrDb
             {
                 text = "I";
             }
-            else if (_english && next is "n" or "m" or "r" or "s" or "S" or "t" &&
+            else if (_english && next is "n" or "m" or "r" or "s" or "S" or "t" or "c" or "d" or "o" &&
                      StartsWithEnglishCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
                 text = "I";
@@ -929,12 +929,17 @@ public class NOcrDb
                word is ['n', 'c' or 'd' or 'f' or 'g' or 'm' or 's' or 't' or 'v', ..] or ['m', 'p' or 'b', ..];
     }
 
-    // A word-initial bar before these consonant clusters is much more
-    // likely to be I (Instruct, Impossible, Island) than a lowercase l.
-    private static bool StartsWithEnglishCapitalI(string after) =>
-        after.ToLowerInvariant() is ['n', 'c' or 'd' or 'f' or 'g' or 'j' or 'l' or 'm' or 'n' or 'p' or 'q' or 's' or 't' or 'v', ..]
+    // Check whole words for short ambiguous forms (Iowa vs. lowercase "low").
+    // Longer consonant clusters distinguish initial I from l even in a prefix.
+    private static bool StartsWithEnglishCapitalI(string after)
+    {
+        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).ToLowerInvariant();
+        return word is ['n', 'c' or 'd' or 'f' or 'g' or 'j' or 'l' or 'm' or 'n' or 'p' or 'q' or 's' or 't' or 'v', ..]
             or ['m', 'b' or 'm' or 'p', ..] or ['r', 'a' or 'e' or 'i' or 'o' or 'u', ..]
-            or ['s', 'l' or 'i' or 's' or 't', ..] or ['t', 'a', 'l', ..];
+            or ['s', 'l' or 'i' or 's' or 't', ..] or ['t', 'a', 'l', ..]
+            or ['m', 'a', 'g', ..] or ['t', 'e', 'm', ..] or ['c', 'h', 'i', ..] or ['d', 'a', ..]
+            or "ts" or "owa";
+    }
 
     private static bool IsCapitalIWord(string after)
     {
@@ -2834,7 +2839,7 @@ public class NOcrDb
         var text = (placement, match?.Text) switch
         {
             (BaselinePlacement.OnBaseline, ",") when !HangsBelowBaseline(item) &&
-                                                     item.NikseBitmap!.Height * 2 <= item.NikseBitmap.Width * 3 => ".",
+                                                     item.NikseBitmap!.Height * 3 <= item.NikseBitmap.Width * 4 => ".",
             // A narrow upright apostrophe can be identical to a scaled I or l.
             // Require a short, raised stroke to avoid changing full-height bars.
             (BaselinePlacement.AboveBaseline, "I" or "l") when item.NikseBitmap!.Height * 2 < item.Baseline &&
