@@ -1009,6 +1009,21 @@ public class NOcrLatinSubtitleTests
     [InlineData("fraction-slash-upright", "/", 0, false)]
     [InlineData("upright-bold-a", "a", 9, false)]
     [InlineData("italic-round-e", "e", 15, true)]
+    [InlineData("sup-polish-z-dot", "Ż", 0, false)]
+    [InlineData("sup-polish-z-acute", "Ź", 0, false)]
+    [InlineData("sup-polish-c-acute", "ć", 9, false)]
+    [InlineData("sup-polish-a-ogonek-z-dot", "ąż", 2, false)]
+    [InlineData("sup-polish-italic-l-stroke", "ł", 0, true)]
+    [InlineData("sup-polish-n-acute", "ń", 0, false)]
+    [InlineData("sup-italic-tall-p", "p", 7, true)]
+    [InlineData("sup-joined-tw", "tw", 9, false)]
+    [InlineData("sup-tall-j", "j", 2, false)]
+    [InlineData("sup-polish-fi", "fi", 0, false)]
+    [InlineData("sup-polish-pl-stroke", "pł", 1, false)]
+    [InlineData("sup-polish-wi", "wi", 1, false)]
+    [InlineData("sup-polish-rm", "rm", 6, true)]
+    [InlineData("sup-polish-wl-stroke", "wł", 0, false)]
+    [InlineData("sup-polish-ly-stroke", "ły", 0, false)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
@@ -1071,16 +1086,60 @@ public class NOcrLatinSubtitleTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ShippedDatabase_KeepsThousandsSeparatorAndClosesDigitGaps(bool batch)
+    [InlineData("sup-ten-thousand", "en", 20, "10,000")]
+    [InlineData("sup-berlin-percent", "en", 12, "Dear % friend...")]
+    [InlineData("sup-corbel-percent", "en", 12, "Dear % friend...")]
+    [InlineData("sup-tahoma-percent", "en", 12, "Dear % friend...")]
+    [InlineData("sup-times-percent", "en", 12, "Dear % friend...")]
+    [InlineData("sup-berlin-pronoun", "en", 12, "I am writing in % to you.")]
+    [InlineData("sup-corbel-pronoun", "en", 12, "I am writing in % to you.")]
+    [InlineData("sup-polish-fox", "pl", 32, "- Prawda, panie Fox? - Święte słowa.")]
+    [InlineData("sup-polish-accents", "pl", 32, "Wiesz, czemu upadamy? Żebyśmy mogli się pozbierać.")]
+    [InlineData("sup-polish-rachel", "pl", 12, "Rachel, pokaż to!")]
+    [InlineData("sup-english-iago", "en", 24, "the character of Iago in Shakespeare's play Othello,")]
+    [InlineData("sup-english-youre", "en", 24, "that you're talking about having kids when we--")]
+    [InlineData("sup-english-growls", "en", 32, "[growls]")]
+    [InlineData("sup-english-clover", "en", 32, "[Ava] Clover, what you got for me?")]
+    [InlineData("sup-english-gloss", "en", 32, "gloss over or completely ignore.")]
+    [InlineData("sup-english-ids", "en", 32, "but I made copies of their IDs, just in case.")]
+    [InlineData("sup-italic-bergman", "en", 32, "BERGMAN: ... the terseness of Kraft and the grim lines of Jim McDivitt.")]
+    [InlineData("sup-italic-chattering", "en", 32, "(INDISTINCT CHATTERING)")]
+    [InlineData("sup-danish-ikke", "da", 26, "Ikke for meget.")]
+    [InlineData("sup-english-apostrophe", "en", 26, "so I don't really have any business asking you for this...")]
+    public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
-        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", "sup-ten-thousand.png"));
+        foreach (var batch in new[] { false, true })
+        {
+            Assert.Equal(expected, RecognizeSubtitle(fixture, language, minHeight, batch));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShippedDatabase_PreservesStrokedLBelowAnAccentedCapital(bool batch)
+    {
+        var text = RecognizeSubtitle("sup-polish-stroke", "pl", 12, batch);
+        // The case fixer learns capital heights from preceding subtitles.
+        Assert.EndsWith("Żebrał jak pies.", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ShippedDatabase_FrenchElisionDoesNotBecomeAnEnglishContraction()
+    {
+        var text = RecognizeSubtitle("sup-french-elision", "fr", 24, true);
+        Assert.Contains("qu'Il a", text);
+    }
+
+    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch)
+    {
+        using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png"));
         var parent = new NikseBitmap2(image);
-        var letters = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(parent, NOcrSpaceDetector.SplitPixelsAreSpace, false, true, 20, true);
+        var letters = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(parent, NOcrSpaceDetector.SplitPixelsAreSpace, false, true, minHeight, true);
         letters = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var pixelsAreSpace);
         var db = LoadLatin();
-        db.SetLanguageHint("en");
+        db.SetLanguageHint(language);
+        var caseFixer = new NOcrCaseFixer();
         var matches = new List<NOcrChar>();
         for (var i = 0; i < letters.Count; i++)
         {
@@ -1093,12 +1152,19 @@ public class NOcrLatinSubtitleTests
 
             var match = db.GetMatch(parent, letters, item, item.Top, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
             Assert.NotNull(match);
-            matches.Add(new NOcrChar { Text = match.Text, ImageSplitterItem = item });
+            matches.Add(new NOcrChar
+            {
+                Text = caseFixer.FixUppercaseLowercaseIssues(item, match),
+                Italic = match.Italic,
+                ExpandCount = match.ExpandCount,
+                ImageSplitterItem = item,
+            });
             i += Math.Max(0, match.ExpandCount - 1);
         }
 
         var spaced = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
-        Assert.Equal("10,000", string.Concat(spaced.Select(m => m.Text)));
+        NOcrCaseFixer.FixUppercaseWords(spaced);
+        return ItalicTextMerger.MergeWithItalicTags(spaced).Replace("<i>", "").Replace("</i>", "").ReplaceLineEndings(" ");
     }
 
     [Fact]

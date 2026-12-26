@@ -479,7 +479,8 @@ public class NikseBitmapImageSplitter2
                 // then shaved the tip off a parenthesis into a bogus second line, read as "*".
                 // A "line" of crumbs isn't one: keep the text whole then.
                 var split = SplitToLinesNew(lineBitmaps[0], minLineHeight, averageLineHeight);
-                if (split.Count < 2 || split.All(l => l.NikseBitmap?.GetNonTransparentHeight() >= minLineHeight / 2))
+                if (split.Count < 2 || split.All(l => l.NikseBitmap is { } part &&
+                    Enumerable.Range(0, part.Height).Count(y => !part.IsLineTransparent(y)) >= minLineHeight / 2))
                 {
                     lineBitmaps = split;
                 }
@@ -491,6 +492,10 @@ public class NikseBitmapImageSplitter2
         }
 
         MergeMarkOnlyLines(lineBitmaps);
+        for (var i = 1; i < lineBitmaps.Count; i++)
+        {
+            MoveDetachedAccents(lineBitmaps[i - 1], lineBitmaps[i]);
+        }
 
         if (!topToBottom)
         {
@@ -581,6 +586,105 @@ public class NikseBitmapImageSplitter2
             body.Y = top;
             body.NikseBitmap = merged;
             lines.RemoveAt(i);
+        }
+    }
+
+    // A descender can share rows with the accent on the next line. A horizontal
+    // cut below both leaves a stray dot or attaches the accent to the word above.
+    private static void MoveDetachedAccents(ImageSplitterItem2 upper, ImageSplitterItem2 lower)
+    {
+        if (upper.NikseBitmap is not { } a || lower.NikseBitmap is not { } b ||
+            upper.X != lower.X || a.Width != b.Width || Math.Abs(lower.Y - upper.Y - a.Height) > 1)
+        {
+            return;
+        }
+
+        var band = Math.Min(a.Height, b.Height) / 4;
+        if (band < 4)
+        {
+            return;
+        }
+
+        var start = a.Height - band;
+        var offset = lower.Y - upper.Y - start;
+        var left = 0;
+        var top = a.Height;
+        var bottom = -1;
+        NikseBitmap2? merged = null;
+        for (var x = 0; x <= a.Width; x++)
+        {
+            var empty = true;
+            if (x < a.Width)
+            {
+                for (var y = start; y < a.Height; y++)
+                {
+                    if (a.GetAlpha(x, y) > 0)
+                    {
+                        empty = false;
+                        top = Math.Min(top, y);
+                        bottom = Math.Max(bottom, y);
+                    }
+                }
+            }
+
+            if (!empty)
+            {
+                continue;
+            }
+
+            if (top > start && bottom >= a.Height - 3 && x - left <= band * 2)
+            {
+                var gap = 0;
+                while (gap < band && !RowHasInk(b, gap, left, x))
+                {
+                    gap++;
+                }
+
+                // Require a body immediately below and more clearance above.
+                if (gap < band / 2 && top - start >= gap && bottom - top + 1 <= x - left + 1)
+                {
+                    if (merged == null)
+                    {
+                        merged = new NikseBitmap2(b.Width, b.Height + offset);
+                        CopyInk(b, merged, 0, offset);
+                    }
+
+                    for (var j = left; j < x; j++)
+                    {
+                        for (var y = top; y <= bottom; y++)
+                        {
+                            if (a.GetAlpha(j, y) > 0)
+                            {
+                                merged.SetPixel(j, y - start, a.GetPixel(j, y));
+                            }
+                            a.SetPixel(j, y, SKColors.Transparent);
+                        }
+                    }
+                }
+            }
+
+            left = x + 1;
+            top = a.Height;
+            bottom = -1;
+        }
+
+        if (merged != null)
+        {
+            lower.Y += merged.CropTopTransparent(0) - offset;
+            lower.NikseBitmap = merged;
+        }
+
+        static bool RowHasInk(NikseBitmap2 bitmap, int y, int left, int end)
+        {
+            for (var x = left; x < end; x++)
+            {
+                if (bitmap.GetAlpha(x, y) != 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 
