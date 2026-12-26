@@ -961,6 +961,20 @@ public class NOcrLatinSubtitleTests
     [InlineData("dvd-italic-o-diaeresis", "ö", 0, true)]
     [InlineData("dvd-italic-st", "St", 0, true)]
     [InlineData("dvd-italic-23", "23", 0, true)]
+    [InlineData("english-percent", "%", 3, false)]
+    [InlineData("dvd-pound", "£", 1, false)]
+    [InlineData("dvd-capital-m", "M", 0, false)]
+    [InlineData("dvd-joined-ttl", "ttl", 0, false)]
+    [InlineData("dvd-joined-la", "la", 0, false)]
+    [InlineData("dvd-three", "3", 1, false)]
+    [InlineData("italic-joined-3t", "3t", 0, true)]
+    [InlineData("joined-fj", "fj", 0, false)]
+    [InlineData("joined-z-period", "z.", 11, false)]
+    [InlineData("joined-dash-s", "-S", 0, false)]
+    [InlineData("joined-fj-narrow", "fj", 0, false)]
+    [InlineData("joined-dash-j", "-J", 0, false)]
+    [InlineData("dvd-joined-lt", "lt", 0, false)]
+    [InlineData("spanish-exclamation", "!", 0, false)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
@@ -983,6 +997,11 @@ public class NOcrLatinSubtitleTests
     [InlineData("ici", "fr", "Ici")]
     [InlineData("iz", "sl", "Iz")]
     [InlineData("fbis", "nb", "FBIs")]
+    [InlineData("three-percent", "en", "3%")]
+    [InlineData("its-joined", "en", "It's")]
+    [InlineData("dvd-right", "en", "Right.")]
+    [InlineData("dvd-im", "en", "I'm")]
+    [InlineData("theyll-joined", "en", "They'll")]
     public void ShippedDatabase_SplitWord(string fixture, string language, string expected)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"sup-{fixture}.png"));
