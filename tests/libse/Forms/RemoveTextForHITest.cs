@@ -112,6 +112,39 @@ public class RemoveTextForHITest
     [InlineData("*", "*", "*wind* + *rain*|Hello.", "Hello.")]
     [InlineData("*", "*", "*wind* ♪ *rain*|Hello.", "Hello.")]
     [InlineData("#", "#", "Hi. <font color=\"#ff0000\">Bravo.</font>|<font color=\"#ff0000\">#rain#</font> Charlie.", "Hi. <font color=\"#ff0000\">Bravo.</font>|Charlie.")]
+    [InlineData("#", "#", "#wind# <font color=\"#ff0000\">Hello.</font> #rain#", "<font color=\"#ff0000\">Hello.</font>")]
+    [InlineData("#", "#", "Wait. #music|playing# Hello. #door|shuts#|<font color=\"#ff0000\">Bye.</font>", "Wait. Hello.|<font color=\"#ff0000\">Bye.</font>")]
+    [InlineData("*", "*", "*wind* ♬ *rain*|Hello.", "Hello.")]
+    [InlineData("*", "*", "*wind* ♩ *rain*|Hello.", "Hello.")]
+    [InlineData("*", "*", "*music|playing* Hello. *door|shuts*|<i>*unfinished</i>", "Hello.|<i>*unfinished</i>")]
+    [InlineData("*", "*", "*music|playing *<i>Hello.</i> *door|shuts*", "<i>Hello.</i>")]
+    [InlineData("♪♫", "♪♫", "♪♫music|playing♪♫ Hello. ♪♫door|shuts♪♫", "Hello.")]
+    [InlineData("♪♪", "♪♪", "♪♪music|playing♪♪ Hello. ♪♪door|shuts♪♪", "Hello.")]
+    [InlineData("*", "*", "*music|playing *Hello. *door|shuts*", "Hello.")]
+    [InlineData("#", "#", "#wind <font color=\"#123456\">softly</font># Hello. #rain#", "Hello.")]
+    [InlineData("#", "#", "Wait. #music|playing# <font color=\"#ff0000\">Hello.</font> #door|shuts#", "Wait. <font color=\"#ff0000\">Hello.</font>")]
+    [InlineData("#", "#", "<font face=\"A>B\" color=\"#ff0000\">#wind# Hello.</font>", "<font face=\"A>B\" color=\"#ff0000\">Hello.</font>")]
+    [InlineData("*", "*", "♩", "♩")]
+    [InlineData("*", "*", "<i>*music|playing *</i> Hello. <i>*door|shuts*</i>", "Hello.")]
+    [InlineData("♪", "♪", "♪|Well, ♪<i>door</i>♪ Come on.|♪", "Well, Come on.")]
+    [InlineData("*", "*", "*|Well, *door * Come on.|*", "Well, Come on.")]
+    [InlineData("*", "*", "*|Well, *door *Come on.|*", "Well, Come on.")]
+    [InlineData("♪♫", "♪♫", "♪♫ Listen.|Well, ♪♫door♪♫ Come on.|♪♫ Bye.", "♪♫ Listen.|Well, Come on.|♪♫ Bye.")]
+    [InlineData("♪", "♪", "♪|Well, ♪ door ♪ Come on.|♪", "Well, Come on.")]
+    [InlineData("*", "*", "*music|playing *<i>“Hello.”</i> *door|shuts*", "<i>“Hello.”</i>")]
+    [InlineData("*", "*", "*music|playing *<i>Hello.</i> * door|shuts*", "<i>Hello.</i>")]
+    [InlineData("*", "*", "*|wind* Hello. *rain|*", "Hello.")]
+    [InlineData("*", "*", "* Listen.|Well, *door* Come on.|* Bye.|Wait. *rain|ends*", "* Listen.|Well, Come on.|* Bye.|Wait.")]
+    [InlineData("*", "*", "*|wind* Hello. * rain|*", "Hello.")]
+    [InlineData("*", "*", "*|wind * Hello. * rain|*", "Hello.")]
+    [InlineData("*", "*", "<i>*|wind*</i> Hello. <i>* rain|falls*</i>", "Hello.")]
+    [InlineData("♪", "♪", "♪|Well, <i>♪door♪</i> Come on.|♪", "Well, Come on.")]
+    [InlineData("#", "#", "#|<font color=\"#ff0000\">Well,</font> <i>#door#</i> Come on.|#", "<font color=\"#ff0000\">Well,</font> Come on.")]
+    [InlineData("#", "#", "#|Well, <font color=\"#ff0000\">#door#</font> Come on.|#", "Well, Come on.")]
+    [InlineData("♪", "♪", "♪|Well,<i>♪door♪</i> Come on.|♪", "Well, Come on.")]
+    [InlineData("♪", "♪", "♪|Well, ♪ door ♪, come on|♪", "Well, come on")]
+    [InlineData("*", "*", "<i>*|wind!*</i> Hello. <i>* rain|falls*</i>", "Hello.")]
+    [InlineData("*", "*", "*|wind!* Hello. * rain|*", "Hello.")]
     public void Custom_SeparateCues_KeepDialogueBetweenThem(string start, string end, string input, string expected)
     {
         var remover = MakeRemover(start, end);
@@ -119,6 +152,34 @@ public class RemoveTextForHITest
 
         var text = input.Replace("|", Environment.NewLine);
         Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("*wind* ♪♫♬ *rain*")]
+    [InlineData("♪♫♬♩")]
+    public void Custom_RemoveIfOnlyMusicSymbols_RecognizesAllNotes(string text)
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveIfOnlyMusicSymbols = true;
+
+        Assert.Equal(string.Empty, remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Theory]
+    [InlineData("\n", "\n")]
+    [InlineData("\r\n", "\r\n")]
+    [InlineData("\r", "\r")]
+    [InlineData("\r\n", "\n")]
+    [InlineData("\u2028", "\u2028")]
+    public void Custom_WrappedCues_RespectInputLineBreaks(string first, string second)
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+
+        remover.Settings.RemoveTextBetweenSquares = true;
+        var text = $"Wait here. [* wind{first}blows] *music{second}playing* Hello. *door{first}shuts*{second}Bye.";
+        Assert.Equal("Wait here. Hello." + Environment.NewLine + "Bye.", remover.RemoveTextFromHearImpaired(text, "en"));
     }
 
     [Theory]

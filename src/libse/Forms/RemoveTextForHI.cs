@@ -12,7 +12,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
 {
     public class RemoveTextForHI
     {
-        private static readonly CharLookup MusicSymbols = CharLookup.Create('\u266A', '\u266B');
+        private const string MusicNotes = "♩♪♫♬";
+        private static readonly CharLookup MusicSymbols = CharLookup.Create(MusicNotes.ToCharArray());
 
         // ShouldRemoveNarrator runs for every colon in the file and used to allocate all three
         // of these sets on every call. Hoisting the string[] literals alone measured *slower*
@@ -1060,8 +1061,16 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 !string.IsNullOrEmpty(Settings.CustomStart) && 
                 !string.IsNullOrEmpty(Settings.CustomEnd))
             {
-                pre = pre.Replace(Settings.CustomStart, string.Empty);
-                post = post.Replace(Settings.CustomEnd, string.Empty);
+                // Stop edge trimming before either end of a marker like ♪♫.
+                if (text.Contains(Settings.CustomStart))
+                {
+                    pre = pre.Replace(Settings.CustomStart.Substring(0, 1), string.Empty);
+                }
+
+                if (text.Contains(Settings.CustomEnd))
+                {
+                    post = post.Replace(Settings.CustomEnd.Substring(Settings.CustomEnd.Length - 1), string.Empty);
+                }
             }
 
             // fix empty ending dialog line "-"
@@ -1081,14 +1090,34 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 }
             }
 
-            var st = new StrippableText(text, pre, post);
+            StrippableText StripEdges(string value)
+            {
+                var stripped = new StrippableText(value, pre, post);
+                if (Settings.RemoveTextBetweenCustomTags && stripped.Pre.Contains('<'))
+                {
+                    // A quoted '>' can leave part of a font attribute in the text
+                    // to be searched. Keep the complete tag outside the cue scan.
+                    var font = stripped.Pre.LastIndexOf("<font", StringComparison.OrdinalIgnoreCase);
+                    var end = font < 0 ? -1 : FindFontTagEnd(value, font + "<font".Length);
+                    if (end >= stripped.Pre.Length)
+                    {
+                        stripped = new StrippableText(value.Substring(end + 1), pre, post);
+                        stripped.Pre = value.Substring(0, end + 1) + stripped.Pre;
+                    }
+                }
+
+                return stripped;
+            }
+
+            var st = StripEdges(text);
             var sb = new StringBuilder();
             var parts = st.StrippedText.Trim().SplitToLines();
+            var keepCustomLines = false;
             if (parts.Count > 1 && !Settings.OnlyIfInSeparateLine && Settings.RemoveTextBetweenCustomTags &&
                 !string.IsNullOrEmpty(Settings.CustomStart) && Settings.CustomStart != "?" &&
                 Settings.CustomStart == Settings.CustomEnd && st.StrippedText.Contains(Settings.CustomStart))
             {
-                JoinWrappedCustomCues(parts, Settings.CustomStart, st.Post.Contains('?'));
+                keepCustomLines = JoinWrappedCustomCues(parts, Settings.CustomStart, st.Post.Contains('?'));
             }
 
             StringBuilder pendingTags = null;
@@ -1098,7 +1127,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var noOfNamesRemovedNotInLineOne = 0;
             foreach (var s in parts)
             {
-                var stSub = new StrippableText(s, pre, post);
+                var stSub = StripEdges(s);
                 var strippedText = stSub.StrippedText;
                 if (lineNumber == parts.Count - 1 && (st.Post.Contains('?') || stSub.Post.Contains('?')))
                 {
@@ -1221,7 +1250,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
             text = text.Replace("  ", " ").Trim();
             text = RemoveColon(text);
             text = RemoveLineIfAllUppercase(text);
-            text = RemoveHearingImpairedTagsInsideLine(text);
+            text = keepCustomLines
+                ? string.Join(Environment.NewLine, text.SplitToLines().Select(RemoveHearingImpairedTagsInsideLine))
+                : RemoveHearingImpairedTagsInsideLine(text);
             // Interjection removal needs a list; the caller supplies one via ReloadInterjection.
             // Without this guard a caller that enables the setting but never loads a list (the
             // seconv "removetextforhi" path) dereferenced null inside RemoveInterjection.
@@ -1230,14 +1261,14 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 text = RemoveInterjections(text, originalAfterU2010Replace);
             }
 
-            st = new StrippableText(text, pre, post);
+            st = StripEdges(text);
             text = st.StrippedText;
-            if (StartsAndEndsWithHearImpairedTags(text))
+            if (!keepCustomLines && StartsAndEndsWithHearImpairedTags(text))
             {
                 text = RemoveStartEndTags(text);
             }
 
-            text = RemoveHearImpairedTags(text);
+            text = keepCustomLines ? RemoveCuePairs(text, includeCustom: false) : RemoveHearImpairedTags(text);
 
             // A style can have covered nothing but a removed cue. Drop it before the dialog
             // checks below, or its empty line gets a dash.
@@ -1245,7 +1276,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var withoutEmptyTags = RemoveEmptyFormattingTags(withEdges);
             if (withoutEmptyTags != withEdges)
             {
-                st = new StrippableText(withoutEmptyTags.Trim(), pre, post);
+                st = StripEdges(withoutEmptyTags.Trim());
                 text = st.StrippedText;
             }
 
@@ -1944,73 +1975,63 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         // In "*music\nplaying* Hello. *door\nshuts*" the stars around Hello
         // close one cue and open another. The per-line pass would delete Hello.
-        private void JoinWrappedCustomCues(List<string> original, string marker, bool trailingQuestion)
+        private bool JoinWrappedCustomCues(List<string> original, string marker, bool trailingQuestion)
         {
-            // Count only the markers that the custom pass will see. A music
-            // note inside an enabled cue such as [♪ singing] belongs to that cue.
-            // Join the original lines below so speaker and formatting tags survive.
-            var text = string.Join("\n", original);
-            var unwrapped = text;
+            // A note in an enabled cue like [music followed by ♪] belongs to
+            // that cue. Work with line indices so the separator width never matters.
+            var joinNext = new bool[original.Count];
             if (Settings.RemoveTextBetweenSquares)
             {
-                unwrapped = UnwrapCues(unwrapped, "[", "]", marker);
+                MarkWrappedCues(original, joinNext, '[', ']', marker);
             }
             if (Settings.RemoveTextBetweenBrackets)
             {
-                unwrapped = UnwrapCues(unwrapped, "{", "}", marker);
+                MarkWrappedCues(original, joinNext, '{', '}', marker);
             }
             if (Settings.RemoveTextBetweenParentheses)
             {
-                unwrapped = UnwrapCues(unwrapped, "(", ")", marker);
+                MarkWrappedCues(original, joinNext, '(', ')', marker);
             }
-            // UnwrapCues replaces only line breaks with spaces. Map the end of
-            // each projected line back to the original, before any text removal.
-            var visible = unwrapped.Split('\n');
-            var firstLine = new int[visible.Length + 1];
-            var offset = 0;
-            var next = 1;
+
+            var visible = new List<string>();
+            var firstLine = new List<int>();
+            var boundaries = new List<int>();
             for (var i = 0; i < original.Count; i++)
             {
-                offset += original[i].Length;
-                if (offset == text.Length || unwrapped[offset] == '\n')
+                var start = i;
+                while (joinNext[i])
                 {
-                    firstLine[next++] = i + 1;
-                }
-                offset++;
-            }
-
-            var boundaries = new List<int>();
-            for (var i = 0; i < visible.Length; i++)
-            {
-                var line = RemoveCuePairs(visible[i], includeCustom: false);
-                visible[i] = line;
-                var count = Utilities.CountTagInText(line, marker);
-                // A marker in a formatting attribute (such as a hex color)
-                // cannot safely be paired across a line break.
-                if (count > 0 && count != Utilities.CountTagInText(HtmlUtil.RemoveHtmlTags(line, true), marker))
-                {
-                    return;
+                    i++;
                 }
 
-                if (count % 2 != 0)
+                firstLine.Add(start);
+                var line = start == i ? original[i] : string.Join(" ", original.GetRange(start, i - start + 1));
+                line = RemoveCuePairs(line, includeCustom: false);
+                if (CountCueMarkers(line, marker) % 2 != 0)
                 {
-                    boundaries.Add(i);
+                    boundaries.Add(visible.Count);
                 }
+
+                visible.Add(line);
             }
+
+            firstLine.Add(original.Count);
 
             if (boundaries.Count < 2)
             {
-                return;
+                return false;
             }
 
             // Do not guess which marker is missing. A single opener on its
             // own final line may safely be left out of the preceding pairs.
             if (boundaries.Count % 2 != 0)
             {
-                var last = visible[visible.Length - 1].TrimStart(TrimStartNoiseChar);
-                if (!last.StartsWith(marker, StringComparison.Ordinal) || Utilities.CountTagInText(last, marker) != 1)
+                var last = WithoutFormattingTags(visible[visible.Count - 1]);
+                var opener = last.IndexOf(marker, StringComparison.Ordinal);
+                if (opener < 0 || last.Substring(0, opener).TrimStart(TrimStartNoiseChar).Length > 0 ||
+                    Utilities.CountTagInText(last, marker) != 1)
                 {
-                    return;
+                    return false;
                 }
 
                 boundaries.RemoveAt(boundaries.Count - 1);
@@ -2019,73 +2040,136 @@ namespace Nikse.SubtitleEdit.Core.Forms
             if (Settings.RemoveTextBetweenQuestionMarks)
             {
                 var length = boundaries[boundaries.Count - 1] + 1;
-                var cues = HtmlUtil.RemoveHtmlTags(string.Join("\n", visible, 0, length), true);
-                if (AmbiguousQuestionCue(length == visible.Length && trailingQuestion ? cues + "?" : cues, marker))
+                var cues = WithoutFormattingTags(string.Join(" ", visible.Take(length)));
+                if (AmbiguousQuestionCue(length == visible.Count && trailingQuestion ? cues + "?" : cues, marker))
                 {
-                    return;
+                    return false;
                 }
             }
 
+            var keepCustomLines = false;
+            var pairs = new List<(int First, int Count, bool Shared)>();
             // Each pair of lines with an odd marker count encloses line
             // breaks inside cues. Work backwards to keep the indices valid.
             for (var i = boundaries.Count - 1; i > 0; i -= 2)
             {
                 var start = boundaries[i - 1];
                 var end = boundaries[i];
+                var inline = false;
+                var shared = false;
                 for (var j = start + 1; j <= end; j++)
                 {
                     var line = visible[j];
-                    var first = line.IndexOf(marker, StringComparison.Ordinal);
+                    var first = IndexOfCueMarker(line, marker, 0);
                     if (first <= 0)
                     {
                         continue;
                     }
 
                     var from = first + marker.Length;
-                    var to = line.IndexOf(marker, from, StringComparison.Ordinal);
-                    if (to <= from || (char.IsWhiteSpace(line[first - 1]) && !char.IsWhiteSpace(line[from])))
+                    var to = IndexOfCueMarker(line, marker, from);
+                    if (to <= from)
                     {
                         continue;
                     }
 
-                    var prefix = HtmlUtil.RemoveHtmlTags(line.Substring(0, first), true);
-                    var between = HtmlUtil.RemoveHtmlTags(line.Substring(from, to - from), true);
-                    if (prefix.TrimStart(TrimStartNoiseChar).Length > 0 && !between.All(IsCueSeparator))
+                    var prefix = WithoutFormattingTags(line.Substring(0, first));
+                    var between = WithoutFormattingTags(line.Substring(from, to - from));
+                    var before = prefix.TrimEnd();
+                    if (before.TrimStart(TrimStartNoiseChar).Length == 0 || between.All(IsCueSeparator))
                     {
-                        var firstRow = firstLine[start];
-                        var rowCount = firstLine[end + 1] - firstRow;
-                        original[firstRow] = string.Join(" ", original.GetRange(firstRow, rowCount));
-                        original.RemoveRange(firstRow + 1, rowCount - 1);
-                        break;
+                        continue;
                     }
-                }
-            }
-        }
 
-        // Keep other enabled cues together if they contain a custom marker.
-        private static string UnwrapCues(string text, string open, string close, string marker)
-        {
-            StringBuilder joined = null;
-            var start = text.IndexOf(open, StringComparison.Ordinal);
-            while (start >= 0)
-            {
-                var end = FindMatchingEndTag(text, start, open, close);
-                if (end < 0)
-                {
+                    // Look at visible boundaries even when styles enclose the cue.
+                    // A lone note can surround "Well, <i>♪door♪</i> Come on."
+                    var after = to + marker.Length;
+                    var suffix = WithoutFormattingTags(line.Substring(after));
+                    var spaceBefore = char.IsWhiteSpace(prefix[prefix.Length - 1]);
+                    var spaceAfter = suffix.Length == 0 || char.IsWhiteSpace(suffix[0]);
+                    var styledCue = line[first - 1] == '>' && after < line.Length && line[after] == '<' &&
+                                    FormattingTagLength(line, after, out _, out var closing) > 0 && closing;
+                    // In "<i>*wind!*</i> Hello. <i>*rain*</i>" the styles
+                    // close around each sound, not around the spoken words.
+                    var closesStyle = line[from] == '<' && FormattingTagLength(line, from, out _, out var endStyle) > 0 && endStyle;
+                    var inSentence = (spaceBefore || char.IsPunctuation(before[before.Length - 1])) &&
+                                     suffix.Length > 0 && (char.IsPunctuation(suffix[0]) || (spaceAfter && suffix.HasSentenceEnding()));
+                    var standalone = (styledCue || inSentence) && (IsMarkerOnly(visible[start], marker) || IsMarkerOnly(visible[end], marker));
+                    if (!closesStyle && (standalone || (spaceBefore && IsInlineCue(line, from, between, spaceAfter))))
+                    {
+                        inline |= j < end && (standalone || char.IsLetterOrDigit(between[0]));
+                        continue;
+                    }
+
+                    shared = true;
                     break;
                 }
 
-                if (text.IndexOf(marker, start, end - start, StringComparison.Ordinal) >= 0 &&
-                    text.IndexOf('\n', start, end - start) >= 0)
+                if (inline && !shared)
                 {
-                    joined ??= new StringBuilder(text);
-                    joined.Replace('\n', ' ', start, end - start);
+                    // Pairing the remaining outside markers on a later pass
+                    // would swallow the dialogue around this inline cue.
+                    keepCustomLines = true;
                 }
-
-                start = text.IndexOf(open, end + 1, StringComparison.Ordinal);
+                else
+                {
+                    pairs.Add((firstLine[start], firstLine[end + 1] - firstLine[start], shared));
+                }
             }
 
-            return joined?.ToString() ?? text;
+            // When the final pass must stay on individual lines, handle other
+            // wrapped cues here too. The ranges are in reverse line order.
+            foreach (var pair in pairs)
+            {
+                if (pair.Shared || keepCustomLines)
+                {
+                    original[pair.First] = string.Join(" ", original.GetRange(pair.First, pair.Count));
+                    original.RemoveRange(pair.First + 1, pair.Count - 1);
+                }
+            }
+
+            return keepCustomLines;
+        }
+
+        private static void MarkWrappedCues(List<string> lines, bool[] joinNext, char open, char close, string marker)
+        {
+            var depth = 0;
+            var start = 0;
+            var containsMarker = false;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var line = lines[i];
+                for (var j = 0; j < line.Length; j++)
+                {
+                    var length = line[j] == '<' ? FormattingTagLength(line, j, out _, out _) : 0;
+                    if (length > 0)
+                    {
+                        j += length - 1;
+                    }
+                    else if (line[j] == open)
+                    {
+                        if (depth++ == 0)
+                        {
+                            start = i;
+                            containsMarker = false;
+                        }
+                    }
+                    else if (line[j] == close && depth > 0)
+                    {
+                        if (--depth == 0 && containsMarker)
+                        {
+                            for (var k = start; k < i; k++)
+                            {
+                                joinNext[k] = true;
+                            }
+                        }
+                    }
+                    else if (depth > 0 && StartsWithAt(line, j, marker))
+                    {
+                        containsMarker = true;
+                    }
+                }
+            }
         }
 
         private static bool AmbiguousQuestionCue(string text, string marker)
@@ -2114,9 +2198,30 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return false;
         }
 
+        private static bool IsInlineCue(string line, int from, string between, bool spaceAfter)
+        {
+            if (char.IsWhiteSpace(line[from]))
+            {
+                return false;
+            }
+
+            // In "playing *<i>Hello.</i> *door" the first star closes a cue.
+            // A style can sit on either side of the dialogue.
+            var style = line[from] == '<' && FormattingTagLength(line, from, out _, out _) > 0;
+            var separated = char.IsWhiteSpace(between[0]) || char.IsWhiteSpace(between[between.Length - 1]);
+            return !separated || line.HasSentenceEnding() || (!style && (spaceAfter || !char.IsLetterOrDigit(between[0])));
+        }
+
+        private static bool IsMarkerOnly(string line, string marker)
+        {
+            var text = WithoutFormattingTags(line);
+            var index = text.IndexOf(marker, StringComparison.Ordinal);
+            return index >= 0 && text.Remove(index, marker.Length).All(IsCueSeparator);
+        }
+
         private static bool IsCueSeparator(char c)
         {
-            return char.IsWhiteSpace(c) || char.IsPunctuation(c) || c == '+' || c == '♪' || c == '♫';
+            return char.IsWhiteSpace(c) || char.IsPunctuation(c) || c == '+' || MusicNotes.Contains(c);
         }
 
         private string RemoveStartEndTags(string text)
@@ -2254,7 +2359,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
 
             // Several cues may share a formatted line. Keep any dialogue between them.
-            if (text.Contains('\n') || text.Contains('\r'))
+            if (text.CountLines() > 1)
             {
                 return false;
             }
@@ -2263,7 +2368,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             // by a complete custom cue, keep the original single-line rule.
             if (Settings.CustomStart == Settings.CustomEnd &&
                 (end < 0 || (Settings.RemoveTextBetweenQuestionMarks && text.IndexOf('?', 0, end) >= 0 &&
-                             Utilities.CountTagInText(text, Settings.CustomStart) % 2 != 0)))
+                             CountCueMarkers(text, Settings.CustomStart) % 2 != 0)))
             {
                 return true;
             }
@@ -2293,6 +2398,40 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return false;
         }
 
+        // A color like #ff0000 is part of the font tag. Ignore it both when
+        // pairing markers across lines and when removing the actual cue.
+        private static int IndexOfCueMarker(string text, string marker, int start)
+        {
+            var match = text.IndexOf(marker, start, StringComparison.Ordinal);
+            while (start < match)
+            {
+                var tag = text.IndexOf('<', start, match - start);
+                if (tag < 0)
+                {
+                    break;
+                }
+
+                start = tag + Math.Max(1, FormattingTagLength(text, tag, out _, out _));
+                if (start > match)
+                {
+                    match = text.IndexOf(marker, start, StringComparison.Ordinal);
+                }
+            }
+
+            return match;
+        }
+
+        private static int CountCueMarkers(string line, string marker)
+        {
+            var count = 0;
+            for (var i = IndexOfCueMarker(line, marker, 0); i >= 0; i = IndexOfCueMarker(line, marker, i + marker.Length))
+            {
+                count++;
+            }
+
+            return count;
+        }
+
         private static string RemoveTextBetweenTags(string startTag, string endTag, string text)
         {
             text = text.Trim();
@@ -2312,7 +2451,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 return text;
             }
 
-            do
+            while ((start = IndexOfCueMarker(text, startTag, 0)) >= 0)
             {
                 var end = FindMatchingEndTag(text, start, startTag, endTag);
                 if (end < 0)
@@ -2338,10 +2477,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     text = text.Substring(0, start).TrimEnd() + " " + text.Remove(0, start).TrimStart(' ', ',');
                     text = text.Trim();
                 }
-
-                start = text.IndexOf(startTag, StringComparison.Ordinal);
             }
-            while (start >= 0 && text.Length - start - startTag.Length >= endTag.Length);
 
             return text.FixExtraSpaces().TrimEnd();
         }
@@ -2418,7 +2554,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             // Identical start/end tags (e.g. "#...#") cannot nest - the first one closes it.
             if (startTag == endTag)
             {
-                return text.IndexOf(endTag, start + startTag.Length, StringComparison.Ordinal);
+                return IndexOfCueMarker(text, endTag, start + startTag.Length);
             }
 
             var depth = 1;
@@ -2444,7 +2580,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     continue;
                 }
 
-                i++;
+                var length = text[i] == '<' ? FormattingTagLength(text, i, out _, out _) : 0;
+                i += Math.Max(1, length);
             }
 
             return -1;
