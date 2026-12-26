@@ -24,6 +24,32 @@ public class LlamaCppServerArgumentsTests
     }
 
     [Fact]
+    public void FlashAttentionOverride_OnlyForOptedInModelsOnMac()
+    {
+        var model = PlainModel with { DisableFlashAttentionOnMac = true };
+        var args = Build(model, string.Empty, argsOnly: false);
+        Assert.Equal(OperatingSystem.IsMacOS(), args.Contains("-fa"));
+        if (OperatingSystem.IsMacOS())
+        {
+            Assert.Equal("off", args[args.IndexOf("-fa") + 1]);
+        }
+
+        Assert.DoesNotContain("-fa", Build(PlainModel, string.Empty, argsOnly: false));
+        Assert.DoesNotContain("-fa", Build(model, "-ngl 1", argsOnly: true));
+    }
+
+    [Theory]
+    [InlineData("-fa on")]
+    [InlineData("--flash-attn auto")]
+    public void ExplicitFlashAttention_ReplacesModelDefault(string extraArgs)
+    {
+        var model = PlainModel with { DisableFlashAttentionOnMac = true };
+        var args = Build(model, extraArgs, argsOnly: false);
+        Assert.DoesNotContain("off", args);
+        Assert.Equal(extraArgs.Split(' '), args.TakeLast(2));
+    }
+
+    [Fact]
     public void Default_AddsCuratedFlagsAndUserArgumentsLast()
     {
         var args = Build(ChatTemplateModel, "-ngl 30 --no-mmap", argsOnly: false);

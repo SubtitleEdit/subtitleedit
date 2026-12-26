@@ -49,7 +49,8 @@ public sealed record LlamaCppModel(
     // OCR models only: how the subtitle image is framed before it is sent (see AiOcrPadding).
     AiOcrPadding OcrPadding = AiOcrPadding.Square,
     // Optional server-wide minimum probability. Null keeps llama-server's default.
-    double? ServerMinP = null);
+    double? ServerMinP = null,
+    bool DisableFlashAttentionOnMac = false);
 
 /// <summary>
 /// Manages the local <c>llama-server</c> process used by the llama.cpp auto-translate and OCR
@@ -85,6 +86,14 @@ public static class LlamaCppServerManager
     // trained on; the input carries no lang, so the model detects the source itself.
     private const string PlamoTranslatePromptTemplate =
         "<|plamo:tag|>dataset<|plamo:msg|>translation<|plamo:tag|>input<|plamo:msg|>{2}<|plamo:tag|>output<|plamo:key|>lang<|plamo:val|>{4}<|plamo:msg|>";
+
+    // Rikai (#18065, MIT) expects a single translation request with a blank line before the
+    // source. Its embedded chat template supplies the role markers. No advanced JSON batches.
+    private static readonly LlamaCppModel Rikai = new(
+        "Rikai 3.3B alpha (Q4_K_M) - Japanese <-> English", "Rikai-Japanese-English-Translation-3.3B-alpha-Q4_K_M.gguf", "2.1 GB",
+        "https://huggingface.co/rikai-translate/Rikai-Japanese-English-Translation-3.3B-alpha-GGUF/resolve/main/Rikai-Japanese-English-Translation-3.3B-alpha-Q4_K_M.gguf",
+        PromptTemplate: "Translate the following {0} text into {1}.\n\n{2}", Temperature: 0, CompletionOnly: true,
+        DisableFlashAttentionOnMac: true);
 
     public static readonly IReadOnlyList<LlamaCppModel> TranslateModels = new[]
     {
@@ -314,6 +323,8 @@ public static class LlamaCppServerManager
         new LlamaCppModel("TranslatePsy-AfriSLM 4B (Q8_0) - English <-> 19 African languages", "TranslatePsy-AfriSLM-4B-Q8_0-imat.gguf", "5.2 GB",
             "https://huggingface.co/qvac/TranslatePsy-AfriSLM-4B-Q8-GGUF/resolve/main/TranslatePsy-AfriSLM-4B-Q8_0-imat.gguf",
             NoThinking: true),
+
+        Rikai,
     };
 
     // Models for the AI review tool (proofreading). Translation-tuned models (TranslateGemma,
@@ -766,6 +777,11 @@ public static class LlamaCppServerManager
     {
         var name = Path.GetFileName(fileNameOrPath);
         var (chatTemplate, noJinja, noThinking) = InferChatTemplate(name);
+        if (name.StartsWith("Rikai-Japanese-English-Translation-3.3B-alpha-", StringComparison.OrdinalIgnoreCase))
+        {
+            return Rikai with { DisplayName = displayName, FileName = fileNameOrPath, Size = size, Url = string.Empty };
+        }
+
         if (IsBilgeTranslateFileName(name))
         {
             return new LlamaCppModel(displayName, fileNameOrPath, size, Url: string.Empty,
@@ -1196,6 +1212,7 @@ public static class LlamaCppServerManager
         string extraArgs,
         bool argsOnly)
     {
+        var userArgs = SplitCommandLineArguments(extraArgs);
         var args = new List<string> { "-m", modelPath };
         if (mmprojPath != null)
         {
@@ -1234,6 +1251,14 @@ public static class LlamaCppServerManager
                 args.Add("256");
             }
 
+            // Rikai on M4 took 10 s for 40 cues with Flash Attention off vs 21 s with it on.
+            if (model.DisableFlashAttentionOnMac && OperatingSystem.IsMacOS() &&
+                !userArgs.Any(arg => arg is "-fa" or "--flash-attn"))
+            {
+                args.Add("-fa");
+                args.Add("off");
+            }
+
             if (model.NoThinking)
             {
                 args.Add("--reasoning");
@@ -1258,7 +1283,7 @@ public static class LlamaCppServerManager
             }
         }
 
-        args.AddRange(SplitCommandLineArguments(extraArgs));
+        args.AddRange(userArgs);
         return args;
     }
 
