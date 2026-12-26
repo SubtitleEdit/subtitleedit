@@ -918,6 +918,37 @@ public class NOcrLatinSubtitleTests
     [InlineData("fraction-slash", "/", 0, false)]
     [InlineData("italic-r", "r", 12, true)]
     [InlineData("percent-wide", "%", 0, false)]
+    [InlineData("joined-qu", "Qu", 3, false)]
+    [InlineData("eighth-note", "♪", 9, false)]
+    [InlineData("italic-fa", "fa", 0, true)]
+    [InlineData("italic-l-period", "l.", 0, true)]
+    [InlineData("italic-ry", "ry", 14, true)]
+    [InlineData("italic-ry-period", "ry.", 14, true)]
+    [InlineData("italic-zy", "zy", 15, true)]
+    [InlineData("italic-ryt", "ryt", 6, true)]
+    [InlineData("swedish-a-ring", "å", 0, false)]
+    [InlineData("italic-gj", "gj", 1, true)]
+    [InlineData("italic-oy-slash", "øy", 9, true)]
+    [InlineData("c-caron", "Č", 0, false)]
+    [InlineData("italic-h", "h", 0, true)]
+    [InlineData("sharp-s", "ß", 0, false)]
+    [InlineData("joined-wi", "wi", 1, false)]
+    [InlineData("italic-ffi", "ffi", 0, true)]
+    [InlineData("italic-i-diaeresis", "ï", 1, true)]
+    [InlineData("capital-a-ring", "Å", 0, false)]
+    [InlineData("joined-yf", "yf", 0, false)]
+    [InlineData("gradient-w", "W", 1, false)]
+    [InlineData("small-c-caron", "č", 1, false)]
+    [InlineData("small-s-caron", "š", 1, false)]
+    [InlineData("italic-rfo-slash", "rfø", 0, true)]
+    [InlineData("italic-ffe-acute", "ffé", 0, true)]
+    [InlineData("italic-fa-ring", "få", 0, true)]
+    [InlineData("italic-a-diaeresis", "Ä", 0, true)]
+    [InlineData("italic-note", "♪", 3, true)]
+    [InlineData("italic-e-circumflex", "ê", 0, true)]
+    [InlineData("italic-e-acute", "é", 0, true)]
+    [InlineData("italic-e-grave", "è", 0, true)]
+    [InlineData("norwegian-italic-j", "J", 4, true)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
@@ -932,6 +963,14 @@ public class NOcrLatinSubtitleTests
     [InlineData("french-il", "fr", "Il")]
     [InlineData("spanish-llame", "es", "llame")]
     [InlineData("spanish-el", "es", "Él")]
+    [InlineData("ikari", "it", "Ikari")]
+    [InlineData("il", "it", "Il")]
+    [InlineData("inneren", "de", "Inneren")]
+    [InlineData("el", "es", "El")]
+    [InlineData("ingen", "sv", "Ingen")]
+    [InlineData("ici", "fr", "Ici")]
+    [InlineData("iz", "sl", "Iz")]
+    [InlineData("fbis", "nb", "FBIs")]
     public void ShippedDatabase_SplitWord(string fixture, string language, string expected)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", $"sup-{fixture}.png"));
@@ -946,12 +985,13 @@ public class NOcrLatinSubtitleTests
         foreach (var batch in new[] { true, false })
         {
             var text = "";
+            var caseFixer = new NOcrCaseFixer();
             for (var i = 0; i < letters.Count; i++)
             {
                 var item = letters[i];
                 var match = db.GetMatch(parent, letters, item, item.Top, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
                 Assert.NotNull(match);
-                text += match.Text;
+                text += caseFixer.FixUppercaseLowercaseIssues(item, match);
                 i += Math.Max(0, match.ExpandCount - 1);
             }
 

@@ -23,6 +23,8 @@ public class OcrDigitLetterFixerTests
     [InlineData("Day 1Ø, and", "Day 10, and")]
     [InlineData("5ø%", "50%")]
     [InlineData("<i>♪ D00-wah-doo-wah</i>", "<i>♪ Doo-wah-doo-wah</i>")]
+    [InlineData("the 197Os", "the 1970s")]
+    [InlineData("9OO OOO", "900 000")]
     public void Fixes(string input, string expected)
     {
         Assert.Equal(expected, OcrDigitLetterFixer.Fix(input));
@@ -33,6 +35,7 @@ public class OcrDigitLetterFixerTests
     [InlineData("Oh, 007 is here.")]
     [InlineData("CO2 and MP3")]
     [InlineData("1080p and Win10")]
+    [InlineData("No contacts within 25,000m.")]
     [InlineData("The 5Os were great")]
     [InlineData("O, Romeo")]
     [InlineData("100 or 0")]
