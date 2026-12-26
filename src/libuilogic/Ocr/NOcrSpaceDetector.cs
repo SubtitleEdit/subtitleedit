@@ -373,7 +373,11 @@ public class NOcrSpaceDetector
             return gap;
         }
 
-        return c is 'y' or 'w' or 'V' or 'v' or 'j' or 'f' or 't' or 's' || threshold > a.Height * 0.5 && gap >= Math.Max(a.Height, a.Width) * 0.45
+        // Wide letters like m can have more tracking. A joined glyph
+        // spans several letters, so its full width overstates their size.
+        var letterSize = left.Text.Length == 1 ? Math.Max(a.Height, a.Width) : a.Height;
+        return c is 'y' or 'w' or 'V' or 'v' or 'j' or 'f' or 't' or 's' ||
+               threshold > a.Height * 0.5 && gap >= letterSize * 0.45
             ? UprightWordGap(first, second)
             : 0;
     }

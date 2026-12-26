@@ -41,6 +41,21 @@ public class NOcrSpaceDetectorTests
         Assert.Equal(expected, string.Concat(matches.Select(m => m.Text)));
     }
 
+    [Fact]
+    public void JoinedLetters_DoNotSetTheWordGapFromTheirCombinedWidth()
+    {
+        var joined = new NOcrChar("oo")
+        {
+            ImageSplitterItem = new ImageSplitterItem2(0, 0, Ink(26, 13, (0, 0, 26, 13))) { Top = 6, Baseline = 19 }
+        };
+        var next = new NOcrChar("a")
+        {
+            ImageSplitterItem = new ImageSplitterItem2(34, 0, Ink(12, 13, (0, 0, 12, 13))) { Top = 6, Baseline = 19 }
+        };
+
+        Assert.Equal("oo a", Fix(joined, next));
+    }
+
     [Theory]
     [InlineData("t", "J", 11, false, "t. J")]
     [InlineData("rt", "J", 12, false, "rt. J")]
