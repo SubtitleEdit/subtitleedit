@@ -85,6 +85,76 @@ public class RemoveTextForHITest
         Assert.Equal(expected, remover.RemoveTextFromHearImpaired(text, "en"));
     }
 
+    [Theory]
+    [InlineData("*", "*", "Wait here. *music|playing* Hello. *door|shuts*", "Wait here. Hello.")]
+    [InlineData("♪", "♪", "♪music|playing♪ Hello.|♪door|shuts♪ Bye.", "Hello.|Bye.")]
+    [InlineData("¶", "¶", "¶music¶ Hello. ¶door¶", "Hello.")]
+    [InlineData("*", "*", "Wait here. *music|playing* Hello. *door|shuts*|*unfinished", "Wait here. Hello.|*unfinished")]
+    [InlineData("<<", ">>", "Wait here! <<music|playing>> Are you okay? <<door|shuts>>", "Wait here! Are you okay?")]
+    [InlineData("[[", "]]", "Wait here. [[music [[soft]]|playing]] Hello. [[door|shuts]]", "Wait here. Hello.")]
+    [InlineData("♪", "♪", "♪ We should go|♪door♪ Come on.", "♪ We should go|Come on.")]
+    [InlineData("*", "*", "I said *wait.|*door opens* Come on.", "I said *wait.|Come on.")]
+    [InlineData("*", "*", "I said *wait.|*door opens* Come on.|*phone* Answer it.", "I said *wait.|Come on.|Answer it.")]
+    [InlineData("*", "*", "Hello.|*wind* - *rain*", "Hello.")]
+    [InlineData("*", "*", "*wind*, *rain*|Hello.", "Hello.")]
+    [InlineData("*", "*", "*wind* / *rain*|Hello.", "Hello.")]
+    [InlineData("*", "*", "*wind*. *rain*|Hello.", "Hello.")]
+    [InlineData("*", "*", "*music|playing* <i>Hello. *door</i>|shuts* Bye.", "<i>Hello.</i> Bye.")]
+    [InlineData("*", "*", "*music|playing*, *door*", "")]
+    [InlineData("*", "*", "Hello.|*music|playing* / *door|shuts*|Goodbye.", "Hello.|Goodbye.")]
+    [InlineData("♪", "♪", "♪ We should go|♪door♪ Come on. ♪phone|rings♪", "♪ We should go|Come on.")]
+    [InlineData("♪", "♪", "- ♪ We should go|- ♪door♪ Come on. ♪phone|rings♪", "- ♪ We should go|- Come on.")]
+    [InlineData("♪", "♪", "♪ We should go|<i>♪door♪ Come on. ♪phone|rings♪</i>", "♪ We should go|<i>Come on.</i>")]
+    [InlineData("*", "*", "*music|playing*, *door* Stay.", "Stay.")]
+    [InlineData("*", "*", "Wait. *music|playing* / *door|shuts*", "Wait.")]
+    [InlineData("*", "*", "* We should go|Well, *door* Come on. *phone|rings*", "* We should go|Well, Come on.")]
+    [InlineData("*", "*", "* We should go|Well, * door * Come on. * phone|rings *", "* We should go|Well, Come on.")]
+    [InlineData("*", "*", "*wind* + *rain*|Hello.", "Hello.")]
+    [InlineData("*", "*", "*wind* ♪ *rain*|Hello.", "Hello.")]
+    [InlineData("#", "#", "Hi. <font color=\"#ff0000\">Bravo.</font>|<font color=\"#ff0000\">#rain#</font> Charlie.", "Hi. <font color=\"#ff0000\">Bravo.</font>|Charlie.")]
+    public void Custom_SeparateCues_KeepDialogueBetweenThem(string start, string end, string input, string expected)
+    {
+        var remover = MakeRemover(start, end);
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+
+        var text = input.Replace("|", Environment.NewLine);
+        Assert.Equal(expected.Replace("|", Environment.NewLine), remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Fact]
+    public void Custom_WrappedCues_KeepBothSpeakerDashes()
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveTextBetweenSquares = true;
+
+        var text = "*music|playing* [JOHN] Hello.|[JILL] Bye. *door|shuts*".Replace("|", Environment.NewLine);
+        Assert.Equal("- Hello." + Environment.NewLine + "- Bye.", remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Fact]
+    public void Custom_CueOnlyLine_CanIncludeOtherEnabledMarkers()
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.RemoveTextBetweenSquares = true;
+        remover.Settings.OnlyIfInSeparateLine = true;
+
+        var text = "*music* [applause] *door*" + Environment.NewLine + "Goodbye.";
+        Assert.Equal("Goodbye.", remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
+    [Fact]
+    public void Custom_OnlySeparateLines_LeavesInlineCuesAlone()
+    {
+        var remover = MakeRemover("*", "*");
+        remover.Settings.RemoveTextBetweenCustomTags = true;
+        remover.Settings.OnlyIfInSeparateLine = true;
+
+        var text = "Wait here. *music|playing* Hello. *door|shuts*".Replace("|", Environment.NewLine);
+        Assert.Equal(text, remover.RemoveTextFromHearImpaired(text, "en"));
+    }
+
     // --- Custom tags: the bug from issue #11850 ---
 
     [Fact]
