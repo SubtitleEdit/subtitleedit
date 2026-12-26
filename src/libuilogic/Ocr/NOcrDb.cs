@@ -748,9 +748,11 @@ public class NOcrDb
                 text = "l";
             }
         }
-        else if (previous is "'" or "’" && BeyondBars(1).Length == 0 && (Adjacent(-1) == "I" || Adjacent(1) == "I"))
+        else if (previous is [.., '\'' or '’'] && BeyondBars(1).Length == 0 &&
+                 (Adjacent(-1) == "I" || Adjacent(1) == "I"))
         {
-            // Both bars in "you'II" belong to the contraction.
+            // Both bars in "you'II" belong to the contraction, even when the
+            // apostrophe shares a glyph with the preceding letter in "they'll".
             text = "l";
         }
         else if (quoted || (afterElision || previous is "" or "¿" or "¡" or "-" or "–" or "—" or "[" or "(" or "\"" or "“" or "." or "…") && Adjacent(-1) == previous)
@@ -807,7 +809,7 @@ public class NOcrDb
             {
                 text = "I";
             }
-            else if (text == "l" && next is "" or "s" or "S" or "t" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-" or "\"")
+            else if (text == "l" && next is "" or "s" or "S" or "t" or "t'" or "t’" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-" or "\"")
             {
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 if (IsCapitalIWord(after) || (next.Length == 0 || char.IsPunctuation(next[0])) && !FollowsNumber())

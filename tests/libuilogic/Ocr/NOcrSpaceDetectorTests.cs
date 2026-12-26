@@ -284,6 +284,15 @@ public class NOcrSpaceDetectorTests
         Assert.Equal("a ?", Fix(Mark("a", 0), new(" "), Mark("?", 19, height)));
     }
 
+    [Theory]
+    [InlineData(11, "Pull!")]
+    [InlineData(12, "Pull !")]
+    public void ExclamationMark_RoundsQuarterHeightToNearestPixel(int gap, string expected)
+    {
+        Assert.Equal(expected, Fix(Mark("P", 0), Mark("u", 12), Mark("l", 24), Mark("l", 36),
+            new(" "), Mark("!", 45 + gap, 42)));
+    }
+
     [Fact]
     public void Ellipsis_JoinsDotsAndOnlyAttachesToFollowingWordAtLineStart()
     {

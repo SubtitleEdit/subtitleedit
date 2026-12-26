@@ -515,7 +515,7 @@ public class NOcrSpaceDetector
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
                 ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
                 (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
-                (_, "!") when IsAlphanumeric(left) => b.Height * 0.25,
+                (_, "!") when IsAlphanumeric(left) => Math.Round(b.Height * 0.25, MidpointRounding.AwayFromZero),
                 _ => 0,
             };
 
