@@ -949,6 +949,18 @@ public class NOcrLatinSubtitleTests
     [InlineData("italic-e-acute", "é", 0, true)]
     [InlineData("italic-e-grave", "è", 0, true)]
     [InlineData("norwegian-italic-j", "J", 4, true)]
+    [InlineData("dvd-comma", ",", 16, false)]
+    [InlineData("dvd-italic-r", "r", 6, true)]
+    [InlineData("dvd-joined-es", "es", 6, false)]
+    [InlineData("dvd-capital-j", "J", 0, false)]
+    [InlineData("dvd-italic-l", "l", 0, true)]
+    [InlineData("dvd-joined-et", "et", 3, false)]
+    [InlineData("dvd-joined-cy", "cy", 6, false)]
+    [InlineData("dvd-italic-sharp-s", "ß", 0, true)]
+    [InlineData("dvd-italic-slash-h", "/h", 0, true)]
+    [InlineData("dvd-italic-o-diaeresis", "ö", 0, true)]
+    [InlineData("dvd-italic-st", "St", 0, true)]
+    [InlineData("dvd-italic-23", "23", 0, true)]
     public void ShippedDatabase_LargeLatinGlyphs(string fixture, string text, int top, bool italic)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png");
