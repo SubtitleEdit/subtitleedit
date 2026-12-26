@@ -16,6 +16,11 @@ public static partial class OcrDigitLetterFixer
     [GeneratedRegex(@"(?<![\p{L}\d])[\dOØø]+(?:[.,:][\dOØø]+)*(?:(?![\p{L}\d])|(?=th\b))")]
     private static partial Regex NumberLikeRun();
 
+    // Thousands may be grouped with a space ("900 OOO") and a decade
+    // may end with a plural s ("197Os").
+    [GeneratedRegex(@"\b(?:\d{1,3}(?: O{3})+\b|\d{3}O(?=s\b))")]
+    private static partial Regex GroupedNumberOrDecade();
+
     // A word of letters with zeros in it and no other digits.
     [GeneratedRegex(@"(?<![\p{L}\d])[\p{L}0]*0[\p{L}0]*(?![\p{L}\d])")]
     private static partial Regex WordWithZero();
@@ -48,6 +53,7 @@ public static partial class OcrDigitLetterFixer
                 m.Value.Any(char.IsDigit) && m.Value.Any(c => c is 'O' or 'Ø' or 'ø')
                     ? m.Value.Replace('O', '0').Replace('Ø', '0').Replace('ø', '0')
                     : m.Value);
+            text = GroupedNumberOrDecade().Replace(text, m => m.Value.Replace('O', '0'));
         }
 
         if (text.Contains('0'))
@@ -55,6 +61,13 @@ public static partial class OcrDigitLetterFixer
             text = WordWithZero().Replace(text, m =>
             {
                 var word = m.Value;
+                // A group of zeros followed by a unit can end a measurement (25,000m).
+                if (m.Index >= 2 && text[m.Index - 1] is ',' or '.' && char.IsDigit(text[m.Index - 2]) &&
+                    word.StartsWith("000", StringComparison.Ordinal))
+                {
+                    return word;
+                }
+
                 var letters = word.Where(char.IsLetter).ToList();
                 if (letters.Count == 0 || word.Count(c => c == '0') > letters.Count && letters.All(c => DigitLookalikes.Contains(c)))
                 {

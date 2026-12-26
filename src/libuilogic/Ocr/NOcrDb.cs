@@ -24,6 +24,11 @@ public class NOcrDb
     private bool _english;
     private bool _dutch;
     private bool _french;
+    private bool _italian;
+    private bool _german;
+    private bool _swedish;
+    private bool _norwegian;
+    private bool _slovenian;
 
     // Italian and Vietnamese use ì regularly. Language only breaks ties for
     // ambiguous marks, since a subtitle can switch languages mid-sentence.
@@ -33,6 +38,11 @@ public class NOcrDb
         var preferGraveI = code is "it" or "ita" or "vi" or "vie";
         lock (_lock)
         {
+            _italian = code is "it" or "ita";
+            _swedish = code is "sv" or "swe";
+            _norwegian = code is "no" or "nb" or "nn" or "nor" or "nob" or "nno";
+            _slovenian = code is "sl" or "slv";
+            _german = code is "de" or "deu" or "ger";
             _french = code is "fr" or "fra" or "fre";
             _dutch = code is "nl" or "nld" or "dut";
             _english = code is "en" or "eng";
@@ -57,6 +67,11 @@ public class NOcrDb
 
         _preferGraveI = db._preferGraveI;
         _dutch = db._dutch;
+        _italian = db._italian;
+        _swedish = db._swedish;
+        _norwegian = db._norwegian;
+        _slovenian = db._slovenian;
+        _german = db._german;
         _french = db._french;
         _english = db._english;
         _spanish = db._spanish;
@@ -664,7 +679,7 @@ public class NOcrDb
         if (!scaled && IsMatch(bitmap, match, 0))
         {
             var alternative = match.Text == "I" ? "l" : "I";
-            if (GetExactMatchSingle(bitmap, topMargin, requiredText: alternative) == null)
+            if (GetExactMatchSingle(bitmap, match.MarginTop, requiredText: alternative) == null)
             {
                 return match;
             }
@@ -694,7 +709,7 @@ public class NOcrDb
 
         // Identical bars in French Il/Ils and Spanish llama have different
         // readings. Check the word boundary before skipping either bar.
-        if (_french && previous.Length == 0 && Adjacent(-1) == "" && Adjacent(1) is "l" or "I" &&
+        if ((_french || _italian) && previous.Length == 0 && Adjacent(-1) == "" && Adjacent(1) is "l" or "I" &&
             (text == "l" || match.Italic) && Adjacent(2) is "" or "s" or "S")
         {
             text = "I";
@@ -704,7 +719,7 @@ public class NOcrDb
         {
             text = "l";
         }
-        else if (_spanish && match.Italic && previous.Length == 0 && BeyondBars(1) is "a" or "e" or "o" &&
+        else if (_spanish && previous.Length == 0 && BeyondBars(1) is "a" or "e" or "o" or "u" or "U" or "í" &&
                  (Adjacent(-1) is "I" or "l" || Adjacent(1) is "I" or "l"))
         {
             text = "l";
@@ -725,10 +740,10 @@ public class NOcrDb
         {
             var next = BeyondBars(1);
             // In "All", skipping both bars leaves no following letter.
-            if (_spanish && (previous == "É" || match.Italic && previous is "A" or "E") && Adjacent(-2) == "" &&
+            if (_spanish && previous is "É" or "A" or "E" && Adjacent(-2) == "" &&
                 Adjacent(-1) == previous && Adjacent(1) == "" ||
-                next.Length > 0 && char.IsLower(next[0]) ||
-                _english && previous == "A" && next.Length == 0 && Adjacent(1) is "l" or "I")
+                next.Length > 0 && char.IsLower(next[0]) && !(next == "s" && IsCapitalWord()) ||
+                _english && previous == "A" && next.Length == 0 && (Adjacent(1) is "l" or "I" || Adjacent(-1) is "l" or "I"))
             {
                 text = "l";
             }
@@ -748,6 +763,27 @@ public class NOcrDb
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 text = ChooseBarLetter("", next, after, () => false);
             }
+            // Resolve word-initial bars only in languages where the
+            // following letters distinguish I from lowercase l.
+            else if (_swedish && next is "å" or "ä" or "ö" or "Ö" or "y" or "j" ||
+                     _spanish && next == "í" ||
+                     _french && (next == "à" || next == "e" && Adjacent(2) == "") ||
+                     _german && previous == "-" && next == "a")
+            {
+                text = "l";
+            }
+            else if (_swedish && next is "n" or "d" or "b" ||
+                     _norwegian && (next == "n" || next == "k" && Adjacent(2) == "k" || next == "s" && Adjacent(2) == "l") ||
+                     _slovenian && (next is "z" or "Z" || next == "m" && Adjacent(2) == "a") ||
+                     _german && (next == "c" && Adjacent(2) == "h" || next == "h" && Adjacent(2) is "n" or "r"))
+            {
+                text = "I";
+            }
+            else if (_italian && next == "k" && Adjacent(2) is "a" or "e" or "i" or "o" or "u" ||
+                     _german && next == "n" && Adjacent(2) == "n")
+            {
+                text = "I";
+            }
             else if (_dutch && next == "k" && (Adjacent(2) is "" or "." or "," or "?" or "!" or "…" or ":" or ";"))
             {
                 text = "I";
@@ -756,7 +792,7 @@ public class NOcrDb
             {
                 text = "l";
             }
-            else if ((_french || _dutch) && next is "n" or "r" or "e" or "Q" &&
+            else if ((_french || _dutch) && next is "n" or "r" or "e" or "Q" or "c" or "m" or "d" &&
                      StartsWithFrenchOrDutchCapitalI(GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
             {
                 text = "I";
@@ -771,7 +807,7 @@ public class NOcrDb
             {
                 text = "I";
             }
-            else if (text == "l" && next is "" or "s" or "S" or "t" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-")
+            else if (text == "l" && next is "" or "s" or "S" or "t" or "f" or "n" or "." or "," or "?" or "!" or "…" or "-" or "\"")
             {
                 var after = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
                 if (IsCapitalIWord(after) || (next.Length == 0 || char.IsPunctuation(next[0])) && !FollowsNumber())
@@ -877,6 +913,7 @@ public class NOcrDb
         // Neighbours are raw matches. A short v can still read as V.
         var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('V', 'v');
         return word is ['n', 'd' or 'v' or 'u', ..] or ['r', 'e', 'n', ..] ||
+               _french && word is "ci" or ['n', 's' or 'c' or 't', ..] or ['m', 'p', ..] or ['d', 'e', 'n', ..] or "rak" ||
                _dutch && word is "Q" or "edere" or "edereen" or "emand";
     }
 
@@ -895,7 +932,7 @@ public class NOcrDb
     private static bool StartsWithEnglishCapitalI(string after) =>
         after.ToLowerInvariant() is ['n', 'c' or 'd' or 'f' or 'g' or 'j' or 'l' or 'm' or 'n' or 'p' or 'q' or 's' or 't' or 'v', ..]
             or ['m', 'b' or 'm' or 'p', ..] or ['r', 'a' or 'e' or 'i' or 'o' or 'u', ..]
-            or ['s', 'l' or 'i' or 's', ..] or ['t', 'a', 'l', ..];
+            or ['s', 'l' or 'i' or 's' or 't', ..] or ['t', 'a', 'l', ..];
 
     private static bool IsCapitalIWord(string after)
     {
@@ -1055,10 +1092,17 @@ public class NOcrDb
             return match;
         }
 
+        // A lowercase French article can start a continuation cue.
+        var wordAfter = GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        if (_french && previous.Length == 0 && wordAfter == "e")
+        {
+            return new NOcrChar(letter) { Text = "l", Italic = true };
+        }
+
         var text = ChooseBarLetter(
             SkipBars(parentBitmap, list, index, -1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor),
             SkipBars(parentBitmap, list, index, 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor),
-            GetWordTextAfter(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor),
+            wordAfter,
             () => IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor));
         return new NOcrChar(letter) { Text = text, Italic = true };
     }
@@ -1120,6 +1164,12 @@ public class NOcrDb
         var sb = new StringBuilder();
         for (var i = index + 1; i < list.Count && list[i].NikseBitmap != null && sb.Length < 8; i++)
         {
+            // Resolve the bar in "If you" before post-recognition spacing.
+            if (_english && sb is ['f'] && NOcrSpaceDetector.UprightWordGap(list[i - 1], list[i]) > 0)
+            {
+                break;
+            }
+
             sb.Append(GetAdjacentText(parentBitmap, list, i, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor));
         }
 

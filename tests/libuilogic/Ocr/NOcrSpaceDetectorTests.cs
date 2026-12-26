@@ -15,6 +15,132 @@ public class NOcrSpaceDetectorTests
     private static string Fix(params NOcrChar[] chars) =>
         string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 9).Select(c => c.Text));
 
+    [Theory]
+    [InlineData("t", "J", 11, false, "t. J")]
+    [InlineData("rt", "J", 12, false, "rt. J")]
+    [InlineData("t", "J", 7, true, "t. J")]
+    [InlineData("a", "V", 16, false, "a. V")]
+    [InlineData("A", "J", 11, false, "A.J")]
+    [InlineData("t", "J", 3, false, "t.J")]
+    public void SentenceGap_AccountsForOverhang(string last, string first, int gap, bool italic, string expected)
+    {
+        var capital = Mark(first, 20 + gap, 55);
+        capital.Italic = italic;
+        Assert.Equal(expected, Fix(Mark(last, 0, 32), Mark(".", 11, 7), capital));
+    }
+
+    [Fact]
+    public void OneLetterPreposition_LeavesSpaceBeforeName()
+    {
+        Assert.Equal("k J", Fix(Mark("k", 0, 53), Mark("J", 24, 52)));
+    }
+
+    [Fact]
+    public void TightCapitals_KeepLargerWordGap()
+    {
+        Assert.Equal("VEN DI", Fix(Mark("V", 0, 43), Mark("E", 14, 43), new NOcrChar(" "), Mark("N", 35, 43),
+            new NOcrChar(" "), Mark("D", 63, 43), new NOcrChar(" "), Mark("I", 82, 43)));
+    }
+
+    [Fact]
+    public void ItalicElision_KeepsApostropheWithArticle()
+    {
+        var article = Mark("L", 0, 42);
+        var apostrophe = Mark("'", 22, 15);
+        article.Italic = apostrophe.Italic = true;
+        Assert.Equal("L'e", Fix(article, new NOcrChar(" "), apostrophe, Mark("e", 32, 32)));
+    }
+
+    [Theory]
+    [InlineData(30, "f b")]
+    [InlineData(24, "fb")]
+    public void ItalicOverhang_UsesInkClearance(int offset, string expected)
+    {
+        NOcrChar Glyph(string name, string text, int x, int top)
+        {
+            using var image = SkiaSharp.SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", name + ".png"));
+            return new NOcrChar(text)
+            {
+                Italic = true,
+                ImageSplitterItem = new ImageSplitterItem2(x, 0, new NikseBitmap2(image)) { Top = top }
+            };
+        }
+
+        Assert.Equal(expected, Fix(Glyph("italic-of-f", "f", 0, 0), Glyph("italic-boy-b", "b", offset, 1)));
+    }
+
+    [Fact]
+    public void SplitQuote_MixedStrokesCanOverlapInItalics()
+    {
+        var first = Mark("’", 0, 15);
+        var second = Mark("'", 8, 15);
+        Assert.Equal("’'", Fix(first, second));
+        first.Italic = second.Italic = true;
+        Assert.Equal("\"", Fix(first, second));
+    }
+
+    [Fact]
+    public void OpeningQuote_SecondStrokeTouchesCapital()
+    {
+        var first = Mark("'", 0, 16);
+        var initial = Mark("'A", 9, 43);
+        first.Italic = initial.Italic = true;
+        Assert.Equal("\"A", Fix(first, initial));
+    }
+
+    [Fact]
+    public void ItalicDate_KeepsSpaceBeforeYear()
+    {
+        const string date = "May 25, 2026";
+        var chars = date.Select(c => new NOcrChar(c.ToString()) { Italic = true }).ToList();
+        chars[7].ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = 11 };
+        Assert.Equal(date, string.Concat(NOcrSpaceDetector.RemoveFalseSpacesInNumbers(chars, 10).Select(c => c.Text)));
+    }
+
+    [Theory]
+    [InlineData(11, "25,000m")]
+    [InlineData(18, "25, 000m")]
+    public void ItalicThousandsGroup_RespectsLargeSpaces(int gap, string expected)
+    {
+        var chars = "25, 000m".Select(c => new NOcrChar(c.ToString()) { Italic = true }).ToList();
+        chars[3].ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = gap };
+        Assert.Equal(expected, string.Concat(NOcrSpaceDetector.RemoveFalseSpacesInNumbers(chars, 10).Select(c => c.Text)));
+    }
+
+    [Theory]
+    [InlineData("N", "o", 8, "No")]
+    [InlineData("M", "r", 10, "Mr")]
+    [InlineData("I", "a", 9, "I a")]
+    [InlineData("A", "t", 9, "A t")]
+    [InlineData("À", "t", 9, "À t")]
+    [InlineData("C", "m", 18, "C m")]
+    public void InitialCapital_RequiresCloseLowercaseNeighbor(string capital, string next, int gap, string expected)
+    {
+        Assert.Equal(expected, Fix(Mark(capital, 0, 42), new(" "), Mark(next, 9 + gap, 33)));
+    }
+
+    [Theory]
+    [InlineData(12, "f y")]
+    [InlineData(4, "fy")]
+    public void UprightOverhang_RequiresClearanceAcrossRows(int gap, string expected)
+    {
+        var f = Ink(20, 47, (0, 0, 20, 4), (5, 0, 6, 47));
+        var y = Ink(28, 44, (0, 0, 28, 44));
+        var left = new NOcrChar("f") { ImageSplitterItem = new ImageSplitterItem2(0, 0, f) };
+        var right = new NOcrChar("y") { ImageSplitterItem = new ImageSplitterItem2(20 + gap, 16, y) { Top = 16 } };
+        Assert.Equal(expected, Fix(left, right));
+    }
+
+    [Fact]
+    public void SplitClosingQuote_MovesSpaceAfterTheQuote()
+    {
+        var first = Mark("’", 23, 15);
+        var second = Mark("'", 31, 15);
+        var next = Mark("I", 49, 42);
+        first.Italic = second.Italic = next.Italic = true;
+        Assert.Equal(",\" I", Fix(Mark(",", 0, 15), new(" "), first, second, next));
+    }
+
     [Fact]
     public void TightSpacing_RespectsWordBoundaries()
     {

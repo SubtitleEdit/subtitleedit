@@ -102,7 +102,8 @@ public class NOcrCaseFixer : INOcrCaseFixer
         if (result.Text is "p" or "P" && targetItem.Baseline is { } baseline)
         {
             var descent = targetItem.Top + targetItem.NikseBitmap.Height - baseline;
-            return descent > Math.Max(2, baseline / 10) ? "p" : "P";
+            // Brackets around a short speaker label can lower the estimated baseline.
+            return descent > Math.Max(2, baseline / 10) || descent >= 4 && targetItem.Top >= baseline * 0.25 ? "p" : "P";
         }
 
         // Reference heights: letters with no lookalike in the other case. Only x-height letters:
@@ -150,6 +151,24 @@ public class NOcrCaseFixer : INOcrCaseFixer
         }
 
         if (_ocrLowercaseHeightsTotalCount <= 2 || _ocrUppercaseHeightsTotalCount <= 2)
+        {
+            // Before the reference heights have warmed up, a short glyph
+            // resting on a known baseline is evidence of lowercase.
+            if (UppercaseLikeLowercase.Contains(result.Text) && targetItem.Baseline is >= 20 and var line &&
+                targetItem.Top >= line * 0.22 && Math.Abs(targetItem.Top + targetItem.NikseBitmap.Height - line) <= 2)
+            {
+                return result.Text.ToLowerInvariant();
+            }
+
+            return result.Text;
+        }
+
+        // The initial capital height is estimated from lowercase letters.
+        // Prefer a template at its original size and position while the
+        // reference sample is small, especially for tall lowercase accents.
+        if (_capHeightCount < 2 && result.Height == targetItem.NikseBitmap.Height &&
+            result.Width == targetItem.NikseBitmap.Width && Math.Abs(targetItem.Top - result.MarginTop) <= 1 &&
+            (LowercaseWithAccent.Contains(result.Text) || _capHeightCount == 0 && targetItem.Top <= 2 && UppercaseLikeLowercase.Contains(result.Text)))
         {
             return result.Text;
         }

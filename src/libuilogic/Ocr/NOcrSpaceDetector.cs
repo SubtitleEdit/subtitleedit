@@ -143,13 +143,28 @@ public class NOcrSpaceDetector
                 continue;
             }
 
-            if (leftIndex < 0 || !IsItalicLetterOrDigit(right))
+            if (hasSpace && leftIndex >= 0 && IsTightWordFragment(matches, leftIndex))
+            {
+                matches.RemoveAt(i - 1);
+                continue;
+            }
+
+            if (!hasSpace && MissingWordGap(matches, i, pixelsAreSpace) is > 0 and var clearance)
+            {
+                matches.Insert(i, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = clearance } });
+                continue;
+            }
+
+            if (leftIndex < 0 || !IsItalicLetterOrDigit(right, !hasSpace))
             {
                 continue;
             }
 
             var left = matches[leftIndex];
-            if (!IsItalicLetterOrDigit(left) || char.IsDigit(left.Text[0]) && char.IsDigit(right.Text[0]))
+            var trailingComma = !hasSpace && left is { Italic: true, ImageSplitterItem.NikseBitmap: not null } &&
+                                left.Text.EndsWith(',');
+            if (!trailingComma && !IsItalicLetterOrDigit(left, !hasSpace) ||
+                char.IsDigit(left.Text[0]) && char.IsDigit(right.Text[0]))
             {
                 continue;
             }
@@ -187,15 +202,31 @@ public class NOcrSpaceDetector
             // Include the space above x-height letters. Using just their short
             // boxes makes ordinary kerning look like a word gap ("pr omise").
             // A descender on one side ("for you") extends below the baseline.
-            var baseline = Math.Min(a.Top + a.NikseBitmap.Height, b.Top + b.NikseBitmap.Height);
-            var lineHeight = Math.Max(height, baseline);
-            if (body < 0 || (hasSpace ? body >= height * 0.25 : body < lineHeight * WideBodyGapShare))
+            var baseline = Math.Min(a.Top + a.HeightAboveBaseline, b.Top + b.HeightAboveBaseline);
+            var minimumBody = char.IsLetter(left.Text[0])
+                ? baseline * (left.Text == "f" ? 0.23 : 0.25)
+                : Math.Max(height, baseline) * WideBodyGapShare;
+            if (body < 0 || (hasSpace ? body >= height * 0.25 : body < minimumBody))
             {
                 continue;
             }
 
-            var gap = ItalicEdge(b, right: false) - ItalicEdge(a, right: true) - 1;
-            if (!hasSpace && gap >= Math.Max(height * 0.20, pixelsAreSpace * WideBoxGapShare))
+            var gap = ItalicEdge(b, false, 0.25) - ItalicEdge(a, true, 0.25) - 1;
+            var required = Math.Max(height * 0.20, pixelsAreSpace * WideBoxGapShare);
+            if (!hasSpace && char.IsLetter(right.Text[0]) && !char.IsDigit(left.Text[^1]))
+            {
+                // In steep italics the top of f or tail of j can reach into
+                // the next box. Project the ink at the steeper angle too.
+                gap = Math.Max(gap, ItalicEdge(b, false, 1.0 / 3) - ItalicEdge(a, true, 1.0 / 3) - 1);
+                var overhang = right.Text is "j" or "J" || left.Text == "f" && right.Text == "y";
+                required = Math.Min(required, baseline * (overhang ? 0.14 : 0.30));
+                if (left.Text == "f")
+                {
+                    required = Math.Min(required, height * 0.18);
+                }
+            }
+
+            if (!hasSpace && gap >= required)
             {
                 var space = new ImageSplitterItem2(" ") { SpacePixels = (int)Math.Round(gap) };
                 matches.Insert(i, new NOcrChar { Text = " ", ImageSplitterItem = space });
@@ -251,6 +282,116 @@ public class NOcrSpaceDetector
             c.ImageSplitterItem?.NikseBitmap is { } b && b.Width * 4 >= b.Height * 3 && b.Height * 4 >= b.Width * 3;
     }
 
+    private static bool IsTightWordFragment(List<NOcrChar> matches, int index)
+    {
+        var left = matches[index];
+        var right = matches[index + 2];
+        if (left is not { Italic: false, Text: [var initial], ImageSplitterItem: { NikseBitmap: { } a } first } ||
+            right is not { Italic: false, Text: [var next], ImageSplitterItem: { NikseBitmap: not null } second })
+        {
+            return false;
+        }
+
+        // A short line may have no true word gaps from which to learn the
+        // threshold. Do not split off a closely spaced initial ("N ova").
+        var gap = second.X - first.X - a.Width;
+        if (!char.IsLower(next))
+        {
+            // Widely tracked capitals in a short caption can leave only
+            // intra-word gaps to estimate the word spacing from.
+            if (!char.IsUpper(initial) || !char.IsUpper(next) || gap < 0)
+            {
+                return false;
+            }
+
+            var height = Math.Min(a.Height, second.NikseBitmap.Height);
+            var pair = (index == 0 || string.IsNullOrWhiteSpace(matches[index - 1].Text)) &&
+                       index + 3 < matches.Count && matches[index + 3].Text == ".";
+            return pair && gap <= height * 0.24 ||
+                   gap <= height * 0.28 && matches.All(m => m.Text.All(c => !char.IsLower(c)));
+        }
+
+        // Single-letter words, including accented prepositions like À,
+        // must keep the following space.
+        if (initial is >= 'B' and <= 'Z' and not ('O' or 'Y' or 'E') &&
+            (index == 0 || string.IsNullOrWhiteSpace(matches[index - 1].Text) || matches[index - 1].Text == "-") &&
+            (initial != 'I' || next is 'n' or 'k' && index + 3 < matches.Count && matches[index + 3].Text == right.Text))
+        {
+            return gap >= 0 && gap <= a.Height * 0.24;
+        }
+
+        // A single short title-case word split into two pairs ("Da re.").
+        return index == 1 && matches.Count == 6 && matches[0].Text is [var capital] && char.IsUpper(capital) &&
+               char.IsLower(initial) && matches[4].Text is [var last] && char.IsLower(last) &&
+               matches[5].Text is "." or "!" or "?" && gap >= 0 && gap <= a.Height * 0.28;
+    }
+
+    private static int MissingWordGap(List<NOcrChar> matches, int index, int threshold)
+    {
+        var left = matches[index - 1];
+        var right = matches[index];
+        if (left.ExpandCount > 1 || left.ImageSplitterItem is not { NikseBitmap: { } a } first ||
+            right.ImageSplitterItem is not { NikseBitmap: not null } second || right.Text is not [var c] || !char.IsLetter(c))
+        {
+            return 0;
+        }
+
+        var gap = second.X - first.X - a.Width;
+        // A capital with a projecting crossbar or hook may start the
+        // next sentence well before the usual word gap. Exclude initials.
+        if (left.Text == "." && char.IsUpper(c) && index >= 2 &&
+            matches[index - 2].Text is [.., var last] && char.IsLower(last))
+        {
+            var minimumGap = c switch
+            {
+                'J' when right.Italic => 0.12,
+                'J' => 0.20,
+                _ => 0.28
+            };
+            return gap >= second.NikseBitmap.Height * minimumGap ? gap : 0;
+        }
+
+        // A comma before a hooked j or a raised possessive apostrophe
+        // can leave less horizontal space than an ordinary word gap.
+        if (left.Text == "," && gap >= a.Height * 0.4 ||
+            left.Text is "’" or "'" && left.Italic && index >= 2 && matches[index - 2].Text == "s" &&
+            right.Italic && gap >= a.Height * 0.5)
+        {
+            return gap;
+        }
+
+        if (left.Italic || right.Italic || left.Text.Length == 0 || !char.IsLower(left.Text[^1]))
+        {
+            return 0;
+        }
+
+        // A few very widely spaced words can inflate the threshold for
+        // the entire cue. Recover large gaps between ordinary letters too.
+        if (char.IsUpper(c) && (index == 1 || string.IsNullOrWhiteSpace(matches[index - 2].Text)) &&
+            gap >= second.NikseBitmap.Height * 0.25)
+        {
+            return gap;
+        }
+
+        return c is 'y' or 'w' or 'V' or 'v' or 'j' or 'f' or 't' or 's' || threshold > a.Height * 0.5 && gap >= a.Height * 0.45
+            ? UprightWordGap(first, second)
+            : 0;
+    }
+
+    // A crossbar or descender can conceal a word boundary. Require
+    // clearance both between boxes and on every row shared by the letters.
+    internal static int UprightWordGap(ImageSplitterItem2? left, ImageSplitterItem2? right)
+    {
+        if (left?.NikseBitmap == null || right?.NikseBitmap == null)
+        {
+            return 0;
+        }
+
+        var baseline = Math.Min(left.Top + left.HeightAboveBaseline, right.Top + right.HeightAboveBaseline);
+        var gap = right.X - left.X - left.NikseBitmap.Width;
+        return baseline > 0 && gap >= baseline * 0.16 && BodyGap(left, right) >= baseline * 0.25 ? gap : 0;
+    }
+
     // Two aligned, closely spaced apostrophes can match individually before
     // the matcher gets to try a two-piece double quote.
     private static void JoinSplitQuotes(List<NOcrChar> matches)
@@ -259,7 +400,7 @@ public class NOcrSpaceDetector
         {
             var left = matches[i - 1];
             var right = matches[i];
-            if (left.Text != "'" || right.Text != "'" || left.Italic != right.Italic ||
+            if (left.Text is not ("'" or "‘" or "’") || left.Italic != right.Italic ||
                 left.ExpandCount > 1 || right.ExpandCount > 1 ||
                 left.ImageSplitterItem is not { NikseBitmap: { } a } first ||
                 right.ImageSplitterItem is not { NikseBitmap: { } b } second)
@@ -268,16 +409,45 @@ public class NOcrSpaceDetector
             }
 
             var gap = second.X - first.X - a.Width;
+            // A slanted opening stroke can touch the following capital.
+            // Keep the letter on its original bitmap for subsequent spacing.
+            if (right.Text is ['\'', var initial] && char.IsUpper(initial) && left.Italic &&
+                gap is >= -1 and <= 1 && Math.Abs(first.Top - second.Top) <= 1 && a.Height * 2 < b.Height)
+            {
+                left.Text = "\"";
+                right.Text = initial.ToString();
+                continue;
+            }
+
+            if (right.Text is not ("'" or "‘" or "’"))
+            {
+                continue;
+            }
+
             // Condensed quote strokes can be narrower than the gap between them.
             var height = Math.Min(a.Height, b.Height);
             var maxGap = Math.Max(a.Width, b.Width) * 4 <= height ? height / 3 : height / 4;
-            if (gap >= 0 && gap <= maxGap &&
+            if (gap >= (left.Italic ? -1 : 0) && gap <= maxGap &&
                 Math.Abs(first.Top - second.Top) <= 1 && Math.Abs(a.Height - b.Height) <= 1 &&
                 Math.Abs(a.Width - b.Width) <= 1 && a.Height > a.Width && b.Height > b.Width)
             {
                 left.Text = "\"";
                 left.ExpandCount = 2;
                 matches.RemoveAt(i);
+
+                // Measure from the second stroke before losing its position.
+                // A closing quote in "Hi" to ... leans back over the next word.
+                if (left.Italic && i < matches.Count && IsItalicLetterOrDigit(matches[i]) &&
+                    matches[i].ImageSplitterItem!.X - second.X - b.Width >= height * 0.4)
+                {
+                    matches.Insert(i, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") });
+                }
+                else if (!left.Italic && i >= 2 && i < matches.Count && matches[i].Text is [var c] && char.IsLetter(c) &&
+                         matches[i - 2] is { Text: "f", ImageSplitterItem: { NikseBitmap: { } f } previous } &&
+                         first.X - previous.X - f.Width >= height * 0.6)
+                {
+                    matches.Insert(i - 1, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") });
+                }
             }
         }
     }
@@ -314,6 +484,8 @@ public class NOcrSpaceDetector
             var limit = (left.Text, right.Text) switch
             {
                 // Italic slant moves raised punctuation away from the baseline.
+                ("L", "'" or "’") when left.Italic && right.Italic &&
+                    i + 2 < matches.Count && IsAlphanumeric(matches[i + 2]) => a.Height * 0.35,
                 ("." or ",", "\"") when right.Italic && (i + 2 == matches.Count ||
                     matches[i + 2].Text == " " || matches[i + 2].Text == Environment.NewLine) => b.Height,
                 (_, "\"") when IsItalicLetterOrDigit(left) && right.Italic &&
@@ -368,14 +540,14 @@ public class NOcrSpaceDetector
         static bool IsAlphanumeric(NOcrChar ch) => ch.Text.Length == 1 && char.IsLetterOrDigit(ch.Text[0]);
     }
 
-    private static bool IsItalicLetterOrDigit(NOcrChar match) =>
-        match is { Italic: true, Text.Length: 1, ImageSplitterItem.NikseBitmap: not null } &&
+    private static bool IsItalicLetterOrDigit(NOcrChar match, bool allowLigatures = false) =>
+        match is { Italic: true, Text.Length: > 0, ImageSplitterItem.NikseBitmap: not null } &&
         (match.ExpandCount <= 1 || match.Text is "n" or "m" or "h" or "u") &&
-        char.IsLetterOrDigit(match.Text[0]);
+        (match.Text.Length == 1 ? char.IsLetterOrDigit(match.Text[0]) : allowLigatures && match.Text.All(char.IsLetter));
 
     // Project the outermost ink of each row onto the same slant without
     // allocating a straightened bitmap. Keep the line-relative top offsets.
-    private static double ItalicEdge(ImageSplitterItem2 item, bool right)
+    private static double ItalicEdge(ImageSplitterItem2 item, bool right, double slant)
     {
         var bitmap = item.NikseBitmap!;
         var edge = right ? double.NegativeInfinity : double.PositiveInfinity;
@@ -385,7 +557,7 @@ public class NOcrSpaceDetector
             {
                 if (bitmap.GetAlpha(x, y) > 150)
                 {
-                    var position = item.X + x + (item.Top + y) * 0.25;
+                    var position = item.X + x + (item.Top + y) * slant;
                     edge = right ? Math.Max(edge, position) : Math.Min(edge, position);
                     break;
                 }
@@ -411,6 +583,19 @@ public class NOcrSpaceDetector
         for (var i = 0; i < matches.Count - 1; i++)
         {
             var match = matches[i];
+            // A low comma can leave a word-sized gap before three italic digits.
+            if (match.Text == "," && i > 0 && i + 4 < matches.Count &&
+                matches[i - 1].Text is [var digit] && char.IsDigit(digit) &&
+                matches[i + 1].Text == " " && matches[i + 2] is { Italic: true, Text: [var a] } &&
+                matches[i + 3].Text is [var b] && matches[i + 4].Text is [var c] &&
+                char.IsDigit(a) && char.IsDigit(b) && char.IsDigit(c) &&
+                (i + 5 == matches.Count || matches[i + 5].Text is not [var nextDigit, ..] || !char.IsDigit(nextDigit)) &&
+                matches[i + 1].ImageSplitterItem?.SpacePixels <= pixelsAreSpace * 1.25)
+            {
+                (deleteItems ??= new()).Add(matches[i + 1]);
+                continue;
+            }
+
             if (match.Text.Length == 0 || !char.IsDigit(match.Text[match.Text.Length - 1]))
             {
                 continue;

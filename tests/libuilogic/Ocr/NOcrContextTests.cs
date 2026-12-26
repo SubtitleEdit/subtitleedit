@@ -6,6 +6,24 @@ namespace LibUiLogicTests.Ocr;
 public class NOcrContextTests
 {
     [Theory]
+    [InlineData("W", 25, 20)]
+    [InlineData("č", 53, 38)]
+    [InlineData("š", 53, 38)]
+    public void InitialCase_UsesTemplateBeforeCapitalHeightIsKnown(string text, int height, int xHeight)
+    {
+        var fixer = new NOcrCaseFixer();
+        var reference = new ImageSplitterItem2(0, 0, new NikseBitmap2(12, xHeight));
+        foreach (var letter in new[] { "a", "e", "n" })
+        {
+            fixer.FixUppercaseLowercaseIssues(reference, new NOcrChar(letter));
+        }
+
+        var item = new ImageSplitterItem2(0, 0, new NikseBitmap2(20, height)) { Top = 1 };
+        var match = new NOcrChar(text) { Width = 20, Height = height, MarginTop = 1 };
+        Assert.Equal(text, fixer.FixUppercaseLowercaseIssues(item, match));
+    }
+
+    [Theory]
     [InlineData("YOSHlKAZU", "YOSHIKAZU")]
     [InlineData("KOyAMA", "KOYAMA")]
     [InlineData("#YczY", "#YczY")]
@@ -52,6 +70,17 @@ public class NOcrContextTests
     {
         ImageSplitterItem = new ImageSplitterItem2(0, 0, new NikseBitmap2(10, height)),
     };
+
+    [Theory]
+    [InlineData("S", 10, 33, 43, "s")]
+    [InlineData("U", 12, 30, 42, "u")]
+    [InlineData("S", 1, 42, 43, "S")]
+    [InlineData("U", 10, 42, 52, "U")]
+    public void FirstLine_UsesBaselineBeforeReferenceHeightsAreKnown(string text, int top, int height, int baseline, string expected)
+    {
+        var item = new ImageSplitterItem2(0, top, new NikseBitmap2(22, height)) { Top = top, Baseline = baseline };
+        Assert.Equal(expected, new NOcrCaseFixer().FixUppercaseLowercaseIssues(item, new NOcrChar(text)));
+    }
 
     private static NOcrDb Database() => new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
 
