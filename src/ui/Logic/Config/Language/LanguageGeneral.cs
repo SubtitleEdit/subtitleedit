@@ -869,6 +869,7 @@ public class LanguageGeneral
     public string GoogleCloudSttDynamicBatching { get; set; }
     public string AzureSttRegionOrEndpoint { get; set; }
     public string AzureSttDiarization { get; set; }
+    public string AzureSttPhraseCountX { get; set; }
     public string AzureSttPhraseList { get; set; }
     public string OnlineSttApiKeyMissing { get; set; }
     public string OpenAiCompatibleSttAutoTranscribeOnAudioSelection { get; set; }
@@ -1929,6 +1930,7 @@ public class LanguageGeneral
         GoogleCloudSttDynamicBatching = "Dynamic batching (about 5x cheaper, no latency guarantee)";
         AzureSttRegionOrEndpoint = "Region or endpoint (empty = text-to-speech region)";
         AzureSttDiarization = "Speaker diarization";
+        AzureSttPhraseCountX = "Phrases: {0}";
         AzureSttPhraseList = "Phrase list (one phrase per line)";
         DashScopeSttRegionKeyHint = "Note: Alibaba Cloud Model Studio API keys are region-specific - make sure the selected region matches the region where the API key was created (China vs. International).";
         OnlineSttApiKeyMissing = "An API key is required. Please enter your API key and try again.";

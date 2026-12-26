@@ -500,6 +500,15 @@ public class SpeechToTextWindow : Window
         var comboModel = UiUtil.MakeComboBox(vm.AzureSttModels, vm, nameof(vm.AzureSttModel))
             .WithMinWidth(200);
 
+        var preset = UiUtil.MakeComboBox(vm.AzurePhrasePresetNames, vm, nameof(vm.SelectedAzurePhrasePreset));
+        preset.HorizontalAlignment = HorizontalAlignment.Stretch;
+        preset.PlaceholderText = Se.Language.General.Preset;
+        preset.WithAccessibleName(Se.Language.General.Preset);
+        var presets = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 4 };
+        presets.Add(preset, 0, 0);
+        presets.Add(EditorChrome.CreateToolButton("fa-solid fa-floppy-disk", Se.Language.Tools.BatchConvert.SavePresetDotDotDot, vm.SaveAzurePhrasePresetCommand, 28), 0, 1);
+        presets.Add(EditorChrome.CreateToolButton("fa-solid fa-trash", Se.Language.Tools.BatchConvert.DeletePreset, vm.DeleteAzurePhrasePresetCommand, 28), 0, 2);
+
         var textPhraseList = EditorChrome.AsTextField(new TextBox
         {
             DataContext = vm,
@@ -511,13 +520,25 @@ public class SpeechToTextWindow : Window
             [!TextBox.TextProperty] = new Binding(nameof(vm.AzureSttPhraseList)) { Mode = BindingMode.TwoWay }
         });
 
+        var count = new TextBlock
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            [!TextBlock.TextProperty] = new Binding(nameof(vm.AzurePhraseCountText)) { Source = vm },
+        };
+        var files = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto,Auto"), ColumnSpacing = 4 };
+        files.Add(count, 0, 0);
+        files.Add(UiUtil.MakeButton(Se.Language.General.Import, vm.ImportAzurePhrasesCommand), 0, 1);
+        files.Add(UiUtil.MakeButton(Se.Language.General.Export, vm.ExportAzurePhrasesCommand), 0, 2);
+
         return new Control[]
         {
             OnlineRow(Se.Language.General.OpenAiCompatibleSttApiKey, OnlineApiKey(vm, nameof(vm.AzureSttApiKey))),
             OnlineRow(Se.Language.General.AzureSttRegionOrEndpoint, OnlineText(vm, nameof(vm.AzureSttRegion))),
             OnlineRow(Se.Language.General.Model, comboModel),
             OnlineRow(Se.Language.General.OpenAiCompatibleSttLanguage, OnlineText(vm, nameof(vm.AzureSttLanguage))),
+            presets,
             OnlineRow(Se.Language.General.AzureSttPhraseList, textPhraseList),
+            files,
             OnlineSwitch(vm, nameof(vm.AzureSttDiarization), Se.Language.General.AzureSttDiarization),
             OnlineRow(Se.Language.General.OpenAiCompatibleSttTimeout, OnlineNumber(vm, nameof(vm.AzureSttTimeoutSeconds), 30, 21600, "F0")),
         };

@@ -974,6 +974,7 @@
     "GoogleCloudSttDynamicBatching": "Procesamiento por lotes dinámico (unas 5 veces más barato, sin garantía de latencia)",
     "AzureSttRegionOrEndpoint": "Región o punto final (vacío = región de texto a voz)",
     "AzureSttDiarization": "Identificar hablantes individuales",
+    "AzureSttPhraseCountX": "Frases: {0}",
     "AzureSttPhraseList": "Lista de frases (una frase por línea)",
     "OnlineSttApiKeyMissing": "Se requiere una clave API. Introduzca su clave API e inténtelo de nuevo.",
     "OpenAiCompatibleSttAutoTranscribeOnAudioSelection": "Transcribir automáticamente la nueva selección de forma de onda mediante voz a texto",

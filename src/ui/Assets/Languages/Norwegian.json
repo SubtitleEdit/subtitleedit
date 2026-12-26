@@ -974,6 +974,7 @@
     "GoogleCloudSttDynamicBatching": "Dynamisk satsvis behandling (ca. 5x billigere, ingen garanti for ventetid)",
     "AzureSttRegionOrEndpoint": "Region eller endepunkt (tom = tekst-til-tale-region)",
     "AzureSttDiarization": "Skille mellom talere",
+    "AzureSttPhraseCountX": "Fraser: {0}",
     "AzureSttPhraseList": "Setningsliste (én frase per linje)",
     "OnlineSttApiKeyMissing": "En API-nøkkel er påkrevd. Skriv inn API-nøkkelen din og prøv igjen.",
     "OpenAiCompatibleSttAutoTranscribeOnAudioSelection": "Transkriber nytt bølgeformutvalg automatisk via tale-til-tekst",

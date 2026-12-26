@@ -181,6 +181,7 @@ public class SeTools
 
     /// <summary>Custom vocabulary (product names, terms), one phrase per line. Sent as phraseList.</summary>
     public string AzureSttPhraseList { get; set; } = string.Empty;
+    public Dictionary<string, string> AzureSttPhrasePresets { get; set; } = new();
     public int AzureSttTimeoutSeconds { get; set; } = 3600;
 
     public string GoogleCloudSttKeyFile { get; set; } = string.Empty;
