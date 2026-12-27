@@ -347,6 +347,43 @@ public class SubtitleLineViewModelHasErrorsTests
     }
 
     [AvaloniaFact]
+    public void PixelWidth_UsesTheWritersFallbackForUnassignedAndMissingStyles()
+    {
+        var originalSettings = Se.Settings;
+        var originalProvider = SubtitleLineViewModel.AssaHeaderProvider;
+        try
+        {
+            Se.Settings = new Se();
+            Se.Settings.General.ShowColumnPixelWidth = true;
+            var header = AssaHeaderWithStyles.Replace("Style: Default,", "Style: Large,")
+                .Replace("Style: Small,", "Style: Default,");
+            SubtitleLineViewModel.AssaHeaderProvider = () => header;
+            var line = Line(WideText, 1000, 6000);
+            var first = line.PixelWidth;
+            line.Style = "Missing";
+            var fallback = line.PixelWidth;
+            Assert.True(fallback > 0);
+            Assert.InRange(first, fallback * 2 - 1, fallback * 2);
+            line.Style = "Default";
+            Assert.Equal(fallback, line.PixelWidth);
+
+            header = "[V4 Styles]\r\n" +
+                     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, TertiaryColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, AlphaLevel, Encoding\r\n" +
+                     "Style: Large,Arial,60,0,0,0,0,0,0,1,1,0,2,10,10,10,0,1\r\n" +
+                     "Style: Default,Arial,30,0,0,0,0,0,0,1,1,0,2,10,10,10,0,1\r\n";
+            line.Style = string.Empty;
+            Assert.Equal(fallback, line.PixelWidth);
+            line.Style = "Large";
+            Assert.Equal(first, line.PixelWidth);
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+            SubtitleLineViewModel.AssaHeaderProvider = originalProvider;
+        }
+    }
+
+    [AvaloniaFact]
     public void PixelWidth_AssaFollowsStyleEditsAndHorizontalOverrides()
     {
         var originalSettings = Se.Settings;

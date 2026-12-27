@@ -964,8 +964,8 @@ public partial class SubtitleLineViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            // A failing style font must not disable measurements for every other font.
             Se.LogError(exception, "Error calculating pixel width for ASSA line");
-            _skipCalculatePixelWidth = true;
             return 0;
         }
     }
@@ -1011,14 +1011,13 @@ public partial class SubtitleLineViewModel : ObservableObject
         }
 
         var header = provider();
-        var styleName = Style;
         if (string.IsNullOrWhiteSpace(header))
         {
             // A new ASSA subtitle gets the default header on save.
             header = _assaDefaultHeader ??= AdvancedSubStationAlpha.DefaultHeader;
         }
 
-        styleName = string.IsNullOrEmpty(styleName) ? "Default" : styleName;
+        var styleName = Style ?? string.Empty;
         lock (AssaStyleCacheLock)
         {
             if (!ReferenceEquals(_assaStyleCacheHeader, header))
@@ -1036,7 +1035,22 @@ public partial class SubtitleLineViewModel : ObservableObject
 
             if (!AssaStyleCache.TryGetValue(styleName, out var measureStyle))
             {
-                var style = AdvancedSubStationAlpha.GetSsaStyle(styleName, header);
+                // The ASS writer assigns the first style to an empty event style. SSA
+                // uses Default, as do events that reference a missing style.
+                var name = styleName;
+                if (name.Length == 0)
+                {
+                    name = header.Contains("[V4+ Styles]", StringComparison.OrdinalIgnoreCase)
+                        ? AdvancedSubStationAlpha.GetStylesFromHeader(header).FirstOrDefault() ?? "Default"
+                        : "Default";
+                }
+
+                var style = AdvancedSubStationAlpha.GetSsaStyle(name, header);
+                if (!style.LoadedFromHeader && name != "Default")
+                {
+                    style = AdvancedSubStationAlpha.GetSsaStyle("Default", header);
+                }
+
                 measureStyle = new AssaMeasureStyle(style.FontName, Math.Max(1, (double)style.FontSize),
                     style.ScaleX > 0 ? (double)style.ScaleX : 100, style.Bold, style.Italic);
                 AssaStyleCache[styleName] = measureStyle;
