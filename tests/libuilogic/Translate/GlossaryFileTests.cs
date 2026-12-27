@@ -115,6 +115,57 @@ public class GlossaryFileTests
         Assert.Equal(Terms, GlossaryFile.Parse(text, format, "en", "da"));
     }
 
+    public static TheoryData<GlossaryFile.Format, string, string> AwkwardFirstTerms()
+    {
+        var data = new TheoryData<GlossaryFile.Format, string, string>();
+        foreach (var format in Enum.GetValues<GlossaryFile.Format>())
+        {
+            data.Add(format, "salt; pepper; oil", "salt; peber; olie"); // more ";" than "," in the first row
+            data.Add(format, "\"a;b;c\"; d", "x");
+            data.Add(format, "#MeToo", "#MeToo");
+            data.Add(format, "original", "original"); // looks like a header row
+            data.Add(format, "no", "is"); // looks like a row of language codes
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(AwkwardFirstTerms))]
+    public void RoundTrip_AwkwardFirstTerm(GlossaryFile.Format format, string source, string target)
+    {
+        var terms = new List<KeyValuePair<string, string>> { new(source, target), new("Ned", "Ned") };
+
+        var text = GlossaryFile.ToText(terms, format, "en", "da");
+
+        Assert.Equal(terms, GlossaryFile.Parse(text, format, "en", "da"));
+        if (format != GlossaryFile.Format.Tbx)
+        {
+            Assert.Equal(terms, GlossaryFile.Parse(text, format));
+        }
+    }
+
+    [Theory]
+    [InlineData("a;b,c;d", ';')]
+    [InlineData("a,b\nc;d;e", ',')]
+    [InlineData("\"a;b;c\",d", ',')]
+    [InlineData("\"a,b,c\";d", ';')]
+    [InlineData("\"a \"\"b;c;d\"\"\",e", ',')]
+    [InlineData("\"a\r\nb;c\",d", ',')]
+    [InlineData("5\" pipe;5\" tube", ';')]
+    public void DetectCsvSeparator_IgnoresQuotedText(string text, char expected)
+    {
+        Assert.Equal(expected, GlossaryFile.DetectCsvSeparator(text));
+    }
+
+    [Fact]
+    public void Table_SkipsCommentRowsButKeepsHashtags()
+    {
+        var pairs = GlossaryFile.Parse("# Characters, main cast\nNed,Ned\n#MeToo,#MeToo\n#,x\n", GlossaryFile.Format.Csv);
+
+        Assert.Equal(new[] { "Ned", "#MeToo" }, pairs.Select(p => p.Key));
+    }
+
     [Fact]
     public void Text_RoundTrip()
     {
