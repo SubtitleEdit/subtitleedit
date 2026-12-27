@@ -2635,7 +2635,16 @@ public partial class MainViewModel :
         {
             if (!row.IsReferenceOnly)
             {
-                row.Style = Resolve(row.Style);
+                var resolved = Resolve(row.Style);
+                if (row.Style == resolved)
+                {
+                    // A font edit changes the header without changing the row's style name.
+                    row.RefreshStyleMeasurement();
+                }
+                else
+                {
+                    row.Style = resolved;
+                }
             }
         }
 
@@ -40641,8 +40650,7 @@ public partial class MainViewModel :
     {
         var skip = SelectedSubtitleFormat is AdvancedSubStationAlpha or SubStationAlpha;
 
-        // Size tags ({\fs30}) are measured against the line's style for the pixel-width check
-        // (#17444); the header is read on demand as styles edits replace it.
+        // Measure pixel widths from the current styles, including edits to the header.
         SubtitleLineViewModel.AssaHeaderProvider = skip ? GetAssaHeader : null;
 
         if (SubtitleLineViewModel.SkipEmptyLinesInLineCount == skip)

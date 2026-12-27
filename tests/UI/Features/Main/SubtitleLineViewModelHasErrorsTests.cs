@@ -277,17 +277,13 @@ public class SubtitleLineViewModelHasErrorsTests
             Assert.Equal(plainWidth, tagged.PixelWidth);
 
             SubtitleLineViewModel.AssaHeaderProvider = () => AssaHeaderWithStyles;
-            tagged.ClearStrippedTextCaches();
             var halfWidth = tagged.PixelWidth;
-
-            // Same formula (last glyph start + one font size), with the text part halved.
-            var padding = general.ColorTextTooWideFontSize;
-            Assert.InRange(halfWidth, (plainWidth - padding) / 2 + padding - 1, (plainWidth - padding) / 2 + padding + 1);
-
-            // A limit between the two widths: only the untagged line is too wide, and the
-            // red cell (HasErrors) and the error list (GetErrors) agree on it.
-            general.ColorTextTooWidePixels = (plainWidth + halfWidth) / 2;
             var plain = Line(WideText, 1000, 6000);
+            Assert.True(halfWidth > 0);
+            Assert.InRange(plain.PixelWidth, halfWidth * 2 - 1, halfWidth * 2);
+
+            // Only the untagged line exceeds a limit between the two widths.
+            general.ColorTextTooWidePixels = (plain.PixelWidth + halfWidth) / 2;
             Assert.True(plain.HasErrors(null, null));
             Assert.False(string.IsNullOrEmpty(plain.GetErrors(null, null)));
             Assert.False(tagged.HasErrors(null, null));
@@ -300,39 +296,121 @@ public class SubtitleLineViewModelHasErrorsTests
         }
     }
 
-    /// <summary>The tag size is relative to the line's style, so changing the style changes the width.</summary>
     [AvaloniaFact]
-    public void PixelWidth_AssaFontSizeTag_FollowsStyle()
+    public void PixelWidth_AssaUsesStyleUntilAnAbsoluteSizeOverridesIt()
     {
         var originalSettings = Se.Settings;
+        var originalProvider = SubtitleLineViewModel.AssaHeaderProvider;
         try
         {
             Se.Settings = new Se();
             var general = Se.Settings.General;
-            general.ShowColumnPixelWidth = true;
-            general.ColorTextTooWideFontName = "Arial";
+            general.ColorTextTooWide = true;
             general.ColorTextTooWideFontSize = 40;
             SubtitleLineViewModel.AssaHeaderProvider = () => AssaHeaderWithStyles;
 
-            var plainWidth = Line(WideText, 1000, 6000).PixelWidth;
-            var line = Line("{\\fs30}" + WideText, 1000, 6000);
+            var line = Line(WideText, 1000, 6000);
             line.Style = "Default";
-            var onDefault = line.PixelWidth;
+            var large = line.PixelWidth;
+            var tagged = Line(@"{\fs30}" + WideText, 1000, 6000);
+            tagged.Style = "Default";
+            var small = tagged.PixelWidth;
+            Assert.True(small > 0 && small < large);
+            general.ColorTextTooWidePixels = small;
+            Assert.True(line.HasErrors(null, null));
 
-            // {\fs30} on the size-30 style is the style's own size.
+            var changes = new List<string?>();
+            line.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
             line.Style = "Small";
-            Assert.Equal(plainWidth, line.PixelWidth);
-            Assert.True(onDefault < plainWidth);
+            Assert.Contains(nameof(line.PixelWidth), changes);
+            Assert.Contains(nameof(line.TextBackgroundBrush), changes);
+            Assert.Equal(small, line.PixelWidth);
+            Assert.False(line.HasErrors(null, null));
+            Assert.Empty(line.GetErrors(null, null));
+            tagged.Style = "Small";
+            Assert.Equal(small, tagged.PixelWidth);
 
-            // Untagged lines never depend on the style.
-            var untagged = Line(WideText, 1000, 6000);
-            untagged.Style = "Small";
-            Assert.Equal(plainWidth, untagged.PixelWidth);
+            general.ColorTextTooWideFontSize = 90;
+            Assert.Equal(small, line.PixelWidth);
+            Assert.Equal(small, tagged.PixelWidth);
+
+            SubtitleLineViewModel.AssaHeaderProvider = null;
+            var plain = line.PixelWidth;
+            general.ColorTextTooWideFontSize = 40;
+            Assert.True(line.PixelWidth < plain);
         }
         finally
         {
             Se.Settings = originalSettings;
-            SubtitleLineViewModel.AssaHeaderProvider = null;
+            SubtitleLineViewModel.AssaHeaderProvider = originalProvider;
+        }
+    }
+
+    [AvaloniaFact]
+    public void PixelWidth_UsesTheWritersFallbackForUnassignedAndMissingStyles()
+    {
+        var originalSettings = Se.Settings;
+        var originalProvider = SubtitleLineViewModel.AssaHeaderProvider;
+        try
+        {
+            Se.Settings = new Se();
+            Se.Settings.General.ShowColumnPixelWidth = true;
+            var header = AssaHeaderWithStyles.Replace("Style: Default,", "Style: Large,")
+                .Replace("Style: Small,", "Style: Default,");
+            SubtitleLineViewModel.AssaHeaderProvider = () => header;
+            var line = Line(WideText, 1000, 6000);
+            var first = line.PixelWidth;
+            line.Style = "Missing";
+            var fallback = line.PixelWidth;
+            Assert.True(fallback > 0);
+            Assert.InRange(first, fallback * 2 - 1, fallback * 2);
+            line.Style = "Default";
+            Assert.Equal(fallback, line.PixelWidth);
+
+            header = "[V4 Styles]\r\n" +
+                     "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, TertiaryColour, BackColour, Bold, Italic, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, AlphaLevel, Encoding\r\n" +
+                     "Style: Large,Arial,60,0,0,0,0,0,0,1,1,0,2,10,10,10,0,1\r\n" +
+                     "Style: Default,Arial,30,0,0,0,0,0,0,1,1,0,2,10,10,10,0,1\r\n";
+            line.Style = string.Empty;
+            Assert.Equal(fallback, line.PixelWidth);
+            line.Style = "Large";
+            Assert.Equal(first, line.PixelWidth);
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+            SubtitleLineViewModel.AssaHeaderProvider = originalProvider;
+        }
+    }
+
+    [AvaloniaFact]
+    public void PixelWidth_AssaFollowsStyleEditsAndHorizontalOverrides()
+    {
+        var originalSettings = Se.Settings;
+        var originalProvider = SubtitleLineViewModel.AssaHeaderProvider;
+        try
+        {
+            Se.Settings = new Se();
+            var general = Se.Settings.General;
+            general.ColorTextTooWide = true;
+            var header = AssaHeaderWithStyles;
+            SubtitleLineViewModel.AssaHeaderProvider = () => header;
+            var line = Line(WideText, 1000, 6000);
+            var width = line.PixelWidth;
+            Assert.True(width > 0);
+            general.ColorTextTooWidePixels = width - 1;
+            Assert.True(line.HasErrors(null, null));
+
+            header = header.Replace(",100,100,", ",50,100,");
+            Assert.InRange(line.PixelWidth * 2, width, width + 1);
+            Assert.False(line.HasErrors(null, null));
+            line.Text = @"{\fscx100}" + WideText;
+            Assert.Equal(width, line.PixelWidth);
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+            SubtitleLineViewModel.AssaHeaderProvider = originalProvider;
         }
     }
 
