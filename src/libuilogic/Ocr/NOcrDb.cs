@@ -805,7 +805,9 @@ public class NOcrDb
             var next = BeyondBars(1);
             // A short o or s can still be uppercase in the raw matches
             // ("CIOVer", "groWIS"). Use its height before the case fixer runs.
-            var shortNeighbor = _english && next is "O" or "0" or "S" && Adjacent(1) == next &&
+            var shortNeighbor = (_english && next is "O" or "0" or "S" ||
+                                 _italian && previous == "A" && next == "Z") &&
+                                Adjacent(1) == next &&
                                 list[index + 1].Top > item.Top + bitmap.Height / 8;
             // In "All", skipping both bars leaves no following letter.
             if (_spanish && previous is "É" or "A" or "E" && Adjacent(-2) == "" &&

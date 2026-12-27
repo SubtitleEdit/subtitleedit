@@ -397,6 +397,16 @@ public class NOcrSpaceDetector
             return 0;
         }
 
+        // A projecting f and T can leave a narrow gap in "of Tong".
+        // Require a separate word "of" and a capital followed by lowercase.
+        if (left.Text == "f" && c == 'T' && index >= 2 && matches[index - 2].Text == "o" &&
+            (index == 2 || string.IsNullOrWhiteSpace(matches[index - 3].Text)) &&
+            index + 1 < matches.Count && matches[index + 1].Text is [var next] && char.IsLower(next) &&
+            gap >= a.Height * 0.15)
+        {
+            return gap;
+        }
+
         // A few very widely spaced words can inflate the threshold for
         // the entire cue. Recover large gaps between ordinary letters too.
         if (char.IsUpper(c) && (index == 1 || string.IsNullOrWhiteSpace(matches[index - 2].Text)) &&
@@ -526,6 +536,8 @@ public class NOcrSpaceDetector
             // the third. Only join an ellipsis to the next word at line start.
             var limit = (left.Text, right.Text) switch
             {
+                // A raised apostrophe can leave a gap after the n in rock 'n' roll.
+                ("n", "'" or "’") when i >= 2 && matches[i - 2].Text is "'" or "‘" or "’" => a.Height * 0.35,
                 // Italic slant moves raised punctuation away from the baseline.
                 ("L", "'" or "’") when left.Italic && right.Italic &&
                     i + 2 < matches.Count && IsAlphanumeric(matches[i + 2]) => a.Height * 0.35,
@@ -546,6 +558,7 @@ public class NOcrSpaceDetector
                 (".", ".") when IsEllipsisGap(i) => Math.Min(a.Height, b.Height) * 3,
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
                 ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
+                (_, ",") when IsAlphanumeric(left) => a.Height * 0.15,
                 (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
                 // The hollow hook can inflate the measured gap. Require the
                 // opening ¿ so French question spacing is left alone.

@@ -1201,6 +1201,17 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-spanish-rey", "es", 27, "¿Ahora la reina oculta secretos de Estado al rey?")]
     [InlineData("sup-spanish-alli", "es", 27, "Allí van los mejores hombres para luchar por la mejor causa.")]
     [InlineData("sup-spanish-ironico", "es", 27, "(Irónico): Ahora sí soy digno de ser informado.")]
+    [InlineData("sup-heavy-justified", "en", 40, "I was justified when I was five")]
+    [InlineData("sup-heavy-hour", "en", 40, "Zero hour, 9:00 a.m.")]
+    [InlineData("sup-heavy-back", "en", 40, "I'm a bitch, I'm a bitch Oh, the bitch is back!")]
+    [InlineData("sup-heavy-pre-flight", "en", 40, "She packed my bags Last night pre-flight")]
+    [InlineData("sup-northern-galaxy", "en", 27, "...even my Northern Galaxy will be destroyed!")]
+    [InlineData("sup-legendary-saiyan", "en", 27, "Now that Broli has gotten out of my control, and become the Legendary Saiyan,")]
+    [InlineData("sup-handwritten-beach", "en", 32, "At the Beach With Friends")]
+    [InlineData("sup-handwritten-yen", "en", 32, "200 Yen")]
+    [InlineData("sup-handwritten-fireworks", "en", 32, "Fireworks Ta-dah! Let's set off fireworks when it's a little darker.")]
+    [InlineData("sup-italian-alza", "it", 32, "- Ho fatto qualcosa di sbagliato ? - Chiudi quella cazzo di bocca ! Alza le mani !")]
+    [InlineData("sup-of-tong", "en", 32, "To avenge the death of Master, to avenge the name of Tong Saan,")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1308,12 +1319,31 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-italic-colonnello", "it", 32, "<i>Sì, eccellente lavoro, colonnello Katsuragi.</i>")]
     [InlineData("sup-italic-pistol", "da", 32, "<i>Hvis hun ikke havde haft en far med en pistol,</i>")]
     [InlineData("sup-italic-offices", "en", 34, "<i>For Tom Hansen to find it now in a city of 400,000 offices...</i>")]
+    [InlineData("sup-galaxy-attack", "en", 27, "<i>The Southern Galaxy has fallen under Super Saiyan attack.</i>")]
+    [InlineData("sup-italic-infants", "en", 27, "<i>The two infants, born on the same day and laid down in adjoining beds...</i>")]
+    [InlineData("sup-handwritten-ramen", "en", 32, "<i>Salt Ramen</i>")]
+    [InlineData("sup-music-ill", "en", 34, "<i>♪ Just like my Aunt Queen Poppy Someday I'll sit on the throne ♪</i>")]
+    [InlineData("sup-rock-n-roll", "en", 35, "<i>Mr. Rock 'n' Roll...</i>")]
+    [InlineData("sup-italic-crawl", "en", 35, "<i>Gave him a thrill to help a youngster crawl off the shit heap.</i>")]
+    [InlineData("sup-italic-prowl", "en", 34, "<i>-Catwoman is on the prowl again.</i> -We're on our way.")]
+    [InlineData("sup-german-toll", "de", 34, "<i>Es würde toll werden. Ich bräuchte nur Zeit.</i>")]
     public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
         {
             Assert.Equal(expected, RecognizeFormattedSubtitle(fixture, language, minHeight, batch));
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShippedDatabase_RecognizesFinalStrokeAfterLearningLetterHeights(bool batch)
+    {
+        var caseFixer = new NOcrCaseFixer();
+        RecognizeSubtitle("sup-of-tong", "en", 32, batch, caseFixer: caseFixer);
+        var text = RecognizeSubtitle("sup-painful", "en", 32, batch, caseFixer: caseFixer);
+        Assert.Equal("Why are you suddenly feeling painful?", text);
     }
 
     [Theory]
