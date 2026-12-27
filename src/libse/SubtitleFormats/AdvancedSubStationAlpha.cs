@@ -2876,6 +2876,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
         /// <summary>Script coordinates for ASS/SSA text and positioning, including libass defaults.</summary>
         public static (int Width, int Height) GetPlayResolution(string header)
         {
+            if (string.IsNullOrWhiteSpace(header))
+            {
+                return (DefaultWidth, DefaultHeight);
+            }
+
             int.TryParse(GetTagValueFromHeader("PlayResX", "[Script Info]", header), NumberStyles.Integer, CultureInfo.InvariantCulture, out var w);
             int.TryParse(GetTagValueFromHeader("PlayResY", "[Script Info]", header), NumberStyles.Integer, CultureInfo.InvariantCulture, out var h);
             if (w <= 0 && h <= 0)

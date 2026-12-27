@@ -11,6 +11,15 @@ public class LayoutResolutionTest
     private static string HeaderWith(string extraScriptInfo) =>
         AdvancedSubStationAlpha.DefaultHeader.Replace("[V4+ Styles]", extraScriptInfo + Environment.NewLine + Environment.NewLine + "[V4+ Styles]");
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("[Script Info]\nLayoutResX: 1920\nLayoutResY: 1080")]
+    public void MissingPlayResolution_UsesDefaultScriptCanvas(string? header)
+    {
+        Assert.Equal((384, 288), AdvancedSubStationAlpha.GetPlayResolution(header));
+    }
+
     [Fact]
     public void TryGet_ReadsBothValues()
     {

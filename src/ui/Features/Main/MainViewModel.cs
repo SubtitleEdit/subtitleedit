@@ -2937,6 +2937,28 @@ public partial class MainViewModel :
         }
     }
 
+    internal void ApplyAssaHeader(string header)
+    {
+        if (_subtitle.Header != header)
+        {
+            _subtitle.Header = header;
+            RefreshAssaMeasurements();
+        }
+    }
+
+    private void RefreshAssaMeasurements()
+    {
+        // Changing PlayRes can change the width warning even when text and style names stay the same.
+        var general = Se.Settings.General;
+        if (general.ColorTextTooWide || general.ShowColumnPixelWidth)
+        {
+            foreach (var row in Subtitles)
+            {
+                row.RefreshStyleMeasurement();
+            }
+        }
+    }
+
     [RelayCommand]
     private async Task ShowAssaProperties()
     {
@@ -2954,7 +2976,7 @@ public partial class MainViewModel :
 
         if (result.OkPressed)
         {
-            _subtitle.Header = result.Header;
+            ApplyAssaHeader(result.Header);
             RefreshSubtitlePreview();
         }
     }
@@ -2999,7 +3021,7 @@ public partial class MainViewModel :
 
         if (result.OkPressed)
         {
-            _subtitle.Header = result.Header;
+            ApplyAssaHeader(result.Header);
             RefreshSubtitlePreview();
         }
     }
@@ -3083,7 +3105,7 @@ public partial class MainViewModel :
 
         // Only the header (styles, PlayRes) comes back - ResultSubtitle holds just the drawing
         // lines, the rest of the file lives in the grid rows.
-        _subtitle.Header = result.ResultSubtitle.Header;
+        ApplyAssaHeader(result.ResultSubtitle.Header);
         _subtitle.Footer = result.ResultSubtitle.Footer;
         var assa = new SubStationAlpha();
 
@@ -3177,7 +3199,7 @@ public partial class MainViewModel :
         }
 
         SetSubtitlesKeepingOriginal(result.ResultSubtitle);
-        _subtitle.Header = result.ResultSubtitle.Header;
+        ApplyAssaHeader(result.ResultSubtitle.Header);
         ShowStatus(Se.Language.Main.AssaResolutionResamplerDone);
         RefreshSubtitlePreview();
     }
@@ -3288,7 +3310,7 @@ public partial class MainViewModel :
 
         EndToolApply(toolApply, () =>
         {
-            _subtitle.Header = result.ResultSubtitle.Header;
+            ApplyAssaHeader(result.ResultSubtitle.Header);
             InsertBackgroundBoxRows(result.BoxParagraphs);
         });
         RefreshSubtitlePreview();
@@ -3413,7 +3435,7 @@ public partial class MainViewModel :
 
         // The dialog stamps PlayResX/Y into the header when missing; adopt it so the saved file
         // interprets the \pos below in the same space the dialog measured in.
-        _subtitle.Header = result.ResultSubtitle.Header;
+        ApplyAssaHeader(result.ResultSubtitle.Header);
 
         // Apply to every selected line, like SE4's "Apply to: Selected lines" (#17510); the
         // dialog previews the focused line only.
@@ -33202,11 +33224,21 @@ public partial class MainViewModel :
             _subtitle.Header = AdvancedSubStationAlpha.SetLayoutResolution(_subtitle.Header, display.Width, display.Height);
         }
 
-        if (!Se.Settings.Assa.AutoSetResolutionConvert || oldHeader == _subtitle.Header)
+        if (oldHeader == _subtitle.Header)
         {
             return;
         }
 
+        if (Se.Settings.Assa.AutoSetResolutionConvert)
+        {
+            ResampleForVideoResolution(oldHeader, _mediaInfo.Dimension.Width, _mediaInfo.Dimension.Height);
+        }
+
+        RefreshAssaMeasurements();
+    }
+
+    private void ResampleForVideoResolution(string oldHeader, int width, int height)
+    {
         if (string.IsNullOrEmpty(oldHeader) || !oldHeader.Contains("[V4+ Styles]", StringComparison.OrdinalIgnoreCase))
         {
             oldHeader = AdvancedSubStationAlpha.DefaultHeader;
@@ -33220,11 +33252,11 @@ public partial class MainViewModel :
         if (!TryGetPlayRes(oldHeader, "PlayResX", out var oldWidth) ||
             !TryGetPlayRes(oldHeader, "PlayResY", out var oldHeight))
         {
-            AssaResamplerHelper.ScaleDefaultFontSizes(_subtitle, _mediaInfo.Dimension.Height);
+            AssaResamplerHelper.ScaleDefaultFontSizes(_subtitle, height);
             return;
         }
 
-        AssaResamplerHelper.ApplyResampling(_subtitle, oldWidth, oldHeight, _mediaInfo.Dimension.Width, _mediaInfo.Dimension.Height, true, true, true, true);
+        AssaResamplerHelper.ApplyResampling(_subtitle, oldWidth, oldHeight, width, height, true, true, true, true);
 
         // The grid rows are the working text - _subtitle.Paragraphs is rebuilt from them by
         // GetUpdateSubtitle - so the override tags (\pos, \move, drawings...) have to be scaled
@@ -33236,7 +33268,7 @@ public partial class MainViewModel :
                 continue;
             }
 
-            row.Text = AssaResamplerHelper.ResampleText(row.Text, oldWidth, oldHeight, _mediaInfo.Dimension.Width, _mediaInfo.Dimension.Height);
+            row.Text = AssaResamplerHelper.ResampleText(row.Text, oldWidth, oldHeight, width, height);
         }
     }
 
