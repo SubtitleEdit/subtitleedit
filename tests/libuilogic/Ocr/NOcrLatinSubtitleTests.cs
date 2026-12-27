@@ -1149,19 +1149,26 @@ public class NOcrLatinSubtitleTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ShippedDatabase_SeparatesPolishDescendersAndAccentsWithoutABlankRow(bool batch)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ShippedDatabase_SeparatesPolishDescendersAndAccentsWithoutABlankRow(bool batch, bool trimPadding)
     {
-        var text = RecognizeSubtitle("sup-polish-touching", "pl", 44, batch);
+        var text = RecognizeSubtitle("sup-polish-touching", "pl", 44, batch, trimPadding);
         // The case fixer learns reference heights from earlier cues in the track.
         Assert.Equal("Znów mamy kogoś na komendzie. Śmieszny, mały Żyd, dużo mówi.", text, ignoreCase: true);
     }
 
-    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch)
+    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png"));
         var parent = new NikseBitmap2(image);
+        if (trimPadding)
+        {
+            parent = parent.CopyRectangle(new NikseRectangle(0, 0, parent.Width, parent.GetNonTransparentHeight()));
+        }
+
         var letters = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(parent, NOcrSpaceDetector.SplitPixelsAreSpace, false, true, minHeight, true);
         letters = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var pixelsAreSpace);
         var db = LoadLatin();

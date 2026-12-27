@@ -474,10 +474,6 @@ public class NikseBitmapImageSplitter2
                 Enumerable.Range(0, last.Height).All(last.IsLineTransparent))
             {
                 lineBitmaps.RemoveAt(lineBitmaps.Count - 1);
-                if (lineBitmaps.Count == 1 && lineBitmaps[0].NikseBitmap is { } content)
-                {
-                    SplitBetweenDisjointRows(lineBitmaps, content, minLineHeight);
-                }
             }
 
             // Gate on the height of the actual content, not the bitmap: the VobSub decoder
@@ -485,12 +481,14 @@ public class NikseBitmapImageSplitter2
             // that margin clears 2.2 x minLineHeight - which sent one-line images through the
             // up/down splitter, whose cut then eroded the leftmost glyph and left its crumbs
             // as a bogus second line (#14292).
-            if (lineBitmaps.Count == 1 && lineBitmaps[0].NikseBitmap?.GetNonTransparentHeight() > minLineHeight * 2.2)
+            if (lineBitmaps.Count == 1 && lineBitmaps[0].NikseBitmap is { } content &&
+                content.GetNonTransparentHeight() > minLineHeight * 2.2)
             {
                 // A single line of large text (tall parentheses) clears that height too; the cut
                 // then shaved the tip off a parenthesis into a bogus second line, read as "*".
                 // A "line" of crumbs isn't one: keep the text whole then.
-                var split = SplitToLinesNew(lineBitmaps[0], minLineHeight, averageLineHeight);
+                var split = SplitBetweenDisjointRows(lineBitmaps[0], content, minLineHeight) ??
+                            SplitToLinesNew(lineBitmaps[0], minLineHeight, averageLineHeight);
                 if (split.Count < 2 || split.All(l => l.NikseBitmap is { } part &&
                     Enumerable.Range(0, part.Height).Count(y => !part.IsLineTransparent(y)) >= minLineHeight / 2))
                 {
@@ -603,7 +601,7 @@ public class NikseBitmapImageSplitter2
 
     // A descender and an accent may occupy consecutive rows. Cut between
     // them when their ink doesn't touch, even diagonally.
-    private static void SplitBetweenDisjointRows(List<ImageSplitterItem2> lines, NikseBitmap2 content, int minLineHeight)
+    private static List<ImageSplitterItem2>? SplitBetweenDisjointRows(ImageSplitterItem2 line, NikseBitmap2 content, int minLineHeight)
     {
         for (var y = Math.Max(1, minLineHeight); y < content.Height - minLineHeight; y++)
         {
@@ -626,13 +624,13 @@ public class NikseBitmapImageSplitter2
 
             if (!touches)
             {
-                var first = lines[0];
-                first.NikseBitmap = content.CopyRectangle(new NikseRectangle(0, 0, content.Width, y));
+                var first = content.CopyRectangle(new NikseRectangle(0, 0, content.Width, y));
                 var second = content.CopyRectangle(new NikseRectangle(0, y, content.Width, content.Height - y));
-                lines.Add(new ImageSplitterItem2(first.X, first.Y + y, second));
-                return;
+                return [new ImageSplitterItem2(line.X, line.Y, first), new ImageSplitterItem2(line.X, line.Y + y, second)];
             }
         }
+
+        return null;
     }
 
     // A descender can share rows with the accent on the next line. A horizontal
