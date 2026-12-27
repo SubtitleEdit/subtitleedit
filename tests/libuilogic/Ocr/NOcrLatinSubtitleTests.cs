@@ -1157,6 +1157,35 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-polish-zyje", "pl", 44, "Żyję po obu stronach płotu i moja trawa zawsze jest zielona.")]
     [InlineData("sup-polish-szczesc", "pl", 17, "Szczęść Boże. Ja wiedziałam, że ksiądz żyje!")]
     [InlineData("sup-polish-gdzie", "pl", 17, "Gdzie ona mieszka? Na Bocznej, dzielnica Zarzekowice.")]
+    [InlineData("sup-czech-dot-i", "cs", 20, "Bud' střelcem, bud' i dámou. Jen útoč dál.")]
+    [InlineData("sup-danish-antemortal", "da", 21, "- Antemortal? Blev han bundet i live? - Det undersøger jeg i morgen.")]
+    [InlineData("sup-danish-aner", "da", 21, "- Aner det ikke. - Et sikkert hus?")]
+    [InlineData("sup-bracket-gasps", "en", 36, "[gasps]")]
+    [InlineData("sup-bracket-yelps", "en", 36, "[yelps]")]
+    [InlineData("sup-joined-everywhere", "en", 36, "You've been just about everywhere.")]
+    [InlineData("sup-joined-water", "en", 36, "Ugh. Water everywhere!")]
+    [InlineData("sup-bracket-peeps", "en", 36, "[peeps]")]
+    [InlineData("sup-bracket-yelping", "en", 36, "[yelping]")]
+    [InlineData("sup-warrant-will", "en", 34, "and a warrant will be issued for your immediate apprehension.")]
+    [InlineData("sup-really", "en", 34, "Really?")]
+    [InlineData("sup-should", "en", 34, "But she should know about it too.")]
+    [InlineData("sup-cloud", "en", 34, "Not to me. I'm the type of cloud that goes for...")]
+    [InlineData("sup-family", "en", 34, "Tonight is about family, love and music.")]
+    [InlineData("sup-trolls", "en", 34, "King Trollex of the Techno Trolls, right?")]
+    [InlineData("sup-if-we-lose", "en", 34, "If we lose our string, we lose our music.")]
+    [InlineData("sup-all-right", "en", 34, "All right, Queen Poppy, I've prepared an agenda for the day.")]
+    [InlineData("sup-should-i", "en", 34, "What should I name him?")]
+    [InlineData("sup-joined-awful", "en", 34, "That was awful. So smooth and easy and awful.")]
+    [InlineData("sup-bracket-gulping", "en", 34, "[gulping]")]
+    [InlineData("sup-polish-wytwarzanie", "pl", 23, "Proszę wrócić do firmy i zacząć wytwarzanie odtrutki.")]
+    [InlineData("sup-inmate-number", "en", 34, "Inmate 2537.")]
+    [InlineData("sup-alright", "en", 34, "It's alright, ma'am, welcome aboard.")]
+    [InlineData("sup-all-day", "en", 34, "I don't have all day, buddy. It's 68 bucks.")]
+    [InlineData("sup-focus-enemy", "en", 16, "We're in live combat now! Focus on the enemy!")]
+    [InlineData("sup-ippei", "en", 16, "Ippei Mine")]
+    [InlineData("sup-megumi-ippei", "en", 16, "Megumi, Ippei! Let's go!")]
+    [InlineData("sup-ippei-come-back", "en", 16, "Ippei! Come back!")]
+    [InlineData("sup-ippei-hyphen", "en", 16, "I-Ippei!")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1196,6 +1225,7 @@ public class NOcrLatinSubtitleTests
 
     [Theory]
     [InlineData("sup-danish-maaske", "sup-danish-undskyld", "da", 21, "Undskyld.")]
+    [InlineData("sup-all-day", "sup-price", "en", 34, "$145.00")]
     [InlineData("sup-percent-efficiency", "sup-remote-control", "en", 16, "I'll dispatch Fighter Two by remote control.")]
     [InlineData("sup-polish-sasiad", "sup-polish-drzacym", "pl", 17, "DRŻĄCYM GŁOSEM: Ksiądz Mateusz? Mateusz.")]
     public void ShippedDatabase_RecognizesSubtitleWithEarlierLetterHeights(string reference, string fixture, string language, int minHeight, string expected)
@@ -1222,6 +1252,23 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-italic-cast", "en", 16, "<i>We'll cast ourselves into the maelstrom of war</i>")]
     [InlineData("sup-italic-solace", "en", 16, "<i>will find solace at their side again</i>")]
     [InlineData("sup-italic-attack", "en", 16, "<i>They'll attack us, I'm sure of it...</i>")]
+    [InlineData("sup-italic-au-revoir", "en", 35, "Thank you, Miss Lemon. <i>Au revoir.</i>")]
+    [InlineData("sup-italic-voila", "en", 35, "<i>Voilà.</i>")]
+    [InlineData("sup-danish-braende", "da", 21, "<i>Vi ville bare brænde gummi...</i>")]
+    [InlineData("sup-italic-sons", "en", 16, "<i>Dr. Mitsuyo... I will protect your sons!</i>")]
+    [InlineData("sup-italic-dad", "en", 16, "<i>D-Dad!</i>")]
+    [InlineData("sup-italic-secret-base", "en", 16, "<i>I moved him to my second secret base a long time ago!</i>")]
+    [InlineData("sup-italic-follow", "en", 36, "<i>…and it's bucketing down. Follow these simple rules</i>")]
+    [InlineData("sup-italic-school", "en", 36, "<i>Once Jade left for school,</i>")]
+    [InlineData("sup-bracket-peppy", "en", 34, "[King Peppy] <i>Until one day, someone made a sound.</i>")]
+    [InlineData("sup-italic-anywhere", "en", 35, "<i>at a better price with better service anywhere in Hill Valley.</i>")]
+    [InlineData("sup-italic-everywhere", "en", 35, "<i>are happening everywhere.</i>")]
+    [InlineData("sup-italic-hold", "en", 16, "<i>That day when I hold my father in my arms...</i>")]
+    [InlineData("sup-italic-contraction-gap", "en", 16, "<i>We'll cast ourselves into the maelstrom of war</i>")]
+    [InlineData("sup-italic-must", "en", 16, "No, they <i>must</i> work together!")]
+    [InlineData("sup-italic-dangerous", "en", 16, "<i>No... I can't use something that I know is so dangerous...</i>")]
+    [InlineData("sup-italic-chance", "en", 16, "<i>I'll bet everything I have on that chance!</i>")]
+    [InlineData("sup-italic-then", "en", 16, "<i>Then I'll kill that wretched Heine,</i>")]
     public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1231,14 +1278,17 @@ public class NOcrLatinSubtitleTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ShippedDatabase_RecognizesItalicBarsAfterLearningLetterHeights(bool batch)
+    [InlineData("sup-italic-betting", "<i>We're betting it all on Voltes V!</i>")]
+    [InlineData("sup-italic-risky", "<i>It's risky, but we'll need to evacuate with Voltes' help.</i>")]
+    public void ShippedDatabase_RecognizesItalicBarsAfterLearningLetterHeights(string fixture, string expected)
     {
-        var caseFixer = new NOcrCaseFixer();
-        RecognizeFormattedSubtitle("sup-italic-attack", "en", 16, batch, caseFixer: caseFixer);
-        var text = RecognizeFormattedSubtitle("sup-italic-betting", "en", 16, batch, caseFixer: caseFixer);
-        Assert.Equal("<i>We're betting it all on Voltes V!</i>", text);
+        foreach (var batch in new[] { false, true })
+        {
+            var caseFixer = new NOcrCaseFixer();
+            RecognizeFormattedSubtitle("sup-italic-attack", "en", 16, batch, caseFixer: caseFixer);
+            var text = RecognizeFormattedSubtitle(fixture, "en", 16, batch, caseFixer: caseFixer);
+            Assert.Equal(expected, text);
+        }
     }
 
     private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false, NOcrCaseFixer? caseFixer = null)

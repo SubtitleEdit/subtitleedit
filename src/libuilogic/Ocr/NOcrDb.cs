@@ -721,11 +721,28 @@ public class NOcrDb
             }
         }
 
+        // A word in English can start with Ipp (Ippei), but not lpp.
+        // Require two actual descenders so a capital abbreviation stays intact.
+        if (_english && match.Text == "l" && !match.Italic && bitmap.Width * 3 <= bitmap.Height &&
+            index + 3 < list.Count && HangsBelowBaseline(list[index + 1]) && HangsBelowBaseline(list[index + 2]) &&
+            IsSolidBar(bitmap, allowedMissingCorners: 2) && Adjacent(-1) is "" or "-" or "–" or "—" &&
+            Adjacent(1) is "p" or "P" && Adjacent(2) is "p" or "P" && Adjacent(3) is "a" or "e" or "i" or "o" or "u" &&
+            OcrCharacters.Any(c => c.Text == "I"))
+        {
+            return new NOcrChar(match) { Text = "I" };
+        }
+
         // Context may break a tie between identical bars, but must preserve a distinct trained glyph.
         if (!scaled && IsMatch(bitmap, match, 0))
         {
             var alternative = match.Text == "I" ? "l" : "I";
-            if (GetExactMatchSingle(bitmap, match.MarginTop, requiredText: alternative) == null)
+            // Some English fonts use an identical plain stroke for I and l.
+            // A rounded corner can leave a single unfilled pixel. Let the
+            // existing word rules decide instead of training a competing bar
+            // that would also match other fonts when scaled.
+            var plainStroke = _english && match.Text == "I" && !match.Italic &&
+                              bitmap.Width * 4 <= bitmap.Height && IsSolidBar(bitmap, allowedMissingCorners: 1);
+            if (!plainStroke && GetExactMatchSingle(bitmap, match.MarginTop, requiredText: alternative) == null)
             {
                 return match;
             }
@@ -954,7 +971,7 @@ public class NOcrDb
         return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
     }
 
-    private static bool IsSolidBar(NikseBitmap2 bitmap)
+    private static bool IsSolidBar(NikseBitmap2 bitmap, int allowedMissingCorners = 0)
     {
         for (var y = 0; y < bitmap.Height; y++)
         {
@@ -962,6 +979,12 @@ public class NOcrDb
             {
                 if (bitmap.GetAlpha(x, y) <= 150)
                 {
+                    if (allowedMissingCorners > 0 && (x == 0 || x == bitmap.Width - 1) && (y == 0 || y == bitmap.Height - 1))
+                    {
+                        allowedMissingCorners--;
+                        continue;
+                    }
+
                     return false;
                 }
             }

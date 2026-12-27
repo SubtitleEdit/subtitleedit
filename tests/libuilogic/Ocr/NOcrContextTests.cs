@@ -66,6 +66,23 @@ public class NOcrContextTests
         Assert.Equal("s", letters[2].Text);
     }
 
+    [Theory]
+    [InlineData(12, 45, false, "p")]
+    [InlineData(12, 45, true, "P")]
+    [InlineData(0, 45, false, "P")]
+    [InlineData(12, 33, false, "P")]
+    public void LowercasePRequiresADescenderAndRespectsManualInput(int top, int height, bool manual, string expected)
+    {
+        var letters = new List<NOcrChar> { Letter('P', height), Letter('e', 33) };
+        var first = letters[0].ImageSplitterItem!;
+        first.Top = top;
+        letters[1].ImageSplitterItem!.Top = 12;
+
+        NOcrCaseFixer.FixUppercaseWords(letters, manual ? new HashSet<ImageSplitterItem2> { first } : null);
+
+        Assert.Equal(expected, letters[0].Text);
+    }
+
     private static NOcrChar Letter(char c, int height) => new(c.ToString())
     {
         ImageSplitterItem = new ImageSplitterItem2(0, 0, new NikseBitmap2(10, height)),
