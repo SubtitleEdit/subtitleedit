@@ -58,6 +58,9 @@ public class ApplyFixedSubtitleRowMappingTests
             var dialog = Assert.Single(window.OwnedWindows.OfType<MultipleReplaceWindow>());
             var multiple = Assert.IsType<MultipleReplaceViewModel>(dialog.DataContext);
 
+            vm.ShowReplaceCommand.Execute(null);
+            Assert.Empty(window.OwnedWindows.OfType<ReplaceWindow>());
+
             // Auto backup refills the main subtitle with new paragraph IDs.
             var initialId = working.Paragraphs[0].Id;
             vm.GetSaveSubtitle();
@@ -76,6 +79,9 @@ public class ApplyFixedSubtitleRowMappingTests
             Assert.Same(first, vm.Subtitles[0]);
             Assert.Equal("A dog", first.Text);
             Assert.Equal(selectedOnly ? "Another cat" : "Another dog", vm.Subtitles[1].Text);
+
+            vm.ShowReplaceCommand.Execute(null);
+            Assert.True(Assert.Single(window.OwnedWindows.OfType<ReplaceWindow>()).IsVisible);
         }
         finally
         {

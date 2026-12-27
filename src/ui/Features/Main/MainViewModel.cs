@@ -20956,6 +20956,12 @@ public partial class MainViewModel :
             return;
         }
 
+        // The modeless Find window can still invoke Replace via its shortcut.
+        if (ShowMultipleReplaceCommand.IsRunning || MultipleReplaceSelectedLinesCommand.IsRunning)
+        {
+            return;
+        }
+
         var activeFindVm = _findViewModel?.Window?.IsVisible == true ? _findViewModel : null;
         var findSearchText = activeFindVm?.SearchText;
         var findMode = activeFindVm?.FindMode;
