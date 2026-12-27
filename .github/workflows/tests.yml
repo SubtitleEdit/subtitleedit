@@ -141,3 +141,9 @@ jobs:
           dotnet test tests/UI/UITests.csproj -c Release --no-build
           --filter FullyQualifiedName~EditSectionHeightAfterApplySettingsTests
           -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
+
+      - name: Test right-to-left subtitle editing on Windows
+        run: >-
+          dotnet test tests/UI/UITests.csproj -c Release --no-build
+          --filter FullyQualifiedName~RightToLeftEditorTests
+          -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
