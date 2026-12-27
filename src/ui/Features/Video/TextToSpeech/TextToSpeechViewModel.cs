@@ -145,7 +145,7 @@ public partial class TextToSpeechViewModel : ObservableObject
     /// <summary>Code of the language a video is being dubbed into, or empty for plain text to speech.</summary>
     private string _translateSpeechLanguage = string.Empty;
     private int _audioTrackFfIndex = -1;
-    private bool? _removeOriginalSpeechToRestore;
+    private (bool RemoveOriginalSpeech, bool VadSilenceCompression, bool HighQualityTimeStretch)? _settingsToRestore;
     private Dictionary<long, Paragraph>? _originalByStartMs;
 
     // Reference clip per paragraph for the per-line clone voice, cut before generation starts.
@@ -274,7 +274,8 @@ public partial class TextToSpeechViewModel : ObservableObject
 
     /// <summary>
     /// For "Translate speech": starts ready to dub the video into another language - each line in the
-    /// voice that says it in the video, with the original speech taken out. The user can still
+    /// voice that says it in the video, with the original speech taken out. A translation often
+    /// takes longer to say, so what makes speeding up sound better is on too. The user can still
     /// change all of it, and what Text to Speech itself was last used with is left as it was.
     /// </summary>
     /// <param name="audioTrackFfIndex">The audio track with the speech, or -1 for the first one.</param>
@@ -283,9 +284,12 @@ public partial class TextToSpeechViewModel : ObservableObject
         _translateSpeechLanguage = languageCode;
         _audioTrackFfIndex = audioTrackFfIndex;
 
-        // The advanced window shows and edits the setting itself; closing puts it back.
-        _removeOriginalSpeechToRestore = Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech;
-        Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech = true;
+        // The advanced window shows and edits the settings themselves; closing puts them back.
+        var settings = Se.Settings.Video.TextToSpeech;
+        _settingsToRestore = (settings.RemoveOriginalSpeech, settings.VadSilenceCompressionEnabled, settings.HighQualityTimeStretchEnabled);
+        settings.RemoveOriginalSpeech = true;
+        settings.VadSilenceCompressionEnabled = true;
+        settings.HighQualityTimeStretchEnabled = true;
     }
 
     /// <summary>The engine chosen last time for the same language, else the one that suits it.</summary>
@@ -4540,6 +4544,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         {
             var resultList = new List<TtsStepResult>();
             ProgressValue = 0;
+            var videoDurationMs = await TtsLineTiming.GetVideoDurationMsAsync(_videoFileName);
             for (var index = 0; index < previousStepResult.Length; index++)
             {
                 ProgressText = string.Format(Se.Language.Video.TextToSpeech.AdjustingSpeedSegmentXOfY, index + 1, _subtitle.Paragraphs.Count);
@@ -4574,10 +4579,14 @@ public partial class TextToSpeechViewModel : ObservableObject
 
                     var currentFile = outputFileName1;
 
+                    var addDuration = TtsLineTiming.GetBorrowedMs(p, next?.Paragraph, videoDurationMs);
+                    var mediaInfo = FfmpegMediaInfo.Parse(currentFile);
+
                     // Step 2: VAD-based internal silence compression
                     // Compress pauses between words/phrases before touching tempo.
                     // This preserves phoneme quality by only removing redundant silence.
-                    if (doVad)
+                    // A line that fits keeps its natural pauses.
+                    if (doVad && mediaInfo.Duration?.TotalMilliseconds > p.DurationTotalMilliseconds + addDuration)
                     {
                         var vadOutput = Path.Combine(Path.GetDirectoryName(item.CurrentFileName)!, $"vad_{Guid.NewGuid()}.wav");
                         var vadProcess = FfmpegGenerator.CompressInternalSilence(currentFile, vadOutput, vadMaxSilence, TtsSilenceThreshold.DbLiteral(peakDbfs));
@@ -4586,21 +4595,10 @@ public partial class TextToSpeechViewModel : ObservableObject
                         if (File.Exists(vadOutput) && new FileInfo(vadOutput).Length > 0)
                         {
                             currentFile = vadOutput;
+                            mediaInfo = FfmpegMediaInfo.Parse(currentFile);
                         }
                     }
 
-                    var addDuration = 0d;
-                    if (next != null && p.EndTime.TotalMilliseconds < next.Paragraph.StartTime.TotalMilliseconds)
-                    {
-                        var diff = next.Paragraph.StartTime.TotalMilliseconds - p.EndTime.TotalMilliseconds;
-                        addDuration = Math.Min(1000, diff);
-                        if (addDuration < 0)
-                        {
-                            addDuration = 0;
-                        }
-                    }
-
-                    var mediaInfo = FfmpegMediaInfo.Parse(currentFile);
                     if (mediaInfo.Duration == null)
                     {
                         // The trim/VAD output is missing or unreadable (ffmpeg problem). Keep the
@@ -5532,9 +5530,12 @@ public partial class TextToSpeechViewModel : ObservableObject
         // points at a hard (native) crash - the last breadcrumb then names the step that died.
         Se.WriteToolsLog($"TTS window: closing (okPressed={OkPressed})");
 
-        if (_removeOriginalSpeechToRestore is { } removeOriginalSpeech)
+        if (_settingsToRestore is { } restore)
         {
-            Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech = removeOriginalSpeech;
+            var settings = Se.Settings.Video.TextToSpeech;
+            settings.RemoveOriginalSpeech = restore.RemoveOriginalSpeech;
+            settings.VadSilenceCompressionEnabled = restore.VadSilenceCompression;
+            settings.HighQualityTimeStretchEnabled = restore.HighQualityTimeStretch;
         }
 
         // Title-bar close during a run: cancel the pipeline so it unwinds instead of running

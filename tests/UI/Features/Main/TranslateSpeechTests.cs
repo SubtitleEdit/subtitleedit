@@ -200,12 +200,15 @@ public class TranslateSpeechTests : IDisposable
         Assert.Equal("de", textToSpeech.SelectedLanguage?.Code);
         Assert.True(textToSpeech.DoGenerateVideoFile);
         Assert.True(Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech);
+        Assert.True(Se.Settings.Video.TextToSpeech.VadSilenceCompressionEnabled);
+        Assert.True(Se.Settings.Video.TextToSpeech.HighQualityTimeStretchEnabled);
 
         typeof(TextToSpeechViewModel).GetMethod("SaveSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(textToSpeech, null);
         window.Close();
 
         var settings = Se.Settings.Video.TextToSpeech;
         Assert.Equal(("Piper", "My voice", false, false), (settings.Engine, settings.Voice, settings.GenerateVideoFile, settings.RemoveOriginalSpeech));
+        Assert.Equal((false, false), (settings.VadSilenceCompressionEnabled, settings.HighQualityTimeStretchEnabled));
         Assert.Equal("French", settings.CosyVoice3CrispAsrLanguage);
         Assert.Equal((new CosyVoice3CrispAsr().Name, "de"), (settings.TranslateSpeechEngine, settings.TranslateSpeechLanguage));
     }

@@ -2643,9 +2643,6 @@ public static partial class InitListViewAndEditBox
         host.Children.Add(splitter);
     }
 
-    // Background for a grid cell tinted with the error color. The row's IsSelected goes along
-    // so a selected row can show a stronger red - the faint default tint turns gray on top of
-    // the selection color, hiding the error on the very line being fixed.
     /// <summary>
     /// A cell border tinted by <paramref name="brushProperty"/> that, on hover, explains why it is
     /// tinted (#17188). The text is built only when the tooltip is about to open - never per row
@@ -2653,22 +2650,7 @@ public static partial class InitListViewAndEditBox
     /// </summary>
     internal static Border MakeErrorCell(string brushProperty, SubtitleGridErrorCell cell)
     {
-        var border = new Border
-        {
-            Padding = new Thickness(4, 2),
-            [!Border.BackgroundProperty] = MakeErrorCellBinding(brushProperty, SelectedRowErrorBrushConverter.Instance),
-        };
-
-        // A binding directly on Foreground falls back to black after the error clears
-        // (#17612). Keep the binding on a separate property so ClearValue restores both
-        // inherited colors and themes that style TextBlock.Foreground directly.
-        border.PropertyChanged += (_, e) =>
-        {
-            if (e.Property == Decorator.ChildProperty && e.NewValue is TextBlock textBlock)
-            {
-                textBlock[!ErrorForegroundProperty] = MakeErrorCellBinding(brushProperty, ErrorCellForegroundConverter.Instance);
-            }
-        };
+        var border = MakeErrorCell(brushProperty);
 
         // A non-null placeholder, or the tooltip service never raises the opening event.
         ToolTip.SetTip(border, string.Empty);
@@ -2686,6 +2668,31 @@ public static partial class InitListViewAndEditBox
 
             ToolTip.SetTip(border, details);
         });
+
+        return border;
+    }
+
+    // Background for a grid cell tinted with the error color. The row's IsSelected goes along
+    // so a selected row can show a stronger red - the faint default tint turns gray on top of
+    // the selection color, hiding the error on the very line being fixed.
+    internal static Border MakeErrorCell(string brushProperty)
+    {
+        var border = new Border
+        {
+            Padding = new Thickness(4, 2),
+            [!Border.BackgroundProperty] = MakeErrorCellBinding(brushProperty, SelectedRowErrorBrushConverter.Instance),
+        };
+
+        // A binding directly on Foreground falls back to black after the error clears
+        // (#17612). Keep the binding on a separate property so ClearValue restores both
+        // inherited colors and themes that style TextBlock.Foreground directly.
+        border.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Decorator.ChildProperty && e.NewValue is TextBlock textBlock)
+            {
+                textBlock[!ErrorForegroundProperty] = MakeErrorCellBinding(brushProperty, ErrorCellForegroundConverter.Instance);
+            }
+        };
 
         return border;
     }

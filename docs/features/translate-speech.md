@@ -24,13 +24,14 @@ If a subtitle is already open, you are asked whether to use it. Choose **Use ope
 - **Engine:** **CosyVoice3** for Chinese, English, French, German, Italian, Japanese, Korean, Russian and Spanish, and **OmniVoice TTS** for other languages. Text to speech's usual default, FireRedTTS3, mixes up the languages when the voice in the video speaks another one. If you choose another engine, it is remembered for that language.
 - **Language:** the one you translated into.
 - **Remove original speech** and **Add audio to video file** are on.
+- **VAD silence compression** and **High-quality time-stretch** under **Advanced...** are on, as a translation often takes longer to say than the original. The first shortens the pauses between words in lines that are too long, the second makes speech that is sped up sound better.
 
 You can change all of it. None of it changes what Text to speech opens with the next time you use it on its own.
 
 ## Getting a Good Result
 
 - **Check the text first.** A mistake in the transcription is translated and then spoken.
-- **Keep the translation short.** A line that takes longer to say than in the original is sped up to fit.
+- **Keep the translation short.** A line that takes longer to say than in the original is sped up to fit. When you review the audio segments, lines sped up more than 1.5 times have a red **Speed**: shorten the text or give the line more time, and regenerate it.
 - **Full sentences sound best.** Say yes when Text to speech offers to merge lines that continue a sentence.
 - Turn on **TTS - Review audio segments** to listen to each line, and make the bad ones again, before the video is saved.
 
