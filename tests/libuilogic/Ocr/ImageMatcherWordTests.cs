@@ -142,13 +142,19 @@ public class ImageMatcherWordTests : IDisposable
     [InlineData("A little love wouldn lt kill you", "A little love wouldn't kill you")]
     [InlineData("Like it's what we lve been missing", "Like it's what we've been missing")]
     [InlineData("I can lt. It can lt be.", "I can't. It can't be.")]
+    [InlineData("He can lt stay, and he can lt leave.", "He can't stay, and he can't leave.")]
+    [InlineData("She can lt see it, but you can lt either.", "She can't see it, but you can't either.")]
+    [InlineData("We can lt tell if it can lt move.", "We can't tell if it can't move.")]
+    [InlineData("They can lt help us if we can lt find them.", "They can't help us if we can't find them.")]
+    [InlineData("We lve heard they can lt come.", "We've heard they can't come.")]
+    [InlineData("Wouldn lt you agree?", "Wouldn't you agree?")]
     [InlineData("♪ Can lt be true?", "♪ Can it be true?")]
     [InlineData("Can lt be true?", "Can it be true?")]
     [InlineData("What can lt do?", "What can it do?")]
     [InlineData("Can it be true?", "Can it be true?")]
     [InlineData("Lt Smith", "Lt Smith")]
     [InlineData("Don ltd", "Don ltd")]
-    [InlineData("London ltd", "London ltd")]
+    [InlineData("In London lt rains.", "In London it rains.")]
     public void SplitContractionsRunBeforeStandaloneIt(string input, string expected)
     {
         Assert.Equal(expected, CreateEngine("eng").FixOcrErrors(0, input, false).GetText());
