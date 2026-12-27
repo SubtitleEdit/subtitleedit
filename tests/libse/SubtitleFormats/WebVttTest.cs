@@ -74,6 +74,68 @@ public class WebVttTest
         Assert.Equal("<c.styledotebebeb>Do not translate this.</c>", subtitle.Paragraphs[0].Text);
     }
 
+    [Theory]
+    [InlineData("STYLE")]
+    [InlineData("STYLE GUIDE")]
+    [InlineData("REGION")]
+    [InlineData("REGION TWO")]
+    public void LoadSubtitleKeepsBlockKeywordsInFirstCue(string firstLine)
+    {
+        var vtt = string.Join(Environment.NewLine,
+            "WEBVTT", "",
+            "00:00:01.000 --> 00:00:03.000", firstLine, "Still speaking.", "",
+            "00:00:04.000 --> 00:00:06.000", "Next cue.");
+
+        var subtitle = LoadWebVttSubtitle(vtt);
+
+        Assert.Equal(2, subtitle.Paragraphs.Count);
+        Assert.Equal(firstLine + Environment.NewLine + "Still speaking.", subtitle.Paragraphs[0].Text);
+        Assert.Equal("Next cue.", subtitle.Paragraphs[1].Text);
+        Assert.Equal("WEBVTT", subtitle.Header);
+    }
+
+    [Theory]
+    [InlineData("STYLE GUIDE")]
+    [InlineData("REGION TWO")]
+    public void LoadSubtitleSkipsTextIdentifiersWithoutCountingThemAsLineNumbers(string id)
+    {
+        var lines = new List<string>
+        {
+            "WEBVTT FILE", "",
+            id, "00:00:01.000 --> 00:00:02.000", "First.", "",
+            "b", "00:00:03.000 --> 00:00:04.000", "Second.", "",
+            "c", "00:00:05.000 --> 00:00:06.000", "Third.", "",
+            "d", "00:00:07.000 --> 00:00:08.000", "Fourth.",
+        };
+        var format = new WebVTT();
+        var subtitle = new Subtitle();
+
+        Assert.True(format.IsMine(lines, "test.vtt"));
+        format.LoadSubtitle(subtitle, lines, "test.vtt");
+        Assert.Equal(new[] { "First.", "Second.", "Third.", "Fourth." }, subtitle.Paragraphs.Select(p => p.Text));
+    }
+
+    [Fact]
+    public void LoadSubtitleKeepsHeaderBlocksInConcatenatedSegments()
+    {
+        var vtt = string.Join(Environment.NewLine,
+            "WEBVTT", "", "STYLE", "::cue { color: lime; }", "",
+            "00:00:01.000 --> 00:00:02.000", "First cue.", "",
+            "00:00:02.000 --> 00:00:03.000", "Second cue.", "",
+            "WEBVTT", "", "STYLE", "::cue(.second) { color: cyan; }", "",
+            "REGION", "id:top", "",
+            "00:00:04.000 --> 00:00:06.000 region:top", "Next cue.");
+
+        var subtitle = LoadWebVttSubtitle(vtt);
+
+        Assert.Contains("STYLE" + Environment.NewLine + "::cue { color: lime; }", subtitle.Header);
+        Assert.Contains("::cue(.second) { color: cyan; }", subtitle.Header);
+        Assert.Contains("REGION" + Environment.NewLine + "id:top", subtitle.Header);
+        Assert.Equal("First cue.", subtitle.Paragraphs[0].Text);
+        Assert.Equal("Second cue.", subtitle.Paragraphs[1].Text);
+        Assert.Equal("Next cue.", subtitle.Paragraphs[2].Text);
+    }
+
     [Fact]
     public void LoadSubtitleSupportsHourlessEndTimestamp()
     {

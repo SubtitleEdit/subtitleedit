@@ -254,7 +254,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     continue;
                 }
 
-                if (index > 0 && string.IsNullOrEmpty(lines[index - 1]) &&
+                // A cue is pending until the next timestamp. Only start a new header block
+                // outside its text, and leave identifiers before a timestamp to the cue parser.
+                var afterBlankLine = index > 0 && string.IsNullOrEmpty(lines[index - 1]);
+                var canStartHeaderBlock = (p == null || afterBlankLine) && !isNextTimeCode;
+                if (afterBlankLine &&
                     (line == "NOTE" || line.StartsWith("NOTE ", StringComparison.Ordinal)))
                 {
                     noteOn = true;
@@ -264,13 +268,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         header.AppendLine();
                     }
                 }
-                else if ((line == "STYLE" || line.StartsWith("STYLE ", StringComparison.Ordinal)) && subtitle.Paragraphs.Count == 0)
+                else if (canStartHeaderBlock && (line == "STYLE" || line.StartsWith("STYLE ", StringComparison.Ordinal)))
                 {
                     styleOn = true;
                     header.AppendLine();
                     header.AppendLine();
                 }
-                else if ((line == "REGION" || line.StartsWith("REGION ", StringComparison.Ordinal)) && subtitle.Paragraphs.Count == 0)
+                else if (canStartHeaderBlock && (line == "REGION" || line.StartsWith("REGION ", StringComparison.Ordinal)))
                 {
                     regionOn = true;
                     header.AppendLine();
@@ -387,8 +391,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                           RegexTimeCodesEndShort.IsMatch(next) ||
                           RegexTimeCodes.IsMatch(next)))
                 {
-                    // can both be number or an "identifier" which can be text
-                    numbers++;
+                    // Numeric IDs were counted above. A text ID does not make this a numbered file.
+                    continue;
                 }
                 else if (p != null)
                 {
