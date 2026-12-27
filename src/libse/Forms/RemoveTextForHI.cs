@@ -2407,6 +2407,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
             if (text.Length > 1 && text.StartsWith(startTag) && (text.EndsWith(endTag) || text.EndsWith(endTag + ":")))
             {
                 var lastIndex = text.LastIndexOf(endTag);
+                if (lastIndex <= 0) // A lone '?' in "?:" cannot also close the cue.
+                {
+                    return false;
+                }
+
                 var s = text.Substring(1, lastIndex - 1);
                 var restNumberOfStartTags = Utilities.CountTagInText(s, startTag);
                 var restNumberOfEndTags = Utilities.CountTagInText(s, endTag);

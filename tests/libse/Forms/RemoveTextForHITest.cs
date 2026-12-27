@@ -5,6 +5,20 @@ namespace LibSETests.Forms;
 
 public class RemoveTextForHITest
 {
+    [Theory]
+    [InlineData("?:")]
+    [InlineData("<i>?:</i>")]
+    [InlineData("Who?:")]
+    public void QuestionMarkBeforeColon_RequiresAPair(string input)
+    {
+        var remover = MakeRemover();
+        var ordinaryCleanup = remover.RemoveTextFromHearImpaired(input, "en");
+        remover.Settings.RemoveTextBetweenQuestionMarks = true;
+
+        Assert.Equal(ordinaryCleanup, remover.RemoveTextFromHearImpaired(input, "en"));
+        Assert.Equal(string.Empty, remover.RemoveTextFromHearImpaired("?music?:", "en"));
+    }
+
     private static RemoveTextForHI MakeRemover(string customStart = "", string customEnd = "")
     {
         var settings = new RemoveTextForHISettings(new Subtitle())
