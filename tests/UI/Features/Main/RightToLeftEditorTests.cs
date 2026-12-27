@@ -93,6 +93,45 @@ public class RightToLeftEditorTests : IDisposable
     }
 
     [AvaloniaTheory]
+    [InlineData(false, "\n")]
+    [InlineData(true, "\n")]
+    [InlineData(false, "\r\n")]
+    [InlineData(true, "\r\n")]
+    public void ShiftEndInHebrewKeepsTheNextLineSeparate(bool colorTags, string lineBreak)
+    {
+        const string line = "שלום עולם";
+        var last = lineBreak + "שורה שנייה";
+        var (window, box, presenter) = Show(colorTags, line + last);
+        box.CaretIndex = 5;
+        Settle(window);
+        var y = presenter.CursorRectangle.Y;
+
+        window.KeyPress(Key.End, RawInputModifiers.Shift, PhysicalKey.End, string.Empty);
+        Settle(window);
+
+        Assert.Equal("עולם", box.SelectedText);
+        Assert.Equal(line.Length, presenter.CaretIndex);
+        Assert.Equal(y, presenter.CursorRectangle.Y);
+        window.KeyTextInput("!");
+        Settle(window);
+        Assert.Equal("שלום !" + last, box.Text);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RtlLineBreaksRespectTheColorTagsSetting(bool colorTags)
+    {
+        var (_, _, presenter) = Show(colorTags, "<i>שלום</i> עולם\nשורה שנייה");
+        var foregrounds = presenter.TextLayout.TextLines[0].TextRuns
+            .Where(run => !run.Text.IsEmpty && !string.IsNullOrWhiteSpace(run.Text.ToString()))
+            .Select(run => run.Properties?.ForegroundBrush)
+            .Distinct();
+
+        Assert.Equal(colorTags, foregrounds.Count() > 1);
+    }
+
+    [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public void ControlShiftOverridesContentDirectionWhileEditing(bool colorTags)

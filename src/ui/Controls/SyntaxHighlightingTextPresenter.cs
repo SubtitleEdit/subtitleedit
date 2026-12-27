@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -156,6 +157,15 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
 
     protected override TextLayout CreateTextLayout()
     {
+        var highlight = TemplatedParent is SyntaxHighlightingTextBox;
+        var splitBreaks = FlowDirection == FlowDirection.RightToLeft &&
+                          TemplatedParent is TextBox editor && editor.Classes.Contains("subtitle-editor") &&
+                          Text != null && Text.AsSpan().ContainsAny('\r', '\n');
+        if (!highlight && !splitBreaks)
+        {
+            return base.CreateTextLayout();
+        }
+
         var caretIndex = CaretIndex;
         var preeditText = PreeditText;
         var text = GetCombinedText(this, Text, caretIndex, preeditText);
@@ -166,7 +176,7 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
         var length = Math.Max(selectionStart, selectionEnd) - start;
         var isPassword = PasswordChar != default(char) && !RevealPassword;
 
-        var textStyleOverrides = isPassword ? null : BuildSyntaxSpans(text, typeface);
+        var textStyleOverrides = isPassword || !highlight ? null : BuildSyntaxSpans(text, typeface);
 
         // Spell check underlines are skipped during IME composition: the combined text has the
         // preedit string spliced in at the caret, so the word positions would not line up.
@@ -201,7 +211,67 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
             return CreateTextLayoutInternal(this, constraint, new string(PasswordChar, text?.Length ?? 0), typeface, textStyleOverrides);
         }
 
+        if (splitBreaks && text != null)
+        {
+            textStyleOverrides = SeparateLineBreaks(text, typeface, textStyleOverrides);
+        }
+
         return CreateTextLayoutInternal(this, constraint, text, typeface, textStyleOverrides);
+    }
+
+    // Avalonia can shape a final RTL letter and LF into one cluster (#18108).
+    // A distinct brush keeps the break in its own span. Its baseline
+    // prevents shaping it together with the preceding letter. It draws no ink.
+    private List<ValueSpan<TextRunProperties>> SeparateLineBreaks(string text, Typeface typeface, List<ValueSpan<TextRunProperties>>? spans)
+    {
+        var separator = new GenericTextRunProperties(typeface, FontSize, foregroundBrush: Brushes.Transparent,
+            fontFeatures: FontFeatures, baselineAlignment: BaselineAlignment.Center);
+        var result = new List<ValueSpan<TextRunProperties>>();
+        var start = 0;
+
+        // Walk gaps and styled spans once. Keep syntax, selection and IME styles
+        // on both sides without copying the whole span list for every break.
+        void AppendUntil(int end, TextRunProperties? properties)
+        {
+            end = Math.Min(end, text.Length);
+            for (var i = start; i < end; i++)
+            {
+                if (text[i] is not ('\r' or '\n'))
+                {
+                    continue;
+                }
+
+                if (properties is not null && start < i)
+                {
+                    result.Add(new(start, i - start, properties));
+                }
+
+                // Keep CRLF together even if a selection ends between its characters.
+                var length = text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n' ? 2 : 1;
+                result.Add(new(i, length, separator));
+                start = i + length;
+                i = start - 1;
+            }
+
+            if (properties is not null && start < end)
+            {
+                result.Add(new(start, end - start, properties));
+            }
+
+            start = Math.Max(start, end);
+        }
+
+        if (spans != null)
+        {
+            foreach (var span in spans)
+            {
+                AppendUntil(span.Start, null);
+                AppendUntil(span.Start + span.Length, span.Value);
+            }
+        }
+
+        AppendUntil(text.Length, null);
+        return result;
     }
 
     /// <summary>

@@ -56,6 +56,7 @@ internal static class RightToLeftHelper
     // Follow the subtitle until the user chooses a direction for this editor (#16424).
     internal static void FollowContentDirection(TextBox textBox)
     {
+        textBox.Classes.Add("subtitle-editor");
         textBox.PropertyChanged += (_, e) =>
         {
             if (e.Property == TextBox.TextProperty)
