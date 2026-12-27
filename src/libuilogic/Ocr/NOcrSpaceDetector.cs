@@ -294,6 +294,18 @@ public class NOcrSpaceDetector
     {
         var left = matches[index];
         var right = matches[index + 2];
+        // A raised italic apostrophe can leave a wide box gap after
+        // a short letter. Only join a complete contraction suffix.
+        if (left is { Italic: true, Text: [.., var lastLetter], ImageSplitterItem: { NikseBitmap: { } body } preceding } &&
+            char.IsLetter(lastLetter) && right is { Italic: true, Text: "'" or "’", ImageSplitterItem: { } quote } &&
+            index + 4 < matches.Count && matches[index + 3] is { Text: "l", ImageSplitterItem.NikseBitmap: { } stroke } &&
+            matches[index + 4].Text == "l" &&
+            (index + 5 == matches.Count || matches[index + 5].Text is [var c] && !char.IsLetterOrDigit(c) && c is not ('\'' or '’')) &&
+            quote.X - preceding.X - body.Width <= stroke.Height / 3)
+        {
+            return true;
+        }
+
         if (left is not { Italic: false, Text: [var initial], ImageSplitterItem: { NikseBitmap: { } a } first } ||
             right is not { Italic: false, Text: [var next], ImageSplitterItem: { NikseBitmap: not null } second })
         {

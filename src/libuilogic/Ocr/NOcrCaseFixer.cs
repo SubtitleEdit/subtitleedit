@@ -27,7 +27,7 @@ public class NOcrCaseFixer : INOcrCaseFixer
 
     public bool HasWarmedUp { get; set; }
 
-    /// <summary>Use local cap height for titles and credits in a different font from the dialogue.</summary>
+    /// <summary>Use local letter heights to resolve case in titles, credits and short captions.</summary>
     public static void FixUppercaseWords(List<NOcrChar> matches, IReadOnlySet<ImageSplitterItem2>? manualEntries = null)
     {
         var start = 0;
@@ -44,6 +44,11 @@ public class NOcrCaseFixer : INOcrCaseFixer
                 // Respect characters entered for this occurrence in the OCR window.
                 if (glyph.ImageSplitterItem is { } item && manualEntries?.Contains(item) == true)
                 {
+                    eligible = false;
+                }
+                else if (letter == 'P' && IsLowercaseP(end - 1))
+                {
+                    glyph.Text = "p";
                     eligible = false;
                 }
 
@@ -81,6 +86,42 @@ public class NOcrCaseFixer : INOcrCaseFixer
             }
 
             start = end + 1;
+        }
+
+        // In short labels like [gasps], brackets and descenders outnumber
+        // baseline letters. Compare the bowl with a neighbouring lowercase
+        // letter and require the stem to extend clearly below it.
+        bool IsLowercaseP(int index)
+        {
+            if (matches[index].ImageSplitterItem is not { NikseBitmap: { } bitmap } item || item.Top < Math.Max(3, bitmap.Height / 6))
+            {
+                return false;
+            }
+
+            return DescendsPast(-1) || DescendsPast(1);
+
+            bool DescendsPast(int direction)
+            {
+                var i = index + direction;
+                // Look past a second p in words like "Peppy".
+                if (i >= 0 && i < matches.Count && matches[i].Text is "p" or "P")
+                {
+                    i += direction;
+                }
+
+                if (i < 0 || i >= matches.Count || matches[i].ImageSplitterItem is not { NikseBitmap: { } other } neighbor ||
+                    item.Top + bitmap.Height - neighbor.Top - other.Height < Math.Max(3, bitmap.Height / 6))
+                {
+                    return false;
+                }
+
+                return matches[i].Text switch
+                {
+                    "a" or "e" or "o" or "s" or "u" => Math.Abs(neighbor.Top - item.Top) <= 2,
+                    "i" or "l" => neighbor.Top + bitmap.Height / 6 <= item.Top,
+                    _ => false,
+                };
+            }
         }
 
         // A joined glyph or an unknown match can hide part of a mixed-case word.
