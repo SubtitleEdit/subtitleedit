@@ -19,6 +19,18 @@ public class ImproveTimeCodesCommandTest
         Assert.Equal("out.wav", arguments[^1]);
     }
 
+    [Theory]
+    [InlineData(0.9, 0.9)]
+    [InlineData(3600, 0)] // every cue is over before the file starts, so they count from its start
+    public void GetTimelineStart_FollowsTheCues(double startSeconds, double expected)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("First", 500, 800));
+        subtitle.Paragraphs.Add(new Paragraph("Last", 2000, 3000));
+
+        Assert.Equal(expected, ImproveTimeCodesCommand.GetTimelineStart(subtitle, startSeconds));
+    }
+
     [Fact]
     public void Apply_LeavesUnconfirmedCueUntouchedAndKeepsText()
     {

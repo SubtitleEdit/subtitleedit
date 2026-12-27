@@ -325,7 +325,7 @@ public static class GlossaryFile
 
             var source = OneLine(row[sourceColumn]);
             var target = OneLine(row[targetColumn]);
-            if (source.Length > 0 && target.Length > 0)
+            if (source.Length > 0 && target.Length > 0 && !IsComment(source))
             {
                 result.Add(new KeyValuePair<string, string>(source, target));
             }
@@ -333,6 +333,10 @@ public static class GlossaryFile
 
         return result;
     }
+
+    /// <summary>A "# comment" row. Without the space it is a term, like "#MeToo".</summary>
+    private static bool IsComment(string source) =>
+        source[0] == '#' && (source.Length == 1 || char.IsWhiteSpace(source[1]));
 
     /// <summary>
     /// A first row of column names ("Source", "Target") or of language codes ("en", "de-DE"). Codes

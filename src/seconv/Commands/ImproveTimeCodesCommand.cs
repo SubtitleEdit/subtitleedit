@@ -102,7 +102,7 @@ internal sealed class ImproveTimeCodesCommand : AsyncCommand<ImproveTimeCodesCom
             var wave = Path.Combine(work.FullName, "audio.wav");
             var isTransportStream = FileUtil.IsTransportStream(media) || FileUtil.IsM2TransportStream(media);
             var startSeconds = isTransportStream ? 0 : await ProbeStartSecondsAsync(ffprobe, media, cancellationToken);
-            await RunMediaToolAsync(ffmpeg, BuildExtractArguments(media, wave, startSeconds), cancellationToken);
+            await RunMediaToolAsync(ffmpeg, BuildExtractArguments(media, wave, GetTimelineStart(subtitle, startSeconds)), cancellationToken);
             var duration = await ProbeAudioDurationAsync(ffprobe, wave, cancellationToken);
             using var audio = new FfmpegWindowAudioSource(ffmpeg, wave, duration, work.FullName);
             var runner = new CrispAsrAlignOnlyRunner(executable, model);
@@ -245,6 +245,14 @@ internal sealed class ImproveTimeCodesCommand : AsyncCommand<ImproveTimeCodesCom
             File.Delete(temp);
         }
     }
+
+    /// <summary>
+    /// Where the file's first sample is on the subtitle's timeline. Subtitle Edit counts from the
+    /// file's raw timestamps, other players often from the file's start: when every cue is over
+    /// before the first raw timestamp, the subtitle must be counting from the file's start.
+    /// </summary>
+    internal static double GetTimelineStart(Subtitle subtitle, double startSeconds)
+        => subtitle.Paragraphs.All(p => p.EndTime.TotalSeconds <= startSeconds) ? 0 : startSeconds;
 
     /// <summary>
     /// The arguments that decode the first audio track to 16 kHz mono PCM on the subtitle's

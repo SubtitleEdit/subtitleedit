@@ -159,6 +159,14 @@ public class GlossaryFileTests
     }
 
     [Fact]
+    public void Table_SkipsCommentRowsButKeepsHashtags()
+    {
+        var pairs = GlossaryFile.Parse("# Characters, main cast\nNed,Ned\n#MeToo,#MeToo\n#,x\n", GlossaryFile.Format.Csv);
+
+        Assert.Equal(new[] { "Ned", "#MeToo" }, pairs.Select(p => p.Key));
+    }
+
+    [Fact]
     public void Text_RoundTrip()
     {
         var text = GlossaryFile.ToText(Terms, GlossaryFile.Format.Text);
