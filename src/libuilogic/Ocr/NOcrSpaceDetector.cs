@@ -300,7 +300,7 @@ public class NOcrSpaceDetector
             char.IsLetter(lastLetter) && right is { Italic: true, Text: "'" or "’", ImageSplitterItem: { } quote } &&
             index + 4 < matches.Count && matches[index + 3] is { Text: "l", ImageSplitterItem.NikseBitmap: { } stroke } &&
             matches[index + 4].Text == "l" &&
-            (index + 5 == matches.Count || matches[index + 5].Text is [var c] && !char.IsLetterOrDigit(c)) &&
+            (index + 5 == matches.Count || matches[index + 5].Text is [var c] && !char.IsLetterOrDigit(c) && c is not ('\'' or '’')) &&
             quote.X - preceding.X - body.Width <= stroke.Height / 3)
         {
             return true;

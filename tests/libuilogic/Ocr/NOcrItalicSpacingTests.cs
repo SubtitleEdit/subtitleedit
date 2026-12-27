@@ -134,6 +134,13 @@ public class NOcrItalicSpacingTests
         string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(chars.ToList(), 16).Select(c => c.Text));
 
     [Fact]
+    public void QuotedDoubleL_KeepsThePrecedingSpace()
+    {
+        Assert.Equal("the 'll'", Fix(Stem("t", 0), Stem("h", 9), Stem("e", 18), new NOcrChar(" "),
+            Stem("'", 40), Stem("l", 49), Stem("l", 58), Stem("'", 67)));
+    }
+
+    [Fact]
     public void AdjacentBoxes_ClearWordSpaceAlongSlant()
     {
         // A 12 px gap along the stems leaves only three columns between the boxes.
