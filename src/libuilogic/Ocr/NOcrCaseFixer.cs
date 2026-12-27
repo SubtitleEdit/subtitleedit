@@ -51,6 +51,19 @@ public class NOcrCaseFixer : INOcrCaseFixer
                     glyph.Text = "p";
                     eligible = false;
                 }
+                else if (letter is 'Í' or 'Ó' && end - start >= 2 &&
+                         glyph.ImageSplitterItem?.HeightAboveBaseline is >= 15 and var accentedHeight &&
+                         matches[end - 2].ImageSplitterItem?.HeightAboveBaseline is > 0 and var previousHeight)
+                {
+                    // Before the track has supplied reference heights, compare
+                    // the accent in Allí or Irónico with the preceding letter.
+                    var previous = matches[end - 2].Text;
+                    if (previous is "l" or "b" or "d" or "h" && Math.Abs(accentedHeight - previousHeight) <= 2 ||
+                        previous is "a" or "e" or "m" or "n" or "r" && previousHeight >= accentedHeight * 0.7 && previousHeight < accentedHeight)
+                    {
+                        glyph.Text = glyph.Text.ToLowerInvariant();
+                    }
+                }
 
                 // The accent on É extends above the cap height in SPÉCIMEN.
                 // Use the other letters to establish the common height.

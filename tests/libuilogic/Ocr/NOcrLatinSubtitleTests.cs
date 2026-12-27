@@ -1199,6 +1199,8 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-spanish-accedi", "es", 27, "¡Pero no accedí a que me faltara al respeto")]
     [InlineData("sup-spanish-iglesia", "es", 27, "Pero no serán las debilidades de este siervo de la Iglesia")]
     [InlineData("sup-spanish-rey", "es", 27, "¿Ahora la reina oculta secretos de Estado al rey?")]
+    [InlineData("sup-spanish-alli", "es", 27, "Allí van los mejores hombres para luchar por la mejor causa.")]
+    [InlineData("sup-spanish-ironico", "es", 27, "(Irónico): Ahora sí soy digno de ser informado.")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
