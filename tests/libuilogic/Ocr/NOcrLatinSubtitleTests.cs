@@ -1106,6 +1106,23 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-italic-chattering", "en", 32, "(INDISTINCT CHATTERING)")]
     [InlineData("sup-danish-ikke", "da", 26, "Ikke for meget.")]
     [InlineData("sup-english-apostrophe", "en", 26, "so I don't really have any business asking you for this...")]
+    [InlineData("sup-pound-five", "en", 35, "£5 a quarter.")]
+    [InlineData("sup-riff-bracket", "en", 35, "[Riff] Hey, Barb?")]
+    [InlineData("sup-laughter-bracket", "en", 35, "[laughter]")]
+    [InlineData("sup-how-apostrophe", "en", 35, "How'd you know that?")]
+    [InlineData("sup-italic-hyphen-c", "en", 35, "n'est-ce pas?")]
+    [InlineData("sup-quote-who", "en", 35, "\"who liveth upon the damned,")]
+    [InlineData("sup-italian-piu", "it", 35, "Abbi più fiducia in te.")]
+    [InlineData("sup-italian-ferita", "it", 35, "Sta' tranquilla. È ferita meno gravemente di te.")]
+    [InlineData("sup-italian-unica", "it", 35, "È l'unica foto che ha.")]
+    [InlineData("sup-italic-edificio", "it", 35, "dovreste liberare l'edificio della sua recente \"infestazione\",")]
+    [InlineData("sup-italian-certo", "it", 36, "- Sì, certo. <- È una cosa...")]
+    [InlineData("sup-italian-che", "it", 36, "- Che maraviglia! - È fichissimo!")]
+    [InlineData("sup-polish-juz", "pl", 44, "Teraz to już nieważne. Dzieciak jest sztywny.")]
+    [InlineData("sup-german-ich", "de", 33, "Ich hab alles getan.")]
+    [InlineData("sup-french-socrate", "fr", 30, "Il pensa à Socrate qui, mis à part son génie philosophique,..")]
+    [InlineData("sup-italic-hurts", "en", 35, "♪ And it hurts the most ♪")]
+    [InlineData("sup-french-sursaute", "fr", 30, "Il sursaute.")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1131,10 +1148,27 @@ public class NOcrLatinSubtitleTests
         Assert.Contains("qu'Il a", text);
     }
 
-    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch)
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void ShippedDatabase_SeparatesPolishDescendersAndAccentsWithoutABlankRow(bool batch, bool trimPadding)
+    {
+        var text = RecognizeSubtitle("sup-polish-touching", "pl", 44, batch, trimPadding);
+        // The case fixer learns reference heights from earlier cues in the track.
+        Assert.Equal("Znów mamy kogoś na komendzie. Śmieszny, mały Żyd, dużo mówi.", text, ignoreCase: true);
+    }
+
+    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png"));
         var parent = new NikseBitmap2(image);
+        if (trimPadding)
+        {
+            parent = parent.CopyRectangle(new NikseRectangle(0, 0, parent.Width, parent.GetNonTransparentHeight()));
+        }
+
         var letters = NikseBitmapImageSplitter2.SplitBitmapToLettersNew(parent, NOcrSpaceDetector.SplitPixelsAreSpace, false, true, minHeight, true);
         letters = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var pixelsAreSpace);
         var db = LoadLatin();
