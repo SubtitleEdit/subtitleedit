@@ -105,6 +105,139 @@ Dialogue: Marked=0,0:20:24.01,0:20:26.44,*Default,NTP,0000,0000,0000,,Du wirst s
         Assert.Equal(output, format.ToText(reloaded, "test"));
     }
 
+    // The attachment alphabet is ASCII 33..96, so a valid encoded line can start with ';'.
+    // It is payload, not a script comment, whether attachments occur before or after Events.
+    [Theory]
+    [InlineData("[Fonts]", "fontname: synthetic.ttf", true)]
+    [InlineData("[Fonts]", "fontname: synthetic.ttf", false)]
+    [InlineData("[Graphics]", "filename: synthetic.png", true)]
+    [InlineData("[Graphics]", "filename: synthetic.png", false)]
+    public void SemicolonAttachmentLinesSurviveRoundTrip(string section, string entry, bool beforeEvents)
+    {
+        var bytes = Enumerable.Range(0, 120).Select(i => (byte)i).ToArray();
+        bytes[0] = 104;
+        bytes[60] = 104;
+        var payload = UUEncoding.UUEncode(bytes);
+        var payloadLines = payload.SplitToLines().Where(line => line.Length > 0).ToArray();
+        Assert.Equal(2, payloadLines.Length);
+        Assert.All(payloadLines, line => Assert.StartsWith(";", line));
+
+        var attachment = $"{Environment.NewLine}{section}{Environment.NewLine}{entry}{Environment.NewLine}{payload}{Environment.NewLine}";
+        const string eventComment = "; ordinary event comment";
+        var script = SsaWithMarkedDefault.Replace("ScriptType: v4.00", "; ordinary header comment\r\nScriptType: v4.00");
+        if (beforeEvents)
+        {
+            script = script.Replace("[Events]", attachment + "[Events]" + Environment.NewLine + eventComment);
+        }
+        else
+        {
+            script = script.Replace("[Events]", "[Events]" + Environment.NewLine + eventComment) + attachment;
+        }
+
+        var format = new SubStationAlpha();
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, new List<string>(script.SplitToLines()), "test.ssa");
+        Assert.Equal(2, subtitle.Paragraphs.Count);
+        Assert.Contains("; ordinary header comment", subtitle.Header);
+        Assert.DoesNotContain(eventComment, subtitle.Header);
+        Assert.DoesNotContain(eventComment, subtitle.Footer);
+        Assert.DoesNotContain(entry, subtitle.Header);
+        Assert.Contains(section, subtitle.Footer);
+        Assert.Contains(entry, subtitle.Footer);
+        Assert.Equal(bytes, UUEncoding.UUDecode(string.Concat(subtitle.Footer.SplitToLines().Where(line => line.StartsWith(';')))));
+
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, new List<string>(format.ToText(subtitle, "test").SplitToLines()), "test.ssa");
+        Assert.Equal(2, reloaded.Paragraphs.Count);
+        Assert.DoesNotContain(eventComment, reloaded.Footer);
+        Assert.Equal(bytes, UUEncoding.UUDecode(string.Concat(reloaded.Footer.SplitToLines().Where(line => line.StartsWith(';')))));
+    }
+
+    [Fact]
+    public void SemicolonCommentsAndAttachmentBoundariesAreKeptDistinct()
+    {
+        var first = Enumerable.Repeat((byte)104, 60).ToArray();
+        var second = new byte[] { 104, 1 }; // A final 3-character line beginning with ';'.
+        var picture = new byte[] { 104 }; // A final 2-character line beginning with ';'.
+        var firstText = UUEncoding.UUEncode(first).Trim();
+        var secondText = UUEncoding.UUEncode(second);
+        var pictureText = UUEncoding.UUEncode(picture);
+        Assert.StartsWith(";", firstText);
+        Assert.StartsWith(";", secondText);
+        Assert.StartsWith(";", pictureText);
+        const string comment = "; ordinary comment between attachments";
+        var overlong = ";" + new string('!', 80);
+        const string malformed = ";!!!!"; // A one-character final group is not valid data.
+        var text = SsaWithMarkedDefault + $"\n[Fonts]\n{comment}\nfontname: first.ttf\n{firstText}\n\n" +
+            $"{comment}\nfontname: second.ttf\n{malformed}\n{secondText}\n{overlong}\n\n" +
+            $"[Graphics]\nfilename: picture.png\n{pictureText}\n{comment}\n";
+        var format = new SubStationAlpha();
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, new List<string>(text.SplitToLines()), "test.ssa");
+        var output = format.ToText(subtitle, "test");
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, new List<string>(output.SplitToLines()), "test.ssa");
+
+        foreach (var parsed in new[] { subtitle, reloaded })
+        {
+            Assert.Equal(2, parsed.Paragraphs.Count);
+            Assert.DoesNotContain("fontname:", parsed.Header);
+            Assert.DoesNotContain("filename:", parsed.Header);
+            Assert.DoesNotContain(comment, parsed.Footer);
+            Assert.DoesNotContain(overlong, parsed.Footer);
+            Assert.DoesNotContain(malformed, parsed.Footer.SplitToLines());
+            var lines = parsed.Footer.SplitToLines().Where(line => line.Length > 0).ToArray();
+            Assert.Equal(new[] { "[Fonts]", "fontname: first.ttf", firstText, "fontname: second.ttf", secondText,
+                "[Graphics]", "filename: picture.png", pictureText }, lines);
+            Assert.Contains(Environment.NewLine + Environment.NewLine + "fontname: second.ttf", parsed.Footer);
+            Assert.Equal(first, UUEncoding.UUDecode(lines[2]));
+            Assert.Equal(second, UUEncoding.UUDecode(lines[4]));
+            Assert.Equal(picture, UUEncoding.UUDecode(lines[7]));
+        }
+    }
+
+    // An ordinary comment can consist entirely of the attachment alphabet. It is not data
+    // before a filename, after a short final row, or after a blank separator.
+    [Theory]
+    [InlineData("[Fonts]", "fontname:", true, false)]
+    [InlineData("[Fonts]", "fontname:", false, false)]
+    [InlineData("[Graphics]", "filename:", true, false)]
+    [InlineData("[Graphics]", "filename:", false, false)]
+    [InlineData("[Fonts]", "fontname:", true, true)]
+    [InlineData("[Fonts]", "fontname:", false, true)]
+    [InlineData("[Graphics]", "filename:", true, true)]
+    [InlineData("[Graphics]", "filename:", false, true)]
+    public void SemicolonCommentsOutsideActiveAttachmentAreNotDecoded(string section, string namePrefix,
+        bool beforeEvents, bool fullWidth)
+    {
+        var first = Enumerable.Repeat((byte)104, fullWidth ? 60 : 3).ToArray();
+        var second = new byte[] { 104, 7 };
+        var firstText = UUEncoding.UUEncode(first).Trim();
+        var secondText = UUEncoding.UUEncode(second);
+        var separator = fullWidth ? "\n\n" : "\n";
+        const string comment = ";COMMENT";
+        var attachment = $"\n{section}\n{comment}\n{namePrefix} first.bin\n{firstText}{separator}" +
+            $"{comment}\n{namePrefix} second.bin\n{secondText}\n{comment}\n";
+        var script = beforeEvents ? SsaWithMarkedDefault.Replace("[Events]", attachment + "[Events]") :
+            SsaWithMarkedDefault + attachment;
+
+        var format = new SubStationAlpha();
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, new List<string>(script.SplitToLines()), "test.ssa");
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, new List<string>(format.ToText(subtitle, "test").SplitToLines()), "test.ssa");
+
+        foreach (var parsed in new[] { subtitle, reloaded })
+        {
+            Assert.Equal(2, parsed.Paragraphs.Count);
+            Assert.DoesNotContain(comment, parsed.Footer);
+            var lines = parsed.Footer.SplitToLines().Where(line => line.Length > 0).ToArray();
+            Assert.Equal(new[] { section, $"{namePrefix} first.bin", firstText, $"{namePrefix} second.bin", secondText }, lines);
+            Assert.Equal(first, UUEncoding.UUDecode(lines[2]));
+            Assert.Equal(second, UUEncoding.UUDecode(lines[4]));
+        }
+    }
+
     private static int CountOccurrences(string text, string value)
     {
         var count = 0;

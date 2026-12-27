@@ -415,6 +415,7 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             var eventsStarted = false;
             var fontsStarted = false;
             var graphicsStarted = false;
+            var attachmentDataExpected = false;
             subtitle.Paragraphs.Clear();
             // "Marked", " Start", " End", " Style", " Name", " MarginL", " MarginR", " MarginV", " Effect", " Text"
             var indexLayer = 0;
@@ -449,6 +450,7 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     eventsStarted = true;
                     fontsStarted = false;
                     graphicsStarted = false;
+                    attachmentDataExpected = false;
                 }
 
                 // [Fonts]/[Graphics] payload belongs in the footer (like ASSA), not the header.
@@ -459,9 +461,10 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     header.AppendLine(line);
                 }
 
-                if (!string.IsNullOrEmpty(line) && line.TrimStart().StartsWith(';'))
+                if (!string.IsNullOrEmpty(line) && line.TrimStart().StartsWith(';') &&
+                    (!attachmentDataExpected || !IsAttachmentDataLine(line.Trim())))
                 {
-                    // skip comment lines
+                    // Skip script comments; ';' is also a valid character in encoded attachments.
                 }
                 else if (line.Trim().Equals("[events]", StringComparison.OrdinalIgnoreCase))
                 {
@@ -478,12 +481,14 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     eventsStarted = true;
                     fontsStarted = false;
                     graphicsStarted = false;
+                    attachmentDataExpected = false;
                 }
                 else if (line.Trim().Equals("[fonts]", StringComparison.OrdinalIgnoreCase))
                 {
                     eventsStarted = false;
                     fontsStarted = true;
                     graphicsStarted = false;
+                    attachmentDataExpected = false;
                     footer.AppendLine();
                     footer.AppendLine("[Fonts]");
                 }
@@ -492,11 +497,25 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     eventsStarted = false;
                     fontsStarted = false;
                     graphicsStarted = true;
+                    attachmentDataExpected = false;
                     footer.AppendLine();
                     footer.AppendLine("[Graphics]");
                 }
                 else if (fontsStarted || graphicsStarted)
                 {
+                    var data = line.Trim();
+                    if (data.StartsWith("fontname:", StringComparison.OrdinalIgnoreCase) ||
+                        data.StartsWith("filename:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        attachmentDataExpected = data.Length > 9;
+                    }
+                    else if (attachmentDataExpected)
+                    {
+                        // A short final row, blank separator or invalid data ends the attachment.
+                        // The section itself may continue with a comment or another filename.
+                        attachmentDataExpected = data.Length == 80 && IsAttachmentDataLine(data);
+                    }
+
                     footer.AppendLine(line);
                 }
                 else if (eventsStarted && !string.IsNullOrWhiteSpace(line))
@@ -705,6 +724,26 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
             subtitle.Renumber();
             Errors = errors.ToString();
+        }
+
+        private static bool IsAttachmentDataLine(string line)
+        {
+            // Encoded attachment rows are at most 80 ASCII characters, using values 33..96.
+            // The final group needs at least two characters and cannot contain only one sextet.
+            if (line.Length < 2 || line.Length > 80 || line.Length % 4 == 1)
+            {
+                return false;
+            }
+
+            foreach (var c in line)
+            {
+                if (c < '!' || c > '`')
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static TimeCode GetTimeCodeFromString(string time)
