@@ -115,25 +115,83 @@ public class WebVttTest
         Assert.Equal(new[] { "First.", "Second.", "Third.", "Fourth." }, subtitle.Paragraphs.Select(p => p.Text));
     }
 
-    [Fact]
-    public void LoadSubtitleKeepsHeaderBlocksInConcatenatedSegments()
+    [Theory]
+    [InlineData("WEBVTT")]
+    [InlineData("WEBVTT - segment 2")]
+    [InlineData("WEBVTT\tsegment 2")]
+    public void LoadSubtitleKeepsRepeatedHeadersOutOfTextAndEarlierStyles(string signature)
     {
         var vtt = string.Join(Environment.NewLine,
-            "WEBVTT", "", "STYLE", "::cue { color: lime; }", "",
-            "00:00:01.000 --> 00:00:02.000", "First cue.", "",
-            "00:00:02.000 --> 00:00:03.000", "Second cue.", "",
-            "WEBVTT", "", "STYLE", "::cue(.second) { color: cyan; }", "",
+            "WEBVTT", "", "STYLE", "::cue(.speaker) { color: red; }", "",
             "REGION", "id:top", "",
-            "00:00:04.000 --> 00:00:06.000 region:top", "Next cue.");
+            "00:00:01.000 --> 00:00:02.000", "<c.speaker>One</c>", "",
+            "00:00:02.000 --> 00:00:03.000", "Two", "",
+            signature, "Kind: captions", "Language: en", "", "STYLE", "::cue(.speaker) { color: blue; }", "",
+            "REGION", "id:bottom", "",
+            "00:00:04.000 --> 00:00:06.000", "Next cue.");
+
+        var format = new WebVTT();
+        var subtitle = LoadWebVttSubtitle(vtt);
+        var reopened = LoadWebVttSubtitle(format.ToText(subtitle, string.Empty));
+
+        foreach (var item in new[] { subtitle, reopened })
+        {
+            Assert.Contains("REGION" + Environment.NewLine + "id:top", item.Header);
+            Assert.DoesNotContain("color: blue", item.Header);
+            Assert.Equal("Two", item.Paragraphs[1].Text);
+            Assert.Equal("Next cue.", item.Paragraphs[2].Text);
+            format.RemoveNativeFormatting(item, new SubRip());
+            Assert.Equal("<font color=\"red\">One</font>", item.Paragraphs[0].Text);
+        }
+    }
+
+    [Fact]
+    public void LoadSubtitleKeepsNotesAndRegionsBeforeTheSecondCue()
+    {
+        var vtt = string.Join(Environment.NewLine,
+            "WEBVTT", "", "00:00:01.000 --> 00:00:02.000", "One", "",
+            "NOTE", "WEBVTT", "A note", "",
+            "WEBVTT", "", "REGION", "id:bottom", "",
+            "STYLE", "::cue(.guest) { color: cyan; }", "",
+            "00:00:04.000 --> 00:00:06.000 region:bottom", "<c.guest>Two</c>");
 
         var subtitle = LoadWebVttSubtitle(vtt);
 
-        Assert.Contains("STYLE" + Environment.NewLine + "::cue { color: lime; }", subtitle.Header);
-        Assert.Contains("::cue(.second) { color: cyan; }", subtitle.Header);
-        Assert.Contains("REGION" + Environment.NewLine + "id:top", subtitle.Header);
-        Assert.Equal("First cue.", subtitle.Paragraphs[0].Text);
-        Assert.Equal("Second cue.", subtitle.Paragraphs[1].Text);
-        Assert.Equal("Next cue.", subtitle.Paragraphs[2].Text);
+        Assert.Contains("NOTE" + Environment.NewLine + "WEBVTT" + Environment.NewLine + "A note", subtitle.Header);
+        Assert.Contains("REGION" + Environment.NewLine + "id:bottom", subtitle.Header);
+        Assert.Equal("One", subtitle.Paragraphs[0].Text);
+        new WebVTT().RemoveNativeFormatting(subtitle, new SubRip());
+        Assert.Equal("<font color=\"cyan\">Two</font>", subtitle.Paragraphs[1].Text);
+    }
+
+    [Theory]
+    [InlineData(true, 21_000)]
+    [InlineData(false, 11_000)]
+    public void LoadSubtitleHandlesTimestampMapAfterSingleLineBreak(bool useMap, int expectedStart)
+    {
+        var vtt = string.Join(Environment.NewLine,
+            "WEBVTT", "", "00:00:01.000 --> 00:00:02.000", "One",
+            "WEBVTT", "X-TIMESTAMP-MAP=MPEGTS:900000,LOCAL:00:00:00.000", "",
+            "00:00:11.000 --> 00:00:12.000", "Two");
+
+        var settings = Configuration.Settings.SubtitleSettings;
+        var original = settings.WebVttUseMultipleXTimestampMap;
+        var originalMap = settings.WebVttUseXTimestampMap;
+        try
+        {
+            settings.WebVttUseXTimestampMap = true;
+            settings.WebVttUseMultipleXTimestampMap = useMap;
+            var subtitle = LoadWebVttSubtitle(vtt);
+
+            Assert.Equal("One", subtitle.Paragraphs[0].Text);
+            Assert.Equal("Two", subtitle.Paragraphs[1].Text);
+            Assert.Equal(expectedStart, subtitle.Paragraphs[1].StartTime.TotalMilliseconds);
+        }
+        finally
+        {
+            settings.WebVttUseMultipleXTimestampMap = original;
+            settings.WebVttUseXTimestampMap = originalMap;
+        }
     }
 
     [Fact]
