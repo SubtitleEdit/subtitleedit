@@ -51,6 +51,19 @@ public class NOcrCaseFixer : INOcrCaseFixer
                     glyph.Text = "p";
                     eligible = false;
                 }
+                else if (letter is 'Í' or 'Ó' && end - start >= 2 &&
+                         glyph.ImageSplitterItem?.HeightAboveBaseline is >= 15 and var accentedHeight &&
+                         matches[end - 2].ImageSplitterItem?.HeightAboveBaseline is > 0 and var previousHeight)
+                {
+                    // Before the track has supplied reference heights, compare
+                    // the accent in Allí or Irónico with the preceding letter.
+                    var previous = matches[end - 2].Text;
+                    if (previous is "l" or "b" or "d" or "h" && Math.Abs(accentedHeight - previousHeight) <= 2 ||
+                        previous is "a" or "e" or "m" or "n" or "r" && previousHeight >= accentedHeight * 0.7 && previousHeight < accentedHeight)
+                    {
+                        glyph.Text = glyph.Text.ToLowerInvariant();
+                    }
+                }
 
                 // The accent on É extends above the cap height in SPÉCIMEN.
                 // Use the other letters to establish the common height.
@@ -202,6 +215,40 @@ public class NOcrCaseFixer : INOcrCaseFixer
             }
 
             return result.Text;
+        }
+
+        // A larger font after the opening credits can have an x-height equal
+        // to the old cap height. Prefer the original template size when the
+        // current line also places the glyph below the cap line.
+        if (LowercaseLikeUppercase.Contains(result.Text) && result.Height == targetItem.NikseBitmap.Height &&
+            result.Width == targetItem.NikseBitmap.Width && targetItem.Baseline is >= 20 and var currentLine &&
+            targetItem.Top >= currentLine * 0.22 && Math.Abs(targetItem.Top + result.Height - currentLine) <= 2)
+        {
+            return result.Text;
+        }
+
+        // In the larger font the acute accent can put a lowercase ó or ś
+        // above the previous cap height. Look for a detached accent and
+        // a short body. The body of Ó or Ś fills more of the same box.
+        if (result.Text is "ó" or "ś" && targetItem.NikseBitmap.Height >= 30)
+        {
+            var bitmap = targetItem.NikseBitmap;
+            var row = 0;
+            while (row < bitmap.Height / 3 && !bitmap.IsHorizontalLineTransparent(row))
+            {
+                row++;
+            }
+
+            var accentHeight = row;
+            while (row < bitmap.Height / 2 && bitmap.IsHorizontalLineTransparent(row))
+            {
+                row++;
+            }
+
+            if (accentHeight < bitmap.Height / 3 && row >= bitmap.Height * 0.30)
+            {
+                return result.Text;
+            }
         }
 
         // The initial capital height is estimated from lowercase letters.

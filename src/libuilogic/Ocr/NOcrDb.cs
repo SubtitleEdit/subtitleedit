@@ -708,6 +708,15 @@ public class NOcrDb
                 return new NOcrChar(match) { Text = "I" };
             }
 
+            // The second stroke of French "Ils" can be a capital I in
+            // the database. Require a short plural s and a word boundary.
+            if (_french && match.Text == "I" && Adjacent(-1) == "I" && Adjacent(-2) is "" or "-" or "–" or "—" &&
+                Adjacent(1) is "s" or "S" && list[index + 1].Top > item.Top + bitmap.Height / 8 &&
+                Adjacent(2) == "" && IsSentenceStart(parentBitmap, list, index - 1, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor))
+            {
+                return new NOcrChar(match) { Text = "l" };
+            }
+
             // Only a sentence-initial pair followed by a word, not a Roman
             // numeral after a name or the last two strokes of III.
             if (_french && match.Text == "I" && Adjacent(-1) == "I" && Adjacent(-2) is "" or "-" or "–" or "—" &&
@@ -736,11 +745,11 @@ public class NOcrDb
         if (!scaled && IsMatch(bitmap, match, 0))
         {
             var alternative = match.Text == "I" ? "l" : "I";
-            // Some English fonts use an identical plain stroke for I and l.
+            // Some English and Spanish fonts use an identical plain stroke for I and l.
             // A rounded corner can leave a single unfilled pixel. Let the
             // existing word rules decide instead of training a competing bar
             // that would also match other fonts when scaled.
-            var plainStroke = _english && match.Text == "I" && !match.Italic &&
+            var plainStroke = (_english && match.Text == "I" || _spanish && match.Text == "l") && !match.Italic &&
                               bitmap.Width * 4 <= bitmap.Height && IsSolidBar(bitmap, allowedMissingCorners: 1);
             if (!plainStroke && GetExactMatchSingle(bitmap, match.MarginTop, requiredText: alternative) == null)
             {
@@ -773,7 +782,8 @@ public class NOcrDb
         {
             text = "l";
         }
-        else if (_spanish && previous.Length == 0 && BeyondBars(1) is "a" or "e" or "o" or "u" or "U" or "í" &&
+        else if (_spanish && (previous.Length == 0 && BeyondBars(1) is "a" or "e" or "o" or "u" or "U" or "í" ||
+                              previous == "A" && BeyondBars(1) is "í" or "Í") &&
                  (Adjacent(-1) is "I" or "l" || Adjacent(1) is "I" or "l"))
         {
             text = "l";
@@ -1006,9 +1016,10 @@ public class NOcrDb
     // clusters. Keep real l + vowel words, ll and foreign contractions.
     private static bool IsSpanishCapitalIWord(string after)
     {
-        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('S', 's').Replace('V', 'v');
+        var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('S', 's').Replace('V', 'v').Replace('Ó', 'ó');
         return word is "d" or "r" or "owa" ||
                word is ['d' or 'g' or 'm' or 'n' or 'r' or 's', 'a' or 'e' or 'i' or 'o' or 'u' or 'á' or 'é' or 'í' or 'ó' or 'ú', ..] ||
+               word is ['g', 'l', ..] or ['s', 'b', ..] ||
                word is ['n', 'c' or 'd' or 'f' or 'g' or 'm' or 's' or 't' or 'v', ..] or ['m', 'p' or 'b', ..];
     }
 
@@ -1018,6 +1029,7 @@ public class NOcrDb
     {
         var word = new string(after.TakeWhile(char.IsLetter).ToArray()).ToLowerInvariant();
         return word is ['n', 'c' or 'd' or 'f' or 'g' or 'j' or 'l' or 'm' or 'n' or 'p' or 'q' or 's' or 't' or 'v', ..]
+            or ['n', 'e', 'r', 't', ..]
             or ['m', 'b' or 'm' or 'p', ..] or ['r', 'a' or 'e' or 'i' or 'o' or 'u', ..]
             or ['s', 'l' or 'i' or 's' or 't', ..] or ['t', 'a', 'l', ..]
             or ['m', 'a', 'g', ..] or ['t', 'e', 'm', ..] or ['c', 'h', 'i', ..] or ['d', 'a', ..]
