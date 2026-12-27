@@ -39,6 +39,8 @@ public class AssaStylesApplyRowMappingTests
             line.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
             vm.ApplyAssaHeader(AdvancedSubStationAlpha.SetResolution(header, 384, 288));
 
+            Assert.Contains(nameof(line.PixelWidthBackgroundBrush), changes);
+            Assert.Contains("384", line.GetCellErrorDetails(SubtitleGridErrorCell.PixelWidth));
             Assert.Contains(nameof(line.TextBackgroundBrush), changes);
             Assert.Contains(nameof(line.AccessibleErrorText), changes);
             Assert.Contains("384", line.GetErrors(null, null));
