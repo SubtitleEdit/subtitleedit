@@ -204,12 +204,11 @@ internal static partial class EditorChrome
         private static Application? _hookedApplication;
 
         private readonly Func<EditorPalette, Color> _pick;
-        private readonly SolidColorBrush _brush;
+        private SolidColorBrush? _brush; // created on the UI thread, the only one that may repaint it
 
         public ThemedBrush(Func<EditorPalette, Color> pick)
         {
             _pick = pick;
-            _brush = new SolidColorBrush(pick(_palette ?? EditorPalette.Default));
             lock (All)
             {
                 All.Add(this);
@@ -235,21 +234,28 @@ internal static partial class EditorChrome
         {
             get
             {
-                // A brush may only be changed on the UI thread; a read from elsewhere (a view model
-                // or test built off the UI thread) gets the brush as it is, and the UI thread
-                // brings it up to date on its next read or theme change.
-                if (Dispatcher.UIThread.CheckAccess())
+                // A brush belongs to the thread that creates it and may only be changed there. A
+                // read from elsewhere (a view model or test built off the UI thread) gets the brush
+                // as it is, or a fixed copy when the UI thread has not created it yet.
+                if (!Dispatcher.UIThread.CheckAccess())
                 {
-                    Hook();
-                    Refresh();
+                    return (IBrush?)_brush ?? new Avalonia.Media.Immutable.ImmutableSolidColorBrush(_pick(Palette));
                 }
 
+                Hook();
+                _brush ??= new SolidColorBrush(_pick(Palette));
+                Refresh();
                 return _brush;
             }
         }
 
         private void Refresh()
         {
+            if (_brush == null)
+            {
+                return;
+            }
+
             var color = _pick(Palette);
             if (_brush.Color != color)
             {

@@ -88,6 +88,25 @@ public class LiveThemeSwitchTests : IDisposable
     }
 
     /// <summary>
+    /// A brush belongs to the thread that creates it. One created on a background thread made every
+    /// later theme switch throw, as the UI thread could not repaint it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task BrushFirstReadOffTheUiThread_StillFollowsTheTheme()
+    {
+        const double opacity = 0.123; // not used by the app, so this is the first read
+        SetTheme(UiTheme.ThemeNameLight);
+        await Task.Run(() => UiUtil.GetTextColor(opacity));
+
+        SetTheme(UiTheme.ThemeNameDark);
+        var brush = Assert.IsAssignableFrom<ISolidColorBrush>(UiUtil.GetTextColor(opacity));
+        Assert.Equal(Colors.White.R, brush.Color.R);
+
+        SetTheme(UiTheme.ThemeNameLight);
+        Assert.Equal(Colors.Black.R, brush.Color.R);
+    }
+
+    /// <summary>
     /// The Dark theme uses the OS accent, but its hovered selected row was always blue.
     /// </summary>
     [AvaloniaTheory]
