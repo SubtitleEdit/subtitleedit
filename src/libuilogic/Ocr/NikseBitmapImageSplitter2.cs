@@ -468,6 +468,18 @@ public class NikseBitmapImageSplitter2
                 lineBitmaps = splitOld;
             }
 
+            // Padding below a tall cue can be returned as an empty line,
+            // hiding the fact that the first part still needs splitting.
+            if (lineBitmaps.Count > 1 && lineBitmaps[^1].NikseBitmap is { } last &&
+                Enumerable.Range(0, last.Height).All(last.IsLineTransparent))
+            {
+                lineBitmaps.RemoveAt(lineBitmaps.Count - 1);
+                if (lineBitmaps.Count == 1 && lineBitmaps[0].NikseBitmap is { } content)
+                {
+                    SplitBetweenDisjointRows(lineBitmaps, content, minLineHeight);
+                }
+            }
+
             // Gate on the height of the actual content, not the bitmap: the VobSub decoder
             // leaves up to seven transparent rows under the text, and one DVD-sized line plus
             // that margin clears 2.2 x minLineHeight - which sent one-line images through the
@@ -589,12 +601,46 @@ public class NikseBitmapImageSplitter2
         }
     }
 
+    // A descender and an accent may occupy consecutive rows. Cut between
+    // them when their ink doesn't touch, even diagonally.
+    private static void SplitBetweenDisjointRows(List<ImageSplitterItem2> lines, NikseBitmap2 content, int minLineHeight)
+    {
+        for (var y = Math.Max(1, minLineHeight); y < content.Height - minLineHeight; y++)
+        {
+            if (content.IsLineTransparent(y - 1) || content.IsLineTransparent(y))
+            {
+                continue;
+            }
+
+            var touches = false;
+            for (var x = 0; x < content.Width; x++)
+            {
+                if (content.GetAlpha(x, y) != 0 && (content.GetAlpha(x, y - 1) != 0 ||
+                    x > 0 && content.GetAlpha(x - 1, y - 1) != 0 ||
+                    x + 1 < content.Width && content.GetAlpha(x + 1, y - 1) != 0))
+                {
+                    touches = true;
+                    break;
+                }
+            }
+
+            if (!touches)
+            {
+                var first = lines[0];
+                first.NikseBitmap = content.CopyRectangle(new NikseRectangle(0, 0, content.Width, y));
+                var second = content.CopyRectangle(new NikseRectangle(0, y, content.Width, content.Height - y));
+                lines.Add(new ImageSplitterItem2(first.X, first.Y + y, second));
+                return;
+            }
+        }
+    }
+
     // A descender can share rows with the accent on the next line. A horizontal
     // cut below both leaves a stray dot or attaches the accent to the word above.
     private static void MoveDetachedAccents(ImageSplitterItem2 upper, ImageSplitterItem2 lower)
     {
         if (upper.NikseBitmap is not { } a || lower.NikseBitmap is not { } b ||
-            upper.X != lower.X || a.Width != b.Width || Math.Abs(lower.Y - upper.Y - a.Height) > 1)
+            upper.X != lower.X || a.Width != b.Width || lower.Y - upper.Y - a.Height is < -1 or > 4)
         {
             return;
         }
@@ -605,7 +651,17 @@ public class NikseBitmapImageSplitter2
             return;
         }
 
-        var start = a.Height - band;
+        // A tall grave accent can fill the bottom quarter. Only widen the
+        // search if the narrower band did not already isolate a mark.
+        if (!TryMoveDetachedAccents(upper, lower, a, b, band, a.Height - band))
+        {
+            TryMoveDetachedAccents(upper, lower, a, b, band, a.Height - Math.Min(a.Height, b.Height) / 3);
+        }
+    }
+
+    private static bool TryMoveDetachedAccents(ImageSplitterItem2 upper, ImageSplitterItem2 lower,
+        NikseBitmap2 a, NikseBitmap2 b, int band, int start)
+    {
         var offset = lower.Y - upper.Y - start;
         var left = 0;
         var top = a.Height;
@@ -675,6 +731,8 @@ public class NikseBitmapImageSplitter2
             lower.Y += merged.CropTopTransparent(0) - offset;
             lower.NikseBitmap = merged;
         }
+
+        return merged != null;
 
         // A period can sit directly above the next line. Only move marks that
         // extend below the upper baseline. Measure it once, before moving any ink.

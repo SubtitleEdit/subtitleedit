@@ -73,6 +73,7 @@ public class NOcrDb
         _swedish = db._swedish;
         _norwegian = db._norwegian;
         _slovenian = db._slovenian;
+        _polish = db._polish;
         _german = db._german;
         _french = db._french;
         _english = db._english;
@@ -687,6 +688,39 @@ public class NOcrDb
     {
         var bitmap = item.NikseBitmap!;
         var scaled = bitmap.Width != match.Width || bitmap.Height != match.Height;
+        var index = list.IndexOf(item);
+        if (index < 0)
+        {
+            return match;
+        }
+
+        string Adjacent(int offset) => GetAdjacentText(parentBitmap, list, index + offset, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+        string BeyondBars(int direction) => SkipBars(parentBitmap, list, index, direction, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
+
+        // A solid vertical stroke has no shape information to distinguish I
+        // from l, even when only one of them was trained at this exact size.
+        if ((_french || _german) && !match.Italic && bitmap.Width * 4 <= bitmap.Height &&
+            IsSolidBar(bitmap))
+        {
+            if (_german && match.Text == "l" && Adjacent(-1) is "" or "-" or "–" or "—" or "\"" &&
+                Adjacent(1) is "c" or "C" && Adjacent(2) == "h" && Adjacent(3) is "" or "." or "," or "!" or "?")
+            {
+                return new NOcrChar(match) { Text = "I" };
+            }
+
+            // Only a sentence-initial pair followed by a word, not a Roman
+            // numeral after a name or the last two strokes of III.
+            if (_french && match.Text == "I" && Adjacent(-1) == "I" && Adjacent(-2) is "" or "-" or "–" or "—" &&
+                index + 2 < list.Count && list[index + 1].SpecialCharacter == " " &&
+                Adjacent(2) is { Length: > 0 } word && (char.IsLower(word[0]) ||
+                 char.IsUpper(word[0]) && list[index + 2].Top > item.Top + bitmap.Height / 8) &&
+                (index == 1 || list[index - 2].SpecialCharacter == Environment.NewLine ||
+                 Adjacent(-2) != "" || IsSentenceStart(parentBitmap, list, index, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor)))
+            {
+                return new NOcrChar(match) { Text = "l" };
+            }
+        }
+
         // Context may break a tie between identical bars, but must preserve a distinct trained glyph.
         if (!scaled && IsMatch(bitmap, match, 0))
         {
@@ -696,15 +730,6 @@ public class NOcrDb
                 return match;
             }
         }
-
-        var index = list.IndexOf(item);
-        if (index < 0)
-        {
-            return match;
-        }
-
-        string Adjacent(int offset) => GetAdjacentText(parentBitmap, list, index + offset, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
-        string BeyondBars(int direction) => SkipBars(parentBitmap, list, index, direction, topMargin, deepSeek, maxWrongPixels, lastDitch, italicFactor);
 
         var text = match.Text;
         var previous = BeyondBars(-1);
@@ -927,6 +952,22 @@ public class NOcrDb
         }
 
         return text != match.Text && OcrCharacters.Any(c => c.Text == text) ? new NOcrChar(match) { Text = text } : match;
+    }
+
+    private static bool IsSolidBar(NikseBitmap2 bitmap)
+    {
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetAlpha(x, y) <= 150)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private bool StartsWithFrenchOrDutchCapitalI(string after)
