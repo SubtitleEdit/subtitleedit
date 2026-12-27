@@ -256,9 +256,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var afterBlankLine = index > 0 && string.IsNullOrEmpty(lines[index - 1]);
                 var signature = line == "WEBVTT" || line.StartsWith("WEBVTT ", StringComparison.Ordinal) ||
                                 line.StartsWith("WEBVTT\t", StringComparison.Ordinal);
-                var joinedSignature = line == "WEBVTT" && (string.IsNullOrEmpty(next) ||
-                    next.StartsWith("X-TIMESTAMP-MAP=", StringComparison.OrdinalIgnoreCase));
-                if (!inBlock && ((afterBlankLine && signature) || joinedSignature))
+                // Some concatenated segments have only a single newline before the signature.
+                // Require a recognizable boundary so ordinary cue text can still start with WEBVTT.
+                if (!inBlock && signature &&
+                    (afterBlankLine || isNextTimeCode ||
+                     (line == "WEBVTT" && string.IsNullOrEmpty(next)) ||
+                     next.StartsWith("X-TIMESTAMP-MAP=", StringComparison.OrdinalIgnoreCase) ||
+                     next.StartsWith("Kind:", StringComparison.OrdinalIgnoreCase) ||
+                     next.StartsWith("Language:", StringComparison.OrdinalIgnoreCase)))
                 {
                     inHeader = true;
                     continue;

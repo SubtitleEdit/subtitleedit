@@ -165,6 +165,29 @@ public class WebVttTest
     }
 
     [Theory]
+    [InlineData("WEBVTT")]
+    [InlineData("WEBVTT\nKind: captions\nLanguage: en\n")]
+    [InlineData("WEBVTT - part 2\nX-TIMESTAMP-MAP=MPEGTS:0,LOCAL:00:00:00.000\n")]
+    [InlineData("WEBVTT\tpart 2\nLanguage: en\n")]
+    public void LoadSubtitleSkipsJoinedHeaderWithoutBlankSeparator(string header)
+    {
+        var subtitle = LoadWebVttSubtitle(
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nOne\n" + header +
+            "\n00:00:03.000 --> 00:00:04.000\nTwo");
+
+        Assert.Equal(new[] { "One", "Two" }, subtitle.Paragraphs.Select(p => p.Text));
+    }
+
+    [Fact]
+    public void LoadSubtitleKeepsSignatureWithinCueText()
+    {
+        var subtitle = LoadWebVttSubtitle(
+            "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nWEBVTT\nis a subtitle format.");
+
+        Assert.Equal("WEBVTT" + Environment.NewLine + "is a subtitle format.", subtitle.Paragraphs.Single().Text);
+    }
+
+    [Theory]
     [InlineData(true, 21_000)]
     [InlineData(false, 11_000)]
     public void LoadSubtitleHandlesTimestampMapAfterSingleLineBreak(bool useMap, int expectedStart)
