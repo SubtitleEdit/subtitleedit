@@ -91,7 +91,7 @@ Good to know:
 - **Color time code overlap**
 - **Color if gap is too short**
 - **Color if gap is in range** — Colors gaps inside the range you set (120-480 ms or 3-12 frames unless changed), for rules that want a gap either closed or clearly open
-- **Custom error rules** — Your own regular expressions, each with a name, a color and optional case matching. Click the "..." button to edit and test them. A matching line is colored and counts as an error in [List errors](list-errors.md) and **Go to next error**. The first matching rule decides the color
+- **Custom error rules** — Your own regular expressions, each with a name, a color and optional case matching. Click the "..." button to edit and test them. A matching line is colored and counts as an error in [List errors](list-errors.md) and **Go to next error**. The first matching rule decides the color; move rules with the arrow buttons or `Ctrl+Up` / `Ctrl+Down` (`Cmd` on macOS)
 - **Show error details on mouse hover** — On by default
 - **Error background color**
 

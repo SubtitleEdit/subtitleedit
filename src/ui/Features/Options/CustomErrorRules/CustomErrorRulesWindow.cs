@@ -144,6 +144,7 @@ public class CustomErrorRulesWindow : Window
 
         AutomationProperties.SetName(grid, Se.Language.Options.Settings.CustomErrorRules);
         ListInput.RunOnDeleteKey(grid, vm.RemoveCommand, () => vm.HasSelectedRule);
+        ListInput.RunOnMoveKeys(grid, vm.MoveUpCommand, vm.MoveDownCommand);
         return EditorChrome.MakeListFrame(grid, clearListBackground: true);
     }
 

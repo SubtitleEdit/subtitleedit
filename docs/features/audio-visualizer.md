@@ -78,7 +78,7 @@ The **audio track** picker only appears when the video has more than one audio t
 
 Switching between waveform and spectrogram is done from the right-click menu, and grid lines are turned on in **Options → Settings → Waveform**; neither is a toolbar button. See [Waveform Toolbar](main-window.md#waveform-toolbar) for the full list.
 
-The toolbar can be toggled from **Video → More → Toggle waveform toolbar**. Subtitle Edit 5 also supports waveform toolbar customization, including button visibility/order and import/export of toolbar settings.
+The toolbar can be toggled from **Video → More → Toggle waveform toolbar**. Subtitle Edit 5 also supports waveform toolbar customization, including button visibility/order and import/export of toolbar settings. `Ctrl+Up` / `Ctrl+Down` (`Cmd` on macOS) moves the selected item in the customization list.
 
 ## Waveform Draw Styles
 

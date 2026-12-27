@@ -94,6 +94,7 @@ public class ExportDialogueListWindow : Window
                 Children = { checkBox, textBlock },
             };
         }, true);
+        ListInput.RunOnMoveKeys(listBox, vm.MoveUpCommand, vm.MoveDownCommand);
 
         var moveButtons = new StackPanel
         {

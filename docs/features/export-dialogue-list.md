@@ -7,7 +7,7 @@ Save the subtitle as an Excel spreadsheet (`.xlsx`) with one row per line, for e
 ## How to Use
 
 1. Open **File → Export → Excel dialogue list (.xlsx)...**
-2. Tick the columns to include and put them in order with the arrow buttons
+2. Tick the columns to include and put them in order with the arrow buttons or `Ctrl+Up` / `Ctrl+Down` (`Cmd` on macOS)
 3. Choose the time code format and the text options
 4. Check the preview on the right. It shows the first 12 rows as they will be saved
 5. Click **Save...** and choose a file name
