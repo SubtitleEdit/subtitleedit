@@ -107,6 +107,7 @@ public class VideoControlsItemsWindow : Window
                 Children = { checkBox, content },
             };
         }, true);
+        ListInput.RunOnMoveKeys(listBox, vm.MoveUpCommand, vm.MoveDownCommand);
 
         // Same as the check box in the list row, but easier to find.
         var eyeIcon = new Optris.Icons.Avalonia.Icon { Value = IconNames.Eye, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };

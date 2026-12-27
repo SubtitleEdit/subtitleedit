@@ -34,7 +34,7 @@ Right-click anywhere in the **column header row** to open the column visibility 
 
 > **Note:** The **Style** and **Layer** columns only appear in the menu when the loaded subtitle format supports them (e.g. ASS/SSA).
 
-**Columns...** at the bottom of the same menu opens a dialog where columns can be shown/hidden and reordered.
+**Columns...** at the bottom of the same menu opens a dialog where columns can be shown/hidden and reordered with the arrow buttons or `Ctrl+Up` / `Ctrl+Down` (`Cmd` on macOS).
 
 <!-- Screenshot: Subtitle grid column header right-click menu showing column toggle options -->
 ![Subtitle Grid Column Menu](../screenshots/subtitle-grid-column-menu.png)

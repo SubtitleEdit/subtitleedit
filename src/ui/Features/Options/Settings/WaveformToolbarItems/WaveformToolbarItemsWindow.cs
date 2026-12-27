@@ -58,6 +58,7 @@ public class WaveformToolbarItemsWindow : Window
                 Children = { checkBox, textBlock },
             };
         }, true);
+        ListInput.RunOnMoveKeys(listBox, vm.MoveUpCommand, vm.MoveDownCommand);
 
         var moveButtons = new StackPanel
         {

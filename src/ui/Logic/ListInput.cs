@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -37,6 +38,41 @@ public static class ListInput
             e.Handled = true;
             command.Execute(null);
         };
+    }
+
+    /// <summary>
+    /// Ctrl+Up/Down on <paramref name="list"/> runs the same commands as the list's Move up/Move
+    /// down buttons. Cmd works too, as macOS takes Ctrl+Up/Down for Mission Control. Ignored while
+    /// a text box inside the list has focus.
+    /// </summary>
+    public static void RunOnMoveKeys(SelectingItemsControl list, ICommand moveUp, ICommand moveDown)
+    {
+        // Tunnel: move the row before the list uses the key to navigate.
+        list.AddHandler(InputElement.KeyDownEvent, (_, e) =>
+        {
+            if (e.Key is not (Key.Up or Key.Down) ||
+                e.KeyModifiers is not (KeyModifiers.Control or KeyModifiers.Meta) || e.Source is TextBox)
+            {
+                return;
+            }
+
+            e.Handled = true;
+            var command = e.Key == Key.Up ? moveUp : moveDown;
+            if (!command.CanExecute(null))
+            {
+                return;
+            }
+
+            command.Execute(null);
+
+            // The moved row gets a new container, so focus left the list with the old one and the
+            // next key press would do nothing.
+            if (list.SelectedItem is { } item)
+            {
+                list.ScrollIntoView(item);
+                list.ContainerFromItem(item)?.Focus();
+            }
+        }, RoutingStrategies.Tunnel);
     }
 
     /// <summary>

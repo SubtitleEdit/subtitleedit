@@ -28,7 +28,7 @@ Subtitle Edit includes an integrated video player for previewing subtitles with 
 
 ## Video Controls
 
-The row of controls under the video can be customized in **Options → Settings → Video player → Edit video controls...**. The dialog shows a live preview; check or uncheck an item to show or hide it, and use **Move up** / **Move down** to change the order. **Reset** restores the default layout.
+The row of controls under the video can be customized in **Options → Settings → Video player → Edit video controls...**. The dialog shows a live preview; check or uncheck an item to show or hide it, and use **Move up** / **Move down**, or `Ctrl+Up` / `Ctrl+Down` (`Cmd` on macOS), to change the order. **Reset** restores the default layout.
 
 - **Play**, **Stop**, **Full screen**, **Video position** (the slider) and **Volume** are laid out left to right in list order. The position slider takes the remaining width.
 - **Position / duration text** and **Video file name** are drawn under the controls. With the position text first (default) it is centered under the slider and the file name is right-aligned; put the file name first to show it on the left and the position text on the right.

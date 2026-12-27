@@ -56,6 +56,7 @@ public class GridColumnsWindow : Window
                 Children = { checkBox, textBlock },
             };
         }, true);
+        ListInput.RunOnMoveKeys(listBox, vm.MoveUpCommand, vm.MoveDownCommand);
 
         var buttonMoveUp = EditorChrome.CreateToolButton("fa-solid fa-arrow-up", Se.Language.General.MoveUp, vm.MoveUpCommand, 28);
         var buttonMoveDown = EditorChrome.CreateToolButton("fa-solid fa-arrow-down", Se.Language.General.MoveDown, vm.MoveDownCommand, 28);
