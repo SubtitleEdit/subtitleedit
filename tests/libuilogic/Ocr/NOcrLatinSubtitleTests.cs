@@ -1132,11 +1132,7 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-polish-small-period", "pl", 17, "- No. - Rankiem.")]
     [InlineData("sup-polish-zginal", "pl", 17, "Pani wiedziała, jak zginął. AREK: Słuchaj.")]
     [InlineData("sup-polish-sasiad", "pl", 17, "Sąsiad poprosił o pozwolenie na broń.")]
-    [InlineData("sup-italic-yourself", "en", 32, "You're the one who should brace yourself!")]
-    [InlineData("sup-italic-luckily", "en", 36, "Luckily, I met the Browns,")]
-    [InlineData("sup-narrator-bracket", "en", 42, "[narrator] Way up in the Arctic,")]
     [InlineData("sup-hi-period", "en", 33, "Hi.")]
-    [InlineData("sup-italic-hi-period", "en", 33, "Hi. This Ok-Ja.")]
     [InlineData("sup-capital-quickly", "en", 16, "Climb! Quickly!")]
     [InlineData("sup-percent-success", "en", 16, "Yes! There is a 99% chance of success!")]
     [InlineData("sup-percent-decimal", "en", 16, "That's 99.9%!")]
@@ -1144,7 +1140,6 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-percent-output", "en", 16, "Engine output 80%.")]
     [InlineData("sup-percent-chance", "en", 16, "and a 50% chance that it's a trap.")]
     [InlineData("sup-percent-complete", "en", 16, "Voltes V is 90% complete.")]
-    [InlineData("sup-italic-ive", "en", 16, "But I've already destroyed that base.")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1196,7 +1191,24 @@ public class NOcrLatinSubtitleTests
         }
     }
 
+    [Theory]
+    [InlineData("sup-italic-yourself", "en", 32, "<i>You're</i> the one who should brace <i>yourself!</i>")]
+    [InlineData("sup-italic-luckily", "en", 36, "<i>Luckily, I met the Browns,</i>")]
+    [InlineData("sup-narrator-bracket", "en", 42, "[narrator] <i>Way up in the Arctic,</i>")]
+    [InlineData("sup-italic-hi-period", "en", 33, "<i>Hi. This Ok-Ja.</i>")]
+    [InlineData("sup-italic-ive", "en", 16, "<i>But I've already destroyed that base.</i>")]
+    public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
+    {
+        foreach (var batch in new[] { false, true })
+        {
+            Assert.Equal(expected, RecognizeFormattedSubtitle(fixture, language, minHeight, batch));
+        }
+    }
+
     private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false, NOcrCaseFixer? caseFixer = null)
+        => RecognizeFormattedSubtitle(fixture, language, minHeight, batch, trimPadding, caseFixer).Replace("<i>", "").Replace("</i>", "");
+
+    private static string RecognizeFormattedSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false, NOcrCaseFixer? caseFixer = null)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png"));
         var parent = new NikseBitmap2(image);
@@ -1234,7 +1246,7 @@ public class NOcrLatinSubtitleTests
 
         var spaced = NOcrSpaceDetector.FixSpacingAfterRecognition(matches, pixelsAreSpace, letters);
         NOcrCaseFixer.FixUppercaseWords(spaced);
-        return ItalicTextMerger.MergeWithItalicTags(spaced).Replace("<i>", "").Replace("</i>", "").ReplaceLineEndings(" ");
+        return ItalicTextMerger.MergeWithItalicTags(spaced).ReplaceLineEndings(" ");
     }
 
     [Fact]
