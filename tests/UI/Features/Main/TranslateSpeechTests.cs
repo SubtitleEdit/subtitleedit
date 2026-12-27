@@ -200,14 +200,34 @@ public class TranslateSpeechTests : IDisposable
         Assert.Equal("de", textToSpeech.SelectedLanguage?.Code);
         Assert.True(textToSpeech.DoGenerateVideoFile);
         Assert.True(Se.Settings.Video.TextToSpeech.RemoveOriginalSpeech);
+        Assert.True(Se.Settings.Video.TextToSpeech.VadSilenceCompressionEnabled);
+        Assert.True(Se.Settings.Video.TextToSpeech.HighQualityTimeStretchEnabled);
 
         typeof(TextToSpeechViewModel).GetMethod("SaveSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(textToSpeech, null);
         window.Close();
 
         var settings = Se.Settings.Video.TextToSpeech;
         Assert.Equal(("Piper", "My voice", false, false), (settings.Engine, settings.Voice, settings.GenerateVideoFile, settings.RemoveOriginalSpeech));
+        Assert.Equal((false, false), (settings.VadSilenceCompressionEnabled, settings.HighQualityTimeStretchEnabled));
         Assert.Equal("French", settings.CosyVoice3CrispAsrLanguage);
         Assert.Equal((new CosyVoice3CrispAsr().Name, "de"), (settings.TranslateSpeechEngine, settings.TranslateSpeechLanguage));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, 4000.0)]
+    [InlineData(1, null)] // nothing after it
+    public async Task SpeakingSelectedLines_StopsBeforeTheLineAfterThem(int selectedRow, double? expected)
+    {
+        var vm = ShowMainWindow();
+        await vm.ShowVideoTranslateSpeechCommand.ExecuteAsync(null); // opens lines at 1 and 4 seconds
+        Dispatcher.UIThread.RunJobs();
+        vm.SubtitleGrid.SelectedItems!.Clear();
+        vm.SubtitleGrid.SelectedItems.Add(vm.Subtitles[selectedRow]);
+        Dispatcher.UIThread.RunJobs();
+
+        await vm.ShowVideoTextToSpeechSelectedLinesCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, _dialogs.TextToSpeech!.FollowingLineStartMs);
     }
 
     [AvaloniaFact]

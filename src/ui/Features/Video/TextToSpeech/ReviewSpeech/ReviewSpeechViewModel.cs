@@ -130,6 +130,9 @@ public partial class ReviewSpeechViewModel : ObservableObject
     /// <summary>The audio track to cut the voice of a line from, or -1 for the first one.</summary>
     public int AudioTrackFfIndex { get; set; } = -1;
 
+    /// <summary>See <see cref="TextToSpeechViewModel.FollowingLineStartMs"/>.</summary>
+    public double? FollowingLineStartMs { get; set; }
+
     public bool OkPressed { get; private set; }
 
     // Text edits made in this window, published on OK so the caller can offer to apply them to
@@ -417,13 +420,13 @@ public partial class ReviewSpeechViewModel : ObservableObject
                 Text = p.Paragraph.Text,
                 SpokenText = p.SpokenText,
                 Voice = p.Voice == null ? string.Empty : p.Voice.ToString(),
-                Speed = Math.Round(p.SpeedFactor, 2).ToString(CultureInfo.CurrentCulture),
                 Cps = Math.Round(p.Paragraph.GetCharactersPerSecond(), 2).ToString(CultureInfo.CurrentCulture),
                 StepResult = p,
                 OriginalText = p.Paragraph.Text,
                 OriginalStartMs = p.Paragraph.StartTime.TotalMilliseconds,
                 OriginalEndMs = p.Paragraph.EndTime.TotalMilliseconds,
             };
+            row.SetSpeed(p.SpeedFactor);
             row.StartHistory();
             Lines.Add(row);
 
@@ -1177,7 +1180,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
         // Restore the real speed factor too, not just the display string - otherwise Export
         // writes the previous SpeedFactor next to this entry's audio file.
         line.StepResult.SpeedFactor = picked.Speed;
-        line.Speed = Math.Round(picked.Speed, 2).ToString(CultureInfo.CurrentCulture);
+        line.SetSpeed(picked.Speed);
 
         // Mirror the click-to-sync behaviour so the left panel immediately reflects the picked
         // history entry's engine/model/voice/instruction.
@@ -1503,7 +1506,7 @@ public partial class ReviewSpeechViewModel : ObservableObject
                 adjustSpeedStepResult.EngineName = engine.Name;
                 adjustSpeedStepResult.Model = model ?? string.Empty;
                 adjustSpeedStepResult.Instruction = instruction ?? string.Empty;
-                line.Speed = Math.Round(adjustSpeedStepResult.SpeedFactor, 2).ToString(CultureInfo.CurrentCulture);
+                line.SetSpeed(adjustSpeedStepResult.SpeedFactor);
                 line.Cps = Math.Round(adjustSpeedStepResult.Paragraph.GetCharactersPerSecond(), 2).ToString(CultureInfo.CurrentCulture);
                 line.StepResult = adjustSpeedStepResult;
                 line.Voice = voice.ToString();
@@ -1682,8 +1685,12 @@ public partial class ReviewSpeechViewModel : ObservableObject
             ? outputFileNameTrim
             : item.CurrentFileName;
 
-        // Step 2: VAD-based internal silence compression
-        if (doVad)
+        var lastLineLimitMs = next == null ? await TtsLineTiming.GetLastLineLimitMsAsync(_videoFileName, FollowingLineStartMs) : null;
+        var addDuration = TtsLineTiming.GetBorrowedMs(p, next?.StepResult.Paragraph, lastLineLimitMs);
+        var mediaInfo = FfmpegMediaInfo.Parse(currentFile);
+
+        // Step 2: VAD-based internal silence compression - a line that fits keeps its natural pauses
+        if (doVad && mediaInfo.Duration?.TotalMilliseconds > p.DurationTotalMilliseconds + addDuration)
         {
             var vadOutput = Path.Combine(_waveFolder, $"vad_{Guid.NewGuid()}.wav");
             _tempAudioFiles.Add(vadOutput);
@@ -1693,21 +1700,10 @@ public partial class ReviewSpeechViewModel : ObservableObject
             if (File.Exists(vadOutput) && new FileInfo(vadOutput).Length > 0)
             {
                 currentFile = vadOutput;
+                mediaInfo = FfmpegMediaInfo.Parse(currentFile);
             }
         }
 
-        var addDuration = 0d;
-        if (next != null && p.EndTime.TotalMilliseconds < next.StepResult.Paragraph.StartTime.TotalMilliseconds)
-        {
-            var diff = next.StepResult.Paragraph.StartTime.TotalMilliseconds - p.EndTime.TotalMilliseconds;
-            addDuration = Math.Min(1000, diff);
-            if (addDuration < 0)
-            {
-                addDuration = 0;
-            }
-        }
-
-        var mediaInfo = FfmpegMediaInfo.Parse(currentFile);
         // Duration is null when ffmpeg could not read the file - keep the audio unstretched
         // (same policy as the main pipeline) instead of NRE'ing into the generic error dialog.
         if (mediaInfo.Duration == null || mediaInfo.Duration.TotalMilliseconds <= p.DurationTotalMilliseconds + addDuration)

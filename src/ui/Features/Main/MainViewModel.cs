@@ -13963,7 +13963,8 @@ public partial class MainViewModel :
             }
         }
 
-        await TextToSpeech(sub, original, selectedItems);
+        var following = Subtitles.Skip(Subtitles.IndexOf(ordered[^1]) + 1).FirstOrDefault(p => !p.IsReferenceOnly);
+        await TextToSpeech(sub, original, selectedItems, followingLineStartMs: following?.StartTime.TotalMilliseconds);
         _shortcutManager.ClearKeys();
     }
 
@@ -14233,7 +14234,8 @@ public partial class MainViewModel :
 
     /// <param name="onlyRows">The rows <paramref name="subtitle"/> was built from, or null for the whole grid.</param>
     /// <param name="translateSpeechLanguage">Start ready to dub the video into this language.</param>
-    private async Task TextToSpeech(Subtitle subtitle, Subtitle? originalSubtitle, ISet<SubtitleLineViewModel>? onlyRows, string? translateSpeechLanguage = null)
+    /// <param name="followingLineStartMs">Start of the first line after <paramref name="onlyRows"/>, if any.</param>
+    private async Task TextToSpeech(Subtitle subtitle, Subtitle? originalSubtitle, ISet<SubtitleLineViewModel>? onlyRows, string? translateSpeechLanguage = null, double? followingLineStartMs = null)
     {
         var result = await ShowDialogAsync<TextToSpeechWindow, TextToSpeechViewModel>(vm =>
         {
@@ -14246,6 +14248,7 @@ public partial class MainViewModel :
             vm.Initialize(subtitle, SelectedSubtitleFormat,
                 _videoFileName ?? string.Empty, AudioPeaks, Path.GetTempPath(),
                 originalSubtitle);
+            vm.FollowingLineStartMs = followingLineStartMs;
             if (!string.IsNullOrEmpty(translateSpeechLanguage))
             {
                 vm.PrepareForTranslatedSpeech(translateSpeechLanguage, _audioTrack?.FfIndex ?? -1);

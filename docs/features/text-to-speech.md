@@ -349,7 +349,7 @@ Each subtitle line is shown as a row with the following columns:
 | **#** | Subtitle line number |
 | **Voice** | The voice used for that line |
 | **Chars/sec** | Characters per second for the subtitle line |
-| **Speed** | The speed factor applied to fit the audio into the subtitle's duration |
+| **Speed** | The speed factor applied to fit the audio into the subtitle's duration. Red when above 1.5, where speech gets hard to follow |
 | **Text** | The subtitle text |
 
 Select a line to edit its subtitle text in the field below the grid. Use **Spoken text** below that field to override what the engine reads when you regenerate the line. Clicking **OK** in the Text to speech window applies subtitle text edits to the main window.

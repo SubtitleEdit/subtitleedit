@@ -219,9 +219,19 @@ public class ReviewSpeechWindow : Window
         lineGrid.Columns.Add(new SeTableViewColumn
         {
             Header = Se.Language.General.Speed,
-            Binding = new Binding(nameof(ReviewRow.Speed)),
+            NameBinding = new Binding(nameof(ReviewRow.Speed)),
+            CellTemplate = new FuncDataTemplate<ReviewRow>((_, _) =>
+            {
+                var cell = InitListViewAndEditBox.MakeErrorCell(nameof(ReviewRow.SpeedBackgroundBrush));
+                cell.Child = new TextBlock
+                {
+                    VerticalAlignment = VerticalAlignment.Center,
+                    [!TextBlock.TextProperty] = new Binding(nameof(ReviewRow.Speed)),
+                };
+                return cell;
+            }),
             Width = new GridLength(70),
-            CellTheme = UiUtil.TableViewCellTheme,
+            CellTheme = UiUtil.TableViewNoPaddingCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
         });
         lineGrid.Columns.Add(new SeTableViewColumn
