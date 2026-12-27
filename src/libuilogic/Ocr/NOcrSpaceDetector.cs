@@ -206,7 +206,10 @@ public class NOcrSpaceDetector
             var minimumBody = char.IsLetter(left.Text[0])
                 ? MinimumLetterBodyGap(baseline, left.Text == "f")
                 : Math.Max(height, baseline) * WideBodyGapShare;
-            if (body < 0 || (hasSpace ? body >= height * 0.25 : body < minimumBody))
+            // Widely tracked italic capitals can clear the ordinary threshold
+            // inside a word. Check the slanted gap even if the splitter added a space.
+            var capitals = char.IsUpper(left.Text[^1]) && char.IsUpper(right.Text[0]);
+            if (body < 0 || (hasSpace ? !capitals && body >= height * 0.25 : body < minimumBody))
             {
                 continue;
             }
@@ -226,12 +229,17 @@ public class NOcrSpaceDetector
                 }
             }
 
+            if (capitals)
+            {
+                required = Math.Max(required, height * 0.25);
+            }
+
             if (!hasSpace && gap >= required)
             {
                 var space = new ImageSplitterItem2(" ") { SpacePixels = (int)Math.Round(gap) };
                 matches.Insert(i, new NOcrChar { Text = " ", ImageSplitterItem = space });
             }
-            else if (hasSpace && gap >= 0 && gap < height * (left.ExpandCount > 1 ? 0.18 : 0.125) && char.IsLetter(left.Text[0]) && char.IsLetter(right.Text[0]))
+            else if (hasSpace && gap >= 0 && gap < height * (capitals ? 0.25 : left.ExpandCount > 1 ? 0.18 : 0.125) && char.IsLetter(left.Text[0]) && char.IsLetter(right.Text[0]))
             {
                 matches.RemoveAt(i - 1);
             }
