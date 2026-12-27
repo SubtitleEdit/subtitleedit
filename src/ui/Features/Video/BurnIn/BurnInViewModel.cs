@@ -1786,10 +1786,16 @@ public partial class BurnInViewModel : ObservableObject
             return;
         }
 
-        if (SelectedJobItem != null)
+        if (SelectedJobItem == null)
         {
-            JobItems.Remove(SelectedJobItem);
+            return;
         }
+
+        var idx = JobItems.IndexOf(SelectedJobItem);
+        JobItems.Remove(SelectedJobItem);
+
+        // Keep a selection so repeated Remove clicks keep working down the list.
+        SelectedJobItem = JobItems.Count > 0 ? JobItems[Math.Clamp(idx, 0, JobItems.Count - 1)] : null;
     }
 
     [RelayCommand]
