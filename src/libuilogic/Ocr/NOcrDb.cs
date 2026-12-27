@@ -2951,6 +2951,14 @@ public class NOcrDb
         // Allow about twice the size per axis, as between a DVD and a Blu-ray rendering.
         var area = bitmap.Width * bitmap.Height;
         var ocArea = oc.Width * oc.Height;
+        // A three-pixel dot has too little detail to distinguish a period from
+        // the head of a comma when scaled up. Keep these dots at native size.
+        if (oc.Text == "." && oc.Width <= 3 && oc.Height <= 3 &&
+            (bitmap.Width != oc.Width || bitmap.Height != oc.Height))
+        {
+            return false;
+        }
+
         var smallArea = Math.Min(area, ocArea);
         if (smallArea < SmallGlyphAreaLimit && Math.Max(area, ocArea) > smallArea * SmallGlyphMaxAreaRatio)
         {

@@ -1123,6 +1123,28 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-french-socrate", "fr", 30, "Il pensa à Socrate qui, mis à part son génie philosophique,..")]
     [InlineData("sup-italic-hurts", "en", 35, "♪ And it hurts the most ♪")]
     [InlineData("sup-french-sursaute", "fr", 30, "Il sursaute.")]
+    [InlineData("sup-czech-caron", "cs", 22, "Otoč ho k sobě čelem. Poznej se s nepřítelem.")]
+    [InlineData("sup-danish-maaske", "da", 21, "- En biltyv, der mister herredømmet? - Måske. Se det her.")]
+    [InlineData("sup-danish-age", "da", 21, "Bibliotekar, 34 år, ugift. Bor hos sin mor.")]
+    [InlineData("sup-danish-number", "da", 21, "Han blev bundet, tævet og kvalt. Desuden havde han 133 gamle sår.")]
+    [InlineData("sup-danish-loebe", "da", 21, "- Hvorfor fanden lod du ham løbe? - Han stak bare af.")]
+    [InlineData("sup-polish-duszac", "pl", 17, "DUSZĄC SIĘ: Panie Mietku...")]
+    [InlineData("sup-polish-small-period", "pl", 17, "- No. - Rankiem.")]
+    [InlineData("sup-polish-zginal", "pl", 17, "Pani wiedziała, jak zginął. AREK: Słuchaj.")]
+    [InlineData("sup-polish-sasiad", "pl", 17, "Sąsiad poprosił o pozwolenie na broń.")]
+    [InlineData("sup-italic-yourself", "en", 32, "You're the one who should brace yourself!")]
+    [InlineData("sup-italic-luckily", "en", 36, "Luckily, I met the Browns,")]
+    [InlineData("sup-narrator-bracket", "en", 42, "[narrator] Way up in the Arctic,")]
+    [InlineData("sup-hi-period", "en", 33, "Hi.")]
+    [InlineData("sup-italic-hi-period", "en", 33, "Hi. This Ok-Ja.")]
+    [InlineData("sup-capital-quickly", "en", 16, "Climb! Quickly!")]
+    [InlineData("sup-percent-success", "en", 16, "Yes! There is a 99% chance of success!")]
+    [InlineData("sup-percent-decimal", "en", 16, "That's 99.9%!")]
+    [InlineData("sup-percent-efficiency", "en", 16, "Sir. Efficiency is 0.6% lower than expected..")]
+    [InlineData("sup-percent-output", "en", 16, "Engine output 80%.")]
+    [InlineData("sup-percent-chance", "en", 16, "and a 50% chance that it's a trap.")]
+    [InlineData("sup-percent-complete", "en", 16, "Voltes V is 90% complete.")]
+    [InlineData("sup-italic-ive", "en", 16, "But I've already destroyed that base.")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1160,7 +1182,21 @@ public class NOcrLatinSubtitleTests
         Assert.Equal("Znów mamy kogoś na komendzie. Śmieszny, mały Żyd, dużo mówi.", text, ignoreCase: true);
     }
 
-    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false)
+    [Theory]
+    [InlineData("sup-danish-maaske", "sup-danish-undskyld", "da", 21, "Undskyld.")]
+    [InlineData("sup-percent-efficiency", "sup-remote-control", "en", 16, "I'll dispatch Fighter Two by remote control.")]
+    [InlineData("sup-polish-sasiad", "sup-polish-drzacym", "pl", 17, "DRŻĄCYM GŁOSEM: Ksiądz Mateusz? Mateusz.")]
+    public void ShippedDatabase_RecognizesSubtitleWithEarlierLetterHeights(string reference, string fixture, string language, int minHeight, string expected)
+    {
+        foreach (var batch in new[] { false, true })
+        {
+            var caseFixer = new NOcrCaseFixer();
+            RecognizeSubtitle(reference, language, minHeight, batch, caseFixer: caseFixer);
+            Assert.Equal(expected, RecognizeSubtitle(fixture, language, minHeight, batch, caseFixer: caseFixer));
+        }
+    }
+
+    private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false, NOcrCaseFixer? caseFixer = null)
     {
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "Ocr", "LargeLatin", fixture + ".png"));
         var parent = new NikseBitmap2(image);
@@ -1173,7 +1209,7 @@ public class NOcrLatinSubtitleTests
         letters = new NOcrSpaceDetector().RemoveFalseSpaces(letters, out var pixelsAreSpace);
         var db = LoadLatin();
         db.SetLanguageHint(language);
-        var caseFixer = new NOcrCaseFixer();
+        caseFixer ??= new NOcrCaseFixer();
         var matches = new List<NOcrChar>();
         for (var i = 0; i < letters.Count; i++)
         {
@@ -1281,6 +1317,28 @@ public class NOcrLatinSubtitleTests
         Assert.Equal("l", Read(1));
         Assert.Equal("l", Read(3));
         Assert.Equal("'", Read(4));
+    }
+
+    [Fact]
+    public void DvdItalicCommaKeepsItsSlantAtTheBaseline()
+    {
+        var bitmap = FromMask("""
+            ..###
+            .###.
+            .###.
+            ..##.
+            .##..
+            ##...
+            """);
+        var comma = new ImageSplitterItem2(0, 16, bitmap) { Top = 16, Baseline = 19 };
+        List<ImageSplitterItem2> letters = [Letter("a", 9), Letter("b", 0), Letter("e", 9), comma];
+        var db = LoadLatin();
+        foreach (var batch in new[] { false, true })
+        {
+            var match = db.GetMatch(bitmap, letters, comma, comma.Top, true, 25, lastDitch: batch, italicFactor: batch ? 0 : 0.2);
+            Assert.Equal(",", match?.Text);
+            Assert.True(match!.Italic);
+        }
     }
 
     [Fact]
