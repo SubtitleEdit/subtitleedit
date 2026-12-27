@@ -1254,8 +1254,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 ? string.Join(Environment.NewLine, text.SplitToLines().Select(RemoveHearingImpairedTagsInsideLine))
                 : RemoveHearingImpairedTagsInsideLine(text);
             // Interjection removal needs a list; the caller supplies one via ReloadInterjection.
-            // Without this guard a caller that enables the setting but never loads a list (the
-            // seconv "removetextforhi" path) dereferenced null inside RemoveInterjection.
+            // Without this guard a caller that enables the setting but never loads a list
+            // dereferenced null inside RemoveInterjection.
             if (Settings.RemoveInterjections && _interjections != null)
             {
                 text = RemoveInterjections(text, originalAfterU2010Replace);

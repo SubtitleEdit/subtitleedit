@@ -4,6 +4,7 @@ using Nikse.SubtitleEdit.Core.Forms;
 using Nikse.SubtitleEdit.Core.Interfaces;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.UiLogic.MergeContinuationLines;
+using Nikse.SubtitleEdit.UiLogic.RemoveTextForHearingImpaired;
 using Nikse.SubtitleEdit.UiLogic.SubtitleLoading;
 using Spectre.Console;
 using System.Globalization;
@@ -780,6 +781,12 @@ internal static class LibSEIntegration
                     var hiSettings = new RemoveTextForHISettings(subtitle);
                     var hiLib = new RemoveTextForHI(hiSettings);
                     var hiLanguage = SubtitleLanguageDetector.Detect(subtitle);
+                    if (hiSettings.RemoveInterjections && DefaultInterjections.Find(hiLanguage) is { } interjections)
+                    {
+                        // Without a list the remover skips the interjections without a word.
+                        hiLib.ReloadInterjection(interjections.Interjections, interjections.SkipStartList);
+                    }
+
                     var hiIndex = subtitle.Paragraphs.Count - 1;
                     while (hiIndex >= 0)
                     {

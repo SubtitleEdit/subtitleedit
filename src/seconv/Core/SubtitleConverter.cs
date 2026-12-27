@@ -1203,11 +1203,6 @@ internal class SubtitleConverter
             }
         }
 
-        if (options.Renumber.HasValue)
-        {
-            subtitle.Renumber(options.Renumber.Value);
-        }
-
         if (options.AdjustDurationMs.HasValue)
         {
             subtitle.AdjustDisplayTimeUsingSeconds(options.AdjustDurationMs.Value / 1000.0, null);
@@ -1261,6 +1256,13 @@ internal class SubtitleConverter
         if (!string.IsNullOrWhiteSpace(options.MultipleReplaceFile))
         {
             MultipleReplaceLoader.Apply(subtitle, options.MultipleReplaceFile);
+        }
+
+        // After everything that removes, merges or splits cues: those steps renumber from 1, which
+        // threw away the requested start number.
+        if (options.Renumber.HasValue)
+        {
+            subtitle.Renumber(options.Renumber.Value);
         }
 
         var normalizedFormat = LibSEIntegration.NormalizeFormatName(options.Format);
