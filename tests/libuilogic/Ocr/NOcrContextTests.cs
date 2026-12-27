@@ -39,6 +39,21 @@ public class NOcrContextTests
         Assert.Equal(expected, string.Concat(letters.Select(c => c.Text)));
     }
 
+    [Theory]
+    [InlineData("RoII", 23, false, "Roll")]
+    [InlineData("RoII", 32, false, "RoII")]
+    [InlineData("pro wI", 23, false, "pro wI")]
+    [InlineData("prowI", 23, true, "prowI")]
+    [InlineData("prowI", 23, false, "prowl")]
+    [InlineData("prowIn", 23, false, "prowIn")]
+    public void FinalStrokeRequiresAShortNeighborAndRespectsManualInput(string input, int height, bool manual, string expected)
+    {
+        var letters = input.Select(c => Letter(c, c is 'w' or 'o' ? height : 32)).ToList();
+        var last = letters[^1].ImageSplitterItem!;
+        NOcrCaseFixer.FixUppercaseWords(letters, manual ? new HashSet<ImageSplitterItem2> { last } : null);
+        Assert.Equal(expected, string.Concat(letters.Select(c => c.Text)));
+    }
+
     [Fact]
     public void CapitalAccentDoesNotDistortTheWordHeight()
     {
@@ -97,6 +112,23 @@ public class NOcrContextTests
     {
         var item = new ImageSplitterItem2(0, top, new NikseBitmap2(22, height)) { Top = top, Baseline = baseline };
         Assert.Equal(expected, new NOcrCaseFixer().FixUppercaseLowercaseIssues(item, new NOcrChar(text)));
+    }
+
+    [Theory]
+    [InlineData(9, "c")]
+    [InlineData(1, "C")]
+    public void LargerFont_UsesExactLowercaseTemplatePositionAfterWarmup(int marginTop, string expected)
+    {
+        var fixer = new NOcrCaseFixer();
+        foreach (var letter in "earHET")
+        {
+            var height = char.IsUpper(letter) ? 41 : 31;
+            fixer.FixUppercaseLowercaseIssues(Letter(letter, height).ImageSplitterItem!, new NOcrChar(letter.ToString()));
+        }
+
+        var item = new ImageSplitterItem2(0, 9, new NikseBitmap2(34, 41)) { Top = 9, Baseline = 51 };
+        var match = new NOcrChar("c") { Width = 34, Height = 41, MarginTop = marginTop };
+        Assert.Equal(expected, fixer.FixUppercaseLowercaseIssues(item, match));
     }
 
     private static NOcrDb Database() => new(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));

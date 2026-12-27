@@ -86,6 +86,27 @@ public class NOcrCaseFixer : INOcrCaseFixer
                 }
             }
 
+            // The matcher sees raw O/U/W before the case pass makes them
+            // lowercase. Recheck a final stroke or pair in Roll, painful and
+            // prowl once the preceding letter's size and case are known.
+            if (end - start >= 3 && matches[end - 1].Text == "I" &&
+                (end == matches.Count || IsBoundary(matches[end].Text)))
+            {
+                var first = matches[end - 2].Text is "I" or "l" ? end - 2 : end - 1;
+                if (matches[first - 1].Text is "o" or "u" or "w" &&
+                    matches[first - 1].ImageSplitterItem?.HeightAboveBaseline is > 0 and var body &&
+                    matches[end - 1].ImageSplitterItem?.HeightAboveBaseline >= body * 1.15)
+                {
+                    for (var i = first; i < end; i++)
+                    {
+                        if (matches[i].ImageSplitterItem is { } stroke && manualEntries?.Contains(stroke) != true)
+                        {
+                            matches[i].Text = "l";
+                        }
+                    }
+                }
+            }
+
             if (eligible && capitals >= 2 && capitals < end - start && capitals * 2 >= end - start &&
                 (start == 0 || IsBoundary(matches[start - 1].Text)) &&
                 (end == matches.Count || IsBoundary(matches[end].Text)) &&
@@ -219,10 +240,12 @@ public class NOcrCaseFixer : INOcrCaseFixer
 
         // A larger font after the opening credits can have an x-height equal
         // to the old cap height. Prefer the original template size when the
-        // current line also places the glyph below the cap line.
+        // current line also places the glyph below the cap line. Allow a
+        // taller x-height when the saved top margin matches as well.
         if (LowercaseLikeUppercase.Contains(result.Text) && result.Height == targetItem.NikseBitmap.Height &&
             result.Width == targetItem.NikseBitmap.Width && targetItem.Baseline is >= 20 and var currentLine &&
-            targetItem.Top >= currentLine * 0.22 && Math.Abs(targetItem.Top + result.Height - currentLine) <= 2)
+            (targetItem.Top >= currentLine * 0.22 || targetItem.Top == result.MarginTop && targetItem.Top * 6 >= currentLine) &&
+            Math.Abs(targetItem.Top + result.Height - currentLine) <= 2)
         {
             return result.Text;
         }
