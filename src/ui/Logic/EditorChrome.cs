@@ -55,6 +55,28 @@ internal static partial class EditorChrome
     internal static IBrush ThumbnailBrush => ThumbnailColor.Brush;
     internal static IBrush ThumbnailMutedBrush => ThumbnailMutedColor.Brush;
 
+    /// <summary>Semi-transparent borders and separators: white on dark themes, black on light ones.</summary>
+    internal static IBrush NeutralBorderBrush => NeutralBorderColor.Brush;
+
+    /// <summary>The fainter lines between grid cells and column headers.</summary>
+    internal static IBrush GridLineBrush => GridLineColor.Brush;
+
+    /// <summary>White on dark themes and black on light ones, at the given opacity.</summary>
+    internal static IBrush NeutralTextBrush(double opacity)
+    {
+        ThemedBrush? entry;
+        lock (NeutralTextColors)
+        {
+            if (!NeutralTextColors.TryGetValue(opacity, out entry))
+            {
+                entry = Neutral(opacity);
+                NeutralTextColors[opacity] = entry;
+            }
+        }
+
+        return entry.Brush;
+    }
+
     internal static IBrush WindowBrush => WindowColor.Brush;
     internal static IBrush PanelBrush => PanelColor.Brush;
     internal static IBrush StatusBrush => StatusColor.Brush;
@@ -98,6 +120,9 @@ internal static partial class EditorChrome
     /// </summary>
     internal static IBrush OnAccentBrush => OnAccentColor.Brush;
 
+    private static readonly ThemedBrush NeutralBorderColor = Neutral(0.5);
+    private static readonly ThemedBrush GridLineColor = Neutral(0.22);
+    private static readonly System.Collections.Generic.Dictionary<double, ThemedBrush> NeutralTextColors = new();
     private static readonly ThemedBrush StrongTextColor = new(p => p.StrongText);
     private static readonly ThemedBrush ThumbnailColor = new(p => p.Thumbnail);
     private static readonly ThemedBrush ThumbnailMutedColor = new(p => p.ThumbnailMuted);
@@ -161,6 +186,12 @@ internal static partial class EditorChrome
     /// darker light-theme version). Create it once - keep it in a static field - not per control.
     /// </summary>
     internal static IBrush Themed(Color dark, Color light) => new ThemedBrush(p => p.IsDark ? dark : light).Brush;
+
+    private static ThemedBrush Neutral(double opacity)
+    {
+        var alpha = (byte)Math.Round(opacity * 255);
+        return new ThemedBrush(p => p.IsDark ? Color.FromArgb(alpha, 255, 255, 255) : Color.FromArgb(alpha, 0, 0, 0));
+    }
 
     /// <summary>
     /// One palette entry: a single mutable brush shared by every control that uses it. Its color is

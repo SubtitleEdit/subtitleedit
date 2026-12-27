@@ -39,4 +39,35 @@ public class PluginThemeColorsFactoryTests
             appearance.DarkModeForegroundColor = savedForeground;
         }
     }
+
+    /// <summary>
+    /// Themes with a palette of their own send its accent, not the blue of the focused button setting.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(UiTheme.ThemeNameNord, "#FF5E81AC")]
+    [InlineData(UiTheme.ThemeNamePastel, "#FF8E6FD8")]
+    [InlineData(UiTheme.ThemeNameMidnightCinema, "#FFE8A33D")]
+    [InlineData(UiTheme.ThemeNameSakura, "#FFD9466F")]
+    [InlineData(UiTheme.ThemeNameBrownForest, "#FFE5B77E")]
+    [InlineData(UiTheme.ThemeNameLight, "#63123456")]
+    [InlineData(UiTheme.ThemeNameDark, "#63123456")]
+    [InlineData(UiTheme.ThemeNameClassic, "#63123456")]
+    public void Build_SendsTheAccentOfTheTheme(string theme, string expected)
+    {
+        var appearance = Se.Settings.Appearance;
+        var savedTheme = appearance.Theme;
+        var savedAccent = appearance.FocusedButtonBackgroundColor;
+        try
+        {
+            appearance.Theme = theme;
+            appearance.FocusedButtonBackgroundColor = "#63123456";
+
+            Assert.Equal(expected, PluginThemeColorsFactory.Build().AccentColor);
+        }
+        finally
+        {
+            appearance.Theme = savedTheme;
+            appearance.FocusedButtonBackgroundColor = savedAccent;
+        }
+    }
 }

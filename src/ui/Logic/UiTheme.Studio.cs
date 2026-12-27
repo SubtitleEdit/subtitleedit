@@ -83,6 +83,11 @@ public static partial class UiTheme
         _resourceOverrides["SystemControlHighlightListAccentMediumBrush"] = selection;
         _resourceOverrides["SystemControlHighlightListAccentHighBrush"] = selection;
 
+        // Without focus the selection dims. Styles.axaml dims the accent, which is another color here.
+        var dimmedSelection = new SolidColorBrush(palette.Selection, 0.65);
+        _resourceOverrides["SubtitleGridSelectedUnfocusedBackgroundBrush"] = dimmedSelection;
+        _resourceOverrides["ListBoxItemSelectedUnfocusedBackgroundBrush"] = dimmedSelection;
+
         styles.Add(new Style(x => x.OfType<Window>())
         {
             Setters = { new Setter(Window.BackgroundProperty, background) },

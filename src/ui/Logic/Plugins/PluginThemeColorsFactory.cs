@@ -63,7 +63,7 @@ internal static class PluginThemeColorsFactory
             IsDark = isDark,
             BackgroundColor = background.FromColorToHex(),
             ForegroundColor = foreground.FromColorToHex(),
-            AccentColor = palette?.Accent.FromColorToHex() ?? appearance.FocusedButtonBackgroundColor,
+            AccentColor = UiTheme.GetThemeAccentColor(themeName)?.FromColorToHex() ?? appearance.FocusedButtonBackgroundColor,
             BackgroundColorLighter = UiUtil.LightenColor(background, 5).FromColorToHex(),
             BackgroundColorHeader = (palette?.Header ?? UiUtil.LightenColor(background, 15)).FromColorToHex(),
             BookmarkColor = appearance.BookmarkColor,

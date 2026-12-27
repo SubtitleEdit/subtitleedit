@@ -253,45 +253,16 @@ public static partial class UiUtil
         return systemFontNames.First();
     }
 
-    // These brushes are handed out from many hot construction paths (borders, separators,
-    // grid cell themes), so cache immutable instances per theme/opacity instead of allocating
-    // a new SolidColorBrush on every call. ImmutableSolidColorBrush is safe to share.
-    private static readonly Dictionary<(bool IsDark, double Opacity), IBrush> TextBrushCache = new();
-
-    public static IBrush GetTextColor(double opacity = 1.0)
-    {
-        var isDark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
-        var key = (isDark, opacity);
-        if (!TextBrushCache.TryGetValue(key, out var brush))
-        {
-            brush = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(isDark ? Colors.White : Colors.Black, opacity);
-            TextBrushCache[key] = brush;
-        }
-
-        return brush;
-    }
-
-    private static readonly IBrush BorderBrushDark = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Colors.White, 0.5);
-    private static readonly IBrush BorderBrushLight = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Colors.Black, 0.5);
+    // These brushes are handed out from many hot construction paths (borders, separators, grid
+    // cell themes). Each is one shared brush that repaints when the theme changes, so controls
+    // that are open during a theme switch follow it.
+    public static IBrush GetTextColor(double opacity = 1.0) => EditorChrome.NeutralTextBrush(opacity);
 
     // Fainter variant for the TableView's in-body grid lines: drawn as per-cell borders
     // they read stronger than the old DataGrid's gridline pass, so tone them down.
-    private static readonly IBrush GridLineBrushDark = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Colors.White, 0.22);
-    private static readonly IBrush GridLineBrushLight = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Colors.Black, 0.22);
+    public static IBrush GetGridLineBrush() => EditorChrome.GridLineBrush;
 
-    public static IBrush GetGridLineBrush()
-    {
-        return Application.Current?.ActualThemeVariant == ThemeVariant.Dark
-            ? GridLineBrushDark
-            : GridLineBrushLight;
-    }
-
-    public static IBrush GetBorderBrush()
-    {
-        return Application.Current?.ActualThemeVariant == ThemeVariant.Dark
-            ? BorderBrushDark
-            : BorderBrushLight;
-    }
+    public static IBrush GetBorderBrush() => EditorChrome.NeutralBorderBrush;
 
     public static IBrush GetAccentBrush()
     {

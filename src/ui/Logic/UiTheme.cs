@@ -915,6 +915,21 @@ public static partial class UiTheme
         }
     }
 
+    /// <summary>
+    /// Fluent's hovered selected row is the accent at 80% opacity, which is too light for the dark
+    /// theme's light gray text with many accents (the Windows blue among them). Darken it, in the
+    /// same hue, as far as the text needs.
+    /// </summary>
+    private static Color GetDarkSelectedRowHoverColor(Color background, Color foreground)
+    {
+        var accent = Application.Current!.TryGetResource("SystemAccentColor", ThemeVariant.Dark, out var value) && value is Color c
+            ? c
+            : EditorChrome.FallbackAccent;
+        var opaqueBackground = Color.FromRgb(background.R, background.G, background.B);
+        var hover = ColorLegibility.CompositeOver(Color.FromArgb(204, accent.R, accent.G, accent.B), opaqueBackground);
+        return EditorChrome.EditorPalette.EnsureContrast(hover, Color.FromRgb(foreground.R, foreground.G, foreground.B));
+    }
+
     private static void ApplyLighterDark()
     {
         if (Application.Current == null)
@@ -933,8 +948,7 @@ public static partial class UiTheme
         // Override Fluent theme resources for text controls to prevent white foreground on focus/hover
         _resourceOverrides = new ResourceDictionary
         {
-            // Keep selected rows readable with the dark theme's light gray text on hover.
-            ["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(Color.FromRgb(0x06, 0x58, 0x99)),
+            ["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(GetDarkSelectedRowHoverColor(bgColor, foreColor)),
             ["TextControlForeground"] = foregroundBrush,
             ["TextControlForegroundPointerOver"] = foregroundBrush,
             ["TextControlForegroundFocused"] = foregroundBrush,
@@ -1282,7 +1296,7 @@ public static partial class UiTheme
         // The dark Fluent variant fills accent controls with the Light1-3 shades and puts
         // dark text on them, so the brighter frost blues go there.
         _resourceOverrides["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(Color.FromRgb(0x48, 0x63, 0x84));
-        _resourceOverrides["SystemAccentColor"] = Color.FromRgb(0x5E, 0x81, 0xAC); // nord10
+        _resourceOverrides["SystemAccentColor"] = NordAccentColor;
         _resourceOverrides["SystemAccentColorLight1"] = Color.FromRgb(0x81, 0xA1, 0xC1); // nord9
         _resourceOverrides["SystemAccentColorLight2"] = frost;
         _resourceOverrides["SystemAccentColorLight3"] = Color.FromRgb(0x8F, 0xBC, 0xBB); // nord7
@@ -1342,7 +1356,7 @@ public static partial class UiTheme
         var buttonHover = Color.FromRgb(0x35, 0x30, 0x40);
         var buttonPressed = Color.FromRgb(0x40, 0x3A, 0x4C);
         var border = Color.FromRgb(0x3A, 0x34, 0x42);
-        var amber = Color.FromRgb(0xE8, 0xA3, 0x3D);
+        var amber = MidnightCinemaAccentColor;
 
         // The dark Fluent variant fills accent controls with the Light1-3 shades and puts
         // dark text on them.
@@ -1530,7 +1544,7 @@ public static partial class UiTheme
         var mint = Color.FromRgb(227, 246, 236); // Numeric / time code spinners
         var header = Color.FromRgb(232, 222, 252); // Grid header
         var borderColor = Color.FromRgb(196, 180, 232); // Lilac border
-        var accent = Color.FromRgb(142, 111, 216); // Violet
+        var accent = PastelAccentColor;
 
         // Fluent derives selection, focus rings, check boxes, sliders, toggle buttons and
         // progress bars from the accent colors - without these they stay Windows blue.
@@ -1939,10 +1953,24 @@ public static partial class UiTheme
         return themeSetting == ThemeNamePastel ? PastelBackgroundColor : Colors.White;
     }
 
+    /// <summary>
+    /// The accent of the themes that have their own; null for the ones that use the system accent.
+    /// </summary>
+    internal static Color? GetThemeAccentColor(string? themeName) => themeName switch
+    {
+        ThemeNameNord => NordAccentColor,
+        ThemeNamePastel => PastelAccentColor,
+        ThemeNameMidnightCinema => MidnightCinemaAccentColor,
+        ThemeNameSakura => SakuraAccentColor,
+        _ => GetStudioPalette(themeName)?.Accent,
+    };
+
     private static readonly Color ClassicBackgroundColor = Color.FromRgb(236, 233, 216);
     private static readonly Color PastelBackgroundColor = Color.FromRgb(240, 235, 255);
+    private static readonly Color PastelAccentColor = Color.FromRgb(142, 111, 216); // Violet
     internal static readonly Color NordBackgroundColor = Color.FromRgb(0x2E, 0x34, 0x40); // nord0
     internal static readonly Color NordForegroundColor = Color.FromRgb(0xE5, 0xE9, 0xF0); // nord5
+    private static readonly Color NordAccentColor = Color.FromRgb(0x5E, 0x81, 0xAC); // nord10
     private static readonly Color NordAlternatingRowColor = Color.FromRgb(0x34, 0x3B, 0x48);
     internal static readonly Color MidnightCinemaBackgroundColor = Color.FromRgb(0x14, 0x12, 0x18);
     internal static readonly Color MidnightCinemaForegroundColor = Color.FromRgb(0xEC, 0xE6, 0xD9);
