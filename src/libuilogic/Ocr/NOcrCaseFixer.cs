@@ -204,6 +204,40 @@ public class NOcrCaseFixer : INOcrCaseFixer
             return result.Text;
         }
 
+        // A larger font after the opening credits can have an x-height equal
+        // to the old cap height. Prefer the original template size when the
+        // current line also places the glyph below the cap line.
+        if (LowercaseLikeUppercase.Contains(result.Text) && result.Height == targetItem.NikseBitmap.Height &&
+            result.Width == targetItem.NikseBitmap.Width && targetItem.Baseline is >= 20 and var currentLine &&
+            targetItem.Top >= currentLine * 0.22 && Math.Abs(targetItem.Top + result.Height - currentLine) <= 2)
+        {
+            return result.Text;
+        }
+
+        // In the larger font the acute accent can put a lowercase ó or ś
+        // above the previous cap height. Look for a detached accent and
+        // a short body. The body of Ó or Ś fills more of the same box.
+        if (result.Text is "ó" or "ś" && targetItem.NikseBitmap.Height >= 30)
+        {
+            var bitmap = targetItem.NikseBitmap;
+            var row = 0;
+            while (row < bitmap.Height / 3 && !bitmap.IsHorizontalLineTransparent(row))
+            {
+                row++;
+            }
+
+            var accentHeight = row;
+            while (row < bitmap.Height / 2 && bitmap.IsHorizontalLineTransparent(row))
+            {
+                row++;
+            }
+
+            if (accentHeight < bitmap.Height / 3 && row >= bitmap.Height * 0.30)
+            {
+                return result.Text;
+            }
+        }
+
         // The initial capital height is estimated from lowercase letters.
         // Prefer a template at its original size and position while the
         // reference sample is small, especially for tall lowercase accents.

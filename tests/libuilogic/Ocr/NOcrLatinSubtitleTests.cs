@@ -1186,6 +1186,19 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-megumi-ippei", "en", 16, "Megumi, Ippei! Let's go!")]
     [InlineData("sup-ippei-come-back", "en", 16, "Ippei! Come back!")]
     [InlineData("sup-ippei-hyphen", "en", 16, "I-Ippei!")]
+    [InlineData("sup-inertial-control", "en", 35, "Inertial control isn’t on in here, right?")]
+    [InlineData("sup-lucky", "en", 16, "You got lucky this time...")]
+    [InlineData("sup-french-violin", "fr", 32, "Violon envoûtant")]
+    [InlineData("sup-french-ils", "fr", 32, "Ils arrivèrent la nuit suivante.")]
+    [InlineData("sup-danish-minute", "da", 32, "Bliv liggende! 1 minut.")]
+    [InlineData("sup-turnover", "en", 36, "Turnover $1.1 billion.")]
+    [InlineData("sup-spanish-castilla", "es", 27, "¿Una mujer reina de Castilla?")]
+    [InlineData("sup-spanish-majestad", "es", 27, "¿Qué ha sido? Niña, majestad.")]
+    [InlineData("sup-spanish-guerra", "es", 27, "Maldita guerra, que no se acaba. Os necesito aquí, conmigo.")]
+    [InlineData("sup-spanish-exclamation", "es", 27, "¡Majestad!")]
+    [InlineData("sup-spanish-accedi", "es", 27, "¡Pero no accedí a que me faltara al respeto")]
+    [InlineData("sup-spanish-iglesia", "es", 27, "Pero no serán las debilidades de este siervo de la Iglesia")]
+    [InlineData("sup-spanish-rey", "es", 27, "¿Ahora la reina oculta secretos de Estado al rey?")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1224,10 +1237,26 @@ public class NOcrLatinSubtitleTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShippedDatabase_AdaptsToLargerPolishLettersAfterCredits(bool batch)
+    {
+        var caseFixer = new NOcrCaseFixer();
+        string Read(string fixture) => RecognizeSubtitle(fixture, "pl", 40, batch, caseFixer: caseFixer);
+
+        Assert.Equal("PRO MOTION I BEST FILM przedstawiają", Read("sup-slevin-credits"));
+        Assert.Equal("W rolach głównych", Read("sup-slevin-cast"));
+        Assert.Equal("ZABÓJCZY NUMER", Read("sup-slevin-title"));
+        Assert.Equal("Źle mnie zrozumiałeś.", Read("sup-slevin-acute"));
+    }
+
+    [Theory]
     [InlineData("sup-danish-maaske", "sup-danish-undskyld", "da", 21, "Undskyld.")]
     [InlineData("sup-all-day", "sup-price", "en", 34, "$145.00")]
     [InlineData("sup-percent-efficiency", "sup-remote-control", "en", 16, "I'll dispatch Fighter Two by remote control.")]
     [InlineData("sup-polish-sasiad", "sup-polish-drzacym", "pl", 17, "DRŻĄCYM GŁOSEM: Ksiądz Mateusz? Mateusz.")]
+    [InlineData("sup-spanish-guerra", "sup-spanish-alli", "es", 27, "Allí van los mejores hombres para luchar por la mejor causa.")]
+    [InlineData("sup-spanish-guerra", "sup-spanish-ironico", "es", 27, "(Irónico): Ahora sí soy digno de ser informado.")]
     public void ShippedDatabase_RecognizesSubtitleWithEarlierLetterHeights(string reference, string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1269,6 +1298,14 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-italic-dangerous", "en", 16, "<i>No... I can't use something that I know is so dangerous...</i>")]
     [InlineData("sup-italic-chance", "en", 16, "<i>I'll bet everything I have on that chance!</i>")]
     [InlineData("sup-italic-then", "en", 16, "<i>Then I'll kill that wretched Heine,</i>")]
+    [InlineData("sup-italic-trolls", "en", 34, "<i>♪ Yeah, Trolls just wanna have fun ♪</i>")]
+    [InlineData("sup-italic-perfect", "en", 34, "<i>could live in perfect harmony.</i>")]
+    [InlineData("sup-italic-daisuke", "en", 35, "<i>Listen, Daisuke.</i>")]
+    [InlineData("sup-italic-yamato", "en", 35, "This is the <i>Yamato</i>!")]
+    [InlineData("sup-italic-simply", "en", 36, "<i>And you can no longer simply turn up at the station and get a home.</i>")]
+    [InlineData("sup-italic-colonnello", "it", 32, "<i>Sì, eccellente lavoro, colonnello Katsuragi.</i>")]
+    [InlineData("sup-italic-pistol", "da", 32, "<i>Hvis hun ikke havde haft en far med en pistol,</i>")]
+    [InlineData("sup-italic-offices", "en", 34, "<i>For Tom Hansen to find it now in a city of 400,000 offices...</i>")]
     public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })

@@ -26,6 +26,30 @@ public class NOcrSpaceDetectorNumberSpaceTests
     }
 
     [Theory]
+    [InlineData("$", "1", 12, "r $1")]
+    [InlineData("£", "2", 12, "r £2")]
+    [InlineData("€", "3", 12, "r €3")]
+    [InlineData("$", "1", 3, "r$1")]
+    [InlineData("$", "s", 12, "r$s")]
+    public void CurrencyNeedsWordClearanceAndAFollowingDigit(string symbol, string next, int gap, string expected)
+    {
+        var left = Glyph("r");
+        var currency = Glyph(symbol);
+        currency.ImageSplitterItem = new ImageSplitterItem2(10 + gap, 0, new NikseBitmap2(10, 30));
+        left.ImageSplitterItem!.NikseBitmap!.Fill(SkiaSharp.SKColors.White);
+        currency.ImageSplitterItem.NikseBitmap!.Fill(SkiaSharp.SKColors.White);
+        var result = NOcrSpaceDetector.FixSpacingAfterRecognition([left, currency, Glyph(next)], 16);
+        Assert.Equal(expected, string.Concat(result.Select(m => m.Text)));
+    }
+
+    [Fact]
+    public void WideGapAfterOnePreservesWordsButStillJoinsDigits()
+    {
+        Assert.Equal("1 min", Fix(16, Glyph("1"), Space(19), Glyph("m"), Glyph("i"), Glyph("n")));
+        Assert.Equal("12", Fix(16, Glyph("1"), Space(19), Glyph("2")));
+    }
+
+    [Theory]
     [InlineData(14, "1O o")]
     [InlineData(4, "1Oo")]
     public void WideGapSeparatesNumberFromLowercaseWord(int gap, string expected)

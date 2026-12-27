@@ -258,6 +258,15 @@ public class NOcrSpaceDetectorTests
     }
 
     [Fact]
+    public void ClosingQuestionMark_OnlyJoinsAcrossTightGapAfterInvertedQuestionMark()
+    {
+        Assert.Equal("¿a?", Fix(Mark("¿", 0), Mark("a", 10), new(" "), Mark("?", 24, 34)));
+        Assert.Equal("¿a ?", Fix(Mark("¿", 0), Mark("a", 10), new(" "), Mark("?", 31, 34)));
+        Assert.Equal("a ?", Fix(Mark("a", 10), new(" "), Mark("?", 24, 34)));
+        Assert.Equal("¿a? b ?", Fix(Mark("¿", 0), Mark("a", 10), Mark("?", 24, 34), new(" "), Mark("b", 50), new(" "), Mark("?", 64, 34)));
+    }
+
+    [Fact]
     public void SmallPeriod_UsesPrecedingLetterHeight()
     {
         Assert.Equal("d.", Fix(Mark("d", 0, 40), new(" "), Mark(".", 18, 6)));

@@ -216,7 +216,7 @@ public class NOcrSpaceDetector
 
             var gap = ItalicEdge(b, false, 0.25) - ItalicEdge(a, true, 0.25) - 1;
             var required = Math.Max(height * 0.20, pixelsAreSpace * WideBoxGapShare);
-            if (!hasSpace && char.IsLetter(right.Text[0]) && !char.IsDigit(left.Text[^1]))
+            if (!hasSpace && !char.IsDigit(left.Text[^1]) && (char.IsLetter(right.Text[0]) || left.Text == "f"))
             {
                 // In steep italics the top of f or tail of j can reach into
                 // the next box. Project the ink at the steeper angle too.
@@ -351,12 +351,24 @@ public class NOcrSpaceDetector
         var left = matches[index - 1];
         var right = matches[index];
         if (left.ExpandCount > 1 || left.ImageSplitterItem is not { NikseBitmap: { } a } first ||
-            right.ImageSplitterItem is not { NikseBitmap: not null } second || right.Text is not [var c] || !char.IsLetter(c))
+            right.ImageSplitterItem is not { NikseBitmap: not null } second || right.Text is not [var c])
         {
             return 0;
         }
 
         var gap = second.X - first.X - a.Width;
+        // A currency symbol starts a new amount after a word ("Turnover $1").
+        if (c is '$' or '£' or '€' && left.Text is [var before] && char.IsLower(before) &&
+            index + 1 < matches.Count && matches[index + 1].Text is [var digit] && char.IsDigit(digit))
+        {
+            return UprightWordGap(first, second);
+        }
+
+        if (!char.IsLetter(c))
+        {
+            return 0;
+        }
+
         // A capital with a projecting crossbar or hook may start the
         // next sentence well before the usual word gap. Exclude initials.
         if (left.Text == "." && char.IsUpper(c) && index >= 2 &&
@@ -535,6 +547,10 @@ public class NOcrSpaceDetector
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
                 ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
                 (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
+                // The hollow hook can inflate the measured gap. Require the
+                // opening ¿ so French question spacing is left alone.
+                (_, "?") when IsAlphanumeric(left) && matches.FindLastIndex(i - 1, m => m.Text is "¿" or "?") is >= 0 and var mark &&
+                              matches[mark].Text == "¿" => b.Height * 0.2,
                 (_, "!") when IsAlphanumeric(left) => Math.Round(b.Height * 0.25, MidpointRounding.AwayFromZero),
                 _ => 0,
             };
@@ -693,6 +709,14 @@ public class NOcrSpaceDetector
             else
             {
                 limit = pixelsAreSpace + Math.Max(1, (int)Math.Round(pixelsAreSpace * 0.3, MidpointRounding.AwayFromZero));
+            }
+
+            // Even the extra side bearing of a narrow 1 cannot explain
+            // this much clearance before a word ("1 minut", "1.1 billion").
+            if (char.IsLower(next) && match.ImageSplitterItem?.NikseBitmap is { } one &&
+                space.SpacePixels >= one.Height * 0.6)
+            {
+                continue;
             }
 
             if (space.SpacePixels < limit)
