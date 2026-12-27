@@ -9,18 +9,37 @@ namespace LibUiLogicTests.Ocr;
 /// </summary>
 public class SplitterMarkLineTests
 {
-    [Fact]
-    public void AccentSeparatedByThreeRows_BelongsToLowerLine()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(8)]
+    public void AccentSeparatedByThreeRows_BelongsToLowerLine(int width)
     {
         var letters = Split(112, 30, (canvas, paint) =>
         {
             canvas.DrawRect(20, 0, 20, 50, paint);
-            canvas.DrawRect(24, 52, 8, 8, paint);
+            canvas.DrawRect(24, 52, width, 8, paint);
             canvas.DrawRect(20, 63, 20, 49, paint);
         });
 
         Assert.Equal(2, GlyphLineCount(letters));
         Assert.Equal(new[] { 50, 60 }, letters.Where(l => l.NikseBitmap != null).Select(l => l.NikseBitmap!.Height));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void DetachedOgonekStaysWithUpperLine(int gap)
+    {
+        var letters = Split(78, 20, (canvas, paint) =>
+        {
+            canvas.DrawRect(20, 0, 20, 26, paint);
+            canvas.DrawRect(28, 26 + gap, 2, 8, paint);
+            canvas.DrawRect(28, 31 + gap, 6, 3, paint);
+            canvas.DrawRect(20, 46, 20, 26, paint);
+        });
+
+        Assert.Equal(2, GlyphLineCount(letters));
+        Assert.Equal(new[] { 34 + gap, 26 }, letters.Where(l => l.NikseBitmap != null).Select(l => l.NikseBitmap!.Height));
     }
 
     [Theory]

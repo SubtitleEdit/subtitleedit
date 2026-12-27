@@ -1140,6 +1140,23 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-percent-output", "en", 16, "Engine output 80%.")]
     [InlineData("sup-percent-chance", "en", 16, "and a 50% chance that it's a trap.")]
     [InlineData("sup-percent-complete", "en", 16, "Voltes V is 90% complete.")]
+    [InlineData("sup-condensed-because", "en", 14, "Because you have to!")]
+    [InlineData("sup-joined-hyphen-y", "en", 14, "Y-Yes, sir!")]
+    [InlineData("sup-gamilas-base", "en", 35, "Gamilas Pluto Forward Base")]
+    [InlineData("sup-glad", "en", 35, "Glad to hear it.")]
+    [InlineData("sup-joined-y-apostrophe", "en", 35, "Seems they've been trying to take over the dig")]
+    [InlineData("sup-height-fractions", "en", 35, "Height, 7 1/2 inches. Depth, 5 1/4 inches.")]
+    [InlineData("sup-polish-detached-hook", "pl", 12, "Zaraz rozwalę ci łeb!")]
+    [InlineData("sup-polish-capital-hooks", "pl", 20, "WYSTĘPUJĄ")]
+    [InlineData("sup-polish-single-hook", "pl", 12, "WYSTĄPILI")]
+    [InlineData("sup-polish-muzyka", "pl", 20, "MUZYKA")]
+    [InlineData("sup-polish-sultanami", "pl", 20, "Jesteśmy robotnikami, nie sułtanami.")]
+    [InlineData("sup-polish-pamietasz", "pl", 20, "- Pamiętasz? - Przyjaciół byś zbadała.")]
+    [InlineData("sup-polish-three-hooks", "pl", 12, "Ale tę śliczną buźkę zachowam w pamięci.")]
+    [InlineData("sup-polish-azjaci", "pl", 20, "BAJECZNIE BOGACI AZJACI")]
+    [InlineData("sup-polish-zyje", "pl", 44, "Żyję po obu stronach płotu i moja trawa zawsze jest zielona.")]
+    [InlineData("sup-polish-szczesc", "pl", 17, "Szczęść Boże. Ja wiedziałam, że ksiądz żyje!")]
+    [InlineData("sup-polish-gdzie", "pl", 17, "Gdzie ona mieszka? Na Bocznej, dzielnica Zarzekowice.")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1197,12 +1214,31 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-narrator-bracket", "en", 42, "[narrator] <i>Way up in the Arctic,</i>")]
     [InlineData("sup-italic-hi-period", "en", 33, "<i>Hi. This Ok-Ja.</i>")]
     [InlineData("sup-italic-ive", "en", 16, "<i>But I've already destroyed that base.</i>")]
+    [InlineData("sup-italic-apostrophe", "en", 36, "<i>You’re on his island and you only have one man for security?</i>")]
+    [InlineData("sup-italic-salazar", "en", 36, "<i>-Where are you? -I’m on Salazar’s island.</i>")]
+    [InlineData("sup-adjusted", "en", 36, "- Sjøhus, two degrees cooler. - Sjøhus: <i>Temperature adjusted</i>.")]
+    [InlineData("sup-danish-sikkerhed", "da", 21, "<i>Han sagde: \"Ingen sikkerhed.\"</i>")]
+    [InlineData("sup-danish-mishandling", "da", 21, "<i>Nogen har udsat ham for langvarig mishandling.</i>")]
+    [InlineData("sup-italic-cast", "en", 16, "<i>We'll cast ourselves into the maelstrom of war</i>")]
+    [InlineData("sup-italic-solace", "en", 16, "<i>will find solace at their side again</i>")]
+    [InlineData("sup-italic-attack", "en", 16, "<i>They'll attack us, I'm sure of it...</i>")]
     public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
         {
             Assert.Equal(expected, RecognizeFormattedSubtitle(fixture, language, minHeight, batch));
         }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ShippedDatabase_RecognizesItalicBarsAfterLearningLetterHeights(bool batch)
+    {
+        var caseFixer = new NOcrCaseFixer();
+        RecognizeFormattedSubtitle("sup-italic-attack", "en", 16, batch, caseFixer: caseFixer);
+        var text = RecognizeFormattedSubtitle("sup-italic-betting", "en", 16, batch, caseFixer: caseFixer);
+        Assert.Equal("<i>We're betting it all on Voltes V!</i>", text);
     }
 
     private static string RecognizeSubtitle(string fixture, string language, int minHeight, bool batch, bool trimPadding = false, NOcrCaseFixer? caseFixer = null)
