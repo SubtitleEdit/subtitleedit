@@ -1255,7 +1255,14 @@ internal class SubtitleConverter
 
         if (!string.IsNullOrWhiteSpace(options.MultipleReplaceFile))
         {
-            MultipleReplaceLoader.Apply(subtitle, options.MultipleReplaceFile);
+            // Like Batch convert in the app: a cue the rules emptied is deleted, one that was
+            // already empty is kept (#17693).
+            var alreadyEmpty = subtitle.Paragraphs.Where(p => string.IsNullOrEmpty(p.Text)).ToHashSet();
+            if (MultipleReplaceLoader.Apply(subtitle, options.MultipleReplaceFile) > 0 &&
+                subtitle.Paragraphs.RemoveAll(p => string.IsNullOrEmpty(p.Text) && !alreadyEmpty.Contains(p)) > 0)
+            {
+                subtitle.Renumber();
+            }
         }
 
         // After everything that removes, merges or splits cues: those steps renumber from 1, which

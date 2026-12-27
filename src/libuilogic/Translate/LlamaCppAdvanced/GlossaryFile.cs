@@ -93,6 +93,14 @@ public static class GlossaryFile
         }
 
         var sb = new StringBuilder();
+        if (format is Format.Tsv or Format.Csv && pairs.Count > 0 &&
+            IsHeader(new List<string> { OneLine(pairs[0].Key), OneLine(pairs[0].Value) }, null, null))
+        {
+            // A first term like "original = original" or "no = is" would be read back as the header
+            // row and lost, so a real header row goes before it.
+            sb.Append("Source").Append(format == Format.Tsv ? '\t' : ',').Append("Target").Append(Environment.NewLine);
+        }
+
         foreach (var pair in pairs)
         {
             var source = OneLine(pair.Key);
@@ -184,10 +192,43 @@ public static class GlossaryFile
         return firstLine.Contains('=') ? Format.Text : Format.Csv;
     }
 
+    /// <summary>
+    /// The separator used most in the first row. Those inside a quoted field are text, and quotes
+    /// are read as in <see cref="SplitRows"/>: one opens a field only at its start.
+    /// </summary>
     internal static char DetectCsvSeparator(string text)
     {
-        var firstLine = text.Split('\n')[0];
-        return firstLine.Count(c => c == ';') > firstLine.Count(c => c == ',') ? ';' : ',';
+        int commas = 0, semicolons = 0;
+        var inQuotes = false;
+        var atFieldStart = true;
+        foreach (var c in text)
+        {
+            if (inQuotes)
+            {
+                // A doubled quote closes and opens again, which needs atFieldStart to stay true.
+                inQuotes = c != '"';
+            }
+            else if (c == '"' && atFieldStart)
+            {
+                inQuotes = true;
+            }
+            else if (c == ',' || c == ';')
+            {
+                commas += c == ',' ? 1 : 0;
+                semicolons += c == ';' ? 1 : 0;
+                atFieldStart = true;
+            }
+            else if (c == '\r' || c == '\n')
+            {
+                break;
+            }
+            else if (!char.IsWhiteSpace(c))
+            {
+                atFieldStart = false;
+            }
+        }
+
+        return semicolons > commas ? ';' : ',';
     }
 
     internal static List<List<string>> SplitRows(string text, char separator, bool quoted)
@@ -284,7 +325,7 @@ public static class GlossaryFile
 
             var source = OneLine(row[sourceColumn]);
             var target = OneLine(row[targetColumn]);
-            if (source.Length > 0 && target.Length > 0 && !source.StartsWith('#'))
+            if (source.Length > 0 && target.Length > 0)
             {
                 result.Add(new KeyValuePair<string, string>(source, target));
             }

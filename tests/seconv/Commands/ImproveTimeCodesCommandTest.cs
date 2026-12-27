@@ -7,6 +7,18 @@ namespace SeConvTests.Commands;
 
 public class ImproveTimeCodesCommandTest
 {
+    [Theory]
+    [InlineData(0, "aresample=async=1:first_pts=0")]
+    [InlineData(-0.02, "aresample=async=1:first_pts=0")]
+    [InlineData(0.9, "aresample=async=1:first_pts=0,adelay=delays=900:all=1")]
+    public void BuildExtractArguments_KeepsTheAudioOnTheSubtitleTimeline(double startSeconds, string filter)
+    {
+        var arguments = ImproveTimeCodesCommand.BuildExtractArguments("in.mkv", "out.wav", startSeconds);
+
+        Assert.Equal(filter, arguments[Array.IndexOf(arguments, "-af") + 1]);
+        Assert.Equal("out.wav", arguments[^1]);
+    }
+
     [Fact]
     public void Apply_LeavesUnconfirmedCueUntouchedAndKeepsText()
     {

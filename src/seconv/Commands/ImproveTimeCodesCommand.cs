@@ -100,9 +100,9 @@ internal sealed class ImproveTimeCodesCommand : AsyncCommand<ImproveTimeCodesCom
             // The shared window cutter stream-copies PCM, just as it does in the desktop tool.
             // Decode once so seeking in compressed media does not depend on packet boundaries.
             var wave = Path.Combine(work.FullName, "audio.wav");
-            await RunMediaToolAsync(ffmpeg,
-                ["-nostdin", "-v", "error", "-i", media, "-map", "0:a:0", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wave],
-                cancellationToken);
+            var isTransportStream = FileUtil.IsTransportStream(media) || FileUtil.IsM2TransportStream(media);
+            var startSeconds = isTransportStream ? 0 : await ProbeStartSecondsAsync(ffprobe, media, cancellationToken);
+            await RunMediaToolAsync(ffmpeg, BuildExtractArguments(media, wave, startSeconds), cancellationToken);
             var duration = await ProbeAudioDurationAsync(ffprobe, wave, cancellationToken);
             using var audio = new FfmpegWindowAudioSource(ffmpeg, wave, duration, work.FullName);
             var runner = new CrispAsrAlignOnlyRunner(executable, model);
@@ -244,6 +244,37 @@ internal sealed class ImproveTimeCodesCommand : AsyncCommand<ImproveTimeCodesCom
         {
             File.Delete(temp);
         }
+    }
+
+    /// <summary>
+    /// The arguments that decode the first audio track to 16 kHz mono PCM on the subtitle's
+    /// timeline, like the desktop tool. "aresample=async=1:first_pts=0" keeps a late start and gaps
+    /// in the audio timestamps as silence: a WAV has no timestamps, so without it everything after
+    /// one came out early (#15385). ffmpeg also counts from the file's start time while players use
+    /// the raw timestamps, so <paramref name="startSeconds"/> is padded back on (#16966).
+    /// </summary>
+    internal static string[] BuildExtractArguments(string media, string wave, double startSeconds)
+    {
+        var filter = "aresample=async=1:first_pts=0";
+        var delay = (int)Math.Round(Math.Clamp(startSeconds, 0, int.MaxValue / 1000.0) * 1000.0);
+        if (delay > 0)
+        {
+            filter += string.Create(CultureInfo.InvariantCulture, $",adelay=delays={delay}:all=1");
+        }
+
+        return ["-nostdin", "-v", "error", "-i", media, "-map", "0:a:0", "-af", filter, "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wave];
+    }
+
+    /// <summary>The start time of the file's container, or 0 when it has none ("N/A").</summary>
+    private static async Task<double> ProbeStartSecondsAsync(string ffprobe, string media, CancellationToken token)
+    {
+        var stdout = await RunMediaToolAsync(ffprobe,
+            ["-v", "error", "-show_entries", "format=start_time", "-of", "json", "-i", media], token);
+        using var data = JsonDocument.Parse(stdout);
+        return data.RootElement.TryGetProperty("format", out var format) && format.TryGetProperty("start_time", out var start) &&
+               double.TryParse(start.GetString(), CultureInfo.InvariantCulture, out var seconds) && double.IsFinite(seconds)
+            ? seconds
+            : 0;
     }
 
     private static async Task<double> ProbeAudioDurationAsync(string ffprobe, string media, CancellationToken token)
