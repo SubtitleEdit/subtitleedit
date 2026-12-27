@@ -35,6 +35,25 @@ public class LanguageJsonFilesTests
     }
 
     [Fact]
+    public void Hungarian_CustomTagSeparator_IsTranslated()
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(GetLanguagesFolder(), "Hungarian.json")));
+        var labels = file.RootElement.GetProperty("tools").GetProperty("removeTextForHearingImpaired");
+        Assert.Equal("és", labels.GetProperty("and").GetString());
+    }
+
+    [Fact]
+    public void Hungarian_LlamaCppFailure_IncludesModelEndpointAndError()
+    {
+        using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(GetLanguagesFolder(), "Hungarian.json")));
+        var format = file.RootElement.GetProperty("ocr").GetProperty("llamaCppOcrFailedXYZ").GetString()!;
+        var message = string.Format(format, "model.gguf", "http://localhost:8080", "timeout");
+        Assert.Contains("model.gguf", message);
+        Assert.Contains("http://localhost:8080", message);
+        Assert.Contains("timeout", message);
+    }
+
+    [Fact]
     public void LanguagesFolder_ContainsLanguageFiles()
     {
         var files = Directory.GetFiles(GetLanguagesFolder(), "*.json");

@@ -20,6 +20,36 @@ namespace UITests.Features.Main;
 public class AssaStylesApplyRowMappingTests
 {
     [AvaloniaFact]
+    public void ResolutionChange_RefreshesWidthWarningsOnExistingRows()
+    {
+        using var settings = new SettingsScope("General.ColorTextTooWide", "General.ColorTextTooWidePixels");
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            Se.Settings.General.ColorTextTooWide = true;
+            Se.Settings.General.ColorTextTooWidePixels = 1200;
+            vm.SelectedSubtitleFormat = vm.SubtitleFormats.First(f => f is AdvancedSubStationAlpha);
+            var header = MakeHeader(("Default", 60));
+            vm.ApplyAssaHeader(AdvancedSubStationAlpha.SetResolution(header, 1920, 1080));
+            AddLine(vm, "WWWWWWWWWWWW", "Default", 0, 5000);
+            var line = vm.Subtitles.Single();
+            Assert.Empty(line.GetErrors(null, null));
+
+            var changes = new List<string?>();
+            line.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+            vm.ApplyAssaHeader(AdvancedSubStationAlpha.SetResolution(header, 384, 288));
+
+            Assert.Contains(nameof(line.TextBackgroundBrush), changes);
+            Assert.Contains(nameof(line.AccessibleErrorText), changes);
+            Assert.Contains("384", line.GetErrors(null, null));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
     public void FontSizeChange_RefreshesPixelWidthWithoutRenamingTheStyle()
     {
         var (window, vm) = CreateMainViewModel();

@@ -68,31 +68,7 @@ internal static class AdvancedEffectUtil
             return (videoWidth > 0 ? videoWidth : 1280, videoHeight > 0 ? videoHeight : 720);
         }
 
-        var w = ParseHeaderInt(AdvancedSubStationAlpha.GetTagFromHeader("PlayResX", "[Script Info]", header));
-        var h = ParseHeaderInt(AdvancedSubStationAlpha.GetTagFromHeader("PlayResY", "[Script Info]", header));
-        if (w <= 0 && h <= 0)
-        {
-            return (AdvancedSubStationAlpha.DefaultWidth, AdvancedSubStationAlpha.DefaultHeight);
-        }
-
-        // libass infers 4:3 except for the special 1280x1024 canvas.
-        if (w <= 0)
-        {
-            w = h == 1024 ? 1280 : (int)Math.Min(int.MaxValue, (long)h * 4 / 3);
-        }
-        if (h <= 0)
-        {
-            h = w == 1280 ? 1024 : Math.Max(1, (int)((long)w * 3 / 4));
-        }
-        return (w, h);
-    }
-
-    private static int ParseHeaderInt(string? tagLine)
-    {
-        var idx = tagLine?.IndexOf(':') ?? -1;
-        return idx >= 0 && int.TryParse(tagLine![(idx + 1)..].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
-            ? value
-            : 0;
+        return AdvancedSubStationAlpha.GetPlayResolution(header);
     }
 
     private static readonly Regex FirstTagBlockRegex = new(@"^\{([^}]*)\}", RegexOptions.Compiled);
