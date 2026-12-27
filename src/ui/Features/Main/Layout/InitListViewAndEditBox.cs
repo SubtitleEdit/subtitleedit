@@ -768,13 +768,14 @@ public static partial class InitListViewAndEditBox
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
             CellTemplate = new FuncDataTemplate<SubtitleLineViewModel>((value, nameScope) =>
             {
-                var textBlock = new TextBlock
+                var border = MakeErrorCell(nameof(SubtitleLineViewModel.PixelWidthBackgroundBrush), SubtitleGridErrorCell.PixelWidth);
+                border.Child = new TextBlock
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.Wrap,
-                    [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.PixelWidth)) {  Mode = BindingMode.OneWay },
+                    [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.PixelWidth)) { Mode = BindingMode.OneWay },
                 };
-                return textBlock;
+                return border;
             })
         };
         columnManager.Add(pixelWidthColumn);

@@ -12,4 +12,5 @@ public enum SubtitleGridErrorCell
     Wpm,
     ShotIn,
     ShotOut,
+    PixelWidth,
 }

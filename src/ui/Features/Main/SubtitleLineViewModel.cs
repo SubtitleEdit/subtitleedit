@@ -261,6 +261,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     private bool _skipUpdate = false;
 
     private static IBrush _errorBrush = new ImmutableSolidColorBrush(Se.Settings.General.ErrorColor.FromHexToColor());
+    private static readonly IBrush _pixelWidthErrorBrush = new ImmutableSolidColorBrush(Color.FromArgb(80, 0, 180, 0));
     private static readonly IBrush _transparentBrush = new ImmutableSolidColorBrush(Colors.Transparent);
     public static Color ErrorColor
     {
@@ -524,6 +525,21 @@ public partial class SubtitleLineViewModel : ObservableObject
     private int _pixelWidthCacheFontSize;
     private AssaMeasureStyle? _pixelWidthCacheStyle;
     private int _pixelWidthCacheValue;
+
+    public IBrush PixelWidthBackgroundBrush => IsPixelWidthExceeded(out _) ? _pixelWidthErrorBrush : _transparentBrush;
+
+    private bool IsPixelWidthExceeded(out int limit)
+    {
+        var general = Se.Settings.General;
+        limit = general.ColorTextTooWidePixels;
+        if (!general.ColorTextTooWide)
+        {
+            return false;
+        }
+
+        limit = GetPixelWidthLimit(limit, GetAssaMeasureStyle());
+        return PixelWidth > limit;
+    }
 
     public int PixelWidth
     {
@@ -1467,6 +1483,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         OnPropertyChanged(nameof(WordsPerMinute));
         OnPropertyChanged(nameof(WpmBackgroundBrush));
         OnPropertyChanged(nameof(PixelWidth));
+        OnPropertyChanged(nameof(PixelWidthBackgroundBrush));
         OnPropertyChanged(nameof(AccessibleErrorText));
         // WebVTT keeps the cue classes and the voice inside the text, so those two columns
         // change with it.
@@ -1482,6 +1499,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         if (AssaHeaderProvider != null && (general.ShowColumnPixelWidth || general.ColorTextTooWide))
         {
             OnPropertyChanged(nameof(PixelWidth));
+            OnPropertyChanged(nameof(PixelWidthBackgroundBrush));
             OnPropertyChanged(nameof(TextBackgroundBrush));
             OnPropertyChanged(nameof(AccessibleErrorText));
         }
@@ -1562,6 +1580,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         OnPropertyChanged(nameof(ShotInBackgroundBrush));
         OnPropertyChanged(nameof(ShotOutBackgroundBrush));
         OnPropertyChanged(nameof(PixelWidth));
+        OnPropertyChanged(nameof(PixelWidthBackgroundBrush));
         OnPropertyChanged(nameof(AccessibleErrorText));
 
         // The grid Text/OriginalText columns render through a converter that honors the
@@ -1986,6 +2005,13 @@ public partial class SubtitleLineViewModel : ObservableObject
                             errors.Add(error);
                         }
                     }
+                }
+
+                break;
+            case SubtitleGridErrorCell.PixelWidth:
+                if (IsPixelWidthExceeded(out var limit))
+                {
+                    errors.Add(new LineError(LineErrorType.LineTooWide, string.Format(l.DetailXGreaterThanY, PixelWidth, limit)));
                 }
 
                 break;

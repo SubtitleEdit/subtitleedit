@@ -49,6 +49,7 @@ public class SubtitleGridErrorCellDetailsTests
         SubtitleGridErrorCell.StartTime => line.StartTimeBackgroundBrush,
         SubtitleGridErrorCell.EndTime => line.EndTimeBackgroundBrush,
         SubtitleGridErrorCell.Duration => line.DurationBackgroundBrush,
+        SubtitleGridErrorCell.PixelWidth => line.PixelWidthBackgroundBrush,
         SubtitleGridErrorCell.Text => line.TextBackgroundBrush,
         SubtitleGridErrorCell.Gap => line.GapBackgroundBrush,
         SubtitleGridErrorCell.Cps => line.CpsBackgroundBrush,
@@ -77,6 +78,51 @@ public class SubtitleGridErrorCellDetailsTests
         }
 
         return tinted;
+    }
+
+    [AvaloniaFact]
+    public void PixelWidth_TintAndDetailsAreIndependentOfCharacterLimit()
+    {
+        var originalSettings = Se.Settings;
+        try
+        {
+            Se.Settings = new Se();
+            var general = Se.Settings.General;
+            general.ShowColumnPixelWidth = true;
+            general.ColorTextTooWide = true;
+            general.ColorTextTooLong = true;
+            general.SubtitleLineMaximumLength = 39;
+            var line = Line(new string('W', 88), 1000, 6000);
+            var width = line.PixelWidth;
+            Assert.True(width > 1);
+
+            general.ColorTextTooWidePixels = width - 1;
+            var color = Assert.IsAssignableFrom<ISolidColorBrush>(line.PixelWidthBackgroundBrush).Color;
+            Assert.True(color.A > 0 && color.G > color.R && color.G > color.B);
+            Assert.Equal(SubtitleLineViewModel.ErrorColor, Assert.IsAssignableFrom<ISolidColorBrush>(line.TextBackgroundBrush).Color);
+            var details = line.GetCellErrorDetails(SubtitleGridErrorCell.PixelWidth);
+            Assert.Contains(Se.Language.ErrorList.LineTooWide, details);
+            Assert.DoesNotContain(Se.Language.ErrorList.LineTooLong, details);
+
+            general.ColorTextTooWidePixels = width;
+            Assert.False(IsTinted(line.PixelWidthBackgroundBrush));
+            Assert.Empty(line.GetCellErrorDetails(SubtitleGridErrorCell.PixelWidth));
+            Assert.True(IsTinted(line.TextBackgroundBrush));
+
+            general.SubtitleLineMaximumLength = 90;
+            Assert.False(IsTinted(line.TextBackgroundBrush));
+            general.ColorTextTooWidePixels = width - 1;
+            Assert.True(IsTinted(line.PixelWidthBackgroundBrush));
+            Assert.True(IsTinted(line.TextBackgroundBrush));
+
+            general.ColorTextTooWide = false;
+            Assert.False(IsTinted(line.PixelWidthBackgroundBrush));
+            Assert.Empty(line.GetCellErrorDetails(SubtitleGridErrorCell.PixelWidth));
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+        }
     }
 
     [AvaloniaFact]
