@@ -838,9 +838,10 @@ public partial class SubtitleLineViewModel : ObservableObject
 
         if (settings.ColorTextTooWide)
         {
+            var limit = GetPixelWidthLimit(settings.MaxPixelWidth, measureStyle);
             foreach (var width in GetLinePixelWidths(measureStyle))
             {
-                if (width > settings.MaxPixelWidth)
+                if (width > limit)
                 {
                     return true;
                 }
@@ -988,7 +989,11 @@ public partial class SubtitleLineViewModel : ObservableObject
         }
     }
 
-    private sealed record AssaMeasureStyle(string FontName, double FontSize, double ScaleX, bool Bold, bool Italic);
+    // ASS/SSA widths are in script pixels. Even a generous user limit cannot fit more than the canvas.
+    private static int GetPixelWidthLimit(int configured, AssaMeasureStyle? style)
+        => style == null ? configured : Math.Min(configured, style.ScriptWidth);
+
+    private sealed record AssaMeasureStyle(string FontName, double FontSize, double ScaleX, bool Bold, bool Italic, int ScriptWidth);
 
     /// <summary>
     /// Returns the header of the open subtitle while it is ASSA/SSA, otherwise null. Set from
@@ -999,6 +1004,7 @@ public partial class SubtitleLineViewModel : ObservableObject
 
     private static readonly object AssaStyleCacheLock = new();
     private static string? _assaStyleCacheHeader;
+    private static int _assaScriptWidth;
     private static readonly Dictionary<string, AssaMeasureStyle> AssaStyleCache = new(StringComparer.Ordinal);
     private static string? _assaDefaultHeader;
 
@@ -1030,6 +1036,7 @@ public partial class SubtitleLineViewModel : ObservableObject
                 }
 
                 AssaFonts.Clear();
+                _assaScriptWidth = AdvancedSubStationAlpha.GetPlayResolution(header).Width;
                 _assaStyleCacheHeader = header;
             }
 
@@ -1052,7 +1059,7 @@ public partial class SubtitleLineViewModel : ObservableObject
                 }
 
                 measureStyle = new AssaMeasureStyle(style.FontName, Math.Max(1, (double)style.FontSize),
-                    style.ScaleX > 0 ? (double)style.ScaleX : 100, style.Bold, style.Italic);
+                    style.ScaleX > 0 ? (double)style.ScaleX : 100, style.Bold, style.Italic, _assaScriptWidth);
                 AssaStyleCache[styleName] = measureStyle;
             }
 
@@ -1832,11 +1839,13 @@ public partial class SubtitleLineViewModel : ObservableObject
 
         if (general.ColorTextTooWide)
         {
-            foreach (var pixelWidth in GetLinePixelWidths(GetAssaMeasureStyle()))
+            var measureStyle = GetAssaMeasureStyle();
+            var limit = GetPixelWidthLimit(general.ColorTextTooWidePixels, measureStyle);
+            foreach (var pixelWidth in GetLinePixelWidths(measureStyle))
             {
-                if (pixelWidth > general.ColorTextTooWidePixels)
+                if (pixelWidth > limit)
                 {
-                    errors.Add(new LineError(LineErrorType.LineTooWide, string.Format(l.DetailXGreaterThanY, pixelWidth, general.ColorTextTooWidePixels)));
+                    errors.Add(new LineError(LineErrorType.LineTooWide, string.Format(l.DetailXGreaterThanY, pixelWidth, limit)));
                 }
             }
         }

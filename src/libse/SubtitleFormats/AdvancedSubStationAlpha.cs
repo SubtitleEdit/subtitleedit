@@ -2873,6 +2873,28 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             return GetHeaderAndStylesFromAdvancedSubStationAlpha(header, styles);
         }
 
+        /// <summary>Script coordinates for ASS/SSA text and positioning, including libass defaults.</summary>
+        public static (int Width, int Height) GetPlayResolution(string header)
+        {
+            int.TryParse(GetTagValueFromHeader("PlayResX", "[Script Info]", header), NumberStyles.Integer, CultureInfo.InvariantCulture, out var w);
+            int.TryParse(GetTagValueFromHeader("PlayResY", "[Script Info]", header), NumberStyles.Integer, CultureInfo.InvariantCulture, out var h);
+            if (w <= 0 && h <= 0)
+            {
+                return (DefaultWidth, DefaultHeight);
+            }
+
+            // libass infers 4:3 except for the special 1280x1024 canvas.
+            if (w <= 0)
+            {
+                w = h == 1024 ? 1280 : (int)Math.Min(int.MaxValue, (long)h * 4 / 3);
+            }
+            if (h <= 0)
+            {
+                h = w == 1280 ? 1024 : Math.Max(1, (int)((long)w * 3 / 4));
+            }
+            return (w, h);
+        }
+
         public static string SetResolution(string header, int width, int height)
         {
             var h = (string.IsNullOrEmpty(header) || !header.Contains("[V4+ Styles]")) ? DefaultHeader : header;

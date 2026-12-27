@@ -383,6 +383,44 @@ public class SubtitleLineViewModelHasErrorsTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData("", 384)]
+    [InlineData("PlayResX: 400", 400)]
+    [InlineData("PlayResY: 300", 400)]
+    public void AssaTooWide_UsesTheSmallerOfScriptWidthAndUserLimit(string resolution, int limit)
+    {
+        var originalSettings = Se.Settings;
+        var originalProvider = SubtitleLineViewModel.AssaHeaderProvider;
+        try
+        {
+            Se.Settings = new Se();
+            var general = Se.Settings.General;
+            general.ColorTextTooWide = true;
+            var header = AssaHeaderWithStyles.Replace("PlayResX: 1920\r\nPlayResY: 1080", resolution);
+            SubtitleLineViewModel.AssaHeaderProvider = () => header;
+            var line = Line("WWWWWWWWWWWW", 1000, 6000);
+            var width = line.PixelWidth;
+            Assert.InRange(width, limit + 1, general.ColorTextTooWidePixels);
+            Assert.True(line.HasErrors(null, null));
+            Assert.Contains(limit.ToString(), line.GetErrors(null, null));
+
+            // Only the resolution changes. Cached errors must follow the new canvas.
+            header = AssaHeaderWithStyles;
+            Assert.Equal(width, line.PixelWidth);
+            Assert.False(line.HasErrors(null, null));
+            Assert.Empty(line.GetErrors(null, null));
+
+            general.ColorTextTooWidePixels = width - 1;
+            Assert.True(line.HasErrors(null, null));
+            Assert.Contains((width - 1).ToString(), line.GetErrors(null, null));
+        }
+        finally
+        {
+            Se.Settings = originalSettings;
+            SubtitleLineViewModel.AssaHeaderProvider = originalProvider;
+        }
+    }
+
     [AvaloniaFact]
     public void PixelWidth_AssaFollowsStyleEditsAndHorizontalOverrides()
     {
