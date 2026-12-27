@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless.XUnit;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
@@ -89,6 +90,30 @@ public class SyntaxHighlightingTextPresenterCanaryTests : IDisposable
         Assert.NotNull(layout);
         Assert.Equal(srt.Length, layout.TextLines.Sum(l => l.Length));
     }
+
+    /// <summary>
+    /// The template in Styles.axaml is a copy of the Fluent 2 TextBox one. If an Avalonia upgrade
+    /// changes the original, this points out what to copy over.
+    /// </summary>
+    [AvaloniaFact]
+    public void TemplateMatchesTheThemesTextBox()
+    {
+        var (window, copy) = ShowTextBox("Hello");
+        var original = new TextBox { Text = "Hello", FontSize = 16 };
+        window.Content = null; // release the first box, so the panel can take it
+        window.Content = new StackPanel { Children = { copy, original } };
+        window.UpdateLayout();
+
+        Assert.Equal(DescribeTemplate(original), DescribeTemplate(copy));
+    }
+
+    private static List<string> DescribeTemplate(TextBox textBox) => textBox.GetVisualDescendants()
+        .OfType<Control>()
+        .Where(c => c.TemplatedParent == textBox)
+        .Select(c => $"{(c is TextPresenter ? nameof(TextPresenter) : c.GetType().Name)}#{c.Name} margin={c.Margin} " +
+                     $"min={c.MinWidth}x{c.MinHeight} align={c.HorizontalAlignment},{c.VerticalAlignment} visible={c.IsVisible}" +
+                     (c is Border b ? $" border={b.BorderThickness} radius={b.CornerRadius} sizing={b.BackgroundSizing}" : ""))
+        .ToList();
 
     [AvaloniaFact]
     public void PresenterUnregistersFromOwnerOnDetach()
