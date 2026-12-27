@@ -227,7 +227,8 @@ public class NikseBitmapImageSplitter2
                     }
                 }
 
-                if (appendix || size > 1 && size <= minLineHeight)
+                if (appendix || size > 1 && size <= minLineHeight ||
+                    size > minLineHeight && HasDetachedOgonek(bmp, y, size))
                 {
                     size++; // at least 'lineMinHeight' pixels, like top of 'i'
                 }
@@ -268,6 +269,90 @@ public class NikseBitmapImageSplitter2
             return SplitToLinesAggressive(bmp, minLineHeight, averageLineHeight);
         }
         return parts;
+    }
+
+    // In some Polish subtitles the hook on ą or ę sits one or two blank rows
+    // below the letter. Keep it with the upper line only when the narrow stem
+    // widens into a right-facing foot, so a dot above the next line stays there.
+    private static bool HasDetachedOgonek(NikseBitmap2 bitmap, int gap, int lineHeight)
+    {
+        if (gap < 2 || lineHeight < 12)
+        {
+            return false;
+        }
+
+        var top = gap + 1;
+        if (top < bitmap.Height && bitmap.IsLineTransparent(top))
+        {
+            top++;
+        }
+
+        var end = top;
+        while (end < bitmap.Height && !bitmap.IsLineTransparent(end))
+        {
+            end++;
+            if (end - top > lineHeight / 3)
+            {
+                return false;
+            }
+        }
+
+        var height = end - top;
+        if (height < 4)
+        {
+            return false;
+        }
+
+        var baseline = bitmap.IsLineTransparent(gap - 1) ? gap - 2 : gap - 1;
+        var stem = top + height / 3;
+        for (var x = 0; x < bitmap.Width; x++)
+        {
+            if (bitmap.GetAlpha(x, stem) == 0)
+            {
+                continue;
+            }
+
+            var start = x;
+            while (x < bitmap.Width && bitmap.GetAlpha(x, stem) != 0)
+            {
+                x++;
+            }
+
+            var right = x + height / 3;
+            if (right >= bitmap.Width || x - start > height / 2 ||
+                !Enumerable.Range(start, right - start + 1).All(column => bitmap.GetAlpha(column, end - 2) != 0))
+            {
+                return false;
+            }
+
+            // The hook can sit between the legs of a capital Ą.
+            var left = Math.Max(0, start - height);
+            var limit = Math.Min(bitmap.Width, right + height + 1);
+            if (!Enumerable.Range(left, limit - left).Any(column => bitmap.GetAlpha(column, baseline) != 0))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // A sliding cut can start a few pixels above the gap and shave ink off
+    // a descender. Only reject cuts near the final detached hook.
+    private static bool SplitsOffOgonek(NikseBitmap2 content, int cut)
+    {
+        var gap = content.Height - 1;
+        while (gap >= 0 && content.IsLineTransparent(gap))
+        {
+            gap--;
+        }
+
+        while (gap >= 0 && !content.IsLineTransparent(gap))
+        {
+            gap--;
+        }
+
+        return Math.Abs(gap - cut) <= gap / 3 && HasDetachedOgonek(content, gap, gap);
     }
 
     private static List<ImageSplitterItem2> SplitToLinesAggressive(NikseBitmap2 bmp, int minLineHeight, double averageLineHeight)
@@ -489,7 +574,8 @@ public class NikseBitmapImageSplitter2
                 // A "line" of crumbs isn't one: keep the text whole then.
                 var split = SplitBetweenDisjointRows(lineBitmaps[0], content, minLineHeight) ??
                             SplitToLinesNew(lineBitmaps[0], minLineHeight, averageLineHeight);
-                if (split.Count < 2 || split.All(l => l.NikseBitmap is { } part &&
+                if (split.Count > 1 && !(split.Count == 2 && SplitsOffOgonek(content, split[1].Y - lineBitmaps[0].Y)) &&
+                    split.All(l => l.NikseBitmap is { } part &&
                     Enumerable.Range(0, part.Height).Count(y => !part.IsLineTransparent(y)) >= minLineHeight / 2))
                 {
                     lineBitmaps = split;
