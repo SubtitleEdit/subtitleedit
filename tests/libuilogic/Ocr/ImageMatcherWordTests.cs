@@ -132,6 +132,46 @@ public class ImageMatcherWordTests : IDisposable
         Assert.Equal("ii/Ir. Smith", engine.FixOcrErrors(0, "ii/Ir. Smith", false).GetText());
     }
 
+    [Theory]
+    [InlineData("Don lt stop the dancing ♪", "Don't stop the dancing ♪")]
+    [InlineData("I don lt know.", "I don't know.")]
+    [InlineData("<i>♪ You can lt touch that♪</i>", "<i>♪ You can't touch that♪</i>")]
+    [InlineData("because she can lt imagine", "because she can't imagine")]
+    [InlineData("♪ Can lt hear you", "♪ Can't hear you")]
+    [InlineData("And can lt nobody hold me", "And can't nobody hold me")]
+    [InlineData("A little love wouldn lt kill you", "A little love wouldn't kill you")]
+    [InlineData("Like it's what we lve been missing", "Like it's what we've been missing")]
+    [InlineData("I can lt. It can lt be.", "I can't. It can't be.")]
+    [InlineData("♪ Can lt be true?", "♪ Can it be true?")]
+    [InlineData("Can lt be true?", "Can it be true?")]
+    [InlineData("What can lt do?", "What can it do?")]
+    [InlineData("Can it be true?", "Can it be true?")]
+    [InlineData("Lt Smith", "Lt Smith")]
+    [InlineData("Don ltd", "Don ltd")]
+    [InlineData("London ltd", "London ltd")]
+    public void SplitContractionsRunBeforeStandaloneIt(string input, string expected)
+    {
+        Assert.Equal(expected, CreateEngine("eng").FixOcrErrors(0, input, false).GetText());
+    }
+
+    [Theory]
+    [InlineData("eng", "lnitiate attack! lgnore it!", "Initiate attack! Ignore it!")]
+    [InlineData("eng", "ldentify yourself! ldiots!", "Identify yourself! Idiots!")]
+    [InlineData("eng", "<i>You guyS went separate wayS.</i>", "<i>You guys went separate ways.</i>")]
+    [InlineData("ita", "lnviate i soccorsi", "Inviate i soccorsi")]
+    [InlineData("ita", "lnvece sì! lnoltre, è tardi.", "Invece sì! Inoltre, è tardi.")]
+    [InlineData("ita", "lnfatti, è vero.", "Infatti, è vero.")]
+    [InlineData("ita", "lmpossibile. ldiota! lncredibile!", "Impossibile. Idiota! Incredibile!")]
+    [InlineData("ita", "lnizio del Second lmpact.", "Inizio del Second Impact.")]
+    [InlineData("dan", "<i>-lnspektør Todd?</i>", "<i>-Inspektør Todd?</i>")]
+    [InlineData("eng", "DrivewayS and highways", "DrivewayS and highways")]
+    [InlineData("eng", "lnviate", "lnviate")]
+    [InlineData("ita", "Impact, inizio e invece", "Impact, inizio e invece")]
+    public void RepairsOnlyWholeWordsInTheSelectedLanguage(string language, string input, string expected)
+    {
+        Assert.Equal(expected, CreateEngine(language).FixOcrErrors(0, input, false).GetText());
+    }
+
     [Fact]
     public void PreservesOnlyAddressesOnMixedLines()
     {

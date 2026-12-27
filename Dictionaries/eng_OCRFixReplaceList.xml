@@ -1,6 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <OCRFixReplaceList>
 	<WholeWords>
+		<Word from="lnitiate" to="Initiate" />
+		<Word from="ldiots" to="Idiots" />
+		<Word from="lgnore" to="Ignore" />
+		<Word from="ldentify" to="Identify" />
+		<Word from="wayS" to="ways" />
+		<Word from="guyS" to="guys" />
 		<Word from="gasPs" to="gasps" />
 		<Word from="gasPing" to="gasping" />
 		<Word from="yelPs" to="yelps" />
@@ -2891,6 +2897,29 @@
 		<LinePart from="at Hrst" to="at first" />
 		<LinePart from="B ullshiz'" to="Bullshit" />
 		<LinePart from="big lunk" to="love you" />
+		<!-- PartialLines runs before the general " lt " to " it " rule.
+		     Require context for "can lt" because "can it" is also common. -->
+		<LinePart from="I can lt" to="I can't" />
+		<LinePart from="you can lt" to="you can't" />
+		<LinePart from="You can lt" to="You can't" />
+		<LinePart from="he can lt" to="he can't" />
+		<LinePart from="He can lt" to="He can't" />
+		<LinePart from="she can lt" to="she can't" />
+		<LinePart from="She can lt" to="She can't" />
+		<LinePart from="it can lt" to="it can't" />
+		<LinePart from="It can lt" to="It can't" />
+		<LinePart from="we can lt" to="we can't" />
+		<LinePart from="We can lt" to="We can't" />
+		<LinePart from="they can lt" to="they can't" />
+		<LinePart from="They can lt" to="They can't" />
+		<LinePart from="can lt nobody" to="can't nobody" />
+		<LinePart from="♪ Can lt hear" to="♪ Can't hear" />
+		<LinePart from="don lt" to="don't" />
+		<LinePart from="Don lt" to="Don't" />
+		<LinePart from="wouldn lt" to="wouldn't" />
+		<LinePart from="Wouldn lt" to="Wouldn't" />
+		<LinePart from="we lve" to="we've" />
+		<LinePart from="We lve" to="We've" />
 		<LinePart from="can 't" to="can't" />
 		<LinePart from="can' t " to="can't " />
 		<LinePart from="can 't " to="can't " />

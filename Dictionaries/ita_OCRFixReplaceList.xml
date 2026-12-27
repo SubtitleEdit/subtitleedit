@@ -1,6 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <OCRFixReplaceList>
   <WholeWords>
+    <Word from="lnviate" to="Inviate" />
+    <Word from="lnvece" to="Invece" />
+    <Word from="lnoltre" to="Inoltre" />
+    <Word from="lmpossibile" to="Impossibile" />
+    <Word from="ldiota" to="Idiota" />
+    <Word from="lnizio" to="Inizio" />
+    <Word from="lncredibile" to="Incredibile" />
+    <Word from="lnfatti" to="Infatti" />
+    <Word from="lmpact" to="Impact" />
     <Word from="lN" to="IN" />
     <Word from="lL" to="IL" />
     <Word from="l" to="I" />
