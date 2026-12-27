@@ -6,7 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
+using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
+using Nikse.SubtitleEdit.Features.Edit.Replace;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Main;
 
@@ -21,6 +24,65 @@ namespace UITests.Features.Main;
 /// </summary>
 public class ApplyFixedSubtitleRowMappingTests
 {
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MultipleReplace_ClosesReplaceAndKeepsAppliedChangesAcrossBackup(bool selectedOnly)
+    {
+        using var settings = new SettingsScope("Edit.MultipleReplace", "Edit.Find");
+        Se.Settings.Edit.Find = new SeEditFind();
+        var category = new SeEditMultipleReplace.MultipleReplaceCategory { Name = "Test", IsActive = true };
+        category.Rules.Add(new MultipleReplaceRule
+        {
+            Active = true, Find = "cat", ReplaceWith = "dog", Type = MultipleReplaceType.CaseSensitive,
+        });
+        Se.Settings.Edit.MultipleReplace = new SeEditMultipleReplace { Categories = [category] };
+
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var first = AddLine(vm, "A cat", "", 0, 1000);
+            AddLine(vm, "Another cat", "", 1000, 2000);
+            vm.SubtitleGrid.SelectedItem = first;
+            Settle(window);
+            vm.ShowReplaceCommand.Execute(null);
+            Settle(window);
+            var replace = Assert.Single(window.OwnedWindows.OfType<ReplaceWindow>());
+            Assert.True(replace.IsVisible);
+
+            var working = vm.GetUpdateSubtitle();
+            var command = selectedOnly ? vm.MultipleReplaceSelectedLinesCommand : vm.ShowMultipleReplaceCommand;
+            var open = command.ExecuteAsync(null);
+            Settle(window);
+            Assert.False(replace.IsVisible);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<MultipleReplaceWindow>());
+            var multiple = Assert.IsType<MultipleReplaceViewModel>(dialog.DataContext);
+
+            // Auto backup refills the main subtitle with new paragraph IDs.
+            var initialId = working.Paragraphs[0].Id;
+            vm.GetSaveSubtitle();
+            multiple.ApplyCommand.Execute(null);
+            Settle(window);
+            if (!selectedOnly)
+            {
+                Assert.Equal(initialId, multiple.FixedSubtitle.Paragraphs[0].Id);
+                Assert.Equal("A dog", first.Text);
+            }
+
+            // OK must keep the previous Apply even when the rule is no longer active.
+            multiple.Nodes[0].IsActive = false;
+            multiple.OkCommand.Execute(null);
+            await open.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Same(first, vm.Subtitles[0]);
+            Assert.Equal("A dog", first.Text);
+            Assert.Equal(selectedOnly ? "Another cat" : "Another dog", vm.Subtitles[1].Text);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaFact]
     public void ReplacedText_KeepsTheOriginalTextAndTheRowItself()
     {

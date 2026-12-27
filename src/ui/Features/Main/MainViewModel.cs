@@ -16069,6 +16069,7 @@ public partial class MainViewModel :
             return;
         }
 
+        CloseReplaceWindow();
         var result = await ShowDialogAsync<MultipleReplaceWindow, MultipleReplaceViewModel>(vm =>
         {
             var sub = new Subtitle();
@@ -20570,6 +20571,18 @@ public partial class MainViewModel :
         _undoRedoManager.StartChangeDetection();
     }
 
+    // Closing Replace here must not move focus back to the editor over the next dialog.
+    private void CloseReplaceWindow()
+    {
+        if (_replaceViewModel?.Window is { IsVisible: true } window)
+        {
+            _replaceClosingProgrammatically = true;
+            window.Close();
+        }
+
+        _replaceViewModel = null;
+    }
+
     [RelayCommand]
     private void ShowFind()
     {
@@ -20579,12 +20592,7 @@ public partial class MainViewModel :
             return;
         }
 
-        if (_replaceViewModel != null)
-        {
-            _replaceClosingProgrammatically = true;
-            _replaceViewModel.Window?.Close();
-            _replaceViewModel = null;
-        }
+        CloseReplaceWindow();
 
         if (_findViewModel != null && _findViewModel.Window != null && _findViewModel.Window.IsVisible)
         {
@@ -21287,11 +21295,14 @@ public partial class MainViewModel :
             return;
         }
 
+        CloseReplaceWindow();
         var subtitle = GetUpdateSubtitleWithRowMap(out var rowByParagraphId);
         var result =
             await ShowDialogAsync<MultipleReplaceWindow, MultipleReplaceViewModel>(vm =>
             {
-                vm.Initialize(subtitle);
+                // Auto backup rebuilds the main subtitle. Keep the dialog's paragraph IDs
+                // stable so Apply and OK can still find the corresponding grid rows.
+                vm.Initialize(new Subtitle(subtitle, false));
 
                 // "Apply" applies the replacements live without closing, so several rounds can be run (#12029).
                 vm.OnApply = (fixedSubtitle, count) =>
