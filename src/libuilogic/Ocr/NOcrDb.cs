@@ -2761,16 +2761,13 @@ public class NOcrDb
                 }
 
                 var budget = Math.Min(candidateAllowed, areaErrorCap);
-                if (best != null)
-                {
-                    // A candidate can only win with a lower share than the best so far, and its
-                    // share is at least errors / (all its points), so stop counting once that
-                    // bound reaches the best share.
-                    var maxPoints = CountPointsUpperBound(oc, bitmap.Width, bitmap.Height);
-                    budget = Math.Min(budget, (int)Math.Ceiling((bestRate + CaseTwinRateMargin) * maxPoints) - 1);
-                }
 
-                if (TryCountErrors(bitmap, oc, budget, out var errors, out var points) && points > 0)
+                // A candidate can only win with a lower share than the best so far, and its share
+                // is at least errors / (all its points). Check that after counting: the point
+                // bound scales every line of the entry, which costs more than the counting it
+                // could cut short, as most candidates exceed the plain budget within a few lines.
+                if (TryCountErrors(bitmap, oc, budget, out var errors, out var points) && points > 0 &&
+                    (best == null || errors < (bestRate + CaseTwinRateMargin) * CountPointsUpperBound(oc, bitmap.Width, bitmap.Height)))
                 {
                     var rate = errors / (double)points;
                     if (IsCaseTwinLetter(oc.Text))
