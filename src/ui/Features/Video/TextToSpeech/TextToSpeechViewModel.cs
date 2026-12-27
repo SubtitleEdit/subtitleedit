@@ -145,6 +145,13 @@ public partial class TextToSpeechViewModel : ObservableObject
     /// <summary>Code of the language a video is being dubbed into, or empty for plain text to speech.</summary>
     private string _translateSpeechLanguage = string.Empty;
     private int _audioTrackFfIndex = -1;
+
+    /// <summary>
+    /// Start of the line after the ones to speak when they are only a selection, so the speech of
+    /// the last one does not run into it. Null when all lines are spoken.
+    /// </summary>
+    public double? FollowingLineStartMs { get; set; }
+
     private (bool RemoveOriginalSpeech, bool VadSilenceCompression, bool HighQualityTimeStretch)? _settingsToRestore;
     private Dictionary<long, Paragraph>? _originalByStartMs;
 
@@ -4544,7 +4551,7 @@ public partial class TextToSpeechViewModel : ObservableObject
         {
             var resultList = new List<TtsStepResult>();
             ProgressValue = 0;
-            var videoDurationMs = await TtsLineTiming.GetVideoDurationMsAsync(_videoFileName);
+            var lastLineLimitMs = await TtsLineTiming.GetLastLineLimitMsAsync(_videoFileName, FollowingLineStartMs);
             for (var index = 0; index < previousStepResult.Length; index++)
             {
                 ProgressText = string.Format(Se.Language.Video.TextToSpeech.AdjustingSpeedSegmentXOfY, index + 1, _subtitle.Paragraphs.Count);
@@ -4579,7 +4586,7 @@ public partial class TextToSpeechViewModel : ObservableObject
 
                     var currentFile = outputFileName1;
 
-                    var addDuration = TtsLineTiming.GetBorrowedMs(p, next?.Paragraph, videoDurationMs);
+                    var addDuration = TtsLineTiming.GetBorrowedMs(p, next?.Paragraph, lastLineLimitMs);
                     var mediaInfo = FfmpegMediaInfo.Parse(currentFile);
 
                     // Step 2: VAD-based internal silence compression
@@ -4911,6 +4918,7 @@ public partial class TextToSpeechViewModel : ObservableObject
             vm.SubtitleFileName = GetLoadedSubtitleFileName();
             vm.ReferenceTextOf = GetSpokenTextInVideo;
             vm.AudioTrackFfIndex = _audioTrackFfIndex;
+            vm.FollowingLineStartMs = FollowingLineStartMs;
         });
 
         if (result.OkPressed)

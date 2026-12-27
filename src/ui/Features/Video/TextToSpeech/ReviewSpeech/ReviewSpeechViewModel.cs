@@ -130,6 +130,9 @@ public partial class ReviewSpeechViewModel : ObservableObject
     /// <summary>The audio track to cut the voice of a line from, or -1 for the first one.</summary>
     public int AudioTrackFfIndex { get; set; } = -1;
 
+    /// <summary>See <see cref="TextToSpeechViewModel.FollowingLineStartMs"/>.</summary>
+    public double? FollowingLineStartMs { get; set; }
+
     public bool OkPressed { get; private set; }
 
     // Text edits made in this window, published on OK so the caller can offer to apply them to
@@ -1682,9 +1685,8 @@ public partial class ReviewSpeechViewModel : ObservableObject
             ? outputFileNameTrim
             : item.CurrentFileName;
 
-        // Only the last line needs the length of the video.
-        var videoDurationMs = next == null ? await TtsLineTiming.GetVideoDurationMsAsync(_videoFileName) : null;
-        var addDuration = TtsLineTiming.GetBorrowedMs(p, next?.StepResult.Paragraph, videoDurationMs);
+        var lastLineLimitMs = next == null ? await TtsLineTiming.GetLastLineLimitMsAsync(_videoFileName, FollowingLineStartMs) : null;
+        var addDuration = TtsLineTiming.GetBorrowedMs(p, next?.StepResult.Paragraph, lastLineLimitMs);
         var mediaInfo = FfmpegMediaInfo.Parse(currentFile);
 
         // Step 2: VAD-based internal silence compression - a line that fits keeps its natural pauses

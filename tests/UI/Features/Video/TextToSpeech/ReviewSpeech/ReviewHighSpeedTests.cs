@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
@@ -54,6 +55,8 @@ public class ReviewHighSpeedTests
             Assert.False(IsTinted(SpeedCell(window, 1.2).Background));
             var fast = SpeedCell(window, 2.25);
             Assert.True(IsTinted(fast.Background));
+            var name = AutomationProperties.GetName(fast.FindAncestorOfType<TableViewRow>()!);
+            Assert.Contains(2.25.ToString(CultureInfo.CurrentCulture), name); // read by screen readers
 
             vm.Lines[1].SetSpeed(1.1f); // what regenerating a shorter text does
             Dispatcher.UIThread.RunJobs();

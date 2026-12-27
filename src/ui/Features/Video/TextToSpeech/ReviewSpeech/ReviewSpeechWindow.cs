@@ -219,6 +219,7 @@ public class ReviewSpeechWindow : Window
         lineGrid.Columns.Add(new SeTableViewColumn
         {
             Header = Se.Language.General.Speed,
+            NameBinding = new Binding(nameof(ReviewRow.Speed)),
             CellTemplate = new FuncDataTemplate<ReviewRow>((_, _) =>
             {
                 var cell = InitListViewAndEditBox.MakeErrorCell(nameof(ReviewRow.SpeedBackgroundBrush));

@@ -1,5 +1,6 @@
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
+using Nikse.SubtitleEdit.Logic.Media;
 
 namespace UITests.Features.Video.TextToSpeech;
 
@@ -31,9 +32,32 @@ public class TtsLineTimingTests
     }
 
     [Fact]
-    public async Task NoVideoHasNoDuration()
+    public async Task NoVideoIsNoLimit()
     {
-        Assert.Null(await TtsLineTiming.GetVideoDurationMsAsync(string.Empty));
-        Assert.Null(await TtsLineTiming.GetVideoDurationMsAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".mkv")));
+        Assert.Null(await TtsLineTiming.GetLastLineLimitMsAsync(string.Empty, null));
+        Assert.Null(await TtsLineTiming.GetLastLineLimitMsAsync(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".mkv"), null));
+    }
+
+    [Fact]
+    public async Task LineAfterTheSpokenOnesIsTheLimit()
+    {
+        Assert.Equal(3100, await TtsLineTiming.GetLastLineLimitMsAsync(string.Empty, 3100));
+    }
+
+    [Fact]
+    public void HighQualityStretchOnlyUsesOptionsTheRubberbandFilterHas()
+    {
+        using var process = FfmpegGenerator.ChangeSpeedHighQuality("in.wav", "out.wav", 1.7f);
+
+        // An unknown option fails the whole run, which silently fell back to atempo.
+        Assert.Contains("\"rubberband=tempo=1.7:transients=smooth:window=short\"", process.StartInfo.Arguments);
+    }
+
+    [Fact]
+    public void ShortenedPausesKeepSomeSilenceOnOldFfmpegToo()
+    {
+        using var process = FfmpegGenerator.CompressInternalSilence("in.wav", "out.wav", 0.15);
+
+        Assert.Contains("stop_duration=0.075:stop_silence=0.075", process.StartInfo.Arguments);
     }
 }

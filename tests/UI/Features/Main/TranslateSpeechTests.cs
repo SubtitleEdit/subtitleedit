@@ -213,6 +213,23 @@ public class TranslateSpeechTests : IDisposable
         Assert.Equal((new CosyVoice3CrispAsr().Name, "de"), (settings.TranslateSpeechEngine, settings.TranslateSpeechLanguage));
     }
 
+    [AvaloniaTheory]
+    [InlineData(0, 4000.0)]
+    [InlineData(1, null)] // nothing after it
+    public async Task SpeakingSelectedLines_StopsBeforeTheLineAfterThem(int selectedRow, double? expected)
+    {
+        var vm = ShowMainWindow();
+        await vm.ShowVideoTranslateSpeechCommand.ExecuteAsync(null); // opens lines at 1 and 4 seconds
+        Dispatcher.UIThread.RunJobs();
+        vm.SubtitleGrid.SelectedItems!.Clear();
+        vm.SubtitleGrid.SelectedItems.Add(vm.Subtitles[selectedRow]);
+        Dispatcher.UIThread.RunJobs();
+
+        await vm.ShowVideoTextToSpeechSelectedLinesCommand.ExecuteAsync(null);
+
+        Assert.Equal(expected, _dialogs.TextToSpeech!.FollowingLineStartMs);
+    }
+
     [AvaloniaFact]
     public async Task ReviewKeepsDubbingLanguageWhenFirstRowLoadsModels()
     {

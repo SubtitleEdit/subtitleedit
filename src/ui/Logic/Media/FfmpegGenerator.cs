@@ -1047,11 +1047,14 @@ public class FfmpegGenerator
     /// </param>
     public static Process CompressInternalSilence(string inputFileName, string outputFileName, double maxSilenceSeconds = 0.15, string silenceThresholdDb = "-40dB", DataReceivedEventHandler? dataReceivedHandler = null)
     {
-        var maxSilence = maxSilenceSeconds.ToString("0.00", CultureInfo.InvariantCulture);
         // silenceremove: stop_periods=-1 processes ALL silence gaps (not just first)
-        // stop_duration = max allowed silence length; stop_threshold = silence detection level
+        // stop_threshold = silence detection level
         // This keeps all speech intact and only compresses pauses between words
-        var filter = $"silenceremove=stop_periods=-1:stop_duration={maxSilence}:stop_threshold={silenceThresholdDb}";
+        // Current ffmpeg keeps stop_duration + stop_silence of a pause, but ffmpeg 4 keeps only
+        // stop_silence, so with stop_duration alone it glued the words together. Half each leaves
+        // the full length on the one and half of it on the other.
+        var half = (maxSilenceSeconds / 2).ToString("0.###", CultureInfo.InvariantCulture);
+        var filter = $"silenceremove=stop_periods=-1:stop_duration={half}:stop_silence={half}:stop_threshold={silenceThresholdDb}";
 
         var processMakeVideo = new Process
         {
@@ -1083,10 +1086,9 @@ public class FfmpegGenerator
 
         // rubberband filter: tempo parameter is the speed factor
         // transients=smooth: smoother transient handling for speech
-        // engine=faster: use the faster engine (good enough for speech)
         // window=short: short analysis window, better for speech than music
         var speedStr = speed.ToString(CultureInfo.InvariantCulture);
-        var filter = $"rubberband=tempo={speedStr}:transients=smooth:engine=faster:window=short";
+        var filter = $"rubberband=tempo={speedStr}:transients=smooth:window=short";
 
         var processMakeVideo = new Process
         {
