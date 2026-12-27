@@ -904,16 +904,34 @@ public partial class TransparentSubtitlesViewModel : ObservableObject
     [RelayCommand]
     private void Remove()
     {
-        if (SelectedJobItem != null)
+        // The run finds its job by index (JobItems[_jobItemIndex]), so the list must not change
+        // under it: the next job was skipped, or the index was out of range.
+        if (IsGenerating)
         {
-            var idx = JobItems.IndexOf(SelectedJobItem);
-            JobItems.Remove(SelectedJobItem);
+            return;
         }
+
+        if (SelectedJobItem == null)
+        {
+            return;
+        }
+
+        var idx = JobItems.IndexOf(SelectedJobItem);
+        JobItems.Remove(SelectedJobItem);
+
+        // Keep a selection so repeated Remove clicks keep working down the list.
+        SelectedJobItem = JobItems.Count > 0 ? JobItems[Math.Clamp(idx, 0, JobItems.Count - 1)] : null;
     }
 
     [RelayCommand]
     private void Clear()
     {
+        // Same as Remove: with the list emptied, JobItems[_jobItemIndex] threw in the timers.
+        if (IsGenerating)
+        {
+            return;
+        }
+
         JobItems.Clear();
     }
 
