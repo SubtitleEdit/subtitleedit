@@ -1,6 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <OCRFixReplaceList>
   <WholeWords>
+    <Word from="lnspektør" to="Inspektør" />
     <Word from="Haner" to="Han er" />
     <Word from="JaveL" to="Javel" />
     <Word from="Pa//e" to="Palle" />
