@@ -228,9 +228,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var hadEmptyLine = false;
             var numbers = 0;
             double addSeconds = 0;
-            var noteOn = false;
-            var styleOn = false;
-            var regionOn = false;
+            var inBlock = false;
+            var inHeader = true;
             var header = new StringBuilder();
             header.AppendLine("WEBVTT");
             header.AppendLine();
@@ -254,43 +253,42 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     continue;
                 }
 
-                if (index > 0 && string.IsNullOrEmpty(lines[index - 1]) &&
-                    (line == "NOTE" || line.StartsWith("NOTE ", StringComparison.Ordinal)))
+                var afterBlankLine = index > 0 && string.IsNullOrEmpty(lines[index - 1]);
+                var signature = line == "WEBVTT" || line.StartsWith("WEBVTT ", StringComparison.Ordinal) ||
+                                line.StartsWith("WEBVTT\t", StringComparison.Ordinal);
+                // Some concatenated segments have only a single newline before the signature.
+                // Require a recognizable boundary so ordinary cue text can still start with WEBVTT.
+                if (!inBlock && signature &&
+                    (afterBlankLine || isNextTimeCode ||
+                     (line == "WEBVTT" && string.IsNullOrEmpty(next)) ||
+                     next.StartsWith("X-TIMESTAMP-MAP=", StringComparison.OrdinalIgnoreCase) ||
+                     next.StartsWith("Kind:", StringComparison.OrdinalIgnoreCase) ||
+                     next.StartsWith("Language:", StringComparison.OrdinalIgnoreCase)))
                 {
-                    noteOn = true;
+                    inHeader = true;
+                    continue;
+                }
+
+                // The first cue is pending until the next timestamp. Treat STYLE and REGION
+                // as blocks only in a header, and never as blocks just before a timing line.
+                var isNote = afterBlankLine && (line == "NOTE" || line.StartsWith("NOTE ", StringComparison.Ordinal));
+                var isMetadata = inHeader && !isNextTimeCode &&
+                    (line == "STYLE" || line.StartsWith("STYLE ", StringComparison.Ordinal) ||
+                     line == "REGION" || line.StartsWith("REGION ", StringComparison.Ordinal));
+                if (isNote || isMetadata)
+                {
+                    inBlock = true;
                     if (subtitle.Paragraphs.Count == 0)
                     {
                         header.AppendLine();
                         header.AppendLine();
                     }
                 }
-                else if ((line == "STYLE" || line.StartsWith("STYLE ", StringComparison.Ordinal)) && subtitle.Paragraphs.Count == 0)
-                {
-                    styleOn = true;
-                    header.AppendLine();
-                    header.AppendLine();
-                }
-                else if ((line == "REGION" || line.StartsWith("REGION ", StringComparison.Ordinal)) && subtitle.Paragraphs.Count == 0)
-                {
-                    regionOn = true;
-                    header.AppendLine();
-                    header.AppendLine();
-                }
 
-                if (styleOn && !string.IsNullOrEmpty(line))
+                if (inBlock && !string.IsNullOrEmpty(line))
                 {
-                    header.AppendLine(line);
-                    continue;
-                }
-
-                if (regionOn && !string.IsNullOrEmpty(line))
-                {
-                    header.AppendLine(line);
-                    continue;
-                }
-
-                if (noteOn && !string.IsNullOrEmpty(line))
-                {
+                    // Consume later segments' blocks too, but keep the original limit on
+                    // what goes into the single output header. Styles there apply to all cues.
                     if (subtitle.Paragraphs.Count == 0)
                     {
                         header.AppendLine(line);
@@ -299,26 +297,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     continue;
                 }
 
-                if (index > 1)
+                inBlock = false;
+                if (index > 1 && Configuration.Settings.SubtitleSettings.WebVttUseMultipleXTimestampMap &&
+                    line.StartsWith("X-TIMESTAMP-MAP=", StringComparison.OrdinalIgnoreCase) &&
+                    line.IndexOf("MPEGTS:", StringComparison.OrdinalIgnoreCase) > 0)
                 {
-                    if (Configuration.Settings.SubtitleSettings.WebVttUseMultipleXTimestampMap &&
-                        line.StartsWith("X-TIMESTAMP-MAP=", StringComparison.OrdinalIgnoreCase) &&
-                        line.IndexOf("MPEGTS:", StringComparison.OrdinalIgnoreCase) > 0)
-                    {
-                        addSeconds = GetXTimeStampSeconds(line);
-                        continue;
-                    }
-
-                    if (line == "WEBVTT")
-                    {
-                        // badly formatted web vtt file
-                        continue;
-                    }
+                    addSeconds = GetXTimeStampSeconds(line);
+                    continue;
                 }
-
-                noteOn = false;
-                styleOn = false;
-                regionOn = false;
 
                 var s = line;
                 var isTimeCode = line.Contains("-->");
@@ -350,6 +336,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
                 else if (isTimeCode && RegexTimeCodes.IsMatch(s.TrimStart()))
                 {
+                    inHeader = false;
                     if (p != null)
                     {
                         p.Text = p.Text.TrimEnd();
@@ -387,10 +374,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                           RegexTimeCodesEndShort.IsMatch(next) ||
                           RegexTimeCodes.IsMatch(next)))
                 {
-                    // can both be number or an "identifier" which can be text
-                    numbers++;
+                    // Numeric IDs were counted above. A text ID does not make this a numbered file.
+                    continue;
                 }
-                else if (p != null)
+                else if (p != null && !inHeader)
                 {
                     var text = positionInfo + line.Trim();
                     if (string.IsNullOrEmpty(text))
