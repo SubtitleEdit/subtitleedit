@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using Nikse.SubtitleEdit.Core.Cea608;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
@@ -6,6 +8,67 @@ namespace LibSETests.SubtitleFormats;
 
 public class ScenaristClosedCaptionsTest
 {
+    [Fact]
+    public async Task WideCueWithoutNativeSkiaSurvivesFinalization()
+    {
+        // #18139: the failure occurs on the finalizer thread. Run just this test in a
+        // fresh process so Skia is uninitialized and a crash cannot kill the test host.
+        const string child = "LIBSE_TEST_MISSING_SKIA";
+        const string completed = "SCC finalization check passed";
+        if (Environment.GetEnvironmentVariable(child) != "1")
+        {
+            var type = typeof(ScenaristClosedCaptionsTest);
+            var start = new ProcessStartInfo("dotnet")
+            {
+                ArgumentList = { type.Assembly.Location, "-method", $"{type.FullName}.{nameof(WideCueWithoutNativeSkiaSurvivesFinalization)}" },
+                Environment = { [child] = "1" },
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using var process = Process.Start(start)!;
+            var token = TestContext.Current.CancellationToken;
+            var output = process.StandardOutput.ReadToEndAsync(token);
+            var error = process.StandardError.ReadToEndAsync(token);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromSeconds(30));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+                token.ThrowIfCancellationRequested();
+                Assert.Fail($"Child test timed out. {await output}{await error}");
+            }
+
+            // The xUnit runner also returns zero when its filter matches no tests.
+            var stdout = await output;
+            Assert.True(process.ExitCode == 0, stdout + await error);
+            Assert.Contains(completed, stdout);
+            return;
+        }
+
+        var attemptedLoad = false;
+        NativeLibrary.SetDllImportResolver(typeof(SkiaSharp.SKFont).Assembly, (name, _, _) =>
+        {
+            attemptedLoad = true;
+            throw new DllNotFoundException(name);
+        });
+        Configuration.Settings.General.CurrentFrameRate = 29.97;
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("THIS ROW HAS FORTY COLUMNS, 8 TOO MANY..", 3000, 5000));
+        var scc = subtitle.ToText(new ScenaristClosedCaptionsDropFrame());
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+
+        Assert.True(attemptedLoad);
+        Assert.Contains("00:00:03;00", scc);
+        Assert.Equal(15f, TextSplitResult.GetWidth("WWW".AsMemory()));
+        Console.WriteLine(completed);
+    }
+
     private static Subtitle LoadScc(params string[] timedRows)
     {
         var lines = new List<string> { "Scenarist_SCC V1.0", "" };

@@ -81,6 +81,9 @@ namespace Nikse.SubtitleEdit.Core.Common
         {
             try
             {
+                // Probe before allocating a finalizable SKFont. If libSkiaSharp is missing,
+                // even a partially constructed font can crash the finalizer thread (#18139).
+                _ = SkiaSharpVersion.Native;
                 _font = new SKFont { Size = 12f };
                 _paint = new SKPaint { IsAntialias = false };
                 _fontInitialized = true;
