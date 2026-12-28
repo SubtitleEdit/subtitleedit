@@ -153,6 +153,46 @@ Dialogue: Marked=0,0:20:24.01,0:20:26.44,*Default,NTP,0000,0000,0000,,Du wirst s
         Assert.Equal(bytes, UUEncoding.UUDecode(string.Concat(reloaded.Footer.SplitToLines().Where(line => line.StartsWith(';')))));
     }
 
+    [Theory]
+    [InlineData("[Fonts]", "fontname: sample.ttf", ";OK", 63)]
+    [InlineData("[Graphics]", "filename: sample.png", ";OK", 61)]
+    [InlineData("[Graphics]", "filename: sample.png", ";COMMENT", 63)]
+    [InlineData("[Fonts]", "fontname: sample.ttf", ";COMMENT\n; another comment", 123)]
+    public void ShortCommentsBetweenAttachmentRowsAreSkipped(string section, string entry, string comment, int size)
+    {
+        var bytes = new byte[size];
+        if (size == 61 || size > 120)
+        {
+            bytes[60] = 104; // The next row also starts with a semicolon.
+        }
+
+        var payload = UUEncoding.UUEncode(bytes);
+        var script = SsaWithMarkedDefault + $"\n{section}\n{entry}\n" + payload.Insert(80, "\n" + comment);
+        var format = new SubStationAlpha();
+        for (var pass = 0; pass < 2; pass++)
+        {
+            var subtitle = new Subtitle();
+            format.LoadSubtitle(subtitle, new List<string>(script.SplitToLines()), "test.ssa");
+            var data = string.Concat(subtitle.Footer.SplitToLines().Skip(2));
+            Assert.Equal(bytes, UUEncoding.UUDecode(data));
+            script = format.ToText(subtitle, "test");
+        }
+    }
+
+    [Theory]
+    [InlineData("[EVENTS]")]
+    [InlineData("[FONTS]")]
+    [InlineData("[GRAPHICS]")]
+    [InlineData("FONTNAME:A.TTF")]
+    public void ShortAttachmentRowBeforeUppercaseBoundaryIsKept(string boundary)
+    {
+        var payload = UUEncoding.UUEncode(new byte[] { 104 });
+        var script = SsaWithMarkedDefault + $"\n[Fonts]\nfontname: first.ttf\n{payload}\n{boundary}";
+        var subtitle = new Subtitle();
+        new SubStationAlpha().LoadSubtitle(subtitle, new List<string>(script.SplitToLines()), "test.ssa");
+        Assert.Contains(payload, subtitle.Footer.SplitToLines());
+    }
+
     [Fact]
     public void SemicolonCommentsAndAttachmentBoundariesAreKeptDistinct()
     {

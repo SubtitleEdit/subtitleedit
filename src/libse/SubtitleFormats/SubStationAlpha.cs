@@ -416,6 +416,7 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             var fontsStarted = false;
             var graphicsStarted = false;
             var attachmentDataExpected = false;
+            string pendingFinalRow = null;
             subtitle.Paragraphs.Clear();
             // "Marked", " Start", " End", " Style", " Name", " MarginL", " MarginR", " MarginV", " Effect", " Text"
             var indexLayer = 0;
@@ -433,6 +434,18 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
             var header = new StringBuilder();
             var footer = new StringBuilder();
+
+            void EndAttachment()
+            {
+                if (pendingFinalRow != null)
+                {
+                    footer.AppendLine(pendingFinalRow);
+                    pendingFinalRow = null;
+                }
+
+                attachmentDataExpected = false;
+            }
+
             for (var i1 = 0; i1 < lines.Count; i1++)
             {
                 var line = lines[i1];
@@ -450,7 +463,7 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     eventsStarted = true;
                     fontsStarted = false;
                     graphicsStarted = false;
-                    attachmentDataExpected = false;
+                    EndAttachment();
                 }
 
                 // [Fonts]/[Graphics] payload belongs in the footer (like ASSA), not the header.
@@ -461,12 +474,24 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     header.AppendLine(line);
                 }
 
-                if (!string.IsNullOrEmpty(line) && line.TrimStart().StartsWith(';') &&
-                    (!attachmentDataExpected || !IsAttachmentDataLine(line.Trim())))
+                if (line.TrimStart().StartsWith(';'))
                 {
-                    // Skip script comments; ';' is also a valid character in encoded attachments.
+                    var data = line.Trim();
+                    if (!attachmentDataExpected || !IsAttachmentDataLine(data))
+                    {
+                        continue;
+                    }
+
+                    // A short semicolon row can only be payload at the end of an
+                    // attachment. Keep the first candidate until we reach a boundary.
+                    if (data.Length < 80)
+                    {
+                        pendingFinalRow ??= line;
+                        continue;
+                    }
                 }
-                else if (line.Trim().Equals("[events]", StringComparison.OrdinalIgnoreCase))
+
+                if (line.Trim().Equals("[events]", StringComparison.OrdinalIgnoreCase))
                 {
                     // [Fonts]/[Graphics] before [Events] (Aegisub order) skips the header append above
                     if ((Environment.NewLine + header).IndexOf(Environment.NewLine + "[events]", StringComparison.OrdinalIgnoreCase) < 0)
@@ -481,14 +506,14 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     eventsStarted = true;
                     fontsStarted = false;
                     graphicsStarted = false;
-                    attachmentDataExpected = false;
+                    EndAttachment();
                 }
                 else if (line.Trim().Equals("[fonts]", StringComparison.OrdinalIgnoreCase))
                 {
                     eventsStarted = false;
                     fontsStarted = true;
                     graphicsStarted = false;
-                    attachmentDataExpected = false;
+                    EndAttachment();
                     footer.AppendLine();
                     footer.AppendLine("[Fonts]");
                 }
@@ -497,7 +522,7 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     eventsStarted = false;
                     fontsStarted = false;
                     graphicsStarted = true;
-                    attachmentDataExpected = false;
+                    EndAttachment();
                     footer.AppendLine();
                     footer.AppendLine("[Graphics]");
                 }
@@ -507,13 +532,21 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     if (data.StartsWith("fontname:", StringComparison.OrdinalIgnoreCase) ||
                         data.StartsWith("filename:", StringComparison.OrdinalIgnoreCase))
                     {
-                        attachmentDataExpected = data.Length > 9;
+                        EndAttachment();
+                        attachmentDataExpected = data.Length > "fontname:".Length;
                     }
                     else if (attachmentDataExpected)
                     {
-                        // A short final row, blank separator or invalid data ends the attachment.
-                        // The section itself may continue with a comment or another filename.
-                        attachmentDataExpected = data.Length == 80 && IsAttachmentDataLine(data);
+                        if (IsAttachmentDataLine(data))
+                        {
+                            // More payload means the pending short row was a comment.
+                            pendingFinalRow = null;
+                            attachmentDataExpected = data.Length == 80;
+                        }
+                        else
+                        {
+                            EndAttachment();
+                        }
                     }
 
                     footer.AppendLine(line);
@@ -717,6 +750,7 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 subtitle.Header = header.ToString();
             }
 
+            EndAttachment();
             if (footer.Length > 0)
             {
                 subtitle.Footer = footer.ToString().Trim();
@@ -743,7 +777,15 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 }
             }
 
-            return true;
+            // The encoder zero-pads the unused bits in a partial final group.
+            // For example, ";OK" cannot encode two bytes even though it fits the alphabet.
+            var last = line[line.Length - 1] - '!';
+            return (line.Length % 4) switch
+            {
+                2 => (last & 15) == 0,
+                3 => (last & 3) == 0,
+                _ => true,
+            };
         }
 
         private static TimeCode GetTimeCodeFromString(string time)
