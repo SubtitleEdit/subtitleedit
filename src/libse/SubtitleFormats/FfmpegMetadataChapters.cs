@@ -21,6 +21,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         /// </summary>
         private const string TimeBase = "1/1000";
 
+        // FFmetadata uses nanoseconds when a chapter omits TIMEBASE.
+        private const double DefaultTimeBaseDenominator = 1_000_000_000;
+
         public override string Extension => ".ffmeta";
 
         public override string Name => "FFmpeg metadata chapters";
@@ -36,7 +39,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // double first and multiplying the tick count by it afterwards loses precision, so a
             // whole number of milliseconds comes back as 12500.000000000002.
             double timeBaseNumerator = 1;
-            double timeBaseDenominator = 1;
+            double timeBaseDenominator = DefaultTimeBaseDenominator;
             double? start = null;
             var title = string.Empty;
 
@@ -48,7 +51,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     AddIfComplete(chapters, start, title);
                     inChapter = true;
                     timeBaseNumerator = 1;
-                    timeBaseDenominator = 1;
+                    timeBaseDenominator = DefaultTimeBaseDenominator;
                     start = null;
                     title = string.Empty;
                     continue;
