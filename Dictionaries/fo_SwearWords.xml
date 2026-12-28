@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="fanin" Replacement="á nei" />
+  <Word Text="fanin í helviti" Replacement="á nei" />
+  <Word Text="fy fanin" Replacement="uff" />
+  <Word Text="for fanin" Replacement="á nei" />
+  <Word Text="hvat fanin" Replacement="hvat í allari verðini" />
+  <Word Text="hvør fanin" Replacement="hvør í allari verðini" />
+  <Word Text="hvar fanin" Replacement="hvar í allari verðini" />
+  <Word Text="hvussu fanin" Replacement="hvussu í allari verðini" />
+  <Word Text="hví fanin" Replacement="hví í allari verðini" />
+  <Word Text="nær fanin" Replacement="nær í allari verðini" />
+  <Word Text="hvar í fananum" Replacement="hvar í allari verðini" />
+  <Word Text="hvat í fananum" Replacement="hvat í allari verðini" />
+  <Word Text="hvør í fananum" Replacement="hvør í allari verðini" />
+  <Word Text="hvussu í fananum" Replacement="hvussu í allari verðini" />
+  <Word Text="fanans" Replacement="ótespiliga" />
+  <Word Text="fanin taki teg" Replacement="far avstað" />
+  <Word Text="helviti" Replacement="á nei" />
+  <Word Text="helvitis" Replacement="ótespiliga" />
+  <Word Text="far til helvitis" Replacement="far burtur" />
+  <Word Text="farið til helvitis" Replacement="farið burtur" />
+  <Word Text="til helvitis" Replacement="burtur" />
+  <Word Text="av helviti til" Replacement="sera illa" />
+  <Word Text="hvat í helviti" Replacement="hvat í allari verðini" />
+  <Word Text="hvør í helviti" Replacement="hvør í allari verðini" />
+  <Word Text="hvar í helviti" Replacement="hvar í allari verðini" />
+  <Word Text="hvussu í helviti" Replacement="hvussu í allari verðini" />
+  <Word Text="satans" Replacement="ótespiliga" />
+  <Word Text="satan" Replacement="á nei" />
+  <Word Text="fy satan" Replacement="uff" />
+  <Word Text="skítur" Replacement="rusk" />
+  <Word Text="skíturin" Replacement="óreinskan" />
+  <Word Text="skít" Replacement="óreinsku" />
+  <Word Text="skítið" Replacement="ruskið" />
+  <Word Text="skítprát" Replacement="tvætl" />
+  <Word Text="skítveður" Replacement="ringt veður" />
+  <Word Text="skítbýttur" Replacement="óklókur" />
+  <Word Text="skítbýtt" Replacement="óklókt" />
+  <Word Text="skítbýttir" Replacement="óklókir" />
+  <Word Text="skít við tí" Replacement="legg einki í tað" />
+  <Word Text="reyvarhol" Replacement="býttlingur" />
+  <Word Text="reyvarholið" Replacement="býttlingurin" />
+  <Word Text="reyvarslikkari" Replacement="smikrari" />
+  <Word Text="hóra" Replacement="heks" />
+  <Word Text="hóran" Replacement="heksin" />
+  <Word Text="hórur" Replacement="heksir" />
+  <Word Text="hórusonur" Replacement="skálkur" />
+  <Word Text="hórusynir" Replacement="skálkar" />
+  <Word Text="fuck" Replacement="uff" />
+  <Word Text="fuck off" Replacement="far burtur" />
+  <Word Text="fuck you" Replacement="far avstað" />
+  <Word Text="fucking" Replacement="ógvuliga" />
+  <Word Text="shit" Replacement="á nei" />
+  <Word Text="bullshit" Replacement="tvætl" />
+  <Word Text="reyv" Replacement="bakpartur" Mild="true" />
+  <Word Text="reyvina" Replacement="bakpartin" Mild="true" />
+  <Word Text="reyvin" Replacement="bakparturin" Mild="true" />
+  <Word Text="halt kjaft" Replacement="tig nú" Mild="true" />
+  <Word Text="haldið kjaft" Replacement="tigið nú" Mild="true" />
+  <Word Text="idiot" Replacement="býttlingur" Mild="true" />
+  <Word Text="idiotar" Replacement="býttlingar" Mild="true" />
+  <Word Text="idiotur" Replacement="býttlingur" Mild="true" />
+  <Word Text="idioturin" Replacement="býttlingurin" Mild="true" />
+</SwearWords>

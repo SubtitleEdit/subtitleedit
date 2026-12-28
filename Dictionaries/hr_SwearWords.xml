@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="jebote" Replacement="čovječe" />
+  <Word Text="jebo te" Replacement="ma daj" />
+  <Word Text="jebi se" Replacement="gubi se" />
+  <Word Text="jebite se" Replacement="gubite se" />
+  <Word Text="odjebi" Replacement="odlazi" />
+  <Word Text="odjebite" Replacement="odlazite" />
+  <Word Text="zajebi to" Replacement="pusti to" />
+  <Word Text="ne seri" Replacement="ne pričaj gluposti" />
+  <Word Text="ne serite" Replacement="ne pričajte gluposti" />
+  <Word Text="jebiga" Replacement="što ćeš" />
+  <Word Text="jebi ga" Replacement="što ćeš" />
+  <Word Text="jebem ti" Replacement="joj" />
+  <Word Text="jebem ti mater" Replacement="k vragu sve" />
+  <Word Text="jebem ti sve" Replacement="ma daj" />
+  <Word Text="jebeni" Replacement="prokleti" />
+  <Word Text="jebena" Replacement="prokleta" />
+  <Word Text="jebeno" Replacement="strašno" />
+  <Word Text="jebene" Replacement="proklete" />
+  <Word Text="jebenu" Replacement="prokletu" />
+  <Word Text="jebem" Replacement="gnjavim" />
+  <Word Text="jebati" Replacement="gnjaviti" />
+  <Word Text="zajebavaš" Replacement="zezaš" />
+  <Word Text="zajebavam" Replacement="zezam" />
+  <Word Text="zajebancija" Replacement="šala" />
+  <Word Text="sjebao" Replacement="upropastio" />
+  <Word Text="sjebala" Replacement="upropastila" />
+  <Word Text="sranje" Replacement="glupost" />
+  <Word Text="sranja" Replacement="gluposti" />
+  <Word Text="sranjima" Replacement="glupostima" />
+  <Word Text="govno" Replacement="smeće" />
+  <Word Text="govna" Replacement="otpad" />
+  <Word Text="govnaru" Replacement="nitkove" />
+  <Word Text="govnar" Replacement="nitkov" />
+  <Word Text="seronja" Replacement="bedak" />
+  <Word Text="kurac" Replacement="vrag" />
+  <Word Text="koji kurac" Replacement="koji vrag" />
+  <Word Text="koji je kurac" Replacement="što je to" />
+  <Word Text="u kurac" Replacement="kvragu" />
+  <Word Text="ideš mi na kurac" Replacement="ideš mi na živce" />
+  <Word Text="boli me kurac" Replacement="baš me briga" />
+  <Word Text="kurva" Replacement="vještica" />
+  <Word Text="kurvo" Replacement="vještice" />
+  <Word Text="kurve" Replacement="vještice" />
+  <Word Text="pička" Replacement="kukavica" />
+  <Word Text="pičko" Replacement="kukavice" />
+  <Word Text="u pičku materinu" Replacement="kvragu sve" />
+  <Word Text="pizda" Replacement="kukavica" />
+  <Word Text="dupe" Replacement="stražnjica" Mild="true" />
+  <Word Text="guzica" Replacement="stražnjica" Mild="true" />
+  <Word Text="budalo" Replacement="šašavče" Mild="true" />
+  <Word Text="idiot" Replacement="bedak" Mild="true" />
+  <Word Text="začepi gubicu" Replacement="šuti" Mild="true" />
+</SwearWords>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="kurva" Replacement="do kelu" />
+  <Word Text="kurvy" Replacement="potvory" />
+  <Word Text="kurvo" Replacement="potvora" />
+  <Word Text="do riti" Replacement="do kelu" />
+  <Word Text="choď do riti" Replacement="choď preč" />
+  <Word Text="v riti" Replacement="v háji" />
+  <Word Text="riť" Replacement="zadok" />
+  <Word Text="do prdele" Replacement="do kelu" />
+  <Word Text="do piče" Replacement="do kelu" />
+  <Word Text="do piči" Replacement="do kelu" />
+  <Word Text="choď do piče" Replacement="zmizni" />
+  <Word Text="piča" Replacement="potvora" />
+  <Word Text="pičovina" Replacement="hlúposť" />
+  <Word Text="pičoviny" Replacement="hlúposti" />
+  <Word Text="kokot" Replacement="truľo" />
+  <Word Text="kokoti" Replacement="truľovia" />
+  <Word Text="kokotina" Replacement="hlúposť" />
+  <Word Text="kokotiny" Replacement="hlúposti" />
+  <Word Text="debil" Replacement="truľo" />
+  <Word Text="hovno" Replacement="figu" />
+  <Word Text="hovná" Replacement="nezmysly" />
+  <Word Text="na hovno" Replacement="na nič" />
+  <Word Text="sračka" Replacement="hlúposť" />
+  <Word Text="sračky" Replacement="hlúposti" />
+  <Word Text="seriem na to" Replacement="kašlem na to" />
+  <Word Text="seriem na teba" Replacement="kašlem na teba" />
+  <Word Text="vyser sa na to" Replacement="vykašli sa na to" />
+  <Word Text="neser ma" Replacement="neštvi ma" />
+  <Word Text="serie" Replacement="štve" />
+  <Word Text="serieš" Replacement="štveš" />
+  <Word Text="srať" Replacement="štvať" />
+  <Word Text="posral" Replacement="pokazil" />
+  <Word Text="posrala" Replacement="pokazila" />
+  <Word Text="posratý" Replacement="mizerný" />
+  <Word Text="posratá" Replacement="mizerná" />
+  <Word Text="posraté" Replacement="mizerné" />
+  <Word Text="zasraný" Replacement="prekliaty" />
+  <Word Text="zasraná" Replacement="prekliata" />
+  <Word Text="zasrané" Replacement="prekliate" />
+  <Word Text="jebnutý" Replacement="šibnutý" />
+  <Word Text="jebnutá" Replacement="šibnutá" />
+  <Word Text="jebnuté" Replacement="šibnuté" />
+  <Word Text="jebať na to" Replacement="kašľať na to" />
+  <Word Text="odjeb sa" Replacement="odprac sa" />
+  <Word Text="sviňa" Replacement="potvora" />
+  <Word Text="do čerta" Replacement="do kelu" Mild="true" />
+  <Word Text="drž hubu" Replacement="buď ticho" Mild="true" />
+  <Word Text="idiot" Replacement="truľo" Mild="true" />
+  <Word Text="idioti" Replacement="truľovia" Mild="true" />
+</SwearWords>

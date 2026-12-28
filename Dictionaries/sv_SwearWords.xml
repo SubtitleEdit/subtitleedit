@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="fan" Replacement="tusan" />
+  <Word Text="fy fan" Replacement="fy sjutton" />
+  <Word Text="vad fan" Replacement="vad sjutton" />
+  <Word Text="vem fan" Replacement="vem sjutton" />
+  <Word Text="hur fan" Replacement="hur sjutton" />
+  <Word Text="för fan" Replacement="för sjutton" />
+  <Word Text="fan också" Replacement="tusan också" />
+  <Word Text="fan ta dig" Replacement="stick härifrån" />
+  <Word Text="dra åt helvete" Replacement="stick härifrån" />
+  <Word Text="åt helvete" Replacement="åt skogen" />
+  <Word Text="helvete" Replacement="helsike" />
+  <Word Text="helvetet" Replacement="helsiket" />
+  <Word Text="helvetes" Replacement="förbaskade" />
+  <Word Text="i helvete" Replacement="i hela världen" />
+  <Word Text="jävel" Replacement="typ" />
+  <Word Text="jäveln" Replacement="typen" />
+  <Word Text="jävlar" Replacement="oj då" />
+  <Word Text="jävlarna" Replacement="typerna" />
+  <Word Text="jävla" Replacement="förbaskade" />
+  <Word Text="jävligt" Replacement="väldigt" />
+  <Word Text="jävlas" Replacement="bråka" />
+  <Word Text="för jävligt" Replacement="hemskt" />
+  <Word Text="satan" Replacement="tusan" />
+  <Word Text="satans" Replacement="förbaskade" />
+  <Word Text="skit" Replacement="strunt" />
+  <Word Text="skiten" Replacement="skräpet" />
+  <Word Text="skitsnack" Replacement="struntprat" />
+  <Word Text="skitstövel" Replacement="buse" />
+  <Word Text="skitstöveln" Replacement="busen" />
+  <Word Text="skitstövlar" Replacement="busar" />
+  <Word Text="skit i det" Replacement="glöm det" />
+  <Word Text="skit i mig" Replacement="låt mig vara" />
+  <Word Text="skiter i" Replacement="struntar i" />
+  <Word Text="skit också" Replacement="typiskt också" />
+  <Word Text="skitdålig" Replacement="usel" />
+  <Word Text="skitbra" Replacement="kanonbra" />
+  <Word Text="rövhål" Replacement="fån" />
+  <Word Text="rövhålet" Replacement="fånet" />
+  <Word Text="hora" Replacement="häxa" />
+  <Word Text="horunge" Replacement="unge" />
+  <Word Text="fitta" Replacement="häxa" />
+  <Word Text="kuk" Replacement="snopp" />
+  <Word Text="knulla" Replacement="älska" />
+  <Word Text="röv" Replacement="bak" Mild="true" />
+  <Word Text="röven" Replacement="baken" Mild="true" />
+  <Word Text="idiot" Replacement="tok" Mild="true" />
+  <Word Text="idioter" Replacement="tokar" Mild="true" />
+  <Word Text="dumskalle" Replacement="tok" Mild="true" />
+  <Word Text="håll käften" Replacement="var tyst" Mild="true" />
+  <Word Text="förbannat" Replacement="väldigt" Mild="true" />
+</SwearWords>

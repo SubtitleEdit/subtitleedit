@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="бля" Replacement="блін" />
+  <Word Text="блядь" Replacement="блін" />
+  <Word Text="блять" Replacement="блін" />
+  <Word Text="бляха муха" Replacement="от халепа" />
+  <Word Text="сука" Replacement="зараза" />
+  <Word Text="суки" Replacement="негідники" />
+  <Word Text="суко" Replacement="заразо" />
+  <Word Text="сучий син" Replacement="негідник" />
+  <Word Text="сучі діти" Replacement="негідники" />
+  <Word Text="курва" Replacement="зараза" />
+  <Word Text="хуй" Replacement="біс" />
+  <Word Text="хуя" Replacement="біса" />
+  <Word Text="хуйня" Replacement="дурниця" />
+  <Word Text="хуйню" Replacement="дурницю" />
+  <Word Text="хуйні" Replacement="дурниці" />
+  <Word Text="хуйовий" Replacement="кепський" />
+  <Word Text="хуйова" Replacement="кепська" />
+  <Word Text="хуйово" Replacement="кепсько" />
+  <Word Text="на хуй" Replacement="геть" />
+  <Word Text="нахуй" Replacement="геть" />
+  <Word Text="нахуя" Replacement="навіщо" />
+  <Word Text="якого хуя" Replacement="якого біса" />
+  <Word Text="ніхуя" Replacement="нічого" />
+  <Word Text="ні хрена" Replacement="нічого" />
+  <Word Text="пішов нахуй" Replacement="забирайся геть" />
+  <Word Text="пішла нахуй" Replacement="забирайся геть" />
+  <Word Text="іди на хуй" Replacement="іди геть" />
+  <Word Text="іди нахуй" Replacement="іди геть" />
+  <Word Text="пиздець" Replacement="капець" />
+  <Word Text="пизда" Replacement="біда" />
+  <Word Text="піздець" Replacement="капець" />
+  <Word Text="пиздиш" Replacement="брешеш" />
+  <Word Text="не пизди" Replacement="не бреши" />
+  <Word Text="їбати" Replacement="отакої" />
+  <Word Text="єбать" Replacement="отакої" />
+  <Word Text="їбаний" Replacement="клятий" />
+  <Word Text="їбана" Replacement="клята" />
+  <Word Text="їбане" Replacement="кляте" />
+  <Word Text="їбані" Replacement="кляті" />
+  <Word Text="йобаний" Replacement="клятий" />
+  <Word Text="йобана" Replacement="клята" />
+  <Word Text="йобане" Replacement="кляте" />
+  <Word Text="йобані" Replacement="кляті" />
+  <Word Text="заїбав" Replacement="набрид" />
+  <Word Text="заїбала" Replacement="набридла" />
+  <Word Text="відчепись нахуй" Replacement="дай мені спокій" />
+  <Word Text="довбойоб" Replacement="бовдур" />
+  <Word Text="мудак" Replacement="бовдур" />
+  <Word Text="мудаки" Replacement="бовдури" />
+  <Word Text="гімно" Replacement="непотріб" />
+  <Word Text="лайно" Replacement="сміття" />
+  <Word Text="лайна" Replacement="сміття" />
+  <Word Text="дупа" Replacement="зад" Mild="true" />
+  <Word Text="дупу" Replacement="зад" Mild="true" />
+  <Word Text="чорт забирай" Replacement="от халепа" Mild="true" />
+  <Word Text="ідіот" Replacement="дивак" Mild="true" />
+  <Word Text="ідіоти" Replacement="диваки" Mild="true" />
+</SwearWords>

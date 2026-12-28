@@ -12,6 +12,36 @@ public class RemoveSwearWordsViewModelTests
 
     private static RemoveSwearWordsViewModel Make() => new(new StubWindowService(), new StubFileHelper());
 
+    [Theory]
+    [InlineData("", "fao", "fo")]
+    [InlineData("", "FO", "fo")]
+    [InlineData("", "isl", "is")]
+    [InlineData("", "nor", "no")]
+    [InlineData("", "eng", "")]
+    [InlineData("", "und", "")]
+    [InlineData("da", "fao", "da")]
+    [InlineData("fo", "", "fo")]
+    public void SpeechLanguage_UsesTrackTagsForLanguagesOutsideParakeetInAutoMode(string selected, string track, string expected)
+    {
+        Assert.Equal(expected, RemoveSwearWordsViewModel.SpeechLanguage(selected, track));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("fo", "omniasr", "fao_Latn")]
+    [InlineData("is", "omniasr", "isl_Latn")]
+    [InlineData("no", "omniasr", "nob_Latn")]
+    [InlineData("da", "parakeet", "da")]
+    [InlineData("", "parakeet", "auto")]
+    public void PickTranscription_SelectsASupportedModelAndLanguage(string code, string backend, string expected)
+    {
+        using var vm = Make();
+        var (engine, model, language) = vm.PickTranscription(code);
+        Assert.Equal(backend, engine.BackendName);
+        Assert.Equal(expected, language);
+        Assert.Contains(engine.Languages, p => p.Code == language);
+        Assert.Contains(engine.Models, p => p.Name == model.Name);
+    }
+
     [AvaloniaFact]
     public void FoundItems_KeepWhatTheUserDidWhenTheListIsLookedUpAgain()
     {

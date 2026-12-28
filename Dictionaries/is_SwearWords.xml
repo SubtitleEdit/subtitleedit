@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="helvíti" Replacement="ósköp" />
+  <Word Text="helvítis" Replacement="óþolandi" />
+  <Word Text="helvítið" Replacement="óskapnaðurinn" />
+  <Word Text="helvítinu" Replacement="óskapnaðinum" />
+  <Word Text="helvítin" Replacement="óþokkarnir" />
+  <Word Text="helvíti gott" Replacement="rosalega gott" />
+  <Word Text="helvíti vel" Replacement="rosalega vel" />
+  <Word Text="helvíti mikið" Replacement="rosalega mikið" />
+  <Word Text="hvað í helvíti" Replacement="hvað í ósköpunum" />
+  <Word Text="hvað í helvítinu" Replacement="hvað í ósköpunum" />
+  <Word Text="hver í helvítinu" Replacement="hver í ósköpunum" />
+  <Word Text="hvar í helvítinu" Replacement="hvar í ósköpunum" />
+  <Word Text="hvernig í helvítinu" Replacement="hvernig í ósköpunum" />
+  <Word Text="af hverju í helvítinu" Replacement="af hverju í ósköpunum" />
+  <Word Text="farðu til helvítis" Replacement="farðu burt" />
+  <Word Text="farið til helvítis" Replacement="farið burt" />
+  <Word Text="til helvítis" Replacement="burt" />
+  <Word Text="fór til helvítis" Replacement="fór illa" />
+  <Word Text="fer til helvítis" Replacement="fer illa" />
+  <Word Text="andskotinn" Replacement="ó nei" />
+  <Word Text="andskoti" Replacement="ansi" />
+  <Word Text="andskotans" Replacement="óþolandi" />
+  <Word Text="andskotanum" Replacement="óþokkanum" />
+  <Word Text="andskotinn hafi það" Replacement="æi nei" />
+  <Word Text="hvað í andskotanum" Replacement="hvað í ósköpunum" />
+  <Word Text="hver í andskotanum" Replacement="hver í ósköpunum" />
+  <Word Text="hvar í andskotanum" Replacement="hvar í ósköpunum" />
+  <Word Text="hvernig í andskotanum" Replacement="hvernig í ósköpunum" />
+  <Word Text="af hverju í andskotanum" Replacement="af hverju í ósköpunum" />
+  <Word Text="farðu til andskotans" Replacement="farðu burt" />
+  <Word Text="farið til andskotans" Replacement="farið burt" />
+  <Word Text="djöfull" Replacement="óþokki" />
+  <Word Text="djöfullinn" Replacement="óþokkinn" />
+  <Word Text="djöfulsins" Replacement="óþolandi" />
+  <Word Text="djöfulinn" Replacement="óþokkann" />
+  <Word Text="djöflar" Replacement="óþokkar" />
+  <Word Text="djöfull er" Replacement="rosalega er" />
+  <Word Text="djöfull var" Replacement="rosalega var" />
+  <Word Text="djöfull ertu" Replacement="rosalega ertu" />
+  <Word Text="djöfullinn hafi það" Replacement="æi nei" />
+  <Word Text="hvað í djöflinum" Replacement="hvað í ósköpunum" />
+  <Word Text="skítt" Replacement="illa" />
+  <Word Text="skítt með það" Replacement="gleymdu því" />
+  <Word Text="skítt með hann" Replacement="gleymdu honum" />
+  <Word Text="skítt með hana" Replacement="gleymdu henni" />
+  <Word Text="skítt með þetta" Replacement="gleymdu þessu" />
+  <Word Text="skítur" Replacement="rusl" />
+  <Word Text="skíturinn" Replacement="óþverrinn" />
+  <Word Text="skítakuldi" Replacement="nístingskuldi" />
+  <Word Text="skítaveður" Replacement="óveður" />
+  <Word Text="skítlélegt" Replacement="afar lélegt" />
+  <Word Text="skíthæll" Replacement="ruddi" />
+  <Word Text="skíthællinn" Replacement="ruddinn" />
+  <Word Text="skíthæl" Replacement="rudda" />
+  <Word Text="skíthælar" Replacement="ruddar" />
+  <Word Text="skíthælarnir" Replacement="ruddarnir" />
+  <Word Text="skíthæla" Replacement="rudda" />
+  <Word Text="skíthælum" Replacement="ruddum" />
+  <Word Text="drullusokkur" Replacement="óþokki" />
+  <Word Text="drullusokkurinn" Replacement="óþokkinn" />
+  <Word Text="drullusokk" Replacement="óþokka" />
+  <Word Text="drullusokkar" Replacement="óþokkar" />
+  <Word Text="drullaðu þér" Replacement="drífðu þig" />
+  <Word Text="drullaðu þér út" Replacement="farðu út" />
+  <Word Text="drullaðu þér burt" Replacement="farðu burt" />
+  <Word Text="rassgat" Replacement="kjáni" />
+  <Word Text="rassgatið" Replacement="óþekktarormurinn" />
+  <Word Text="ekki rassgat" Replacement="alls ekkert" />
+  <Word Text="ekki rass" Replacement="alls ekkert" />
+  <Word Text="éttu skít" Replacement="láttu mig vera" />
+  <Word Text="farðu í rassgat" Replacement="farðu burt" />
+  <Word Text="hóra" Replacement="norn" />
+  <Word Text="hóran" Replacement="nornin" />
+  <Word Text="hórur" Replacement="nornir" />
+  <Word Text="hórusonur" Replacement="óþokki" />
+  <Word Text="hórusynir" Replacement="óþokkar" />
+  <Word Text="hálfviti" Replacement="kjáni" />
+  <Word Text="hálfvitinn" Replacement="kjáninn" />
+  <Word Text="hálfvitar" Replacement="kjánar" />
+  <Word Text="fokk" Replacement="æi" />
+  <Word Text="fokking" Replacement="rosalega" />
+  <Word Text="fokkaðu þér" Replacement="farðu burt" />
+  <Word Text="fokk off" Replacement="farðu burt" />
+  <Word Text="fuck" Replacement="æi" />
+  <Word Text="fuck you" Replacement="farðu burt" />
+  <Word Text="fuck off" Replacement="farðu burt" />
+  <Word Text="fucking" Replacement="rosalega" />
+  <Word Text="shit" Replacement="úps" />
+  <Word Text="bullshit" Replacement="vitleysa" />
+  <Word Text="fjandinn" Replacement="ó nei" Mild="true" />
+  <Word Text="fjandans" Replacement="óþolandi" Mild="true" />
+  <Word Text="fjandi" Replacement="ansi" Mild="true" />
+  <Word Text="hvað í fjandanum" Replacement="hvað í ósköpunum" Mild="true" />
+  <Word Text="farðu til fjandans" Replacement="farðu burt" Mild="true" />
+  <Word Text="fífl" Replacement="kjáni" Mild="true" />
+  <Word Text="fíflið" Replacement="kjáninn" Mild="true" />
+  <Word Text="fíflin" Replacement="kjánarnir" Mild="true" />
+  <Word Text="rass" Replacement="bossi" Mild="true" />
+  <Word Text="rassinn" Replacement="bossann" Mild="true" />
+  <Word Text="haltu kjafti" Replacement="hafðu hljótt" Mild="true" />
+  <Word Text="haldið kjafti" Replacement="hafið hljótt" Mild="true" />
+</SwearWords>

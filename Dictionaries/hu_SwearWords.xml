@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="bazd meg" Replacement="a mindenit" />
+  <Word Text="baszd meg" Replacement="a mindenit" />
+  <Word Text="bazmeg" Replacement="a mindenit" />
+  <Word Text="baszki" Replacement="azta" />
+  <Word Text="bassza meg" Replacement="a mindenit" />
+  <Word Text="basszátok meg" Replacement="a mindenit" />
+  <Word Text="baszódj meg" Replacement="tűnj el" />
+  <Word Text="menj a picsába" Replacement="menj innen" />
+  <Word Text="a picsába" Replacement="a manóba" />
+  <Word Text="picsa" Replacement="fruska" />
+  <Word Text="picsád" Replacement="feneked" />
+  <Word Text="a kurva életbe" Replacement="a kutya életbe" />
+  <Word Text="a kurva anyád" Replacement="a mindenit" />
+  <Word Text="kurva anyád" Replacement="a mindenit" />
+  <Word Text="kurva" Replacement="csuda" />
+  <Word Text="kurvára" Replacement="nagyon" />
+  <Word Text="kurvák" Replacement="fruskák" />
+  <Word Text="kurvát" Replacement="fruskát" />
+  <Word Text="mi a fasz" Replacement="mi a fene" />
+  <Word Text="mi a faszt" Replacement="mi a fenét" />
+  <Word Text="hogy a faszba" Replacement="hogy a csudába" />
+  <Word Text="hol a faszban" Replacement="hol a csudában" />
+  <Word Text="fasz" Replacement="tökfej" />
+  <Word Text="faszom" Replacement="mindenit" />
+  <Word Text="faszfej" Replacement="tökfej" />
+  <Word Text="faszfejek" Replacement="tökfejek" />
+  <Word Text="faszság" Replacement="butaság" />
+  <Word Text="faszságokat" Replacement="butaságokat" />
+  <Word Text="faszkalap" Replacement="tökfej" />
+  <Word Text="lófaszt" Replacement="frászt" />
+  <Word Text="szar" Replacement="vacak" />
+  <Word Text="szart" Replacement="vackot" />
+  <Word Text="szarok rá" Replacement="teszek rá" />
+  <Word Text="leszarom" Replacement="nem érdekel" />
+  <Word Text="szarházi" Replacement="csirkefogó" />
+  <Word Text="szemétláda" Replacement="csirkefogó" />
+  <Word Text="rohadék" Replacement="gazember" />
+  <Word Text="rohadékok" Replacement="gazemberek" />
+  <Word Text="rohadj meg" Replacement="tűnj el" />
+  <Word Text="kibaszott" Replacement="átkozott" />
+  <Word Text="kibaszottul" Replacement="iszonyúan" />
+  <Word Text="elbasztam" Replacement="elrontottam" />
+  <Word Text="elbasztad" Replacement="elrontottad" />
+  <Word Text="seggfej" Replacement="tökfej" />
+  <Word Text="seggfejek" Replacement="tökfejek" />
+  <Word Text="basszus" Replacement="ejha" Mild="true" />
+  <Word Text="segg" Replacement="fenék" Mild="true" />
+  <Word Text="hülye" Replacement="butus" Mild="true" />
+  <Word Text="idióta" Replacement="bolond" Mild="true" />
+  <Word Text="fogd be a pofád" Replacement="maradj csendben" Mild="true" />
+  <Word Text="a francba" Replacement="a manóba" Mild="true" />
+</SwearWords>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="bļe" Replacement="ak vai" />
+  <Word Text="bļē" Replacement="ak vai" />
+  <Word Text="bļā" Replacement="ak vai" />
+  <Word Text="bļat" Replacement="ak vai" />
+  <Word Text="bļaģ" Replacement="ak vai" />
+  <Word Text="bļeģ" Replacement="ak vai" />
+  <Word Text="nahuj" Replacement="prom" />
+  <Word Text="nahui" Replacement="prom" />
+  <Word Text="nafig" Replacement="prom" />
+  <Word Text="ej nahuj" Replacement="ej prom" />
+  <Word Text="ej tu nahuj" Replacement="ej tu nost" />
+  <Word Text="ej nahui" Replacement="ej prom" />
+  <Word Text="pohuj" Replacement="vienalga" />
+  <Word Text="man pohuj" Replacement="man vienalga" />
+  <Word Text="pizģec" Replacement="ārprāts" />
+  <Word Text="pizdec" Replacement="ārprāts" />
+  <Word Text="dirsa" Replacement="dibens" />
+  <Word Text="dirsu" Replacement="dibenu" />
+  <Word Text="dirsā" Replacement="ziepēs" />
+  <Word Text="ej dirst" Replacement="ej prom" />
+  <Word Text="ejiet dirst" Replacement="ejiet prom" />
+  <Word Text="ej tu dirst" Replacement="ej tu nost" />
+  <Word Text="nedirs" Replacement="nemuldi" />
+  <Word Text="dirst" Replacement="muldēt" />
+  <Word Text="dirsējs" Replacement="muldoņa" />
+  <Word Text="sūds" Replacement="draņķis" />
+  <Word Text="sūdi" Replacement="nepatikšanas" />
+  <Word Text="sūdu" Replacement="draņķi" />
+  <Word Text="sūdus" Replacement="muļķības" />
+  <Word Text="sūdīgs" Replacement="slikts" />
+  <Word Text="sūdīga" Replacement="slikta" />
+  <Word Text="sūdīgi" Replacement="slikti" />
+  <Word Text="sūda" Replacement="draņķa" />
+  <Word Text="pimpis" Replacement="muļķis" />
+  <Word Text="pimpi" Replacement="muļķi" />
+  <Word Text="mauka" Replacement="ragana" />
+  <Word Text="maukas" Replacement="raganas" />
+  <Word Text="kuce" Replacement="ragana" />
+  <Word Text="kuces dēls" Replacement="nelietis" />
+  <Word Text="bļāviens" Replacement="ak vai" Mild="true" />
+  <Word Text="idiots" Replacement="muļķis" Mild="true" />
+  <Word Text="idiot" Replacement="muļķi" Mild="true" />
+  <Word Text="idioti" Replacement="muļķi" Mild="true" />
+  <Word Text="aizveries" Replacement="paklusē" Mild="true" />
+  <Word Text="pie velna" Replacement="ak vai" Mild="true" />
+</SwearWords>

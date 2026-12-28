@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="pula mea" Replacement="ce naiba" />
+  <Word Text="în pula mea" Replacement="la naiba" />
+  <Word Text="ce pula mea" Replacement="ce naiba" />
+  <Word Text="pulă" Replacement="prostie" />
+  <Word Text="pula" Replacement="prostia" />
+  <Word Text="pizdă" Replacement="nesuferită" />
+  <Word Text="pizda" Replacement="nesuferita" />
+  <Word Text="în pizda mă-tii" Replacement="du-te de aici" />
+  <Word Text="du-te în pizda mă-tii" Replacement="pleacă de aici" />
+  <Word Text="futu-i" Replacement="of" />
+  <Word Text="futu-i mama ei" Replacement="bat-o vina" />
+  <Word Text="futu-ți morții mă-tii" Replacement="lasă-mă în pace" />
+  <Word Text="du-te dracului" Replacement="pleacă de aici" />
+  <Word Text="du-te dracu" Replacement="pleacă de aici" />
+  <Word Text="la dracu" Replacement="la naiba" />
+  <Word Text="ce dracu" Replacement="ce naiba" />
+  <Word Text="ce dracului" Replacement="ce naiba" />
+  <Word Text="dracului" Replacement="naibii" />
+  <Word Text="dracu" Replacement="naiba" />
+  <Word Text="căcat" Replacement="mizerie" />
+  <Word Text="căcatul" Replacement="mizeria" />
+  <Word Text="căcaturi" Replacement="prostii" />
+  <Word Text="căcaturile" Replacement="prostiile" />
+  <Word Text="de căcat" Replacement="de doi bani" />
+  <Word Text="mă cac" Replacement="mă duc la baie" />
+  <Word Text="mă piș pe" Replacement="nu dau doi bani pe" />
+  <Word Text="muie" Replacement="rușine" />
+  <Word Text="să-mi sugi pula" Replacement="lasă-mă în pace" />
+  <Word Text="suge-o" Replacement="dispari" />
+  <Word Text="curvă" Replacement="vrăjitoare" />
+  <Word Text="curva" Replacement="vrăjitoarea" />
+  <Word Text="curve" Replacement="vrăjitoare" />
+  <Word Text="curvo" Replacement="vrăjitoareo" />
+  <Word Text="jigodie" Replacement="lichea" />
+  <Word Text="nenorocit" Replacement="ticălos" />
+  <Word Text="nenorocitule" Replacement="ticălosule" />
+  <Word Text="nenorociți" Replacement="ticăloși" />
+  <Word Text="boule" Replacement="blegule" />
+  <Word Text="cur" Replacement="fund" Mild="true" />
+  <Word Text="curul" Replacement="fundul" Mild="true" />
+  <Word Text="închide-ți gura" Replacement="fă liniște" Mild="true" />
+  <Word Text="idiot" Replacement="nătâng" Mild="true" />
+  <Word Text="idiotule" Replacement="nătângule" Mild="true" />
+  <Word Text="prostule" Replacement="nătângule" Mild="true" />
+</SwearWords>

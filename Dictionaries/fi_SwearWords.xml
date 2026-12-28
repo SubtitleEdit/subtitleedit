@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="vittu" Replacement="vitsi" />
+  <Word Text="voi vittu" Replacement="voi että" />
+  <Word Text="mitä vittua" Replacement="mitä ihmettä" />
+  <Word Text="mikä vittu" Replacement="mikä ihme" />
+  <Word Text="kuka vittu" Replacement="kuka ihme" />
+  <Word Text="missä vitussa" Replacement="missä ihmeessä" />
+  <Word Text="ei vitussa" Replacement="ei todellakaan" />
+  <Word Text="painu vittuun" Replacement="häivy täältä" />
+  <Word Text="haista vittu" Replacement="anna olla" />
+  <Word Text="vittuun" Replacement="pois" />
+  <Word Text="vittua" Replacement="ihmettä" />
+  <Word Text="vitun" Replacement="tosi" />
+  <Word Text="vitusti" Replacement="valtavasti" />
+  <Word Text="vituttaa" Replacement="ärsyttää" />
+  <Word Text="vitutti" Replacement="ärsytti" />
+  <Word Text="vittuilla" Replacement="ilkeillä" />
+  <Word Text="vittuilet" Replacement="ilkeilet" />
+  <Word Text="vittuilu" Replacement="ilkeily" />
+  <Word Text="vittumainen" Replacement="inhottava" />
+  <Word Text="saatana" Replacement="samperi" />
+  <Word Text="saatanan" Replacement="peijakkaan" />
+  <Word Text="perkele" Replacement="peijakas" />
+  <Word Text="perkeleen" Replacement="peijakkaan" />
+  <Word Text="helvetti" Replacement="helkkari" />
+  <Word Text="helvetin" Replacement="todella" />
+  <Word Text="helvettiä" Replacement="ihmettä" />
+  <Word Text="helvetissä" Replacement="ihmeessä" />
+  <Word Text="helvettiin" Replacement="pois" />
+  <Word Text="helvetistä" Replacement="ihmeestä" />
+  <Word Text="painu helvettiin" Replacement="mene pois" />
+  <Word Text="paska" Replacement="roska" />
+  <Word Text="paskaa" Replacement="höpöä" />
+  <Word Text="paskan" Replacement="roskan" />
+  <Word Text="paskat" Replacement="höpsis" />
+  <Word Text="paskapuhetta" Replacement="pötyä" />
+  <Word Text="paskahousu" Replacement="pelkuri" />
+  <Word Text="paskiainen" Replacement="roisto" />
+  <Word Text="paskiaiset" Replacement="roistot" />
+  <Word Text="haista paska" Replacement="häivy" />
+  <Word Text="perse" Replacement="peppu" />
+  <Word Text="perseestä" Replacement="surkea" />
+  <Word Text="perseelleen" Replacement="pieleen" />
+  <Word Text="persereikä" Replacement="tolvana" />
+  <Word Text="kusipää" Replacement="tollo" />
+  <Word Text="kusipäät" Replacement="tollot" />
+  <Word Text="kyrpä" Replacement="tolvana" />
+  <Word Text="huora" Replacement="noita" />
+  <Word Text="hitto" Replacement="hitsi" Mild="true" />
+  <Word Text="hiton" Replacement="kovin" Mild="true" />
+  <Word Text="piru" Replacement="peijakas" Mild="true" />
+  <Word Text="hemmetti" Replacement="hitsi" Mild="true" />
+  <Word Text="idiootti" Replacement="hölmö" Mild="true" />
+  <Word Text="turpa kiinni" Replacement="ole hiljaa" Mild="true" />
+</SwearWords>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="faen" Replacement="søren" />
+  <Word Text="fy faen" Replacement="fy søren" />
+  <Word Text="for faen" Replacement="for søren" />
+  <Word Text="hva faen" Replacement="hva i all verden" />
+  <Word Text="hvem faen" Replacement="hvem i all verden" />
+  <Word Text="hvor faen" Replacement="hvor i all verden" />
+  <Word Text="hvordan faen" Replacement="hvordan i all verden" />
+  <Word Text="hvorfor faen" Replacement="hvorfor i all verden" />
+  <Word Text="ka faen" Replacement="ka i alle dager" />
+  <Word Text="kva faen" Replacement="kva i alle dagar" />
+  <Word Text="faen heller" Replacement="søren heller" />
+  <Word Text="faen meg" Replacement="sannelig" />
+  <Word Text="faen ta deg" Replacement="rykk og reis" />
+  <Word Text="faen ta det" Replacement="søren også" />
+  <Word Text="gi faen" Replacement="la være" />
+  <Word Text="gi faen i" Replacement="la være å bry deg om" />
+  <Word Text="gir faen i" Replacement="blåser i" />
+  <Word Text="jeg gir faen" Replacement="jeg bryr meg ikke" />
+  <Word Text="jeg gir faen i" Replacement="jeg bryr meg ikke om" />
+  <Word Text="drit og dra" Replacement="rykk og reis" />
+  <Word Text="dra til helvete" Replacement="rykk og reis" />
+  <Word Text="går til helvete" Replacement="går galt" />
+  <Word Text="gikk til helvete" Replacement="gikk galt" />
+  <Word Text="til helvete" Replacement="til skogen" />
+  <Word Text="i helvete" Replacement="i all verden" />
+  <Word Text="helvete" Replacement="søren" />
+  <Word Text="helvetes" Replacement="pokkers" />
+  <Word Text="helvetet" Replacement="marerittet" />
+  <Word Text="satan" Replacement="søren" />
+  <Word Text="satans" Replacement="pokkers" />
+  <Word Text="fy satan" Replacement="fy søren" />
+  <Word Text="for svarte helvete" Replacement="for svingende" />
+  <Word Text="jævel" Replacement="ramp" />
+  <Word Text="jævelen" Replacement="rampen" />
+  <Word Text="jævler" Replacement="ramper" />
+  <Word Text="jævlene" Replacement="rampene" />
+  <Word Text="jævla" Replacement="pokkers" />
+  <Word Text="jævlig" Replacement="veldig" />
+  <Word Text="helt jævlig" Replacement="helt grusomt" />
+  <Word Text="for jævlig" Replacement="forferdelig" />
+  <Word Text="jævelskap" Replacement="tull" />
+  <Word Text="djevelskap" Replacement="tull" />
+  <Word Text="forbanna" Replacement="pokkers" />
+  <Word Text="forbannet" Replacement="sint" />
+  <Word Text="dritt" Replacement="tull" />
+  <Word Text="dritten" Replacement="rotet" />
+  <Word Text="driten" Replacement="rotet" />
+  <Word Text="noe dritt" Replacement="noe herk" />
+  <Word Text="drittsekk" Replacement="fjols" />
+  <Word Text="drittsekken" Replacement="fjolset" />
+  <Word Text="drittsekker" Replacement="fjols" />
+  <Word Text="drittsekkene" Replacement="fjolsene" />
+  <Word Text="drittunge" Replacement="rampunge" />
+  <Word Text="drittunger" Replacement="rampunger" />
+  <Word Text="drittprat" Replacement="tullprat" />
+  <Word Text="drit i det" Replacement="glem det" />
+  <Word Text="drit i meg" Replacement="la meg være" />
+  <Word Text="driter i" Replacement="blåser i" />
+  <Word Text="dritbra" Replacement="kjempebra" />
+  <Word Text="dritdårlig" Replacement="elendig" />
+  <Word Text="dritlei" Replacement="veldig lei" />
+  <Word Text="piss" Replacement="tull" />
+  <Word Text="pisspreik" Replacement="tullprat" />
+  <Word Text="pissprat" Replacement="tullprat" />
+  <Word Text="rævhøl" Replacement="fjols" />
+  <Word Text="rævhullet" Replacement="fjolset" />
+  <Word Text="rævhull" Replacement="fjols" />
+  <Word Text="rasshøl" Replacement="fjols" />
+  <Word Text="rasshølet" Replacement="fjolset" />
+  <Word Text="kuk" Replacement="tulling" />
+  <Word Text="kukskalle" Replacement="tulling" />
+  <Word Text="kødd" Replacement="tull" />
+  <Word Text="kødder" Replacement="tuller" />
+  <Word Text="kødder du" Replacement="tuller du" />
+  <Word Text="ikke kødd" Replacement="ikke tull" />
+  <Word Text="hore" Replacement="heks" />
+  <Word Text="hora" Replacement="heksa" />
+  <Word Text="horer" Replacement="hekser" />
+  <Word Text="horeunge" Replacement="rampunge" />
+  <Word Text="horeunger" Replacement="rampunger" />
+  <Word Text="fitte" Replacement="heks" />
+  <Word Text="fitta" Replacement="heksa" />
+  <Word Text="pikk" Replacement="tiss" />
+  <Word Text="pikken" Replacement="tissen" />
+  <Word Text="pule" Replacement="elske" />
+  <Word Text="puler" Replacement="elsker" />
+  <Word Text="fuck" Replacement="søren" />
+  <Word Text="fuck deg" Replacement="rykk og reis" />
+  <Word Text="fuck off" Replacement="stikk av" />
+  <Word Text="fucking" Replacement="pokkers" />
+  <Word Text="fucka" Replacement="ødelagt" />
+  <Word Text="shit" Replacement="oi" />
+  <Word Text="bullshit" Replacement="tullprat" />
+  <Word Text="ræv" Replacement="bak" Mild="true" />
+  <Word Text="ræva" Replacement="baken" Mild="true" />
+  <Word Text="hold kjeft" Replacement="vær stille" Mild="true" />
+  <Word Text="hold kjeften" Replacement="vær stille" Mild="true" />
+  <Word Text="idiot" Replacement="tulling" Mild="true" />
+  <Word Text="idioten" Replacement="tullingen" Mild="true" />
+  <Word Text="idioter" Replacement="tullinger" Mild="true" />
+  <Word Text="idiotene" Replacement="tullingene" Mild="true" />
+  <Word Text="fanden" Replacement="pokker" Mild="true" />
+  <Word Text="fandens" Replacement="pokkers" Mild="true" />
+</SwearWords>
