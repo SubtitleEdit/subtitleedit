@@ -140,6 +140,21 @@ public class ChapterFormatsTest
     }
 
     [Fact]
+    public void FfmpegMetadataChapters_ContinuedGlobalCommentCannotStartAChapter()
+    {
+        var lines = new List<string>
+        {
+            ";FFMETADATA1",
+            @"comment=Example\", "[CHAPTER]", "START=1000000000", "title=Film",
+            "[CHAPTER]", "TIMEBASE=1/1000", "START=0", "END=2000", "title=Opening",
+        };
+
+        var chapter = Assert.Single(FfmpegMetadataChapters.ParseChapters(lines));
+        Assert.Equal("Opening", chapter.Title);
+        Assert.Equal(0, chapter.StartMilliseconds);
+    }
+
+    [Fact]
     public void FfmpegMetadataChapters_LiteralBackslashDoesNotConsumeNextChapter()
     {
         var text = FfmpegMetadataChapters.ToFfmpegMetadata(new List<Chapter>

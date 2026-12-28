@@ -67,7 +67,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     continue;
                 }
 
-                if (!inChapter || line.Length == 0 || line.StartsWith(";", StringComparison.Ordinal) ||
+                if (line.Length == 0 || line.StartsWith(";", StringComparison.Ordinal) ||
                     line.StartsWith("#", StringComparison.Ordinal))
                 {
                     continue;
@@ -79,15 +79,25 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     continue;
                 }
 
-                // An escaped newline is part of the value, even if the next line looks like a section.
-                // Keep chapter titles on one line, just as we do when writing them.
+                // Consume continuations even outside chapters: a global comment can
+                // contain a line that looks exactly like a [CHAPTER] header.
                 var part = lines[i];
                 StringBuilder continued = null;
                 while (i + 1 < lines.Count && (part.Length - part.TrimEnd('\\').Length) % 2 == 1)
                 {
-                    continued ??= new StringBuilder();
-                    continued.Append(part, 0, part.Length - 1).Append(' ');
+                    if (inChapter)
+                    {
+                        // Flatten the escaped newline as we do when writing titles.
+                        continued ??= new StringBuilder();
+                        continued.Append(part, 0, part.Length - 1).Append(' ');
+                    }
+
                     part = lines[++i];
+                }
+
+                if (!inChapter)
+                {
+                    continue;
                 }
 
                 if (continued != null)
