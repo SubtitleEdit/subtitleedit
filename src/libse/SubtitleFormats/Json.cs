@@ -310,19 +310,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 // Find the closing quote before decoding. A Unicode escape can itself
                 // represent a backslash or quote, and must not affect the string boundary.
-                for (var i = 1; i < res.Length; i++)
-                {
-                    if (res[i] == '\\')
-                    {
-                        i++; // Skip the escaped character, including a second backslash.
-                    }
-                    else if (res[i] == '"')
-                    {
-                        return res.Substring(1, i - 1);
-                    }
-                }
-
-                return null;
+                var end = FindClosingQuote(res, 0);
+                return end < 0 ? null : res.Substring(1, end - 1);
             }
             else
             { // number
@@ -497,6 +486,217 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
             return list;
+        }
+
+        // These formats can have a bare cue list or a named array in a wrapper.
+        // Match property names only, and keep literal brackets in quoted values.
+        internal static IEnumerable<(string Start, string End, string Text)> ReadCues(string json, string startTag, string endTag, string textTag)
+        {
+            var parents = new Stack<CueFields>();
+            var cues = new List<(string Start, string End, string Text)>();
+            var arrayDepth = 0;
+            var wordDepth = -1;
+            var sawTimedWord = false;
+            var hasOuterCaptions = false;
+            for (var i = 0; i < json.Length; i++)
+            {
+                if (json[i] == '[')
+                {
+                    arrayDepth++;
+                }
+                else if (json[i] == ']')
+                {
+                    if (arrayDepth == wordDepth)
+                    {
+                        wordDepth = -1;
+                    }
+
+                    arrayDepth--;
+                }
+                else if (json[i] == '{')
+                {
+                    parents.Push(new CueFields { FirstChild = cues.Count });
+                }
+                else if (json[i] == '}' && parents.Count > 0)
+                {
+                    var cue = parents.Pop();
+                    if (wordDepth < 0 && ((cue.HasMilliseconds && cue.HasLine) ||
+                                          (cue.HasStartTime && cue.HasEndTime && cue.Text != null)))
+                    {
+                        hasOuterCaptions = true;
+                    }
+
+                    // A named list of captions takes precedence over a wrapper's summary.
+                    if (cues.Count > cue.FirstChild)
+                    {
+                        continue;
+                    }
+
+                    if (cue.Start == null || cue.Text == null || (endTag != null && cue.End == null))
+                    {
+                        continue;
+                    }
+
+                    if (wordDepth >= 0)
+                    {
+                        // A different format may use our time keys for its words only.
+                        sawTimedWord = true;
+                        continue;
+                    }
+
+                    cues.Add((cue.Start, cue.End, cue.Text));
+                }
+                else if (json[i] == '\'')
+                {
+                    // ReadTag also accepts non-standard single-quoted property names.
+                    return ReadLegacyFields(json, startTag, endTag, textTag);
+                }
+                else if (json[i] == '"')
+                {
+                    var close = FindClosingQuote(json, i);
+                    if (close < 0)
+                    {
+                        return ReadLegacyFields(json, startTag, endTag, textTag);
+                    }
+
+                    var next = SkipWhiteSpace(json, close + 1);
+                    if (next < json.Length && json[next] == ':' && parents.Count > 0)
+                    {
+                        var key = json.Substring(i + 1, close - i - 1);
+                        var cue = parents.Peek();
+                        var value = SkipWhiteSpace(json, next + 1);
+                        // A Type 10 or 11 caption can contain Type 8 word timings.
+                        // Those words must not win detection before the actual captions.
+                        if (startTag == "start_time" && wordDepth < 0)
+                        {
+                            cue.HasMilliseconds |= key == "milliseconds";
+                            cue.HasLine |= key == "line";
+                            cue.HasStartTime |= key == "startTime";
+                            cue.HasEndTime |= key == "endTime";
+                        }
+
+                        if (key == startTag)
+                        {
+                            cue.Start = ReadScalar(json, value);
+                        }
+                        else if (key == endTag)
+                        {
+                            cue.End = ReadScalar(json, value);
+                        }
+                        else if (key == textTag)
+                        {
+                            cue.Text = ReadScalar(json, value);
+                        }
+                        else if (key == "subtitle_content" && startTag == "start_time")
+                        {
+                            // Types 8 and 8b share time keys with Type 24. Keep the
+                            // existing detection order for those ambiguous files.
+                            return ReadLegacyFields(json, startTag, endTag, textTag);
+                        }
+                        else if (wordDepth < 0 && (key == "words" || key == "tokens") && value < json.Length && json[value] == '[')
+                        {
+                            wordDepth = arrayDepth + 1;
+                        }
+                    }
+                    else if (next < json.Length && json[next] != ',' && json[next] != '}' && json[next] != ']')
+                    {
+                        // An unterminated string can run into the next cue's opening quote.
+                        return ReadLegacyFields(json, startTag, endTag, textTag);
+                    }
+
+                    i = close;
+                }
+            }
+
+            // Use the original detection rules for files that only matched timed words.
+            if (parents.Count > 0 || arrayDepth != 0 || (cues.Count == 0 && sawTimedWord && !hasOuterCaptions))
+            {
+                return ReadLegacyFields(json, startTag, endTag, textTag);
+            }
+
+            return cues;
+        }
+
+        private sealed class CueFields
+        {
+            public int FirstChild;
+            public string Start;
+            public string End;
+            public string Text;
+            public bool HasMilliseconds;
+            public bool HasLine;
+            public bool HasStartTime;
+            public bool HasEndTime;
+        }
+
+        private static string ReadScalar(string json, int start)
+        {
+            if (start >= json.Length)
+            {
+                return null;
+            }
+
+            if (json[start] == '"')
+            {
+                var end = FindClosingQuote(json, start);
+                return end < 0 ? null : json.Substring(start + 1, end - start - 1);
+            }
+
+            // Numeric lines are supported, but null, arrays and objects are not text.
+            if (json[start] != '-' && (json[start] < '0' || json[start] > '9'))
+            {
+                return null;
+            }
+
+            var stop = json.IndexOfAny(CommaAndEndCurlyBracket, start);
+            return stop <= start ? null : json.Substring(start, stop - start).TrimEnd();
+        }
+
+        // Keep the old recovery for incomplete strings and truncated files.
+        private static IEnumerable<(string Start, string End, string Text)> ReadLegacyFields(string json, string startTag, string endTag, string textTag)
+        {
+            foreach (var field in json.Split('{', '}', '[', ']'))
+            {
+                var s = field.Trim();
+                if (s.Length <= 10)
+                {
+                    continue;
+                }
+
+                if (startTag == "start_time")
+                {
+                    s += "}";
+                }
+
+                yield return (ReadTag(s, startTag), endTag == null ? null : ReadTag(s, endTag), ReadTag(s, textTag));
+            }
+        }
+
+        private static int SkipWhiteSpace(string s, int index)
+        {
+            while (index < s.Length && char.IsWhiteSpace(s[index]))
+            {
+                index++;
+            }
+
+            return index;
+        }
+
+        private static int FindClosingQuote(string text, int openingQuote)
+        {
+            for (var i = openingQuote + 1; i < text.Length; i++)
+            {
+                if (text[i] == '\\')
+                {
+                    i++; // Skip the escaped character, including a second backslash.
+                }
+                else if (text[i] == '"')
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         public static List<string> ReadObjectArray(string text)

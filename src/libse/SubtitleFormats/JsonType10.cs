@@ -48,30 +48,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            foreach (string line in allText.Split('{', '}', '[', ']'))
+            foreach (var (start, end, text) in Json.ReadCues(allText, "startTime", "endTime", "text"))
             {
-                string s = line.Trim();
-                if (s.Length > 10)
+                if (start != null && end != null && text != null)
                 {
-                    string start = Json.ReadTag(s, "startTime");
-                    string end = Json.ReadTag(s, "endTime");
-                    string text = Json.ReadTag(s, "text");
-                    if (start != null && end != null && text != null)
+                    if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startSeconds) &&
+                        double.TryParse(end, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var endSeconds))
                     {
-                        if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startSeconds) &&
-                            double.TryParse(end, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var endSeconds))
-                        {
-                            subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), startSeconds * TimeCode.BaseUnit, endSeconds * TimeCode.BaseUnit));
-                        }
-                        else
-                        {
-                            _errorCount++;
-                        }
+                        subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), startSeconds * TimeCode.BaseUnit, endSeconds * TimeCode.BaseUnit));
                     }
                     else
                     {
                         _errorCount++;
                     }
+                }
+                else
+                {
+                    _errorCount++;
                 }
             }
             subtitle.Renumber();

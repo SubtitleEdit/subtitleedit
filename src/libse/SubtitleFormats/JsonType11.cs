@@ -42,30 +42,24 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            foreach (string line in allText.Split('{', '}', '[', ']'))
+            foreach (var (start, _, text) in Json.ReadCues(allText, "milliseconds", null, "line"))
             {
-                string s = line.Trim();
-                if (s.Length > 10)
+                if (start != null && text != null)
                 {
-                    string start = Json.ReadTag(s, "milliseconds");
-                    string text = Json.ReadTag(s, "line");
-                    if (start != null && text != null)
+                    if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startMilliseconds))
                     {
-                        if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startMilliseconds))
-                        {
-                            var duration = Utilities.GetOptimalDisplayMilliseconds(text);
-                            var endMilliseconds = startMilliseconds + duration;
-                            subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), startMilliseconds, endMilliseconds));
-                        }
-                        else
-                        {
-                            _errorCount++;
-                        }
+                        var duration = Utilities.GetOptimalDisplayMilliseconds(text);
+                        var endMilliseconds = startMilliseconds + duration;
+                        subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), startMilliseconds, endMilliseconds));
                     }
                     else
                     {
                         _errorCount++;
                     }
+                }
+                else
+                {
+                    _errorCount++;
                 }
             }
             subtitle.Renumber();
