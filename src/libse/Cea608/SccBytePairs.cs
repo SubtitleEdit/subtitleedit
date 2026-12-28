@@ -17,7 +17,8 @@ namespace Nikse.SubtitleEdit.Core.Cea608
     {
         public const double SlotMilliseconds = 1001.0 / 30;
 
-        private static readonly Regex TimeCodeLine = new Regex(@"^(\d+):(\d\d):(\d\d)[:;,.](\d\d)\s+(.*)$", RegexOptions.Compiled);
+        private static readonly Regex TimeCodeLine = new Regex(@"^(\d+):(\d\d):(\d\d)(?<separator>[:;,.])(\d\d)\s+(.*)$", RegexOptions.Compiled);
+        private static readonly Regex DropFrameLabel = new Regex(@"^\s*\d+:\d\d:\d\d;\d\d\s", RegexOptions.Compiled);
 
         public readonly struct TimedPair
         {
@@ -76,14 +77,28 @@ namespace Nikse.SubtitleEdit.Core.Cea608
         /// A line's timecode is the slot of its first byte pair, and the next pairs follow one
         /// slot each. Lines are sent in time order (the Scenarist writer puts a caption's load
         /// line after the previous caption's end), and a line that starts before the previous one
-        /// is sent waits for it, like a caption encoder does. Timecodes are read like the Scenarist
-        /// format reads them: the time of day plus frames at 29.97 - so the captions come where
-        /// Subtitle Edit shows them.
+        /// is sent waits for it, like a caption encoder does. Drop-frame labels skip frame numbers,
+        /// not actual time slots.
         /// </summary>
-        public static List<TimedPair> FromSccLines(IEnumerable<string> lines)
+        public static List<TimedPair> FromSccLines(IEnumerable<string> lines) => FromSccLines(lines, TimeSpan.Zero);
+
+        internal static List<TimedPair> FromSccLines(IEnumerable<string> lines, TimeSpan programOffset)
         {
+            var rows = lines as List<string> ?? lines.ToList();
+            // Both SCC readers accept commas. In mixed files the editor tries the regular
+            // reader first. Only decode the text for detection when a comma is ambiguous.
+            var commaIsDropFrame = rows.Any(line => line.Contains(',')) &&
+                                   rows.Any(line => DropFrameLabel.IsMatch(line)) &&
+                                   !new ScenaristClosedCaptions().IsMine(rows, string.Empty);
+            var offset = (long)Math.Round(programOffset.TotalMilliseconds / SlotMilliseconds);
+            // The suggested hour is a drop-frame label. Measure a fine adjustment
+            // from the nearest hour so nudging it either way keeps the same origin.
+            var hour = (int)Math.Round(programOffset.TotalHours);
+            var adjustmentMs = programOffset.TotalMilliseconds - hour * 3_600_000.0;
+            var dropOffset = ScenaristClosedCaptions.DropFrameNumber(hour, 0, 0, 0) +
+                             (long)Math.Round(adjustmentMs / SlotMilliseconds);
             var timedLines = new List<(long Slot, string Words)>();
-            foreach (var line in lines)
+            foreach (var line in rows)
             {
                 var match = TimeCodeLine.Match(line.Trim());
                 if (!match.Success)
@@ -91,13 +106,17 @@ namespace Nikse.SubtitleEdit.Core.Cea608
                     continue;
                 }
 
-                var milliseconds = ToMilliseconds(match, SlotMilliseconds);
-                timedLines.Add(((long)Math.Round(milliseconds / SlotMilliseconds), match.Groups[5].Value));
+                var separator = match.Groups["separator"].Value;
+                var drop = separator == ";" || (separator == "," && commaIsDropFrame);
+                var slot = SlotFromTimeCode(match, drop) - (drop ? dropOffset : offset);
+                timedLines.Add((slot, match.Groups[5].Value));
             }
 
             var ordered = timedLines.Select((line, index) => (line.Slot, line.Words, index)).OrderBy(line => line.Slot).ThenBy(line => line.index);
             var result = new List<TimedPair>();
-            long nextFreeSlot = 0;
+            // A load line can straddle the start of the program. Only drop the
+            // pairs before zero, keeping later pairs in their original slots.
+            long nextFreeSlot = long.MinValue;
             foreach (var line in ordered)
             {
                 var slot = Math.Max(nextFreeSlot, line.Slot);
@@ -108,7 +127,11 @@ namespace Nikse.SubtitleEdit.Core.Cea608
                         continue;
                     }
 
-                    result.Add(new TimedPair(slot, FixZero((byte)(value >> 8)), FixZero((byte)value)));
+                    if (slot >= 0)
+                    {
+                        result.Add(new TimedPair(slot, FixZero((byte)(value >> 8)), FixZero((byte)value)));
+                    }
+
                     slot++;
                 }
 
@@ -141,9 +164,8 @@ namespace Nikse.SubtitleEdit.Core.Cea608
         }
 
         /// <summary>
-        /// The timecode of the first caption line in a Scenarist file, read like
-        /// <see cref="FromSccLines"/> reads it (the time of day plus frames at 29.97), or null when
-        /// the file has no timecode line.
+        /// Return the first timecode label for the remux start-of-program suggestion.
+        /// An hour label must still suggest exactly one hour, even in drop-frame files.
         /// </summary>
         public static TimeSpan? GetFirstTimeCode(IEnumerable<string> lines)
         {
@@ -157,6 +179,20 @@ namespace Nikse.SubtitleEdit.Core.Cea608
             }
 
             return null;
+        }
+
+        private static long SlotFromTimeCode(Match match, bool dropFrame)
+        {
+            if (!dropFrame)
+            {
+                return (long)Math.Round(ToMilliseconds(match, SlotMilliseconds) / SlotMilliseconds);
+            }
+
+            return ScenaristClosedCaptions.DropFrameNumber(
+                int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture),
+                int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
+                int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
+                int.Parse(match.Groups[4].Value, CultureInfo.InvariantCulture));
         }
 
         /// <summary>

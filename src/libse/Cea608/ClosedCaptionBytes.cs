@@ -48,15 +48,25 @@ namespace Nikse.SubtitleEdit.Core.Cea608
         /// A MacCaption (.mcc) file with all its caption data (CEA-608 fields 1 and 2, CEA-708),
         /// or any other subtitle file as CEA-608 field 1 (see <see cref="SccBytePairs.FromFile"/>).
         /// </summary>
-        public static ClosedCaptionBytes FromFile(string fileName)
+        public static ClosedCaptionBytes FromFile(string fileName) => FromFile(fileName, TimeSpan.Zero);
+
+        /// <summary>
+        /// Read a caption file relative to its start-of-program timecode.
+        /// </summary>
+        public static ClosedCaptionBytes FromFile(string fileName, TimeSpan programOffset)
         {
             var lines = new List<string>(File.ReadAllLines(fileName));
-            if (lines.Count > 0 && lines[0].TrimStart('﻿').StartsWith("File Format=MacCaption_MCC", StringComparison.OrdinalIgnoreCase))
+            var header = lines.Count == 0 ? string.Empty : lines[0].TrimStart('\uFEFF');
+            if (header.StartsWith("Scenarist_SCC", StringComparison.OrdinalIgnoreCase))
             {
-                return FromMccLines(lines);
+                return new ClosedCaptionBytes { Field1 = SccBytePairs.FromSccLines(lines, programOffset) };
             }
 
-            return new ClosedCaptionBytes { Field1 = SccBytePairs.FromFile(fileName) };
+            var captions = header.StartsWith("File Format=MacCaption_MCC", StringComparison.OrdinalIgnoreCase)
+                ? FromMccLines(lines)
+                : new ClosedCaptionBytes { Field1 = SccBytePairs.FromFile(fileName) };
+            captions.Shift(-programOffset.TotalMilliseconds);
+            return captions;
         }
 
         /// <summary>
@@ -141,7 +151,7 @@ namespace Nikse.SubtitleEdit.Core.Cea608
 
         /// <summary>
         /// The timecode of the first caption line in a Scenarist (.scc) or MacCaption (.mcc) file,
-        /// as <see cref="FromFile"/> places it (time of day plus frames at the file's rate) - the
+        /// as shown in the remux dialog (time of day plus frames at the file's rate) - the
         /// start-of-program time of a broadcast file, typically 01:00:00:00. Null for other
         /// formats, whose times are what Subtitle Edit shows.
         /// </summary>

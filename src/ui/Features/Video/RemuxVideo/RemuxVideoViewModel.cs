@@ -1841,13 +1841,12 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// </summary>
     internal static ClosedCaptionBytes GetClosedCaptionBytes(List<RemuxFileItem> captionFiles, TimeSpan offset)
     {
-        var captions = ClosedCaptionBytes.FromFile(captionFiles[0].FileName);
+        var captions = ClosedCaptionBytes.FromFile(captionFiles[0].FileName, offset);
         if (captionFiles.Count > 1)
         {
-            captions.Field2 = ClosedCaptionBytes.FromFile(captionFiles[1].FileName).Field1;
+            captions.Field2 = ClosedCaptionBytes.FromFile(captionFiles[1].FileName, offset).Field1;
         }
 
-        captions.Shift(-offset.TotalMilliseconds);
         return captions;
     }
 
