@@ -518,6 +518,14 @@ public partial class AudioVisualizer : Control
     internal Func<SubtitleLineViewModel, SubtitleLineViewModel, bool>? IsSameTrack { get; set; }
 
     /// <summary>
+    /// Initializes a newly created paragraph for the track row under the pointer; null when
+    /// interacting directly with the waveform or on a single-track timeline. <see cref="TimelineTracks"/>
+    /// sets this before forwarding pointer input so a new selection or context-menu insert lands
+    /// in the row the user pointed at and checks overlap only against that row.
+    /// </summary>
+    internal Action<SubtitleLineViewModel>? PrepareNewParagraph { get; set; }
+
+    /// <summary>
     /// Index of the nearest paragraph before (step -1) or after (step 1) the one at index that
     /// is in the same track, or -1 for none.
     /// </summary>
@@ -829,6 +837,10 @@ public partial class AudioVisualizer : Control
         public double PositionInSeconds { get; set; }
 
         public SubtitleLineViewModel? NewParagraph { get; set; }
+
+        internal Func<SubtitleLineViewModel, bool>? HitTestFilter { get; set; }
+
+        internal Action<SubtitleLineViewModel>? PrepareNewParagraph { get; set; }
     }
 
     public delegate void PositionEventHandler(object sender, PositionEventArgs e);
@@ -1627,7 +1639,13 @@ public partial class AudioVisualizer : Control
             OnVideoPositionChanged?.Invoke(this, new PositionEventArgs { PositionInSeconds = seconds });
         }
 
-        FlyoutMenuOpening?.Invoke(this, new ContextEventArgs { PositionInSeconds = seconds, NewParagraph = newParagraph });
+        FlyoutMenuOpening?.Invoke(this, new ContextEventArgs
+        {
+            PositionInSeconds = seconds,
+            NewParagraph = newParagraph,
+            HitTestFilter = HitTestFilter,
+            PrepareNewParagraph = PrepareNewParagraph,
+        });
         InvalidateVisual();
         MenuFlyout.ShowAt(this, showAtPointer);
     }
@@ -1696,6 +1714,7 @@ public partial class AudioVisualizer : Control
         {
             _interactionMode = InteractionMode.New;
             NewSelectionParagraph = new SubtitleLineViewModel();
+            PrepareNewParagraph?.Invoke(NewSelectionParagraph);
 
             var deltaX = point.X; // - _startPointerPosition.X;
             var deltaSeconds = RelativeXPositionToSeconds(deltaX);
@@ -2055,9 +2074,10 @@ public partial class AudioVisualizer : Control
             {
                 var lowerBound = 0.0;
                 var upperBound = double.MaxValue;
+                var isSameTrack = IsSameTrack;
                 foreach (var p in _displayableParagraphs)
                 {
-                    if (p == newP)
+                    if (p == newP || (isSameTrack != null && !isSameTrack(newP, p)))
                     {
                         continue;
                     }
@@ -2186,9 +2206,15 @@ public partial class AudioVisualizer : Control
             // scans with lambda allocations - this runs on every pointer move of the drag.
             previous = null;
             next = null;
+            var isSameTrack = IsSameTrack;
             for (var i = 0; i < _displayableParagraphs.Count; i++)
             {
                 var p = _displayableParagraphs[i];
+                if (isSameTrack != null && !isSameTrack(_activeParagraph, p))
+                {
+                    continue;
+                }
+
                 if (p.StartTime < _activeParagraph.StartTime)
                 {
                     previous = p;
@@ -2718,8 +2744,9 @@ public partial class AudioVisualizer : Control
         int ToX(double seconds) => (int)Math.Round(seconds * xFactor, MidpointRounding.AwayFromZero);
 
         // Check NewSelectionParagraph first as it's typically the active interaction target
+        var filter = HitTestFilter;
         var newSelection = NewSelectionParagraph;
-        if (newSelection != null)
+        if (newSelection != null && (filter == null || filter(newSelection)))
         {
             var left = ToX(newSelection.StartTime.TotalSeconds - startPosSeconds);
             var right = ToX(newSelection.EndTime.TotalSeconds - startPosSeconds);
@@ -2744,7 +2771,6 @@ public partial class AudioVisualizer : Control
         bool isClosestEdgeLeft = false;
         int closestEdgeIndex = -1;
 
-        var filter = HitTestFilter;
         for (var i = 0; i < _displayableParagraphs.Count; i++)
         {
             var p = _displayableParagraphs[i];
@@ -4388,7 +4414,7 @@ public partial class AudioVisualizer : Control
     /// A duration as the waveform labels show it: a frame count in frame numbers mode, else
     /// the short time code ("2,500" or "02:12").
     /// </summary>
-    private protected static string FormatDurationLabel(double milliseconds)
+    internal static string FormatDurationLabel(double milliseconds)
     {
         return Se.Settings.General.UseFrameNumbers
             ? FrameNumbers.Format(milliseconds)

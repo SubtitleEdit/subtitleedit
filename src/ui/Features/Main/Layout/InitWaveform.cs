@@ -545,7 +545,11 @@ public class InitWaveform
             // after it closes while being detached from the visual tree - which leaves every
             // shortcut dead until the user clicks something (#11744). Hooked here rather than
             // on the control's initial flyout, which this replaces on every layout rebuild.
-            flyout.Closed += (_, _) => vm.RestoreFocusIfLost();
+            flyout.Closed += (_, _) =>
+            {
+                vm.RestoreFocusIfLost();
+                Dispatcher.UIThread.Post(vm.ClearPendingWaveformContextTrackAction);
+            };
 
             // With the video player undocked (and topmost), the docked waveform's context
             // menu could still be covered by it (#13325).
@@ -561,6 +565,9 @@ public class InitWaveform
                 Source = vm.AudioVisualizer,
                 GetVideoFileName = () => vm.CurrentVideoFileName,
                 GetAllParagraphs = () => vm.Subtitles,
+                GetDefinedStyleNames = vm.GetDefinedAssaStyleNamesForTimeline,
+                GetPinnedTrackKeys = vm.GetPinnedTimelineTrackKeys,
+                GetNormalizeEmptyStyleToDefault = () => vm.IsFormatAssaOrSsa,
                 GetHasOriginal = () => vm.ShowColumnOriginalText,
                 GetCanEditOriginalTimeCodes = () => vm.CanEditOriginalTimeCodes && !vm.IsOriginalLockedToTranslation,
                 HasOriginalLine = vm.HasOriginalLine,
@@ -1392,19 +1399,64 @@ public class InitWaveform
             }
 
             var flyoutGrouping = new MenuFlyout();
-            foreach (var item in MakeTimelineGroupingMenuItems(timelineTracks, groupingItems))
+            var addTrackControls = new List<Control>();
+            void SyncGroupingChecks(TimelineTrackGrouping selected)
+            {
+                foreach (var other in groupingItems)
+                {
+                    other.Item.IsChecked = other.Grouping == selected;
+                }
+            }
+
+            void UpdateAddTrackVisibility()
+            {
+                var visible = timelineTracks.Grouping != TimelineTrackGrouping.None || vm.IsFormatAssaOrSsa;
+                foreach (var control in addTrackControls)
+                {
+                    control.IsVisible = visible;
+                }
+            }
+
+            MenuItem MakeAddTrackMenuItem()
+            {
+                var addItem = new MenuItem
+                {
+                    Header = Se.Language.Waveform.TimelineAddTrack,
+                };
+                addItem.Click += async (_, _) => await vm.AddTimelineTrackAsync(timelineTracks, SyncGroupingChecks);
+                return addItem;
+            }
+
+            foreach (var item in MakeTimelineGroupingMenuItems(timelineTracks, groupingItems, SyncGroupingChecks))
             {
                 flyoutGrouping.Items.Add(item);
             }
+
+            var flyoutAddTrackSeparator = new Separator();
+            var flyoutAddTrackItem = MakeAddTrackMenuItem();
+            flyoutGrouping.Items.Add(flyoutAddTrackSeparator);
+            flyoutGrouping.Items.Add(flyoutAddTrackItem);
+            addTrackControls.Add(flyoutAddTrackSeparator);
+            addTrackControls.Add(flyoutAddTrackItem);
+            flyoutGrouping.Opening += (_, _) => UpdateAddTrackVisibility();
 
             buttonTimelineGrouping.Flyout = flyoutGrouping;
             WindowService.SuspendUndockedTopmostWhileOpen(flyoutGrouping);
 
             var contextMenuGrouping = new MenuItem { Header = Se.Language.Waveform.TimelineGroupTracksBy };
-            foreach (var item in MakeTimelineGroupingMenuItems(timelineTracks, groupingItems))
+            foreach (var item in MakeTimelineGroupingMenuItems(timelineTracks, groupingItems, SyncGroupingChecks))
             {
                 contextMenuGrouping.Items.Add(item);
             }
+
+            var contextAddTrackSeparator = new Separator();
+            var contextAddTrackItem = MakeAddTrackMenuItem();
+            contextMenuGrouping.Items.Add(contextAddTrackSeparator);
+            contextMenuGrouping.Items.Add(contextAddTrackItem);
+            addTrackControls.Add(contextAddTrackSeparator);
+            addTrackControls.Add(contextAddTrackItem);
+            vm.AudioVisualizer.MenuFlyout.Opening += (_, _) => UpdateAddTrackVisibility();
+            UpdateAddTrackVisibility();
 
             vm.AudioVisualizer.MenuFlyout.Items.Add(new Separator());
             vm.AudioVisualizer.MenuFlyout.Items.Add(contextMenuGrouping);
@@ -1472,7 +1524,10 @@ public class InitWaveform
     /// waveform's context menu (the toolbar can be hidden), so both sets of radio items are kept
     /// in step through <paramref name="allItems"/>.
     /// </summary>
-    private static List<MenuItem> MakeTimelineGroupingMenuItems(TimelineTracks tracks, List<(MenuItem Item, TimelineTrackGrouping Grouping)> allItems)
+    private static List<MenuItem> MakeTimelineGroupingMenuItems(
+        TimelineTracks tracks,
+        List<(MenuItem Item, TimelineTrackGrouping Grouping)> allItems,
+        Action<TimelineTrackGrouping> syncGroupingChecks)
     {
         var choices = new (TimelineTrackGrouping Grouping, string Text)[]
         {
@@ -1495,10 +1550,7 @@ public class InitWaveform
             {
                 tracks.Grouping = choice.Grouping;
                 Se.Settings.Waveform.TimelineTrackGrouping = choice.Grouping.ToString();
-                foreach (var other in allItems)
-                {
-                    other.Item.IsChecked = other.Grouping == choice.Grouping;
-                }
+                syncGroupingChecks(choice.Grouping);
             };
             allItems.Add((item, choice.Grouping));
             items.Add(item);
