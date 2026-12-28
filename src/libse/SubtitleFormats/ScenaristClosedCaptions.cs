@@ -286,18 +286,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("92a7 92a7",           "¡" ),
             new KeyValuePair<string, string>("91b3 91b3",           "¿" ),
 
-            new KeyValuePair<string, string>("6180 9138 9138",      "à"), //61=a
             new KeyValuePair<string, string>("9138 9138",           "à"),
 
-            new KeyValuePair<string, string>("6180 913b 913b",      "â"),
             new KeyValuePair<string, string>("913b 913b",           "â"),
 
-            new KeyValuePair<string, string>("e580 91ba 91ba",      "è"),
-            new KeyValuePair<string, string>("6180 91ba 91ba",      "è"),
             new KeyValuePair<string, string>("91ba 91ba",           "è"),
 
-            new KeyValuePair<string, string>("e580 91bc 91bc",      "ê"),
-            new KeyValuePair<string, string>("6180 91bc 91bc",      "ê"),
             new KeyValuePair<string, string>("91bc 91bc",           "ê"),
 
 
@@ -308,7 +302,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("e980 13a4 13a4",      "ì"), //e9 = i
             new KeyValuePair<string, string>("13a4 13a4",           "ì"),
 
-            new KeyValuePair<string, string>("e980 913d 913d",      "î"),
             new KeyValuePair<string, string>("913d 913d",           "î"),
 
             new KeyValuePair<string, string>("e980 92b9 92b9",      "ï"),
@@ -319,8 +312,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("6f80 1326 1326",      "ò"),
 
             new KeyValuePair<string, string>("913e 913e",           "ô"),
-            new KeyValuePair<string, string>("ef80 913e 913e",      "ô"),
-            new KeyValuePair<string, string>("6f80 913e 913e",      "ô"),
 
             new KeyValuePair<string, string>("13b3 13b3",           "ö"),
             new KeyValuePair<string, string>("ef80 13b3 13b3",      "ö"),
@@ -330,7 +321,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("7580 13b3 13b3",      "ù"), //u=75
             new KeyValuePair<string, string>("92bc 92bc",           "ù"),
 
-            new KeyValuePair<string, string>("7580 91bf 91bf",      "û"),
             new KeyValuePair<string, string>("91bf 91bf",           "û"),
 
             new KeyValuePair<string, string>("7580 9225 9225",      "ü"),
@@ -408,16 +398,20 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("d580 923d 923d",      "Û"),
         };
 
-        private static readonly Dictionary<string, string> LettersCodeLookup = BuildLettersCodeLookup();
-
         private static readonly Dictionary<char, string> CodeFromCharLookup = BuildCodeFromCharLookup();
+
+        private static readonly Dictionary<char, char> ExtendedCharWriteFallbacks = CodeFromCharLookup
+            .Where(pair => IsExtendedCharCode(pair.Value))
+            .ToDictionary(pair => pair.Key, pair => GetExtendedCharFallback(pair.Key));
+
+        private static readonly Dictionary<string, string> LettersCodeLookup = BuildLettersCodeLookup();
 
         private static Dictionary<char, string> BuildCodeFromCharLookup()
         {
             var lookup = new Dictionary<char, string>(LetterDictionary.Count);
             foreach (var p in LetterDictionary)
             {
-                // Multi-word entries and parity-stripped alternatives are for import only.
+                // Use the first single-word mapping. Parity-stripped aliases follow the canonical codes.
                 if (p.Key.Length <= 4 && p.Value.Length == 1 && !lookup.ContainsKey(p.Value[0]))
                 {
                     lookup.Add(p.Value[0], p.Key);
@@ -442,18 +436,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            foreach (var p in LetterDictionary)
+            // Only extended characters overwrite a fallback. Special characters (0x11)
+            // occupy their own cell, so a preceding plain letter must survive.
+            foreach (var pair in ExtendedCharWriteFallbacks)
             {
-                if (!IsExtendedCharCode(p.Key) || p.Value.Length != 1)
-                {
-                    continue;
-                }
-
-                var fallback = GetExtendedCharFallback(p.Value[0]);
-                var fallbackCode = LetterDictionary.First(x => x.Value == fallback).Key;
-                var combined = fallbackCode + "80 " + p.Key;
-                lookup[combined] = p.Value;
-                lookup[combined + " " + p.Key] = p.Value;
+                var code = CodeFromCharLookup[pair.Key];
+                var combined = CodeFromCharLookup[pair.Value] + "80 " + code;
+                lookup[combined] = pair.Key.ToString();
+                lookup[combined + " " + code] = pair.Key.ToString();
             }
 
             return lookup;
@@ -468,21 +458,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     code.StartsWith("93", StringComparison.Ordinal));
         }
 
-        private static string GetExtendedCharFallback(char ch)
+        private static char GetExtendedCharFallback(char ch)
         {
             switch (ch)
             {
-                case 'ß': return "s";
+                case 'ß': return 's';
                 case '«':
                 case '»':
                 case '“':
-                case '”': return "\"";
+                case '”': return '"';
                 case '‘':
-                case '’': return "'";
-                case '¡': return "!";
-                case 'Ø': return "O";
-                case 'ø': return "o";
-                case '━': return "-";
+                case '’': return '\'';
+                case '¡': return '!';
+                case 'Ø': return 'O';
+                case 'ø': return 'o';
+                case '━': return '-';
             }
 
             var stripped = new StringBuilder();
@@ -495,12 +485,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
 
             var result = stripped.ToString();
-            return result.Length == 1 && result[0] != ch && result[0] < 0x80 ? result : " ";
+            return result.Length == 1 && result[0] != ch && result[0] < 0x80 ? result[0] : ' ';
         }
-
-        private static readonly Dictionary<char, char> ExtendedCharWriteFallbacks = CodeFromCharLookup
-            .Where(pair => IsExtendedCharCode(pair.Value))
-            .ToDictionary(pair => pair.Key, pair => GetExtendedCharFallback(pair.Key)[0]);
 
         private static string InsertExtendedCharFallbacks(string text)
         {

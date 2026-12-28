@@ -331,6 +331,15 @@ public class ScenaristClosedCaptionsTest
         Assert.Contains(expected, SaveScc(text));
     }
 
+    [Theory]
+    [InlineData("aàaâeèeêiîoôuû")]
+    [InlineData("Aàaèaê")]
+    [InlineData("®®©©**’‘¥ø")]
+    public void PreservesAdjacentSpecialAndExtendedCharacters(string text)
+    {
+        Assert.Equal(text, SaveAndReloadScc(text));
+    }
+
     [Fact]
     public void WritesAliasesUsingCea608Glyphs()
     {
