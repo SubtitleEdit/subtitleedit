@@ -626,8 +626,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // timecodes must only go forward and two lines must never claim the same frame.
             // A caption is loaded into non-displayed memory (94ae erases it first), so its
             // load may only start once the previous caption has been flipped on screen (942f).
-            var cursor = 0; // first frame not yet used by a transmission
-            var pendingClear = -1; // frame of the previous caption's 942c, -1 = none
+            long cursor = 0; // first frame not yet used by a transmission
+            long pendingClear = -1; // frame of the previous caption's 942c, -1 = none
             foreach (var p in subtitle.Paragraphs)
             {
                 var sccText = ToSccText(p.Text, language);
@@ -636,14 +636,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 // No room for the 942c pair before this caption is flipped on screen: the flip
                 // replaces the displayed caption anyway.
-                if (pendingClear >= 0 && StepFrames(pendingClear, 2) > startFrame)
+                if (pendingClear >= 0 && pendingClear + 2 > startFrame)
                 {
                     pendingClear = -1;
                 }
 
-                var loadStart = Math.Max(cursor, StepFrames(startFrame, -(loadCodes.Length + 2)));
-                int loadEnd;
-                if (pendingClear < 0 || loadStart >= StepFrames(pendingClear, 2))
+                var loadStart = Math.Max(cursor, startFrame - loadCodes.Length - 2);
+                long loadEnd;
+                if (pendingClear < 0 || loadStart >= pendingClear + 2)
                 {
                     if (pendingClear >= 0)
                     {
@@ -651,7 +651,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
 
                     AppendSccLine(sb, loadStart, string.Join(" ", loadCodes));
-                    loadEnd = StepFrames(loadStart, loadCodes.Length);
+                    loadEnd = loadStart + loadCodes.Length;
                 }
                 else
                 {
@@ -660,20 +660,20 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     // until the load is sent (a load is never split - decoders and our own
                     // reader treat 942c inside a load differently), or is dropped when the flip
                     // comes first anyway.
-                    var earlyStart = Math.Max(cursor, StepFrames(pendingClear, -loadCodes.Length));
+                    var earlyStart = Math.Max(cursor, pendingClear - loadCodes.Length);
                     AppendSccLine(sb, earlyStart, string.Join(" ", loadCodes));
-                    loadEnd = StepFrames(earlyStart, loadCodes.Length);
+                    loadEnd = earlyStart + loadCodes.Length;
                     var clearFrame = Math.Max(pendingClear, loadEnd);
-                    if (StepFrames(clearFrame, 2) <= startFrame)
+                    if (clearFrame + 2 <= startFrame)
                     {
                         AppendSccLine(sb, clearFrame, "942c 942c");
-                        loadEnd = StepFrames(clearFrame, 2);
+                        loadEnd = clearFrame + 2;
                     }
                 }
 
                 var displayFrame = Math.Max(startFrame, loadEnd);
                 AppendSccLine(sb, displayFrame, "942f 942f");
-                cursor = StepFrames(displayFrame, 2);
+                cursor = displayFrame + 2;
                 pendingClear = Math.Max(cursor, MillisecondsToFrame(p.EndTime.TotalMilliseconds));
             }
 
@@ -685,7 +685,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return sb.ToString();
         }
 
-        private void AppendSccLine(StringBuilder sb, int frame, string codes)
+        private void AppendSccLine(StringBuilder sb, long frame, string codes)
         {
             sb.AppendLine($"{FrameToTimeCode(frame)}\t{codes}");
             sb.AppendLine();
@@ -693,61 +693,42 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static int TimeCodeFramesPerSecond => Math.Max(1, (int)Math.Round(Configuration.Settings.General.CurrentFrameRate));
 
-        /// <summary>
-        /// Frame number on the timecode label grid (seconds * fps + frame label), so it
-        /// converts back to the exact label. In drop-frame the skipped labels are numbers
-        /// no frame ever gets.
-        /// </summary>
-        private int MillisecondsToFrame(double totalMilliseconds)
+        // Drop-frame SCC carries 30 byte pairs per 1001 ms, independent of the project rate.
+        // On the SMPTE project clock those same frames occupy 1000 ms (#15753).
+        private static int DropFrameMillisecondsPer30Frames =>
+            IsSmpteTimeCodeClock(Configuration.Settings.General.CurrentFrameRate) ? 1000 : 1001;
+
+        private long MillisecondsToFrame(double totalMilliseconds)
         {
-            var totalSeconds = (int)Math.Floor(Math.Max(0, totalMilliseconds) / 1000.0);
-            var frame = MillisecondsToFramesMaxFrameRate(Math.Max(0, totalMilliseconds) - totalSeconds * 1000.0);
-            frame = Math.Min(frame, TimeCodeFramesPerSecond - 1);
-            var result = totalSeconds * TimeCodeFramesPerSecond + frame;
-            while (IsDroppedFrameLabel(result))
+            totalMilliseconds = Math.Max(0, totalMilliseconds);
+            if (DropFrame)
             {
-                result++;
+                return (long)Math.Round(totalMilliseconds * 30 / DropFrameMillisecondsPer30Frames, MidpointRounding.AwayFromZero);
             }
 
-            return result;
+            var totalSeconds = (long)Math.Floor(totalMilliseconds / 1000.0);
+            var frame = MillisecondsToFramesMaxFrameRate(totalMilliseconds - totalSeconds * 1000.0);
+            return totalSeconds * TimeCodeFramesPerSecond + Math.Min(frame, TimeCodeFramesPerSecond - 1);
         }
 
-        /// <summary>
-        /// 29.97 drop-frame skips frame numbers 00 and 01 at the start of every minute except
-        /// every tenth, so those labels do not exist in a DF file - emitting them produced
-        /// timecodes no DF-aware tool accepts. Same skip MacCaption10's StepToNextFrame and
-        /// <see cref="ParseTimeCode"/> apply.
-        /// </summary>
-        private bool IsDroppedFrameLabel(int frame)
+        // Schedule in consecutive frames. Only labels skip numbers: each ten-minute block
+        // has one 1800-frame minute followed by nine 1798-frame minutes starting at ;02.
+        private static long DropFrameLabelNumber(long frame)
         {
-            if (!DropFrame || frame % TimeCodeFramesPerSecond >= 2)
+            const int block = 1800 + 9 * 1798;
+            var remainder = frame % block;
+            var shortMinutes = remainder < 1800 ? 0 : 1 + (remainder - 1800) / 1798;
+            return frame + 18 * (frame / block) + 2 * shortMinutes;
+        }
+
+        private string FrameToTimeCode(long frame)
+        {
+            var framesPerSecond = DropFrame ? 30 : TimeCodeFramesPerSecond;
+            if (DropFrame)
             {
-                return false;
+                frame = DropFrameLabelNumber(frame);
             }
 
-            var totalSeconds = frame / TimeCodeFramesPerSecond;
-            var minutes = totalSeconds / 60;
-            return totalSeconds % 60 == 0 && minutes % 10 != 0;
-        }
-
-        private int StepFrames(int frame, int count)
-        {
-            var direction = Math.Sign(count);
-            for (var i = Math.Abs(count); i > 0; i--)
-            {
-                do
-                {
-                    frame += direction;
-                }
-                while (IsDroppedFrameLabel(frame));
-            }
-
-            return Math.Max(0, frame);
-        }
-
-        private string FrameToTimeCode(int frame)
-        {
-            var framesPerSecond = TimeCodeFramesPerSecond;
             var totalSeconds = frame / framesPerSecond;
             var separator = DropFrame ? ";" : ":";
             return $"{totalSeconds / 3600:00}:{totalSeconds / 60 % 60:00}:{totalSeconds % 60:00}{separator}{frame % framesPerSecond:00}";
@@ -1799,9 +1780,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         /// <summary>
         /// Time of the byte pair <paramref name="frameOffset"/> frames after the line timecode.
-        /// The frame field follows the current frame rate like the other frame-based formats
-        /// (SCC is 29.97 by spec, but 23.976/25 fps files exist), and it is not capped at
-        /// 999 ms: frame 29 of a 29.97 file loaded at 23.976 is still a real time.
+        /// Non-drop-frame SCC follows the project rate (23.976/25 fps files exist)
+        /// without capping the frame field at 999 ms.
         /// </summary>
         private TimeCode ParseTimeCode(string start, int frameOffset)
         {
@@ -1810,6 +1790,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var minutes = int.Parse(arr[1]);
             var seconds = int.Parse(arr[2]);
             var frames = int.Parse(arr[3]);
+            if (DropFrame)
+            {
+                var totalMinutes = hours * 60L + minutes;
+                // Older files can name a skipped ;00 or ;01. Move forward to ;02 before
+                // applying the offset so the command never lands in the previous minute.
+                if (totalMinutes % 10 != 0 && seconds == 0)
+                {
+                    frames = Math.Max(2, frames);
+                }
+
+                var skipped = 2 * (totalMinutes - totalMinutes / 10);
+                var frame = (totalMinutes * 60 + seconds) * 30 + frames - skipped + frameOffset;
+                return new TimeCode(Math.Round(frame * DropFrameMillisecondsPer30Frames / 30.0, MidpointRounding.AwayFromZero));
+            }
+
             var framesPerSecond = Math.Max(1, (int)Math.Round(Configuration.Settings.General.CurrentFrameRate));
             for (var i = 0; i < frameOffset; i++)
             {
@@ -1829,12 +1824,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     {
                         minutes = 0;
                         hours++;
-                    }
-
-                    // Drop-frame labels skip 00 and 01 at the start of every minute except every tenth.
-                    if (DropFrame && minutes % 10 != 0)
-                    {
-                        frames = 2;
                     }
                 }
             }
