@@ -418,6 +418,15 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return !lines[0].HasSentenceEnding();
         }
 
+        /// <summary>
+        /// True if the line starts with a dash written against a digit, like "-10 degrees" - a minus sign, not a dialog dash.
+        /// </summary>
+        internal static bool StartsWithMinusSign(string lineWithoutTags)
+        {
+            var line = lineWithoutTags.TrimStart();
+            return line.Length > 1 && "-\u2010\u2011\u2012\u2013\u2212".IndexOf(line[0]) >= 0 && char.IsDigit(line[1]);
+        }
+
         public static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i)
         {
             if (string.IsNullOrEmpty(input) || input.Contains(". -"))

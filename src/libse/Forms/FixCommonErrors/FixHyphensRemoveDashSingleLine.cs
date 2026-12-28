@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Linq;
+using System.Text.RegularExpressions;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Interfaces;
 
@@ -17,7 +18,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             for (var i = 0; i < subtitle.Paragraphs.Count; i++)
             {
                 var p = subtitle.Paragraphs[i];
-                if (Helper.IsOneSentence(p.Text) && !IsDialogInOneLine(p.Text) && callbacks.AllowFix(p, Language.RemoveHyphensSingleLine))
+                if (Helper.IsOneSentence(p.Text) && !IsDialogInOneLine(p.Text) && !HasLineStartingWithMinusSign(p.Text) && callbacks.AllowFix(p, Language.RemoveHyphensSingleLine))
                 {
                     var oldText = p.Text;
                     var text = Helper.FixHyphensRemoveForSingleLine(subtitle, p.Text, i);
@@ -30,6 +31,11 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 }
             }
             callbacks.UpdateFixStatus(iFixes, Language.RemoveHyphensSingleLine);
+        }
+
+        private static bool HasLineStartingWithMinusSign(string text)
+        {
+            return HtmlUtil.RemoveHtmlTags(text, true).SplitToLines().Any(Helper.StartsWithMinusSign);
         }
 
         private static readonly Regex DialogDashRegex = new Regex("-.*[/?/.!]-[A-Z]", RegexOptions.Compiled);

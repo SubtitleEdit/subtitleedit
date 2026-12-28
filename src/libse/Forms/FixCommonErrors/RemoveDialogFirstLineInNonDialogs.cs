@@ -33,7 +33,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             {
                 var oldText = p.Text;
                 var noHtml = HtmlUtil.RemoveHtmlTags(oldText, true).TrimStart();
-                if (noHtml.Length == 0 || !IsDash(noHtml[0]))
+                if (noHtml.Length == 0 || !IsDash(noHtml[0]) || Helper.StartsWithMinusSign(noHtml))
                 {
                     continue;
                 }
