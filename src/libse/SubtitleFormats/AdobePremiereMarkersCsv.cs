@@ -39,7 +39,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             sb.AppendLine("Marker Name\tDescription\tIn\tOut\tDuration\tMarker Type");
             foreach (var p in subtitle.Paragraphs)
             {
-                var text = HtmlUtil.RemoveHtmlTags(p.Text, true).Replace(Environment.NewLine, " ");
+                var text = string.Join(" ", HtmlUtil.RemoveHtmlTags(p.Text, true).SplitToLines()).Replace('\t', ' ');
                 sb.AppendLine($"{text}\t{text}\t{EncodeTimeCode(p.StartTime)}\t{EncodeTimeCode(p.EndTime)}\t{EncodeTimeCode(new TimeCode(p.DurationTotalMilliseconds))}\tComment");
             }
 
