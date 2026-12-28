@@ -144,5 +144,8 @@ public class AutoCastApplyTests : IDisposable
         Assert.Equal("Alice", vm.Subtitles[0].Actor);
         Assert.Equal("Bob", vm.Subtitles[1].Actor);
         Assert.Equal("Hello there.", vm.Subtitles[0].Text);
+        Assert.Same(vm.Subtitles[0], vm.SelectedSubtitle);
+        Assert.Equal("Hello there.", vm.EditTextBox.Text);
+        Assert.Equal(TimeSpan.FromMilliseconds(900), vm.EditBoxStartTimeUpDown!.Value);
     }
 }

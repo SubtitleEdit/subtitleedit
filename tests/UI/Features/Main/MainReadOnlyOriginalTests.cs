@@ -755,22 +755,33 @@ public class MainReadOnlyOriginalTests
     /// lines on screen, the display-only rows carry original lines too - so they must become
     /// ordinary, numbered, saveable lines, and the mode (with its time-code lock) must end.
     /// </summary>
-    [AvaloniaFact]
-    public async Task EditableOriginal_RemoveTranslation_PromotesTheReferenceOnlyRows()
+    [AvaloniaTheory]
+    [InlineData(1, 1, "Reference only - no translation")]
+    [InlineData(3, 2, "Reference two")]
+    public async Task EditableOriginal_RemoveTranslation_PromotesTheReferenceOnlyRows(int selectedIndex, int expectedIndex, string expectedText)
     {
         var (window, vm) = CreateMainViewModel();
         try
         {
             AddLine(vm, "Translated one", string.Empty, 0, 2000);
             AddLine(vm, "Translated two", string.Empty, 4000, 6000);
+            AddLine(vm, "Translation only", string.Empty, 7000, 8000);
 
             var reference = BuildSampleReference();
             var match = ImportOriginalHelper.MatchOriginalLines(vm.Subtitles, reference);
             InvokeImportOriginalSubtitle(vm, "reference.srt", reference, match, isReadOnly: false);
             SetPrivateField(vm, "_changeSubtitleHash", vm.GetFastHash());
 
-            await InvokeFileCloseTranslation(vm);
+            Dispatcher.UIThread.RunJobs();
+            vm.SubtitleGrid.SelectedItem = vm.Subtitles[selectedIndex];
+            Assert.Same(vm.Subtitles[selectedIndex], vm.SelectedSubtitle);
 
+            await InvokeFileCloseTranslation(vm);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(vm.Subtitles[expectedIndex], vm.SelectedSubtitle);
+            Assert.Equal(expectedText, vm.EditTextBox.Text);
+            Assert.Single(vm.SubtitleGridSelectedItems);
             Assert.False(vm.IsShowingOriginalNonMatchingLines);
             Assert.False(vm.AreTimeCodesLocked);
             Assert.DoesNotContain(vm.Subtitles, p => p.IsReferenceOnly);
@@ -847,6 +858,7 @@ public class MainReadOnlyOriginalTests
         var (window, vm) = CreateMainViewModel();
         try
         {
+            AddLine(vm, "Translation only", string.Empty, 1000, 2000);
             AddLine(vm, "Es culpa mía que las cosas hayan salido así.", string.Empty, 38820, 41800);
             AddLine(vm, "He dañado a esta familia.", string.Empty, 43950, 45700);
 
@@ -859,8 +871,15 @@ public class MainReadOnlyOriginalTests
             Assert.True(vm.IsShowingOriginalNonMatchingLines);
             SetPrivateField(vm, "_changeSubtitleHash", vm.GetFastHash());
 
-            await InvokeFileCloseTranslation(vm);
+            Dispatcher.UIThread.RunJobs();
+            vm.SubtitleGrid.SelectedItem = vm.Subtitles[^1];
+            Assert.Equal(4, vm.Subtitles.Count);
 
+            await InvokeFileCloseTranslation(vm);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Same(vm.Subtitles[2], vm.SelectedSubtitle);
+            Assert.Equal("Yo destruí a esta familia.", vm.EditTextBox.Text);
             Assert.DoesNotContain(vm.Subtitles, p => p.IsReferenceOnly);
             var saved = vm.GetUpdateSubtitle();
             Assert.Equal(3, saved.Paragraphs.Count);
