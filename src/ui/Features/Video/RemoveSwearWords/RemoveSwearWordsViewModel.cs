@@ -344,6 +344,44 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
 
     private double GetStart(int wordIndex) => SwearWordEditPlanner.GetStart(_words, wordIndex, StartEarlierMilliseconds / 1000.0);
 
+    // Parakeet cannot transcribe these three languages. Use a track tag in Auto mode
+    // to choose the backend before we have a transcript to detect the language from.
+    internal static string SpeechLanguage(string? selected, string trackLanguage)
+    {
+        if (!string.IsNullOrEmpty(selected))
+        {
+            return selected;
+        }
+
+        return trackLanguage.ToLowerInvariant() switch
+        {
+            "fo" or "fao" => "fo",
+            "is" or "isl" or "ice" => "is",
+            "no" or "nor" or "nb" or "nob" or "nn" or "nno" => "no",
+            _ => string.Empty,
+        };
+    }
+
+    internal (CrispAsrEngineBase Engine, WhisperModel Model, string Language) PickTranscription(string language)
+    {
+        var omniLanguage = language switch
+        {
+            "fo" => "fao_Latn",
+            "is" => "isl_Latn",
+            "no" => "nob_Latn",
+            _ => null,
+        };
+        if (omniLanguage != null)
+        {
+            var omni = new CrispAsrOmni();
+            var models = omni.Models;
+            return (omni, models.FirstOrDefault(m => File.Exists(omni.GetModelForCmdLine(m.Name))) ?? models[0], omniLanguage);
+        }
+
+        var model = ImproveTimeCodesAligners.PickSpeechToTextModel(_engine, language, p => File.Exists(_engine.GetModelForCmdLine(p.Name)));
+        return (_engine, model, string.IsNullOrEmpty(language) ? "auto" : language);
+    }
+
     [RelayCommand]
     private async Task FindSwearWords()
     {
@@ -354,15 +392,15 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         }
 
         SaveSettings();
-        var source = (audioTrack.Track.StreamIndex, IsolateSpeech, SelectedLanguage?.Code ?? string.Empty);
+        var source = (audioTrack.Track.StreamIndex, IsolateSpeech, Language: SpeechLanguage(SelectedLanguage?.Code, audioTrack.Track.Language));
         if (_wordsSource == source)
         {
             FindInHeardWords();
             return;
         }
 
-        var model = ImproveTimeCodesAligners.PickSpeechToTextModel(_engine, source.Item3, p => File.Exists(_engine.GetModelForCmdLine(p.Name)));
-        if (!await EnsureModelsAsync(source.IsolateSpeech, model))
+        var (engine, model, languageCode) = PickTranscription(source.Language);
+        if (!await EnsureModelsAsync(source.IsolateSpeech, model, engine))
         {
             return;
         }
@@ -384,8 +422,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
 
             SetProgress(l.Listening, null);
             var progress = new Progress<double>(percent => SetProgress(l.Listening, percent));
-            var transcriber = MakeTranscriber(model);
-            var languageCode = string.IsNullOrEmpty(source.Item3) ? "auto" : source.Item3;
+            var transcriber = MakeTranscriber(engine, model);
             _words = await Task.Run(() => transcriber.TranscribeAsync(audioFileName, languageCode, progress, cancellationToken), cancellationToken);
             _wordsSource = source;
             Items.Clear();
@@ -422,7 +459,12 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         }
 
         var l = Se.Language.Video.RemoveSwearWords;
-        _languageCode = string.IsNullOrEmpty(SelectedLanguage?.Code) ? DetectLanguage() : SelectedLanguage.Code;
+        _languageCode = SpeechLanguage(SelectedLanguage?.Code, SelectedAudioTrack?.Track.Language ?? string.Empty);
+        if (_languageCode.Length == 0)
+        {
+            _languageCode = DetectLanguage();
+        }
+
         var hasList = Languages.Any(p => p.Code == _languageCode);
         var list = hasList ? SwearWordListFile.Load(Se.DictionariesFolder, _languageCode) : new List<SwearWord>();
         SetFoundItems(_words, new SwearWordMatcher(list, IncludeMildWords).Find(_words));
@@ -823,29 +865,29 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     /// <summary>True when a clip has a swear word that was not asked for.</summary>
     private async Task<bool> HasSwearWordAsync(string clipFileName, string languageCode, string spokenText, CancellationToken cancellationToken)
     {
-        var model = ImproveTimeCodesAligners.PickSpeechToTextModel(_engine, languageCode, p => File.Exists(_engine.GetModelForCmdLine(p.Name)));
-        if (!File.Exists(_engine.GetModelForCmdLine(model.Name)))
+        var (engine, model, language) = PickTranscription(languageCode);
+        if (!File.Exists(engine.GetModelForCmdLine(model.Name)))
         {
             return false; // nothing to listen with - only words marked by hand
         }
 
         var audioFileName = clipFileName + ".16.wav";
         await SwearWordAudioProcessor.ExtractForSpeechToTextAsync(clipFileName, 0, audioFileName, cancellationToken);
-        var heard = await MakeTranscriber(model).TranscribeAsync(audioFileName, languageCode, null, cancellationToken);
+        var heard = await MakeTranscriber(engine, model).TranscribeAsync(audioFileName, language, null, cancellationToken);
         TryDelete(audioFileName);
         var matcher = new SwearWordMatcher(SwearWordListFile.Load(Se.DictionariesFolder, languageCode), IncludeMildWords);
         var asked = spokenText.Split(' ').Select(p => new SpeechToTextCheck.HeardWord(p, 0, 0)).ToList();
         return matcher.Find(heard).Count > matcher.Find(asked).Count;
     }
 
-    private CrispAsrWordTranscriber MakeTranscriber(WhisperModel model) =>
-        new(_engine.GetExecutable(), _engine.BackendName, _engine.GetModelForCmdLine(model.Name),
-            CrispAsrWordTranscriber.FindVadModel(_engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
+    private static CrispAsrWordTranscriber MakeTranscriber(CrispAsrEngineBase engine, WhisperModel model) =>
+        new(engine.GetExecutable(), engine.BackendName, engine.GetModelForCmdLine(model.Name),
+            CrispAsrWordTranscriber.FindVadModel(engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
 
     /// <summary>Everything the edits need, asked for before the work starts.</summary>
     private async Task<bool> EnsureReadyToEditAsync(IReadOnlyList<SwearWordEdit> edits)
     {
-        if (KeepBackground && !await EnsureModelsAsync(isSeparationNeeded: true, speechToTextModel: null))
+        if (KeepBackground && !await EnsureModelsAsync(isSeparationNeeded: true, speechToTextModel: null, _engine))
         {
             return false;
         }
@@ -855,7 +897,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>One question for all missing models, not one after each download (#16598).</summary>
-    private async Task<bool> EnsureModelsAsync(bool isSeparationNeeded, WhisperModel? speechToTextModel)
+    private async Task<bool> EnsureModelsAsync(bool isSeparationNeeded, WhisperModel? speechToTextModel, CrispAsrEngineBase engine)
     {
         if (!await TtsVoiceInstaller.EnsureCrispAsrForSpeechRemoval(Window, _windowService, Se.Language.Video.RemoveSwearWords.Title))
         {
@@ -873,7 +915,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
             missing.Add((SpeechIsolationModel.ToWhisperModel(), SpeechIsolationModel.DisplayName));
         }
 
-        missing.RemoveAll(p => File.Exists(_engine.GetModelForCmdLine(p.Model.Name)));
+        missing.RemoveAll(p => File.Exists(engine.GetModelForCmdLine(p.Model.Name)));
         if (missing.Count == 0)
         {
             return true;
@@ -890,7 +932,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
 
         foreach (var (model, name) in missing)
         {
-            if (!await SpeechIsolationModelDownload.DownloadModelAsync(Window!, _windowService, _engine, model, name))
+            if (!await SpeechIsolationModelDownload.DownloadModelAsync(Window!, _windowService, engine, model, name))
             {
                 return false;
             }
