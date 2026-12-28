@@ -10,7 +10,7 @@ v5.6.0-beta5 (28th of December 2026)
 * Fix unwanted spaces in italic DVD subtitles and improve German VobSub recognition - thx FunkyKnilch
 * Speed up Latin nOCR and improve recognition of bold, italic and handwritten text, accented letters, numbers and punctuation - thx fraternl
 * Fix split English contractions and common OCR errors in English, Italian and Danish
-* Use ASS/SSA styles and script resolution for pixel width warnings and highlight excessive widths in the grid - thx rRobis and moob158
+* Use ASSA/SSA styles and script resolution for pixel width warnings and highlight excessive widths in the grid - thx rRobis and moob158
 * Show more of the current bookmark beside the reading speed - thx ByteGath and rRobis
 * Keep End and Shift+End on the current line in right-to-left subtitles - thx ByteGath and DrDanAharoni
 * Use Ctrl+Up/Down (Cmd+Up/Down on macOS) to reorder video controls, waveform buttons, custom error rules, grid columns and Excel dialogue list fields
