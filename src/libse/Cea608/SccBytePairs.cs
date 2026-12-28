@@ -17,9 +17,7 @@ namespace Nikse.SubtitleEdit.Core.Cea608
     {
         public const double SlotMilliseconds = 1001.0 / 30;
 
-        private static readonly Regex TimeCodeLine = new Regex(@"^(\d+):(\d\d):(\d\d)(?:(?<drop>[;,])|[:.])(\d\d)\s+(.*)$", RegexOptions.Compiled);
-        // Both readers accept commas. A semicolon identifies a drop-frame file.
-        // Comma-only files use the regular clock by default, as in format detection.
+        private static readonly Regex TimeCodeLine = new Regex(@"^(\d+):(\d\d):(\d\d)(?<separator>[:;,.])(\d\d)\s+(.*)$", RegexOptions.Compiled);
         private static readonly Regex DropFrameLabel = new Regex(@"^\s*\d+:\d\d:\d\d;\d\d\s", RegexOptions.Compiled);
 
         public readonly struct TimedPair
@@ -86,8 +84,12 @@ namespace Nikse.SubtitleEdit.Core.Cea608
 
         internal static List<TimedPair> FromSccLines(IEnumerable<string> lines, TimeSpan programOffset)
         {
-            var rows = lines as ICollection<string> ?? lines.ToList();
-            var dropFrame = rows.Any(line => DropFrameLabel.IsMatch(line));
+            var rows = lines as List<string> ?? lines.ToList();
+            // Both SCC readers accept commas. In mixed files the editor tries the regular
+            // reader first. Only decode the text for detection when a comma is ambiguous.
+            var commaIsDropFrame = rows.Any(line => line.Contains(',')) &&
+                                   rows.Any(line => DropFrameLabel.IsMatch(line)) &&
+                                   !new ScenaristClosedCaptions().IsMine(rows, string.Empty);
             var offset = (long)Math.Round(programOffset.TotalMilliseconds / SlotMilliseconds);
             // The suggested hour is a drop-frame label. Measure a fine adjustment
             // from the nearest hour so nudging it either way keeps the same origin.
@@ -104,7 +106,8 @@ namespace Nikse.SubtitleEdit.Core.Cea608
                     continue;
                 }
 
-                var drop = dropFrame && match.Groups["drop"].Success;
+                var separator = match.Groups["separator"].Value;
+                var drop = separator == ";" || (separator == "," && commaIsDropFrame);
                 var slot = SlotFromTimeCode(match, drop) - (drop ? dropOffset : offset);
                 timedLines.Add((slot, match.Groups[5].Value));
             }

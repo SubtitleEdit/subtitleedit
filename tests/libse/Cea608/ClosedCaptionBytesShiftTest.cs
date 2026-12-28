@@ -1,4 +1,6 @@
 using Nikse.SubtitleEdit.Core.Cea608;
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.Cea608;
 
@@ -21,6 +23,26 @@ public class ClosedCaptionBytesShiftTest
     {
         var pairs = SccBytePairs.FromSccLines(new[] { label + "\t9420 9420" });
         Assert.Equal(new[] { first, first + 1 }, pairs.Select(p => p.Slot));
+    }
+
+    [Theory]
+    [InlineData(',', typeof(ScenaristClosedCaptions), 1766)]
+    [InlineData(';', typeof(ScenaristClosedCaptionsDropFrame), 1768)]
+    public void MixedSeparatorsUseTheEditorsClockForCommaLabels(char loadSeparator, Type format, long displaySlot)
+    {
+        var lines = new List<string>
+        {
+            "Scenarist_SCC V1.0", "",
+            $"00:00:58{loadSeparator}09\t9420 9420 94f2 94f2 4869",
+            "00:00:58,28\t942f 942f",
+            "00:01:01,00\t942c 942c",
+            "00:01:58;28\t8080",
+        };
+
+        Assert.IsType(format, Subtitle.Parse(lines, ".scc").OriginalFormat);
+        var pairs = SccBytePairs.FromSccLines(lines);
+        Assert.Equal(displaySlot, pairs.First(p => p.Data2 == 0x2f).Slot);
+        Assert.Equal(3566, pairs.Last().Slot); // Explicit semicolon stays drop-frame.
     }
 
     [Fact]
