@@ -540,7 +540,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             try
             {
                 text = string.Join("<br/>", text.SplitToLines());
-                var paragraphContent = new XmlDocument();
+                var paragraphContent = new XmlDocument { PreserveWhitespace = true };
 
                 try
                 {
@@ -664,7 +664,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             foreach (XmlNode child in node.ChildNodes)
             {
-                if (child is XmlText)
+                if (child is XmlText || child is XmlWhitespace || child is XmlSignificantWhitespace)
                 {
                     ttmlNode.AppendChild(ttmlXml.CreateTextNode(child.Value));
                 }

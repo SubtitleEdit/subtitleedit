@@ -332,7 +332,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 text = Utilities.RemoveSsaTags(text);
                 text = string.Join("<br/>", text.SplitToLines());
-                var paragraphContent = new XmlDocument();
+                var paragraphContent = new XmlDocument { PreserveWhitespace = true };
                 paragraphContent.LoadXml($"<root>{TimedText10.EscapeUnsupportedAngleBrackets(text.Replace("&", "&amp;"))}</root>");
                 ConvertParagraphNodeToTtmlNode(paragraphContent.DocumentElement, xml, paragraph);
             }
@@ -358,7 +358,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             foreach (XmlNode child in node.ChildNodes)
             {
-                if (child is XmlText)
+                if (child is XmlText || child is XmlWhitespace || child is XmlSignificantWhitespace)
                 {
                     ttmlNode.AppendChild(ttmlXml.CreateTextNode(child.Value));
                 }
@@ -701,6 +701,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     pText.AppendLine();
                     forcedBreakEnd = pText.Length;
+                }
+                else if (child.NodeType == XmlNodeType.Whitespace && child.Value.IndexOfAny(new[] { '\r', '\n' }) < 0)
+                {
+                    pText.Append(child.Value); // the space in <span>a</span> <span>b</span> - line breaks are just indentation
                 }
                 else if (child.Name == "#significant-whitespace" || child.Name == "tt:#significant-whitespace")
                 {
