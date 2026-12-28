@@ -42,9 +42,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var splitSubtitle = new Subtitle(subtitle);
             var language = LanguageAutoDetect.AutoDetectGoogleLanguage(subtitle);
 
-            // calculate gaps
-            var halfMinGaps = Configuration.Settings.General.MinimumMillisecondsBetweenLines / 2.0;
-            var halfMinGapsMood = halfMinGaps + Configuration.Settings.General.MinimumMillisecondsBetweenLines % 2;
+            var minimumGap = Configuration.Settings.General.MinimumMillisecondsBetweenLines;
 
             const int firstLine = 0;
             const int secondLine = 1;
@@ -83,21 +81,28 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     continue; // ignore 3+ lines or one liners
                 }
 
-                // calculate milliseconds per char
-                var millisecondsPerChar = oldParagraph.DurationTotalMilliseconds / (HtmlUtil.RemoveHtmlTags(text, true).Length - Environment.NewLine.Length);
+                var firstLength = HtmlUtil.RemoveHtmlTags(lines[firstLine], true).Length;
+                var secondLength = HtmlUtil.RemoveHtmlTags(lines[secondLine], true).Length;
+                if (firstLength == 0 || secondLength == 0)
+                {
+                    continue;
+                }
 
-                oldParagraph.Text = lines[firstLine];
+                // Center the gap on the proportional split and keep both original endpoints.
+                var splitTime = oldParagraph.StartTime.TotalMilliseconds +
+                                oldParagraph.DurationTotalMilliseconds * firstLength / (firstLength + secondLength);
+                var firstEnd = splitTime - minimumGap / 2.0;
+                var secondStart = firstEnd + minimumGap;
+                if (firstEnd - oldParagraph.StartTime.TotalMilliseconds < 1 ||
+                    oldParagraph.EndTime.TotalMilliseconds - secondStart < 1)
+                {
+                    continue;
+                }
 
-                // use optimal time to adjust duration
-                oldParagraph.EndTime.TotalMilliseconds = oldParagraph.StartTime.TotalMilliseconds + millisecondsPerChar * HtmlUtil.RemoveHtmlTags(oldParagraph.Text, true).Length - halfMinGaps;
-
-                // build second paragraph
                 var newParagraph = new Paragraph(oldParagraph) { Text = lines[secondLine] };
-                // Measured from the split point, not from the already-reduced end - adding
-                // it to oldParagraph.EndTime made the resulting gap halfMinGapsMood alone,
-                // i.e. half the configured minimum.
-                newParagraph.StartTime.TotalMilliseconds = oldParagraph.EndTime.TotalMilliseconds + halfMinGaps + halfMinGapsMood;
-                newParagraph.EndTime.TotalMilliseconds = newParagraph.StartTime.TotalMilliseconds + millisecondsPerChar * HtmlUtil.RemoveHtmlTags(newParagraph.Text, true).Length;
+                newParagraph.StartTime.TotalMilliseconds = secondStart;
+                oldParagraph.Text = lines[firstLine];
+                oldParagraph.EndTime.TotalMilliseconds = firstEnd;
 
                 // only remove dash (if dialog) if first line is fully closed and "Split removes dashes" is true
                 if (Configuration.Settings.General.SplitRemovesDashes && IsTextClosed(oldParagraph.Text))
