@@ -92,6 +92,19 @@ public class ValueConverterTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void InlineTimestampsUseTheSameTimeColorInGridAndEditor()
+    {
+        const string text = "One<00:02.000><i>two</i><00:00:03.500> &lt;00:04.000&gt; <00:60.000>";
+        var inlines = Highlight(text, SubtitleGridFormattingTypes.ShowTags);
+        Assert.Equal(text, FlatText(inlines));
+        var color = SubRipSourceSyntaxHighlighting.TimeColor;
+        const string expected = "00:02.000" + "00:00:03.500";
+        Assert.Equal(expected, TextWithColor(inlines, color));
+        var ranges = SubtitleSyntaxTokenizer.Tokenize(text);
+        Assert.Equal(expected, string.Concat(ranges.Where(r => r.Color == color).Select(r => text.Substring(r.Start, r.Length))));
+    }
+
+    [AvaloniaFact]
     public void NoFormatting_KeepsMarkupVerbatimAndBreaksLines()
     {
         var inlines = Highlight("<i>one</i>\r\ntwo", SubtitleGridFormattingTypes.NoFormatting);

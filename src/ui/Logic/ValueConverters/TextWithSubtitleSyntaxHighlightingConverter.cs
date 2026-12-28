@@ -1576,6 +1576,13 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
         // Add opening <
         builder.Append('<', CharsBrush);
 
+        if (WebVttSourceSyntaxHighlighting.IsCueTimestamp(source.AsSpan(start, end - start + 1)))
+        {
+            builder.Append(source, start + 1, end - start - 1, GetBrush(SubRipSourceSyntaxHighlighting.TimeColor));
+            builder.Append('>', CharsBrush);
+            return;
+        }
+
         var contentStart = start + 1; // just after <
         var contentEnd = end;         // exclusive, i.e. just before >
 

@@ -75,6 +75,29 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return detected;
         }
 
+        public override void RemoveNativeFormatting(Subtitle subtitle, SubtitleFormat newFormat)
+        {
+            // A timestamp-shaped string in SubRip is visible dialogue, even when the
+            // caller loaded the file directly without setting Subtitle.OriginalFormat.
+            if (newFormat is WebVTT || newFormat is WebVTTFileWithLineNumber)
+            {
+                foreach (var p in subtitle.Paragraphs)
+                {
+                    if (p.Text.Contains('<'))
+                    {
+                        p.Text = WebVTT.EscapeLiteralTimestamps(p.Text);
+                    }
+                }
+
+                // OriginalFormat still identifies the imported SRT. After conversion,
+                // timestamps typed in the editor belong to the new WebVTT document.
+                if (string.IsNullOrEmpty(subtitle.Header))
+                {
+                    subtitle.Header = "WEBVTT";
+                }
+            }
+        }
+
         public override string ToText(Subtitle subtitle, string title)
         {
             var paragraphs = subtitle.Paragraphs;

@@ -1,4 +1,6 @@
 using Avalonia.Media;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
+using System;
 using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Logic;
@@ -38,8 +40,19 @@ public partial class WebVttSourceSyntaxHighlighting : ISourceSyntaxPreviousLineH
     private static partial Regex CueSettingRegex();
 
     // Karaoke time stamps inside cue text: "<00:00:01.500>".
-    [GeneratedRegex(@"<" + TimePattern + ">")]
+    [GeneratedRegex(@"<" + WebVTT.InlineTimestampPattern + ">")]
     private static partial Regex CueTimestampRegex();
+
+    internal static bool IsCueTimestamp(ReadOnlySpan<char> tag)
+    {
+        if (tag.Length < "<00:00.000>".Length || !char.IsAsciiDigit(tag[1]))
+        {
+            return false;
+        }
+
+        var matches = CueTimestampRegex().EnumerateMatches(tag);
+        return matches.MoveNext() && matches.Current.Length == tag.Length;
+    }
 
     // The classes of a cue tag: ".yellow.bg_blue" in "<c.yellow.bg_blue>".
     [GeneratedRegex(@"</?[A-Za-z]+((?:\.[\w-]+)+)")]

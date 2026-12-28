@@ -23,7 +23,7 @@ public class WebVttSourceSyntaxHighlightingTests
         "\n" +
         "1\n" +
         "01:02.500 --> 01:04.000 align:start position:10%\n" +
-        "<v Bob>Hi <c.yellow>there</c> &amp; <00:01:03.000>bye\n" +
+        "<v Bob>Hi <c.yellow>there</c> &amp; <00:01:03.000>bye<01:03.500>! &lt;01:03.600&gt; <01:60.000>\n" +
         "1984\n" +
         "\n" +
         "intro\n" +
@@ -97,6 +97,9 @@ public class WebVttSourceSyntaxHighlightingTests
         Assert.Equal(SubtitleSyntaxTokenizer.AttributeColor, ColorAt("Bob")); // <v Bob> reads as a tag
         Assert.Equal(SubtitleSyntaxTokenizer.ValuesColor, ColorAt(".yellow", 1)); // 0 is the ::cue selector
         Assert.Equal(SubRipSourceSyntaxHighlighting.TimeColor, ColorAt("00:01:03.000"));
+        Assert.Equal(SubRipSourceSyntaxHighlighting.TimeColor, ColorAt("01:03.500"));
+        Assert.Null(SpanAt("01:03.600"));
+        Assert.NotEqual(SubRipSourceSyntaxHighlighting.TimeColor, ColorAt("01:60.000"));
         Assert.Equal(SubtitleSyntaxTokenizer.CharsColor, ColorAt("&amp;"));
     }
 
