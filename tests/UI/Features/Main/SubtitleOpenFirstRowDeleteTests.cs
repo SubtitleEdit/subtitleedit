@@ -113,4 +113,27 @@ public class SubtitleOpenFirstRowDeleteTests : IDisposable
         Assert.Equal(2, vm.Subtitles.Count);
         Assert.Equal("Line two", vm.Subtitles[0].Text);
     }
+
+    [AvaloniaFact]
+    public async Task SingleTrackMatroskaImportPopulatesEditorAndEnablesFirstRowDelete()
+    {
+        var (window, vm) = ShowEmptyMainWindow();
+        using var settings = new SettingsScope("General.PromptBeforeDelete", "Video.AutoOpen");
+        Se.Settings.General.PromptBeforeDelete = false;
+        Se.Settings.Video.AutoOpen = false;
+
+        await vm.SubtitleOpen(Path.Combine(AppContext.BaseDirectory, "Files", "sample_MKV_SRT.mkv"), skipLoadVideo: true);
+        Settle(window);
+
+        Assert.Equal(2, vm.Subtitles.Count);
+        Assert.Equal("Line 1", vm.EditTextBox.Text);
+        Assert.Equal(TimeSpan.FromSeconds(1), vm.EditBoxStartTimeUpDown!.Value);
+        Assert.Equal(TimeSpan.FromSeconds(2), vm.EditBoxDurationUpDown!.Value);
+        Assert.Same(vm.Subtitles[0], vm.SelectedSubtitle);
+
+        await vm.DeleteSelectedLinesCommand.ExecuteAsync(null);
+        Settle(window);
+
+        Assert.Equal("Line 2", Assert.Single(vm.Subtitles).Text);
+    }
 }
