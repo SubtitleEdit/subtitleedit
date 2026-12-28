@@ -30,6 +30,26 @@ public class CsvDaVinciTest
         Assert.Equal("False", loaded.Paragraphs[1].Effect);
     }
 
+    [Theory]
+    [InlineData("Doe, Jane")]
+    [InlineData("Lee \"Doc\" Tan")]
+    [InlineData("Jules, \"Red\"")]
+    public void ActorPunctuationDoesNotChangeTheFollowingFields(string actor)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Wait, \"here\".", 1000, 3000) { Actor = actor, Effect = "True" });
+        subtitle.Paragraphs.Add(new Paragraph("Next.", 4000, 6000) { Actor = "Alex" });
+
+        var loaded = SaveAndReload(subtitle);
+
+        Assert.Equal(2, loaded.Paragraphs.Count);
+        Assert.Equal(actor, loaded.Paragraphs[0].Actor);
+        Assert.Equal("Wait, \"here\".", loaded.Paragraphs[0].Text);
+        Assert.Equal("True", loaded.Paragraphs[0].Effect);
+        Assert.Equal("Alex", loaded.Paragraphs[1].Actor);
+        Assert.Equal(4000, loaded.Paragraphs[1].StartTime.TotalMilliseconds);
+    }
+
     [Fact]
     public void ActorMultiLineAndQuotesRoundTrip()
     {
