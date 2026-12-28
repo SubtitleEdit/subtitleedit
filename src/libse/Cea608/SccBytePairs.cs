@@ -89,11 +89,12 @@ namespace Nikse.SubtitleEdit.Core.Cea608
             var rows = lines as ICollection<string> ?? lines.ToList();
             var dropFrame = rows.Any(line => DropFrameLabel.IsMatch(line));
             var offset = (long)Math.Round(programOffset.TotalMilliseconds / SlotMilliseconds);
-            // The remux dialog suggests whole hours from the timecode label. At five
-            // hours, rounding elapsed milliseconds would discard the first drop-frame pair.
-            var dropOffset = programOffset > TimeSpan.Zero && programOffset.Ticks % TimeSpan.TicksPerHour == 0
-                ? ScenaristClosedCaptions.DropFrameNumber((int)programOffset.TotalHours, 0, 0, 0)
-                : offset;
+            // The suggested hour is a drop-frame label. Measure a fine adjustment
+            // from the nearest hour so nudging it either way keeps the same origin.
+            var hour = (int)Math.Round(programOffset.TotalHours);
+            var adjustmentMs = programOffset.TotalMilliseconds - hour * 3_600_000.0;
+            var dropOffset = ScenaristClosedCaptions.DropFrameNumber(hour, 0, 0, 0) +
+                             (long)Math.Round(adjustmentMs / SlotMilliseconds);
             var timedLines = new List<(long Slot, string Words)>();
             foreach (var line in rows)
             {

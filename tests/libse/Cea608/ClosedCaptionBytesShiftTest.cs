@@ -61,6 +61,32 @@ public class ClosedCaptionBytesShiftTest
         Assert.Equal(30, Assert.Single(captions.Field1).Slot);
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(15)]
+    public void FineTuningDropFrameOffsetKeepsTheProgramOrigin(int hour)
+    {
+        var scc = Path.Combine(Path.GetTempPath(), "se-offset-" + Guid.NewGuid().ToString("N") + ".scc");
+        try
+        {
+            File.WriteAllText(scc, $"Scenarist_SCC V1.0\n\n{hour:00}:00:00;00\t9420 9420\n\n{hour:00}:00:01;00\t942f 942f\n");
+            var origin = TimeSpan.FromHours(hour);
+            long[] Slots(int adjustmentMs) => ClosedCaptionBytes.FromFile(scc, origin + TimeSpan.FromMilliseconds(adjustmentMs))
+                .Field1.Select(p => p.Slot).ToArray();
+
+            // A millisecond either way cannot move a command by a whole frame.
+            Assert.Equal(new long[] { 0, 1, 30, 31 }, Slots(-1));
+            Assert.Equal(Slots(0), Slots(-1));
+            Assert.Equal(Slots(0), Slots(1));
+            Assert.Equal(new long[] { 1, 2, 31, 32 }, Slots(-33));
+            Assert.Equal(new long[] { 0, 29, 30 }, Slots(33)); // The first pair is now before zero.
+        }
+        finally
+        {
+            File.Delete(scc);
+        }
+    }
+
     [Fact]
     public void FirstTimeCodeOfSccIsItsFirstLine()
     {
