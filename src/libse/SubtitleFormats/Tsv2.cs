@@ -45,9 +45,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             sb.AppendLine(string.Format(format, Separator, "Start time in milliseconds", "End time in milliseconds", "Text"));
             foreach (Paragraph p in subtitle.Paragraphs)
             {
-                sb.AppendLine(string.Format(format, Separator, (long)Math.Round(p.StartTime.TotalMilliseconds, MidpointRounding.AwayFromZero) , (long)Math.Round(p.EndTime.TotalMilliseconds, MidpointRounding.AwayFromZero), p.Text.Replace(Environment.NewLine, " ").Replace('\t', ' '))); // a tab is the field separator
+                var text = string.Join(" ", p.Text.SplitToLines()).Replace('\t', ' ');
+                sb.AppendLine(string.Format(format, Separator, (long)Math.Round(p.StartTime.TotalMilliseconds, MidpointRounding.AwayFromZero), (long)Math.Round(p.EndTime.TotalMilliseconds, MidpointRounding.AwayFromZero), text));
             }
-            return sb.ToString().Trim();
+            return sb.ToString().TrimEnd('\r', '\n');
         }
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
