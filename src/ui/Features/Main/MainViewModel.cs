@@ -4915,7 +4915,10 @@ public partial class MainViewModel :
             // a line split in two in the original showed both halves stacked (#15749). The original
             // itself, edits folded in, becomes the working subtitle instead.
             CaptureOriginalFromRows();
-            var promoted = new Subtitle(_subtitleOriginal);
+            // Capture refreshes each row's link. Keep it through the sort, since translation-only
+            // rows disappear and the original's own timing can change the order.
+            var selected = SelectedSubtitle;
+            var promoted = new Subtitle(_subtitleOriginal, generateNewId: false);
             promoted.Sort(SubtitleSortCriteria.StartTime);
             if (_subtitleOriginal.OriginalFormat?.GetType() != SelectedSubtitleFormat.GetType() ||
                 string.IsNullOrEmpty(promoted.Header))
@@ -4931,6 +4934,18 @@ public partial class MainViewModel :
             IsShowingOriginalNonMatchingLines = false;
             _subtitle = promoted;
             SetSubtitles(_subtitle, null);
+
+            var target = selected?.ReferenceParagraphId is { } id
+                ? Subtitles.FirstOrDefault(row => row.Id == id)
+                : null;
+            // A translation-only line has no counterpart. Stay near its position in the video.
+            target ??= selected == null
+                ? Subtitles.FirstOrDefault()
+                : Subtitles.MinBy(row => (row.StartTime - selected.StartTime).Duration());
+            if (target != null)
+            {
+                SelectAndScrollToRow(target);
+            }
         }
         else
         {
@@ -13854,6 +13869,7 @@ public partial class MainViewModel :
             }
 
             SetSubtitles(transcription);
+            SelectAndScrollToRow(0);
         }
         else
         {
