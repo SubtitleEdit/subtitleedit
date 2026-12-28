@@ -3,6 +3,31 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta5 (28th of December 2026)
+
+* Improve time codes can reuse isolated speech when you adjust settings and align again - thx AndrewCis and TB54
+* Translate speech shortens pauses only when needed, improves time-stretch quality and flags lines sped up more than 1.5 times
+* Fix unwanted spaces in italic DVD subtitles and improve German VobSub recognition - thx FunkyKnilch
+* Speed up Latin nOCR and improve recognition of bold, italic and handwritten text, accented letters, numbers and punctuation - thx fraternl
+* Fix split English contractions and common OCR errors in English, Italian and Danish
+* Use ASS/SSA styles and script resolution for pixel width warnings and highlight excessive widths in the grid - thx rRobis and moob158
+* Show more of the current bookmark beside the reading speed - thx ByteGath and rRobis
+* Keep End and Shift+End on the current line in right-to-left subtitles - thx ByteGath and DrDanAharoni
+* Use Ctrl+Up/Down (Cmd+Up/Down on macOS) to reorder video controls, waveform buttons, custom error rules, grid columns and Excel dialogue list fields
+* Make grid lines, number boxes and selection colors follow the theme
+* Prevent lost edits when switching from Replace to Multiple replace
+* Fix Remove and Clear in the Transparent subtitles and Burn-in batch lists
+* Fix common errors uses dialogue spacing to distinguish minus signs from dialogue dashes before numbers - thx PreskoBB
+* Preserve dialogue and formatting between wrapped sound cues and fix a crash when removing hearing-impaired text - thx ByteGath
+* Preserve spaces between TTML tags and keep SSA attachment data starting with a semicolon - thx PreskoBB and trydavidqix
+* Keep STYLE and REGION in WebVTT subtitle text and handle repeated segment headers - thx ByteGath
+* seconv keeps audio gaps and offsets when improving time codes and removes cues emptied by Multiple replace - thx jsinfate
+* seconv respects the requested start number and interjection removal setting and preserves special characters in CSV and TSV glossaries
+* Update German, Hungarian, Italian, Japanese, Polish and Turkish translations - thx FunkyKnilch, Zityi, bovirus, hisui3393, potplayer-fanpack, bilimiyorum and osmansahin
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta4 (26th of December 2026)
 
 * Video > More > Translate speech: dub a video using the open subtitle or speech-to-text
