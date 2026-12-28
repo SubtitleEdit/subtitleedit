@@ -36,6 +36,7 @@ public class KeepMinusSignTest
     [Theory]
     [InlineData("- 10 people came.", "10 people came.")]
     [InlineData("- -10°C.", "-10°C.")]
+    [InlineData("- -<i>10°C</i>", "-<i>10°C</i>")]
     [InlineData("-Ten people came.", "Ten people came.")]
     public void DialogDashRules_StillRemoveDialogDash(string input, string expected)
     {
@@ -65,5 +66,23 @@ public class KeepMinusSignTest
         const string input = "-10 degrees outside.";
         Assert.Equal(input, Fix(new FixHyphensRemoveDashSingleLine(), input, first, second));
         Assert.Equal(input, Fix(new RemoveDialogFirstLineInNonDialogs(), input, first, second));
+    }
+
+    [Fact]
+    public void StandaloneHelperPreservesMinusWithoutStyleEvidence()
+    {
+        const string input = "-10°C";
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(input, 0, 2000));
+        Assert.Equal(input, Helper.FixHyphensRemoveForSingleLine(subtitle, input, 0));
+    }
+
+    [Fact]
+    public void SmallUnspacedMajorityIsInsufficient()
+    {
+        const string input = "-10°C";
+        string[] context = { "-Hello!\n-Hi!", "-Yes.\n-No.", "-Here?\n-There.", "- Hi!\n- Hello!", "- No.\n- Yes." };
+        Assert.Equal(input, Fix(new FixHyphensRemoveDashSingleLine(), input, context));
+        Assert.Equal(input, Fix(new RemoveDialogFirstLineInNonDialogs(), input, context));
     }
 }

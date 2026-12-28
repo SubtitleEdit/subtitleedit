@@ -420,7 +420,8 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
         public static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i)
         {
-            return FixHyphensRemoveForSingleLine(subtitle, input, i, noSpace: true);
+            // Without a style snapshot, keep ambiguous signs. Avoid rescanning the file per cue.
+            return FixHyphensRemoveForSingleLine(subtitle, input, i, noSpace: false);
         }
 
         internal static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i, bool noSpace)
@@ -565,7 +566,20 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
         private static bool IsBeforeDigit(string text, int index)
         {
-            return index + 1 < text.Length && char.IsDigit(text[index + 1]);
+            var next = index + 1;
+            if (next >= text.Length)
+            {
+                return false;
+            }
+
+            // A second dash may be a minus outside the number's formatting, e.g. "- -<i>10</i>".
+            if (text[next] == '<' || text[next] == '{')
+            {
+                var visible = HtmlUtil.RemoveHtmlTags(text.Substring(next), true);
+                return visible.Length > 0 && char.IsDigit(visible[0]);
+            }
+
+            return char.IsDigit(text[next]);
         }
 
         private static bool HasDash(string text, string dash)
