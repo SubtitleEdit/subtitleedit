@@ -14,6 +14,7 @@ public class ScenaristClosedCaptionsTest
         // #18139: the failure occurs on the finalizer thread. Run just this test in a
         // fresh process so Skia is uninitialized and a crash cannot kill the test host.
         const string child = "LIBSE_TEST_MISSING_SKIA";
+        const string completed = "SCC finalization check passed";
         if (Environment.GetEnvironmentVariable(child) != "1")
         {
             var type = typeof(ScenaristClosedCaptionsTest);
@@ -41,7 +42,10 @@ public class ScenaristClosedCaptionsTest
                 Assert.Fail($"Child test timed out. {await output}{await error}");
             }
 
-            Assert.True(process.ExitCode == 0, await output + await error);
+            // The xUnit runner also returns zero when its filter matches no tests.
+            var stdout = await output;
+            Assert.True(process.ExitCode == 0, stdout + await error);
+            Assert.Contains(completed, stdout);
             return;
         }
 
@@ -62,6 +66,7 @@ public class ScenaristClosedCaptionsTest
         Assert.True(attemptedLoad);
         Assert.Contains("00:00:03;00", scc);
         Assert.Equal(15f, TextSplitResult.GetWidth("WWW".AsMemory()));
+        Console.WriteLine(completed);
     }
 
     private static Subtitle LoadScc(params string[] timedRows)
