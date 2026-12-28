@@ -316,6 +316,25 @@ public class WebVttTest
         Assert.Equal(cue, Assert.Single(reopened.Paragraphs).Text);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TimingsAddedAfterSwitchingFromSubRipAreNativeWebVtt(bool numbered)
+    {
+        var lines = new List<string> { "1", "00:00:01,000 --> 00:00:05,000", "Show <00:02.000>" };
+        var subtitle = Subtitle.Parse(lines, ".srt");
+        SubtitleFormat target = numbered ? new WebVTTFileWithLineNumber() : new WebVTT();
+
+        subtitle.OriginalFormat.RemoveNativeFormatting(subtitle, target);
+        subtitle.Paragraphs[0].Text += " <00:03.000>now";
+
+        var output = target.ToText(subtitle, string.Empty);
+        Assert.Contains("Show &lt;00:02.000&gt; <00:03.000>now", output);
+        var reopened = LoadWebVttSubtitle(output, numbered);
+        target.RemoveNativeFormatting(reopened, new SubRip());
+        Assert.Equal("Show <00:02.000> now", Assert.Single(reopened.Paragraphs).Text);
+    }
+
     [Fact]
     public void LoadSubtitleDoesNotMergeCuesWithDifferentTimeCodes()
     {

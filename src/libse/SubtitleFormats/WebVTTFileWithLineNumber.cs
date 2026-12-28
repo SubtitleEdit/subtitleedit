@@ -46,7 +46,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 sb.Append(count);
                 sb.AppendLine();
-                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle.OriginalFormat), style, Environment.NewLine));
+                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle), style, Environment.NewLine));
                 count++;
             }
 

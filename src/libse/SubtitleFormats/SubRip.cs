@@ -88,6 +88,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         p.Text = WebVTT.EscapeLiteralTimestamps(p.Text);
                     }
                 }
+
+                // OriginalFormat still identifies the imported SRT. After conversion,
+                // timestamps typed in the editor belong to the new WebVTT document.
+                if (string.IsNullOrEmpty(subtitle.Header))
+                {
+                    subtitle.Header = "WEBVTT";
+                }
             }
         }
 

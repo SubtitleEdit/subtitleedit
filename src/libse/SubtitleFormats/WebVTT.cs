@@ -148,7 +148,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
                 }
 
-                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, FormatText(p, subtitle.OriginalFormat), style, Environment.NewLine));
+                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, FormatText(p, subtitle), style, Environment.NewLine));
             }
 
             return sb.ToString().Trim();
@@ -220,14 +220,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return (" " + positionInfo).TrimEnd();
         }
 
-        internal static string FormatText(Paragraph p, SubtitleFormat sourceFormat)
+        internal static string FormatText(Paragraph p, Subtitle subtitle)
         {
             var text = Utilities.RemoveSsaTags(p.Text);
             text = text.RemoveRecursiveLineBreaks();
             text = ColorHtmlToWebVtt(text);
-            // A direct export can bypass RemoveNativeFormatting. Only native or
-            // newly authored WebVTT may emit raw timestamp tags.
-            return EscapeEncodeText(text, sourceFormat == null || sourceFormat is WebVTT || sourceFormat is WebVTTFileWithLineNumber);
+            // Direct exports can bypass conversion, so distinguish them from editing
+            // an already converted WebVTT document that still has its source format.
+            var source = subtitle.OriginalFormat;
+            var allowTimestamps = source == null || source is WebVTT || source is WebVTTFileWithLineNumber ||
+                                  subtitle.Header?.StartsWith("WEBVTT", StringComparison.Ordinal) == true;
+            return EscapeEncodeText(text, allowTimestamps);
         }
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
