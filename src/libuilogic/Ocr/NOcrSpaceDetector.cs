@@ -560,7 +560,7 @@ public class NOcrSpaceDetector
                         !IsAlphanumeric(matches[i + 3])) => a.Height * 0.35,
                 // Short exclamations can set the space threshold from
                 // the gap between repeated letters alone ("Ah h!").
-                _ when left.Text == right.Text && IsAlphanumeric(left) && a.Height == b.Height &&
+                _ when left.Text == right.Text && left.Text is [var letter] && char.IsLetter(letter) && a.Height == b.Height &&
                     FollowedBy(i + 1, "!", 1) => a.Height * 0.21,
                 // On short lines such as "Ik..." the ellipsis can lower the
                 // space threshold below the side bearings of the capital I.
@@ -594,13 +594,26 @@ public class NOcrSpaceDetector
         {
             for (var n = 0; n < count; n++)
             {
+                var previous = matches[index].ImageSplitterItem;
                 index++;
                 if (index < matches.Count && matches[index].Text == " ")
                 {
                     index++;
                 }
 
-                if (index >= matches.Count || matches[index].Text != mark)
+                if (index >= matches.Count || matches[index].Text != mark ||
+                    previous?.NikseBitmap is not { } before ||
+                    matches[index].ImageSplitterItem is not { NikseBitmap: { } after } next)
+                {
+                    return false;
+                }
+
+                // Do not infer an ellipsis or an attached exclamation mark
+                // across a gap that would keep the punctuation separate.
+                var gap = next.X - previous.X - before.Width;
+                var limit = mark == "." ? Math.Min(before.Height, after.Height) * 3
+                    : Math.Round(after.Height * 0.25, MidpointRounding.AwayFromZero);
+                if (gap > limit)
                 {
                     return false;
                 }

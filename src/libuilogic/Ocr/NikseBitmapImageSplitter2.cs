@@ -1463,7 +1463,7 @@ public class NikseBitmapImageSplitter2
             a.Height <= a.Width * 2 && a.Width <= a.Height * 2 &&
             mark.Y + a.Height < glyph.Y && glyph.Y - mark.Y <= a.Height * 3 &&
             parts[index - 1] is { NikseBitmap: { } other } left &&
-            Math.Abs(left.X + other.Width - glyph.X) <= 1 && gap >= -1 &&
+            glyph.X - (left.X + other.Width) is -1 or 0 && gap >= -1 &&
             Math.Abs(left.Y - mark.Y) <= 1 && Math.Abs(other.Height - a.Height) <= 1 &&
             Math.Abs(other.Width - a.Width) <= 1 && left.Y + other.Height < glyph.Y)
         {

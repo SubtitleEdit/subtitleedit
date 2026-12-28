@@ -307,6 +307,8 @@ public class NOcrSpaceDetectorTests
     {
         Assert.Equal("n...", Fix(Mark("n", 0, 62), new(" "), Mark(".", 29, 12),
             new(" "), Mark(".", 62, 12), new(" "), Mark(".", 95, 12)));
+        Assert.Equal("n . . .", Fix(Mark("n", 0, 62), new(" "), Mark(".", 29, 12),
+            new(" "), Mark(".", 90, 12), new(" "), Mark(".", 152, 12)));
         Assert.Equal("n .", Fix(Mark("n", 0, 62), new(" "), Mark(".", 29, 12)));
         Assert.Equal("n ...", Fix(Mark("n", 0, 62), new(" "), Mark(".", 49, 12),
             Mark(".", 82, 12), Mark(".", 115, 12)));
