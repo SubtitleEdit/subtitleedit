@@ -22,7 +22,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 var p = subtitle.Paragraphs[index];
                 var text = string.IsNullOrEmpty(p.Text) ? string.Empty : p.Text.Replace("\"", "\"\"");
-                var actor = string.IsNullOrEmpty(p.Actor) ? string.Empty : p.Actor.Replace(",", " ").Replace("\"", string.Empty);
+                var actor = string.IsNullOrEmpty(p.Actor) ? string.Empty : p.Actor.Replace("\"", "\"\"");
                 sb.AppendLine(
                     string.Format(
                         LineFormat,
