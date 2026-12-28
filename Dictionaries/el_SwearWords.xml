@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="μαλάκας" Replacement="χαζός" />
+  <Word Text="μαλάκα" Replacement="χαζέ" />
+  <Word Text="μαλάκες" Replacement="χαζοί" />
+  <Word Text="μαλακισμένη" Replacement="ανόητη" />
+  <Word Text="μαλακισμένο" Replacement="ανόητο" />
+  <Word Text="μαλακισμένα" Replacement="ανόητα" />
+  <Word Text="μαλακία" Replacement="ανοησία" />
+  <Word Text="μαλακίες" Replacement="ανοησίες" />
+  <Word Text="γαμώτο" Replacement="ανάθεμα" />
+  <Word Text="γαμώ" Replacement="ανάθεμα" />
+  <Word Text="γαμώ την τύχη μου" Replacement="τι ατυχία" />
+  <Word Text="γαμήσου" Replacement="χάσου" />
+  <Word Text="άντε γαμήσου" Replacement="άντε φύγε" />
+  <Word Text="γαμηθείτε" Replacement="χαθείτε" />
+  <Word Text="γαμημένος" Replacement="καταραμένος" />
+  <Word Text="γαμημένη" Replacement="καταραμένη" />
+  <Word Text="γαμημένο" Replacement="καταραμένο" />
+  <Word Text="γαμημένα" Replacement="καταραμένα" />
+  <Word Text="γαμάτο" Replacement="φοβερό" />
+  <Word Text="γαμάτη" Replacement="φοβερή" />
+  <Word Text="γαμάτος" Replacement="φοβερός" />
+  <Word Text="χέστηκα" Replacement="αδιαφορώ" />
+  <Word Text="σκατά" Replacement="χάλια" />
+  <Word Text="τα σκάτωσα" Replacement="τα χάλασα" />
+  <Word Text="τα σκάτωσες" Replacement="τα χάλασες" />
+  <Word Text="σκατά τα έκανα" Replacement="χάλια τα έκανα" />
+  <Word Text="πούστης" Replacement="παλιάνθρωπος" />
+  <Word Text="πούστη" Replacement="παλιάνθρωπε" />
+  <Word Text="πουτάνα" Replacement="μάγισσα" />
+  <Word Text="πουτάνες" Replacement="μάγισσες" />
+  <Word Text="πουτάνας" Replacement="μάγισσας" />
+  <Word Text="πουτάνας γιε" Replacement="παλιάνθρωπε" />
+  <Word Text="αρχίδι" Replacement="ανόητος" />
+  <Word Text="αρχίδια" Replacement="ανοησίες" />
+  <Word Text="στα αρχίδια μου" Replacement="δεν με νοιάζει" />
+  <Word Text="κωλόπαιδο" Replacement="παλιόπαιδο" />
+  <Word Text="κωλόπαιδα" Replacement="παλιόπαιδα" />
+  <Word Text="κωλοδουλειά" Replacement="παλιοδουλειά" />
+  <Word Text="στο διάολο" Replacement="στο καλό" />
+  <Word Text="άντε στο διάολο" Replacement="άντε στο καλό" />
+  <Word Text="τι διάολο" Replacement="τι στο καλό" />
+  <Word Text="κώλος" Replacement="πισινός" Mild="true" />
+  <Word Text="κώλο" Replacement="πισινό" Mild="true" />
+  <Word Text="ηλίθιος" Replacement="ανόητος" Mild="true" />
+  <Word Text="ηλίθια" Replacement="ανόητη" Mild="true" />
+  <Word Text="ηλίθιε" Replacement="ανόητε" Mild="true" />
+  <Word Text="σκάσε" Replacement="ησυχία" Mild="true" />
+</SwearWords>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="мамка му" Replacement="да му се не види" />
+  <Word Text="мамка ти" Replacement="стига вече" />
+  <Word Text="мамка му да е" Replacement="да му се не види" />
+  <Word Text="мамка ви" Replacement="стига вече" />
+  <Word Text="да го духаш" Replacement="разкарай се" />
+  <Word Text="духай го" Replacement="махай се" />
+  <Word Text="майната ти" Replacement="махай се" />
+  <Word Text="майната ви" Replacement="махайте се" />
+  <Word Text="майната му" Replacement="зарежи го" />
+  <Word Text="майната им" Replacement="зарежи ги" />
+  <Word Text="върви на майната си" Replacement="махай се оттук" />
+  <Word Text="ебаси" Replacement="леле" />
+  <Word Text="ебати" Replacement="леле" />
+  <Word Text="еба ти" Replacement="леле" />
+  <Word Text="да му еба майката" Replacement="да му се не види" />
+  <Word Text="еба ти майката" Replacement="махай се оттук" />
+  <Word Text="мамка му стара" Replacement="да му се не види" />
+  <Word Text="ебан" Replacement="проклет" />
+  <Word Text="ебана" Replacement="проклета" />
+  <Word Text="ебано" Replacement="проклето" />
+  <Word Text="ебани" Replacement="проклети" />
+  <Word Text="шибан" Replacement="проклет" />
+  <Word Text="шибана" Replacement="проклета" />
+  <Word Text="шибано" Replacement="проклето" />
+  <Word Text="шибани" Replacement="проклети" />
+  <Word Text="шибаният" Replacement="проклетият" />
+  <Word Text="шибаната" Replacement="проклетата" />
+  <Word Text="шибаното" Replacement="проклетото" />
+  <Word Text="шибаните" Replacement="проклетите" />
+  <Word Text="шибаняк" Replacement="негодник" />
+  <Word Text="шибаняко" Replacement="негоднико" />
+  <Word Text="лайно" Replacement="боклук" />
+  <Word Text="лайна" Replacement="глупости" />
+  <Word Text="лайната" Replacement="глупостите" />
+  <Word Text="гъз" Replacement="задник" />
+  <Word Text="гъза" Replacement="задника" />
+  <Word Text="кур" Replacement="прът" />
+  <Word Text="курва" Replacement="вещица" />
+  <Word Text="курво" Replacement="вещице" />
+  <Word Text="курви" Replacement="вещици" />
+  <Word Text="кучка" Replacement="злобарка" />
+  <Word Text="кучко" Replacement="злобарке" />
+  <Word Text="кучи син" Replacement="негодник" />
+  <Word Text="копеле" Replacement="негодник" />
+  <Word Text="копелета" Replacement="негодници" />
+  <Word Text="идиот" Replacement="глупак" Mild="true" />
+  <Word Text="идиоти" Replacement="глупаци" Mild="true" />
+  <Word Text="млъквай" Replacement="тихо" Mild="true" />
+  <Word Text="по дяволите" Replacement="за бога" Mild="true" />
+</SwearWords>

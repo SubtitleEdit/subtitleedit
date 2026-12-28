@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="kurva" Replacement="kruci" />
+  <Word Text="kurvy" Replacement="potvory" />
+  <Word Text="kurvo" Replacement="potvoro" />
+  <Word Text="kurva práce" Replacement="to je pech" />
+  <Word Text="do prdele" Replacement="do háje" />
+  <Word Text="jdi do prdele" Replacement="jdi k šípku" />
+  <Word Text="jděte do prdele" Replacement="jděte k šípku" />
+  <Word Text="v prdeli" Replacement="v háji" />
+  <Word Text="u prdele" Replacement="jedno" />
+  <Word Text="prdel" Replacement="zadek" />
+  <Word Text="prdele" Replacement="zadku" />
+  <Word Text="prdelí" Replacement="zadkem" />
+  <Word Text="polib mi prdel" Replacement="dej mi pokoj" />
+  <Word Text="hovno" Replacement="houby" />
+  <Word Text="hovna" Replacement="nesmysly" />
+  <Word Text="na hovno" Replacement="na nic" />
+  <Word Text="sračka" Replacement="hloupost" />
+  <Word Text="sračky" Replacement="hlouposti" />
+  <Word Text="sraček" Replacement="hloupostí" />
+  <Word Text="seru na to" Replacement="kašlu na to" />
+  <Word Text="seru na tebe" Replacement="kašlu na tebe" />
+  <Word Text="vyser se na to" Replacement="vykašli se na to" />
+  <Word Text="neser mě" Replacement="neštvi mě" />
+  <Word Text="sere" Replacement="štve" />
+  <Word Text="sereš" Replacement="štveš" />
+  <Word Text="srát" Replacement="štvát" />
+  <Word Text="posral" Replacement="pokazil" />
+  <Word Text="posrala" Replacement="pokazila" />
+  <Word Text="posraný" Replacement="mizerný" />
+  <Word Text="posraná" Replacement="mizerná" />
+  <Word Text="posrané" Replacement="mizerné" />
+  <Word Text="zasraný" Replacement="zatracený" />
+  <Word Text="zasraná" Replacement="zatracená" />
+  <Word Text="zasrané" Replacement="zatracené" />
+  <Word Text="píča" Replacement="potvora" />
+  <Word Text="píčo" Replacement="potvoro" />
+  <Word Text="do píči" Replacement="do háje" />
+  <Word Text="do piče" Replacement="do háje" />
+  <Word Text="píčovina" Replacement="hloupost" />
+  <Word Text="píčoviny" Replacement="hlouposti" />
+  <Word Text="čurák" Replacement="trouba" />
+  <Word Text="čuráku" Replacement="troubo" />
+  <Word Text="čůrák" Replacement="trouba" />
+  <Word Text="čůráku" Replacement="troubo" />
+  <Word Text="kretén" Replacement="trouba" />
+  <Word Text="kreténe" Replacement="troubo" />
+  <Word Text="zmrd" Replacement="mizera" />
+  <Word Text="zmrde" Replacement="mizero" />
+  <Word Text="svině" Replacement="potvora" />
+  <Word Text="sakra" Replacement="jejda" Mild="true" />
+  <Word Text="blbec" Replacement="trouba" Mild="true" />
+  <Word Text="blbče" Replacement="troubo" Mild="true" />
+  <Word Text="drž hubu" Replacement="buď zticha" Mild="true" />
+  <Word Text="idiot" Replacement="trouba" Mild="true" />
+  <Word Text="idiote" Replacement="troubo" Mild="true" />
+</SwearWords>

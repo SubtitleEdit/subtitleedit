@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="jebenti" Replacement="presneto" />
+  <Word Text="jebiga" Replacement="kar je pa je" />
+  <Word Text="jebi ga" Replacement="kar je pa je" />
+  <Word Text="jebi se" Replacement="poberi se" />
+  <Word Text="jebite se" Replacement="poberite se" />
+  <Word Text="odjebi" Replacement="izgini" />
+  <Word Text="odjebite" Replacement="izginite" />
+  <Word Text="jebem ti" Replacement="presneto" />
+  <Word Text="jebem ti mater" Replacement="tristo kosmatih" />
+  <Word Text="jebemti" Replacement="presneto" />
+  <Word Text="jebat ga" Replacement="kar je pa je" />
+  <Word Text="jebeni" Replacement="prekleti" />
+  <Word Text="jebena" Replacement="prekleta" />
+  <Word Text="jebeno" Replacement="presneto" />
+  <Word Text="jebene" Replacement="preklete" />
+  <Word Text="zajebavaš" Replacement="zafrkavaš" />
+  <Word Text="zajebavam" Replacement="zafrkavam" />
+  <Word Text="zajebava" Replacement="zafrkava" />
+  <Word Text="zajebal" Replacement="zamočil" />
+  <Word Text="zajebala" Replacement="zamočila" />
+  <Word Text="sranje" Replacement="neumnost" />
+  <Word Text="sranja" Replacement="neumnosti" />
+  <Word Text="sranju" Replacement="škripcih" />
+  <Word Text="ne seri" Replacement="ne kvasi" />
+  <Word Text="ne serite" Replacement="ne kvasite" />
+  <Word Text="drek" Replacement="šara" />
+  <Word Text="dreka" Replacement="šare" />
+  <Word Text="v dreku" Replacement="v težavah" />
+  <Word Text="kurac" Replacement="vrag" />
+  <Word Text="kurec" Replacement="vrag" />
+  <Word Text="kaj za kurca" Replacement="kaj za vraga" />
+  <Word Text="v kurcu" Replacement="v težavah" />
+  <Word Text="boli me kurac" Replacement="vseeno mi je" />
+  <Word Text="kurba" Replacement="čarovnica" />
+  <Word Text="kurbe" Replacement="čarovnice" />
+  <Word Text="kurbin sin" Replacement="baraba" />
+  <Word Text="pička" Replacement="reva" />
+  <Word Text="pizda" Replacement="presneto" />
+  <Word Text="pizdarija" Replacement="polomija" />
+  <Word Text="pizdarije" Replacement="neumnosti" />
+  <Word Text="pejt v rit" Replacement="pojdi stran" />
+  <Word Text="pojdi v rit" Replacement="pojdi stran" />
+  <Word Text="rit" Replacement="zadnjica" Mild="true" />
+  <Word Text="bedak" Replacement="smotko" Mild="true" />
+  <Word Text="idiot" Replacement="smotko" Mild="true" />
+  <Word Text="hudiča" Replacement="šmenta" Mild="true" />
+  <Word Text="prekleto" Replacement="presneto" Mild="true" />
+</SwearWords>

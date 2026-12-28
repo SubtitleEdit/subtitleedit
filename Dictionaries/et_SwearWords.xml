@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="kurat küll" Replacement="pagana pihta" />
+  <Word Text="kurat" Replacement="pagan" />
+  <Word Text="kuradi" Replacement="pagana" />
+  <Word Text="kuradit" Replacement="paganat" />
+  <Word Text="kuradima" Replacement="kole" />
+  <Word Text="mida kuradit" Replacement="mida ometi" />
+  <Word Text="mis kurat" Replacement="mis ometi" />
+  <Word Text="kes kurat" Replacement="kes ometi" />
+  <Word Text="kuidas kurat" Replacement="kuidas ometi" />
+  <Word Text="mine kuradile" Replacement="kao minema" />
+  <Word Text="põrgusse" Replacement="kus seda ja teist" />
+  <Word Text="persse" Replacement="metsa" />
+  <Word Text="mine persse" Replacement="mine metsa" />
+  <Word Text="käi persse" Replacement="käi metsa" />
+  <Word Text="perses" Replacement="metsas" />
+  <Word Text="perse" Replacement="tagumik" />
+  <Word Text="persevest" Replacement="tobu" />
+  <Word Text="perseauk" Replacement="tobu" />
+  <Word Text="sitt" Replacement="kehv" />
+  <Word Text="sita" Replacement="kehva" />
+  <Word Text="sitta" Replacement="jama" />
+  <Word Text="sitaks" Replacement="väga" />
+  <Word Text="sitapea" Replacement="tobu" />
+  <Word Text="sitapead" Replacement="tobud" />
+  <Word Text="pask" Replacement="saast" />
+  <Word Text="paska" Replacement="jama" />
+  <Word Text="pasa" Replacement="jama" />
+  <Word Text="ära aja paska" Replacement="ära aja jama" />
+  <Word Text="vitt" Replacement="häda" />
+  <Word Text="vittu" Replacement="metsa" />
+  <Word Text="mine vittu" Replacement="kao minema" />
+  <Word Text="türa" Replacement="pagana pihta" />
+  <Word Text="türa küll" Replacement="oh heldust" />
+  <Word Text="munn" Replacement="tobu" />
+  <Word Text="lits" Replacement="nõid" />
+  <Word Text="litsid" Replacement="nõiad" />
+  <Word Text="hoor" Replacement="nõid" />
+  <Word Text="hoorapoeg" Replacement="kaabakas" />
+  <Word Text="raisk" Replacement="pagan" />
+  <Word Text="kurat võtaks" Replacement="oh heldust" />
+  <Word Text="idioot" Replacement="tobu" Mild="true" />
+  <Word Text="idioodid" Replacement="tobud" Mild="true" />
+  <Word Text="loll" Replacement="rumal" Mild="true" />
+  <Word Text="jää vait" Replacement="ole tasa" Mild="true" />
+</SwearWords>

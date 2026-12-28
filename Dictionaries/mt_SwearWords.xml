@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="ħara" Replacement="żibel" />
+  <Word Text="il-ħara" Replacement="iż-żibel" />
+  <Word Text="tal-ħara" Replacement="tal-mistħija" />
+  <Word Text="biċċa ħara" Replacement="biċċa żibel" />
+  <Word Text="f'għoxx" Replacement="għall-ħniena" />
+  <Word Text="f'għoxx ommok" Replacement="itlaq minn hawn" />
+  <Word Text="f'għoxx ommkom" Replacement="itilqu minn hawn" />
+  <Word Text="għoxx ommok" Replacement="itlaq minn hawn" />
+  <Word Text="għoxx ommkom" Replacement="itilqu minn hawn" />
+  <Word Text="żobb" Replacement="ħaġa" />
+  <Word Text="iż-żobb" Replacement="il-ħaġa" />
+  <Word Text="żobbi" Replacement="ħaġa" />
+  <Word Text="għala żobbi" Replacement="ma jimpurtanix" />
+  <Word Text="x'għala żobbi" Replacement="ma jimpurtanix" />
+  <Word Text="xi żobb" Replacement="xi ħaġa" />
+  <Word Text="x'żobb" Replacement="x'ġara" />
+  <Word Text="mur inħexa" Replacement="itlaq minn hawn" />
+  <Word Text="morru nħexu" Replacement="itilqu minn hawn" />
+  <Word Text="inħexa" Replacement="itlaq" />
+  <Word Text="nejk" Replacement="ċajt" />
+  <Word Text="bla nejk" Replacement="bis-serjetà" />
+  <Word Text="qed titnejjek" Replacement="qed tiċċajta" />
+  <Word Text="titnejjek" Replacement="tiċċajta" />
+  <Word Text="titnejjak" Replacement="tiċċajta" />
+  <Word Text="qaħba" Replacement="saħħara" />
+  <Word Text="il-qaħba" Replacement="is-saħħara" />
+  <Word Text="qaħbiet" Replacement="sħaħar" />
+  <Word Text="bin il-qaħba" Replacement="brikkun" />
+  <Word Text="bint il-qaħba" Replacement="brikkuna" />
+  <Word Text="wlied il-qaħba" Replacement="brikkuni" />
+  <Word Text="kelb iben kelba" Replacement="brikkun" />
+  <Word Text="ja ħmar" Replacement="ja baħnan" Mild="true" />
+  <Word Text="ja ħmara" Replacement="ja belha" Mild="true" />
+  <Word Text="ja ħmir" Replacement="ja boloh" Mild="true" />
+  <Word Text="idiota" Replacement="iblah" Mild="true" />
+  <Word Text="agħlaq ħalqek" Replacement="oqgħod kwiet" Mild="true" />
+  <Word Text="mur l-infern" Replacement="itlaq minn hawn" Mild="true" />
+</SwearWords>

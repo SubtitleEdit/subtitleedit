@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used by Video > More > Remove swear words in speech. "*" at the end matches any ending; Mild words are only used when asked for. -->
+<SwearWords>
+  <Word Text="blet" Replacement="velnias" />
+  <Word Text="blėt" Replacement="velnias" />
+  <Word Text="blyat" Replacement="velnias" />
+  <Word Text="kurva" Replacement="ragana" />
+  <Word Text="kurvos" Replacement="raganos" />
+  <Word Text="nachui" Replacement="šalin" />
+  <Word Text="naxui" Replacement="šalin" />
+  <Word Text="nahui" Replacement="šalin" />
+  <Word Text="eik nachui" Replacement="eik šalin" />
+  <Word Text="eik tu nachui" Replacement="eik tu sau" />
+  <Word Text="eik nahui" Replacement="eik šalin" />
+  <Word Text="eik tu nahui" Replacement="eik tu sau" />
+  <Word Text="pochui" Replacement="vienodai" />
+  <Word Text="pohui" Replacement="vienodai" />
+  <Word Text="man pochui" Replacement="man nesvarbu" />
+  <Word Text="man pohui" Replacement="man nesvarbu" />
+  <Word Text="pizda" Replacement="galas" />
+  <Word Text="pizdec" Replacement="šakės" />
+  <Word Text="pyzda" Replacement="galas" />
+  <Word Text="pyzdec" Replacement="šakės" />
+  <Word Text="užpiso" Replacement="įgriso" />
+  <Word Text="užpisai" Replacement="įgrisai" />
+  <Word Text="užkniso" Replacement="įgriso" />
+  <Word Text="nepisk proto" Replacement="nekalbėk niekų" />
+  <Word Text="eik šikt" Replacement="eik sau" />
+  <Word Text="eik šikti" Replacement="eik sau" />
+  <Word Text="šūdas" Replacement="niekalas" />
+  <Word Text="šūdo" Replacement="niekalo" />
+  <Word Text="šūdą" Replacement="niekalą" />
+  <Word Text="šūdai" Replacement="niekai" />
+  <Word Text="šūdų" Replacement="niekų" />
+  <Word Text="šūdinas" Replacement="prastas" />
+  <Word Text="šūdina" Replacement="prasta" />
+  <Word Text="šūdinai" Replacement="prastai" />
+  <Word Text="šikna" Replacement="užpakalis" />
+  <Word Text="šikną" Replacement="užpakalį" />
+  <Word Text="šiknoj" Replacement="bėdoj" />
+  <Word Text="šiknius" Replacement="kvailys" />
+  <Word Text="šikniau" Replacement="kvaily" />
+  <Word Text="kalė" Replacement="ragana" />
+  <Word Text="kalės vaikas" Replacement="niekšas" />
+  <Word Text="kalės vaike" Replacement="niekše" />
+  <Word Text="idiotas" Replacement="kvailys" Mild="true" />
+  <Word Text="idiote" Replacement="kvaily" Mild="true" />
+  <Word Text="debilas" Replacement="kvailys" Mild="true" />
+  <Word Text="po velnių" Replacement="po šimts" Mild="true" />
+</SwearWords>
