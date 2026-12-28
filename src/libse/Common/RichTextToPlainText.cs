@@ -244,7 +244,14 @@ namespace Nikse.SubtitleEdit.Core.Common
                     }
 
                     // \x (not a letter)
-                    curskip = 0;
+                    // An escaped fallback symbol counts as one character, just like a hex escape.
+                    if (curskip > 0)
+                    {
+                        curskip--;
+                        i += 2;
+                        continue;
+                    }
+
                     if (next == '~')
                     {
                         if (!ignorable)

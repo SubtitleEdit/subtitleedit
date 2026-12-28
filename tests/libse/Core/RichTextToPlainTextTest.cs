@@ -63,10 +63,18 @@ public class RichTextToPlainTextTest
     [Theory]
     [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179?\u-8704? now\par}")]
     [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179\'5f\u-8704\'5f now\par}")]
+    [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179\{\u-8704\} now\par}")]
+    [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179\~\u-8704\\ now\par}")]
     [InlineData(@"{\rtf1\ansi\uc0 Smile \u55357 \u56832  now\par}")]
     public void EmojiInSignedAndUnsignedNotation(string rtf)
     {
         Assert.Equal("Smile \U0001F600 now", RichTextToPlainText.ConvertToText(rtf).Trim());
+    }
+
+    [Fact]
+    public void EscapedFallbackSymbolsCountOnceEach()
+    {
+        Assert.Equal("Å!", RichTextToPlainText.ConvertToText(@"{\rtf1\ansi\uc2\u197\\\~!}"));
     }
 
     [Fact]
