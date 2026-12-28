@@ -68,32 +68,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            foreach (string line in allText.Split('{', '}', '[', ']'))
+            foreach (var (start, end, text) in Json.ReadCues(allText, "start_time", "end_time", "text"))
             {
-                // Put back the closing brace the split removed: Json.ReadTag needs a ',' or '}' after
-                // a number, so a trailing "end_time" : 16.399 (ELR Studio json) was otherwise lost.
-                string s = line.Trim() + "}";
-                if (s.Length > 11)
+                if (start != null && end != null && text != null)
                 {
-                    string start = Json.ReadTag(s, "start_time");
-                    string end = Json.ReadTag(s, "end_time");
-                    string text = Json.ReadTag(s, "text");
-                    if (start != null && end != null && text != null)
+                    if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startSeconds) &&
+                        double.TryParse(end, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var endSeconds))
                     {
-                        if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startSeconds) &&
-                            double.TryParse(end, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var endSeconds))
-                        {
-                            subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), startSeconds * TimeCode.BaseUnit, endSeconds * TimeCode.BaseUnit));
-                        }
-                        else
-                        {
-                            _errorCount++;
-                        }
+                        subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), startSeconds * TimeCode.BaseUnit, endSeconds * TimeCode.BaseUnit));
                     }
                     else
                     {
                         _errorCount++;
                     }
+                }
+                else
+                {
+                    _errorCount++;
                 }
             }
             subtitle.Renumber();
