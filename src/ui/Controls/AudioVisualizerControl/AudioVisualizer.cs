@@ -518,6 +518,13 @@ public partial class AudioVisualizer : Control
     internal Func<SubtitleLineViewModel, SubtitleLineViewModel, bool>? IsSameTrack { get; set; }
 
     /// <summary>
+    /// Initializes a selection or insert for the pressed lane, active waveform lane or
+    /// nearest cue. The selection already has its anchor time when this runs.
+    /// </summary>
+    internal Action<SubtitleLineViewModel>? PrepareNewParagraph { get; set; }
+    internal Action? ResetTimelineTarget { get; set; }
+
+    /// <summary>
     /// Index of the nearest paragraph before (step -1) or after (step 1) the one at index that
     /// is in the same track, or -1 for none.
     /// </summary>
@@ -697,6 +704,26 @@ public partial class AudioVisualizer : Control
     // _displayableParagraphs, and a same-time drag must not leave those layers behind.
     private IReadOnlyList<SubtitleLineViewModel> _allParagraphs = Array.Empty<SubtitleLineViewModel>();
 
+    // Large gaps can leave the entire display buffer empty. The waveform input is
+    // sorted by start time, so inspect the two neighbours without scanning the file.
+    internal SubtitleLineViewModel? FindCueNearGap(TimeSpan time)
+    {
+        var rows = _allParagraphs;
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var next = FindFirstIndexAtOrAfterStart(rows, 0, rows.Count, time.TotalMilliseconds,
+            static cue => cue.StartTime.TotalMilliseconds);
+        if (next == 0 || (next < rows.Count && rows[next].StartTime - time < time - rows[next - 1].EndTime))
+        {
+            return rows[next];
+        }
+
+        return rows[next - 1];
+    }
+
     // The paragraph sets as they stood before the current LoadParagraphs, so it can tell whether
     // anything it draws actually changed. Reused across calls, so the check allocates nothing.
     private readonly List<SubtitleLineViewModel> _previousDisplayableParagraphs = new();
@@ -768,9 +795,27 @@ public partial class AudioVisualizer : Control
 
     public readonly double ResizeMargin = 5.0; // Margin for resizing paragraphs
 
+    // A vertical lane transfer can take over only a single block's body, before
+    // horizontal retiming starts. Edges and multi-selection retain their gestures.
+    internal SubtitleLineViewModel? LaneMoveCandidate =>
+        _pointerDragActive && !_dragThresholdExceeded && _interactionMode == InteractionMode.Moving &&
+        _activeParagraph != NewSelectionParagraph && !IsReadOnly && !EditOriginalTimeCodes
+            ? _activeParagraph : null;
+
+    internal void EndLaneMove()
+    {
+        _interactionMode = InteractionMode.None;
+        _activeParagraph = null;
+        _dragStack = null;
+        _preventNextTap = true;
+        _pointerDragActive = false;
+        OnDragEnded?.Invoke(this, EventArgs.Empty);
+        InvalidateVisual();
+    }
+
     // Horizontal pixels the pointer must travel before a move/resize can edit times.
     // Once crossed, it stays a drag even if the pointer returns near the press point.
-    private const double ClickDragSlopPixels = 3.0;
+    internal const double ClickDragSlopPixels = 3.0;
     private bool _dragThresholdExceeded;
     public bool IsScrolling => (Environment.TickCount64 - _audioVisualizerLastScroll) < 100;
 
@@ -829,6 +874,10 @@ public partial class AudioVisualizer : Control
         public double PositionInSeconds { get; set; }
 
         public SubtitleLineViewModel? NewParagraph { get; set; }
+
+        internal Func<SubtitleLineViewModel, bool>? HitTestFilter { get; set; }
+
+        internal Action<SubtitleLineViewModel>? PrepareNewParagraph { get; set; }
     }
 
     public delegate void PositionEventHandler(object sender, PositionEventArgs e);
@@ -1627,7 +1676,13 @@ public partial class AudioVisualizer : Control
             OnVideoPositionChanged?.Invoke(this, new PositionEventArgs { PositionInSeconds = seconds });
         }
 
-        FlyoutMenuOpening?.Invoke(this, new ContextEventArgs { PositionInSeconds = seconds, NewParagraph = newParagraph });
+        FlyoutMenuOpening?.Invoke(this, new ContextEventArgs
+        {
+            PositionInSeconds = seconds,
+            NewParagraph = newParagraph,
+            HitTestFilter = HitTestFilter,
+            PrepareNewParagraph = PrepareNewParagraph,
+        });
         InvalidateVisual();
         MenuFlyout.ShowAt(this, showAtPointer);
     }
@@ -1703,6 +1758,7 @@ public partial class AudioVisualizer : Control
 
             NewSelectionParagraph.StartTime = TimeSpanExtensions.FromSecondsWholeMilliseconds(deltaSeconds);
             NewSelectionParagraph.EndTime = TimeSpanExtensions.FromSecondsWholeMilliseconds(deltaSeconds);
+            PrepareNewParagraph?.Invoke(NewSelectionParagraph);
             _pointerDragActive = true;
             InvalidateVisual();
             return;
@@ -1976,6 +2032,11 @@ public partial class AudioVisualizer : Control
             }
 
             var previous = topLevel?.FocusManager?.GetFocusedElement() as Control;
+            if (previous is Features.Main.Layout.TimelineTextBox)
+            {
+                return;
+            }
+
             if (Focus())
             {
                 FocusBeforeHover = previous;
@@ -2055,9 +2116,10 @@ public partial class AudioVisualizer : Control
             {
                 var lowerBound = 0.0;
                 var upperBound = double.MaxValue;
+                var isSameTrack = IsSameTrack;
                 foreach (var p in _displayableParagraphs)
                 {
-                    if (p == newP)
+                    if (p == newP || (isSameTrack != null && !isSameTrack(newP, p)))
                     {
                         continue;
                     }
@@ -2186,9 +2248,15 @@ public partial class AudioVisualizer : Control
             // scans with lambda allocations - this runs on every pointer move of the drag.
             previous = null;
             next = null;
+            var isSameTrack = IsSameTrack;
             for (var i = 0; i < _displayableParagraphs.Count; i++)
             {
                 var p = _displayableParagraphs[i];
+                if (isSameTrack != null && !isSameTrack(_activeParagraph, p))
+                {
+                    continue;
+                }
+
                 if (p.StartTime < _activeParagraph.StartTime)
                 {
                     previous = p;
@@ -2718,8 +2786,9 @@ public partial class AudioVisualizer : Control
         int ToX(double seconds) => (int)Math.Round(seconds * xFactor, MidpointRounding.AwayFromZero);
 
         // Check NewSelectionParagraph first as it's typically the active interaction target
+        var filter = HitTestFilter;
         var newSelection = NewSelectionParagraph;
-        if (newSelection != null)
+        if (newSelection != null && (filter == null || filter(newSelection)))
         {
             var left = ToX(newSelection.StartTime.TotalSeconds - startPosSeconds);
             var right = ToX(newSelection.EndTime.TotalSeconds - startPosSeconds);
@@ -2744,7 +2813,6 @@ public partial class AudioVisualizer : Control
         bool isClosestEdgeLeft = false;
         int closestEdgeIndex = -1;
 
-        var filter = HitTestFilter;
         for (var i = 0; i < _displayableParagraphs.Count; i++)
         {
             var p = _displayableParagraphs[i];
@@ -4388,7 +4456,7 @@ public partial class AudioVisualizer : Control
     /// A duration as the waveform labels show it: a frame count in frame numbers mode, else
     /// the short time code ("2,500" or "02:12").
     /// </summary>
-    private protected static string FormatDurationLabel(double milliseconds)
+    internal static string FormatDurationLabel(double milliseconds)
     {
         return Se.Settings.General.UseFrameNumbers
             ? FrameNumbers.Format(milliseconds)

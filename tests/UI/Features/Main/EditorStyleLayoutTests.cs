@@ -259,10 +259,12 @@ public class EditorStyleLayoutTests : IDisposable
             Assert.Equal(2.0, vm.Subtitles[0].StartTime.TotalSeconds, 1);
             Assert.Equal(3.5, vm.Subtitles[1].StartTime.TotalSeconds, 1);
 
-            // Leaving the rows hands hit testing back to the waveform unfiltered.
+            // The waveform keeps targeting the pressed lane after the pointer leaves.
             window.MouseMove(new Point(2, 2));
             Dispatcher.UIThread.RunJobs();
-            Assert.Null(vm.AudioVisualizer!.HitTestFilter);
+            Assert.Equal("Bob", tracks.ActiveKey);
+            Assert.False(vm.AudioVisualizer!.HitTestFilter!(vm.Subtitles[0]));
+            Assert.True(vm.AudioVisualizer.HitTestFilter(vm.Subtitles[1]));
         }
         finally
         {
@@ -317,11 +319,21 @@ public class EditorStyleLayoutTests : IDisposable
             // lives on the waveform toolbar, and in the context menu for a hidden toolbar.
             var button = Assert.Single(window.GetLogicalDescendants().OfType<Button>(),
                 b => Avalonia.Automation.AutomationProperties.GetName(b) == title);
-            var toolbarItems = Assert.IsType<MenuFlyout>(button.Flyout).Items.OfType<MenuItem>().ToList();
+            var toolbarItems = Assert.IsType<MenuFlyout>(button.Flyout).Items
+                .OfType<MenuItem>()
+                .Where(i => i.ToggleType == MenuItemToggleType.Radio)
+                .ToList();
             var contextMenu = Assert.Single(vm.AudioVisualizer!.MenuFlyout.Items.OfType<MenuItem>(), m => Equals(m.Header, title));
-            var contextItems = contextMenu.Items.OfType<MenuItem>().ToList();
+            var contextItems = contextMenu.Items
+                .OfType<MenuItem>()
+                .Where(i => i.ToggleType == MenuItemToggleType.Radio)
+                .ToList();
             Assert.Equal(4, toolbarItems.Count);
             Assert.Equal(4, contextItems.Count);
+            Assert.Contains(Assert.IsType<MenuFlyout>(button.Flyout).Items.OfType<MenuItem>(),
+                i => Equals(i.Header, Se.Language.Waveform.TimelineAddTrack));
+            Assert.Contains(contextMenu.Items.OfType<MenuItem>(),
+                i => Equals(i.Header, Se.Language.Waveform.TimelineAddTrack));
             Assert.True(toolbarItems[0].IsChecked); // None
 
             var actor = toolbarItems.Single(i => Equals(i.Header, Se.Language.General.Actor));
