@@ -14,12 +14,22 @@ copyFileSync('../ui/Assets/SE.png', 'wwwroot/SE.png');
 
 // Keep the font on the editor's origin so opening subtitles contacts no font service.
 const { createHash } = require('node:crypto');
+const { setTimeout: delay } = require('node:timers/promises');
 const noto = 'https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans/';
 async function copyNoto(source, name, sha256) {
     const path = 'wwwroot/' + name;
     const hash = bytes => createHash('sha256').update(bytes).digest('hex');
     if (existsSync(path) && hash(readFileSync(path)) === sha256) return;
-    const response = await fetch(noto + source);
+    let response = await fetch(noto + source);
+    // The pinned font and license can briefly return 503 on a clean install.
+    for (const backoff of [1, 2]) {
+        if (![502, 503, 504].includes(response.status)) break;
+        const retryAfter = Number(response.headers.get('Retry-After'));
+        if (!Number.isFinite(retryAfter) || retryAfter < 0 || retryAfter > 10) break;
+        await response.body?.cancel();
+        await delay(Math.max(backoff, retryAfter) * 1000);
+        response = await fetch(noto + source);
+    }
     if (!response.ok) throw new Error('Could not download ' + name + ' (' + response.status + ')');
     const bytes = Buffer.from(await response.arrayBuffer());
     if (hash(bytes) !== sha256) throw new Error('Unexpected checksum for ' + name);
