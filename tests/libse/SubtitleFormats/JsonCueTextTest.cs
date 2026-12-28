@@ -95,6 +95,25 @@ public class JsonCueTextTest
         Assert.Equal(new[] { "A", "B", "C" }, result.Paragraphs.Select(p => p.Text));
     }
 
+    [Theory]
+    [InlineData("""{"start_time":"","end_time":"","text":""}""")]
+    [InlineData("""{"start_time":1,"end_time":"unknown","text":"Translation"}""")]
+    [InlineData("""{"start_time":1,"end_time":3,"text":"Translation"}""")]
+    [InlineData("""[{"start_time":1,"end_time":"unknown","text":"Translation"}]""")]
+    public void NestedTranslationDoesNotReplaceCaption(string translation)
+    {
+        var json = $$"""
+            [{"start_time":1,"end_time":3,"text":"Hello","translation":{{translation}}},
+             {"start_time":4,"end_time":6,"text":"Goodbye"},
+             {"start_time":7,"end_time":9,"text":"Next"}]
+            """;
+
+        var result = Subtitle.Parse(json.SplitToLines(), ".json");
+
+        Assert.NotNull(result);
+        Assert.Equal(new[] { "Hello", "Goodbye", "Next" }, result.Paragraphs.Select(p => p.Text));
+    }
+
     [Fact]
     public void TimedWordsAreNotExtraCaptions()
     {

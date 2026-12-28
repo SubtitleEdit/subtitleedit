@@ -4,6 +4,7 @@ using System;
 using System.Buffers;
 #endif
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace Nikse.SubtitleEdit.Core.SubtitleFormats
@@ -515,7 +516,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
                 else if (json[i] == '{')
                 {
-                    parents.Push(new CueFields { FirstChild = cues.Count });
+                    parents.Push(new CueFields { FirstChild = cues.Count, ArrayDepth = arrayDepth });
                 }
                 else if (json[i] == '}' && parents.Count > 0)
                 {
@@ -526,13 +527,18 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         hasOuterCaptions = true;
                     }
 
-                    // A named list of captions takes precedence over a wrapper's summary.
-                    if (cues.Count > cue.FirstChild)
+                    // Only a list of usable captions takes precedence over a wrapper's summary.
+                    if (cue.HasCueList)
                     {
+                        if (parents.Count > 0)
+                        {
+                            parents.Peek().HasCueList = true;
+                        }
+
                         continue;
                     }
 
-                    if (cue.Start == null || cue.Text == null || (endTag != null && cue.End == null))
+                    if (cue.Text == null || !IsTimestamp(cue.Start) || (endTag != null && !IsTimestamp(cue.End)))
                     {
                         continue;
                     }
@@ -542,6 +548,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         // A different format may use our time keys for its words only.
                         sawTimedWord = true;
                         continue;
+                    }
+
+                    // A nested object such as a translation belongs to the enclosing caption.
+                    if (cues.Count > cue.FirstChild)
+                    {
+                        cues.RemoveRange(cue.FirstChild, cues.Count - cue.FirstChild);
+                    }
+
+                    if (parents.Count > 0 && arrayDepth > parents.Peek().ArrayDepth)
+                    {
+                        parents.Peek().HasCueList = true;
                     }
 
                     cues.Add((cue.Start, cue.End, cue.Text));
@@ -617,9 +634,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return cues;
         }
 
+        private static bool IsTimestamp(string value)
+        {
+            return double.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var time) &&
+                   !double.IsNaN(time) && !double.IsInfinity(time);
+        }
+
         private sealed class CueFields
         {
             public int FirstChild;
+            public int ArrayDepth;
+            public bool HasCueList;
             public string Start;
             public string End;
             public string Text;
