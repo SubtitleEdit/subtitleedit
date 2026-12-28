@@ -874,6 +874,9 @@ public partial class MainViewModel :
     // report every word as misspelled.
     private string? _liveSpellCheckDictionaryFileName;
     private HashSet<int>? _visibleLayers;
+    private readonly Dictionary<TimelineTrackGrouping, List<string>> _pinnedTimelineTrackKeys = new();
+    private Action<SubtitleLineViewModel>? _pendingWaveformContextTrackAction;
+    private Func<SubtitleLineViewModel, bool>? _pendingWaveformContextHitFilter;
     private readonly List<SubtitleLineViewModel> _waveformSubtitleBuffer = new();
     // Dirty tracking for _waveformSubtitleBuffer - see the rebuild block in the position
     // timer tick. Starts dirty so the first tick after startup always builds the buffer.
@@ -2531,16 +2534,21 @@ public partial class MainViewModel :
     [RelayCommand]
     private async Task ShowAssaStyles()
     {
-        // One "Styles" shortcut for both formats: SSA has its own dialog.
+        // ShowAssaStyles / ShowSsaStyles return the selected style name when confirmed so
+        // AddTimelineTrackAsync can also pin an existing unused style in files with many styles.
+        await ShowAssaStylesCoreAsync();
+    }
+
+    private async Task<(bool OkPressed, string? SelectedStyleName)> ShowAssaStylesCoreAsync()
+    {
         if (IsFormatSsa)
         {
-            await ShowSsaStyles();
-            return;
+            return await ShowSsaStylesCoreAsync();
         }
 
         if (Window == null || !IsFormatAssa)
         {
-            return;
+            return (false, null);
         }
 
         // GetUpdateSubtitle: the dialog needs paragraphs with Extra set to the grid rows'
@@ -2559,7 +2567,10 @@ public partial class MainViewModel :
             if (result.OkPressed)
             {
                 ApplyAssaStyles(result);
+                return (true, result.SelectedFileStyle?.Name);
             }
+
+            return (false, null);
         }
         finally
         {
@@ -2654,9 +2665,14 @@ public partial class MainViewModel :
     [RelayCommand]
     private async Task ShowSsaStyles()
     {
+        await ShowSsaStylesCoreAsync();
+    }
+
+    private async Task<(bool OkPressed, string? SelectedStyleName)> ShowSsaStylesCoreAsync()
+    {
         if (Window == null || !IsFormatSsa)
         {
-            return;
+            return (false, null);
         }
 
         // See ShowAssaStyles (#13101, #15126).
@@ -2673,7 +2689,10 @@ public partial class MainViewModel :
             if (result.OkPressed)
             {
                 ApplySsaStyles(result);
+                return (true, result.SelectedFileStyle?.Name);
             }
+
+            return (false, null);
         }
         finally
         {
@@ -3685,6 +3704,9 @@ public partial class MainViewModel :
 
         _formatChangedByUser = false;
         _actorOrder.Reset();
+        _pinnedTimelineTrackKeys.Clear();
+        _pendingWaveformContextTrackAction = null;
+        _pendingWaveformContextHitFilter = null;
         _undoRedoManager.Reset();
         _shortcutManager.ClearKeys();
 
@@ -23641,6 +23663,7 @@ public partial class MainViewModel :
             return;
         }
 
+        var prepareTrack = ConsumePendingWaveformContextTrackAction();
         var text = await ClipboardHelper.GetTextAsync(Window);
         if (string.IsNullOrEmpty(text))
         {
@@ -23652,6 +23675,14 @@ public partial class MainViewModel :
         var linesInserted = _pasteFromClipboardHelper.PasteFromClipboard(text, AudioVisualizer.CurrentVideoPositionSeconds * 1000.0, Subtitles, SelectedSubtitleFormat);
         foreach (var line in linesInserted)
         {
+            if (prepareTrack != null &&
+                string.IsNullOrEmpty(line.Style) &&
+                string.IsNullOrEmpty(line.Actor) &&
+                line.Layer == 0)
+            {
+                prepareTrack(line);
+            }
+
             // plain text carries no style - pasted ASSA lines keep the one they came with
             SetDefaultAssaStyleForNewParagraph(line, Subtitles.IndexOf(line));
         }
@@ -23758,12 +23789,14 @@ public partial class MainViewModel :
         var endMs = startMs + Se.Settings.General.NewEmptyDefaultMs;
         var newParagraph =
             new SubtitleLineViewModel(new Paragraph(string.Empty, startMs, endMs), SelectedSubtitleFormat);
+        var prepareTrack = ConsumePendingWaveformContextTrackAction();
+        prepareTrack?.Invoke(newParagraph);
 
         RunWithoutChangeDetection(() =>
         {
             var idx = _insertService.InsertInCorrectPosition(Subtitles, newParagraph);
             SetDefaultAssaStyleForNewParagraph(newParagraph, idx);
-            var next = GetNextWorkingRow(idx);
+            var next = GetNextWorkingRowOnSameTrack(idx, newParagraph);
             if (next != null)
             {
                 if (next.StartTime.TotalMilliseconds < endMs && next.StartTime.TotalMilliseconds > newParagraph.StartTime.TotalMilliseconds + 200)
@@ -23863,12 +23896,14 @@ public partial class MainViewModel :
         var endMs = startMs + Se.Settings.General.NewEmptyDefaultMs;
         var newParagraph =
             new SubtitleLineViewModel(new Paragraph(string.Empty, startMs, endMs), SelectedSubtitleFormat);
+        var prepareTrack = ConsumePendingWaveformContextTrackAction();
+        prepareTrack?.Invoke(newParagraph);
 
         RunWithoutChangeDetection(() =>
         {
             var idx = _insertService.InsertInCorrectPosition(Subtitles, newParagraph);
             SetDefaultAssaStyleForNewParagraph(newParagraph, idx);
-            var next = GetNextWorkingRow(idx);
+            var next = GetNextWorkingRowOnSameTrack(idx, newParagraph);
             if (next != null)
             {
                 if (next.StartTime.TotalMilliseconds < endMs && next.StartTime.TotalMilliseconds > newParagraph.StartTime.TotalMilliseconds + 200)
@@ -23896,11 +23931,13 @@ public partial class MainViewModel :
         }
 
         var pos = vp.Position;
+        var hitFilter = ConsumePendingWaveformContextHitFilter();
         var subtitlesAtPosition = Subtitles
             .Where(p =>
                 !p.IsReferenceOnly && // the original's lines are not ours to delete
                 p.StartTime.TotalSeconds < pos &&
-                p.EndTime.TotalSeconds > pos).ToList();
+                p.EndTime.TotalSeconds > pos &&
+                (hitFilter == null || hitFilter(p))).ToList();
         if (subtitlesAtPosition.Count == 0)
         {
             return;
@@ -40385,6 +40422,8 @@ public partial class MainViewModel :
         // Remembered so "Insert subtitle file at video position..." anchors the file at the
         // right-clicked waveform position instead of wherever the play-head happens to be.
         _waveformContextMenuSeconds = e.PositionInSeconds;
+        _pendingWaveformContextTrackAction = e.PrepareNewParagraph;
+        _pendingWaveformContextHitFilter = e.HitTestFilter;
 
         // On the empty (placeholder) waveform: offer generating the real one, and hide what
         // needs real audio to work on (#16710).
@@ -40432,9 +40471,11 @@ public partial class MainViewModel :
         }
 
         var selectedSubtitles = _selectedSubtitles;
+        var hitFilter = e.HitTestFilter;
         var subtitlesAtPosition = Subtitles
             .Where(p => p.StartTime.TotalSeconds < e.PositionInSeconds &&
-                        p.EndTime.TotalSeconds > e.PositionInSeconds).ToList();
+                        p.EndTime.TotalSeconds > e.PositionInSeconds &&
+                        (hitFilter == null || hitFilter(p))).ToList();
         var selectedIdx = SubtitleGrid.SelectedIndex;
         var isLast = selectedIdx >= 0 && selectedIdx == Subtitles.Count - 1;
 
@@ -40495,6 +40536,219 @@ public partial class MainViewModel :
             });
 
             return;
+        }
+    }
+
+    internal void ClearPendingWaveformContextTrackAction()
+    {
+        _pendingWaveformContextTrackAction = null;
+        _pendingWaveformContextHitFilter = null;
+    }
+
+    private Action<SubtitleLineViewModel>? ConsumePendingWaveformContextTrackAction()
+    {
+        var action = _pendingWaveformContextTrackAction;
+        _pendingWaveformContextTrackAction = null;
+        return action;
+    }
+
+    private Func<SubtitleLineViewModel, bool>? ConsumePendingWaveformContextHitFilter()
+    {
+        var filter = _pendingWaveformContextHitFilter;
+        _pendingWaveformContextHitFilter = null;
+        return filter;
+    }
+
+    private SubtitleLineViewModel? GetNextWorkingRowOnSameTrack(int index, SubtitleLineViewModel paragraph)
+    {
+        var isSameTrack = AudioVisualizer?.IsSameTrack;
+        if (isSameTrack == null)
+        {
+            return GetNextWorkingRow(index);
+        }
+
+        for (var i = Math.Max(0, index + 1); i < Subtitles.Count; i++)
+        {
+            var candidate = Subtitles[i];
+            if (!candidate.IsReferenceOnly && isSameTrack(paragraph, candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    internal IReadOnlyList<string> GetPinnedTimelineTrackKeys(TimelineTrackGrouping grouping)
+    {
+        return _pinnedTimelineTrackKeys.TryGetValue(grouping, out var keys) ? keys : Array.Empty<string>();
+    }
+
+    internal bool PinTimelineTrackKey(TimelineTrackGrouping grouping, string key)
+    {
+        var trimmed = key?.Trim();
+        if (grouping == TimelineTrackGrouping.None || string.IsNullOrEmpty(trimmed))
+        {
+            return false;
+        }
+
+        if (!_pinnedTimelineTrackKeys.TryGetValue(grouping, out var keys))
+        {
+            keys = new List<string>();
+            _pinnedTimelineTrackKeys[grouping] = keys;
+        }
+
+        if (keys.Any(existing => string.Equals(existing, trimmed, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        keys.Add(trimmed);
+        return true;
+    }
+
+    internal IReadOnlyList<string> GetDefinedAssaStyleNamesForTimeline()
+    {
+        if (!IsFormatAssaOrSsa)
+        {
+            return Array.Empty<string>();
+        }
+
+        var header = _subtitle?.Header;
+        if (string.IsNullOrEmpty(header) || !header.Contains("style:", StringComparison.OrdinalIgnoreCase))
+        {
+            return Array.Empty<string>();
+        }
+
+        var styles = AdvancedSubStationAlpha.GetStylesFromHeader(header);
+        if (styles.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        var distinct = new List<string>(styles.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var style in styles)
+        {
+            var trimmed = style?.Trim();
+            if (!string.IsNullOrEmpty(trimmed) && seen.Add(trimmed))
+            {
+                distinct.Add(trimmed);
+            }
+        }
+
+        return distinct;
+    }
+
+    internal async Task AddTimelineTrackAsync(TimelineTracks tracks, Action<TimelineTrackGrouping> syncGrouping)
+    {
+        if (tracks.Grouping == TimelineTrackGrouping.Layer)
+        {
+            var existingLayers = new HashSet<int>();
+            foreach (var p in Subtitles)
+            {
+                existingLayers.Add(p.Layer);
+            }
+
+            foreach (var pinned in GetPinnedTimelineTrackKeys(TimelineTrackGrouping.Layer))
+            {
+                if (int.TryParse(pinned, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+                {
+                    existingLayers.Add(parsed);
+                }
+            }
+
+            if (existingLayers.Count == 0)
+            {
+                // Keep Layer 0 visible when adding Layer 1 on an empty file.
+                PinTimelineTrackKey(TimelineTrackGrouping.Layer, "0");
+                existingLayers.Add(0);
+            }
+
+            var nextLayer = Math.Max(1, existingLayers.Max() + 1);
+            PinTimelineTrackKey(TimelineTrackGrouping.Layer, nextLayer.ToString(CultureInfo.InvariantCulture));
+            tracks.RefreshTracksForUserAction();
+            return;
+        }
+
+        if (tracks.Grouping == TimelineTrackGrouping.Actor)
+        {
+            if (Window == null)
+            {
+                return;
+            }
+
+            var result = await ShowDialogAsync<PromptTextBoxWindow, PromptTextBoxViewModel>(vm =>
+            {
+                vm.Initialize(Se.Language.General.Actor + " - " + Se.Language.General.New, string.Empty, 250, 20, true);
+            });
+
+            if (result.OkPressed && !string.IsNullOrWhiteSpace(result.Text))
+            {
+                PinTimelineTrackKey(TimelineTrackGrouping.Actor, result.Text);
+                tracks.RefreshTracksForUserAction();
+            }
+
+            return;
+        }
+
+        if (tracks.Grouping == TimelineTrackGrouping.Style ||
+            (tracks.Grouping == TimelineTrackGrouping.None && IsFormatAssaOrSsa))
+        {
+            if (IsFormatAssaOrSsa)
+            {
+                if (Window == null)
+                {
+                    return;
+                }
+
+                var beforeStyles = new HashSet<string>(GetDefinedAssaStyleNamesForTimeline(), StringComparer.OrdinalIgnoreCase);
+                var (ok, selectedStyleName) = await ShowAssaStylesCoreAsync();
+                if (!ok)
+                {
+                    return;
+                }
+
+                var afterStyles = GetDefinedAssaStyleNamesForTimeline();
+                var addedStyles = afterStyles.Where(s => !beforeStyles.Contains(s)).ToList();
+                if (addedStyles.Count > 0)
+                {
+                    foreach (var added in addedStyles)
+                    {
+                        PinTimelineTrackKey(TimelineTrackGrouping.Style, added);
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(selectedStyleName))
+                {
+                    PinTimelineTrackKey(TimelineTrackGrouping.Style, selectedStyleName);
+                }
+
+                if (tracks.Grouping == TimelineTrackGrouping.None)
+                {
+                    tracks.Grouping = TimelineTrackGrouping.Style;
+                    Se.Settings.Waveform.TimelineTrackGrouping = TimelineTrackGrouping.Style.ToString();
+                    syncGrouping(TimelineTrackGrouping.Style);
+                }
+
+                tracks.RefreshTracksForUserAction();
+                return;
+            }
+
+            if (Window == null)
+            {
+                return;
+            }
+
+            var styleResult = await ShowDialogAsync<PromptTextBoxWindow, PromptTextBoxViewModel>(vm =>
+            {
+                vm.Initialize(Se.Language.General.Style + " - " + Se.Language.General.New, string.Empty, 250, 20, true);
+            });
+
+            if (styleResult.OkPressed && !string.IsNullOrWhiteSpace(styleResult.Text))
+            {
+                PinTimelineTrackKey(TimelineTrackGrouping.Style, styleResult.Text);
+                tracks.RefreshTracksForUserAction();
+            }
         }
     }
 

@@ -317,11 +317,21 @@ public class EditorStyleLayoutTests : IDisposable
             // lives on the waveform toolbar, and in the context menu for a hidden toolbar.
             var button = Assert.Single(window.GetLogicalDescendants().OfType<Button>(),
                 b => Avalonia.Automation.AutomationProperties.GetName(b) == title);
-            var toolbarItems = Assert.IsType<MenuFlyout>(button.Flyout).Items.OfType<MenuItem>().ToList();
+            var toolbarItems = Assert.IsType<MenuFlyout>(button.Flyout).Items
+                .OfType<MenuItem>()
+                .Where(i => i.ToggleType == MenuItemToggleType.Radio)
+                .ToList();
             var contextMenu = Assert.Single(vm.AudioVisualizer!.MenuFlyout.Items.OfType<MenuItem>(), m => Equals(m.Header, title));
-            var contextItems = contextMenu.Items.OfType<MenuItem>().ToList();
+            var contextItems = contextMenu.Items
+                .OfType<MenuItem>()
+                .Where(i => i.ToggleType == MenuItemToggleType.Radio)
+                .ToList();
             Assert.Equal(4, toolbarItems.Count);
             Assert.Equal(4, contextItems.Count);
+            Assert.Contains(Assert.IsType<MenuFlyout>(button.Flyout).Items.OfType<MenuItem>(),
+                i => Equals(i.Header, Se.Language.Waveform.TimelineAddTrack));
+            Assert.Contains(contextMenu.Items.OfType<MenuItem>(),
+                i => Equals(i.Header, Se.Language.Waveform.TimelineAddTrack));
             Assert.True(toolbarItems[0].IsChecked); // None
 
             var actor = toolbarItems.Single(i => Equals(i.Header, Se.Language.General.Actor));

@@ -79,7 +79,7 @@ public class TimelineTracks : Control, IDisposable
         0.1, 0.2, 0.25, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 450, 600, 900, 1200, 1800, 3600,
     };
 
-    private sealed record Track(string Key, string Label, bool IsOriginal);
+    private sealed record Track(string Key, string Label, bool IsOriginal, bool IsOverflow = false);
 
     private readonly TimelineThumbnailCache _thumbnails = new();
     private readonly List<SubtitleLineViewModel> _paragraphs = new();
@@ -88,10 +88,12 @@ public class TimelineTracks : Control, IDisposable
     private readonly Dictionary<SubtitleLineViewModel, (string Source, FormattedText Text)> _textCache = new();
     private readonly Dictionary<SubtitleLineViewModel, (string Source, FormattedText Text)> _originalTextCache = new();
     private readonly Dictionary<string, FormattedText> _labelCache = new();
+    private (string Label, FormattedText Text)? _newSelectionDurationCache;
     private readonly Typeface _typeface = new(UiUtil.GetDefaultFontName());
 
     private List<Track> _tracks = new() { new Track(string.Empty, string.Empty, false) };
     private readonly Dictionary<string, int> _trackIndexByKey = new(StringComparer.OrdinalIgnoreCase);
+    private string _defaultStyleKey = "Default";
     private readonly DispatcherTimer _trackTimer;
     private TimelineTrackGrouping _grouping;
     private bool _showVideoRow = true;
@@ -109,6 +111,7 @@ public class TimelineTracks : Control, IDisposable
     private IBrush _paragraphSelectedBrush = Brushes.Gray;
     private IPen _paragraphPen = new Pen(Brushes.Gray, 1);
     private IPen _paragraphSelectedPen = new Pen(Brushes.White, 1);
+    private IPen _newSelectionPen = new Pen(Brushes.White, 1, dashStyle: DashStyle.Dash);
     private IPen _shotChangePen = new Pen(Brushes.AntiqueWhite, 1);
     private IBrush _textBrush = Brushes.White;
     private (Color, Color, Color, Color, string, Color?) _colorKey;
@@ -118,6 +121,26 @@ public class TimelineTracks : Control, IDisposable
 
     /// <summary>All subtitles, not only the visible ones: the rows must not change with scrolling.</summary>
     public Func<IReadOnlyList<SubtitleLineViewModel>>? GetAllParagraphs { get; set; }
+
+    /// <summary>
+    /// Style names defined in the subtitle header (ASSA/SSA). When grouping by style and the file
+    /// defines at most <see cref="MaxGroupTracks"/> styles, unused header styles are included as
+    /// empty rows so the user can draw directly onto them; files with many styles keep used rows
+    /// first and leave unused ones out unless pinned.
+    /// </summary>
+    public Func<IReadOnlyList<string>>? GetDefinedStyleNames { get; set; }
+
+    /// <summary>
+    /// Session-pinned empty track keys for a grouping (created via "Add track..."), so newly
+    /// added rows stay visible until used or the file is reset.
+    /// </summary>
+    public Func<TimelineTrackGrouping, IReadOnlyList<string>>? GetPinnedTrackKeys { get; set; }
+
+    /// <summary>
+    /// True when empty <see cref="SubtitleLineViewModel.Style"/> should normalize to the default
+    /// style (ASSA/SSA), matching the style picker and avoiding separate "-" and "Default" rows.
+    /// </summary>
+    public Func<bool>? GetNormalizeEmptyStyleToDefault { get; set; }
 
     /// <summary>Whether an original subtitle is loaded, which adds the original row.</summary>
     public Func<bool>? GetHasOriginal { get; set; }
@@ -287,6 +310,21 @@ public class TimelineTracks : Control, IDisposable
         }
     }
 
+    /// <summary>
+    /// Refreshes the track rows after an explicit user action (such as adding a track) and asks
+    /// the containing layout row to grow or shrink by the height delta so the waveform keeps its
+    /// size.
+    /// </summary>
+    internal void RefreshTracksForUserAction()
+    {
+        var before = Height;
+        UpdateTracks();
+        if (IsVisible && Math.Abs(Height - before) > 0.5)
+        {
+            LayoutHeightChanged?.Invoke(Height - before);
+        }
+    }
+
     /// <summary>Where the subtitle rows start: below the video row, or at the top without one.</summary>
     internal double SubtitleRowsTop => _showVideoRow ? VideoRowHeight + RowGap : 0;
 
@@ -368,6 +406,7 @@ public class TimelineTracks : Control, IDisposable
         _source.SetTimelineTracksHeight(0);
         _source.HitTestFilter = null;
         _source.IsSameTrack = null;
+        _source.PrepareNewParagraph = null;
         _hooked = false;
     }
 
@@ -444,6 +483,9 @@ public class TimelineTracks : Control, IDisposable
         else
         {
             var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var definedStyles = _grouping == TimelineTrackGrouping.Style ? GetDefinedStyleNames?.Invoke() : null;
+            _defaultStyleKey = ResolveDefaultStyleKey(definedStyles);
             var all = GetAllParagraphs?.Invoke();
             if (all != null)
             {
@@ -453,24 +495,102 @@ public class TimelineTracks : Control, IDisposable
                 }
             }
 
+            var pinnedKeys = GetPinnedTrackKeys?.Invoke(_grouping);
+            if (pinnedKeys != null)
+            {
+                foreach (var raw in pinnedKeys)
+                {
+                    var key = NormalizePinnedKey(raw);
+                    if (key != null)
+                    {
+                        keys.Add(key);
+                        pinned.Add(key);
+                    }
+                }
+            }
+
+            if (_grouping == TimelineTrackGrouping.Style &&
+                definedStyles is { Count: > 0 and <= MaxGroupTracks })
+            {
+                // Include unused header styles only when they fit without forcing an overflow
+                // bucket, so clean multi-style templates (e.g. Default + Top) appear ready to
+                // draw on while 20-style fansub files stay focused on used tracks.
+                var combinedCount = keys.Count;
+                foreach (var style in definedStyles)
+                {
+                    var trimmed = style?.Trim();
+                    if (!string.IsNullOrEmpty(trimmed) && !keys.Contains(trimmed))
+                    {
+                        combinedCount++;
+                    }
+                }
+
+                if (combinedCount <= MaxGroupTracks)
+                {
+                    foreach (var style in definedStyles)
+                    {
+                        var trimmed = style?.Trim();
+                        if (!string.IsNullOrEmpty(trimmed))
+                        {
+                            keys.Add(trimmed);
+                        }
+                    }
+                }
+            }
+
             if (keys.Count == 0)
             {
-                keys.Add(_grouping == TimelineTrackGrouping.Layer ? "0" : string.Empty);
+                keys.Add(_grouping switch
+                {
+                    TimelineTrackGrouping.Layer => "0",
+                    TimelineTrackGrouping.Style when GetNormalizeEmptyStyleToDefault?.Invoke() == true => _defaultStyleKey,
+                    _ => string.Empty,
+                });
             }
 
-            var sorted = _grouping == TimelineTrackGrouping.Layer
-                ? keys.OrderBy(static k => int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : int.MaxValue).ToList()
-                : keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
-
-            foreach (var key in sorted.Take(MaxGroupTracks))
+            var sorted = SortKeys(keys);
+            if (sorted.Count <= MaxGroupTracks)
             {
-                tracks.Add(new Track(key, GetGroupLabel(key), false));
+                foreach (var key in sorted)
+                {
+                    tracks.Add(new Track(key, GetGroupLabel(key), false));
+                }
             }
-
-            if (sorted.Count > MaxGroupTracks)
+            else
             {
-                // The rest shares the last row rather than growing the timeline without limit.
-                tracks[^1] = new Track(tracks[^1].Key, tracks[^1].Label + " ...", false);
+                // Keep explicitly pinned tracks out of the overflow row so a user-added track
+                // always gets its own dedicated row.
+                var dedicated = new List<string>(MaxGroupTracks - 1);
+                foreach (var key in sorted)
+                {
+                    if (pinned.Contains(key) && dedicated.Count < MaxGroupTracks - 1)
+                    {
+                        dedicated.Add(key);
+                    }
+                }
+
+                foreach (var key in sorted)
+                {
+                    if (dedicated.Count >= MaxGroupTracks - 1)
+                    {
+                        break;
+                    }
+
+                    if (!pinned.Contains(key))
+                    {
+                        dedicated.Add(key);
+                    }
+                }
+
+                var dedicatedSet = new HashSet<string>(dedicated, StringComparer.OrdinalIgnoreCase);
+                foreach (var key in SortKeys(dedicated))
+                {
+                    tracks.Add(new Track(key, GetGroupLabel(key), false));
+                }
+
+                // Remaining keys share the last row rather than growing the timeline without limit.
+                var firstOverflowKey = sorted.First(k => !dedicatedSet.Contains(k));
+                tracks.Add(new Track(firstOverflowKey, GetGroupLabel(firstOverflowKey) + " ...", false, IsOverflow: true));
             }
         }
 
@@ -503,15 +623,82 @@ public class TimelineTracks : Control, IDisposable
         InvalidateVisual();
     }
 
+    private List<string> SortKeys(IEnumerable<string> keys)
+    {
+        return _grouping == TimelineTrackGrouping.Layer
+            ? keys.OrderBy(static k => int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : int.MaxValue).ToList()
+            : keys.OrderBy(static k => k, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    private string? NormalizePinnedKey(string? raw)
+    {
+        var trimmed = raw?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        if (_grouping == TimelineTrackGrouping.Layer)
+        {
+            return int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var layer)
+                ? layer.ToString(CultureInfo.InvariantCulture)
+                : null;
+        }
+
+        return trimmed;
+    }
+
+    private static string ResolveDefaultStyleKey(IReadOnlyList<string>? definedStyles)
+    {
+        if (definedStyles is { Count: > 0 })
+        {
+            var defaultMatch = definedStyles.FirstOrDefault(static s => string.Equals(s, "Default", StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrEmpty(defaultMatch))
+            {
+                return defaultMatch;
+            }
+
+            var first = definedStyles[0]?.Trim();
+            if (!string.IsNullOrEmpty(first))
+            {
+                return first;
+            }
+        }
+
+        return "Default";
+    }
+
     private string GetGroupKey(SubtitleLineViewModel paragraph)
     {
         return _grouping switch
         {
             TimelineTrackGrouping.Layer => paragraph.Layer.ToString(CultureInfo.InvariantCulture),
             TimelineTrackGrouping.Actor => paragraph.Actor?.Trim() ?? string.Empty,
-            TimelineTrackGrouping.Style => paragraph.Style?.Trim() ?? string.Empty,
+            TimelineTrackGrouping.Style => string.IsNullOrWhiteSpace(paragraph.Style) && GetNormalizeEmptyStyleToDefault?.Invoke() == true
+                ? _defaultStyleKey
+                : paragraph.Style?.Trim() ?? string.Empty,
             _ => string.Empty,
         };
+    }
+
+    private void ApplyTrackKey(string key, SubtitleLineViewModel paragraph)
+    {
+        switch (_grouping)
+        {
+            case TimelineTrackGrouping.Layer:
+                if (int.TryParse(key, NumberStyles.Integer, CultureInfo.InvariantCulture, out var layer))
+                {
+                    paragraph.Layer = layer;
+                }
+
+                break;
+            case TimelineTrackGrouping.Actor:
+                paragraph.Actor = key;
+                break;
+            case TimelineTrackGrouping.Style:
+                paragraph.Style = key;
+                break;
+        }
     }
 
     private string GetGroupLabel(string key)
@@ -779,6 +966,22 @@ public class TimelineTracks : Control, IDisposable
             }
         }
 
+        var newSelection = source.NewSelectionParagraph;
+        if (newSelection != null &&
+            (_grouping == TimelineTrackGrouping.None || _trackIndexByKey.ContainsKey(GetGroupKey(newSelection))))
+        {
+            var durationMs = (newSelection.EndTime - newSelection.StartTime).TotalMilliseconds;
+            if (durationMs >= 10)
+            {
+                var x1 = (newSelection.StartTime.TotalSeconds - startSeconds) * pixelsPerSecond;
+                var x2 = (newSelection.EndTime.TotalSeconds - startSeconds) * pixelsPerSecond;
+                if (!(x2 < 0 || x1 > width))
+                {
+                    DrawNewSelectionBlock(context, durationMs, GetTrackRect(GetGroupTrackIndex(newSelection), width), x1, x2);
+                }
+            }
+        }
+
         var rows = GetAllParagraphs?.Invoke();
         var originalTrack = _tracks.FindIndex(static t => t.IsOriginal);
         if (originalTrack < 0 || rows == null)
@@ -841,6 +1044,39 @@ public class TimelineTracks : Control, IDisposable
         using (_source?.BlurText == true ? context.PushEffect(AudioVisualizer.TextBlurEffect, new Rect(textPosition, new Size(text.Width, text.Height))) : (IDisposable?)null)
         {
             context.DrawText(text, textPosition);
+        }
+    }
+
+    private void DrawNewSelectionBlock(DrawingContext context, double durationMs, Rect row, double x1, double x2)
+    {
+        var block = new Rect(Math.Round(x1) + 0.5, row.Y + 1.5, Math.Max(2, Math.Round(x2 - x1) - 1), row.Height - 3);
+        context.DrawRectangle(_paragraphSelectedBrush, _newSelectionPen, block, 3, 3);
+
+        if (block.Width < 24)
+        {
+            return;
+        }
+
+        var label = AudioVisualizer.FormatDurationLabel(durationMs);
+        FormattedText text;
+        if (_newSelectionDurationCache is { } cached && cached.Label == label)
+        {
+            text = cached.Text;
+        }
+        else
+        {
+            text = new FormattedText(label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, _typeface, Math.Max(MinFontSize, FontSize - 1), _textBrush);
+            _newSelectionDurationCache = (label, text);
+        }
+
+        if (text.Width >= block.Width - 6)
+        {
+            return;
+        }
+
+        using (context.PushClip(block.Deflate(new Thickness(3, 0))))
+        {
+            context.DrawText(text, new Point(block.X + (block.Width - text.Width) / 2, block.Y + (block.Height - text.Height) / 2));
         }
     }
 
@@ -928,12 +1164,15 @@ public class TimelineTracks : Control, IDisposable
         _paragraphBrush = new SolidColorBrush(paragraph);
         _paragraphSelectedBrush = new SolidColorBrush(paragraphSelected);
         _paragraphPen = new Pen(new SolidColorBrush(Blend(paragraph, contrast, 0.25)), 1);
-        _paragraphSelectedPen = new Pen(new SolidColorBrush(Opaque(key.Item3)), 1);
+        var selectedBorderBrush = new SolidColorBrush(Opaque(key.Item3));
+        _paragraphSelectedPen = new Pen(selectedBorderBrush, 1);
+        _newSelectionPen = new Pen(selectedBorderBrush, 1, dashStyle: DashStyle.Dash);
         _shotChangePen = new Pen(new SolidColorBrush(key.Item4), 2);
         _textBrush = new SolidColorBrush(key.Item5.FromHexToColor());
         _textCache.Clear();
         _originalTextCache.Clear();
         _labelCache.Clear();
+        _newSelectionDurationCache = null;
     }
 
     /// <summary>
@@ -1025,14 +1264,23 @@ public class TimelineTracks : Control, IDisposable
             if (track < 0 || IsDraggableOriginalTrack(track))
             {
                 source.HitTestFilter = static _ => false;
+                source.PrepareNewParagraph = null;
             }
             else if (_tracks.Count == 1 || _tracks[track].IsOriginal)
             {
                 source.HitTestFilter = null;
+                var targetTrack = _tracks[track];
+                source.PrepareNewParagraph = !targetTrack.IsOriginal && !targetTrack.IsOverflow && _grouping != TimelineTrackGrouping.None
+                    ? p => ApplyTrackKey(targetTrack.Key, p)
+                    : null;
             }
             else
             {
+                var targetTrack = _tracks[track];
                 source.HitTestFilter = p => GetGroupTrackIndex(p) == track;
+                source.PrepareNewParagraph = !targetTrack.IsOverflow && _grouping != TimelineTrackGrouping.None
+                    ? p => ApplyTrackKey(targetTrack.Key, p)
+                    : null;
             }
         }
 
@@ -1175,6 +1423,7 @@ public class TimelineTracks : Control, IDisposable
         {
             // Back to x-only hit testing before the pointer reaches the waveform itself.
             _source.HitTestFilter = null;
+            _source.PrepareNewParagraph = null;
         }
     }
 }
