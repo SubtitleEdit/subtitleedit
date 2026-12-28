@@ -1396,6 +1396,15 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             pText.Append(text);
         }
 
+        internal static bool IsInlineWhitespace(XmlNode node)
+        {
+            // Keep spaces between spans, but ignore indentation and padding around forced breaks.
+            // xml:space="preserve" produces XmlSignificantWhitespace, handled separately.
+            return node.NodeType == XmlNodeType.Whitespace &&
+                   !node.Value.Contains('\r') && !node.Value.Contains('\n') &&
+                   node.PreviousSibling?.LocalName != "br" && node.NextSibling?.LocalName != "br";
+        }
+
         private static void ReadParagraphChildren(StringBuilder pText, XmlNode node, List<string> styles, TtmlHeadIndex headIndex, TtmlTextStyle parentStyle, List<string> openTags)
         {
             foreach (XmlNode child in node.ChildNodes)
@@ -1412,9 +1421,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     pText.Append(child.InnerText);
                 }
-                else if (child.NodeType == XmlNodeType.Whitespace && child.Value.IndexOfAny(new[] { '\r', '\n' }) < 0)
+                else if (IsInlineWhitespace(child))
                 {
-                    pText.Append(child.Value); // e.g. the space in <span>a</span> <span>b</span> - line breaks are just indentation
+                    pText.Append(child.Value);
                 }
                 else if (child.Name == "span" || child.Name == "tt:span")
                 {

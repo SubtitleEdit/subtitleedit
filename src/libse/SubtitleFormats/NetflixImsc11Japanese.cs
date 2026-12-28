@@ -731,9 +731,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     pText.AppendLine();
                 }
-                else if (child.NodeType == XmlNodeType.Whitespace && child.Value.IndexOfAny(new[] { '\r', '\n' }) < 0)
+                else if (TimedText10.IsInlineWhitespace(child))
                 {
-                    pText.Append(child.Value); // the space in <span>a</span> <span>b</span> - line breaks are just indentation
+                    pText.Append(child.Value);
                 }
                 else if (child.Name == "#significant-whitespace" || child.Name == "tt:#significant-whitespace")
                 {

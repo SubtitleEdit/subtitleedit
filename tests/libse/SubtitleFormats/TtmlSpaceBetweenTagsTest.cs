@@ -65,4 +65,31 @@ public class TtmlSpaceBetweenTagsTest
 
         Assert.Equal("<i>Hello</i> <i>world</i>", Assert.Single(subtitle.Paragraphs).Text);
     }
+
+    [Theory]
+    [InlineData(typeof(TimedText10))]
+    [InlineData(typeof(TimedTextImsc11))]
+    [InlineData(typeof(NetflixImsc11Japanese))]
+    [InlineData(typeof(TimedTextNoNs))]
+    public void LoadRespectsXmlSpaceAroundLineBreaks(Type formatType)
+    {
+        var ns = formatType == typeof(TimedTextNoNs) ? "" : "xmlns=\"http://www.w3.org/ns/ttml\"";
+        var xml = $"""
+            <tt {ns} xmlns:tt="http://www.w3.org/ns/ttml" xml:lang="en">
+              <body>
+                <div>
+                  <p begin="00:00:01.000" end="00:00:03.000" xml:space="default"><span>A</span> <br/> <span>B</span> <tt:br/> <span>C</span></p>
+                  <p begin="00:00:04.000" end="00:00:06.000" xml:space="preserve"><span>A</span> <br/> <span>B</span></p>
+                </div>
+              </body>
+            </tt>
+            """;
+        var format = (SubtitleFormat)Activator.CreateInstance(formatType)!;
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, xml.SplitToLines(), "test.xml");
+
+        Assert.Equal(2, subtitle.Paragraphs.Count);
+        Assert.Equal($"A{Environment.NewLine}B{Environment.NewLine}C", subtitle.Paragraphs[0].Text);
+        Assert.Equal($"A {Environment.NewLine} B", subtitle.Paragraphs[1].Text);
+    }
 }
