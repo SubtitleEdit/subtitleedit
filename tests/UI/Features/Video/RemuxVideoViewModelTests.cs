@@ -494,6 +494,37 @@ public class RemuxVideoViewModelTests
         }
     }
 
+    [Fact]
+    public void GetClosedCaptionBytes_WholeHourOffsetKeepsTheFirstPairInBothFields()
+    {
+        var first = Path.Combine(Path.GetTempPath(), "remux-cc-df-" + Guid.NewGuid().ToString("N") + ".scc");
+        var second = Path.Combine(Path.GetTempPath(), "remux-cc-ndf-" + Guid.NewGuid().ToString("N") + ".scc");
+        try
+        {
+            File.WriteAllText(first, "Scenarist_SCC V1.0\n\n05:00:00;00\t9420 9420\n\n05:00:59;28\t942f 942f\n");
+            File.WriteAllText(second, "Scenarist_SCC V1.0\n\n05:00:00:00\t9420 9420\n\n05:00:59:28\t942f 942f\n");
+            var offset = TimeSpan.FromHours(5);
+            var dropFrame = new long[] { 0, 1, 1798, 1799 };
+            var nonDropFrame = new long[] { 0, 1, 1796, 1797 };
+            foreach (var files in new[] { new[] { first, second }, new[] { second, first } })
+            {
+                var captions = RemuxVideoViewModel.GetClosedCaptionBytes([new RemuxFileItem(files[0]), new RemuxFileItem(files[1])], offset);
+                Assert.Equal(files[0] == first ? dropFrame : nonDropFrame, captions.Field1.Select(p => p.Slot));
+                Assert.Equal(files[1] == first ? dropFrame : nonDropFrame, captions.Field2.Select(p => p.Slot));
+            }
+
+            // An ordinary timecode in the same file still uses the ordinary offset.
+            File.WriteAllText(first, "Scenarist_SCC V1.0\n\n05:00:00:00\t9420 9420\n\n05:00:59;28\t942f 942f\n");
+            var mixed = RemuxVideoViewModel.GetClosedCaptionBytes([new RemuxFileItem(first)], offset);
+            Assert.Equal(dropFrame, mixed.Field1.Select(p => p.Slot));
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(second);
+        }
+    }
+
     /// <summary>
     /// The caption time offset is taken off every caption time, both files alike (#16220).
     /// </summary>

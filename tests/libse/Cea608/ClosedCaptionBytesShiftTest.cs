@@ -8,6 +8,28 @@ namespace LibSETests.Cea608;
 /// </summary>
 public class ClosedCaptionBytesShiftTest
 {
+    [Theory]
+    [InlineData("00:00:58;28", 1768)]
+    [InlineData("00:01:00;00", 1800)]
+    [InlineData("00:01:00;01", 1800)]
+    [InlineData("00:01:00;02", 1800)]
+    [InlineData("00:05:01;01", 9021)]
+    [InlineData("00:10:00;00", 17982)]
+    [InlineData("00:00:58:28", 1766)]
+    [InlineData("00:00:58,28", 1766)]
+    public void SccPairsFollowTheFilesClock(string label, long first)
+    {
+        var pairs = SccBytePairs.FromSccLines(new[] { label + "\t9420 9420" });
+        Assert.Equal(new[] { first, first + 1 }, pairs.Select(p => p.Slot));
+    }
+
+    [Fact]
+    public void DropFrameRowCrossesTheMinuteWithoutAGap()
+    {
+        var pairs = SccBytePairs.FromSccLines(new[] { "00:00:59,28\t9470 9470", "00:01:00;02\t942f 942f" });
+        Assert.Equal(new long[] { 1798, 1799, 1800, 1801 }, pairs.Select(p => p.Slot));
+    }
+
     private static string FilePath(string name) => Path.Combine(Directory.GetCurrentDirectory(), "Files", name);
 
     [Fact]

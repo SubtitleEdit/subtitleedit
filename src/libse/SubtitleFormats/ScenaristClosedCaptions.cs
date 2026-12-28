@@ -1778,6 +1778,20 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return alignment + HtmlUtil.FixInvalidItalicTags(res);
         }
 
+        internal static long DropFrameNumber(int hours, int minutes, int seconds, int frames)
+        {
+            var totalMinutes = hours * 60L + minutes;
+            // Older files can name a skipped ;00 or ;01. Move forward to ;02 before
+            // applying the offset so the command never lands in the previous minute.
+            if (totalMinutes % 10 != 0 && seconds == 0)
+            {
+                frames = Math.Max(2, frames);
+            }
+
+            var skipped = 2 * (totalMinutes - totalMinutes / 10);
+            return (totalMinutes * 60 + seconds) * 30 + frames - skipped;
+        }
+
         /// <summary>
         /// Time of the byte pair <paramref name="frameOffset"/> frames after the line timecode.
         /// Non-drop-frame SCC follows the project rate (23.976/25 fps files exist)
@@ -1792,16 +1806,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var frames = int.Parse(arr[3]);
             if (DropFrame)
             {
-                var totalMinutes = hours * 60L + minutes;
-                // Older files can name a skipped ;00 or ;01. Move forward to ;02 before
-                // applying the offset so the command never lands in the previous minute.
-                if (totalMinutes % 10 != 0 && seconds == 0)
-                {
-                    frames = Math.Max(2, frames);
-                }
-
-                var skipped = 2 * (totalMinutes - totalMinutes / 10);
-                var frame = (totalMinutes * 60 + seconds) * 30 + frames - skipped + frameOffset;
+                var frame = DropFrameNumber(hours, minutes, seconds, frames) + frameOffset;
                 return new TimeCode(Math.Round(frame * DropFrameMillisecondsPer30Frames / 30.0, MidpointRounding.AwayFromZero));
             }
 
