@@ -232,6 +232,48 @@ public class WebVttTest
         Assert.Equal(14000, subtitle.Paragraphs[1].EndTime.TotalMilliseconds);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ToTextKeepsInlineTimestamps(bool numbered)
+    {
+        const string cue = "One<00:02.000><c> two</c><00:00:03.250> three";
+        var subtitle = LoadWebVttSubtitle("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n" + cue);
+        SubtitleFormat format = numbered ? new WebVTTFileWithLineNumber() : new WebVTT();
+
+        Assert.Contains(cue, format.ToText(subtitle, string.Empty));
+    }
+
+    [Fact]
+    public void RemoveNativeFormattingStripsInlineTimestampsWithOrWithoutHours()
+    {
+        var subtitle = LoadWebVttSubtitle("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\nOne<00:02.000> two<00:00:03.250> three");
+
+        new WebVTT().RemoveNativeFormatting(subtitle, new SubRip());
+
+        Assert.Equal("One two three", Assert.Single(subtitle.Paragraphs).Text);
+    }
+
+    [Fact]
+    public void ToTextEscapesNonTimestampAngleBracketsNextToAnInlineTimestamp()
+    {
+        var subtitle = LoadWebVttSubtitle("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n<1:2.3> <00:60.000> <00:02.000>2 < 3");
+
+        Assert.Contains("&lt;1:2.3&gt; &lt;00:60.000&gt; <00:02.000>2 &lt; 3", new WebVTT().ToText(subtitle, string.Empty));
+    }
+
+    [Fact]
+    public void EscapedInlineTimestampRemainsVisibleOnSaveAndConversion()
+    {
+        const string cue = "Show &lt;00:02.000&gt; &amp; &lt;00:00:03.250&gt;";
+        var subtitle = LoadWebVttSubtitle("WEBVTT\n\n00:00:01.000 --> 00:00:05.000\n" + cue);
+        var format = new WebVTT();
+
+        Assert.Contains(cue, format.ToText(subtitle, string.Empty));
+        format.RemoveNativeFormatting(subtitle, new SubRip());
+        Assert.Equal("Show <00:02.000> & <00:00:03.250>", Assert.Single(subtitle.Paragraphs).Text);
+    }
+
     [Fact]
     public void LoadSubtitleDoesNotMergeCuesWithDifferentTimeCodes()
     {

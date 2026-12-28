@@ -14,6 +14,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
     /// </summary>
     public partial class WebVTT : SubtitleFormat
     {
+        private const string InlineTimestamp = @"(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}";
+        private const string CueTextEscape = "&lt;" + InlineTimestamp + "(?:&gt;|>)|&lt;|&gt;|&amp;";
+
 #if NET7_0_OR_GREATER
         [GeneratedRegex(@"^-?\d+:-?\d+:-?\d+\.-?\d+\s*-->\s*-?\d+:-?\d+:-?\d+\.-?\d+")]
         private static partial Regex RegexTimeCodesGen();
@@ -39,9 +42,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         private static partial Regex RegexRemoveCTagsGen();
         private static readonly Regex RegexRemoveCTags = RegexRemoveCTagsGen();
 
-        [GeneratedRegex(@"\<\d+:\d+:\d+\.\d+\>")] // <00:00:10.049>
-        private static partial Regex RegexRemoveTimeCodesGen();
-        private static readonly Regex RegexRemoveTimeCodes = RegexRemoveTimeCodesGen();
+        [GeneratedRegex("<" + InlineTimestamp + ">")]
+        private static partial Regex RegexInlineTimestampGen();
+        private static readonly Regex RegexInlineTimestamp = RegexInlineTimestampGen();
+
+        [GeneratedRegex(CueTextEscape)]
+        private static partial Regex RegexCueTextEscapeGen();
+        private static readonly Regex RegexCueTextEscape = RegexCueTextEscapeGen();
 
         [GeneratedRegex(@"(\{\\an\d\})[\s\r\n]+")]
         private static partial Regex RegexTagsPlusWhiteSpaceGen();
@@ -57,7 +64,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         private static readonly Regex RegexTimeCodesEndShort = new Regex(@"^-?\d+:-?\d+:-?\d+\.-?\d+\s*-->\s*-?\d+:-?\d+\.-?\d+", RegexOptions.Compiled);
         private static readonly Regex RegexShortArrow = new Regex(@"-->\s*", RegexOptions.Compiled);
         private static readonly Regex RegexRemoveCTags = new Regex(@"\</?c([a-zA-Z\._\-\d%#]*)\>", RegexOptions.Compiled);
-        private static readonly Regex RegexRemoveTimeCodes = new Regex(@"\<\d+:\d+:\d+\.\d+\>", RegexOptions.Compiled); // <00:00:10.049>
+        private static readonly Regex RegexInlineTimestamp = new Regex("<" + InlineTimestamp + ">", RegexOptions.Compiled);
+        private static readonly Regex RegexCueTextEscape = new Regex(CueTextEscape, RegexOptions.Compiled);
         private static readonly Regex RegexTagsPlusWhiteSpace = new Regex(@"(\{\\an\d\})[\s\r\n]+", RegexOptions.Compiled);
         private static readonly Regex RegexCueLine = new Regex(@"::cue\(([a-zA-Z\._\-\d%#]*)\)\s*{", RegexOptions.Compiled);
 #endif
@@ -839,6 +847,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 if (p.Text.Contains('<') || p.Text.Contains('&'))
                 {
                     var text = p.Text.Replace("&rlm;", string.Empty).Replace("&lrm;", string.Empty); // or use rlm=\u202B, lrm=\u202A ?
+                    // Strip timestamps before decoding literal text like &lt;00:02.000&gt;.
+                    text = RegexInlineTimestamp.Replace(text, string.Empty);
                     text = System.Net.WebUtility.HtmlDecode(text);
                     var match = RegexRemoveCTags.Match(text);
                     while (match.Success)
@@ -883,7 +893,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     text = RemoveTag("ruby", text);
                     text = RemoveTag("span", text);
                     text = RegexRemoveCTags.Replace(text, string.Empty).Trim();
-                    text = RegexRemoveTimeCodes.Replace(text, string.Empty).Trim();
                     text = RegexTagsPlusWhiteSpace.Replace(text, "$1");
                     p.Text = text;
                 }
@@ -1427,6 +1436,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         sb.Append(s.Substring(0, 3));
                         i += 3;
                     }
+                    else if (s.Length > 1 && char.IsDigit(s[1]) && RegexInlineTimestamp.Match(s) is { Success: true, Index: 0 } timestamp)
+                    {
+                        sb.Append(timestamp.Value);
+                        i += timestamp.Length;
+                    }
                     else if (s.StartsWith("</", StringComparison.OrdinalIgnoreCase))
                     {
                         sb.Append(s.Substring(0, 2));
@@ -1497,10 +1511,19 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         internal static string EscapeDecodeText(string input)
         {
-            return input
-                .Replace("&gt;", ">")
-                .Replace("&lt;", "<")
-                .Replace("&amp;", "&");
+            if (!input.Contains('&'))
+            {
+                return input;
+            }
+
+            // Keep escaped timestamps distinct from real word timings until save or conversion.
+            return RegexCueTextEscape.Replace(input, match => match.Value switch
+            {
+                "&gt;" => ">",
+                "&lt;" => "<",
+                "&amp;" => "&",
+                _ => match.Value,
+            });
         }
 
         internal static TimeCode GetTimeCodeFromString(string time)
