@@ -89,7 +89,7 @@ public class LanguageWaveform
         EditOriginalTimingReadOnly = "The original subtitle is read-only - turn on File > Edit original subtitle to edit its timing";
         TimelineGroupTracksBy = "Group subtitle tracks by";
         TimelineGroupTracksByToolbarHint = "This button appears when “{0}” is enabled. Use it to group tracks by layer, actor or style.";
-        TimelineEditingHint = "Click a track to target waveform selections. Click its label again to clear it. Drag and press Enter to insert. Double-click a subtitle to edit its text.";
+        TimelineEditingHint = "Click a track to target waveform selections. Click its label again to clear it. Drag in empty space and press Enter to insert. Drag a subtitle vertically to change tracks or double-click it to edit text.";
         TimelineAddTrack = "Add track...";
         TimelineShowThumbnails = "Show video thumbnails";
         TimelineThumbnailHeight = "Video thumbnail height (px)";

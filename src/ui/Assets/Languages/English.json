@@ -3867,7 +3867,7 @@
     "editOriginalTimingReadOnly": "The original subtitle is read-only - turn on File > Edit original subtitle to edit its timing",
     "timelineGroupTracksBy": "Group subtitle tracks by",
     "timelineGroupTracksByToolbarHint": "This button appears when “{0}” is enabled. Use it to group tracks by layer, actor or style.",
-    "timelineEditingHint": "Click a track to target waveform selections. Click its label again to clear it. Drag and press Enter to insert. Double-click a subtitle to edit its text.",
+    "timelineEditingHint": "Click a track to target waveform selections. Click its label again to clear it. Drag in empty space and press Enter to insert. Drag a subtitle vertically to change tracks or double-click it to edit text.",
     "timelineAddTrack": "Add track...",
     "timelineShowThumbnails": "Show video thumbnails",
     "timelineThumbnailHeight": "Video thumbnail height (px)",

@@ -795,9 +795,27 @@ public partial class AudioVisualizer : Control
 
     public readonly double ResizeMargin = 5.0; // Margin for resizing paragraphs
 
+    // A vertical lane transfer can take over only a single block's body, before
+    // horizontal retiming starts. Edges and multi-selection retain their gestures.
+    internal SubtitleLineViewModel? LaneMoveCandidate =>
+        _pointerDragActive && !_dragThresholdExceeded && _interactionMode == InteractionMode.Moving &&
+        _activeParagraph != NewSelectionParagraph && !IsReadOnly && !EditOriginalTimeCodes
+            ? _activeParagraph : null;
+
+    internal void EndLaneMove()
+    {
+        _interactionMode = InteractionMode.None;
+        _activeParagraph = null;
+        _dragStack = null;
+        _preventNextTap = true;
+        _pointerDragActive = false;
+        OnDragEnded?.Invoke(this, EventArgs.Empty);
+        InvalidateVisual();
+    }
+
     // Horizontal pixels the pointer must travel before a move/resize can edit times.
     // Once crossed, it stays a drag even if the pointer returns near the press point.
-    private const double ClickDragSlopPixels = 3.0;
+    internal const double ClickDragSlopPixels = 3.0;
     private bool _dragThresholdExceeded;
     public bool IsScrolling => (Environment.TickCount64 - _audioVisualizerLastScroll) < 100;
 

@@ -34241,7 +34241,8 @@ public partial class MainViewModel :
         // the times on every change-detection tick, but presses no key, so the keyboard check
         // above never covered it and every tick of a drag deep-copied the whole subtitle and
         // pushed an intermediate state onto the undo stack (issue #13234).
-        return AudioVisualizer?.IsEditingWithPointer == true;
+        // Inline edits are live, but Escape can still restore the original text.
+        return IsEditingTimelineText || AudioVisualizer?.IsEditingWithPointer == true;
     }
 
     void IUndoRedoClient.OnChangeDetected(UndoRedoItem? lastRecorded)
@@ -37900,6 +37901,7 @@ public partial class MainViewModel :
         else if (e.PropertyName is nameof(SubtitleLineViewModel.Layer))
         {
             // The waveform buffer filters on Layer when layers are hidden from the waveform.
+            _mpvPreviewDirty = true;
             _waveformSubtitleBufferDirty = true;
         }
         else if (e.PropertyName is nameof(SubtitleLineViewModel.IsReferenceOnly))
@@ -38893,6 +38895,7 @@ public partial class MainViewModel :
     // (issue #13234 follow-up). Undo change detection keeps the full 500 ms.
     private const int PreviewSettleAfterTypingMs = 250;
     private long _previewRetryNotBeforeMs;
+    private long _nextTimelinePreviewMs;
 
     private bool IsUserEditingForPreview()
     {
@@ -38936,6 +38939,19 @@ public partial class MainViewModel :
         if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return;
+        }
+
+        // Inline edits should remain visible during continuous typing. Bound the
+        // cost of snapshotting the full subtitle without waiting for typing to stop.
+        if (IsEditingTimelineText)
+        {
+            var now = Environment.TickCount64;
+            if (now < _nextTimelinePreviewMs)
+            {
+                return;
+            }
+
+            _nextTimelinePreviewMs = now + 150;
         }
 
         // Filter once instead of: Where().ToList() + Clear + AddRange (which
@@ -39353,10 +39369,20 @@ public partial class MainViewModel :
         UpdateEditedText(selectedSubtitle);
     }
 
-    internal void CommitTimelineText(SubtitleLineViewModel cue, string text)
+    internal bool IsEditingTimelineText { get; set; }
+
+    internal bool UpdateTimelineText(SubtitleLineViewModel cue, string text)
     {
+        // This set already tracks document membership by reference. Avoid scanning
+        // the subtitle list for every character, even on an off-screen cue.
+        if (!_mpvSubscribedRows.Contains(cue))
+        {
+            return false;
+        }
+
         cue.Text = text;
         UpdateEditedText(cue);
+        return true;
     }
 
     private void UpdateEditedText(SubtitleLineViewModel selectedSubtitle)

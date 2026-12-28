@@ -98,6 +98,11 @@ public class TimelineTracks : Control, IDisposable
     private readonly Dictionary<string, SubtitleLineViewModel> _examples = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, (Func<SubtitleLineViewModel, bool> Filter, Action<SubtitleLineViewModel> Prepare)> _targets = new();
     internal Action<SubtitleLineViewModel, Rect>? EditText { get; set; }
+    internal Func<bool>? IsEditingOriginal { get; set; }
+    internal Action<TimelineTrackGrouping, string>? KeepEmptyLane { get; set; }
+    private Point _lanePress;
+    private SubtitleLineViewModel? _laneDrag;
+    private int _dropLane = -1;
     internal string? ActiveKey => _activeKey;
     private string _defaultStyleKey = "Default";
     private readonly DispatcherTimer _trackTimer;
@@ -285,6 +290,7 @@ public class TimelineTracks : Control, IDisposable
                 return;
             }
 
+            ClearLaneDrag();
             _activeKey = null;
             _targets.Clear();
             _grouping = value;
@@ -417,6 +423,7 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
+        ClearLaneDrag();
         _source.PropertyChanged -= OnSourcePropertyChanged;
         _source.Rendered -= OnSourceRendered;
         _source.SetTimelineTracksHeight(0);
@@ -644,6 +651,7 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
+        ClearLaneDrag();
         _targets.Clear();
         _tracks = tracks;
         _trackIndexByKey.Clear();
@@ -1004,6 +1012,16 @@ public class TimelineTracks : Control, IDisposable
             if (!(x2 < 0 || x1 > width))
             {
                 DrawBlock(context, paragraph, GetTrackRect(GetGroupTrackIndex(paragraph), width), x1, x2, _selectedRenderSet.Contains(paragraph), false);
+            }
+        }
+
+        if (_dropLane >= 0 && _laneDrag != null)
+        {
+            var left = (_laneDrag.StartTime.TotalSeconds - startSeconds) * pixelsPerSecond;
+            var right = (_laneDrag.EndTime.TotalSeconds - startSeconds) * pixelsPerSecond;
+            using (context.PushOpacity(0.75))
+            {
+                DrawBlock(context, _laneDrag, GetTrackRect(_dropLane, width), left, right, true, false);
             }
         }
 
@@ -1415,7 +1433,8 @@ public class TimelineTracks : Control, IDisposable
     {
         var index = GetTrackIndexAt(point.Y);
         if (EditText == null || index < 0 || _tracks[index].IsOriginal || _source == null ||
-            _source.IsReadOnly || _source.EditOriginalTimeCodes || HitTestParagraph(point) is not { IsReferenceOnly: false } cue)
+            _source.IsReadOnly || _source.EditOriginalTimeCodes || IsEditingOriginal?.Invoke() == true ||
+            HitTestParagraph(point) is not { IsReferenceOnly: false } cue)
         {
             return false;
         }
@@ -1486,6 +1505,69 @@ public class TimelineTracks : Control, IDisposable
         InvalidateVisual();
     }
 
+    private int DropLaneAt(Point point, SubtitleLineViewModel cue)
+    {
+        var index = GetTrackIndexAt(point.Y);
+        if (index < 0 || !GetTrackRect(index, Bounds.Width).Contains(point) ||
+            _tracks[index].IsOriginal || _tracks[index].IsOverflow || index == GetGroupTrackIndex(cue))
+        {
+            return -1;
+        }
+
+        return index;
+    }
+
+    private void ClearLaneDrag()
+    {
+        if (_laneDrag == null)
+        {
+            return;
+        }
+
+        _laneDrag = null;
+        _dropLane = -1;
+        _source?.EndLaneMove();
+        InvalidateVisual();
+    }
+
+    private bool HandleLaneDrag(PointerEventArgs e, Point point)
+    {
+        if (_source?.LaneMoveCandidate is not { IsReferenceOnly: false } cue ||
+            !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            ClearLaneDrag();
+            return false;
+        }
+
+        if (_laneDrag == null)
+        {
+            var delta = point - _lanePress;
+            var from = GetTrackIndexAt(_lanePress.Y);
+            if (_grouping == TimelineTrackGrouping.None || _tracks.Count < 2 || from < 0 ||
+                _tracks[from].IsOriginal || IsEditingOriginal?.Invoke() == true ||
+                Math.Abs(delta.Y) <= Math.Max(AudioVisualizer.ClickDragSlopPixels, Math.Abs(delta.X)))
+            {
+                return false;
+            }
+
+            // Lock the gesture to vertical reassignment. Small horizontal drift must
+            // never retime the cue. Only the drop changes the document.
+            _laneDrag = cue;
+            _ownPress = true;
+            e.Pointer.Capture(this);
+        }
+
+        var target = DropLaneAt(point, cue);
+        if (_dropLane != target)
+        {
+            _dropLane = target;
+            InvalidateVisual();
+        }
+
+        e.Handled = true;
+        return true;
+    }
+
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // A press focuses the focusable control it lands on; this one is not, and keyboard
@@ -1494,6 +1576,7 @@ public class TimelineTracks : Control, IDisposable
         _ownPress = false;
 
         var point = e.GetPosition(this);
+        _lanePress = point;
         var track = GetTrackIndexAt(point.Y);
         if (track >= 0 && _grouping != TimelineTrackGrouping.None && !_tracks[track].IsOriginal &&
             e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
@@ -1539,6 +1622,11 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
+        if (HandleLaneDrag(e, point))
+        {
+            return;
+        }
+
         var track = GetTrackIndexAt(point.Y);
         if (IsDraggableOriginalTrack(track) && HitTestOriginalBlock(point, track, out var edge) != null)
         {
@@ -1551,6 +1639,24 @@ public class TimelineTracks : Control, IDisposable
 
     private void OnPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_laneDrag is { } cue)
+        {
+            var target = DropLaneAt(e.GetPosition(this), cue);
+            if (target >= 0 && ReferenceEquals(cue, _source?.LaneMoveCandidate))
+            {
+                var key = _tracks[target].Key;
+                KeepEmptyLane?.Invoke(_grouping, GetGroupKey(cue));
+                ApplyTrackKey(key, cue);
+                Activate(key);
+                SelectParagraph?.Invoke(cue);
+            }
+
+            ClearLaneDrag();
+            e.Pointer.Capture(null);
+            e.Handled = true;
+            return;
+        }
+
         if (_dragRow != null)
         {
             _dragRow = null;
@@ -1567,6 +1673,7 @@ public class TimelineTracks : Control, IDisposable
 
     private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
     {
+        ClearLaneDrag();
         if (_dragRow != null)
         {
             _dragRow = null;

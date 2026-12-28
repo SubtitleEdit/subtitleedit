@@ -568,6 +568,8 @@ public class InitWaveform
                 GetTrackRevision = () => vm.TimelineTrackRevision,
                 GetDefinedStyleNames = vm.GetDefinedAssaStyleNamesForTimeline,
                 GetPinnedTrackKeys = vm.GetPinnedTimelineTrackKeys,
+                IsEditingOriginal = () => vm.IsEditOriginalMode,
+                KeepEmptyLane = (group, key) => vm.PinTimelineTrackKey(group, key),
                 GetNormalizeEmptyStyleToDefault = () => vm.IsFormatAssaOrSsa,
                 GetHasOriginal = () => vm.ShowColumnOriginalText,
                 GetCanEditOriginalTimeCodes = () => vm.CanEditOriginalTimeCodes && !vm.IsOriginalLockedToTranslation,

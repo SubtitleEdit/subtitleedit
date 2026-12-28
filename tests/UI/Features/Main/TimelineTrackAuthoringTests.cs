@@ -47,6 +47,107 @@ public class TimelineTrackAuthoringTests : IDisposable
         Se.Settings.Waveform.TimelineShowThumbnails = _showThumbnails;
     }
 
+    [AvaloniaTheory]
+    [InlineData(TimelineTrackGrouping.Style)]
+    [InlineData(TimelineTrackGrouping.Actor)]
+    [InlineData(TimelineTrackGrouping.Layer)]
+    public void VerticalDrag_ChangesOnlyGroupedValueAndKeepsSourceLane(TimelineTrackGrouping grouping)
+    {
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var cue = new SubtitleLineViewModel
+            {
+                Actor = "Alice", Text = "Speech", Style = "Default", Number = 1, Layer = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(5),
+            };
+            vm.Subtitles.Add(cue);
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Bob", Text = "Aside", Style = "Top", Number = 2, Layer = 3,
+                StartTime = TimeSpan.FromSeconds(6), EndTime = TimeSpan.FromSeconds(7),
+            });
+            var tracks = ShowTimeline(window, vm, grouping);
+            var first = new Point(250, RowCenterY(tracks, 0));
+            var second = new Point(260, RowCenterY(tracks, 1));
+            Drag(window, tracks, first, second);
+            Assert.Equal(grouping == TimelineTrackGrouping.Actor ? "Bob" : "Alice", cue.Actor);
+            Assert.Equal(grouping == TimelineTrackGrouping.Style ? "Top" : "Default", cue.Style);
+            Assert.Equal(grouping == TimelineTrackGrouping.Layer ? 3 : 1, cue.Layer);
+            Assert.Equal("Speech", cue.Text);
+            Assert.Equal(TimeSpan.FromSeconds(1), cue.StartTime);
+            Assert.Equal(TimeSpan.FromSeconds(5), cue.EndTime);
+            tracks.UpdateTracks();
+            Assert.Equal(2, tracks.TrackCount);
+            Assert.Equal(1, tracks.GetGroupTrackIndex(cue));
+            Assert.False(vm.AudioVisualizer!.IsEditingWithPointer);
+
+            Drag(window, tracks, second, first);
+            Assert.Equal(("Alice", "Default", 1), (cue.Actor, cue.Style, cue.Layer));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(250, 350, 2, 6)]
+    [InlineData(100, 150, 1.5, 5)]
+    public void HorizontalMoveOrEdgeResize_CrossingLaneDoesNotReassign(double from, double to, double start, double end)
+    {
+        Se.Settings.Waveform.SnapToFrames = false;
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var cue = new SubtitleLineViewModel
+            {
+                Actor = "Alice", Text = "Speech", Number = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(5),
+            };
+            vm.Subtitles.Add(cue);
+            vm.Subtitles.Add(new SubtitleLineViewModel { Actor = "Bob", Text = "Aside", Number = 2,
+                StartTime = TimeSpan.FromSeconds(7), EndTime = TimeSpan.FromSeconds(8) });
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            Drag(window, tracks, new Point(from, RowCenterY(tracks, 0)), new Point(to, RowCenterY(tracks, 1)));
+            Assert.Equal("Alice", cue.Actor);
+            Assert.Equal(start, cue.StartTime.TotalSeconds, 1);
+            Assert.Equal(end, cue.EndTime.TotalSeconds, 1);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void LaneDragOutsideTimeline_DoesNotChangeCue()
+    {
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var cue = new SubtitleLineViewModel
+            {
+                Actor = "Alice", Text = "Speech", Number = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(5),
+            };
+            vm.Subtitles.Add(cue);
+            vm.Subtitles.Add(new SubtitleLineViewModel { Actor = "Bob", Text = "Aside", Number = 2 });
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            Drag(window, tracks, new Point(250, RowCenterY(tracks, 0)), new Point(254, tracks.Bounds.Height + 15));
+            Assert.Equal("Alice", cue.Actor);
+            Assert.Equal(TimeSpan.FromSeconds(1), cue.StartTime);
+            Assert.False(vm.AudioVisualizer!.IsEditingWithPointer);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaFact]
     public void IdleTimeline_DoesNotRescanLargeDocument_AndRefreshesWhenMetadataChanges()
     {
@@ -181,6 +282,7 @@ public class TimelineTrackAuthoringTests : IDisposable
     [AvaloniaTheory]
     [InlineData(Key.Enter)]
     [InlineData(Key.Escape)]
+    [InlineData(Key.Tab)]
     public void DoubleClick_EditOnlyTheClickedSubtitle(Key key)
     {
         Se.Settings.Waveform.TimelineShowThumbnails = false;
@@ -207,13 +309,27 @@ public class TimelineTrackAuthoringTests : IDisposable
             Dispatcher.UIThread.RunJobs();
             var editor = Assert.IsType<TimelineTextBox>(window.FocusManager!.GetFocusedElement());
             Assert.Equal("Bob", editor.Text);
+            Assert.True(vm.IsEditingTimelineText);
+            editor.Text = "Live";
+            Assert.Equal("Live", vm.Subtitles[1].Text);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Live", vm.EditTextBox.Text);
             editor.Text = "Updated\ntext";
-            Assert.Equal("Bob", vm.Subtitles[1].Text);
-            window.KeyPress(key, RawInputModifiers.None, key == Key.Enter ? PhysicalKey.Enter : PhysicalKey.Escape, null);
+            Assert.Equal("Updated\ntext", vm.Subtitles[1].Text);
+            if (key == Key.Tab)
+            {
+                vm.AudioVisualizer!.Focus();
+            }
+            else
+            {
+                window.KeyPress(key, RawInputModifiers.None, key == Key.Enter ? PhysicalKey.Enter : PhysicalKey.Escape, null);
+            }
             Dispatcher.UIThread.RunJobs();
             Assert.Empty(window.GetLogicalDescendants().OfType<TimelineTextBox>());
             Assert.Equal("Alice", vm.Subtitles[0].Text);
-            Assert.Equal(key == Key.Enter ? "Updated\ntext" : "Bob", vm.Subtitles[1].Text);
+            Assert.False(vm.IsEditingTimelineText);
+            Assert.Equal(key == Key.Escape ? "Bob" : "Updated\ntext", vm.Subtitles[1].Text);
+            Assert.Equal(vm.Subtitles[1].Text, vm.EditTextBox.Text);
         }
         finally
         {
@@ -792,7 +908,7 @@ public class TimelineTrackAuthoringTests : IDisposable
         window.MouseDown(start, MouseButton.Left);
         for (var i = 1; i <= 5; i++)
         {
-            window.MouseMove(new Point(start.X + (end.X - start.X) * i / 5, start.Y), RawInputModifiers.LeftMouseButton);
+            window.MouseMove(new Point(start.X + (end.X - start.X) * i / 5, start.Y + (end.Y - start.Y) * i / 5), RawInputModifiers.LeftMouseButton);
             Dispatcher.UIThread.RunJobs();
         }
 
