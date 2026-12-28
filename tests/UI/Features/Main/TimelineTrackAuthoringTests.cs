@@ -146,6 +146,20 @@ public class TimelineTrackAuthoringTests : IDisposable
             tracks.RefreshAndActivate("Zoe");
             Assert.Equal("Zoe", tracks.ActiveKey);
             Assert.Equal(TimelineTracks.MaxGroupTracks, tracks.TrackCount);
+
+            // Dragging a cue out of overflow should keep the destination visible.
+            vm.AudioVisualizer.NewSelectionParagraph = null;
+            Assert.Equal("Actor3", tracks.GetTrackLabel(0));
+            Drag(window, tracks, new Point(130, y), new Point(130, RowCenterY(tracks, 0)));
+            tracks.UpdateTracks();
+            Assert.Equal("Actor3", vm.Subtitles[0].Actor);
+            Assert.Equal("Actor3", tracks.ActiveKey);
+
+            // Selecting a previously pinned actor should bring it back from overflow.
+            vm.PinTimelineTrackKey(TimelineTrackGrouping.Actor, "Actor1");
+            tracks.RefreshAndActivate("Actor1");
+            Assert.Equal("Actor1", tracks.ActiveKey);
+            Assert.Single(vm.GetPinnedTimelineTrackKeys(TimelineTrackGrouping.Actor), key => key == "Actor1");
         }
         finally
         {
@@ -450,10 +464,11 @@ public class TimelineTrackAuthoringTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData(Key.Enter)]
-    [InlineData(Key.Escape)]
-    [InlineData(Key.Tab)]
-    public void DoubleClick_EditOnlyTheClickedSubtitle(Key key)
+    [InlineData(Key.Enter, false)]
+    [InlineData(Key.Escape, false)]
+    [InlineData(Key.Tab, false)]
+    [InlineData(Key.Enter, true)]
+    public void DoubleClick_EditOnlyTheClickedSubtitle(Key key, bool lockTimeCodes)
     {
         Se.Settings.Waveform.TimelineShowThumbnails = false;
         var (window, vm) = CreateMainViewModel();
@@ -469,6 +484,7 @@ public class TimelineTrackAuthoringTests : IDisposable
             }
 
             var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            vm.AudioVisualizer!.IsReadOnly = lockTimeCodes;
             var point = tracks.TranslatePoint(new Point(250, RowCenterY(tracks, 1)), window)!.Value;
             window.MouseMove(point);
             for (var i = 0; i < 2; i++)
@@ -499,6 +515,8 @@ public class TimelineTrackAuthoringTests : IDisposable
             Assert.Equal("Alice", vm.Subtitles[0].Text);
             Assert.False(vm.IsEditingTimelineText);
             Assert.Equal(key == Key.Escape ? "Bob" : "Updated\ntext", vm.Subtitles[1].Text);
+            Assert.Equal(TimeSpan.FromSeconds(1), vm.Subtitles[1].StartTime);
+            Assert.Equal(TimeSpan.FromSeconds(5), vm.Subtitles[1].EndTime);
             Assert.Equal(vm.Subtitles[1].Text, vm.EditTextBox.Text);
         }
         finally
@@ -777,6 +795,25 @@ public class TimelineTrackAuthoringTests : IDisposable
 
             var survivor = Assert.Single(vm.Subtitles);
             Assert.Same(bottom, survivor);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task AddLayer_AtMaximumLayerNumber_ChoosesFreeLayer()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.Subtitles.Add(new SubtitleLineViewModel { Number = 1, Layer = 1, Text = "First" });
+            vm.Subtitles.Add(new SubtitleLineViewModel { Number = 2, Layer = int.MaxValue, Text = "Last" });
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Layer);
+            await vm.AddTimelineTrackAsync(tracks, _ => { });
+            Assert.Equal("2", tracks.ActiveKey);
+            Assert.Equal(3, tracks.TrackCount);
         }
         finally
         {

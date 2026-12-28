@@ -1493,8 +1493,9 @@ public class TimelineTracks : Control, IDisposable
     private bool TryEdit(Point point)
     {
         var index = GetTrackIndexAt(point.Y);
+        // The waveform's IsReadOnly locks timing, not the working subtitle's text.
         if (EditText == null || index < 0 || _tracks[index].IsOriginal || _source == null ||
-            _source.IsReadOnly || _source.EditOriginalTimeCodes || IsEditingOriginal?.Invoke() == true ||
+            _source.EditOriginalTimeCodes || IsEditingOriginal?.Invoke() == true ||
             HitTestParagraph(point) is not { IsReferenceOnly: false } cue)
         {
             return false;
@@ -1720,7 +1721,12 @@ public class TimelineTracks : Control, IDisposable
             if (target >= 0 && ReferenceEquals(cue, _source?.LaneMoveCandidate))
             {
                 var key = _tracks[target].Key;
-                KeepEmptyLane?.Invoke(_grouping, GetGroupKey(cue));
+                // Pinning a hidden source key could evict the destination lane.
+                if (!_tracks[GetGroupTrackIndex(cue)].IsOverflow)
+                {
+                    KeepEmptyLane?.Invoke(_grouping, GetGroupKey(cue));
+                }
+
                 ApplyTrackKey(key, cue);
                 Activate(key);
                 SelectParagraph?.Invoke(cue);

@@ -40618,9 +40618,17 @@ public partial class MainViewModel :
             _pinnedTimelineTrackKeys[grouping] = keys;
         }
 
-        if (keys.Any(existing => string.Equals(existing, trimmed, StringComparison.OrdinalIgnoreCase)))
+        // Only the most recent pins have dedicated rows when the timeline is full.
+        // Re-selecting a hidden key must bring it back without duplicating the pin.
+        var existing = keys.FindIndex(k => string.Equals(k, trimmed, StringComparison.OrdinalIgnoreCase));
+        if (existing >= 0)
         {
-            return false;
+            if (existing == keys.Count - 1)
+            {
+                return false;
+            }
+
+            keys.RemoveAt(existing);
         }
 
         keys.Add(trimmed);
@@ -40700,9 +40708,18 @@ public partial class MainViewModel :
                 existingLayers.Add(0);
             }
 
-            var nextLayer = Math.Max(1, existingLayers.Max() + 1);
-            PinTimelineTrackKey(TimelineTrackGrouping.Layer, nextLayer.ToString(CultureInfo.InvariantCulture));
-            tracks.RefreshAndActivate(nextLayer.ToString(CultureInfo.InvariantCulture));
+            // The layer editor accepts Int32.MaxValue. Fall back to the first free
+            // positive layer when incrementing the highest would wrap around.
+            var highest = existingLayers.Max();
+            var nextLayer = highest == int.MaxValue ? 1 : Math.Max(1, highest + 1);
+            while (existingLayers.Contains(nextLayer))
+            {
+                nextLayer++;
+            }
+
+            var key = nextLayer.ToString(CultureInfo.InvariantCulture);
+            PinTimelineTrackKey(TimelineTrackGrouping.Layer, key);
+            tracks.RefreshAndActivate(key);
             return;
         }
 
