@@ -19,6 +19,8 @@ namespace Nikse.SubtitleEdit.Core.Interfaces
         void AddToDeleteIndices(int index);
         SubtitleFormat Format { get; }
         Encoding Encoding { get; }
+        // Capture before FixHyphensInDialog rewrites the evidence. Standalone rules can infer it on demand.
+        bool? OriginalDialogWithoutSpace => null;
         string Language { get; }
     }
 }

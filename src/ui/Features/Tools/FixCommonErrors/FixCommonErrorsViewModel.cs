@@ -68,6 +68,7 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
     public bool OkPressed { get; private set; }
     public SubtitleFormat Format { get; set; } = new SubRip();
     public Encoding Encoding { get; set; } = Encoding.UTF8;
+    public bool? OriginalDialogWithoutSpace { get; private set; }
     public string Language { get; set; } = "en";
     public TableView GridSubtitles { get; internal set; }
 
@@ -913,6 +914,7 @@ public partial class FixCommonErrorsViewModel : ObservableObject, IFixCallbacks
 
     private void InitStep1(Subtitle subtitle)
     {
+        OriginalDialogWithoutSpace = Nikse.SubtitleEdit.Core.Forms.FixCommonErrors.DialogDashStyle.UsesNoSpace(subtitle);
         FixedSubtitle = new Subtitle(subtitle, false);
 
         Se.ApplyContinuationStyleToLibSe();

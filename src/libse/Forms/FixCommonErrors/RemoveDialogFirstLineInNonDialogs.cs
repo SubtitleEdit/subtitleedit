@@ -27,13 +27,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
         public void Fix(Subtitle subtitle, IFixCallbacks callbacks)
         {
+            var noSpace = callbacks.OriginalDialogWithoutSpace ?? DialogDashStyle.UsesNoSpace(subtitle);
             var fixAction = Language.RemoveDialogFirstInNonDialogs;
             var noOfFixes = 0;
             foreach (var p in subtitle.Paragraphs)
             {
                 var oldText = p.Text;
                 var noHtml = HtmlUtil.RemoveHtmlTags(oldText, true).TrimStart();
-                if (noHtml.Length == 0 || !IsDash(noHtml[0]))
+                if (noHtml.Length == 0 || !IsDash(noHtml[0]) || DialogDashStyle.KeepMinus(noHtml, noSpace))
                 {
                     continue;
                 }

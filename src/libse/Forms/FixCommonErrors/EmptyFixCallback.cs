@@ -9,6 +9,8 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 {
     public class EmptyFixCallback : IFixCallbacks
     {
+        public bool? OriginalDialogWithoutSpace { get; set; }
+
         public bool AllowFix(Paragraph p, string action)
         {
             return true;

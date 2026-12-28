@@ -163,6 +163,7 @@ internal static class FixCommonErrorsRunner
         var callbacks = new EmptyFixCallback
         {
             Language = language,
+            OriginalDialogWithoutSpace = DialogDashStyle.UsesNoSpace(subtitle),
 
             // Without this the uppercase-after-period rules treat every abbreviation period as a
             // sentence ending, e.g. Dutch "dhr. de vries" -> "dhr. De vries" (#13082).

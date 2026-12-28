@@ -107,6 +107,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
     public Encoding Encoding { get; set; } = Encoding.UTF8;
 
+    public bool? OriginalDialogWithoutSpace { get; private set; }
     public string Language { get; set; } = "en";
 
     private readonly MultipleReplaceApplier _multipleReplaceApplier = new("Batch convert, multiple replace");
@@ -3572,6 +3573,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             paragraph.Text = string.Join(Environment.NewLine, paragraph.Text.SplitToLines());
         }
 
+        OriginalDialogWithoutSpace = Nikse.SubtitleEdit.Core.Forms.FixCommonErrors.DialogDashStyle.UsesNoSpace(subtitle);
         var rules = _config.FixCommonErrors.Profile.FixRules
             .Where(fix => fix.IsSelected && FixCommonErrorsViewModel.IsRuleApplicable(fix, Language))
             .ToList();

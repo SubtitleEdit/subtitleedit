@@ -27,6 +27,7 @@ public class SpeechToTextFixCommonErrors : IFixCallbacks
 
     public SubtitleFormat Format { get; } = new SubRip();
     public Encoding Encoding { get; } = Encoding.UTF8;
+    public bool? OriginalDialogWithoutSpace { get; private set; }
     public string Language { get; }
 
     private SpeechToTextFixCommonErrors(string language, INamesList namesList)
@@ -82,6 +83,7 @@ public class SpeechToTextFixCommonErrors : IFixCallbacks
 
         // MakeRules returns the rules in their canonical order (e.g. empty lines removed before
         // the timing fixes), which is the order they must run in.
+        OriginalDialogWithoutSpace = Nikse.SubtitleEdit.Core.Forms.FixCommonErrors.DialogDashStyle.UsesNoSpace(subtitle);
         var rules = FixCommonErrorsViewModel.MakeRules()
             .Where(rule => selectedRuleNames.Contains(rule.FixCommonErrorFunctionName) &&
                            FixCommonErrorsViewModel.IsRuleApplicable(rule, Language))

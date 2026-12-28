@@ -13,6 +13,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
         public void Fix(Subtitle subtitle, IFixCallbacks callbacks)
         {
+            var noSpace = callbacks.OriginalDialogWithoutSpace ?? DialogDashStyle.UsesNoSpace(subtitle);
             var iFixes = 0;
             for (var i = 0; i < subtitle.Paragraphs.Count; i++)
             {
@@ -20,7 +21,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 if (Helper.IsOneSentence(p.Text) && !IsDialogInOneLine(p.Text) && callbacks.AllowFix(p, Language.RemoveHyphensSingleLine))
                 {
                     var oldText = p.Text;
-                    var text = Helper.FixHyphensRemoveForSingleLine(subtitle, p.Text, i);
+                    var text = Helper.FixHyphensRemoveForSingleLine(subtitle, p.Text, i, noSpace);
                     if (text != oldText)
                     {
                         p.Text = text;

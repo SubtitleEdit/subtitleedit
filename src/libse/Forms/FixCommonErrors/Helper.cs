@@ -420,6 +420,12 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
         public static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i)
         {
+            // Without a style snapshot, keep ambiguous signs. Avoid rescanning the file per cue.
+            return FixHyphensRemoveForSingleLine(subtitle, input, i, noSpace: false);
+        }
+
+        internal static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i, bool noSpace)
+        {
             if (string.IsNullOrEmpty(input) || input.Contains(". -"))
             {
                 return input;
@@ -447,11 +453,11 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             var text = input;
             if (HasDash(text, "-"))
             {
-                text = FixDash(subtitle, i, text, "-");
+                text = FixDash(subtitle, i, text, "-", noSpace);
             }
             else if (HasDash(text, "‐")) // unicode dash
             {
-                text = FixDash(subtitle, i, text, "‐"); // unicode dash
+                text = FixDash(subtitle, i, text, "‐", noSpace); // unicode dash
             }
             else if (text.StartsWith("<font ", StringComparison.Ordinal))
             {
@@ -470,7 +476,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return text;
         }
 
-        private static string FixDash(Subtitle subtitle, int i, string text, string dash)
+        private static string FixDash(Subtitle subtitle, int i, string text, string dash, bool noSpace)
         {
             var prev = subtitle.GetParagraphOrDefault(i - 1);
             // RemoveHtmlTags strips SSA tags too, so it is not free - run it once per call
@@ -484,8 +490,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 var startHyphenCount = 0;
                 foreach (var line in noTagLines)
                 {
-                    if (line.AsSpan().TrimStart().StartsWith(dash.AsSpan(), StringComparison.Ordinal))
+                    var trimmed = line.AsSpan().TrimStart();
+                    if (trimmed.StartsWith(dash.AsSpan(), StringComparison.Ordinal))
                     {
+                        if (DialogDashStyle.KeepMinus(trimmed, noSpace))
+                        {
+                            return text;
+                        }
+
                         startHyphenCount++;
                     }
                 }
@@ -512,14 +524,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                             text = text.Remove(idx, 1).TrimStart();
                             idx = text.IndexOf(dash, StringComparison.Ordinal);
                             st = new StrippableText(text);
-                            if (idx >= 0 && st.Pre.Length >= idx)
+                            if (idx >= 0 && st.Pre.Length >= idx && !IsBeforeDigit(text, idx))
                             {
                                 text = text.Remove(idx, 1).TrimStart();
                                 st = new StrippableText(text);
                             }
 
                             idx = text.IndexOf(dash, StringComparison.Ordinal);
-                            if (idx >= 0 && st.Pre.Length >= idx)
+                            if (idx >= 0 && st.Pre.Length >= idx && !IsBeforeDigit(text, idx))
                             {
                                 text = text.Remove(idx, 1).TrimStart();
                             }
@@ -537,7 +549,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                                     text = text.Remove(idx, 1).TrimStart().Replace(Environment.NewLine + " ", Environment.NewLine);
                                     text = RemoveSpacesBeginLine(text);
                                     idx = text.IndexOf('-', indexOfNewLine);
-                                    if (idx >= 0 && idx < indexOfNewLine + 5)
+                                    if (idx >= 0 && idx < indexOfNewLine + 5 && !IsBeforeDigit(text, idx))
                                     {
                                         text = text.Remove(idx, 1).TrimStart();
                                         text = RemoveSpacesBeginLine(text);
@@ -550,6 +562,24 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             }
 
             return text;
+        }
+
+        private static bool IsBeforeDigit(string text, int index)
+        {
+            var next = index + 1;
+            if (next >= text.Length)
+            {
+                return false;
+            }
+
+            // A second dash may be a minus outside the number's formatting, e.g. "- -<i>10</i>".
+            if (text[next] == '<' || text[next] == '{')
+            {
+                var visible = HtmlUtil.RemoveHtmlTags(text.Substring(next), true);
+                return visible.Length > 0 && char.IsDigit(visible[0]);
+            }
+
+            return char.IsDigit(text[next]);
         }
 
         private static bool HasDash(string text, string dash)
