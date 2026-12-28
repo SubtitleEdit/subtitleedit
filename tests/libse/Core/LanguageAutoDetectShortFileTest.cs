@@ -29,6 +29,20 @@ public class LanguageAutoDetectShortFileTest
         return LanguageAutoDetect.AutoDetectGoogleLanguageOrNull(sub);
     }
 
+    [Theory]
+    [InlineData("fo", "Hvat fanin er hetta?")]
+    [InlineData("fo", "EG VEIT IKKI, HVAT TÚ MEINAR.")]
+    [InlineData("fo", "Vit fara heim í kvøld. Kemur tú við okkum?")]
+    [InlineData("fo", "Tað er gott at síggja teg aftur.")]
+    [InlineData("is", "Hvar ert þú? Ég er bara heima.")]
+    [InlineData("is", "Við förum heim í kvöld. Kemur þú með okkur?")]
+    [InlineData("da", "Vi tager hjem i aften. Kommer du med os?")]
+    [InlineData("no", "Vi drar hjem i kveld. Blir du med oss?")]
+    public void DistinguishesFaroeseFromOtherNordicLanguages(string expected, string line)
+    {
+        Assert.Equal(expected, Detect(line));
+    }
+
     [Fact]
     public void OneAmbiguousWordIsNotDetected()
     {

@@ -77,6 +77,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 AutoDetectWordsCzech,
                 AutoDetectWordsSlovak,
                 AutoDetectWordsSlovenian,
+                AutoDetectWordsFaroese,
                 AutoDetectWordsIcelandic,
                 AutoDetectWordsGalician,
                 AutoDetectWordsBasque,
@@ -1023,8 +1024,23 @@ namespace Nikse.SubtitleEdit.Core.Common
             "fod", "ydy", "ydw", "wyt",
         };
 
+        // Prefer spellings that distinguish Faroese from Icelandic, Danish and Norwegian.
+        private static readonly string[] AutoDetectWordsFaroese =
+        {
+            "eg", "tú", "vit", "tit", "tey", "tygum", "okkum", "tykkum", "tykkara", "teimum", "tygara",
+            "tað", "hetta", "henda", "hesin", "hesi", "hesum", "tí", "títt", "tín", "eisini", "tískil",
+            "hvat", "hvør", "hvussu", "hví", "hvatíð", "hvørjum", "hvørji", "hvørjar", "hvørja", "hvílíkur",
+            "ikki", "einki", "eingin", "nakað", "nakar", "nøkur", "ongantíð", "altíð", "ongin", "onki",
+            "eri", "hevur", "havi", "hava", "hevði", "høvdu", "verður", "verið", "vóru",
+            "haldi", "sigur", "siga", "skulu", "kunnu", "kundi", "kundu", "kanska", "aftaná",
+            "fert", "gjørdi", "gjørt", "síggja", "sæð", "hoyra", "hoyrt", "ynski", "ynskir", "skilji",
+            "væl", "nógv", "lítið", "stórur", "menniskju", "herfyri", "tá", "tíð", "morgin", "kvøld", "árini",
+            "føroyar", "føroyum", "føroyskt", "føroyska", "føroyskur", "fanin", "helvitis",
+        };
+
         private static readonly string[] AutoDetectWordsIcelandic =
         {
+            "ég", "þú", "ekki", "þetta",
             "við",
             "Það",
             "með",
@@ -1688,6 +1704,12 @@ namespace Nikse.SubtitleEdit.Core.Common
                 Consider("is", count);
             }
 
+            count = counts.Get(AutoDetectWordsFaroese);
+            if (count > bestCount)
+            {
+                Consider("fo", count);
+            }
+
             count = counts.Get(AutoDetectWordsGalician);
             if (count > bestCount)
             {
@@ -2049,6 +2071,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 {
                     LanguageCode = "is",
                     Words = AutoDetectWordsIcelandic,
+                },
+                new LanguageForAutoDetect
+                {
+                    LanguageCode = "fo",
+                    Words = AutoDetectWordsFaroese,
                 },
                 new LanguageForAutoDetect
                 {
@@ -2769,6 +2796,15 @@ namespace Nikse.SubtitleEdit.Core.Common
                     case "sl": // Slovenian
                     case "sl_si":
                         count = counts.Get(AutoDetectWordsSlovenian);
+                        if (count > bestCount)
+                        {
+                            languageName = shortName;
+                            bestCount = count;
+                        }
+                        break;
+                    case "fo_fo": // Faroese
+                    case "fo":
+                        count = counts.Get(AutoDetectWordsFaroese);
                         if (count > bestCount)
                         {
                             languageName = shortName;
