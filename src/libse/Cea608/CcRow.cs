@@ -3,6 +3,9 @@
     public class CcRow
     {
         private int _position;
+        // Column 32 is both the last place we can write and where the cursor
+        // stays after filling the row. Only the latter has a cell to erase there.
+        private bool _wroteLastColumn;
 
         // Clamp to the Chars column range so an out-of-range value (e.g. a malformed PAC indent) cannot index Chars out of bounds
         public int Position
@@ -10,6 +13,7 @@
             get => _position;
             set
             {
+                _wroteLastColumn = false;
                 if (value < 0)
                 {
                     _position = 0;
@@ -81,6 +85,7 @@
 
         public void Copy(CcRow other)
         {
+            _wroteLastColumn = false;
             for (var i = 0; i < Constants.ScreenColCount; i++)
             {
                 Chars[i].Copy(other.Chars[i]);
@@ -140,7 +145,12 @@
 
         public void BackSpace()
         {
-            MoveCursor(-1);
+            if (!_wroteLastColumn)
+            {
+                MoveCursor(-1);
+            }
+
+            _wroteLastColumn = false;
             Chars[Position].SetChar(Constants.EmptyChar, CurrentPenState);
         }
 
@@ -152,14 +162,25 @@
             }
 
             var ch = GetCharForByte(b);
-            Chars[Position].SetChar(ch, CurrentPenState);
-            MoveCursor(1);
+            WriteCell(ch);
         }
 
         public void InsertMidRowSpace()
         {
-            Chars[Position].SetChar(Constants.MidRowSpace, CurrentPenState);
-            MoveCursor(1);
+            WriteCell(Constants.MidRowSpace);
+        }
+
+        private void WriteCell(string ch)
+        {
+            Chars[Position].SetChar(ch, CurrentPenState);
+            if (Position == Constants.ScreenColCount - 1)
+            {
+                _wroteLastColumn = true;
+            }
+            else
+            {
+                MoveCursor(1);
+            }
         }
 
         /// <summary>
@@ -190,6 +211,7 @@
 
         public void ClearFromPos(int startPos)
         {
+            _wroteLastColumn = false;
             for (var i = startPos; i < Constants.ScreenColCount; i++)
             {
                 Chars[i].Reset();
