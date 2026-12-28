@@ -875,8 +875,6 @@ public partial class MainViewModel :
     private string? _liveSpellCheckDictionaryFileName;
     private HashSet<int>? _visibleLayers;
     private readonly Dictionary<TimelineTrackGrouping, List<string>> _pinnedTimelineTrackKeys = new();
-    private Action<SubtitleLineViewModel>? _pendingWaveformContextTrackAction;
-    private Func<SubtitleLineViewModel, bool>? _pendingWaveformContextHitFilter;
     private readonly List<SubtitleLineViewModel> _waveformSubtitleBuffer = new();
     // Dirty tracking for _waveformSubtitleBuffer - see the rebuild block in the position
     // timer tick. Starts dirty so the first tick after startup always builds the buffer.
@@ -938,9 +936,8 @@ public partial class MainViewModel :
     private long _scrubSeekPendingTs;
     private long _scrubSeekLastIssuedTs;
 
-    // The waveform position that was right-clicked when the waveform context menu opened -
-    // used to anchor "Insert subtitle file at video position..." at the clicked spot.
-    private double? _waveformContextMenuSeconds;
+    // Keep the lane and time together. The player can still be seeking when a command runs.
+    private AudioVisualizer.ContextEventArgs? _waveformContext;
     private const double PlayheadMaxCorrectionFraction = 0.2; // cap catch-up to ~1.2x speed (vs real elapsed time, so starved ticks still repay their full share)
     private const double PlayheadLagSnapSeconds = 0.15; // behind mpv's live clock by this much = audibly late -> snap forward instead of crawling
     private const double PlayheadMaxForwardStepSeconds = 0.05; // cap one tick's advance so a starved tick can't lurch
@@ -3707,8 +3704,7 @@ public partial class MainViewModel :
         TimelineTrackRevision++;
         _pinnedTimelineTrackKeys.Clear();
         AudioVisualizer?.ResetTimelineTarget?.Invoke();
-        _pendingWaveformContextTrackAction = null;
-        _pendingWaveformContextHitFilter = null;
+        _waveformContext = null;
         _undoRedoManager.Reset();
         _shortcutManager.ClearKeys();
 
@@ -7187,6 +7183,7 @@ public partial class MainViewModel :
             return;
         }
 
+        var context = TakeWaveformContext();
         var fileName = await _fileHelper.PickOpenSubtitleFile(Window, Se.Language.General.OpenSubtitleFileTitle, false, GetOpenFileStartPath());
         if (string.IsNullOrEmpty(fileName))
         {
@@ -7216,7 +7213,7 @@ public partial class MainViewModel :
 
         // Anchor the file at the right-clicked waveform position when opened from the waveform
         // context menu; the current video position is the fallback (SE4 behavior).
-        var videoPosition = _waveformContextMenuSeconds ?? vp.Position;
+        var videoPosition = context?.PositionInSeconds ?? vp.Position;
 
         // SE4 parity: inserting mid-video may collide with existing lines - warn instead of
         // silently interleaving overlapping lines.
@@ -23046,31 +23043,18 @@ public partial class MainViewModel :
             return;
         }
 
-        var pos = vp.Position;
-        var subtitlesAtPosition = Subtitles
-            .Where(p =>
-                !p.IsReferenceOnly && // an overlapping reference row is not a second line to split
-                p.StartTime.TotalSeconds < pos &&
-                p.EndTime.TotalSeconds > pos).ToList();
-
+        var context = TakeWaveformContext();
+        var pos = context?.PositionInSeconds ?? vp.Position;
+        var hitFilter = context != null ? context.HitTestFilter : AudioVisualizer.HitTestFilter;
+        var subtitlesAtPosition = WorkingLinesAtPosition(pos, hitFilter);
         if (subtitlesAtPosition.Count != 1)
         {
             return;
         }
 
         var line = subtitlesAtPosition[0];
-
-        var videoPosition = vp.Position;
-        if (videoPosition < line.StartTime.TotalSeconds + 0.3 ||
-            videoPosition > line.EndTime.TotalSeconds - 0.3)
-        {
-            SplitLine(false, false, line);
-            return;
-        }
-
-        SplitLine(true, false, line);
-
-        _updateAudioVisualizer = true;
+        var splitAtClick = pos >= line.StartTime.TotalSeconds + 0.3 && pos <= line.EndTime.TotalSeconds - 0.3;
+        SplitLine(splitAtClick, false, line, pos);
     }
 
     [RelayCommand]
@@ -23681,7 +23665,9 @@ public partial class MainViewModel :
             return;
         }
 
-        var prepareTrack = ConsumePendingWaveformContextTrackAction();
+        var context = TakeWaveformContext();
+        var prepareTrack = context != null ? context.PrepareNewParagraph : AudioVisualizer.PrepareNewParagraph;
+        var position = context?.PositionInSeconds ?? AudioVisualizer.CurrentVideoPositionSeconds;
         var text = await ClipboardHelper.GetTextAsync(Window);
         if (string.IsNullOrEmpty(text))
         {
@@ -23690,7 +23676,7 @@ public partial class MainViewModel :
 
         // Paste at the waveform cursor rather than the raw player position - after a right-click
         // the cursor is pinned to the clicked spot while the async player seek may still lag.
-        var linesInserted = _pasteFromClipboardHelper.PasteFromClipboard(text, AudioVisualizer.CurrentVideoPositionSeconds * 1000.0, Subtitles, SelectedSubtitleFormat);
+        var linesInserted = _pasteFromClipboardHelper.PasteFromClipboard(text, position * 1000.0, Subtitles, SelectedSubtitleFormat);
         foreach (var line in linesInserted)
         {
             if (prepareTrack != null &&
@@ -23795,7 +23781,12 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private void WaveformInsertAtPositionAndFocusTextBox()
+    private void WaveformInsertAtPositionAndFocusTextBox() => InsertWaveformCue(true);
+
+    [RelayCommand]
+    private void WaveformInsertAtPositionNoFocusTextBox() => InsertWaveformCue(false);
+
+    private void InsertWaveformCue(bool focusTextBox)
     {
         var vp = GetVideoPlayerControl();
         if (vp == null || AudioVisualizer == null)
@@ -23803,11 +23794,12 @@ public partial class MainViewModel :
             return;
         }
 
-        var startMs = Math.Round(vp.Position * 1000.0, MidpointRounding.AwayFromZero);
+        var context = TakeWaveformContext();
+        var startMs = Math.Round((context?.PositionInSeconds ?? vp.Position) * 1000.0, MidpointRounding.AwayFromZero);
         var endMs = startMs + Se.Settings.General.NewEmptyDefaultMs;
         var newParagraph =
             new SubtitleLineViewModel(new Paragraph(string.Empty, startMs, endMs), SelectedSubtitleFormat);
-        var prepareTrack = ConsumePendingWaveformContextTrackAction();
+        var prepareTrack = context != null ? context.PrepareNewParagraph : AudioVisualizer.PrepareNewParagraph;
         prepareTrack?.Invoke(newParagraph);
 
         RunWithoutChangeDetection(() =>
@@ -23828,7 +23820,11 @@ public partial class MainViewModel :
         AudioVisualizer.NewSelectionParagraph = null;
         SelectAndScrollToSubtitle(newParagraph);
         Renumber();
-        FocusEditTextBox();
+        if (focusTextBox)
+        {
+            FocusEditTextBox();
+        }
+
         _updateAudioVisualizer = true;
     }
 
@@ -23902,44 +23898,6 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private void WaveformInsertAtPositionNoFocusTextBox()
-    {
-        var vp = GetVideoPlayerControl();
-        if (vp == null || AudioVisualizer == null)
-        {
-            return;
-        }
-
-        var startMs = Math.Round(vp.Position * 1000.0, MidpointRounding.AwayFromZero);
-        var endMs = startMs + Se.Settings.General.NewEmptyDefaultMs;
-        var newParagraph =
-            new SubtitleLineViewModel(new Paragraph(string.Empty, startMs, endMs), SelectedSubtitleFormat);
-        var prepareTrack = ConsumePendingWaveformContextTrackAction();
-        prepareTrack?.Invoke(newParagraph);
-
-        RunWithoutChangeDetection(() =>
-        {
-            var idx = _insertService.InsertInCorrectPosition(Subtitles, newParagraph);
-            SetDefaultAssaStyleForNewParagraph(newParagraph, idx);
-            var next = GetNextWorkingRowOnSameTrack(idx, newParagraph);
-            if (next != null)
-            {
-                if (next.StartTime.TotalMilliseconds < endMs && next.StartTime.TotalMilliseconds > newParagraph.StartTime.TotalMilliseconds + 200)
-                {
-                    newParagraph.EndTime = TimeSpan.FromMilliseconds(next.StartTime.TotalMilliseconds -
-                                                                     Se.Settings.General.MinimumBetweenLines.GetMilliseconds());
-                }
-            }
-
-        });
-
-        AudioVisualizer.NewSelectionParagraph = null;
-        SelectAndScrollToSubtitle(newParagraph);
-        Renumber();
-        _updateAudioVisualizer = true;
-    }
-
-    [RelayCommand]
     private async Task WaveformDeleteAtPosition()
     {
         var vp = GetVideoPlayerControl();
@@ -23948,14 +23906,10 @@ public partial class MainViewModel :
             return;
         }
 
-        var pos = vp.Position;
-        var hitFilter = ConsumePendingWaveformContextHitFilter();
-        var subtitlesAtPosition = Subtitles
-            .Where(p =>
-                !p.IsReferenceOnly && // the original's lines are not ours to delete
-                p.StartTime.TotalSeconds < pos &&
-                p.EndTime.TotalSeconds > pos &&
-                (hitFilter == null || hitFilter(p))).ToList();
+        var context = TakeWaveformContext();
+        var pos = context?.PositionInSeconds ?? vp.Position;
+        var hitFilter = context != null ? context.HitTestFilter : AudioVisualizer.HitTestFilter;
+        var subtitlesAtPosition = WorkingLinesAtPosition(pos, hitFilter);
         if (subtitlesAtPosition.Count == 0)
         {
             return;
@@ -26618,7 +26572,7 @@ public partial class MainViewModel :
         SplitLine(atVideoPosition, atTextBoxPosition, s);
     }
 
-    private void SplitLine(bool atVideoPosition, bool atTextBoxPosition, SubtitleLineViewModel? s)
+    private void SplitLine(bool atVideoPosition, bool atTextBoxPosition, SubtitleLineViewModel? s, double? waveformSeconds = null)
     {
         var vp = GetVideoPlayerControl();
         if (s == null || EditTextBox == null)
@@ -26641,7 +26595,7 @@ public partial class MainViewModel :
         // hold focus but is never rewritten, so its caret is ignored.
         var originalHasFocus = atTextBoxPosition && EditTextBoxOriginal.IsFocused && CanEditOriginal;
         var textIndex = atTextBoxPosition && !originalHasFocus ? EditTextBox.SelectionStart : -1;
-        var videoPositionSeconds = atVideoPosition && vp != null ? vp.Position : -1;
+        var videoPositionSeconds = atVideoPosition && vp != null ? waveformSeconds ?? vp.Position : -1;
         var originalSplit = GetOriginalSplit(s, language, originalHasFocus ? EditTextBoxOriginal.SelectionStart : -1);
 
         // #16095: optionally SE 4's split at video and text box position - a caret at the end of
@@ -40485,11 +40439,7 @@ public partial class MainViewModel :
 
     public void AudioVisualizerFlyoutMenuOpening(object sender, AudioVisualizer.ContextEventArgs e)
     {
-        // Remembered so "Insert subtitle file at video position..." anchors the file at the
-        // right-clicked waveform position instead of wherever the play-head happens to be.
-        _waveformContextMenuSeconds = e.PositionInSeconds;
-        _pendingWaveformContextTrackAction = e.PrepareNewParagraph;
-        _pendingWaveformContextHitFilter = e.HitTestFilter;
+        _waveformContext = e;
 
         // On the empty (placeholder) waveform: offer generating the real one, and hide what
         // needs real audio to work on (#16710).
@@ -40537,11 +40487,7 @@ public partial class MainViewModel :
         }
 
         var selectedSubtitles = _selectedSubtitles;
-        var hitFilter = e.HitTestFilter;
-        var subtitlesAtPosition = Subtitles
-            .Where(p => p.StartTime.TotalSeconds < e.PositionInSeconds &&
-                        p.EndTime.TotalSeconds > e.PositionInSeconds &&
-                        (hitFilter == null || hitFilter(p))).ToList();
+        var subtitlesAtPosition = WorkingLinesAtPosition(e.PositionInSeconds, e.HitTestFilter);
         var selectedIdx = SubtitleGrid.SelectedIndex;
         var isLast = selectedIdx >= 0 && selectedIdx == Subtitles.Count - 1;
 
@@ -40553,7 +40499,7 @@ public partial class MainViewModel :
         if (subtitlesAtPosition.Count > 0)
         {
             MenuItemAudioVisualizerDeleteAtPosition.IsVisible = true;
-            MenuItemAudioVisualizerSplitAtPosition.IsVisible = true;
+            MenuItemAudioVisualizerSplitAtPosition.IsVisible = subtitlesAtPosition.Count == 1;
             MenuItemAudioVisualizerSpeechToTextSelectedLines.IsVisible = true;
         }
 
@@ -40605,24 +40551,32 @@ public partial class MainViewModel :
         }
     }
 
-    internal void ClearPendingWaveformContextTrackAction()
+    private List<SubtitleLineViewModel> WorkingLinesAtPosition(double seconds, Func<SubtitleLineViewModel, bool>? filter)
     {
-        _pendingWaveformContextTrackAction = null;
-        _pendingWaveformContextHitFilter = null;
+        return Subtitles.Where(p => !p.IsReferenceOnly &&
+            p.StartTime.TotalSeconds < seconds && p.EndTime.TotalSeconds > seconds &&
+            (filter == null || filter(p))).ToList();
     }
 
-    private Action<SubtitleLineViewModel>? ConsumePendingWaveformContextTrackAction()
+    internal void OnWaveformMenuClosed()
     {
-        var action = _pendingWaveformContextTrackAction;
-        _pendingWaveformContextTrackAction = null;
-        return action ?? AudioVisualizer?.PrepareNewParagraph;
+        // MenuItem can close the flyout before dispatching its command. Do not clear
+        // a new menu's context if it opens before the posted callback runs.
+        var closing = _waveformContext;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (ReferenceEquals(_waveformContext, closing))
+            {
+                _waveformContext = null;
+            }
+        });
     }
 
-    private Func<SubtitleLineViewModel, bool>? ConsumePendingWaveformContextHitFilter()
+    private AudioVisualizer.ContextEventArgs? TakeWaveformContext()
     {
-        var filter = _pendingWaveformContextHitFilter;
-        _pendingWaveformContextHitFilter = null;
-        return filter;
+        var context = _waveformContext;
+        _waveformContext = null;
+        return context;
     }
 
     private SubtitleLineViewModel? GetNextWorkingRowOnSameTrack(int index, SubtitleLineViewModel paragraph)
@@ -40653,7 +40607,7 @@ public partial class MainViewModel :
     internal bool PinTimelineTrackKey(TimelineTrackGrouping grouping, string key)
     {
         var trimmed = key?.Trim();
-        if (grouping == TimelineTrackGrouping.None || string.IsNullOrEmpty(trimmed))
+        if (grouping == TimelineTrackGrouping.None || trimmed == null || (trimmed.Length == 0 && grouping != TimelineTrackGrouping.Actor))
         {
             return false;
         }

@@ -548,7 +548,7 @@ public class InitWaveform
             flyout.Closed += (_, _) =>
             {
                 vm.RestoreFocusIfLost();
-                Dispatcher.UIThread.Post(vm.ClearPendingWaveformContextTrackAction);
+                vm.OnWaveformMenuClosed();
             };
 
             // With the video player undocked (and topmost), the docked waveform's context

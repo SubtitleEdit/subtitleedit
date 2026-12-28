@@ -529,7 +529,7 @@ public class TimelineTracks : Control, IDisposable
         else
         {
             var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var pinned = new List<string>();
             _defaultStyleKey = ResolveDefaultStyleKey(definedStyles);
             var all = GetAllParagraphs?.Invoke();
             if (all != null)
@@ -608,38 +608,26 @@ public class TimelineTracks : Control, IDisposable
             }
             else
             {
-                // Keep explicitly pinned tracks out of the overflow row so a user-added track
-                // always gets its own dedicated row.
-                var dedicated = new List<string>(MaxGroupTracks - 1);
+                // When even the pinned lanes exceed the limit, keep the most
+                // recently requested ones visible so Add track still works.
+                var dedicated = new HashSet<string>(pinned.TakeLast(MaxGroupTracks - 1), StringComparer.OrdinalIgnoreCase);
                 foreach (var key in sorted)
                 {
-                    if (pinned.Contains(key) && dedicated.Count < MaxGroupTracks - 1)
-                    {
-                        dedicated.Add(key);
-                    }
-                }
-
-                foreach (var key in sorted)
-                {
-                    if (dedicated.Count >= MaxGroupTracks - 1)
+                    if (dedicated.Count == MaxGroupTracks - 1)
                     {
                         break;
                     }
 
-                    if (!pinned.Contains(key))
-                    {
-                        dedicated.Add(key);
-                    }
+                    dedicated.Add(key);
                 }
 
-                var dedicatedSet = new HashSet<string>(dedicated, StringComparer.OrdinalIgnoreCase);
                 foreach (var key in SortKeys(dedicated))
                 {
                     tracks.Add(new Track(key, GetGroupLabel(key), false));
                 }
 
                 // Remaining keys share the last row rather than growing the timeline without limit.
-                var firstOverflowKey = sorted.First(k => !dedicatedSet.Contains(k));
+                var firstOverflowKey = sorted.First(k => !dedicated.Contains(k));
                 tracks.Add(new Track(firstOverflowKey, GetGroupLabel(firstOverflowKey) + " ...", false, IsOverflow: true));
             }
         }
@@ -690,9 +678,10 @@ public class TimelineTracks : Control, IDisposable
     private string? NormalizePinnedKey(string? raw)
     {
         var trimmed = raw?.Trim();
+        // The unnamed actor is a real lane. Keep it available after moving its last cue.
         if (string.IsNullOrEmpty(trimmed))
         {
-            return null;
+            return _grouping == TimelineTrackGrouping.Actor ? trimmed : null;
         }
 
         if (_grouping == TimelineTrackGrouping.Layer)
@@ -1371,13 +1360,25 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
-        if (position != null)
+        // A hover may target a different row, but keyboard commands still belong
+        // to the active lane. Scope the pointer overrides to this routed event.
+        var filter = source.HitTestFilter;
+        var prepare = source.PrepareNewParagraph;
+        try
         {
-            SetTarget(source, GetTrackIndexAt(position.Value.Y));
-        }
+            if (position != null)
+            {
+                SetTarget(source, GetTrackIndexAt(position.Value.Y));
+            }
 
-        source.RaiseEvent(e);
-        Cursor = source.Cursor;
+            source.RaiseEvent(e);
+            Cursor = source.Cursor;
+        }
+        finally
+        {
+            source.HitTestFilter = filter;
+            source.PrepareNewParagraph = prepare;
+        }
     }
 
     private void Activate(string? key)
@@ -1422,8 +1423,10 @@ public class TimelineTracks : Control, IDisposable
         if (!_targets.TryGetValue(index, out var target))
         {
             var track = _tracks[index];
-            target = (p => GetGroupTrackIndex(p) == index,
-                p => Prepare(p, track.IsOverflow || _grouping == TimelineTrackGrouping.None ? null : track.Key));
+            target = (p => track.IsOverflow
+                    ? GetGroupTrackIndex(p) == index
+                    : string.Equals(GetGroupKey(p), track.Key, StringComparison.OrdinalIgnoreCase),
+                p => Prepare(p, _grouping == TimelineTrackGrouping.None ? null : track.Key, track.IsOverflow ? index : -1));
             _targets.Add(index, target);
         }
 
@@ -1431,7 +1434,7 @@ public class TimelineTracks : Control, IDisposable
         source.PrepareNewParagraph = target.Prepare;
     }
 
-    private void Prepare(SubtitleLineViewModel line, string? key)
+    private void Prepare(SubtitleLineViewModel line, string? key, int overflowLane = -1)
     {
         if (_source == null)
         {
@@ -1446,7 +1449,9 @@ public class TimelineTracks : Control, IDisposable
         var time = line.StartTime.TotalMilliseconds;
         foreach (var cue in _paragraphs)
         {
-            if (cue.IsReferenceOnly || (matchLane && !string.Equals(GetGroupKey(cue), key, StringComparison.OrdinalIgnoreCase)))
+            if (cue.IsReferenceOnly || (overflowLane >= 0
+                ? GetGroupTrackIndex(cue) != overflowLane
+                : matchLane && !string.Equals(GetGroupKey(cue), key, StringComparison.OrdinalIgnoreCase)))
             {
                 continue;
             }
@@ -1457,6 +1462,13 @@ public class TimelineTracks : Control, IDisposable
                 nearest = cue;
                 best = distance;
             }
+        }
+
+        // The overflow row combines several keys. Preserve the nearest cue's
+        // actual value, falling back to the row's first key for a long gap.
+        if (overflowLane >= 0 && nearest != null)
+        {
+            key = GetGroupKey(nearest);
         }
 
         if (nearest == null && key != null)
@@ -1730,7 +1742,7 @@ public class TimelineTracks : Control, IDisposable
 
         if (!_ownPress)
         {
-            Forward(e, null);
+            Forward(e, e.GetPosition(this));
         }
     }
 
