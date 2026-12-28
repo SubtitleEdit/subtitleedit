@@ -32,6 +32,11 @@
   <Word Text="bint il-qaħba" Replacement="brikkuna" />
   <Word Text="wlied il-qaħba" Replacement="brikkuni" />
   <Word Text="kelb iben kelba" Replacement="brikkun" />
+  <Word Text="fuck" Replacement="uff" />
+  <Word Text="fuck off" Replacement="itlaq minn hawn" />
+  <Word Text="fuck you" Replacement="itlaq" />
+  <Word Text="shit" Replacement="uff" />
+  <Word Text="bullshit" Replacement="ċuċati" />
   <Word Text="ja ħmar" Replacement="ja baħnan" Mild="true" />
   <Word Text="ja ħmara" Replacement="ja belha" Mild="true" />
   <Word Text="ja ħmir" Replacement="ja boloh" Mild="true" />

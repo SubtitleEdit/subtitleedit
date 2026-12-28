@@ -98,6 +98,24 @@ public class SwearWordListTests : IDisposable
     [InlineData("pl", "Kurwa, spierdalaj", 2)]
     [InlineData("ru", "Блядь, пошёл нахуй", 2)]
     [InlineData("pt", "Porra, que merda", 2)]
+    [InlineData("bg", "Мамка му!", 1)]
+    [InlineData("cs", "Jdi do prdele!", 1)]
+    [InlineData("el", "Άντε γαμήσου!", 1)]
+    [InlineData("et", "Mine persse!", 1)]
+    [InlineData("fi", "Mitä vittua?", 1)]
+    [InlineData("fo", "Hvat fanin er hetta?", 1)]
+    [InlineData("hr", "Jebi se!", 1)]
+    [InlineData("hu", "Mi a fasz?", 1)]
+    [InlineData("is", "Farðu til helvítis!", 1)]
+    [InlineData("lt", "Eik šikt!", 1)]
+    [InlineData("lv", "Ej dirst!", 1)]
+    [InlineData("mt", "F’għoxx ommok!", 1)]
+    [InlineData("no", "Hva faen, din drittsekk!", 2)]
+    [InlineData("ro", "Du-te dracului!", 1)]
+    [InlineData("sk", "Choď do riti!", 1)]
+    [InlineData("sl", "Pojdi v rit!", 1)]
+    [InlineData("sv", "Vad fan, din skitstövel!", 2)]
+    [InlineData("uk", "Якого хуя?", 1)]
     public void ShippedList_FindsSwearWords(string language, string text, int expected)
     {
         var list = SwearWordListFile.LoadShipped(GetShippedFolder(), language);
@@ -111,7 +129,11 @@ public class SwearWordListTests : IDisposable
         var folder = GetShippedFolder();
         var languages = SwearWordListFile.GetLanguages(folder);
 
-        Assert.Equal(new[] { "da", "de", "en", "es", "fr", "it", "nl", "pl", "pt", "ru" }, languages);
+        Assert.Equal(new[]
+        {
+            "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fo", "fr", "hr", "hu", "is",
+            "it", "lt", "lv", "mt", "nl", "no", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk",
+        }, languages);
         foreach (var language in languages)
         {
             var list = SwearWordListFile.LoadShipped(folder, language);
