@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.Cea608;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
@@ -282,6 +283,67 @@ public class ScenaristClosedCaptionsTest
         var reloaded = new Subtitle();
         format.LoadSubtitle(reloaded, format.ToText(subtitle, "test").SplitToLines(), "test.scc");
         return reloaded.Paragraphs.Count == 0 ? string.Empty : reloaded.Paragraphs[0].Text;
+    }
+
+    [Theory]
+    [InlineData("A")]
+    [InlineData("AB")]
+    public void WritesCea608CharactersInEitherBytePosition(string prefix)
+    {
+        // The decoder masks parity and accepts a missing repeat, so check the wire bytes too.
+        for (var index = 0x20; index <= 0xcf; index++)
+        {
+            var text = prefix + CcRow.GetCharForByte(index) + "D";
+            var words = SaveScc(text).Split('\t')[1].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var bytes = Convert.FromHexString(string.Concat(words));
+            foreach (var b in bytes)
+            {
+                Assert.True(System.Numerics.BitOperations.PopCount(b) % 2 == 1, $"Even parity in {text}: {b:x2}");
+            }
+
+            for (var i = 0; i < words.Length; i++)
+            {
+                if ((bytes[i * 2] & 0x70) == 0x10)
+                {
+                    Assert.True(i + 1 < words.Length && words[i] == words[i + 1], $"Missing repeat in {text}: {words[i]}");
+                    i++;
+                }
+            }
+
+            var parser = new CcDataC608Parser();
+            var decoded = string.Empty;
+            parser.DisplayScreen = data => decoded = SerializedScreenText.GetText(data.Screen).Trim();
+            parser.AddData(1000, Array.ConvertAll(bytes, b => (int)b));
+            parser.AddData(2000, new[] { 0x94, 0x2f, 0x94, 0x2f });
+            parser.AddData(3000, new[] { 0x94, 0x2c, 0x94, 0x2c });
+            Assert.Equal(text, decoded);
+            Assert.Equal(text, SaveAndReloadScc(text));
+        }
+    }
+
+    [Theory]
+    [InlineData("AB’D", "c1c2 a780 9229 9229 c480")]
+    [InlineData("A’D", "c1a7 9229 9229 c480")]
+    [InlineData("AB*D", "c1c2 2080 92a8 92a8 c480")]
+    [InlineData("®°½¿¢", "91b0 91b0 9131 9131 9132 9132 91b3 91b3 91b5 91b5")]
+    public void WritesPaddedFallbacksAndRepeatedSpecialCharacters(string text, string expected)
+    {
+        Assert.Contains(expected, SaveScc(text));
+    }
+
+    [Theory]
+    [InlineData("aàaâeèeêiîoôuû")]
+    [InlineData("Aàaèaê")]
+    [InlineData("®®©©**’‘¥ø")]
+    public void PreservesAdjacentSpecialAndExtendedCharacters(string text)
+    {
+        Assert.Equal(text, SaveAndReloadScc(text));
+    }
+
+    [Fact]
+    public void WritesAliasesUsingCea608Glyphs()
+    {
+        Assert.Equal("A∼━█D", SaveAndReloadScc("A~—■D"));
     }
 
     [Fact]

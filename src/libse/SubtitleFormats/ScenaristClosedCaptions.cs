@@ -115,10 +115,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("fb",                  "ç" ),
             new KeyValuePair<string, string>("79",                  "y" ),
             new KeyValuePair<string, string>("7a",                  "z" ),
-            new KeyValuePair<string, string>("7c",                  ""  ),
+            new KeyValuePair<string, string>("7c",                  "÷" ),
             new KeyValuePair<string, string>("fd",                  "Ñ" ),
             new KeyValuePair<string, string>("fe",                  "ñ" ),
-            new KeyValuePair<string, string>("7f",                  "■" ),
+            new KeyValuePair<string, string>("7f",                  "█" ),
             new KeyValuePair<string, string>("7b",                  "ç" ),
             new KeyValuePair<string, string>("63",                  "c" ),
             new KeyValuePair<string, string>("65",                  "e" ),
@@ -133,9 +133,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("74",                  "t" ),
             new KeyValuePair<string, string>("77",                  "w" ),
             new KeyValuePair<string, string>("78",                  "x" ),
-            new KeyValuePair<string, string>("91b0",                ""  ),
-            new KeyValuePair<string, string>("91b3",                ""  ),
-            new KeyValuePair<string, string>("91b5",                ""  ),
+            new KeyValuePair<string, string>("91b0",                "®" ),
+            new KeyValuePair<string, string>("9131",                "°" ),
+            new KeyValuePair<string, string>("9132",                "½" ),
+            new KeyValuePair<string, string>("91b3",                "¿" ),
+            new KeyValuePair<string, string>("9134",                "™" ),
+            new KeyValuePair<string, string>("91b5",                "¢" ),
             new KeyValuePair<string, string>("91b6",                "£" ),
             new KeyValuePair<string, string>("9137",                "♪" ),
             new KeyValuePair<string, string>("9138",                "à" ),
@@ -152,16 +155,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("9223",                "Ú" ),
             new KeyValuePair<string, string>("92a4",                "Ü" ),
             new KeyValuePair<string, string>("9225",                "ü" ),
-            new KeyValuePair<string, string>("9226",                "'" ),
-            new KeyValuePair<string, string>("92a7",                "i" ),
+            new KeyValuePair<string, string>("9226",                "‘" ),
+            new KeyValuePair<string, string>("92a7",                "¡" ),
             new KeyValuePair<string, string>("92a8",                "*" ),
-            new KeyValuePair<string, string>("9229",                "'" ),
-            new KeyValuePair<string, string>("922a",                "-" ),
-            new KeyValuePair<string, string>("92ab",                ""  ),
-            new KeyValuePair<string, string>("922c",                ""  ),
-            new KeyValuePair<string, string>("92ad",                "\""),
-            new KeyValuePair<string, string>("92ae",                "\""),
-            new KeyValuePair<string, string>("922f",                ""  ),
+            new KeyValuePair<string, string>("9229",                "’" ),
+            new KeyValuePair<string, string>("922a",                "━" ),
+            new KeyValuePair<string, string>("92ab",                "©" ),
+            new KeyValuePair<string, string>("922c",                "℠" ),
+            new KeyValuePair<string, string>("92ad",                "•" ),
+            new KeyValuePair<string, string>("92ae",                "“" ),
+            new KeyValuePair<string, string>("922f",                "”" ),
             new KeyValuePair<string, string>("92b0",                "À" ),
             new KeyValuePair<string, string>("9231",                "Â" ),
             new KeyValuePair<string, string>("9232",                "Ç" ),
@@ -172,10 +175,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("9237",                "Î" ),
             new KeyValuePair<string, string>("9238",                "Ï" ),
             new KeyValuePair<string, string>("92b9",                "ï" ),
+            new KeyValuePair<string, string>("92ba",                "Ô" ),
             new KeyValuePair<string, string>("923b",                "Ù" ),
+            new KeyValuePair<string, string>("92bc",                "ù" ),
             new KeyValuePair<string, string>("923d",                "Û" ),
-            new KeyValuePair<string, string>("923e",                ""  ),
-            new KeyValuePair<string, string>("92bf",                ""  ),
+            new KeyValuePair<string, string>("923e",                "«" ),
+            new KeyValuePair<string, string>("92bf",                "»" ),
             new KeyValuePair<string, string>("1320",                "Ã" ),
             new KeyValuePair<string, string>("c1 1320",             "Ã" ),
             new KeyValuePair<string, string>("c180 1320",           "Ã" ),
@@ -209,7 +214,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("132c",                "^" ),
             new KeyValuePair<string, string>("13ad",                "_" ),
             new KeyValuePair<string, string>("13ae",                "|" ),
-            new KeyValuePair<string, string>("132f",                "~" ),
+            new KeyValuePair<string, string>("132f",                "∼" ),
             new KeyValuePair<string, string>("13b0",                "Ä" ),
             new KeyValuePair<string, string>("c180 13b0",           "Ä" ),
             new KeyValuePair<string, string>("6180 1331 1331",      "ä"),
@@ -223,14 +228,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("1334",                "ß" ),
             new KeyValuePair<string, string>("13b5",                "¥" ),
             new KeyValuePair<string, string>("13b6",                "¤" ),
-            new KeyValuePair<string, string>("1337",                "|" ),
+            new KeyValuePair<string, string>("1337",                "┃" ),
             new KeyValuePair<string, string>("1338",                "Å" ),
             new KeyValuePair<string, string>("13b9",                "å" ),
             new KeyValuePair<string, string>("4f80 13ba 13ba",      "Ø" ),
+            new KeyValuePair<string, string>("13ba",                "Ø" ),
             new KeyValuePair<string, string>("133b",                "ø" ),
-            new KeyValuePair<string, string>("133d",                ""  ),
-            new KeyValuePair<string, string>("133e",                ""  ),
-            new KeyValuePair<string, string>("13bf",                ""  ),
+            new KeyValuePair<string, string>("13bc",                "┏" ),
+            new KeyValuePair<string, string>("133d",                "┓" ),
+            new KeyValuePair<string, string>("133e",                "┗" ),
+            new KeyValuePair<string, string>("13bf",                "┛" ),
             new KeyValuePair<string, string>("9420",                ""  ), //9420=RCL, Resume Caption Loading
             new KeyValuePair<string, string>("94ae",                ""  ), //94ae=Clear Buffer
             new KeyValuePair<string, string>("942c",                ""  ), //942c=Clear Caption
@@ -269,10 +276,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("113e",                "ô" ),
             new KeyValuePair<string, string>("113f",                "û" ),
             new KeyValuePair<string, string>("9130",                "®" ),
-            new KeyValuePair<string, string>("9131",                "°" ),
-            new KeyValuePair<string, string>("9132",                "½" ),
             new KeyValuePair<string, string>("9133",                "¿" ),
-            new KeyValuePair<string, string>("9134",                "TM"),
             new KeyValuePair<string, string>("9135",                "¢" ),
             new KeyValuePair<string, string>("9136",                "£" ),
             new KeyValuePair<string, string>("913a",                "è" ),
@@ -282,18 +286,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("92a7 92a7",           "¡" ),
             new KeyValuePair<string, string>("91b3 91b3",           "¿" ),
 
-            new KeyValuePair<string, string>("6180 9138 9138",      "à"), //61=a
             new KeyValuePair<string, string>("9138 9138",           "à"),
 
-            new KeyValuePair<string, string>("6180 913b 913b",      "â"),
             new KeyValuePair<string, string>("913b 913b",           "â"),
 
-            new KeyValuePair<string, string>("e580 91ba 91ba",      "è"),
-            new KeyValuePair<string, string>("6180 91ba 91ba",      "è"),
             new KeyValuePair<string, string>("91ba 91ba",           "è"),
 
-            new KeyValuePair<string, string>("e580 91bc 91bc",      "ê"),
-            new KeyValuePair<string, string>("6180 91bc 91bc",      "ê"),
             new KeyValuePair<string, string>("91bc 91bc",           "ê"),
 
 
@@ -304,7 +302,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("e980 13a4 13a4",      "ì"), //e9 = i
             new KeyValuePair<string, string>("13a4 13a4",           "ì"),
 
-            new KeyValuePair<string, string>("e980 913d 913d",      "î"),
             new KeyValuePair<string, string>("913d 913d",           "î"),
 
             new KeyValuePair<string, string>("e980 92b9 92b9",      "ï"),
@@ -315,8 +312,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("6f80 1326 1326",      "ò"),
 
             new KeyValuePair<string, string>("913e 913e",           "ô"),
-            new KeyValuePair<string, string>("ef80 913e 913e",      "ô"),
-            new KeyValuePair<string, string>("6f80 913e 913e",      "ô"),
 
             new KeyValuePair<string, string>("13b3 13b3",           "ö"),
             new KeyValuePair<string, string>("ef80 13b3 13b3",      "ö"),
@@ -326,7 +321,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("7580 13b3 13b3",      "ù"), //u=75
             new KeyValuePair<string, string>("92bc 92bc",           "ù"),
 
-            new KeyValuePair<string, string>("7580 91bf 91bf",      "û"),
             new KeyValuePair<string, string>("91bf 91bf",           "û"),
 
             new KeyValuePair<string, string>("7580 9225 9225",      "ü"),
@@ -404,35 +398,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             new KeyValuePair<string, string>("d580 923d 923d",      "Û"),
         };
 
-        private static readonly Dictionary<string, string> LettersCodeLookup = BuildLettersCodeLookup();
-
-        // GetCodeFromLetter used to walk all 339 entries of LetterDictionary with a LINQ
-        // predicate for every character written, which made writing an .scc quadratic in the
-        // table size. These reverse maps answer the same question in one probe; "first entry
-        // wins" matches FirstOrDefault's behaviour for the duplicate values in the table.
-        private static readonly Dictionary<string, string> CodeFromLetterLookup = BuildCodeFromLetterLookup();
         private static readonly Dictionary<char, string> CodeFromCharLookup = BuildCodeFromCharLookup();
 
-        private static Dictionary<string, string> BuildCodeFromLetterLookup()
-        {
-            var lookup = new Dictionary<string, string>(LetterDictionary.Count, StringComparer.Ordinal);
-            foreach (var p in LetterDictionary)
-            {
-                if (p.Value != null && !lookup.ContainsKey(p.Value))
-                {
-                    lookup.Add(p.Value, p.Key);
-                }
-            }
+        private static readonly Dictionary<char, char> ExtendedCharWriteFallbacks = CodeFromCharLookup
+            .Where(pair => IsExtendedCharCode(pair.Value))
+            .ToDictionary(pair => pair.Key, pair => GetExtendedCharFallback(pair.Key));
 
-            return lookup;
-        }
+        private static readonly Dictionary<string, string> LettersCodeLookup = BuildLettersCodeLookup();
 
         private static Dictionary<char, string> BuildCodeFromCharLookup()
         {
             var lookup = new Dictionary<char, string>(LetterDictionary.Count);
             foreach (var p in LetterDictionary)
             {
-                if (p.Value != null && p.Value.Length == 1 && !lookup.ContainsKey(p.Value[0]))
+                // Use the first single-word mapping. Parity-stripped aliases follow the canonical codes.
+                if (p.Key.Length <= 4 && p.Value.Length == 1 && !lookup.ContainsKey(p.Value[0]))
                 {
                     lookup.Add(p.Value[0], p.Key);
                 }
@@ -456,28 +436,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            foreach (var p in LetterDictionary)
+            // Only extended characters overwrite a fallback. Special characters (0x11)
+            // occupy their own cell, so a preceding plain letter must survive.
+            foreach (var pair in ExtendedCharWriteFallbacks)
             {
-                if (!IsExtendedCharCode(p.Key) || p.Value.Length != 1)
-                {
-                    continue;
-                }
-
-                var fallback = GetExtendedCharFallback(p.Value[0]);
-                if (fallback == null)
-                {
-                    continue;
-                }
-
-                var fallbackCode = LetterDictionary.FirstOrDefault(x => x.Value == fallback).Key;
-                if (fallbackCode != null && fallbackCode.Length == 2)
-                {
-                    var combined = fallbackCode + "80 " + p.Key;
-                    if (!lookup.ContainsKey(combined))
-                    {
-                        lookup.Add(combined, p.Value);
-                    }
-                }
+                var code = CodeFromCharLookup[pair.Key];
+                var combined = CodeFromCharLookup[pair.Value] + "80 " + code;
+                lookup[combined] = pair.Key.ToString();
+                lookup[combined + " " + code] = pair.Key.ToString();
             }
 
             return lookup;
@@ -492,18 +458,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     code.StartsWith("93", StringComparison.Ordinal));
         }
 
-        private static string GetExtendedCharFallback(char ch)
+        private static char GetExtendedCharFallback(char ch)
         {
             switch (ch)
             {
-                case 'ß': return "s";
+                case 'ß': return 's';
                 case '«':
                 case '»':
                 case '“':
-                case '”': return "\"";
+                case '”': return '"';
                 case '‘':
-                case '’': return "'";
-                case '—': return "-";
+                case '’': return '\'';
+                case '¡': return '!';
+                case 'Ø': return 'O';
+                case 'ø': return 'o';
+                case '━': return '-';
             }
 
             var stripped = new StringBuilder();
@@ -516,54 +485,15 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
 
             var result = stripped.ToString();
-            return result.Length == 1 && result[0] != ch && result[0] < 0x80 ? result : null;
+            return result.Length == 1 && result[0] != ch && result[0] < 0x80 ? result[0] : ' ';
         }
-
-        // Writer counterpart of the combined decode entries: insert the standard fallback
-        // letter before each extended character, as CEA-608 decoders erase it again.
-        // Without it, spec-compliant decoders erase the real preceding character instead
-        // ("schön" displayed as "scön").
-        private static readonly Lazy<Dictionary<char, char>> ExtendedCharWriteFallbacks = new Lazy<Dictionary<char, char>>(() =>
-        {
-            // The first dictionary entry per character is what the encoder emits. Some
-            // characters already encode as a multi-word "fallback + extended" sequence
-            // (e.g. ä = "6180 1331 1331") - only characters that encode as a bare
-            // extended code need a fallback inserted.
-            var primaryCodes = new Dictionary<char, string>();
-            foreach (var p in LetterDictionary)
-            {
-                if (p.Value.Length == 1 && !primaryCodes.ContainsKey(p.Value[0]))
-                {
-                    primaryCodes.Add(p.Value[0], p.Key);
-                }
-            }
-
-            var map = new Dictionary<char, char>();
-            foreach (var kvp in primaryCodes)
-            {
-                var ch = kvp.Key;
-                if (ch == '’' || !IsExtendedCharCode(kvp.Value))
-                {
-                    continue; // '’' has its own encode branch
-                }
-
-                var fallback = GetExtendedCharFallback(ch);
-                var fallbackCode = fallback == null ? null : LetterDictionary.FirstOrDefault(x => x.Value == fallback).Key;
-                if (fallbackCode != null && fallbackCode.Length == 2)
-                {
-                    map.Add(ch, fallback[0]);
-                }
-            }
-
-            return map;
-        });
 
         private static string InsertExtendedCharFallbacks(string text)
         {
             var sb = new StringBuilder(text.Length + 4);
             foreach (var ch in text)
             {
-                if (ExtendedCharWriteFallbacks.Value.TryGetValue(ch, out var fallback))
+                if (ExtendedCharWriteFallbacks.TryGetValue(ch, out var fallback))
                 {
                     sb.Append(fallback);
                 }
@@ -1126,7 +1056,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // Transliterate characters CEA-608 has no code for (they would otherwise be
             // written as spaces and silently disappear). Before the line-length fix-up so
             // the expanded text is what gets measured.
-            text = text.Replace("…", "...")
+            text = text.Replace('~', '∼').Replace('—', '━').Replace('■', '█')
+                .Replace("…", "...")
                 .Replace("Æ", "AE")
                 .Replace("æ", "ae")
                 .Replace("Œ", "OE")
@@ -1160,10 +1091,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 styleCodes.Clear();
                 text = ReplaceStyleTagsWithMidRowCodes(line.Trim(), style, styleCodes);
-                if (count > 0)
-                {
-                    sb.Append(' ');
-                }
 
                 // The text now holds one marker per mid-row code, and a mid-row code takes one
                 // screen cell (it shows as a space) - so its length is the width to center.
@@ -1171,135 +1098,41 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 sb.Append(centerCodes);
                 count++;
                 text = InsertExtendedCharFallbacks(text); // after centering - fallback chars are erased again and take no screen cell
-                int i = 0;
                 int styleCodeIndex = 0;
-                string code = string.Empty;
-
-                while (i < text.Length)
+                bool pendingByte = false;
+                foreach (var ch in text)
                 {
-                    string newCode;
-                    if (text[i] == StyleMarker)
+                    var code = ch == StyleMarker ? styleCodes[styleCodeIndex++] :
+                        CodeFromCharLookup.TryGetValue(ch, out var glyph) ? glyph : "20";
+                    if (code.Length == 2)
                     {
-                        newCode = styleCodes[styleCodeIndex];
-                        styleCodeIndex++;
-                    }
-                    else if (text[i] == '’')
-                    {
-                        if (code.Length == 4)
+                        sb.Append(code);
+                        if (pendingByte)
                         {
-                            sb.Append(code + " ");
-                            code = string.Empty;
+                            sb.Append(' ');
                         }
 
-                        if (code.Length == 0)
-                        {
-                            code = "80";
-                        }
-
-                        if (code.Length == 2)
-                        {
-                            code += "a7";
-                            sb.Append(code + " ");
-                        }
-
-                        code = "9229";
-                        newCode = "";
+                        pendingByte = !pendingByte;
+                        continue;
                     }
-                    else
+
+                    // A control or special/extended character occupies a whole word, sent twice.
+                    if (pendingByte)
                     {
-                        newCode = GetCodeFromLetter(text[i]) ?? GetCodeFromLetter(" ");
+                        sb.Append("80 ");
+                        pendingByte = false;
                     }
 
-                    if (code.Length == 2 && newCode.Length == 4)
-                    {
-                        code += "80";
-                    }
-
-                    if (code.Length == 4)
-                    {
-                        sb.Append(code + " ");
-                        if (code.StartsWith('9') || code.StartsWith('8')) // control codes must be double
-                        {
-                            sb.Append(code + " ");
-                        }
-
-                        code = string.Empty;
-                    }
-
-                    if (code.Length == 2 && newCode.Length == 2)
-                    {
-                        code += newCode;
-                        newCode = string.Empty;
-                    }
-
-                    if (newCode.Length == 4 && code.Length == 0)
-                    {
-                        code = newCode;
-                    }
-                    else if (newCode.Length == 2 && code.Length == 0)
-                    {
-                        code = newCode;
-                    }
-                    else if (newCode.Length > 4)
-                    {
-                        if (code.Length == 2)
-                        {
-                            code += "80";
-                            sb.Append(code + " ");
-                            if (code.StartsWith('9') || code.StartsWith('8')) // control codes must be double
-                            {
-                                sb.Append(code + " ");
-                            }
-
-                            code = string.Empty;
-                        }
-                        else if (code.Length == 4)
-                        {
-                            sb.Append(code + " ");
-                            if (code.StartsWith('9') || code.StartsWith('8')) // control codes must be double
-                            {
-                                sb.Append(code + " ");
-                            }
-
-                            code = string.Empty;
-                        }
-
-                        sb.Append(newCode.TrimEnd() + " ");
-                    }
-
-                    i++;
+                    sb.Append(code).Append(' ').Append(code).Append(' ');
                 }
 
-                if (code.Length == 2)
+                if (pendingByte)
                 {
-                    code += "80";
-                }
-
-                if (code.Length == 4)
-                {
-                    sb.Append(code);
-                    if (code.StartsWith('9') || code.StartsWith('8')) // control codes must be double
-                    {
-                        sb.Append(" " + code);
-                    }
+                    sb.Append("80 ");
                 }
             }
 
             return sb.ToString().Trim();
-        }
-
-        private static string GetCodeFromLetter(string letter)
-        {
-            return letter != null && CodeFromLetterLookup.TryGetValue(letter, out var code) ? code : null;
-        }
-
-        /// <summary>
-        /// <see cref="GetCodeFromLetter(string)"/> for a single character, so the writer does not
-        /// have to allocate a one-character string per character of every line.
-        /// </summary>
-        private static string GetCodeFromLetter(char letter)
-        {
-            return CodeFromCharLookup.TryGetValue(letter, out var code) ? code : null;
         }
 
         private static string GetLetterFromCode(string hexCode)
@@ -1609,15 +1442,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     // breaks further below (see IsPreambleAddressCode) instead of being skipped. (#9803)
                     if (part != "94ae" && part != "9420" && part != "94ad" && part != "9426" && part != "9425" && part != "9429")
                     {
-
-                        // skewed apostrophe "’"
-                        if (part == "9229" && k < parts.Length - 1 && parts[k + 1] == "9229" && sb.EndsWith('\''))
-                        {
-                            sb.Remove(sb.Length - 1, 1);
-                            sb.Append("’");
-                            k += 2;
-                            continue;
-                        }
 
                         // 3 codes
                         if (k < parts.Length - 2)
