@@ -30052,11 +30052,6 @@ public partial class MainViewModel :
                     {
                         if (!IsImageSubtitleTrack(result.SelectedMatroskaTrack))
                         {
-                            // File name + "converted" flag are set by LoadMatroskaSubtitle itself, so the
-                            // auto-import (single track) path gets them too - it used to stay "Untitled"
-                            // until the first save (#12848).
-                            SelectAndScrollToRow(0);
-
                             if (Se.Settings.Video.AutoOpen)
                             {
                                 if (fileName.EndsWith("mkv", StringComparison.OrdinalIgnoreCase))
@@ -30223,6 +30218,8 @@ public partial class MainViewModel :
         // of the "Default Save as format" setting, which suggested .srt for an ASSA track (#16899).
         _formatChangedByUser = SelectedSubtitleFormat is not SubRip;
 
+        // Both auto-import and the track picker need the editor and selection cache initialized.
+        SelectAndScrollToRow(0);
         return true;
     }
 
