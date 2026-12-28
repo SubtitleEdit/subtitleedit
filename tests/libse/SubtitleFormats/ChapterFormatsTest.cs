@@ -118,6 +118,43 @@ public class ChapterFormatsTest
         Assert.Equal("a=b; c #2 \\ d", chapters[0].Title);
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void FfmpegMetadataChapters_ReadsContinuedTitles(string newline)
+    {
+        var text = string.Join(newline, new[]
+        {
+            ";FFMETADATA1",
+            "[CHAPTER]", "TIMEBASE=1/1000", "START=0", "END=2000",
+            @"title=Opening\", @"Behind the scenes\", @"[CHAPTER] \#2",
+            "[CHAPTER]", "TIMEBASE=1/1000", "START=2000", "END=3000", "title=Finale",
+        });
+
+        var chapters = LoadChapters(new FfmpegMetadataChapters(), text);
+
+        Assert.Equal(2, chapters.Count);
+        Assert.Equal("Opening Behind the scenes [CHAPTER] #2", chapters[0].Title);
+        Assert.Equal(2000, chapters[1].StartMilliseconds);
+        Assert.Equal("Finale", chapters[1].Title);
+    }
+
+    [Fact]
+    public void FfmpegMetadataChapters_LiteralBackslashDoesNotConsumeNextChapter()
+    {
+        var text = FfmpegMetadataChapters.ToFfmpegMetadata(new List<Chapter>
+        {
+            new Chapter(0, @"Opening\"),
+            new Chapter(2000, "Finale"),
+        });
+
+        var chapters = LoadChapters(new FfmpegMetadataChapters(), text);
+
+        Assert.Equal(2, chapters.Count);
+        Assert.Equal(@"Opening\", chapters[0].Title);
+        Assert.Equal("Finale", chapters[1].Title);
+    }
+
     [Fact]
     public void FfmpegMetadataChapters_HonoursTimeBase()
     {

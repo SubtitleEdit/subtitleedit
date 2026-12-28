@@ -43,9 +43,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             double? start = null;
             var title = string.Empty;
 
-            foreach (var rawLine in lines)
+            for (var i = 0; i < lines.Count; i++)
             {
-                var line = rawLine.Trim();
+                var line = lines[i].Trim();
                 if (line.Equals("[CHAPTER]", StringComparison.OrdinalIgnoreCase))
                 {
                     AddIfComplete(chapters, start, title);
@@ -77,6 +77,22 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 if (idx < 1)
                 {
                     continue;
+                }
+
+                // An escaped newline is part of the value, even if the next line looks like a section.
+                // Keep chapter titles on one line, just as we do when writing them.
+                var part = lines[i];
+                StringBuilder continued = null;
+                while (i + 1 < lines.Count && (part.Length - part.TrimEnd('\\').Length) % 2 == 1)
+                {
+                    continued ??= new StringBuilder();
+                    continued.Append(part, 0, part.Length - 1).Append(' ');
+                    part = lines[++i];
+                }
+
+                if (continued != null)
+                {
+                    line = continued.Append(part).ToString().Trim();
                 }
 
                 var key = line.Substring(0, idx).Trim();
