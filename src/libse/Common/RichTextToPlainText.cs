@@ -209,7 +209,18 @@ namespace Nikse.SubtitleEdit.Core.Common
                             {
                                 c += 0x10000;
                             }
-                            outText.Append(char.ConvertFromUtf32(c));
+
+                            // \u holds one UTF-16 code unit, so an emoji is written as two of them (a surrogate
+                            // pair). ConvertFromUtf32 throws on either half.
+                            if (c >= 0xD800 && c <= 0xDFFF)
+                            {
+                                outText.Append((char)c);
+                            }
+                            else
+                            {
+                                outText.Append(char.ConvertFromUtf32(c));
+                            }
+
                             curskip = ucskip;
                         }
 
