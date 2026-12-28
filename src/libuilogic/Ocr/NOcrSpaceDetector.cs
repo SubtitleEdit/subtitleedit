@@ -397,6 +397,14 @@ public class NOcrSpaceDetector
             return 0;
         }
 
+        // A t crossbar and the foot of a capital A narrow the box gap
+        // in words such as "contact Antenna". Check the ink as well.
+        if (left.Text == "t" && c == 'A' && gap >= a.Height * 0.3 &&
+            index + 1 < matches.Count && matches[index + 1].Text is [var following] && char.IsLower(following))
+        {
+            return UprightWordGap(first, second);
+        }
+
         // A projecting f and T can leave a narrow gap in "of Tong".
         // Require a separate word "of" and a capital followed by lowercase.
         if (left.Text == "f" && c == 'T' && index >= 2 && matches[index - 2].Text == "o" &&
@@ -550,6 +558,10 @@ public class NOcrSpaceDetector
                     i + 2 < matches.Count && matches[i + 2].Text is "d" or "s" or "m" or "t" &&
                     (i + 3 == matches.Count || matches[i + 3].Text is not ("'" or "’") &&
                         !IsAlphanumeric(matches[i + 3])) => a.Height * 0.35,
+                // Short exclamations can set the space threshold from
+                // the gap between repeated letters alone ("Ah h!").
+                _ when left.Text == right.Text && IsAlphanumeric(left) && a.Height == b.Height &&
+                    FollowedBy(i + 1, "!", 1) => a.Height * 0.21,
                 // On short lines such as "Ik..." the ellipsis can lower the
                 // space threshold below the side bearings of the capital I.
                 ("I", "k") when (i == 1 || string.IsNullOrWhiteSpace(matches[i - 2].Text)) &&
@@ -559,6 +571,9 @@ public class NOcrSpaceDetector
                 (".", _) when StartsWithEllipsis(i) && IsAlphanumeric(right) => a.Height * 1.5,
                 ("¿" or "¡", _) when IsAlphanumeric(right) => a.Height * 0.25,
                 (_, ",") when IsAlphanumeric(left) => a.Height * 0.15,
+                // The gap before an ellipsis can match the tracking
+                // between its dots, even after a short lowercase letter.
+                (_, ".") when IsAlphanumeric(left) && FollowedBy(i + 1, ".", 2) => Math.Max(b.Height * 1.8, a.Height * 0.25),
                 (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
                 // The hollow hook can inflate the measured gap. Require the
                 // opening ¿ so French question spacing is left alone.
@@ -572,6 +587,26 @@ public class NOcrSpaceDetector
             {
                 matches.RemoveAt(i);
             }
+        }
+
+        // A space before the next punctuation mark may still be pending removal.
+        bool FollowedBy(int index, string mark, int count)
+        {
+            for (var n = 0; n < count; n++)
+            {
+                index++;
+                if (index < matches.Count && matches[index].Text == " ")
+                {
+                    index++;
+                }
+
+                if (index >= matches.Count || matches[index].Text != mark)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         bool IsEllipsisGap(int i)

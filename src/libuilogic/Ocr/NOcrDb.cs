@@ -1011,7 +1011,7 @@ public class NOcrDb
         var word = new string(after.TakeWhile(char.IsLetter).ToArray()).Replace('V', 'v');
         return word is ['n', 'd' or 'v' or 'u', ..] or ['r', 'e', 'n', ..] ||
                _french && word is "ci" or ['n', 's' or 'c' or 't', ..] or ['m', 'p', ..] or ['d', 'e', 'n', ..] or "rak" ||
-               _dutch && word is "Q" or "edere" or "edereen" or "emand";
+               _dutch && word is "Q" or "edere" or "edereen" or "emand" or ['n', 't', ..];
     }
 
     // A Spanish word cannot start with l followed by these consonant

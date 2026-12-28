@@ -303,6 +303,16 @@ public class NOcrSpaceDetectorTests
     }
 
     [Fact]
+    public void TrailingEllipsis_AllowsMoreTrackingThanASinglePeriod()
+    {
+        Assert.Equal("n...", Fix(Mark("n", 0, 62), new(" "), Mark(".", 29, 12),
+            new(" "), Mark(".", 62, 12), new(" "), Mark(".", 95, 12)));
+        Assert.Equal("n .", Fix(Mark("n", 0, 62), new(" "), Mark(".", 29, 12)));
+        Assert.Equal("n ...", Fix(Mark("n", 0, 62), new(" "), Mark(".", 49, 12),
+            Mark(".", 82, 12), Mark(".", 115, 12)));
+    }
+
+    [Fact]
     public void Ellipsis_JoinsDotsAndOnlyAttachesToFollowingWordAtLineStart()
     {
         Assert.Equal("...in", Fix(Mark(".", 0), new(" "), Mark(".", 21), new(" "), Mark(".", 43),
