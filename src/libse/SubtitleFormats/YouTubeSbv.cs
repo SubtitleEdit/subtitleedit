@@ -67,7 +67,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 // A new line is missing between two paragraphs (buggy srt file)
                 if (_expecting == ExpectingLine.Text && i + 1 < lines.Count &&
                     _paragraph != null && !string.IsNullOrEmpty(_paragraph.Text) &&
-                    RegexTimeCodes.IsMatch(lines[i]))
+                    TryReadTimeCodesLine(line, null))
                 {
                     ReadLine(subtitle, string.Empty, string.Empty);
                 }
@@ -133,7 +133,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static bool IsText(string text)
         {
-            if (string.IsNullOrWhiteSpace(text) || Utilities.IsInteger(text) || RegexTimeCodes.IsMatch(text))
+            if (string.IsNullOrWhiteSpace(text) || Utilities.IsInteger(text) || TryReadTimeCodesLine(text, null))
             {
                 return false;
             }
@@ -148,12 +148,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static bool TryReadTimeCodesLine(string inputLine, Paragraph paragraph)
         {
-            var line = inputLine.Replace('.', ':').Replace('،', ',').Replace('¡', ':');
+            var line = inputLine.TrimEnd().Replace('،', ',').Replace('¡', ':');
+            // While reading dialogue, don't turn dotted numbers into cue boundaries.
+            if (paragraph != null)
+            {
+                line = line.Replace('.', ':');
+            }
 
             if (RegexTimeCodes.IsMatch(line))
             {
-                line = line.Replace(',', ':');
-                string[] parts = line.RemoveChar(' ').Split(':', ',');
+                string[] parts = line.Split(':', ',', '.');
                 try
                 {
                     int startHours = int.Parse(parts[0]);
@@ -164,8 +168,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     int endMinutes = int.Parse(parts[5]);
                     int endSeconds = int.Parse(parts[6]);
                     int endMilliseconds = int.Parse(parts[7]);
-                    paragraph.StartTime = new TimeCode(startHours, startMinutes, startSeconds, startMilliseconds);
-                    paragraph.EndTime = new TimeCode(endHours, endMinutes, endSeconds, endMilliseconds);
+                    if (paragraph != null)
+                    {
+                        paragraph.StartTime = new TimeCode(startHours, startMinutes, startSeconds, startMilliseconds);
+                        paragraph.EndTime = new TimeCode(endHours, endMinutes, endSeconds, endMilliseconds);
+                    }
                     return true;
                 }
                 catch
