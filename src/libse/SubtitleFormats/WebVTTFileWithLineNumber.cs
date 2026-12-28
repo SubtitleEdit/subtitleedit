@@ -46,7 +46,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 sb.Append(count);
                 sb.AppendLine();
-                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p), style, Environment.NewLine));
+                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle.OriginalFormat), style, Environment.NewLine));
                 count++;
             }
 
@@ -166,7 +166,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             foreach (var paragraph in subtitle.Paragraphs)
             {
                 paragraph.Text = WebVTT.ColorWebVttToHtml(paragraph.Text);
-                paragraph.Text = System.Net.WebUtility.HtmlDecode(paragraph.Text);
+                paragraph.Text = WebVTT.EscapeDecodeText(paragraph.Text, decodeHtml: true);
             }
 
             if (numbers == 0 || numbers < subtitle.Paragraphs.Count / 2 && !new WebVTT().IsMine(lines, fileName))

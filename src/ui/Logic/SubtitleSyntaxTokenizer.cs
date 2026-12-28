@@ -524,7 +524,9 @@ public static class SubtitleSyntaxTokenizer
                     inYttSpanTag = YttPenLookup.IsActive && elementEnd == elementStart + 1 && text[elementStart] == 's';
                     if (elementEnd > elementStart)
                     {
-                        Add(elementStart, elementEnd, elementColor);
+                        var isTimestamp = char.IsAsciiDigit(c2) && elementEnd < text.Length && text[elementEnd] == '>' &&
+                                          WebVttSourceSyntaxHighlighting.IsCueTimestamp(text.AsSpan(i, elementEnd - i + 1));
+                        Add(elementStart, elementEnd, isTimestamp ? SubRipSourceSyntaxHighlighting.TimeColor : elementColor);
                         i = elementEnd - 1;
                     }
                 }

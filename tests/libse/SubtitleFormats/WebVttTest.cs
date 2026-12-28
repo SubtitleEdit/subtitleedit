@@ -274,6 +274,48 @@ public class WebVttTest
         Assert.Equal("Show <00:02.000> & <00:00:03.250>", Assert.Single(subtitle.Paragraphs).Text);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NumberedAndPlainWebVttKeepLiteralAndNativeTimestampsSeparate(bool numbered)
+    {
+        const string cue = "Show &lt;00:02.000&gt; <00:02.500>and &#60;00:03.000&#62;";
+        var header = numbered ? "WEBVTT FILE\n\n1" : "WEBVTT\n";
+        var subtitle = LoadWebVttSubtitle(header + "\n00:00:01.000 --> 00:00:05.000\n" + cue, numbered);
+        SubtitleFormat source = numbered ? new WebVTTFileWithLineNumber() : new WebVTT();
+        SubtitleFormat other = numbered ? new WebVTT() : new WebVTTFileWithLineNumber();
+        const string expected = "Show &lt;00:02.000&gt; <00:02.500>and &lt;00:03.000&gt;";
+        Assert.Contains(expected, source.ToText(subtitle, string.Empty));
+        source.RemoveNativeFormatting(subtitle, other);
+        var converted = other.ToText(subtitle, string.Empty);
+        Assert.Contains(expected, converted);
+        var reopened = LoadWebVttSubtitle(converted, !numbered);
+        other.RemoveNativeFormatting(reopened, new SubRip());
+        Assert.Equal("Show <00:02.000> and <00:03.000>", Assert.Single(reopened.Paragraphs).Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SubRipTimestampsStayVisibleWhenExportedToWebVtt(bool numbered)
+    {
+        const string cue = "Show <00:02.000> and <00:00:03.500>";
+        var lines = new List<string> { "1", "00:00:01,000 --> 00:00:05,000", cue };
+        SubtitleFormat target = numbered ? new WebVTTFileWithLineNumber() : new WebVTT();
+        const string expected = "Show &lt;00:02.000&gt; and &lt;00:00:03.500&gt;";
+        Assert.Contains(expected, target.ToText(Subtitle.Parse(lines, ".srt"), string.Empty));
+
+        var source = new SubRip();
+        var subtitle = new Subtitle();
+        source.LoadSubtitle(subtitle, lines, "test.srt");
+        source.RemoveNativeFormatting(subtitle, target);
+        var output = target.ToText(subtitle, string.Empty);
+        Assert.Contains(expected, output);
+        var reopened = LoadWebVttSubtitle(output, numbered);
+        target.RemoveNativeFormatting(reopened, source);
+        Assert.Equal(cue, Assert.Single(reopened.Paragraphs).Text);
+    }
+
     [Fact]
     public void LoadSubtitleDoesNotMergeCuesWithDifferentTimeCodes()
     {
