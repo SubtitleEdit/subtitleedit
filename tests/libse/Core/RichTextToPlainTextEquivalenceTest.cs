@@ -155,8 +155,13 @@ public class RichTextToPlainTextEquivalenceTest
             }
             else if (!string.IsNullOrEmpty(character))
             {
-                curskip = 0;
-                if (character == "~")
+                // Intentional correction to the original reader: a control symbol
+                // consumes one Unicode fallback character, including escaped braces.
+                if (curskip > 0)
+                {
+                    curskip--;
+                }
+                else if (character == "~")
                 {
                     if (!ignorable)
                     {

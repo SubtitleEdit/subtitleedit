@@ -1,4 +1,5 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.Core;
 
@@ -49,4 +50,45 @@ public class RichTextToPlainTextTest
         }
     }
 
+    [Fact]
+    public void EmojiSurvivesRtfRoundTrip()
+    {
+        var rtf = RichTextToPlainText.ConvertToRtf("Smile \U0001F600 now");
+        Assert.Equal("Smile \U0001F600 now", RichTextToPlainText.ConvertToText(rtf).Trim());
+    }
+
+    /// <summary>
+    /// Word and WordPad write \u as a signed 16-bit number, with a fallback character after each half.
+    /// </summary>
+    [Theory]
+    [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179?\u-8704? now\par}")]
+    [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179\'5f\u-8704\'5f now\par}")]
+    [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179\{\u-8704\} now\par}")]
+    [InlineData(@"{\rtf1\ansi\uc1 Smile \u-10179\~\u-8704\\ now\par}")]
+    [InlineData(@"{\rtf1\ansi\uc0 Smile \u55357 \u56832  now\par}")]
+    public void EmojiInSignedAndUnsignedNotation(string rtf)
+    {
+        Assert.Equal("Smile \U0001F600 now", RichTextToPlainText.ConvertToText(rtf).Trim());
+    }
+
+    [Fact]
+    public void EscapedFallbackSymbolsCountOnceEach()
+    {
+        Assert.Equal("Å!", RichTextToPlainText.ConvertToText(@"{\rtf1\ansi\uc2\u197\\\~!}"));
+    }
+
+    [Fact]
+    public void RtfSubtitleWithEmojiCanBeOpened()
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Smile \U0001F600 now", 1000, 3000));
+        subtitle.Paragraphs.Add(new Paragraph("Second line", 4000, 6000));
+        var lines = new Rtf1().ToText(subtitle, "title").SplitToLines();
+
+        var loaded = Subtitle.Parse(lines, ".rtf");
+
+        Assert.NotNull(loaded);
+        Assert.Equal(2, loaded.Paragraphs.Count);
+        Assert.Equal("Smile \U0001F600 now", loaded.Paragraphs[0].Text);
+    }
 }
