@@ -869,11 +869,16 @@ public class MainReadOnlyOriginalTests
             var match = ImportOriginalHelper.MatchOriginalLines(vm.Subtitles, original);
             InvokeImportOriginalSubtitle(vm, "original.srt", original, match, isReadOnly: false);
             Assert.True(vm.IsShowingOriginalNonMatchingLines);
+            Assert.Equal(4, vm.Subtitles.Count);
+
+            // Retiming the translation puts it closer to the preceding original. Its link
+            // must still win over both the nearest start time and the old row index.
+            vm.Subtitles[^1].StartTime = TimeSpan.FromMilliseconds(41900);
             SetPrivateField(vm, "_changeSubtitleHash", vm.GetFastHash());
 
             Dispatcher.UIThread.RunJobs();
             vm.SubtitleGrid.SelectedItem = vm.Subtitles[^1];
-            Assert.Equal(4, vm.Subtitles.Count);
+            Assert.Same(vm.Subtitles[^1], vm.SelectedSubtitle);
 
             await InvokeFileCloseTranslation(vm);
             Dispatcher.UIThread.RunJobs();
