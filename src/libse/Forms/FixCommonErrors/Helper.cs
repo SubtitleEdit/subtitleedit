@@ -418,16 +418,12 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return !lines[0].HasSentenceEnding();
         }
 
-        /// <summary>
-        /// True if the line starts with a dash written against a digit, like "-10 degrees" - a minus sign, not a dialog dash.
-        /// </summary>
-        internal static bool StartsWithMinusSign(string lineWithoutTags)
+        public static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i)
         {
-            var line = lineWithoutTags.TrimStart();
-            return line.Length > 1 && "-\u2010\u2011\u2012\u2013\u2212".IndexOf(line[0]) >= 0 && char.IsDigit(line[1]);
+            return FixHyphensRemoveForSingleLine(subtitle, input, i, noSpace: true);
         }
 
-        public static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i)
+        internal static string FixHyphensRemoveForSingleLine(Subtitle subtitle, string input, int i, bool noSpace)
         {
             if (string.IsNullOrEmpty(input) || input.Contains(". -"))
             {
@@ -456,11 +452,11 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             var text = input;
             if (HasDash(text, "-"))
             {
-                text = FixDash(subtitle, i, text, "-");
+                text = FixDash(subtitle, i, text, "-", noSpace);
             }
             else if (HasDash(text, "‐")) // unicode dash
             {
-                text = FixDash(subtitle, i, text, "‐"); // unicode dash
+                text = FixDash(subtitle, i, text, "‐", noSpace); // unicode dash
             }
             else if (text.StartsWith("<font ", StringComparison.Ordinal))
             {
@@ -479,7 +475,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return text;
         }
 
-        private static string FixDash(Subtitle subtitle, int i, string text, string dash)
+        private static string FixDash(Subtitle subtitle, int i, string text, string dash, bool noSpace)
         {
             var prev = subtitle.GetParagraphOrDefault(i - 1);
             // RemoveHtmlTags strips SSA tags too, so it is not free - run it once per call
@@ -493,8 +489,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 var startHyphenCount = 0;
                 foreach (var line in noTagLines)
                 {
-                    if (line.AsSpan().TrimStart().StartsWith(dash.AsSpan(), StringComparison.Ordinal))
+                    var trimmed = line.AsSpan().TrimStart();
+                    if (trimmed.StartsWith(dash.AsSpan(), StringComparison.Ordinal))
                     {
+                        if (DialogDashStyle.KeepMinus(trimmed, noSpace))
+                        {
+                            return text;
+                        }
+
                         startHyphenCount++;
                     }
                 }
@@ -521,14 +523,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                             text = text.Remove(idx, 1).TrimStart();
                             idx = text.IndexOf(dash, StringComparison.Ordinal);
                             st = new StrippableText(text);
-                            if (idx >= 0 && st.Pre.Length >= idx)
+                            if (idx >= 0 && st.Pre.Length >= idx && !IsBeforeDigit(text, idx))
                             {
                                 text = text.Remove(idx, 1).TrimStart();
                                 st = new StrippableText(text);
                             }
 
                             idx = text.IndexOf(dash, StringComparison.Ordinal);
-                            if (idx >= 0 && st.Pre.Length >= idx)
+                            if (idx >= 0 && st.Pre.Length >= idx && !IsBeforeDigit(text, idx))
                             {
                                 text = text.Remove(idx, 1).TrimStart();
                             }
@@ -546,7 +548,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                                     text = text.Remove(idx, 1).TrimStart().Replace(Environment.NewLine + " ", Environment.NewLine);
                                     text = RemoveSpacesBeginLine(text);
                                     idx = text.IndexOf('-', indexOfNewLine);
-                                    if (idx >= 0 && idx < indexOfNewLine + 5)
+                                    if (idx >= 0 && idx < indexOfNewLine + 5 && !IsBeforeDigit(text, idx))
                                     {
                                         text = text.Remove(idx, 1).TrimStart();
                                         text = RemoveSpacesBeginLine(text);
@@ -559,6 +561,11 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             }
 
             return text;
+        }
+
+        private static bool IsBeforeDigit(string text, int index)
+        {
+            return index + 1 < text.Length && char.IsDigit(text[index + 1]);
         }
 
         private static bool HasDash(string text, string dash)

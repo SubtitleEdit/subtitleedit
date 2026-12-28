@@ -8,6 +8,28 @@ namespace SeConvTests.Core;
 
 public class FixCommonErrorsRunnerTest
 {
+    [Theory]
+    [InlineData("-Hello!\n-Hi!", "10 degrees outside.", "- -10°C.")]
+    [InlineData("- Hello!\n- Hi!", "-10 degrees outside.", "-10°C.")]
+    public void Run_DashRemovalUsesSpacingBeforeDialogFormatting(string dialog, string expected, string negative)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(dialog.Replace("\n", Environment.NewLine), 0, 1000));
+        subtitle.Paragraphs.Add(new Paragraph(dialog.Replace("\n", Environment.NewLine), 2000, 3000));
+        subtitle.Paragraphs.Add(new Paragraph("-10 degrees outside.", 4000, 5000));
+        subtitle.Paragraphs.Add(new Paragraph("- -10°C.", 6000, 7000));
+
+        FixCommonErrorsRunner.Run(subtitle, new[]
+        {
+            nameof(FixHyphensInDialog),
+            nameof(FixHyphensRemoveDashSingleLine),
+            nameof(RemoveDialogFirstLineInNonDialogs),
+        }, languageOverride: "en");
+
+        Assert.Equal(expected, subtitle.Paragraphs[2].Text);
+        Assert.Equal(negative, subtitle.Paragraphs[3].Text);
+    }
+
     [Fact]
     public void Run_MissingPeriod_DoesNotAddPeriodBeforeLoadedName()
     {
