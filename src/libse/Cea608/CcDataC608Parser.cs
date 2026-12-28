@@ -136,7 +136,7 @@ namespace Nikse.SubtitleEdit.Core.Cea608
             {
                 charCodes.Add(a);
 
-                if (b > 0)
+                if (b >= 0x20)
                 {
                     charCodes.Add(b);
                 }
