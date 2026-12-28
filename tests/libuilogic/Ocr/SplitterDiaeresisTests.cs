@@ -24,6 +24,24 @@ public class SplitterDiaeresisTests
             .ToList();
     }
 
+    [Theory]
+    [InlineData(31, 0, 3)]
+    [InlineData(31, 5, 5)]
+    [InlineData(29, 0, 5)]
+    public void DetachedDots_RequireAlignmentAboveTheStem(int leftX, int rightTop, int expected)
+    {
+        var glyphs = Split((canvas, paint) =>
+        {
+            canvas.DrawRect(0, 10, 20, 27, paint);
+            canvas.DrawRect(leftX, 0, 5, 5, paint);
+            canvas.DrawRect(35, 10, 5, 27, paint);
+            canvas.DrawRect(40, rightTop, 5, 5, paint);
+            canvas.DrawRect(56, 10, 19, 27, paint);
+        });
+
+        Assert.Equal(expected, glyphs.Count);
+    }
+
     [Fact]
     public void BoldDiaeresisWiderThanStem_StaysOneGlyph()
     {

@@ -1456,6 +1456,20 @@ public class NikseBitmapImageSplitter2
             return -1;
         }
 
+        // A narrow ï can split into three pieces. Walking right to left,
+        // attach the right dot to the stem first. The ordinary two-piece
+        // check below can then recognize the left dot on the next pass.
+        if (direction < 0 && index > 0 && b.Width * 3 <= b.Height &&
+            a.Height <= a.Width * 2 && a.Width <= a.Height * 2 &&
+            mark.Y + a.Height < glyph.Y && glyph.Y - mark.Y <= a.Height * 3 &&
+            parts[index - 1] is { NikseBitmap: { } other } left &&
+            glyph.X - (left.X + other.Width) is -1 or 0 && gap >= -1 &&
+            Math.Abs(left.Y - mark.Y) <= 1 && Math.Abs(other.Height - a.Height) <= 1 &&
+            Math.Abs(other.Width - a.Width) <= 1 && left.Y + other.Height < glyph.Y)
+        {
+            return index;
+        }
+
         // The glyph's top band: its rows down to the first empty one, which must leave a body below.
         var bandHeight = 0;
         while (bandHeight < b.Height && !IsRowEmpty(b, bandHeight))

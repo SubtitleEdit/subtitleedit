@@ -1212,6 +1212,23 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-handwritten-fireworks", "en", 32, "Fireworks Ta-dah! Let's set off fireworks when it's a little darker.")]
     [InlineData("sup-italian-alza", "it", 32, "- Ho fatto qualcosa di sbagliato ? - Chiudi quella cazzo di bocca ! Alza le mani !")]
     [InlineData("sup-of-tong", "en", 32, "To avenge the death of Master, to avenge the name of Tong Saan,")]
+    [InlineData("sup-large-opening-quotes", "en", 65, "\"eXistenZ.\"")]
+    [InlineData("sup-large-apostrophes", "en", 65, "It's new, it's from Antenna Research and it's here,")]
+    [InlineData("sup-large-dots", "en", 65, "So...")]
+    [InlineData("sup-large-exclamation", "en", 65, "Ahh!")]
+    [InlineData("sup-contact-antenna", "en", 65, "I will contact Antenna right away and have them come to collect you.")]
+    [InlineData("sup-large-trailing-dots", "en", 65, "- Here we go. - You...")]
+    [InlineData("sup-large-slash", "en", 65, "I-/ didn't mean to say that.")]
+    [InlineData("sup-large-closing-quotes", "en", 65, "Yeah. Their corporate slogan should be \"Enemies of Reality.\"")]
+    [InlineData("sup-large-ill", "en", 65, "I'll have some. If you make sure there's some mutated amphibian...")]
+    [InlineData("sup-dutch-raised-quote", "nl", 65, "Ze zou ze 't liefst aan niemand tonen.")]
+    [InlineData("sup-dutch-contraction", "nl", 65, "en je verknalde m'n cocon.")]
+    [InlineData("sup-dutch-antenna", "nl", 65, "Ik laat Antenna meteen enkele mensen sturen.")]
+    [InlineData("sup-dutch-final-dot", "nl", 65, "Wilt u deze ? - Ja.")]
+    [InlineData("sup-dutch-trailing-dots", "nl", 65, "Gewoon...")]
+    [InlineData("sup-dutch-infected", "nl", 65, "Ben ik geïnfecteerd ? Wacht even.")]
+    [InlineData("sup-dutch-intussen", "nl", 65, "Intussen kunnen we niet spelen.")]
+    [InlineData("sup-dutch-influence", "nl", 65, "Zijn beïnvloeding beviel me niet.")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1327,6 +1344,7 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-italic-crawl", "en", 35, "<i>Gave him a thrill to help a youngster crawl off the shit heap.</i>")]
     [InlineData("sup-italic-prowl", "en", 34, "<i>-Catwoman is on the prowl again.</i> -We're on our way.")]
     [InlineData("sup-german-toll", "de", 34, "<i>Es würde toll werden. Ich bräuchte nur Zeit.</i>")]
+    [InlineData("sup-upright-capital-z", "en", 65, "capital C, capital Z, transCendenZ.")]
     public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
