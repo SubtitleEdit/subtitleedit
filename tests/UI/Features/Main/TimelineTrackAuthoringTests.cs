@@ -47,6 +47,64 @@ public class TimelineTrackAuthoringTests : IDisposable
         Se.Settings.Waveform.TimelineShowThumbnails = _showThumbnails;
     }
 
+    [AvaloniaFact]
+    public void VerticalDrag_PreviewsTimeSpanAndTargetUntilEscape()
+    {
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var cue = new SubtitleLineViewModel
+            {
+                Actor = "Alex", Text = "We can still catch the last train.", Number = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(5),
+            };
+            vm.Subtitles.Add(cue);
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Sam", Text = "Is this the right platform?", Number = 2,
+                StartTime = TimeSpan.FromSeconds(6), EndTime = TimeSpan.FromSeconds(9),
+            });
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            var origin = tracks.TranslatePoint(default, window)!.Value;
+            var start = tracks.TranslatePoint(new Point(250, RowCenterY(tracks, 0)), window)!.Value;
+            var end = tracks.TranslatePoint(new Point(260, RowCenterY(tracks, 1)), window)!.Value;
+            window.MouseMove(start);
+            window.MouseDown(start, MouseButton.Left);
+            using var before = CapturePng(window);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            using var during = CapturePng(window);
+            Assert.Equal("Alex", cue.Actor);
+
+            SKColor Pixel(SKBitmap image, double x, double y) =>
+                image.GetPixel((int)Math.Round(origin.X + x), (int)Math.Round(y));
+            // The original block is hollow, the target row is tinted beyond the cue
+            // and the floating cue stays within its original 1-5 second range.
+            Assert.NotEqual(Pixel(before, 430, start.Y), Pixel(during, 430, start.Y));
+            Assert.NotEqual(Pixel(before, 550, end.Y), Pixel(during, 550, end.Y));
+            Assert.NotEqual(Pixel(during, 430, end.Y), Pixel(during, 550, end.Y));
+            Assert.Equal(Pixel(during, 510, end.Y), Pixel(during, 550, end.Y));
+
+            var shotDir = Environment.GetEnvironmentVariable("SHOT_DIR");
+            if (!string.IsNullOrEmpty(shotDir))
+            {
+                Directory.CreateDirectory(shotDir);
+                window.CaptureRenderedFrame()!.Save(Path.Combine(shotDir, "lane-drag.png"), PngBitmapEncoderOptions.Default);
+            }
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            using var canceled = CapturePng(window);
+            Assert.Equal(Pixel(before, 550, end.Y), Pixel(canceled, 550, end.Y));
+            window.MouseUp(end, MouseButton.Left);
+            Assert.Equal("Alex", cue.Actor);
+            Assert.Equal(TimeSpan.FromSeconds(1), cue.StartTime);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(TimelineTrackGrouping.Style)]
     [InlineData(TimelineTrackGrouping.Actor)]

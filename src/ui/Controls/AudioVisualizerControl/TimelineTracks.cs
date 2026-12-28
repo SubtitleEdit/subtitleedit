@@ -103,6 +103,12 @@ public class TimelineTracks : Control, IDisposable
     private Point _lanePress;
     private SubtitleLineViewModel? _laneDrag;
     private int _dropLane = -1;
+    private double _dragOffsetY;
+    private static readonly Cursor LaneMoveCursor = new(StandardCursorType.SizeNorthSouth);
+    private static readonly Cursor InvalidDropCursor = new(StandardCursorType.No);
+    private static readonly IBrush DragShadow = new SolidColorBrush(Colors.Black, 0.30);
+    private IBrush _targetTint = Brushes.Transparent;
+    private IPen _dragBorder = new Pen(Brushes.White, 2);
     internal string? ActiveKey => _activeKey;
     private string _defaultStyleKey = "Default";
     private readonly DispatcherTimer _trackTimer;
@@ -405,6 +411,7 @@ public class TimelineTracks : Control, IDisposable
         _hooked = true;
         _source.PropertyChanged += OnSourcePropertyChanged;
         _source.Rendered += OnSourceRendered;
+        _source.AddHandler(KeyDownEvent, OnWaveformKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
         IsVisible = _source.WavePeaks != null;
         _source.SetTimelineTracksHeight(VisibleHeight);
         if (_showSubtitleRows)
@@ -426,6 +433,7 @@ public class TimelineTracks : Control, IDisposable
         ClearLaneDrag();
         _source.PropertyChanged -= OnSourcePropertyChanged;
         _source.Rendered -= OnSourceRendered;
+        _source.RemoveHandler(KeyDownEvent, OnWaveformKeyDown);
         _source.SetTimelineTracksHeight(0);
         _source.HitTestFilter = null;
         _source.IsSameTrack = null;
@@ -886,7 +894,16 @@ public class TimelineTracks : Control, IDisposable
 
             if (_showSubtitleRows)
             {
+                if (_dropLane >= 0)
+                {
+                    context.DrawRectangle(_targetTint, null, GetTrackRect(_dropLane, width));
+                }
+
                 DrawSubtitles(context, source, width, startSeconds, pixelsPerSecond);
+                if (_laneDrag is { } cue)
+                {
+                    DrawLaneDrag(context, cue, width, startSeconds, pixelsPerSecond);
+                }
             }
 
             DrawLabels(context, width);
@@ -1011,17 +1028,16 @@ public class TimelineTracks : Control, IDisposable
             var x2 = (paragraph.EndTime.TotalSeconds - startSeconds) * pixelsPerSecond;
             if (!(x2 < 0 || x1 > width))
             {
-                DrawBlock(context, paragraph, GetTrackRect(GetGroupTrackIndex(paragraph), width), x1, x2, _selectedRenderSet.Contains(paragraph), false);
-            }
-        }
-
-        if (_dropLane >= 0 && _laneDrag != null)
-        {
-            var left = (_laneDrag.StartTime.TotalSeconds - startSeconds) * pixelsPerSecond;
-            var right = (_laneDrag.EndTime.TotalSeconds - startSeconds) * pixelsPerSecond;
-            using (context.PushOpacity(0.75))
-            {
-                DrawBlock(context, _laneDrag, GetTrackRect(_dropLane, width), left, right, true, false);
+                var row = GetTrackRect(GetGroupTrackIndex(paragraph), width);
+                if (ReferenceEquals(paragraph, _laneDrag))
+                {
+                    // Leave the original time span visible without duplicating the moving text.
+                    context.DrawRectangle(null, _newSelectionPen, BlockRect(row, x1, x2), 3, 3);
+                }
+                else
+                {
+                    DrawBlock(context, paragraph, row, x1, x2, _selectedRenderSet.Contains(paragraph), false);
+                }
             }
         }
 
@@ -1083,9 +1099,37 @@ public class TimelineTracks : Control, IDisposable
 
     private bool RowHasOriginalLine(SubtitleLineViewModel row) => HasOriginalLine?.Invoke(row) ?? !row.IsReferenceOnly;
 
+    private static Rect BlockRect(Rect row, double x1, double x2) =>
+        new Rect(Math.Round(x1) + 0.5, row.Y + 1.5, Math.Max(2, Math.Round(x2 - x1) - 1), row.Height - 3);
+
+    private void DrawLaneDrag(DrawingContext context, SubtitleLineViewModel cue, double width, double startSeconds, double scale)
+    {
+        var row = GetTrackRect(GetGroupTrackIndex(cue), width);
+        var y = row.Y + _dragOffsetY;
+        if (_dropLane >= 0)
+        {
+            // Ease into the target while retaining some motion under the pointer.
+            var targetY = GetTrackRect(_dropLane, width).Y;
+            y = targetY + Math.Clamp((y - targetY) * 0.4, -5, 5);
+        }
+
+        // Match the exact horizontal span of the final drop, even if the pointer drifts.
+        var left = (cue.StartTime.TotalSeconds - startSeconds) * scale;
+        var right = (cue.EndTime.TotalSeconds - startSeconds) * scale;
+        var preview = new Rect(0, Math.Round(y), width, row.Height);
+        var block = BlockRect(preview, left, right);
+        using (context.PushClip(new Rect(0, SubtitleRowsTop, width, Math.Max(0, Bounds.Height - SubtitleRowsTop))))
+        using (context.PushOpacity(_dropLane >= 0 ? 0.96 : 0.65))
+        {
+            context.DrawRectangle(DragShadow, null, block.Translate(new Vector(0, 3)), 4, 4);
+            DrawBlock(context, cue, preview, left, right, true, false);
+            context.DrawRectangle(null, _dragBorder, block, 3, 3);
+        }
+    }
+
     private void DrawBlock(DrawingContext context, SubtitleLineViewModel paragraph, Rect row, double x1, double x2, bool isSelected, bool original)
     {
-        var block = new Rect(Math.Round(x1) + 0.5, row.Y + 1.5, Math.Max(2, Math.Round(x2 - x1) - 1), row.Height - 3);
+        var block = BlockRect(row, x1, x2);
         context.DrawRectangle(
             isSelected ? _paragraphSelectedBrush : _paragraphBrush,
             isSelected ? _paragraphSelectedPen : _paragraphPen,
@@ -1107,7 +1151,7 @@ public class TimelineTracks : Control, IDisposable
 
     private void DrawNewSelectionBlock(DrawingContext context, double durationMs, Rect row, double x1, double x2)
     {
-        var block = new Rect(Math.Round(x1) + 0.5, row.Y + 1.5, Math.Max(2, Math.Round(x2 - x1) - 1), row.Height - 3);
+        var block = BlockRect(row, x1, x2);
         context.DrawRectangle(_paragraphSelectedBrush, _newSelectionPen, block, 3, 3);
 
         if (block.Width < 24)
@@ -1160,7 +1204,9 @@ public class TimelineTracks : Control, IDisposable
             }
 
             var row = GetTrackRect(i, width);
-            var active = !_tracks[i].IsOriginal && string.Equals(_activeKey, _tracks[i].Key, StringComparison.OrdinalIgnoreCase);
+            var active = _laneDrag != null
+                ? i == _dropLane
+                : !_tracks[i].IsOriginal && string.Equals(_activeKey, _tracks[i].Key, StringComparison.OrdinalIgnoreCase);
             context.DrawRectangle(active ? _paragraphSelectedBrush : _labelBrush, null,
                 new Rect(0, row.Y, Math.Min(width, text.Width + 8), row.Height));
             if (active)
@@ -1230,6 +1276,9 @@ public class TimelineTracks : Control, IDisposable
         _paragraphPen = new Pen(new SolidColorBrush(Blend(paragraph, contrast, 0.25)), 1);
         var selectedBorderBrush = new SolidColorBrush(Opaque(key.Item3));
         _paragraphSelectedPen = new Pen(selectedBorderBrush, 1);
+        var accent = Blend(Opaque(key.Item3), contrast, 0.35);
+        _targetTint = new SolidColorBrush(accent, 0.18);
+        _dragBorder = new Pen(new SolidColorBrush(accent), 2);
         _newSelectionPen = new Pen(selectedBorderBrush, 1, dashStyle: DashStyle.Dash);
         _shotChangePen = new Pen(new SolidColorBrush(key.Item4), 2);
         _textBrush = new SolidColorBrush(key.Item5.FromHexToColor());
@@ -1517,6 +1566,14 @@ public class TimelineTracks : Control, IDisposable
         return index;
     }
 
+    private void OnWaveformKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            ClearLaneDrag();
+        }
+    }
+
     private void ClearLaneDrag()
     {
         if (_laneDrag == null)
@@ -1526,6 +1583,8 @@ public class TimelineTracks : Control, IDisposable
 
         _laneDrag = null;
         _dropLane = -1;
+        _dragOffsetY = 0;
+        Cursor = _source?.Cursor;
         _source?.EndLaneMove();
         InvalidateVisual();
     }
@@ -1558,9 +1617,13 @@ public class TimelineTracks : Control, IDisposable
         }
 
         var target = DropLaneAt(point, cue);
-        if (_dropLane != target)
+        var offset = Math.Round(point.Y - _lanePress.Y);
+        if (_dropLane != target || _dragOffsetY != offset)
         {
             _dropLane = target;
+            _dragOffsetY = offset;
+            Cursor = target >= 0 || GetTrackRect(GetGroupTrackIndex(cue), Bounds.Width).Contains(point)
+                ? LaneMoveCursor : InvalidDropCursor;
             InvalidateVisual();
         }
 
