@@ -518,12 +518,11 @@ public partial class AudioVisualizer : Control
     internal Func<SubtitleLineViewModel, SubtitleLineViewModel, bool>? IsSameTrack { get; set; }
 
     /// <summary>
-    /// Initializes a newly created paragraph for the track row under the pointer; null when
-    /// interacting directly with the waveform or on a single-track timeline. <see cref="TimelineTracks"/>
-    /// sets this before forwarding pointer input so a new selection or context-menu insert lands
-    /// in the row the user pointed at and checks overlap only against that row.
+    /// Initializes a selection or insert for the pressed lane, active waveform lane or
+    /// nearest cue. The selection already has its anchor time when this runs.
     /// </summary>
     internal Action<SubtitleLineViewModel>? PrepareNewParagraph { get; set; }
+    internal Action? ResetTimelineTarget { get; set; }
 
     /// <summary>
     /// Index of the nearest paragraph before (step -1) or after (step 1) the one at index that
@@ -704,6 +703,26 @@ public partial class AudioVisualizer : Control
     // The whole list the last LoadParagraphs got, unthinned - a dense section drops lines from
     // _displayableParagraphs, and a same-time drag must not leave those layers behind.
     private IReadOnlyList<SubtitleLineViewModel> _allParagraphs = Array.Empty<SubtitleLineViewModel>();
+
+    // Large gaps can leave the entire display buffer empty. The waveform input is
+    // sorted by start time, so inspect the two neighbours without scanning the file.
+    internal SubtitleLineViewModel? FindCueNearGap(TimeSpan time)
+    {
+        var rows = _allParagraphs;
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+
+        var next = FindFirstIndexAtOrAfterStart(rows, 0, rows.Count, time.TotalMilliseconds,
+            static cue => cue.StartTime.TotalMilliseconds);
+        if (next == 0 || (next < rows.Count && rows[next].StartTime - time < time - rows[next - 1].EndTime))
+        {
+            return rows[next];
+        }
+
+        return rows[next - 1];
+    }
 
     // The paragraph sets as they stood before the current LoadParagraphs, so it can tell whether
     // anything it draws actually changed. Reused across calls, so the check allocates nothing.
@@ -1714,7 +1733,6 @@ public partial class AudioVisualizer : Control
         {
             _interactionMode = InteractionMode.New;
             NewSelectionParagraph = new SubtitleLineViewModel();
-            PrepareNewParagraph?.Invoke(NewSelectionParagraph);
 
             var deltaX = point.X; // - _startPointerPosition.X;
             var deltaSeconds = RelativeXPositionToSeconds(deltaX);
@@ -1722,6 +1740,7 @@ public partial class AudioVisualizer : Control
 
             NewSelectionParagraph.StartTime = TimeSpanExtensions.FromSecondsWholeMilliseconds(deltaSeconds);
             NewSelectionParagraph.EndTime = TimeSpanExtensions.FromSecondsWholeMilliseconds(deltaSeconds);
+            PrepareNewParagraph?.Invoke(NewSelectionParagraph);
             _pointerDragActive = true;
             InvalidateVisual();
             return;
@@ -1995,6 +2014,11 @@ public partial class AudioVisualizer : Control
             }
 
             var previous = topLevel?.FocusManager?.GetFocusedElement() as Control;
+            if (previous is Features.Main.Layout.TimelineTextBox)
+            {
+                return;
+            }
+
             if (Focus())
             {
                 FocusBeforeHover = previous;

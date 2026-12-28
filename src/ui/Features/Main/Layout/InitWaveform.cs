@@ -565,6 +565,7 @@ public class InitWaveform
                 Source = vm.AudioVisualizer,
                 GetVideoFileName = () => vm.CurrentVideoFileName,
                 GetAllParagraphs = () => vm.Subtitles,
+                GetTrackRevision = () => vm.TimelineTrackRevision,
                 GetDefinedStyleNames = vm.GetDefinedAssaStyleNamesForTimeline,
                 GetPinnedTrackKeys = vm.GetPinnedTimelineTrackKeys,
                 GetNormalizeEmptyStyleToDefault = () => vm.IsFormatAssaOrSsa,
@@ -595,6 +596,7 @@ public class InitWaveform
             };
             Grid.SetRow(tracks, 0);
             timelineGrid.Children.Add(tracks);
+            tracks.EditText = (cue, bounds) => TimelineTextBox.Open(timelineGrid, vm, cue, bounds);
             Grid.SetRow(vm.AudioVisualizer, 1);
             timelineGrid.Children.Add(vm.AudioVisualizer);
 
@@ -1395,7 +1397,12 @@ public class InitWaveform
             AutomationProperties.SetName(buttonTimelineGrouping, Se.Language.Waveform.TimelineGroupTracksBy);
             if (Se.Settings.Appearance.ShowHints)
             {
-                ToolTip.SetTip(buttonTimelineGrouping, Se.Language.Waveform.TimelineGroupTracksBy);
+                ToolTip.SetTip(buttonTimelineGrouping, new TextBlock
+                {
+                    Text = Se.Language.Waveform.TimelineGroupTracksBy + Environment.NewLine + Se.Language.Waveform.TimelineEditingHint,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 340,
+                });
             }
 
             var flyoutGrouping = new MenuFlyout();

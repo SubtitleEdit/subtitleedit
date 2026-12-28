@@ -30,6 +30,7 @@ public class LanguageWaveform
     public string EditOriginalTimingReadOnly { get; set; }
     public string TimelineGroupTracksBy { get; set; }
     public string TimelineGroupTracksByToolbarHint { get; set; }
+    public string TimelineEditingHint { get; set; }
     public string TimelineAddTrack { get; set; }
     public string TimelineShowThumbnails { get; set; }
     public string TimelineThumbnailHeight { get; set; }
@@ -88,6 +89,7 @@ public class LanguageWaveform
         EditOriginalTimingReadOnly = "The original subtitle is read-only - turn on File > Edit original subtitle to edit its timing";
         TimelineGroupTracksBy = "Group subtitle tracks by";
         TimelineGroupTracksByToolbarHint = "This button appears when “{0}” is enabled. Use it to group tracks by layer, actor or style.";
+        TimelineEditingHint = "Click a track to target waveform selections. Click its label again to clear it. Drag and press Enter to insert. Double-click a subtitle to edit its text.";
         TimelineAddTrack = "Add track...";
         TimelineShowThumbnails = "Show video thumbnails";
         TimelineThumbnailHeight = "Video thumbnail height (px)";

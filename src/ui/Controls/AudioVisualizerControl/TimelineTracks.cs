@@ -33,9 +33,8 @@ public enum TimelineTrackGrouping
 /// <para>
 /// The control has no time axis of its own - zoom, scroll position, play-head, paragraphs and
 /// colors all come from the <see cref="AudioVisualizer"/> below it, so the rows always line up.
-/// It has no editing of its own either: pointer input is handed to the waveform, which sits in
-/// the same column and so shares its x coordinates. Moving and resizing a block is therefore
-/// the waveform's drag in every detail - snapping, minimum gap, multi-selection, undo.
+/// The rows handle lane targeting and inline text editing. Timing gestures are forwarded to
+/// the waveform, which shares their x coordinates, snapping, minimum gap and undo behavior.
 /// </para>
 /// </summary>
 public class TimelineTracks : Control, IDisposable
@@ -93,6 +92,13 @@ public class TimelineTracks : Control, IDisposable
 
     private List<Track> _tracks = new() { new Track(string.Empty, string.Empty, false) };
     private readonly Dictionary<string, int> _trackIndexByKey = new(StringComparer.OrdinalIgnoreCase);
+    internal Func<long>? GetTrackRevision { get; set; }
+    private (long Revision, TimelineTrackGrouping Grouping, bool Original, bool Normalize, IReadOnlyList<string>? Styles)? _lastLayout;
+    private string? _activeKey;
+    private readonly Dictionary<string, SubtitleLineViewModel> _examples = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<int, (Func<SubtitleLineViewModel, bool> Filter, Action<SubtitleLineViewModel> Prepare)> _targets = new();
+    internal Action<SubtitleLineViewModel, Rect>? EditText { get; set; }
+    internal string? ActiveKey => _activeKey;
     private string _defaultStyleKey = "Default";
     private readonly DispatcherTimer _trackTimer;
     private TimelineTrackGrouping _grouping;
@@ -206,9 +212,8 @@ public class TimelineTracks : Control, IDisposable
         FlowDirection = FlowDirection.LeftToRight;
         _thumbnails.ThumbnailReady += PostInvalidate;
 
-        // The rows depend on the whole subtitle (a new actor, an original being loaded), which
-        // nothing announces. Looking twice a second is far cheaper than looking per frame, and
-        // unlike Render it is allowed to change the control's height.
+        // Coalesce bulk changes outside Render, where changing the control height is safe.
+        // An unchanged document only needs a revision and header check.
         _trackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         _trackTimer.Tick += (_, _) =>
         {
@@ -235,6 +240,11 @@ public class TimelineTracks : Control, IDisposable
         };
         DoubleTapped += (_, e) =>
         {
+            if (!_ownPress && TryEdit(e.GetPosition(this)))
+            {
+                e.Handled = true;
+                return;
+            }
             if (!_ownPress)
             {
                 Forward(e, e.GetPosition(this));
@@ -275,9 +285,12 @@ public class TimelineTracks : Control, IDisposable
                 return;
             }
 
+            _activeKey = null;
+            _targets.Clear();
             _grouping = value;
             var before = Height;
             UpdateTracks();
+            RestoreWaveformTarget();
             if (IsVisible && Math.Abs(Height - before) > 0.5)
             {
                 LayoutHeightChanged?.Invoke(Height - before);
@@ -315,10 +328,11 @@ public class TimelineTracks : Control, IDisposable
     /// the containing layout row to grow or shrink by the height delta so the waveform keeps its
     /// size.
     /// </summary>
-    internal void RefreshTracksForUserAction()
+    internal void RefreshAndActivate(string? key)
     {
         var before = Height;
         UpdateTracks();
+        Activate(key?.Trim());
         if (IsVisible && Math.Abs(Height - before) > 0.5)
         {
             LayoutHeightChanged?.Invoke(Height - before);
@@ -382,16 +396,18 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
+        _hooked = true;
         _source.PropertyChanged += OnSourcePropertyChanged;
         _source.Rendered += OnSourceRendered;
         IsVisible = _source.WavePeaks != null;
         _source.SetTimelineTracksHeight(VisibleHeight);
         if (_showSubtitleRows)
         {
-            _source.IsSameTrack = (a, b) => _grouping == TimelineTrackGrouping.None || GetGroupTrackIndex(a) == GetGroupTrackIndex(b);
+            _source.IsSameTrack = (a, b) => _grouping == TimelineTrackGrouping.None ||
+                string.Equals(GetGroupKey(a), GetGroupKey(b), StringComparison.OrdinalIgnoreCase);
+            _source.ResetTimelineTarget = () => Activate(null);
+            RestoreWaveformTarget();
         }
-
-        _hooked = true;
     }
 
     private void Unhook()
@@ -406,6 +422,7 @@ public class TimelineTracks : Control, IDisposable
         _source.SetTimelineTracksHeight(0);
         _source.HitTestFilter = null;
         _source.IsSameTrack = null;
+        _source.ResetTimelineTarget = null;
         _source.PrepareNewParagraph = null;
         _hooked = false;
     }
@@ -475,6 +492,20 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
+        var definedStyles = _grouping == TimelineTrackGrouping.Style ? GetDefinedStyleNames?.Invoke() : null;
+        var original = GetHasOriginal?.Invoke() == true;
+        if (GetTrackRevision != null)
+        {
+            var layout = (GetTrackRevision(), _grouping, original, GetNormalizeEmptyStyleToDefault?.Invoke() == true, definedStyles);
+            if (_lastLayout == layout)
+            {
+                return;
+            }
+
+            _lastLayout = layout;
+        }
+
+        _examples.Clear();
         var tracks = new List<Track>();
         if (_grouping == TimelineTrackGrouping.None)
         {
@@ -484,17 +515,21 @@ public class TimelineTracks : Control, IDisposable
         {
             var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var pinned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var definedStyles = _grouping == TimelineTrackGrouping.Style ? GetDefinedStyleNames?.Invoke() : null;
             _defaultStyleKey = ResolveDefaultStyleKey(definedStyles);
             var all = GetAllParagraphs?.Invoke();
             if (all != null)
             {
                 for (var i = 0; i < all.Count; i++)
                 {
-                    keys.Add(GetGroupKey(all[i]));
+                    var row = all[i];
+                    if (!row.IsReferenceOnly)
+                    {
+                        _examples.TryAdd(GetGroupKey(row), row);
+                    }
                 }
             }
 
+            keys.UnionWith(_examples.Keys);
             var pinnedKeys = GetPinnedTrackKeys?.Invoke(_grouping);
             if (pinnedKeys != null)
             {
@@ -594,7 +629,7 @@ public class TimelineTracks : Control, IDisposable
             }
         }
 
-        if (GetHasOriginal?.Invoke() == true)
+        if (original)
         {
             if (tracks.Count == 1 && string.IsNullOrEmpty(tracks[0].Label))
             {
@@ -609,6 +644,7 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
+        _targets.Clear();
         _tracks = tracks;
         _trackIndexByKey.Clear();
         for (var i = 0; i < tracks.Count; i++)
@@ -619,6 +655,11 @@ public class TimelineTracks : Control, IDisposable
             }
         }
 
+        if (_activeKey != null && (!_trackIndexByKey.TryGetValue(_activeKey, out var active) || _tracks[active].IsOverflow))
+        {
+            _activeKey = null;
+        }
+        RestoreWaveformTarget();
         Height = GetTotalHeight(tracks.Count, _showVideoRow);
         InvalidateVisual();
     }
@@ -967,8 +1008,7 @@ public class TimelineTracks : Control, IDisposable
         }
 
         var newSelection = source.NewSelectionParagraph;
-        if (newSelection != null &&
-            (_grouping == TimelineTrackGrouping.None || _trackIndexByKey.ContainsKey(GetGroupKey(newSelection))))
+        if (newSelection != null)
         {
             var durationMs = (newSelection.EndTime - newSelection.StartTime).TotalMilliseconds;
             if (durationMs >= 10)
@@ -1082,7 +1122,7 @@ public class TimelineTracks : Control, IDisposable
 
     private void DrawLabels(DrawingContext context, double width)
     {
-        if (_tracks.Count < 2)
+        if (_tracks.Count < 2 && _grouping == TimelineTrackGrouping.None)
         {
             return; // a single row needs no name
         }
@@ -1102,7 +1142,13 @@ public class TimelineTracks : Control, IDisposable
             }
 
             var row = GetTrackRect(i, width);
-            context.DrawRectangle(_labelBrush, null, new Rect(0, row.Y, Math.Min(width, text.Width + 8), row.Height));
+            var active = !_tracks[i].IsOriginal && string.Equals(_activeKey, _tracks[i].Key, StringComparison.OrdinalIgnoreCase);
+            context.DrawRectangle(active ? _paragraphSelectedBrush : _labelBrush, null,
+                new Rect(0, row.Y, Math.Min(width, text.Width + 8), row.Height));
+            if (active)
+            {
+                context.DrawLine(_paragraphSelectedPen, new Point(0, row.Bottom - 1), new Point(width, row.Bottom - 1));
+            }
             context.DrawText(text, new Point(4, row.Y + (row.Height - text.Height) / 2));
         }
     }
@@ -1260,32 +1306,129 @@ public class TimelineTracks : Control, IDisposable
 
         if (position != null)
         {
-            var track = GetTrackIndexAt(position.Value.Y);
-            if (track < 0 || IsDraggableOriginalTrack(track))
-            {
-                source.HitTestFilter = static _ => false;
-                source.PrepareNewParagraph = null;
-            }
-            else if (_tracks.Count == 1 || _tracks[track].IsOriginal)
-            {
-                source.HitTestFilter = null;
-                var targetTrack = _tracks[track];
-                source.PrepareNewParagraph = !targetTrack.IsOriginal && !targetTrack.IsOverflow && _grouping != TimelineTrackGrouping.None
-                    ? p => ApplyTrackKey(targetTrack.Key, p)
-                    : null;
-            }
-            else
-            {
-                var targetTrack = _tracks[track];
-                source.HitTestFilter = p => GetGroupTrackIndex(p) == track;
-                source.PrepareNewParagraph = !targetTrack.IsOverflow && _grouping != TimelineTrackGrouping.None
-                    ? p => ApplyTrackKey(targetTrack.Key, p)
-                    : null;
-            }
+            SetTarget(source, GetTrackIndexAt(position.Value.Y));
         }
 
         source.RaiseEvent(e);
         Cursor = source.Cursor;
+    }
+
+    private void Activate(string? key)
+    {
+        _activeKey = key != null && _trackIndexByKey.TryGetValue(key, out var index) && !_tracks[index].IsOverflow
+            ? _tracks[index].Key : null;
+        RestoreWaveformTarget();
+        InvalidateVisual();
+    }
+
+    private void RestoreWaveformTarget()
+    {
+        if (!_hooked || !_showSubtitleRows || _source == null)
+        {
+            return;
+        }
+
+        if (_activeKey != null && _trackIndexByKey.TryGetValue(_activeKey, out var index))
+        {
+            SetTarget(_source, index);
+        }
+        else
+        {
+            _source.HitTestFilter = null;
+            _source.PrepareNewParagraph = PrepareAutomatic;
+        }
+    }
+
+    private void PrepareAutomatic(SubtitleLineViewModel line) => Prepare(line, null);
+
+    // Reuse delegates across mouse moves. A context menu can retain the pressed row's
+    // callbacks even when the pointer leaves the timeline before the command executes.
+    private void SetTarget(AudioVisualizer source, int index)
+    {
+        if (index < 0 || _tracks[index].IsOriginal)
+        {
+            source.HitTestFilter = index < 0 || IsDraggableOriginalTrack(index) ? static _ => false : null;
+            source.PrepareNewParagraph = null;
+            return;
+        }
+
+        if (!_targets.TryGetValue(index, out var target))
+        {
+            var track = _tracks[index];
+            target = (p => GetGroupTrackIndex(p) == index,
+                p => Prepare(p, track.IsOverflow || _grouping == TimelineTrackGrouping.None ? null : track.Key));
+            _targets.Add(index, target);
+        }
+
+        source.HitTestFilter = _tracks.Count == 1 ? null : target.Filter;
+        source.PrepareNewParagraph = target.Prepare;
+    }
+
+    private void Prepare(SubtitleLineViewModel line, string? key)
+    {
+        if (_source == null)
+        {
+            return;
+        }
+
+        // Inspect only the visible cues on press, never the entire file on pointer moves.
+        _source.CopyDisplayableParagraphs(_paragraphs);
+        SubtitleLineViewModel? nearest = null;
+        var best = double.MaxValue;
+        var matchLane = key != null && _examples.ContainsKey(key);
+        var time = line.StartTime.TotalMilliseconds;
+        foreach (var cue in _paragraphs)
+        {
+            if (cue.IsReferenceOnly || (matchLane && !string.Equals(GetGroupKey(cue), key, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var distance = Math.Max(0, Math.Max(cue.StartTime.TotalMilliseconds - time, time - cue.EndTime.TotalMilliseconds));
+            if (distance < best || (distance == best && cue.StartTime <= line.StartTime))
+            {
+                nearest = cue;
+                best = distance;
+            }
+        }
+
+        if (nearest == null && key != null)
+        {
+            _examples.TryGetValue(key, out nearest);
+        }
+
+        nearest ??= _source.FindCueNearGap(line.StartTime) ?? _source.AllSelectedParagraphs.FirstOrDefault();
+        if (nearest is { IsReferenceOnly: false })
+        {
+            line.Style = nearest.Style;
+            line.Actor = nearest.Actor;
+            line.Layer = nearest.Layer;
+        }
+
+        if (key != null)
+        {
+            ApplyTrackKey(key, line);
+        }
+    }
+
+    private bool TryEdit(Point point)
+    {
+        var index = GetTrackIndexAt(point.Y);
+        if (EditText == null || index < 0 || _tracks[index].IsOriginal || _source == null ||
+            _source.IsReadOnly || _source.EditOriginalTimeCodes || HitTestParagraph(point) is not { IsReferenceOnly: false } cue)
+        {
+            return false;
+        }
+
+        var row = GetTrackRect(index, Bounds.Width);
+        var scale = _source.SampleRate * _source.ZoomFactor;
+        var start = _source.GetFramePlayhead().StartPositionSeconds;
+        var left = Math.Max(0, (cue.StartTime.TotalSeconds - start) * scale);
+        var right = Math.Min(Bounds.Width, (cue.EndTime.TotalSeconds - start) * scale);
+        var width = Math.Min(Bounds.Width, Math.Max(240, right - left));
+        SelectParagraph?.Invoke(cue);
+        EditText(cue, new Rect(Math.Min(left, Bounds.Width - width), row.Y, width, row.Height));
+        return true;
     }
 
     // ------------------------------------------------------- original drag
@@ -1352,6 +1495,20 @@ public class TimelineTracks : Control, IDisposable
 
         var point = e.GetPosition(this);
         var track = GetTrackIndexAt(point.Y);
+        if (track >= 0 && _grouping != TimelineTrackGrouping.None && !_tracks[track].IsOriginal &&
+            e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            var lane = _tracks[track];
+            var onLabel = _labelCache.TryGetValue(lane.Label, out var label) && point.X <= label.Width + 8;
+            Activate(lane.IsOverflow || (onLabel && _activeKey == lane.Key) ? null : lane.Key);
+            if (onLabel)
+            {
+                _ownPress = true;
+                e.Handled = true;
+                return;
+            }
+        }
+
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed && IsDraggableOriginalTrack(track))
         {
             var row = HitTestOriginalBlock(point, track, out var edge);
@@ -1402,7 +1559,10 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
-        Forward(e, null);
+        if (!_ownPress)
+        {
+            Forward(e, null);
+        }
     }
 
     private void OnPointerCaptureLost(object? sender, PointerCaptureLostEventArgs e)
@@ -1419,11 +1579,6 @@ public class TimelineTracks : Control, IDisposable
     private void OnPointerExited(object? sender, PointerEventArgs e)
     {
         Forward(e, null);
-        if (_source != null)
-        {
-            // Back to x-only hit testing before the pointer reaches the waveform itself.
-            _source.HitTestFilter = null;
-            _source.PrepareNewParagraph = null;
-        }
+        RestoreWaveformTarget();
     }
 }

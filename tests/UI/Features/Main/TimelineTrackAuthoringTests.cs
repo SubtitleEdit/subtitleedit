@@ -48,6 +48,180 @@ public class TimelineTrackAuthoringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void IdleTimeline_DoesNotRescanLargeDocument_AndRefreshesWhenMetadataChanges()
+    {
+        var rows = Enumerable.Range(0, 10000).Select(i => new SubtitleLineViewModel { Actor = "Alice" }).ToList();
+        var version = 0;
+        var reads = 0;
+        using var tracks = new TimelineTracks
+        {
+            GetAllParagraphs = () => { reads++; return rows; },
+            GetTrackRevision = () => version,
+            Grouping = TimelineTrackGrouping.Actor,
+        };
+        Assert.Equal(1, reads);
+        for (var i = 0; i < 100; i++)
+        {
+            tracks.UpdateTracks();
+        }
+        Assert.Equal(1, reads);
+        rows[^1].Actor = "Bob";
+        version++;
+        tracks.UpdateTracks();
+        Assert.Equal(2, reads);
+        Assert.Equal(2, tracks.TrackCount);
+    }
+
+    [AvaloniaFact]
+    public void Waveform_AfterClickOnActor_InheritsThatActorsMetadataAcrossOverlappingDialogue()
+    {
+        Se.Settings.Waveform.AllowOverlap = false;
+        Se.Settings.Waveform.SnapToFrames = false;
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Alice", Text = "Speech", Style = "Default", Number = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(5),
+            });
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Bob", Text = "Aside", Style = "Top", Layer = 3, Number = 2,
+                StartTime = TimeSpan.FromSeconds(6), EndTime = TimeSpan.FromSeconds(7),
+            });
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            var waveform = vm.AudioVisualizer!;
+            var point = tracks.TranslatePoint(new Point(150, RowCenterY(tracks, 1)), window)!.Value;
+            window.MouseMove(point);
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Bob", tracks.ActiveKey);
+            Drag(window, waveform, new Point(200, 15), new Point(400, 15));
+            var selection = Assert.IsType<SubtitleLineViewModel>(waveform.NewSelectionParagraph);
+            Assert.Equal(("Bob", "Top", 3), (selection.Actor, selection.Style, selection.Layer));
+            Assert.Equal(2, selection.StartTime.TotalSeconds, 1);
+            Assert.Equal(4, selection.EndTime.TotalSeconds, 1);
+            waveform.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+            var inserted = Assert.Single(vm.Subtitles, p => p.StartTime == selection.StartTime);
+            Assert.Equal(selection.EndTime, inserted.EndTime);
+            Assert.Equal(("Bob", "Top", 3), (inserted.Actor, inserted.Style, inserted.Layer));
+            tracks.Grouping = TimelineTrackGrouping.Layer;
+            Assert.Null(tracks.ActiveKey);
+            Assert.Null(waveform.HitTestFilter);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Waveform_WithoutActiveLane_UsesClosestVisibleCue()
+    {
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Alice", Text = "Speech", Style = "Default", Number = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(2),
+            });
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Bob", Text = "Aside", Style = "Top", Layer = 3, Number = 2,
+                StartTime = TimeSpan.FromSeconds(6), EndTime = TimeSpan.FromSeconds(7),
+            });
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Style);
+            Assert.Null(tracks.ActiveKey);
+            Drag(window, vm.AudioVisualizer!, new Point(480, 15), new Point(550, 15));
+            var selection = Assert.IsType<SubtitleLineViewModel>(vm.AudioVisualizer!.NewSelectionParagraph);
+            Assert.Equal(("Bob", "Top", 3), (selection.Actor, selection.Style, selection.Layer));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
+    public void EmptyWaveformWindow_UsesClosestCueBeyondDisplayBuffer()
+    {
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Alice", Text = "Speech", Style = "Default", Number = 1,
+                StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(2),
+            });
+            vm.Subtitles.Add(new SubtitleLineViewModel
+            {
+                Actor = "Bob", Text = "Aside", Style = "Top", Layer = 3, Number = 2,
+                StartTime = TimeSpan.FromSeconds(100), EndTime = TimeSpan.FromSeconds(101),
+            });
+            ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            var waveform = vm.AudioVisualizer!;
+            waveform.SetPosition(60, vm.Subtitles, 60, -1, new List<SubtitleLineViewModel>());
+            Dispatcher.UIThread.RunJobs();
+            var line = new SubtitleLineViewModel { StartTime = TimeSpan.FromSeconds(62) };
+            waveform.PrepareNewParagraph!(line);
+            Assert.Equal(("Bob", "Top", 3), (line.Actor, line.Style, line.Layer));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Key.Enter)]
+    [InlineData(Key.Escape)]
+    public void DoubleClick_EditOnlyTheClickedSubtitle(Key key)
+    {
+        Se.Settings.Waveform.TimelineShowThumbnails = false;
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            foreach (var actor in new[] { "Alice", "Bob" })
+            {
+                vm.Subtitles.Add(new SubtitleLineViewModel
+                {
+                    Number = vm.Subtitles.Count + 1, Actor = actor, Text = actor,
+                    StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(5),
+                });
+            }
+
+            var tracks = ShowTimeline(window, vm, TimelineTrackGrouping.Actor);
+            var point = tracks.TranslatePoint(new Point(250, RowCenterY(tracks, 1)), window)!.Value;
+            window.MouseMove(point);
+            for (var i = 0; i < 2; i++)
+            {
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+            }
+            Dispatcher.UIThread.RunJobs();
+            var editor = Assert.IsType<TimelineTextBox>(window.FocusManager!.GetFocusedElement());
+            Assert.Equal("Bob", editor.Text);
+            editor.Text = "Updated\ntext";
+            Assert.Equal("Bob", vm.Subtitles[1].Text);
+            window.KeyPress(key, RawInputModifiers.None, key == Key.Enter ? PhysicalKey.Enter : PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(window.GetLogicalDescendants().OfType<TimelineTextBox>());
+            Assert.Equal("Alice", vm.Subtitles[0].Text);
+            Assert.Equal(key == Key.Enter ? "Updated\ntext" : "Bob", vm.Subtitles[1].Text);
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
     public void AssaStyleTrack_DragNewSelectionOverOtherTrack_IsNotClampedAndInsertsWithTargetStyle()
     {
         Se.Settings.Waveform.AllowOverlap = false;
@@ -520,7 +694,7 @@ public class TimelineTrackAuthoringTests : IDisposable
             }
 
             vm.PinTimelineTrackKey(TimelineTrackGrouping.Style, "Style09");
-            tracks.RefreshTracksForUserAction();
+            tracks.RefreshAndActivate("Style09");
 
             Assert.Equal(TimelineTracks.MaxGroupTracks, tracks.TrackCount);
             var labels = Enumerable.Range(0, tracks.TrackCount).Select(tracks.GetTrackLabel).ToList();
@@ -610,7 +784,7 @@ public class TimelineTrackAuthoringTests : IDisposable
         return tracks.SubtitleRowsTop + trackIndex * (rowHeight + TimelineTracks.RowGap) + rowHeight / 2;
     }
 
-    private static void Drag(Window window, TimelineTracks tracks, Point from, Point to)
+    private static void Drag(Window window, Control tracks, Point from, Point to)
     {
         var start = tracks.TranslatePoint(from, window)!.Value;
         var end = tracks.TranslatePoint(to, window)!.Value;

@@ -3704,7 +3704,9 @@ public partial class MainViewModel :
 
         _formatChangedByUser = false;
         _actorOrder.Reset();
+        TimelineTrackRevision++;
         _pinnedTimelineTrackKeys.Clear();
+        AudioVisualizer?.ResetTimelineTarget?.Invoke();
         _pendingWaveformContextTrackAction = null;
         _pendingWaveformContextHitFilter = null;
         _undoRedoManager.Reset();
@@ -36623,6 +36625,11 @@ public partial class MainViewModel :
 
     internal void OnKeyDownHandler(object? sender, KeyEventArgs keyEventArgs)
     {
+        if (keyEventArgs.Source is TimelineTextBox)
+        {
+            return;
+        }
+
         if (TryForwardKeyDownToFullScreen(keyEventArgs))
         {
             return;
@@ -37804,8 +37811,11 @@ public partial class MainViewModel :
 
     private bool _avLastScrolling = false;
 
+    internal long TimelineTrackRevision { get; private set; }
+
     private void OnSubtitlesCollectionChangedForMpv(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
+        TimelineTrackRevision++;
         _timingRefresh.Invalidate();
         _mpvPreviewDirty = true;
         _waveformSubtitleBufferDirty = true;
@@ -37839,6 +37849,12 @@ public partial class MainViewModel :
 
     private void OnSubtitleItemChangedForMpv(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is nameof(SubtitleLineViewModel.Style) or nameof(SubtitleLineViewModel.Actor)
+            or nameof(SubtitleLineViewModel.Layer) or nameof(SubtitleLineViewModel.IsReferenceOnly))
+        {
+            TimelineTrackRevision++;
+        }
+
         if (sender is SubtitleLineViewModel row && e.PropertyName is
             nameof(SubtitleLineViewModel.StartTime) or nameof(SubtitleLineViewModel.EndTime) or nameof(SubtitleLineViewModel.Layer))
         {
@@ -39334,6 +39350,17 @@ public partial class MainViewModel :
             PromoteReferenceOnlyRow(selectedSubtitle);
         }
 
+        UpdateEditedText(selectedSubtitle);
+    }
+
+    internal void CommitTimelineText(SubtitleLineViewModel cue, string text)
+    {
+        cue.Text = text;
+        UpdateEditedText(cue);
+    }
+
+    private void UpdateEditedText(SubtitleLineViewModel selectedSubtitle)
+    {
         AdjustTeletextRowForLineCountChange(selectedSubtitle);
         MakeSubtitleTextInfo(selectedSubtitle.Text, selectedSubtitle);
         _updateAudioVisualizer = true;
@@ -40562,7 +40589,7 @@ public partial class MainViewModel :
     {
         var action = _pendingWaveformContextTrackAction;
         _pendingWaveformContextTrackAction = null;
-        return action;
+        return action ?? AudioVisualizer?.PrepareNewParagraph;
     }
 
     private Func<SubtitleLineViewModel, bool>? ConsumePendingWaveformContextHitFilter()
@@ -40617,8 +40644,12 @@ public partial class MainViewModel :
         }
 
         keys.Add(trimmed);
+        TimelineTrackRevision++;
         return true;
     }
+
+    private string? _timelineStyleHeader;
+    private IReadOnlyList<string> _timelineStyles = Array.Empty<string>();
 
     internal IReadOnlyList<string> GetDefinedAssaStyleNamesForTimeline()
     {
@@ -40628,6 +40659,17 @@ public partial class MainViewModel :
         }
 
         var header = _subtitle?.Header;
+        if (!ReferenceEquals(header, _timelineStyleHeader))
+        {
+            _timelineStyleHeader = header;
+            _timelineStyles = ParseTimelineStyles(header);
+        }
+
+        return _timelineStyles;
+    }
+
+    private static IReadOnlyList<string> ParseTimelineStyles(string? header)
+    {
         if (string.IsNullOrEmpty(header) || !header.Contains("style:", StringComparison.OrdinalIgnoreCase))
         {
             return Array.Empty<string>();
@@ -40680,7 +40722,7 @@ public partial class MainViewModel :
 
             var nextLayer = Math.Max(1, existingLayers.Max() + 1);
             PinTimelineTrackKey(TimelineTrackGrouping.Layer, nextLayer.ToString(CultureInfo.InvariantCulture));
-            tracks.RefreshTracksForUserAction();
+            tracks.RefreshAndActivate(nextLayer.ToString(CultureInfo.InvariantCulture));
             return;
         }
 
@@ -40699,7 +40741,7 @@ public partial class MainViewModel :
             if (result.OkPressed && !string.IsNullOrWhiteSpace(result.Text))
             {
                 PinTimelineTrackKey(TimelineTrackGrouping.Actor, result.Text);
-                tracks.RefreshTracksForUserAction();
+                tracks.RefreshAndActivate(result.Text);
             }
 
             return;
@@ -40743,7 +40785,7 @@ public partial class MainViewModel :
                     syncGrouping(TimelineTrackGrouping.Style);
                 }
 
-                tracks.RefreshTracksForUserAction();
+                tracks.RefreshAndActivate(addedStyles.LastOrDefault() ?? selectedStyleName);
                 return;
             }
 
@@ -40760,7 +40802,7 @@ public partial class MainViewModel :
             if (styleResult.OkPressed && !string.IsNullOrWhiteSpace(styleResult.Text))
             {
                 PinTimelineTrackKey(TimelineTrackGrouping.Style, styleResult.Text);
-                tracks.RefreshTracksForUserAction();
+                tracks.RefreshAndActivate(styleResult.Text);
             }
         }
     }

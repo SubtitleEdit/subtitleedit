@@ -259,10 +259,12 @@ public class EditorStyleLayoutTests : IDisposable
             Assert.Equal(2.0, vm.Subtitles[0].StartTime.TotalSeconds, 1);
             Assert.Equal(3.5, vm.Subtitles[1].StartTime.TotalSeconds, 1);
 
-            // Leaving the rows hands hit testing back to the waveform unfiltered.
+            // The waveform keeps targeting the pressed lane after the pointer leaves.
             window.MouseMove(new Point(2, 2));
             Dispatcher.UIThread.RunJobs();
-            Assert.Null(vm.AudioVisualizer!.HitTestFilter);
+            Assert.Equal("Bob", tracks.ActiveKey);
+            Assert.False(vm.AudioVisualizer!.HitTestFilter!(vm.Subtitles[0]));
+            Assert.True(vm.AudioVisualizer.HitTestFilter(vm.Subtitles[1]));
         }
         finally
         {
