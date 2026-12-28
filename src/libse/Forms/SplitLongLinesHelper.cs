@@ -85,6 +85,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
                 // calculate milliseconds per char
                 var millisecondsPerChar = oldParagraph.DurationTotalMilliseconds / (HtmlUtil.RemoveHtmlTags(text, true).Length - Environment.NewLine.Length);
+                var originalEndMilliseconds = oldParagraph.EndTime.TotalMilliseconds;
 
                 oldParagraph.Text = lines[firstLine];
 
@@ -97,7 +98,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 // it to oldParagraph.EndTime made the resulting gap halfMinGapsMood alone,
                 // i.e. half the configured minimum.
                 newParagraph.StartTime.TotalMilliseconds = oldParagraph.EndTime.TotalMilliseconds + halfMinGaps + halfMinGapsMood;
-                newParagraph.EndTime.TotalMilliseconds = newParagraph.StartTime.TotalMilliseconds + millisecondsPerChar * HtmlUtil.RemoveHtmlTags(newParagraph.Text, true).Length;
+                // End where the original ended, to not run into the next subtitle. Keep the calculated
+                // end for a line too short to hold the gap, so its duration does not turn negative.
+                newParagraph.EndTime.TotalMilliseconds = originalEndMilliseconds > newParagraph.StartTime.TotalMilliseconds
+                    ? originalEndMilliseconds
+                    : newParagraph.StartTime.TotalMilliseconds + millisecondsPerChar * HtmlUtil.RemoveHtmlTags(newParagraph.Text, true).Length;
 
                 // only remove dash (if dialog) if first line is fully closed and "Split removes dashes" is true
                 if (Configuration.Settings.General.SplitRemovesDashes && IsTextClosed(oldParagraph.Text))
