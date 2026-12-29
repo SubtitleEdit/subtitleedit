@@ -104,20 +104,10 @@ public class MultipleReplaceApplier
                         timedOut.Add(item.FindWhat);
                     }
                 }
-                else
+                else if (item.TryReplaceCaseInsensitiveLiteral(ref newText))
                 {
-                    var index = newText.IndexOf(item.FindWhat, StringComparison.OrdinalIgnoreCase);
-                    if (index >= 0)
-                    {
-                        hit = true;
-                        ruleInfo = string.IsNullOrEmpty(ruleInfo) ? item.RuleInfo : $"{ruleInfo} + {item.RuleInfo}";
-                        do
-                        {
-                            newText = newText.Remove(index, item.FindWhat.Length).Insert(index, item.ReplaceWith);
-                            index = newText.IndexOf(item.FindWhat, index + item.ReplaceWith.Length,
-                                StringComparison.OrdinalIgnoreCase);
-                        } while (index >= 0);
-                    }
+                    hit = true;
+                    ruleInfo = string.IsNullOrEmpty(ruleInfo) ? item.RuleInfo : $"{ruleInfo} + {item.RuleInfo}";
                 }
             }
 

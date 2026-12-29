@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System;
+using System.Text.RegularExpressions;
 using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 
 namespace Nikse.SubtitleEdit.Core.Common
@@ -35,6 +36,19 @@ namespace Nikse.SubtitleEdit.Core.Common
                 // CultureInvariant: case-insensitive matching must not depend on the machine (tr-TR "I").
                 ignoreCase ? RegexOptions.IgnoreCase | RegexOptions.CultureInvariant : RegexOptions.CultureInvariant,
                 RegexUtils.UserPatternMatchTimeout);
+        }
+
+        // A matching rule still counts as a hit when it leaves the text unchanged.
+        // Replace all occurrences together to avoid rebuilding the line twice per match.
+        internal bool TryReplaceCaseInsensitiveLiteral(ref string text)
+        {
+            if (!text.Contains(FindWhat, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            text = text.Replace(FindWhat, ReplaceWith, StringComparison.OrdinalIgnoreCase);
+            return true;
         }
 
         public ReplaceExpression(string findWhat, string replaceWith, string searchType, string ruleInfo)
