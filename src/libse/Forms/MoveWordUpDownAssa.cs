@@ -217,10 +217,19 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var state = new List<AssaTag>();
             foreach (var tag in tags1.Where(t => !EventLevelKeys.Contains(t.Key)))
             {
+                // A signed font size depends on the preceding size, including earlier relative changes.
+                if (tag.Key == "fs" && (tag.Value.StartsWith('+') || tag.Value.StartsWith('-')))
+                {
+                    state.Add(tag);
+                    continue;
+                }
+
+                // An empty value restores the style. An explicit zero (e.g. \i0) overrides it.
+                var reset = tag.Value.Length == 0;
                 // one channel cannot be reset inside "\alpha" and the like
-                carry &= !IsReset(tag) || !state.Any(s => s.Key != tag.Key && s.Key == Head(tag.Key));
+                carry &= !reset || !state.Any(s => s.Key != tag.Key && s.Key == Head(tag.Key));
                 state.RemoveAll(s => tag.Key == "r" || s.Key == tag.Key || Head(s.Key) == tag.Key);
-                if (!IsReset(tag))
+                if (!reset)
                 {
                     state.Add(tag);
                 }

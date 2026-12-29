@@ -86,7 +86,15 @@ public class SplitLongLinesHelperTest
     [InlineData(@"{\an8\pos(192,40)\fad(200,200)}ONE|TWO", @"{\an8\pos(192,40)\fad(200,200)}ONE", @"{\an8\pos(192,40)}TWO")]
     [InlineData(@"{\an2}ONE|TWO{\a6}", @"{\an2}ONE", @"{\an2}TWO{\a6}")]
     [InlineData(@"{\i1\c&H00FFFF&}ONE|TWO", @"{\i1\c&H00FFFF&}ONE", @"{\i1\c&H00FFFF&}TWO")]
-    [InlineData(@"{\i1}ONE{\i0}|TWO", @"{\i1}ONE{\i0}", "TWO")]
+    // Both the dialogue style and a named style can enable formatting by default.
+    [InlineData(@"{\i1}ONE{\i0}|TWO", @"{\i1}ONE{\i0}", @"{\i0}TWO")]
+    [InlineData(@"{\rItalic\i0}ONE|TWO", @"{\rItalic\i0}ONE", @"{\rItalic\i0}TWO")]
+    [InlineData(@"{\rBold\b0}ONE|TWO", @"{\rBold\b0}ONE", @"{\rBold\b0}TWO")]
+    [InlineData(@"{\u0\s0}ONE{\r}|TWO", @"{\u0\s0}ONE{\r}", "TWO")]
+    [InlineData(@"{\fs40}ONE{\fs+5}|TWO", @"{\fs40}ONE{\fs+5}", @"{\fs40\fs+5}TWO")]
+    [InlineData(@"{\fs+3}ONE{\fs-2}|TWO", @"{\fs+3}ONE{\fs-2}", @"{\fs+3\fs-2}TWO")]
+    [InlineData(@"{\fs40\fs+5}ONE{\fs20}|TWO", @"{\fs40\fs+5}ONE{\fs20}", @"{\fs20}TWO")]
+    [InlineData(@"{\fs40\fs+5}ONE{\fs}|TWO", @"{\fs40\fs+5}ONE{\fs}", "TWO")]
     [InlineData("<font color=\"#ffff00\"><i>ONE|TWO</i></font>", "<font color=\"#ffff00\"><i>ONE</i></font>", "<font color=\"#ffff00\"><i>TWO</i></font>")]
     [InlineData(@"{\alpha&H00&}ONE{\1a&HFF&}{\alpha&H80&}|TWO", @"{\alpha&H00&}ONE{\1a&HFF&}{\alpha&H80&}", @"{\alpha&H80&}TWO")]
     // one channel cannot be reset inside "\alpha", so no overrides are carried
