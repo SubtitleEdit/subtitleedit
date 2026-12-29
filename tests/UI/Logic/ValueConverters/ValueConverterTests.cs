@@ -1,6 +1,9 @@
+using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Avalonia.Media.TextFormatting;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
@@ -461,6 +464,27 @@ public class ValueConverterTests : IDisposable
         var text = "{\\fs" + new string('1', 300) + "}abc";
 
         Assert.Equal("abc", FlatText(Highlight(text, SubtitleGridFormattingTypes.HideTags)));
+    }
+
+    [AvaloniaFact]
+    public void ShowFormattingKeepTags_PositionTagPreservesPersianItalics()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Uses the Windows grid's Segoe UI and Tahoma fallback.");
+
+        // The headless app has no Windows fallback list, so supply the two families on the run.
+        var inlines = Highlight(@"{\an8}<font face=""Segoe UI,Tahoma""><i>می‌دونم</i></font>",
+            SubtitleGridFormattingTypes.ShowFormattingKeepTags);
+        var tag = Assert.IsType<Run>(inlines[0]);
+        Assert.Equal(@"{\an8}", tag.Text);
+        Assert.Equal(FontStyle.Normal, tag.FontStyle);
+        var block = new TextBlock { Inlines = inlines, FlowDirection = FlowDirection.RightToLeft };
+        block.Measure(Size.Infinity);
+
+        // The inline itself is italic even when shaping reuses the preceding tag's upright font.
+        var dialogue = block.TextLayout.TextLines.Single().TextRuns.OfType<ShapedTextRun>()
+            .Where(r => r.Text.Span.Contains('م')).ToArray();
+        Assert.NotEmpty(dialogue);
+        Assert.All(dialogue, r => Assert.Equal(FontStyle.Italic, r.GlyphRun.GlyphTypeface.Style));
     }
 
     [AvaloniaFact]
