@@ -278,7 +278,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             foreach (var p in subtitle.Paragraphs)
             {
                 var regionId = GetRegionId(p);
-                var alignment = GetLeadingAlignment(p.Text);
+                var alignment = GetLeadingAlignment(p.Text, allowCombined: isItunes);
                 // iTunes writes the region from the current alignment, but the loaded region
                 // survives edits. Removing a top tag moves the line back to bottom (#16653).
                 if (isItunes && (regionId == "top" || regionId == "bottom"))
@@ -641,17 +641,17 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// <summary>
         /// Alignment of a leading "{\anX}" tag, 0 if the text has none.
         /// </summary>
-        private static int GetLeadingAlignment(string text)
+        internal static int GetLeadingAlignment(string text, bool allowCombined = false)
         {
             if (text == null || text.Length < 6 ||
                 !text.StartsWith("{\\an", StringComparison.Ordinal) ||
-                text[5] != '}' ||
                 text[4] < '1' || text[4] > '9')
             {
                 return 0;
             }
 
-            return text[4] - '0';
+            var combined = allowCombined && text[5] == '\\' && text.IndexOf('}', 6) >= 0;
+            return text[5] == '}' || combined ? text[4] - '0' : 0;
         }
 
         private static bool IsTopAlignment(int alignment)

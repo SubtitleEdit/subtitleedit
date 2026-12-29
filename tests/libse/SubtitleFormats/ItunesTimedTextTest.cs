@@ -18,6 +18,15 @@ public class ItunesTimedTextTest
     }
 
     [Fact]
+    public void CombinedAlignmentAndFormattingRoundTrip()
+    {
+        var result = RoundTrip(@"{\an8\i1}Hello", out var raw);
+
+        Assert.Contains("region=\"top\"", raw);
+        Assert.Equal(@"{\an8}{\i1}Hello", result);
+    }
+
+    [Fact]
     public void ItalicWithColorIsNested()
     {
         var input = "<i><font color=\"#EBEBEB\">Gut, jetzt hab ich's. Bereit?</font></i>" + Environment.NewLine +
