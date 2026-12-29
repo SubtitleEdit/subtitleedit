@@ -180,7 +180,7 @@ Used by `../reference/assa-override-tags.md` to illustrate individual override t
 - `subtitle-grid-column-menu.png` — Subtitle grid column menu
 - `text-editor.png` — Text editor standalone
 - `statistics.png` — Statistics window
-- `command-palette.png` — Command palette with a search typed
+- `command-palette.png` — Command palette with recent commands and shortcut keys
 
 ## Options
 

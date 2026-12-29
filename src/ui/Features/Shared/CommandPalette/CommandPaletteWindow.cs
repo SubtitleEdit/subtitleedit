@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Optris.Icons.Avalonia;
 
 namespace Nikse.SubtitleEdit.Features.Shared.CommandPalette;
 
@@ -56,7 +57,7 @@ public class CommandPaletteWindow : Window
             ItemsSource = vm.Items,
             Focusable = false,
             Background = Brushes.Transparent, // the frame's field color shows through
-            ItemTemplate = new FuncDataTemplate<CommandPaletteItem>((item, _) => MakeItemView(item)), // built per item, not recycled: the row is not bound
+            ItemTemplate = new FuncDataTemplate<CommandPaletteItem>((item, _) => MakeItemView(item, vm)), // built per item, not recycled: the row is not bound
         };
         listBox.Styles.Add(new Style(x => x.OfType<ListBoxItem>())
         {
@@ -92,6 +93,11 @@ public class CommandPaletteWindow : Window
         listPanel.Add(labelNothingFound, 0);
         listPanel.Add(listBox, 1);
 
+        var clearHistory = UiUtil.MakeButton(Se.Language.General.ClearHistory, vm.ClearHistoryCommand);
+        clearHistory.HorizontalAlignment = HorizontalAlignment.Left;
+        clearHistory.Bind(IsVisibleProperty, new Binding(nameof(vm.HasHistory)) { Source = vm });
+        clearHistory.Click += (_, _) => textBoxSearch.Focus();
+
         var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
         buttonOk.Classes.Add("primary");
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
@@ -110,13 +116,13 @@ public class CommandPaletteWindow : Window
         grid.Add(textBoxSearch, 0);
         grid.Add(EditorChrome.MakeListFrame(listPanel, clearListBackground: true), 1);
 
-        Content = EditorChrome.MakeRoot(grid, EditorChrome.MakeDockedButtonBar(null, buttonCancel, buttonOk));
+        Content = EditorChrome.MakeRoot(grid, EditorChrome.MakeDockedButtonBar(clearHistory, buttonCancel, buttonOk));
 
         UiUtil.FocusOnFirstActivation(this, textBoxSearch);
         KeyDown += (_, e) => vm.OnKeyDown(e);
     }
 
-    private static Control MakeItemView(CommandPaletteItem? item)
+    private static Control MakeItemView(CommandPaletteItem? item, CommandPaletteViewModel vm)
     {
         if (item == null)
         {
@@ -146,6 +152,21 @@ public class CommandPaletteWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(12, 0, 0, 0),
         };
+        if (vm.IsRecent(item))
+        {
+            var recent = new Icon
+            {
+                Value = IconNames.History,
+                Foreground = EditorChrome.DimTextBrush,
+                FontSize = EditorChrome.ScaledFont(14),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 5, 0),
+            };
+            ToolTip.SetTip(recent, Se.Language.General.Recent);
+            AutomationProperties.SetName(recent, Se.Language.General.Recent);
+            keys.Children.Add(recent);
+        }
+
         foreach (var key in item.ShortcutKeys)
         {
             keys.Children.Add(MakeKeyCap(key));
