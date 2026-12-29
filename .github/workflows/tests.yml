@@ -147,3 +147,9 @@ jobs:
           dotnet test tests/UI/UITests.csproj -c Release --no-build
           --filter FullyQualifiedName~RightToLeftEditorTests
           -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
+
+      - name: Test Microsoft Word spell-check STA on Windows
+        run: >-
+          dotnet test tests/UI/UITests.csproj -c Release --no-build
+          --filter FullyQualifiedName~WordSpellCheckWorkerTests
+          -- RunConfiguration.TreatNoTestsAsError=true xUnit.FailSkips=true
