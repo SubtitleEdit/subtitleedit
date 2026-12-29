@@ -134,7 +134,8 @@ internal static class BitmapSubtitleLoader
                 bmp,
                 720,
                 screenHeight,
-                header.Picture.ImagePosition));
+                header.Picture.ImagePosition,
+                header.Picture.Forced));
         }
 
         return items;
@@ -321,7 +322,8 @@ internal static class BitmapSubtitleLoader
                 bmp,
                 screenWidth,
                 screenHeight,
-                new SKPointI(position.Left, position.Top)));
+                new SKPointI(position.Left, position.Top),
+                pack.IsForced));
         }
         WarnSkippedBitmaps(skipped, "MKV VobSub");
         if (items.Count == 0)

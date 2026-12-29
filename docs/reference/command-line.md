@@ -273,8 +273,8 @@ An AVI stream header carries no language, so a multi-stream `.avi` names its out
 | Option | Description |
 |---|---|
 | `--track-number:<list>` | Comma-separated track numbers to keep |
-| `--forced-only` | MKV: keep only forced tracks |
-| `--forced-cues:<all\|only\|both>` | Image sources (Blu-ray/HD-DVD sup, VobSub, MKV PGS) to text: which cues to save, by the forced flag on each cue. `all` is the default, `only` writes just the forced cues to `name.forced.srt`, and `both` writes the full file and the forced one from a single OCR run. Ignored for image output |
+| `--forced-only` | Select only container tracks marked forced. Use `--forced-cues` for individual cues |
+| `--forced-cues:<all\|only\|both>` | For image sources such as Blu-ray SUP, VobSub and MKV PGS, select cues by their individual forced flags. `all` (default) writes every cue, `only` writes forced cues to e.g. `name.forced.sup`, and `both` writes both files. Image-to-image conversion skips OCR. If no cues are forced, the forced file is skipped with a warning |
 | `--teletext-only` | TS: skip DVB-sub OCR (teletext only) |
 | `--teletext-only-page:<n>` | TS: extract only this teletext page |
 
@@ -1036,7 +1036,8 @@ seconv "*.srt" assa --input-folder:./input --output-folder:./output --overwrite
 ```bash
 seconv movie.mkv subrip --overwrite                       # one SRT per language
 seconv movie.mkv subrip --track-number:3 --overwrite      # only track 3
-seconv movie.mkv subrip --forced-only --overwrite         # forced only
+seconv movie.mkv subrip --forced-only --overwrite         # forced tracks only
+seconv movie.sup bluraysup --forced-cues:only             # movie.forced.sup without OCR
 ```
 
 ### Blu-Ray sup OCR with cleanup

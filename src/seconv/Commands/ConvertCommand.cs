@@ -86,11 +86,11 @@ internal sealed class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
         public string? InputEncodingFallback { get; init; }
 
         [CommandOption("--forced-only|--forcedonly")]
-        [Description("Forced subtitles only")]
+        [Description("Select only container tracks marked forced (use --forced-cues for individual cues)")]
         public bool ForcedOnly { get; init; }
 
         [CommandOption("--forced-cues|--forcedcues")]
-        [Description("Image sources (Blu-ray/HD-DVD sup, VobSub, MKV PGS): which cues to save, by the forced flag on each cue: all (default) | only | both. 'only' writes name.forced.srt with just the forced cues; 'both' runs OCR once and writes the full file plus name.forced.srt")]
+        [Description("Image sources to text or images: save all cues (default), only forced cues (name.forced.ext), or both in one run")]
         public string? ForcedCues { get; init; }
 
         [CommandOption("--fps")]
