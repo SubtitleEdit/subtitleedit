@@ -212,6 +212,9 @@ public class TimelineTrackAuthoringTests : IDisposable
                 window.CaptureRenderedFrame()!.Save(Path.Combine(shotDir, "lane-drag.png"), PngBitmapEncoderOptions.Default);
             }
 
+            // Startup can finish while the pointer is still captured by the timeline.
+            vm.RestoreStartupFocus();
+            Dispatcher.UIThread.RunJobs();
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             using var canceled = CapturePng(window);
             Assert.Equal(Pixel(before, 550, end.Y), Pixel(canceled, 550, end.Y));
@@ -857,6 +860,9 @@ public class TimelineTrackAuthoringTests : IDisposable
             // Drag directly on Layer 1 over the Layer 0 cue and insert with Enter.
             var layer1Y = RowCenterY(tracks, 1);
             Drag(window, tracks, new Point(150, layer1Y), new Point(350, layer1Y));
+            // Startup focus restoration must not clear the waveform selection before Enter.
+            vm.RestoreStartupFocus();
+            Dispatcher.UIThread.RunJobs();
             vm.AudioVisualizer!.RaiseEvent(new KeyEventArgs
             {
                 RoutedEvent = InputElement.KeyDownEvent,
