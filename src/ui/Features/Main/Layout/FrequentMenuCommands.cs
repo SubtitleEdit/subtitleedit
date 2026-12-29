@@ -105,13 +105,18 @@ internal static class FrequentMenuCommands
 
     private static Action Bind(MainViewModel vm, IEnumerable<MenuItem> items, string scope)
     {
-        var commands = items.Where(i => i.Command != null && i.CommandParameter == null && i.Items.Count == 0).ToArray();
+        // Some built-in toggles use Click or IsChecked instead of ICommand. Their
+        // builders give them a stable Name. Never fall back to the displayed text.
+        string? Id(MenuItem item) => item.Command == null ? item.Name : CommandName(vm, item.Command);
+
+        var commands = items.Where(i => i.CommandParameter == null && i.Items.Count == 0 &&
+            (i.Command != null || !string.IsNullOrEmpty(i.Name))).ToArray();
         foreach (var item in commands)
         {
             item.AddHandler(MenuItem.ClickEvent, (_, e) =>
             {
                 if (e.Source == item && Se.Settings.Appearance.HighlightFrequentMenuCommands &&
-                    CommandName(vm, item.Command) is { } name)
+                    Id(item) is { } name)
                 {
                     Record(scope, name, DateTimeOffset.UtcNow);
                 }
@@ -133,7 +138,7 @@ internal static class FrequentMenuCommands
             }
 
             var visible = commands.Where(i => i.IsVisible && i.IsEffectivelyEnabled);
-            foreach (var item in Top(scope, visible, i => CommandName(vm, i.Command), DateTimeOffset.UtcNow))
+            foreach (var item in Top(scope, visible, Id, DateTimeOffset.UtcNow))
             {
                 var style = item.SetValue(MenuItem.FontWeightProperty, FontWeight.SemiBold, BindingPriority.StyleTrigger);
                 if (style != null)

@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.VisualTree;
 using Avalonia.Data;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -8,6 +7,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Features.Main;
@@ -117,6 +117,34 @@ public class FrequentMenuCommandsTests : TestWithFreshSettings
         Se.Settings.Appearance.HighlightFrequentMenuCommands = false;
         Open();
         Assert.Equal(FontWeight.Normal, first.FontWeight);
+    }
+
+    [AvaloniaFact]
+    public void ClickOnlyItems_UseStableNamesAndStayLocalToTheirMenu()
+    {
+        var vm = CreateEditor();
+        Se.Settings.Appearance.HighlightFrequentMenuCommands = true;
+        var item = new MenuItem { Name = "Layer", Header = "_Layer" };
+        var other = new MenuItem { Name = "Layer", Header = "_Layer" };
+        var unnamed = new MenuItem { Header = "Dynamic label" };
+        var menu = new MenuItem { Items = { item, unnamed } };
+        var toolbar = new MenuItem { Items = { other } };
+        FrequentMenuCommands.Watch(vm, menu, "Waveform/Grouping");
+        FrequentMenuCommands.Watch(vm, toolbar, "WaveformToolbar/Grouping");
+
+        for (var i = 0; i < 5; i++)
+        {
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            unnamed.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+
+        item.Header = "_Lag";
+        menu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+        toolbar.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+        Assert.Equal("Waveform/Grouping/Layer", Assert.Single(Se.Settings.General.MenuCommandHistory).Key);
+        Assert.Equal(FontWeight.SemiBold, item.FontWeight);
+        Assert.Equal(FontWeight.Normal, other.FontWeight);
+        Assert.Equal(FontWeight.Normal, unnamed.FontWeight);
     }
 
     [AvaloniaFact]
