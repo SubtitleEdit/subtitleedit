@@ -3,6 +3,7 @@ using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -14,8 +15,11 @@ public partial class CommandPaletteViewModel : ObservableObject
 {
     private const int MaxRecent = 10;
 
-    // Most recently run first; session only, so it never touches Settings.json.
-    private static readonly List<string> RecentActionNames = new();
+    private static List<string> RecentActionNames => Se.Settings.General.CommandPaletteHistory ??= [];
+
+    public bool HasHistory => RecentActionNames.Count > 0;
+
+    internal bool IsRecent(CommandPaletteItem item) => item != _searchSettingsItem && RecentActionNames.Contains(item.ActionName);
 
     [ObservableProperty] private string _searchText;
     [ObservableProperty] private CommandPaletteItem? _selectedItem;
@@ -158,6 +162,14 @@ public partial class CommandPaletteViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ClearHistory()
+    {
+        RecentActionNames.Clear();
+        OnPropertyChanged(nameof(HasHistory));
+        Filter();
+    }
+
+    [RelayCommand]
     private void Ok()
     {
         var item = SelectedItem;
@@ -172,7 +184,7 @@ public partial class CommandPaletteViewModel : ObservableObject
             RecentActionNames.Insert(0, item.ActionName);
             if (RecentActionNames.Count > MaxRecent)
             {
-                RecentActionNames.RemoveAt(RecentActionNames.Count - 1);
+                RecentActionNames.RemoveRange(MaxRecent, RecentActionNames.Count - MaxRecent);
             }
         }
 

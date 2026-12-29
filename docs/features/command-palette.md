@@ -16,12 +16,17 @@ The palette lists the same commands as [Options → Shortcuts](shortcuts.md), so
 3. Use the arrow keys to pick another match if needed.
 4. Press **Enter** (or double-click a row, or click **OK**) to close the palette and run the command.
 
+## Recent commands
+
+Open the palette and press **Enter** to repeat the last command you ran from it. With an empty search box, the palette shows up to ten recent commands first, marked with a history icon. The remaining commands appear in alphabetical order. When you type, recent commands take priority among equally good matches.
+
+Subtitle Edit saves command identifiers across restarts. It excludes search text and the **Search for settings** action. Choose **Clear history** to forget the list and keep your current search.
+
 ## Searching
 
 - **Every word must match.** Type several words separated by spaces, in any order - `merge short` and `short merge` both find *Merge short lines*. A word can match the command name, its group name, or its shortcut keys, so `ctrl+s` or `tools` also work.
 - **Initials.** A single word can be the first letters of the command's words: `fce` finds *Fix common errors*, `bc` finds *Batch convert*.
 - **Ranking.** Commands whose name starts with what you typed come first, then initials matches, then names where every word starts a word in the name, then names that contain the text anywhere.
-- **Recently used first.** With an empty search box, the commands you ran from the palette most recently are listed at the top (the last 10), followed by the rest in alphabetical order. Among equally good matches, recently used commands also win. The recent list lasts until Subtitle Edit is closed.
 - When nothing matches, "No matching commands" is shown.
 
 Text box commands (the ones that only act on a focused text box, like the shortcuts in the text box category) are not listed, because the palette itself has the focus when you pick a command. The palette does not list itself.
