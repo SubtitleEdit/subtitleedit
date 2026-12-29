@@ -576,7 +576,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.General.OpenVideoFileTitle, "Matroska files", "*.mkv;*.webm");
+        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.General.OpenVideoFileTitle, "Matroska files", "*.mkv;*.webm", folderKey: LastOpenFolders.Videos);
         if (!string.IsNullOrEmpty(fileName))
         {
             LoadVideoFile(fileName);

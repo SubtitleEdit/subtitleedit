@@ -591,7 +591,8 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
             Window,
             Se.Language.General.OpenVideoFileTitle,
             Se.Language.Video.Mp4FilesFilter,
-            "*.mp4;*.m4v;*.mov");
+            "*.mp4;*.m4v;*.mov",
+            folderKey: LastOpenFolders.Videos);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

@@ -135,12 +135,13 @@ public class EmbeddedSubtitlesEditTests : IDisposable
         public void Dispose() => Window.Close();
     }
 
-    private static Editor CreateEditor(bool mp4)
+    private static Editor CreateEditor(bool mp4, IFileHelper? fileHelper = null)
     {
+        fileHelper ??= new FileHelper();
         var service = new WindowService(new NullServiceProvider());
         if (mp4)
         {
-            var vm = new EmbeddedSubtitlesEditMp4ViewModel(new FolderHelper(), new FileHelper(), service);
+            var vm = new EmbeddedSubtitlesEditMp4ViewModel(new FolderHelper(), fileHelper, service);
             var window = new EmbeddedSubtitlesEditMp4Window(vm);
             vm.VideoFileName = "movie.mp4";
             vm.TracksReady = true;
@@ -149,12 +150,43 @@ public class EmbeddedSubtitlesEditTests : IDisposable
         }
         else
         {
-            var vm = new EmbeddedSubtitlesEditViewModel(new FileHelper(), service);
+            var vm = new EmbeddedSubtitlesEditViewModel(fileHelper, service);
             var window = new EmbeddedSubtitlesEditWindow(vm);
             vm.VideoFileName = "movie.mkv";
             return new Editor(window, vm.TracksGrid, () => vm.IsSingleTrackSelected, () => vm.DeleteText,
                 () => vm.IsMoveUpEnabled, () => vm.IsMoveDownEnabled, value => vm.IsGenerating = value);
         }
+    }
+
+    private sealed class VideoPicker : StubFileHelper
+    {
+        public string? FolderKey { get; private set; }
+        public string? Extensions { get; private set; }
+
+        public override Task<string> PickOpenFile(Avalonia.Visual sender, string title, string extensionTitle, string extension,
+            string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null)
+        {
+            FolderKey = folderKey;
+            Extensions = extension;
+            return Task.FromResult(string.Empty);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, "*.mkv;*.webm")]
+    [InlineData(true, "*.mp4;*.m4v;*.mov")]
+    public async Task BrowseVideoFile_UsesTheLastVideoFolderAndKeepsTheContainerFilter(bool mp4, string extensions)
+    {
+        var picker = new VideoPicker();
+        using var editor = CreateEditor(mp4, picker);
+        var browse = mp4
+            ? Assert.IsType<EmbeddedSubtitlesEditMp4ViewModel>(editor.Window.DataContext).BrowseVideoFileCommand
+            : Assert.IsType<EmbeddedSubtitlesEditViewModel>(editor.Window.DataContext).BrowseVideoFileCommand;
+
+        await browse.ExecuteAsync(null);
+
+        Assert.Equal(extensions, picker.Extensions);
+        Assert.Equal(LastOpenFolders.Videos, picker.FolderKey);
     }
 
     private static void Press(TableView grid, Key key, KeyModifiers modifiers = KeyModifiers.None)
