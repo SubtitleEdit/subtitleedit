@@ -53,6 +53,19 @@ public class WordSpellCheckTests
         Assert.Equal(2, app.LanguageLookups);
     }
 
+    [Fact]
+    public void PartialLanguageListIsNotCached()
+    {
+        var french = new FakeWord { Unavailable = true, NameLocal = "French", ID = 1036 };
+        var app = new FakeWord { ExtraLanguage = french };
+        using var checker = new WordSpellCheck(app);
+
+        Assert.Single(checker.GetInstalledLanguages());
+        french.Unavailable = false;
+        Assert.Equal(2, checker.GetInstalledLanguages().Count);
+        Assert.Equal(2, checker.LanguageLookups);
+    }
+
     // Only the members accessed through Word's late-bound automation interface are needed.
     public class FakeWord
     {
@@ -81,18 +94,24 @@ public class WordSpellCheckTests
             }
         }
 
+        public FakeWord? ExtraLanguage { get; init; }
         public FakeWord[] Languages
         {
             get
             {
                 LanguageLookups++;
-                return Unavailable ? throw new InvalidOperationException() : [this];
+                if (Unavailable)
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return ExtraLanguage == null ? [this] : [this, ExtraLanguage];
             }
         }
 
-        public object ActiveSpellingDictionary => this;
-        public string NameLocal => "English";
-        public int ID => 1033;
+        public object ActiveSpellingDictionary => Unavailable ? throw new InvalidOperationException() : this;
+        public string NameLocal { get; init; } = "English";
+        public int ID { get; init; } = 1033;
         public void Close(bool save) { }
         public void Quit() { }
     }

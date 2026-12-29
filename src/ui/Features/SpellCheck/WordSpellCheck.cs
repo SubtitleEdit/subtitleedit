@@ -138,6 +138,7 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
         {
             EnsureDocumentOpen();
 
+            var complete = true;
             foreach (var language in _wordApp.Languages)
             {
                 try
@@ -149,11 +150,12 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
                 }
                 catch
                 {
-                    // ignored
+                    // Return usable entries now, but retry a partial enumeration next time.
+                    complete = false;
                 }
             }
 
-            if (languages.Count > 0)
+            if (complete && languages.Count > 0)
             {
                 _installedLanguages = new List<WordSpellCheckLanguage>(languages);
             }
@@ -351,6 +353,8 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
             }
         }
 
+        _installedLanguages = null;
+        _spellingResults.Clear();
         _disposed = true;
     }
 
