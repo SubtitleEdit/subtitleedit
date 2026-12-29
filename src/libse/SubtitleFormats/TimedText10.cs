@@ -113,12 +113,25 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return UnsupportedAngleBracketRegex.Replace(text, "&lt;");
         }
 
-        internal static string ConvertToTimeString(TimeCode time)
+        // Used when a file has no ttp:tickRate, as Subtitle Edit writes its own ticks without one.
+        private const long DefaultTickRate = TimeSpan.TicksPerSecond;
+
+        /// <summary>Ticks per second of "t" time codes, from the document's ttp:tickRate.</summary>
+        internal static long GetTickRate(XmlDocument xml)
         {
-            return ConvertToTimeString(time, Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat);
+            var root = xml.DocumentElement;
+            var attribute = root.Attributes["tickRate", TtmlParameterNamespace] ?? root.Attributes["ttp:tickRate"];
+            return attribute != null && long.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var tickRate) && tickRate > 0
+                ? tickRate
+                : DefaultTickRate;
         }
 
-        internal static string ConvertToTimeString(TimeCode time, string timeCodeFormat)
+        internal static string ConvertToTimeString(TimeCode time, long tickRate = DefaultTickRate)
+        {
+            return ConvertToTimeString(time, Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat, tickRate);
+        }
+
+        internal static string ConvertToTimeString(TimeCode time, string timeCodeFormat, long tickRate = DefaultTickRate)
         {
             timeCodeFormat = timeCodeFormat.Trim().ToLowerInvariant();
             if (timeCodeFormat == "source" && !string.IsNullOrWhiteSpace(Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource))
@@ -134,7 +147,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 case "milliseconds":
                     return string.Format(CultureInfo.InvariantCulture, "{0}ms", time.TotalMilliseconds);
                 case "ticks":
-                    return string.Format(CultureInfo.InvariantCulture, "{0}t", TimeSpan.FromMilliseconds(time.TotalMilliseconds).Ticks);
+                    var ticks = tickRate == DefaultTickRate
+                        ? TimeSpan.FromMilliseconds(time.TotalMilliseconds).Ticks
+                        : (long)Math.Round(time.TotalSeconds * tickRate);
+                    return string.Format(CultureInfo.InvariantCulture, "{0}t", ticks);
                 case "hh:mm:ss.ms":
                     return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}.{3:000}", time.Hours, time.Minutes, time.Seconds, time.Milliseconds);
                 case "hh:mm:ss.ms-two-digits":
@@ -573,8 +589,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
+            var tickRate = GetTickRate(xml);
             XmlAttribute start = xml.CreateAttribute("begin");
-            start.InnerText = ConvertToTimeString(p.StartTime);
+            start.InnerText = ConvertToTimeString(p.StartTime, tickRate);
             paragraph.Attributes.Append(start);
 
             XmlAttribute id = xml.CreateAttribute("xml:id");
@@ -582,7 +599,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             paragraph.Attributes.Append(id);
 
             XmlAttribute end = xml.CreateAttribute("end");
-            end.InnerText = ConvertToTimeString(p.EndTime);
+            end.InnerText = ConvertToTimeString(p.EndTime, tickRate);
             paragraph.Attributes.Append(end);
 
             if (!string.IsNullOrEmpty(region))
@@ -1007,10 +1024,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 durAttr = TryGetAttribute(paragraph.ParentNode, "dur", TtmlNamespace);
             }
 
+            var tickRate = GetTickRate(paragraph.OwnerDocument);
             begin = new TimeCode();
             if (beginAttr.Length > 0)
             {
-                begin = GetTimeCode(beginAttr, IsFrames(beginAttr), frameRate);
+                begin = GetTimeCode(beginAttr, IsFrames(beginAttr), frameRate, tickRate);
             }
             else if (subtitle.Paragraphs.Count > 0)
             {
@@ -1020,11 +1038,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             end = new TimeCode(begin.TotalMilliseconds + 3000);
             if (endAttr.Length > 0)
             {
-                end = GetTimeCode(endAttr, IsFrames(endAttr), frameRate);
+                end = GetTimeCode(endAttr, IsFrames(endAttr), frameRate, tickRate);
             }
             else if (durAttr.Length > 0)
             {
-                end = new TimeCode(GetTimeCode(durAttr, IsFrames(durAttr), frameRate).TotalMilliseconds + begin.TotalMilliseconds);
+                end = new TimeCode(GetTimeCode(durAttr, IsFrames(durAttr), frameRate, tickRate).TotalMilliseconds + begin.TotalMilliseconds);
             }
         }
 
@@ -1484,6 +1502,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         /// <param name="frameRate">Frame rate for frame based time codes.</param>
         public static TimeCode GetTimeCode(string input, bool frames, double frameRate)
         {
+            return GetTimeCode(input, frames, frameRate, DefaultTickRate);
+        }
+
+        internal static TimeCode GetTimeCode(string input, bool frames, double frameRate, long tickRate)
+        {
             var s = input;
             if (s.EndsWith("ms", StringComparison.Ordinal))
             {
@@ -1504,8 +1527,15 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = "ticks";
                 s = s.TrimEnd('t');
-                var ts = TimeSpan.FromTicks(long.Parse(s, CultureInfo.InvariantCulture));
-                return new TimeCode(ts.TotalMilliseconds);
+                return new TimeCode(long.Parse(s, CultureInfo.InvariantCulture) * 1000.0 / tickRate);
+            }
+
+            if (s.EndsWith('h') || s.EndsWith('m'))
+            {
+                // No format to record: the writers have none for hours or minutes
+                var secondsPerUnit = s.EndsWith('h') ? 3600 : 60;
+                s = s.Remove(s.Length - 1);
+                return TimeCode.FromSeconds(double.Parse(s.Replace(",", "."), CultureInfo.InvariantCulture) * secondsPerUnit);
             }
 
             if (s.EndsWith('f') && !s.Contains(':') && !s.Contains('.') && !s.Contains(','))

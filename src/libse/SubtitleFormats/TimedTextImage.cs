@@ -146,6 +146,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 body = xml.DocumentElement.SelectSingleNode("//tt:body", nsmgr);
             }
 
+            var tickRate = TimedText10.GetTickRate(xml);
+            TimeCode Decode(string time) => TimedText10.GetTimeCode(time, false, Configuration.Settings.General.CurrentFrameRate, tickRate);
+
             bool couldBeFrames = true;
             bool couldBeMillisecondsWithMissingLastDigit = true;
             var pText = new StringBuilder();
@@ -264,7 +267,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             }
                             else
                             {
-                                subtitle.Paragraphs.Add(new Paragraph(TimedText10.GetTimeCode(start, false), TimedText10.GetTimeCode(end, false), text));
+                                subtitle.Paragraphs.Add(new Paragraph(Decode(start), Decode(end), text));
                             }
                         }
                     }
@@ -286,8 +289,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             couldBeMillisecondsWithMissingLastDigit = false;
                         }
 
-                        TimeCode duration = TimedText10.GetTimeCode(dur, false);
-                        TimeCode startTime = TimedText10.GetTimeCode(start, false);
+                        TimeCode duration = Decode(dur);
+                        TimeCode startTime = Decode(start);
                         var endTime = new TimeCode(startTime.TotalMilliseconds + duration.TotalMilliseconds);
                         subtitle.Paragraphs.Add(new Paragraph(startTime, endTime, text));
                     }
