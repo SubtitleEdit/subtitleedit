@@ -58,7 +58,7 @@ public class EmbeddedSubtitlesEditMp4Window : Window
         Content = grid;
 
         UiUtil.FocusOnFirstActivation(this, textBoxVideoFileName); // initial focus on an input, not an action button - a focused button clicks on bare Space
-        EmbeddedTracksUi.AttachVideoDrop(this, vm.VideoDragOver, vm.VideoDrop);
+        EmbeddedTracksUi.AttachVideoDrop(this, () => vm.IsGenerating, vm.SelectVideo);
         Loaded += (s, e) => vm.OnLoaded();
         Closing += (s, e) => vm.OnClosing();
         KeyDown += (s, e) => vm.OnKeyDown(e);

@@ -36,11 +36,11 @@ public class EmbeddedSubtitlesMediaTests
     }
 
     [AvaloniaTheory]
-    [InlineData("mkv", false)]
-    [InlineData("mp4", false)]
-    [InlineData("mkv", true)]
-    [InlineData("mp4", true)]
-    public async Task Generate_WritesOnlyRetainedTracksInListOrder(string extension, bool reorder)
+    [InlineData("mkv", false, true)]
+    [InlineData("mp4", false, true)]
+    [InlineData("mkv", true, false)]
+    [InlineData("mp4", true, false)]
+    public async Task Generate_WritesOnlyRetainedTracksInListOrder(string extension, bool reorder, bool selectAfterOpen)
     {
         // A runner can have a usable FFmpeg older than the app's auto-discovery minimum.
         // Look for both tools together so verification uses the same installation.
@@ -64,7 +64,7 @@ public class EmbeddedSubtitlesMediaTests
             var input = Path.Combine(folder.FullName, $"source.{extension}");
             var output = Path.Combine(folder.FullName, $"result.{extension}");
             await CreateVideo(ffmpeg, input, extension);
-            await Generate(input, output, reorder);
+            await Generate(input, output, reorder, selectAfterOpen);
 
             int[] expected = reorder ? [21, 46, 0, 12] : [0, 12];
             var streams = await Run(probe, ["-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", output]);
@@ -118,36 +118,48 @@ public class EmbeddedSubtitlesMediaTests
         await Run(ffmpeg, args);
     }
 
-    private static async Task Generate(string input, string output, bool reorder)
+    private static async Task Generate(string input, string output, bool reorder, bool selectAfterOpen)
     {
         var destination = new Destination(output);
         Window window;
         TableView grid;
         Func<Task> generate;
         Func<bool> busy;
+        Func<(bool CanEdit, bool CanGenerate)> state;
         if (input.EndsWith(".mp4", StringComparison.Ordinal))
         {
             var vm = new EmbeddedSubtitlesEditMp4ViewModel(destination, destination, new StubWindowService());
             window = new EmbeddedSubtitlesEditMp4Window(vm);
-            vm.VideoFileName = input;
+            vm.VideoFileName = selectAfterOpen ? string.Empty : input;
+            state = () => (vm.CanEditTracks, vm.CanGenerate);
             grid = vm.TracksGrid;
             generate = () => vm.GenerateCommand.ExecuteAsync(null);
             busy = () => vm.IsGenerating;
             vm.OnLoaded();
+            if (selectAfterOpen)
+            {
+                vm.SelectVideo(input);
+            }
         }
         else
         {
             var vm = new EmbeddedSubtitlesEditViewModel(destination, new SavedDialog(destination));
             window = new EmbeddedSubtitlesEditWindow(vm);
-            vm.VideoFileName = input;
+            vm.VideoFileName = selectAfterOpen ? string.Empty : input;
+            state = () => (vm.CanEditTracks, vm.CanGenerate);
             grid = vm.TracksGrid;
             generate = () => vm.GenerateCommand.ExecuteAsync(null);
             busy = () => vm.IsGenerating;
             vm.OnLoaded();
+            if (selectAfterOpen)
+            {
+                vm.SelectVideo(input);
+            }
         }
 
         try
         {
+            Assert.Equal((false, false), state());
             var tracks = Assert.IsAssignableFrom<IList<EmbeddedTrack>>(grid.ItemsSource);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             while (tracks.Count < 54)
@@ -156,6 +168,7 @@ public class EmbeddedSubtitlesMediaTests
             }
 
             Assert.Equal(54, tracks.Count);
+            Assert.Equal((true, true), state());
             Press(grid, Key.A, KeyModifiers.Control);
             foreach (var index in reorder ? new[] { 0, 12, 21, 46 } : new[] { 0, 12 })
             {

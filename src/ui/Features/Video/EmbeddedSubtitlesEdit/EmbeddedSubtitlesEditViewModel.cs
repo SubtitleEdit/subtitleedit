@@ -6,7 +6,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.ContainerFormats.Matroska;
-using Nikse.SubtitleEdit.Core.ContainerFormats.Mp4;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
 using Nikse.SubtitleEdit.Features.Shared;
@@ -31,8 +30,9 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     [ObservableProperty] private string _videoFileName;
     [ObservableProperty] private string _videoFileSize;
     public bool HasVideoFileName => !string.IsNullOrEmpty(VideoFileName);
-    public bool CanGenerate => HasVideoFileName && !IsGenerating;
-    public bool CanEditTracks => HasVideoFileName && !IsGenerating;
+    [ObservableProperty] private bool _tracksReady = true;
+    public bool CanGenerate => HasVideoFileName && !IsGenerating && TracksReady;
+    public bool CanEditTracks => HasVideoFileName && !IsGenerating && TracksReady;
     [ObservableProperty] private ObservableCollection<EmbeddedTrack> _tracks;
     [ObservableProperty] private EmbeddedTrack? _selectedTrck;
     [ObservableProperty] private bool _isTrackSelected;
@@ -59,13 +59,13 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     private bool _loaded;
     private bool _doAbort;
     private SubtitleFormat? _subtitleFormat;
-    private DispatcherTimer _positionTimer = new DispatcherTimer();
     private Subtitle _currentSubtitle;
     private FfmpegMediaInfo2? _mediaInfo;
     private List<EmbeddedTrack> _originalTracks;
     private long _totalFrames = 0;
     private string _outputFileName;
-    private static readonly string[] SupportedVideoExtensions = { ".mkv", ".webm" };
+    private int _scanId;
+    internal string? NextVideoFileName { get; private set; }
     private static readonly Regex FrameFinderRegex = new(@"[Ff]rame=\s*\d+", RegexOptions.Compiled);
 
     private readonly IWindowService _windowService;
@@ -138,14 +138,11 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
         }
     }
 
-    private void StartTitleTimer()
+    partial void OnTracksReadyChanged(bool value)
     {
-        _positionTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-        _positionTimer.Tick += (s, e) =>
-        {
-        };
-
-        _positionTimer.Start();
+        OnPropertyChanged(nameof(CanGenerate));
+        OnPropertyChanged(nameof(CanEditTracks));
+        UpdateTrackListState();
     }
 
     private void TimerGenerateElapsed(object? sender, ElapsedEventArgs e)
@@ -583,75 +580,69 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(
-            Window,
-            Se.Language.General.OpenVideoFileTitle,
-            "Matroska files",
-            "*.mkv;*.webm",
-            folderKey: LastOpenFolders.Videos);
-        if (!string.IsNullOrEmpty(fileName))
-        {
-            LoadVideoFile(fileName);
-        }
+        SelectVideo(await EmbeddedVideoPicker.PickAsync(_fileHelper, Window));
     }
 
-    private void LoadVideoFile(string fileName)
+    internal void SelectVideo(string fileName)
     {
+        if (IsGenerating || EmbeddedVideoPicker.GetFormat(fileName) is not { } format)
+        {
+            return;
+        }
+
+        if (format != EmbeddedVideoFormat.Matroska)
+        {
+            NextVideoFileName = fileName;
+            Window?.Close();
+            return;
+        }
+
+        LoadVideoFile(fileName, null);
+    }
+
+    private void LoadVideoFile(string fileName, FfmpegMediaInfo2? cachedInfo)
+    {
+        var scanId = ++_scanId;
+        TracksReady = false;
         VideoFileName = fileName;
+        _mediaInfo = null;
+        Tracks.Clear();
+        _originalTracks.Clear();
+
         _ = Task.Run(() =>
         {
-            // Parse once, off the UI thread - this used to also parse synchronously on the
-            // UI thread after starting the task, freezing the window for the probe.
-            var mediaInfo = FfmpegMediaInfo2.Parse(fileName);
-            _mediaInfo = mediaInfo;
-            Dispatcher.UIThread.Invoke(() =>
+            var mediaInfo = cachedInfo ?? FfmpegMediaInfo2.Parse(fileName);
+            var tracks = FindTracks(fileName);
+            Dispatcher.UIThread.Invoke(async () =>
             {
-                Tracks.Clear();
-                _originalTracks.Clear();
-                var tracks = FindTracks(fileName, mediaInfo);
+                if (scanId != _scanId)
+                {
+                    return;
+                }
+
+                if (tracks == null)
+                {
+                    await MessageBox.Show(
+                        Window!,
+                        Se.Language.General.UnsupportedVideoFormat,
+                        Se.Language.Video.OnlyMkvCanSupportEmbeddedSubtitleEditing,
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    Cancel();
+                    return;
+                }
+
+                _mediaInfo = mediaInfo;
                 foreach (var track in tracks)
                 {
                     Tracks.Add(track);
                     _originalTracks.Add(new EmbeddedTrack(track));
                 }
+
                 SelectAndScrollToRow(0);
+                TracksReady = true;
             });
         });
-    }
-
-    internal static bool IsSupportedVideoFile(string fileName)
-    {
-        var extension = Path.GetExtension(fileName);
-        return SupportedVideoExtensions.Any(e => e.Equals(extension, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static string? GetDroppedVideoFile(DragEventArgs e)
-    {
-        if (!e.DataTransfer.Contains(DataFormat.File))
-        {
-            return null;
-        }
-
-        var fileName = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.Path?.LocalPath;
-        return fileName != null && IsSupportedVideoFile(fileName) && File.Exists(fileName) ? fileName : null;
-    }
-
-    internal void VideoDragOver(object? sender, DragEventArgs e)
-    {
-        e.DragEffects = !IsGenerating && GetDroppedVideoFile(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    internal void VideoDrop(object? sender, DragEventArgs e)
-    {
-        var fileName = GetDroppedVideoFile(e);
-        if (fileName == null || IsGenerating)
-        {
-            return;
-        }
-
-        e.Handled = true;
-        LoadVideoFile(fileName);
     }
 
     [RelayCommand]
@@ -734,6 +725,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
 
     internal void OnClosing()
     {
+        _scanId++;
         UiUtil.SaveWindowPosition(Window);
         _sleepInhibitor.Dispose();
 
@@ -757,118 +749,53 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
 
     internal void OnLoaded()
     {
-        // Avalonia's Window.Loaded can fire more than once (re-attach to visual tree, layout
-        // pass), and the scan below APPENDS without clearing - so a second fire listed every
-        // existing subtitle track twice and Generate then mapped each kept stream twice into the
-        // output. The mp4 twin already guards this.
+        // A repeated Loaded event must not reset the user's track edits.
         if (_loaded)
         {
             return;
         }
 
         _loaded = true;
-        StartTitleTimer();
         UiUtil.RestoreWindowPosition(Window);
-        Task.Run(() =>
+        if (File.Exists(VideoFileName))
         {
-            if (string.IsNullOrEmpty(VideoFileName) || !File.Exists(VideoFileName))
-            {
-                return;
-            }   
-
-            if (_mediaInfo == null)
-            {
-                _mediaInfo = FfmpegMediaInfo2.Parse(VideoFileName);
-            }
-
-            var tracks = FindTracks(VideoFileName, _mediaInfo);
-            Dispatcher.UIThread.Invoke(async() =>
-            {
-                foreach (var track in tracks)
-                {
-                    Tracks.Add(track);
-                    _originalTracks.Add(new EmbeddedTrack(track));
-                }
-
-                SelectAndScrollToRow(0);
-
-                if (!FileUtil.IsMatroskaFileFast(VideoFileName))
-                {
-                    _ = await MessageBox.Show(
-                        Window!,
-                        Se.Language.General.UnsupportedVideoFormat,
-                        Se.Language.Video.OnlyMkvCanSupportEmbeddedSubtitleEditing,
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                    Cancel();
-                }
-            });
-        });
+            LoadVideoFile(VideoFileName, _mediaInfo);
+        }
     }
 
-    private static List<EmbeddedTrack> FindTracks(string videoFileName, FfmpegMediaInfo2? mediaInfo)
+    private static List<EmbeddedTrack>? FindTracks(string videoFileName)
     {
-        var list = new List<EmbeddedTrack>();
-
-        if (FileUtil.IsMatroskaFileFast(videoFileName))
+        if (!FileUtil.IsMatroskaFileFast(videoFileName))
         {
-            // MatroskaFile opens a FileStream on the video in its constructor, so without the
-            // using every window open and every Browse left a handle on a multi-GB file behind.
-            using var matroskaFile = new MatroskaFile(videoFileName);
-            if (matroskaFile.IsValid)
-            {
-                var tracks = matroskaFile.GetTracks();
-                var subtitleIndex = 0;
-                foreach (var track in tracks)
-                {
-                    if (track.IsSubtitle)
-                    {
-                        var embeddedTrack = new EmbeddedTrack
-                        {
-                            Number = subtitleIndex,  // Use subtitle stream index for FFmpeg
-                            Format = track.CodecId,
-                            LanguageOrTitle = !string.IsNullOrEmpty(track.Language) ? track.Language : track.Name,
-                            Name = track.Name,
-                            FileName = string.Empty,
-                            Forced = track.IsForced,
-                            Default = track.IsDefault,
-                            MatroskaTrackInfo = track,
-                        };
-                        list.Add(embeddedTrack);
-                        subtitleIndex++;
-                    }
-                }
-            }
+            return null;
         }
-        else if (videoFileName.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) ||
-                 videoFileName.EndsWith(".m4v", StringComparison.OrdinalIgnoreCase) ||
-                 videoFileName.EndsWith(".mov", StringComparison.OrdinalIgnoreCase))
+
+        var list = new List<EmbeddedTrack>();
+        // MatroskaFile opens a FileStream on the video in its constructor, so without the
+        // using every window open and every Browse left a handle on a multi-GB file behind.
+        using var matroskaFile = new MatroskaFile(videoFileName);
+        if (matroskaFile.IsValid)
         {
-            var mp4Parser = new MP4Parser(videoFileName);
+            var tracks = matroskaFile.GetTracks();
             var subtitleIndex = 0;
-            if (mp4Parser.VttcSubtitle != null && mp4Parser.VttcSubtitle.Paragraphs.Count > 0)
+            foreach (var track in tracks)
             {
-                var embeddedTrack = new EmbeddedTrack
+                if (track.IsSubtitle)
                 {
-                    Number = subtitleIndex,
-                    Format = "WebVTT",
-                    Name = string.Empty,
-                    FileName = string.Empty,
-                };
-                list.Add(embeddedTrack);
-                subtitleIndex++;
-            }
-            foreach (var track in mp4Parser.GetSubtitleTracks())
-            {
-                var embeddedTrack = new EmbeddedTrack
-                {
-                    Number = subtitleIndex,
-                    Format = track.Mdia.Name,
-                    Name = track.Name,
-                    FileName = string.Empty,
-                };
-                list.Add(embeddedTrack);
-                subtitleIndex++;
+                    var embeddedTrack = new EmbeddedTrack
+                    {
+                        Number = subtitleIndex,  // Use subtitle stream index for FFmpeg
+                        Format = track.CodecId,
+                        LanguageOrTitle = !string.IsNullOrEmpty(track.Language) ? track.Language : track.Name,
+                        Name = track.Name,
+                        FileName = string.Empty,
+                        Forced = track.IsForced,
+                        Default = track.IsDefault,
+                        MatroskaTrackInfo = track,
+                    };
+                    list.Add(embeddedTrack);
+                    subtitleIndex++;
+                }
             }
         }
 
