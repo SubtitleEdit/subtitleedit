@@ -328,7 +328,8 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
                 Se.Language.General.SubtitleFiles,
                 "*.srt;*.vtt;*.ass;*.ssa",
                 Se.Language.General.AllFiles,
-                "*.*");
+                "*.*",
+                folderKey: LastOpenFolders.Subtitles);
             if (string.IsNullOrEmpty(fileName))
             {
                 return;
@@ -591,7 +592,8 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
             Window,
             Se.Language.General.OpenVideoFileTitle,
             Se.Language.Video.Mp4FilesFilter,
-            "*.mp4;*.m4v;*.mov");
+            "*.mp4;*.m4v;*.mov",
+            folderKey: LastOpenFolders.Videos);
         if (string.IsNullOrEmpty(fileName))
         {
             return;
