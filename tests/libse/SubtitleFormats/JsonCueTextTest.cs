@@ -100,6 +100,7 @@ public class JsonCueTextTest
     [InlineData("""{"start_time":1,"end_time":"unknown","text":"Translation"}""")]
     [InlineData("""{"start_time":1,"end_time":3,"text":"Translation"}""")]
     [InlineData("""[{"start_time":1,"end_time":"unknown","text":"Translation"}]""")]
+    [InlineData("""[{"start_time":1,"end_time":3,"text":"Bonjour"}]""")]
     public void NestedTranslationDoesNotReplaceCaption(string translation)
     {
         var json = $$"""
