@@ -1,8 +1,8 @@
 using System.IO.Compression;
 using Avalonia.Headless.XUnit;
-using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.DownloadTts;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
 using Nikse.SubtitleEdit.Logic.Compression;
 
 namespace UITests.Features.Video.TextToSpeech.DownloadTts;
@@ -14,18 +14,31 @@ public sealed class DownloadTtsViewModelTests : IDisposable
     [AvaloniaFact]
     public void PiperVoices_UsesUpdatedCatalogAndKeepsInstalledRetiredVoices()
     {
-        File.WriteAllText(Path.Combine(_folder, "PiperVoices.json"), "{}");
+        const string oldCatalog = """
+            {"en_US-danny-low":{"name":"danny","quality":"low","language":{"name_english":"English"},
+              "files":{"en/en_US-danny-low.onnx":{},"en/en_US-danny-low.onnx.json":{}}}}
+            """;
+        File.WriteAllText(Path.Combine(_folder, "PiperVoices.json"), oldCatalog);
         const string retired = "en_US-danny-low.onnx";
-        File.WriteAllText(Path.Combine(_folder, retired), "model");
-        File.WriteAllText(Path.Combine(_folder, retired + ".json"), "config");
+        Assert.DoesNotContain(Piper.LoadVoices(_folder), v => v.Name == "English - danny (low)");
+
+        foreach (var model in new[] { retired, "my-voice.onnx" })
+        {
+            File.WriteAllText(Path.Combine(_folder, model), "model");
+            File.WriteAllText(Path.Combine(_folder, model + ".json"), "config");
+        }
 
         var voices = Piper.LoadVoices(_folder).Select(v => Assert.IsType<PiperVoice>(v.EngineVoice)).ToArray();
         Assert.Contains(voices, v => v.ModelShort == "as_IN-rasa_female-medium.onnx");
         Assert.Contains(voices, v => v.ModelShort == "en_US-danny-medium.onnx");
-        Assert.Contains(voices, v => v.ModelShort == retired && v.Quality == "custom");
+        Assert.Contains(voices, v => v.Model == retired && v.ToString() == "English - danny (low)");
+        Assert.Contains(voices, v => v.Model == "my-voice.onnx" && v.Quality == "custom");
 
-        File.WriteAllText(Path.Combine(_folder, Piper.VoiceCacheFileName), "{}");
-        Assert.Single(Piper.LoadVoices(_folder)); // Only the installed custom voice remains.
+        var cache = Path.Combine(_folder, Piper.VoiceCacheFileName);
+        File.WriteAllText(cache, oldCatalog);
+        Assert.Equal(2, Piper.LoadVoices(_folder).Length);
+        File.WriteAllText(cache, "{}");
+        Assert.Equal(voices.Length, Piper.LoadVoices(_folder).Length);
     }
 
     [Fact]

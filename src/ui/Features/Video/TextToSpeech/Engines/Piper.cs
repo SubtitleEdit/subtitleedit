@@ -78,16 +78,33 @@ public class Piper : ITtsEngine
 
     internal static Voice[] LoadVoices(string folder)
     {
-        var cache = Path.Combine(folder, VoiceCacheFileName);
-        if (File.Exists(cache))
+        var voices = ReadCachedCatalog(Path.Combine(folder, VoiceCacheFileName));
+        if (voices.Count == 0)
         {
-            return Map(File.ReadAllText(cache), folder);
+            var uri = new Uri("avares://SubtitleEdit/Assets/TextToSpeech/PiperVoices.json");
+            using var stream = AssetLoader.Open(uri);
+            using var reader = new StreamReader(stream);
+            voices = ParseCatalog(reader.ReadToEnd());
         }
 
-        var uri = new Uri("avares://SubtitleEdit/Assets/TextToSpeech/PiperVoices.json");
-        using var stream = AssetLoader.Open(uri);
-        using var reader = new StreamReader(stream);
-        return Map(reader.ReadToEnd(), folder);
+        AddLocalVoices(voices, folder);
+        return voices.Select(v => new Voice(v)).ToArray();
+    }
+
+    private static List<PiperVoice> ReadCachedCatalog(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? ParseCatalog(File.ReadAllText(path)) : [];
+        }
+        catch (IOException)
+        {
+            return [];
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     public bool IsVoiceInstalled(Voice voice)
@@ -157,14 +174,14 @@ public class Piper : ITtsEngine
         return Task.FromResult(Array.Empty<TtsLanguage>());
     }
 
-    private static Voice[] Map(string json, string folder)
+    private static List<PiperVoice> ParseCatalog(string json)
     {
         if (string.IsNullOrWhiteSpace(json))
         {
             return [];
         }
 
-        var result = new List<Voice>();
+        var result = new List<PiperVoice>();
         var parser = new SeJsonParser();
         var arr = parser.GetRootElements(json);
 
@@ -179,8 +196,6 @@ public class Piper : ITtsEngine
             if (name != null && quality != null && language != null && files != null)
             {
                 var languageDisplay = parser.GetFirstObject(language.Json, "name_english");
-                var languageFamily = parser.GetFirstObject(language.Json, "family");
-                var languageCode = parser.GetFirstObject(language.Json, "code");
 
                 var filesElements = parser.GetRootElements(files.Json);
                 var model = filesElements.FirstOrDefault(p => p.Name.EndsWith(".onnx"));
@@ -189,35 +204,21 @@ public class Piper : ITtsEngine
                 {
                     // "main", not a tag: Refresh voices downloads main/voices.json, and voices added
                     // after a tag (e.g. ur_PK-fasih, #17190) 404 when resolved against that tag.
-                    var modelUrl ="https://huggingface.co/rhasspy/piper-voices/resolve/main/" + model.Name;
+                    var modelUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/" + model.Name;
                     var configUrl = "https://huggingface.co/rhasspy/piper-voices/resolve/main/" + config.Name;
 
-                    var piperVoice = new PiperVoice(name.Json, languageDisplay, quality.Json, modelUrl, configUrl);
-                    result.Add(new Voice(piperVoice));
+                    result.Add(new PiperVoice(name.Json, languageDisplay, quality.Json, modelUrl, configUrl));
                 }
             }
         }
 
-        // Must run after the official voices are parsed - the "already known" filter
-        // compares against them, so downloaded official models are not re-listed as custom.
-        AddCustomVoices(result, folder);
-
-        return result.ToArray();
+        return result;
     }
 
-    /// <summary>
-    /// Lists user-added voice models (a <c>.onnx</c> + <c>.onnx.json</c> pair dropped in the
-    /// Piper folder, e.g. via "Import voice") that are not part of the official voice list.
-    /// Model/Config hold bare file names - Speak runs piper with the Piper folder as working
-    /// directory, so bare names resolve the same way as downloaded voices.
-    /// </summary>
-    private static void AddCustomVoices(List<Voice> result, string folder)
+    private static void AddLocalVoices(List<PiperVoice> result, string folder)
     {
-        var knownModelNames = result
-            .Select(v => v.EngineVoice)
-            .OfType<PiperVoice>()
-            .Select(v => v.ModelShort)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var knownModelNames = result.Select(v => v.ModelShort).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        List<PiperVoice>? previousCatalog = null;
 
         foreach (var modelFileName in Directory.GetFiles(folder, "*.onnx"))
         {
@@ -233,9 +234,13 @@ public class Piper : ITtsEngine
                 continue;
             }
 
-            var voiceName = Path.GetFileNameWithoutExtension(modelFileName);
-            var piperVoice = new PiperVoice(voiceName, "Custom", "custom", modelNameOnly, Path.GetFileName(configFileName));
-            result.Add(new Voice(piperVoice));
+            // Saved casts use the voice name. Recover it for retired models, but only
+            // offer installed pairs and never try to download them from obsolete URLs.
+            previousCatalog ??= ReadCachedCatalog(Path.Combine(folder, "PiperVoices.json"));
+            var previous = previousCatalog.FirstOrDefault(v =>
+                string.Equals(v.ModelShort, modelNameOnly, StringComparison.OrdinalIgnoreCase));
+            result.Add(new PiperVoice(previous?.Voice ?? Path.GetFileNameWithoutExtension(modelNameOnly),
+                previous?.Language ?? "Custom", previous?.Quality ?? "custom", modelNameOnly, Path.GetFileName(configFileName)));
         }
     }
 
