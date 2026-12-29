@@ -19,6 +19,7 @@ public class SeAppearance
     public string IconTheme { get; set; }
     public bool MatchIconColorToTheme { get; set; }
     public bool AnimateEmptyVideoBackdrop { get; set; } = true;
+        public bool HighlightFrequentMenuItems { get; set; }
     public double LayoutScale { get; set; }
     public double FontScale { get; set; }
 

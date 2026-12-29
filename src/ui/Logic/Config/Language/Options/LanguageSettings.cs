@@ -420,6 +420,7 @@ public class LanguageSettings
     public string WaveformToolbarItems { get; set; }
     public string MatchIconColorToTheme { get; set; }
     public string AnimateEmptyVideoBackdrop { get; set; }
+        public string HighlightFrequentMenuItems { get; set; }
     public string ShowActorName { get; set; }
     public string ActorNameSize { get; set; }
     public string UseActorColors { get; set; }
@@ -873,6 +874,7 @@ public class LanguageSettings
         WaveformToolbarItems = "Waveform toolbar items";
         MatchIconColorToTheme = "Match icon color to theme foreground color";
         AnimateEmptyVideoBackdrop = "Animate empty video backdrop";
+            HighlightFrequentMenuItems = "Highlight frequent menu items";
         ShowActorName = "Show actor name";
         ActorNameSize = "Actor name size (%)";
         UseActorColors = "Use actor colors";

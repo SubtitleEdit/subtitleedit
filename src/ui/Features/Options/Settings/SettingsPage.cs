@@ -1250,6 +1250,8 @@ public class SettingsPage : UserControl
         [
             new SettingsItem(Se.Language.General.Theme, () => ThemePicker.Make(_vm)),
             MakeCheckboxSetting(Se.Language.Options.Settings.AnimateEmptyVideoBackdrop, nameof(_vm.AnimateEmptyVideoBackdrop)),
+                MakeCheckboxSetting(Se.Language.Options.Settings.HighlightFrequentMenuItems, nameof(_vm.HighlightFrequentMenuItems)),
+                new SettingsItem(Se.Language.Options.Settings.HighlightFrequentMenuItems, () => UiUtil.MakeButton(Se.Language.General.Reset, new CommunityToolkit.Mvvm.Input.RelayCommand(() => Nikse.SubtitleEdit.Logic.FrequentContextMenuHelper.ResetCounts()))),
             new SettingsItem(Se.Language.Options.Settings.IconTheme, () => UiUtil.MakeComboBox(_vm.IconThemes, _vm, nameof(_vm.SelectedIconTheme))),
             MakeCheckboxSetting(Se.Language.Options.Settings.MatchIconColorToTheme, nameof(_vm.MatchIconColorToTheme)),
             new SettingsItem(Se.Language.Options.Settings.UiScale, () => UiUtil.MakeNumericUpDownInt(
