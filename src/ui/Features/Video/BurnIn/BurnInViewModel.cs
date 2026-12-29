@@ -1821,7 +1821,7 @@ public partial class BurnInViewModel : ObservableObject
 
         // The text formats plus Blu-ray sup, whose bitmaps are burned in as they are.
         var patterns = FileHelper.GetOpenSubtitleExtensions(false).Select(p => "*" + p).Append("*.sup").ToList();
-        var fileNames = await _fileHelper.PickOpenFiles(Window!, Se.Language.General.OpenSubtitleFileTitle, Se.Language.General.SubtitleFiles, patterns, Se.Language.General.AllFiles, ["*"]);
+        var fileNames = await _fileHelper.PickOpenFiles(Window!, Se.Language.General.OpenSubtitleFileTitle, Se.Language.General.SubtitleFiles, patterns, Se.Language.General.AllFiles, ["*"], folderKey: LastOpenFolders.Subtitles);
         var fileName = fileNames.FirstOrDefault();
         if (!string.IsNullOrEmpty(fileName))
         {

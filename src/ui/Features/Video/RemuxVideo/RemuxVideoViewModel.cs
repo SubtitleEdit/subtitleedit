@@ -758,7 +758,8 @@ public partial class RemuxVideoViewModel : ObservableObject
             "Video files (*.mp4, *.mkv, *.mov, *.avi, *.webm, *.ts)",
             ".mp4;.mkv;.mov;.avi;.webm;.ts",
             Se.Language.General.AllFiles,
-            "*.*");
+            "*.*",
+            folderKey: LastOpenFolders.Videos);
 
         if (!string.IsNullOrWhiteSpace(selectedFile) && File.Exists(selectedFile))
         {
@@ -897,7 +898,8 @@ public partial class RemuxVideoViewModel : ObservableObject
             "Subtitle files (*.srt, *.ass, *.ssa, *.vtt, *.sub, *.scc, *.mcc)",
             new List<string> { "*.srt", "*.ass", "*.ssa", "*.vtt", "*.sub", "*.scc", "*.mcc" },
             Se.Language.General.AllFiles,
-            new List<string> { "*.*" });
+            new List<string> { "*.*" },
+            folderKey: LastOpenFolders.Subtitles);
 
         foreach (var fileName in selectedFiles ?? Array.Empty<string>())
         {

@@ -222,7 +222,7 @@ public partial class SsaAttachmentsViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, "Select import file", "Sub Station Alpha files", "*.ssa");
+        var fileName = await _fileHelper.PickOpenFile(Window, "Select import file", "Sub Station Alpha files", "*.ssa", folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

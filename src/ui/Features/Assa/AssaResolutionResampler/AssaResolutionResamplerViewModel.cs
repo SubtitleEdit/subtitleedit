@@ -1,6 +1,5 @@
 ﻿using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,7 +9,6 @@ using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Assa.ResolutionResampler;
@@ -43,8 +41,11 @@ public partial class AssaResolutionResamplerViewModel : ObservableObject
 
     public string PromptText { get; private set; } = string.Empty;
 
-    public AssaResolutionResamplerViewModel()
+    private readonly IFileHelper _fileHelper;
+
+    public AssaResolutionResamplerViewModel(IFileHelper fileHelper)
     {
+        _fileHelper = fileHelper;
     }
 
     /// <summary>
@@ -101,65 +102,39 @@ public partial class AssaResolutionResamplerViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task SourceFromVideo()
+    private async Task<FfmpegMediaInfo2?> PickVideoInfo()
     {
         if (Window == null)
         {
-            return;
+            return null;
         }
 
-        var files = await NativePickers.OpenFilePickerAsync(Window, new FilePickerOpenOptions
-        {
-            Title = Se.Language.General.OpenVideoFile,
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new(Se.Language.General.VideoFiles) { Patterns = new[] { "*.mp4", "*.mkv", "*.avi", "*.mov", "*.wmv", "*.webm", "*.ts", "*.m2ts" } },
-                new(Se.Language.General.AllFiles) { Patterns = new[] { "*.*" } }
-            }
-        });
+        var fileName = await _fileHelper.PickOpenFile(
+            Window, Se.Language.General.OpenVideoFile, Se.Language.General.VideoFiles,
+            "*.mp4;*.mkv;*.avi;*.mov;*.wmv;*.webm;*.ts;*.m2ts",
+            Se.Language.General.AllFiles, "*.*", folderKey: LastOpenFolders.Videos);
+        return string.IsNullOrEmpty(fileName) ? null : FfmpegMediaInfo2.Parse(fileName);
+    }
 
-        if (files.Count > 0)
+    [RelayCommand]
+    private async Task SourceFromVideo()
+    {
+        var info = await PickVideoInfo();
+        if (info?.Dimension is { Width: > 0, Height: > 0 })
         {
-            var fileName = files[0].Path.LocalPath;
-            var info = FfmpegMediaInfo2.Parse(fileName);
-            if (info?.Dimension is { Width: > 0, Height: > 0 })
-            {
-                SourceWidth = info.Dimension.Width;
-                SourceHeight = info.Dimension.Height;
-            }
+            SourceWidth = info.Dimension.Width;
+            SourceHeight = info.Dimension.Height;
         }
     }
 
     [RelayCommand]
     private async Task TargetFromVideo()
     {
-        if (Window == null)
+        var info = await PickVideoInfo();
+        if (info?.Dimension is { Width: > 0, Height: > 0 })
         {
-            return;
-        }
-
-        var files = await NativePickers.OpenFilePickerAsync(Window, new FilePickerOpenOptions
-        {
-            Title = Se.Language.General.OpenVideoFile,
-            AllowMultiple = false,
-            FileTypeFilter = new List<FilePickerFileType>
-            {
-                new(Se.Language.General.VideoFiles) { Patterns = new[] { "*.mp4", "*.mkv", "*.avi", "*.mov", "*.wmv", "*.webm", "*.ts", "*.m2ts" } },
-                new(Se.Language.General.AllFiles) { Patterns = new[] { "*.*" } }
-            }
-        });
-
-        if (files.Count > 0)
-        {
-            var fileName = files[0].Path.LocalPath;
-            var info = FfmpegMediaInfo2.Parse(fileName);
-            if (info?.Dimension is { Width: > 0, Height: > 0 })
-            {
-                TargetWidth = info.Dimension.Width;
-                TargetHeight = info.Dimension.Height;
-            }
+            TargetWidth = info.Dimension.Width;
+            TargetHeight = info.Dimension.Height;
         }
     }
 

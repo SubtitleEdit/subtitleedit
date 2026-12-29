@@ -377,7 +377,8 @@ public partial class WebVttStylesViewModel : ObservableObject, IClosingCleanup
             format.Name,
             "*" + format.Extension,
             format.Name,
-            "*.webvtt");
+            "*.webvtt",
+            folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

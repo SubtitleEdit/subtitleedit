@@ -77,7 +77,7 @@ public class PluginApplyKeepsOriginalTests
             var resampled = new Subtitle();
             resampled.Paragraphs.Add(new Paragraph("Vertaalde regel een", 0, 2000));
             resampled.Paragraphs.Add(new Paragraph("Vertaalde regel twee", 2000, 4000));
-            var result = new Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel();
+            var result = new Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel(new StubFileHelper());
             typeof(Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel)
                 .GetProperty("OkPressed")!.SetValue(result, true);
             typeof(Nikse.SubtitleEdit.Features.Assa.ResolutionResampler.AssaResolutionResamplerViewModel)

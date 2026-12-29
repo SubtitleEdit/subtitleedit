@@ -249,7 +249,7 @@ public partial class ImportDvdViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.File.Import.DvdOpenIfoFile, Se.Language.File.Import.DvdIfoFiles, "*.ifo", Se.Language.General.AllFiles, "*.*");
+        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.File.Import.DvdOpenIfoFile, Se.Language.File.Import.DvdIfoFiles, "*.ifo", Se.Language.General.AllFiles, "*.*", folderKey: LastOpenFolders.Videos);
         if (!string.IsNullOrEmpty(fileName))
         {
             OpenIfo(fileName);
@@ -264,7 +264,7 @@ public partial class ImportDvdViewModel : ObservableObject
             return;
         }
 
-        var fileNames = await _fileHelper.PickOpenFiles(Window, Se.Language.File.Import.DvdAddVobFiles, Se.Language.File.Import.DvdVobFileType, new List<string> { "*.vob" }, Se.Language.General.AllFiles, new List<string> { "*.*" });
+        var fileNames = await _fileHelper.PickOpenFiles(Window, Se.Language.File.Import.DvdAddVobFiles, Se.Language.File.Import.DvdVobFileType, new List<string> { "*.vob" }, Se.Language.General.AllFiles, new List<string> { "*.*" }, folderKey: LastOpenFolders.Videos);
         AddVobFiles(fileNames.OrderBy(p => p, StringComparer.OrdinalIgnoreCase));
     }
 

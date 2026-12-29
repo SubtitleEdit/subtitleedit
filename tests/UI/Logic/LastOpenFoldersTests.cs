@@ -46,6 +46,25 @@ public sealed class LastOpenFoldersTests : IDisposable
         Assert.Equal(remembered, LastOpenFolders.GetStartFolder(LastOpenFolders.Videos, Path.Combine(_root, "gone")));
     }
 
+    [Theory]
+    [InlineData(LastOpenFolders.Videos, "current.srt", "movie.MKV")]
+    [InlineData(LastOpenFolders.Subtitles, "movie.mp4", "current.ass")]
+    [InlineData(LastOpenFolders.Subtitles, "audio.MP3", "current.sup")]
+    public void OtherMediaFolderIsOnlyAFallback(string kind, string otherFile, string sameKindFile)
+    {
+        var current = MakeFolder("current");
+        var remembered = MakeFolder("remembered");
+        var otherPath = Path.Combine(current, otherFile);
+
+        Assert.Equal(current, LastOpenFolders.GetMediaStartFolder(kind, otherPath));
+        LastOpenFolders.Remember(kind, Path.Combine(remembered, sameKindFile));
+        Assert.Equal(remembered, LastOpenFolders.GetMediaStartFolder(kind, otherPath));
+        Assert.Equal(current, LastOpenFolders.GetMediaStartFolder(kind, Path.Combine(current, sameKindFile)));
+
+        Directory.Delete(remembered);
+        Assert.Equal(current, LastOpenFolders.GetMediaStartFolder(kind, otherPath));
+    }
+
     [Fact]
     public void ADeletedFolderIsNotSuggested()
     {

@@ -731,7 +731,7 @@ public partial class RosettaPropertiesViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, "Import Rosetta properties", "IMSCR files", ".imscr");
+        var fileName = await _fileHelper.PickOpenFile(Window, "Import Rosetta properties", "IMSCR files", ".imscr", folderKey: LastOpenFolders.Subtitles);
         if (fileName == null)
         {
             return;

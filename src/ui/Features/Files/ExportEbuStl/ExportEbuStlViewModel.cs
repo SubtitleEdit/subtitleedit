@@ -602,7 +602,7 @@ new("2F", "French - hearing impaired (VF-MAL)"),
     private async Task Import()
     {
         var format = new Ebu();
-        var subtitleFileName = await _fileHelper.PickOpenFile(Window!, "Open", format.Name, format.Extension);
+        var subtitleFileName = await _fileHelper.PickOpenFile(Window!, "Open", format.Name, format.Extension, folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(subtitleFileName))
         {
             return;
