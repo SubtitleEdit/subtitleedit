@@ -17,6 +17,17 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
     private bool _comFailureLogged;
     private int _failedRecoveries;
     private WordSpellCheckLanguage? _currentLanguage;
+    private readonly Dictionary<string, bool> _spellingResults = new(StringComparer.Ordinal);
+    private List<WordSpellCheckLanguage>? _installedLanguages;
+
+    public WordSpellCheck()
+    {
+    }
+
+    internal WordSpellCheck(object wordApp)
+    {
+        _wordApp = wordApp;
+    }
 
     /// <summary>
     /// The language whose dictionary words are checked against. Only cached here - the language is
@@ -26,7 +37,15 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
     public WordSpellCheckLanguage? CurrentLanguage
     {
         get => _currentLanguage;
-        set => _currentLanguage = value;
+        set
+        {
+            if (_currentLanguage?.LanguageId != value?.LanguageId)
+            {
+                _spellingResults.Clear();
+            }
+
+            _currentLanguage = value;
+        }
     }
 
     public static bool IsWordInstalled()
@@ -64,6 +83,8 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
 
             _wordApp = Activator.CreateInstance(type);
             _wordApp!.Visible = false;
+            _installedLanguages = null;
+            _spellingResults.Clear();
             return true;
         }
         catch
@@ -79,15 +100,33 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
             return true;
         }
 
-        return RunWithRange(
+        if (_spellingResults.TryGetValue(word, out var cached))
+        {
+            return cached;
+        }
+
+        var result = RunWithRange<bool?>(
             word,
             range => (int)range.SpellingErrors.Count == 0,
-            true, // a word that could not be checked is left alone rather than flagged
+            null,
             $"Word spell check failed for \"{word}\"");
+
+        // Leave unchecked words alone, but retry them on the next occurrence.
+        if (result.HasValue)
+        {
+            _spellingResults[word] = result.Value;
+        }
+
+        return result ?? true;
     }
 
     public List<WordSpellCheckLanguage> GetInstalledLanguages()
     {
+        if (_installedLanguages != null)
+        {
+            return new List<WordSpellCheckLanguage>(_installedLanguages);
+        }
+
         var languages = new List<WordSpellCheckLanguage>();
 
         if (_wordApp == null)
@@ -112,6 +151,11 @@ public sealed class WordSpellCheck : IWordSpellChecker, IDisposable
                 {
                     // ignored
                 }
+            }
+
+            if (languages.Count > 0)
+            {
+                _installedLanguages = new List<WordSpellCheckLanguage>(languages);
             }
         }
         catch
