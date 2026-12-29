@@ -48,6 +48,39 @@ public class TimelineTrackAuthoringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void RestoreStartupFocus_LeavesFocusedUndockedWaveformActive()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            ShowTimeline(window, vm, TimelineTrackGrouping.Layer);
+            vm.VideoUndockWaveformOnlyCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var waveform = vm.AudioVisualizer!;
+            var tool = Assert.IsAssignableFrom<Window>(TopLevel.GetTopLevel(waveform));
+            Assert.NotSame(window, tool);
+            TestWindows.SimulateOsForegroundMove(window, tool);
+            Assert.True(waveform.Focus());
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(tool.IsActive);
+            Assert.False(window.IsActive);
+
+            vm.RestoreStartupFocus();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(window.IsActive);
+            Assert.True(waveform.IsFocused);
+        }
+        finally
+        {
+            vm.VideoDockWaveformCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
     public void SplitAtPosition_UsesClickedLaneAndTimeEvenIfPlayerIsBehind()
     {
         Se.Settings.Waveform.TimelineShowThumbnails = false;
@@ -863,11 +896,8 @@ public class TimelineTrackAuthoringTests : IDisposable
             // Startup focus restoration must not clear the waveform selection before Enter.
             vm.RestoreStartupFocus();
             Dispatcher.UIThread.RunJobs();
-            vm.AudioVisualizer!.RaiseEvent(new KeyEventArgs
-            {
-                RoutedEvent = InputElement.KeyDownEvent,
-                Key = Key.Enter,
-            });
+            Assert.True(vm.AudioVisualizer!.IsFocused);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Dispatcher.UIThread.RunJobs();
 
             var layer1Line = Assert.Single(vm.Subtitles, p => p.Layer == 1);

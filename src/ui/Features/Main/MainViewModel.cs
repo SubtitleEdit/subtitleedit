@@ -32478,10 +32478,17 @@ public partial class MainViewModel :
         // foreground, and skipped while a modal dialog is open (#13405) or the main
         // window is minimized, where Activate() would misfire.
         //
-        // Preserve typing and menu navigation. Moving focus to the subtitle grid can
-        // cancel a splitter drag or redirect Escape away from a timeline drag.
+        // A timeline drag gives the waveform focus. Activating the main window would
+        // also steal Escape or Enter from an undocked waveform.
+        if (AudioVisualizer?.IsFocused == true)
+        {
+            return;
+        }
+
+        // Preserve typing and menu navigation. A GridSplitter also cancels its
+        // current resize if focus moves to the subtitle grid during a drag.
         var userHoldsFocus = IsTextInputFocused() || IsMainMenuFocused() || Menu is { IsOpen: true } ||
-                             AudioVisualizer?.IsFocused == true || Window.FocusManager?.GetFocusedElement() is GridSplitter;
+                             Window.FocusManager?.GetFocusedElement() is GridSplitter;
         if (Window.IsActive)
         {
             if (!userHoldsFocus)
