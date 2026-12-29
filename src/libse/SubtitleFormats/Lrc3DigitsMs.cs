@@ -110,7 +110,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             var minutes = int.Parse(parts[0]);
                             var seconds = int.Parse(parts[1]);
                             var milliseconds = int.Parse(parts[2]);
-                            var text = line.Remove(0, endBracket).Trim().TrimStart(']').Trim();
+                            var text = line.Remove(0, endBracket + 1).Trim();
                             var start = new TimeCode(0, minutes, seconds, milliseconds);
                             var p = new Paragraph(start, new TimeCode(), text);
                             subtitle.Paragraphs.Add(p);
