@@ -232,6 +232,21 @@ public class ForcedCuesTest : IDisposable
     }
 
     [Fact]
+    public async Task Vob_BothChecksForcedIndexBeforeWritingFullStream()
+    {
+        var input = await WriteVob(false, true);
+        var folder = Directory.CreateDirectory(Path.Combine(_tempRoot, "out_Both"));
+        var index = Path.Combine(folder.FullName, "custom.forced.idx");
+        File.WriteAllText(index, "original");
+
+        var (result, output) = await ConvertAsync(input, ForcedCuesMode.Both, "vobsub", "custom.sub");
+
+        Assert.Contains("already exists", Assert.Single(result.Errors));
+        Assert.Equal(index, Assert.Single(Directory.GetFiles(output)));
+        Assert.Equal("original", File.ReadAllText(index));
+    }
+
+    [Fact]
     public async Task Vob_OnlyWithoutForcedCuesWarnsAndSkipsOutput()
     {
         var (result, folder) = await ConvertAsync(await WriteVob(false), ForcedCuesMode.Only, "vobsub");

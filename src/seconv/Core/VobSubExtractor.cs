@@ -29,7 +29,7 @@ internal static class VobSubExtractor
 
     /// <summary>
     /// Parse <paramref name="vobFiles"/> (treated as one logical title) and write
-    /// one .sub + .idx pair per discovered subpicture stream. <paramref name="subOutputPath"/>
+    /// the requested full and/or forced .sub + .idx pairs per stream. <paramref name="subOutputPath"/>
     /// must already end in <c>.sub</c>; when there's more than one stream, the
     /// stream index is inserted before the extension (<c>movie.sub</c> →
     /// <c>movie.0.sub</c>, <c>movie.1.sub</c>, …) and the matching .idx is
@@ -113,9 +113,8 @@ internal static class VobSubExtractor
             var streamId = streams[i].Key;
             var streamPacks = streams[i].OrderBy(p => p.StartTime.Ticks).ToList();
 
-            var outputPath = streams.Count == 1
-                ? subOutputPath
-                : InsertStreamIndex(subOutputPath, i);
+            int? index = streams.Count == 1 ? null : i;
+            var outputPath = StreamPath(subOutputPath, index);
 
             if (options.ForcedCues != ForcedCuesMode.Only)
             {
@@ -130,8 +129,7 @@ internal static class VobSubExtractor
                 {
                     if (options.ForcedCues == ForcedCuesMode.Both || string.IsNullOrEmpty(options.OutputFilename))
                     {
-                        outputPath = FileNameLengthHelper.Combine(Path.GetDirectoryName(outputPath) ?? string.Empty,
-                            Path.GetFileNameWithoutExtension(outputPath), ".forced.sub");
+                        outputPath = StreamPath(subOutputPath, index, forced: true);
                     }
 
                     pending.Add((outputPath, streamId, forced));
@@ -195,19 +193,25 @@ internal static class VobSubExtractor
 
         return DvdTitle.GetDefault(titles);
     }
-    /// <summary>
-    /// Inserts <paramref name="index"/> before the <c>.sub</c> extension —
-    /// <c>movie.sub</c> with index 2 → <c>movie.2.sub</c>.
-    /// </summary>
-    internal static string InsertStreamIndex(string subOutputPath, int index)
+
+    // Reserve the stream number and forced token together so truncation cannot
+    // collapse different streams onto the same file.
+    internal static string StreamPath(string subOutputPath, int? index, bool forced = false)
     {
+        if (index == null && !forced)
+        {
+            return subOutputPath;
+        }
+
         var dir = Path.GetDirectoryName(subOutputPath) ?? string.Empty;
         var stem = Path.GetFileNameWithoutExtension(subOutputPath);
-        var suffix = $".{index}.sub";
+        var suffix = (index.HasValue ? $".{index}" : "") + (forced ? ".forced.sub" : ".sub");
         var path = FileNameLengthHelper.Combine(dir, stem, suffix);
         if (Path.GetFileName(path) != stem + suffix)
         {
-            for (var n = 2; Path.Exists(path) || Path.Exists(Path.ChangeExtension(path, ".idx")); n++)
+            // The unnumbered full file may itself end in ".forced" and be at the length limit.
+            for (var n = 2; path.Equals(subOutputPath, StringComparison.OrdinalIgnoreCase) ||
+                            Path.Exists(path) || Path.Exists(Path.ChangeExtension(path, ".idx")); n++)
             {
                 path = FileNameLengthHelper.Combine(dir, stem, $"_{n}{suffix}");
             }

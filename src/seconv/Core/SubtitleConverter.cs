@@ -505,7 +505,7 @@ internal class SubtitleConverter
             var label = vobFiles.Count == 1
                 ? Path.GetFileName(vobFiles[0])
                 : $"{vobFiles.Count} VOB files";
-            AnsiConsole.MarkupInterpolated($"[dim]vob:[/] [cyan]{label}[/] [dim]->[/] [green]{outputBase}[/]...");
+            AnsiConsole.MarkupInterpolated($"[dim]vob:[/] [cyan]{label}[/]...");
         }
 
         try
@@ -561,7 +561,7 @@ internal class SubtitleConverter
             {
                 if (outputs.Count == 1)
                 {
-                    AnsiConsole.MarkupLine($" [green]done ({outputs[0].Written} subtitle(s)).[/]");
+                    AnsiConsole.MarkupLineInterpolated($" [green]{outputs[0].Path}[/] ({outputs[0].Written} subtitle(s)).");
                 }
                 else
                 {
@@ -1348,8 +1348,10 @@ internal class SubtitleConverter
     {
         bool TryReserve(string path) => usedNames == null || usedNames.Add(Path.GetFullPath(path));
 
-        bool Taken(string path) => Path.Exists(path) ||
-            (path.EndsWith(".sub", StringComparison.OrdinalIgnoreCase) && Path.Exists(Path.ChangeExtension(path, ".idx")));
+        bool IndexExists(string path) => path.EndsWith(".sub", StringComparison.OrdinalIgnoreCase) &&
+            Path.Exists(Path.ChangeExtension(path, ".idx"));
+
+        bool Taken(string path) => Path.Exists(path) || IndexExists(path);
 
         string folder;
         string stem;
@@ -1365,7 +1367,7 @@ internal class SubtitleConverter
             folder = Path.GetDirectoryName(path) ?? string.Empty;
             stem = Path.GetFileNameWithoutExtension(path);
             extension = Path.GetExtension(path);
-            if ((options.Overwrite || !Taken(path)) && TryReserve(path))
+            if ((options.Overwrite || (!File.Exists(path) && !IndexExists(path))) && TryReserve(path))
             {
                 return path;
             }
