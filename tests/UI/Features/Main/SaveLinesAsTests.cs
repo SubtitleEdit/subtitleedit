@@ -49,7 +49,8 @@ public class SaveLinesAsTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         var vm = (MainViewModel)view.DataContext!;
         _window.SuppressSaveChangesPromptOnClose(vm);
-        if (!vm.SubtitleFormats.Any(f => f.GetType() == format.GetType()))
+        // PAC is a binary export format outside the default combo, and DecliningFormat is a test double.
+        if (format is Pac or DecliningFormat)
         {
             vm.SubtitleFormats.Add(format);
         }
@@ -89,6 +90,23 @@ public class SaveLinesAsTests : IDisposable
         Assert.Equal(hash, vm.GetFastHash());
         Assert.Equal(2, source.Paragraphs.Count);
         Assert.Equal(TimeSpan.FromSeconds(1), vm.Subtitles[1].StartTime);
+    }
+
+    [AvaloniaFact]
+    public async Task ForcedTeletextPreservesPageLanguageAndHearingImpairedFlag()
+    {
+        var path = Path.Combine(_folder.FullName, "forced.dvbttx");
+        var vm = Open(new DvbTeletext(), path);
+        vm.Subtitles[1].Text = "Hello";
+        var header = DvbTeletext.CreateHeader(777, "fre", hearingImpaired: true);
+        vm.GetUpdateSubtitle().Header = header;
+
+        await vm.SaveForcedLinesAsCommand.ExecuteAsync(null).WaitAsync(TimeSpan.FromSeconds(10));
+
+        var loaded = new Subtitle();
+        new DvbTeletext().LoadSubtitle(loaded, null, path);
+        Assert.Equal(header, loaded.Header);
+        Assert.Equal("Hello", Assert.Single(loaded.Paragraphs).Text);
     }
 
     [AvaloniaFact]
