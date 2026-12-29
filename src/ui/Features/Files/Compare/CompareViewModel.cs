@@ -1373,7 +1373,10 @@ public partial class CompareViewModel : ObservableObject
 
         for (var round = 0; round < 8; round++)
         {
-            if (RowsView.ContainerFromIndex(index) is not Control container)
+            // Avalonia retains a focused container outside the realized rows. Its estimated
+            // position can send successive corrections back and forth across the target.
+            if (RowsView.ContainerFromIndex(index) is not Control container ||
+                !RowsView.GetRealizedContainers().Contains(container))
             {
                 RowsView.ScrollIntoView(index);
                 RowsView.UpdateLayout();

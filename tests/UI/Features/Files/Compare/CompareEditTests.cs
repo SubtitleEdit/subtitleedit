@@ -457,10 +457,14 @@ public class CompareEditTests : IDisposable
     // by about 90 rows and left the edited row out of view; saving a change rebuilt the rows and
     // put the old pixel offset back, which pointed at other rows (#17366).
     [AvaloniaTheory]
-    [InlineData(300)]
-    [InlineData(800)]
-    public void EditingFarDownAMixedHeightList_DoesNotMoveTheList(int scrollTo)
+    [InlineData(300, 1.0)]
+    [InlineData(800, 1.0)]
+    [InlineData(800, 0.95)] // Reproduces the Linux CI jump from row 803 to 806 on macOS.
+    public void EditingFarDownAMixedHeightList_DoesNotMoveTheList(int scrollTo, double fontScale)
     {
+        using var settings = new SettingsScope("Appearance.FontScale");
+        Se.Settings.Appearance.FontScale = fontScale;
+
         var left = new ObservableCollection<SubtitleLineViewModel>();
         var right = new ObservableCollection<SubtitleLineViewModel>();
         for (var i = 0; i < 1000; i++)
