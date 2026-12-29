@@ -9,8 +9,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class WhisperRaw : SubtitleFormat
     {
-        private readonly Regex _timeRegexShort = new Regex(@"^\[\d\d:\d\d[\.,]\d\d\d --> \d\d:\d\d[\.,]\d\d\d\]", RegexOptions.Compiled);
-        private readonly Regex _timeRegexLong = new Regex(@"^\[\d\d:\d\d:\d\d[\.,]\d\d\d --> \d\d:\d\d:\d\d[\.,]\d\d\d]", RegexOptions.Compiled);
+        // Whisper omits zero hours on each timestamp independently, even within one segment.
+        private const string Timestamp = @"(?:\d\d:)?\d\d:\d\d[.,]\d\d\d";
+        private static readonly Regex TimeRegex = new Regex(@"^\[(" + Timestamp + ") --> (" + Timestamp + @")\]", RegexOptions.Compiled);
+
         public override string Extension => ".txt";
         public override string Name => "Whisper Raw";
 
@@ -41,24 +43,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var trimmedLine = line.Trim();
                 if (trimmedLine.StartsWith('['))
                 {
-                    if (_timeRegexShort.IsMatch(trimmedLine))
+                    var match = TimeRegex.Match(trimmedLine);
+                    if (match.Success)
                     {
-                        var start = trimmedLine.Substring(1, 10);
-                        var end = trimmedLine.Substring(14, 10);
-                        var text = trimmedLine.Remove(0, 25).Trim();
+                        var text = trimmedLine.Substring(match.Length).Trim();
                         if (!string.IsNullOrEmpty(text))
                         {
-                            subtitle.Paragraphs.Add(new Paragraph(text, GetMs(start), GetMs(end)));
-                        }
-                    }
-                    else if (_timeRegexLong.IsMatch(trimmedLine))
-                    {
-                        var start = trimmedLine.Substring(1, 12);
-                        var end = trimmedLine.Substring(18, 12);
-                        var text = trimmedLine.Remove(0, 31).Trim();
-                        if (!string.IsNullOrEmpty(text))
-                        {
-                            subtitle.Paragraphs.Add(new Paragraph(text, GetMs(start), GetMs(end)));
+                            subtitle.Paragraphs.Add(new Paragraph(text, GetMs(match.Groups[1].Value), GetMs(match.Groups[2].Value)));
                         }
                     }
                 }
