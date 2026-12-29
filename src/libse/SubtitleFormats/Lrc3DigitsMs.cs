@@ -219,8 +219,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var p = subtitle.Paragraphs[i];
                 while (RegexTimeCodes.IsMatch(p.Text))
                 {
-                    var s = p.Text.Substring(1, 9);
-                    p.Text = p.Text.Remove(0, 11).Trim();
+                    var endBracket = p.Text.IndexOf(']');
+                    var s = p.Text.Substring(1, endBracket - 1);
+                    p.Text = p.Text.Remove(0, endBracket + 1).Trim();
                     var parts = s.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
                     try
                     {
@@ -286,7 +287,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             while (RegexTimeCodes.IsMatch(s))
             {
-                s = s.Remove(0, 11).Trim();
+                s = s.Remove(0, s.IndexOf(']') + 1).Trim();
             }
 
             return s;

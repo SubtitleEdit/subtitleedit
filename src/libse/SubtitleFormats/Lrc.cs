@@ -154,7 +154,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var line = rawLine.TrimStart('\uFEFF');
                 if (line.StartsWith('[') && RegexTimeCodes.IsMatch(line))
                 {
-                    var s = line.Substring(1, 8);
+                    var endBracket = line.IndexOf(']');
+                    var s = line.Substring(1, endBracket - 1);
                     var parts = s.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
                     if (parts.Length == 3)
                     {
@@ -163,7 +164,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             var minutes = int.Parse(parts[0]);
                             var seconds = int.Parse(parts[1]);
                             var milliseconds = int.Parse(parts[2]) * 10;
-                            var text = line.Remove(0, 9).Trim().TrimStart(']').Trim();
+                            var text = line.Remove(0, endBracket).Trim().TrimStart(']').Trim();
                             var start = new TimeCode(0, minutes, seconds, milliseconds);
                             var p = new Paragraph(start, new TimeCode(), text);
                             subtitle.Paragraphs.Add(p);
@@ -274,8 +275,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var p = subtitle.Paragraphs[i];
                 while (RegexTimeCodes.IsMatch(p.Text))
                 {
-                    var s = p.Text.Substring(1, 8);
-                    p.Text = p.Text.Remove(0, 10).Trim();
+                    var endBracket = p.Text.IndexOf(']');
+                    var s = p.Text.Substring(1, endBracket - 1);
+                    p.Text = p.Text.Remove(0, endBracket + 1).Trim();
                     var parts = s.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
                     try
                     {
@@ -341,7 +343,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             while (RegexTimeCodes.IsMatch(s))
             {
-                s = s.Remove(0, 10).Trim();
+                s = s.Remove(0, s.IndexOf(']') + 1).Trim();
             }
 
             return s;

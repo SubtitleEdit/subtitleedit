@@ -83,4 +83,57 @@ Hello";
         Assert.StartsWith("[ti:My song]" + Environment.NewLine + "[re: Subtitle Edit]" + Environment.NewLine + "[ve: ", text);
         Assert.DoesNotContain("Script Info", text);
     }
+
+    [Theory]
+    [InlineData(typeof(Lrc))]
+    [InlineData(typeof(Lrc3DigitsMs))]
+    [InlineData(typeof(LrcNoEndTime))]
+    public void TimesPast99MinutesSurviveSaveAndReload(Type formatType)
+    {
+        var format = (SubtitleFormat)Activator.CreateInstance(formatType)!;
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Any questions so far?", 5_998_200, 6_000_900));
+        subtitle.Paragraphs.Add(new Paragraph("Let us start the second part.", 6_003_460, 6_007_000));
+        subtitle.Paragraphs.Add(new Paragraph("Thank you for coming.", 7_323_460, 7_326_000));
+
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, new List<string>(subtitle.ToText(format).SplitToLines()), null);
+
+        Assert.Equal(subtitle.Paragraphs.Select(p => p.Text), reloaded.Paragraphs.Select(p => p.Text));
+        Assert.Equal(subtitle.Paragraphs.Select(p => p.StartTime.TotalMilliseconds), reloaded.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+    }
+
+    [Theory]
+    [InlineData(typeof(Lrc), "[99:00.00][101:00.00]Chorus", 5_940_000, 6_060_000)]
+    [InlineData(typeof(LrcNoEndTime), "[99:00.00][101:00.00]Chorus", 5_940_000, 6_060_000)]
+    [InlineData(typeof(Lrc3DigitsMs), "[99:00.000][101:00.000]Chorus", 5_940_000, 6_060_000)]
+    [InlineData(typeof(Lrc), "[1:00.00][2:00.00]Chorus", 60_000, 120_000)]
+    [InlineData(typeof(LrcNoEndTime), "[1:00.00][2:00.00]Chorus", 60_000, 120_000)]
+    [InlineData(typeof(Lrc3DigitsMs), "[1:00.000][2:00.000]Chorus", 60_000, 120_000)]
+    public void SeveralTimeCodesOnOneLine(Type formatType, string line, double first, double second)
+    {
+        var format = (SubtitleFormat)Activator.CreateInstance(formatType)!;
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, new List<string> { line }, null);
+
+        Assert.Equal(new[] { "Chorus", "Chorus" }, subtitle.Paragraphs.Select(p => p.Text));
+        Assert.Equal(new[] { first, second }, subtitle.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+    }
+
+    [Fact]
+    public void OneDigitMinutesAreDetectedAndLoaded()
+    {
+        var lines = new List<string> { "[1:07.89]Slow heart, dark weight", "[1:10.77]Down love, black canvas" };
+
+        Assert.IsType<Lrc>(SubtitleFormat.AllSubtitleFormats.First(f => f.IsMine(lines, "song.lrc")));
+
+        foreach (var format in new SubtitleFormat[] { new Lrc(), new LrcNoEndTime() })
+        {
+            var subtitle = new Subtitle();
+            format.LoadSubtitle(subtitle, lines, null);
+
+            Assert.Equal(new[] { "Slow heart, dark weight", "Down love, black canvas" }, subtitle.Paragraphs.Select(p => p.Text));
+            Assert.Equal(new[] { 67_890d, 70_770d }, subtitle.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+        }
+    }
 }
