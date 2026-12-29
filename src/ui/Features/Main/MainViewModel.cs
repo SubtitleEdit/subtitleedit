@@ -30957,18 +30957,26 @@ public partial class MainViewModel :
     private readonly SubtitleFileWriter _subtitleFileWriter = new();
     private DateTime _nextAutoSaveErrorLogUtc;
 
-    private async Task ReportSaveFailureAsync(Exception ex, string fileName, bool isAutoSave, string document)
+    private void LogSaveFailure(Exception ex, string message, bool isAutoSave)
     {
-        // A locked file can fail on every auto-save tick while it remains dirty.
-        if (!isAutoSave || DateTime.UtcNow >= _nextAutoSaveErrorLogUtc)
+        if (isAutoSave)
         {
-            SeLogger.Error(ex, $"{(isAutoSave ? "Auto-save" : "Save")} failed for {document} (0x{ex.HResult:X8})");
-            if (isAutoSave)
+            // A dirty document can fail on every timer tick. Share one limit across auto-save errors.
+            var now = DateTime.UtcNow;
+            if (now < _nextAutoSaveErrorLogUtc)
             {
-                _nextAutoSaveErrorLogUtc = DateTime.UtcNow.AddMinutes(1);
+                return;
             }
+
+            _nextAutoSaveErrorLogUtc = now.AddMinutes(1);
         }
 
+        SeLogger.Error(ex, $"{message} (0x{ex.HResult:X8})");
+    }
+
+    private async Task ReportSaveFailureAsync(Exception ex, string fileName, bool isAutoSave, string document)
+    {
+        LogSaveFailure(ex, $"{(isAutoSave ? "Auto-save" : "Save")} failed for {document}", isAutoSave);
         var message = string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, ex.Message);
         if (isAutoSave)
         {
@@ -39126,9 +39134,9 @@ public partial class MainViewModel :
                 ShowStatus(string.Format(Se.Language.General.SavedChangesToX, _subtitleFileNameOriginal));
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Auto-save runs on a timer; never let a failure bubble up as an unhandled async-void exception.
+            LogSaveFailure(ex, "Unexpected exception during auto-save", isAutoSave: true);
         }
         finally
         {
