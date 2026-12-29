@@ -4446,6 +4446,8 @@
       "waveformToolbarItems": "Elemente din bara de instrumente a formei de undă",
       "matchIconColorToTheme": "Potrivește culoarea pictogramei cu culoarea de prim-plan a temei",
       "animateEmptyVideoBackdrop": "Animează fundalul video gol",
+      "highlightFrequentMenuCommands": "Afișează cu caractere aldine comenzile frecvente din meniuri",
+      "highlightFrequentMenuCommandsHint": "Afișează cu caractere aldine până la trei comenzi per meniu după cinci utilizări. Alegerile recente contează mai mult.",
       "subtitlePreviewProperties": "Proprietățile previzualizării subtitrărilor",
       "usePositionFromSubtitleFile": "Utilizează poziția din fișierul de subtitrare (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Marginea face parte din zona subtitrării",
