@@ -14,9 +14,11 @@ internal sealed class WordSpellCheckWorker : IDisposable
 {
     private readonly BlockingCollection<Action> _queue = new();
     private readonly CancellationTokenSource _stop = new();
+    private readonly CancellationToken _token;
 
     public WordSpellCheckWorker(IWordSpellChecker checker)
     {
+        _token = _stop.Token;
         var thread = new Thread(() =>
         {
             using var owner = checker as IDisposable;
@@ -38,15 +40,18 @@ internal sealed class WordSpellCheckWorker : IDisposable
     // Scheduling and disposal are serialized by the UI thread.
     public Task<T> RunAsync<T>(Func<T> operation)
     {
-        var token = _stop.Token;
-        token.ThrowIfCancellationRequested();
+        ThrowIfStopped();
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         _queue.Add(() =>
         {
             try
             {
-                token.ThrowIfCancellationRequested();
+                ThrowIfStopped();
                 completion.SetResult(operation());
+            }
+            catch (Exception) when (_token.IsCancellationRequested)
+            {
+                completion.SetCanceled(_token);
             }
             catch (Exception ex)
             {
@@ -54,17 +59,18 @@ internal sealed class WordSpellCheckWorker : IDisposable
             }
         });
 
-        return completion.Task.WaitAsync(token);
+        return completion.Task.WaitAsync(_token);
     }
 
-    public void ThrowIfStopped() => _stop.Token.ThrowIfCancellationRequested();
+    public void ThrowIfStopped() => _token.ThrowIfCancellationRequested();
 
     public void Dispose()
     {
-        if (!_stop.IsCancellationRequested)
+        if (!_token.IsCancellationRequested)
         {
             _stop.Cancel();
             _queue.CompleteAdding();
+            _stop.Dispose();
         }
     }
 }

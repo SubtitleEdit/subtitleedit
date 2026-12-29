@@ -20,6 +20,7 @@ public class WordSpellCheckWorkerTests : TestWithFreshSettings
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ManualResetEventSlim Resume { get; } = new();
+        public bool BlockStartup { get; init; }
         public int Suggestions { get; private set; }
         public ApartmentState Apartment { get; private set; }
 
@@ -27,6 +28,11 @@ public class WordSpellCheckWorkerTests : TestWithFreshSettings
         {
             Calls.Enqueue(Thread.CurrentThread);
             Apartment = Thread.CurrentThread.GetApartmentState();
+            if (BlockStartup)
+            {
+                WaitForResume();
+            }
+
             return true;
         }
 
@@ -39,13 +45,17 @@ public class WordSpellCheckWorkerTests : TestWithFreshSettings
         public bool DoSpell(string word)
         {
             Calls.Enqueue(Thread.CurrentThread);
+            WaitForResume();
+            return false;
+        }
+
+        private void WaitForResume()
+        {
             Started.TrySetResult();
             if (!Resume.Wait(Timeout))
             {
                 throw new TimeoutException();
             }
-
-            return false;
         }
 
         public List<string> GetSuggestions(string word)
@@ -65,6 +75,29 @@ public class WordSpellCheckWorkerTests : TestWithFreshSettings
     private sealed class Manager : SpellCheckManager
     {
         public void AddReplacement() => ChangeAllDictionary["typoo"] = "corrected";
+    }
+
+    [AvaloniaFact]
+    public async Task ClosingDuringStartupSkipsLanguageEnumeration()
+    {
+        var word = new BlockingWord { BlockStartup = true };
+        var manager = new Manager { WordSpellChecker = word };
+        var vm = new SpellCheckViewModel(manager, new StubWindowService(), new StubFileHelper(), new BluRayHelper(), new OcrImageSourceHolder());
+        var startup = vm.InitializeWordAsync(null);
+        try
+        {
+            await word.Started.Task.WaitAsync(Timeout);
+            vm.OnClosingCleanup();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => startup.WaitAsync(Timeout));
+        }
+        finally
+        {
+            word.Resume.Set();
+        }
+
+        await word.Closed.Task.WaitAsync(Timeout);
+        Assert.Equal(2, word.Calls.Count); // Initialize and dispose only
+        Assert.Empty(vm.Dictionaries);
     }
 
     [AvaloniaTheory]

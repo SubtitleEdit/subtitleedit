@@ -61,6 +61,12 @@ public class SpellCheckManager : SpellChecker, ISpellCheckManager
                     ? ScanLine(text, index, null)
                     : await worker.RunAsync(() => ScanLine(text, index, worker));
                 worker?.ThrowIfStopped();
+                if (p.Text != text)
+                {
+                    // A pending result carries offsets into the original text only.
+                    continue;
+                }
+
                 if (match.Word == null)
                 {
                     break;

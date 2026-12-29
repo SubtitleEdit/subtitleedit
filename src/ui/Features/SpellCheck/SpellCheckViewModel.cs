@@ -222,8 +222,16 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         var word = _currentSpellCheckWord;
         var text = SelectedParagraph.Text;
         var original = WordNotFoundOriginal;
-        List<string>? Recheck() => _spellCheckManager.IsWordCorrect(word, text)
-            ? null : _spellCheckManager.GetSuggestions(original);
+        List<string>? Recheck()
+        {
+            if (_spellCheckManager.IsWordCorrect(word, text))
+            {
+                return null;
+            }
+
+            _wordWorker?.ThrowIfStopped();
+            return _spellCheckManager.GetSuggestions(original);
+        }
 
         var suggestions = _wordWorker == null ? Recheck() : await _wordWorker.RunAsync(Recheck);
         if (_closed || suggestions == null)
@@ -518,7 +526,15 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         var word = _spellCheckManager.WordSpellChecker!;
         _wordWorker = new WordSpellCheckWorker(word);
         var languages = await _wordWorker.RunAsync(() =>
-            word.Initialize() ? word.GetInstalledLanguages() : new List<WordSpellCheckLanguage>());
+        {
+            if (!word.Initialize())
+            {
+                return new List<WordSpellCheckLanguage>();
+            }
+
+            _wordWorker.ThrowIfStopped();
+            return word.GetInstalledLanguages();
+        });
         _wordWorker.ThrowIfStopped();
         if (languages.Count == 0)
         {
@@ -972,14 +988,30 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         var result = await _windowService.ShowDialogAsync<GetDictionariesWindow, GetDictionariesViewModel>(Window!, vm => { });
         if (result.OkPressed)
         {
-            LoadDictionaries();
-            SetLanguage(result.SpellCheckDictionary);
+            ReloadDictionaries(result.SpellCheckDictionary);
         }
         else if (result.DictionariesChanged)
         {
-            var current = SelectedDictionary;
+            ReloadDictionaries(SelectedDictionary);
+        }
+    }
+
+    private void ReloadDictionaries(SpellCheckDictionaryDisplay? dictionary)
+    {
+        IsChecking = _wordWorker != null;
+        try
+        {
             LoadDictionaries();
-            SetLanguage(current);
+            SetLanguage(dictionary);
+        }
+        finally
+        {
+            IsChecking = false;
+        }
+
+        if (_wordWorker != null)
+        {
+            DoSpellCheck(recheck: true);
         }
     }
 
