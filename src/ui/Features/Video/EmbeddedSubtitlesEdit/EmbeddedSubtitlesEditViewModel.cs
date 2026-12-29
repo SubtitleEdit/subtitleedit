@@ -30,8 +30,9 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     [ObservableProperty] private string _videoFileName;
     [ObservableProperty] private string _videoFileSize;
     public bool HasVideoFileName => !string.IsNullOrEmpty(VideoFileName);
-    public bool CanGenerate => HasVideoFileName && !IsGenerating;
-    public bool CanEditTracks => HasVideoFileName && !IsGenerating;
+    [ObservableProperty] private bool _tracksReady = true;
+    public bool CanGenerate => HasVideoFileName && !IsGenerating && TracksReady;
+    public bool CanEditTracks => HasVideoFileName && !IsGenerating && TracksReady;
     [ObservableProperty] private ObservableCollection<EmbeddedTrack> _tracks;
     [ObservableProperty] private EmbeddedTrack? _selectedTrck;
     [ObservableProperty] private bool _isTrackSelected;
@@ -58,7 +59,6 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     private bool _loaded;
     private bool _doAbort;
     private SubtitleFormat? _subtitleFormat;
-    private DispatcherTimer _positionTimer = new DispatcherTimer();
     private Subtitle _currentSubtitle;
     private FfmpegMediaInfo2? _mediaInfo;
     private List<EmbeddedTrack> _originalTracks;
@@ -138,14 +138,11 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
         }
     }
 
-    private void StartTitleTimer()
+    partial void OnTracksReadyChanged(bool value)
     {
-        _positionTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-        _positionTimer.Tick += (s, e) =>
-        {
-        };
-
-        _positionTimer.Start();
+        OnPropertyChanged(nameof(CanGenerate));
+        OnPropertyChanged(nameof(CanEditTracks));
+        UpdateTrackListState();
     }
 
     private void TimerGenerateElapsed(object? sender, ElapsedEventArgs e)
@@ -599,6 +596,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
     private void LoadVideoFile(string fileName, FfmpegMediaInfo2? cachedInfo)
     {
         var scanId = ++_scanId;
+        TracksReady = false;
         VideoFileName = fileName;
         _mediaInfo = null;
         Tracks.Clear();
@@ -607,11 +605,23 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
         _ = Task.Run(() =>
         {
             var mediaInfo = cachedInfo ?? FfmpegMediaInfo2.Parse(fileName);
-            var tracks = FindTracks(fileName, mediaInfo);
+            var tracks = FindTracks(fileName);
             Dispatcher.UIThread.Invoke(async () =>
             {
                 if (scanId != _scanId)
                 {
+                    return;
+                }
+
+                if (tracks == null)
+                {
+                    await MessageBox.Show(
+                        Window!,
+                        Se.Language.General.UnsupportedVideoFormat,
+                        Se.Language.Video.OnlyMkvCanSupportEmbeddedSubtitleEditing,
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+                    Cancel();
                     return;
                 }
 
@@ -623,17 +633,7 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
                 }
 
                 SelectAndScrollToRow(0);
-
-                if (!FileUtil.IsMatroskaFileFast(fileName))
-                {
-                    await MessageBox.Show(
-                        Window!,
-                        Se.Language.General.UnsupportedVideoFormat,
-                        Se.Language.Video.OnlyMkvCanSupportEmbeddedSubtitleEditing,
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Warning);
-                    Cancel();
-                }
+                TracksReady = true;
             });
         });
     }
@@ -742,17 +742,13 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
 
     internal void OnLoaded()
     {
-        // Avalonia's Window.Loaded can fire more than once (re-attach to visual tree, layout
-        // pass), and the scan below APPENDS without clearing - so a second fire listed every
-        // existing subtitle track twice and Generate then mapped each kept stream twice into the
-        // output. The mp4 twin already guards this.
+        // A repeated Loaded event must not reset the user's track edits.
         if (_loaded)
         {
             return;
         }
 
         _loaded = true;
-        StartTitleTimer();
         UiUtil.RestoreWindowPosition(Window);
         if (File.Exists(VideoFileName))
         {
@@ -760,37 +756,38 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
         }
     }
 
-    private static List<EmbeddedTrack> FindTracks(string videoFileName, FfmpegMediaInfo2? mediaInfo)
+    private static List<EmbeddedTrack>? FindTracks(string videoFileName)
     {
-        var list = new List<EmbeddedTrack>();
-
-        if (FileUtil.IsMatroskaFileFast(videoFileName))
+        if (!FileUtil.IsMatroskaFileFast(videoFileName))
         {
-            // MatroskaFile opens a FileStream on the video in its constructor, so without the
-            // using every window open and every Browse left a handle on a multi-GB file behind.
-            using var matroskaFile = new MatroskaFile(videoFileName);
-            if (matroskaFile.IsValid)
+            return null;
+        }
+
+        var list = new List<EmbeddedTrack>();
+        // MatroskaFile opens a FileStream on the video in its constructor, so without the
+        // using every window open and every Browse left a handle on a multi-GB file behind.
+        using var matroskaFile = new MatroskaFile(videoFileName);
+        if (matroskaFile.IsValid)
+        {
+            var tracks = matroskaFile.GetTracks();
+            var subtitleIndex = 0;
+            foreach (var track in tracks)
             {
-                var tracks = matroskaFile.GetTracks();
-                var subtitleIndex = 0;
-                foreach (var track in tracks)
+                if (track.IsSubtitle)
                 {
-                    if (track.IsSubtitle)
+                    var embeddedTrack = new EmbeddedTrack
                     {
-                        var embeddedTrack = new EmbeddedTrack
-                        {
-                            Number = subtitleIndex,  // Use subtitle stream index for FFmpeg
-                            Format = track.CodecId,
-                            LanguageOrTitle = !string.IsNullOrEmpty(track.Language) ? track.Language : track.Name,
-                            Name = track.Name,
-                            FileName = string.Empty,
-                            Forced = track.IsForced,
-                            Default = track.IsDefault,
-                            MatroskaTrackInfo = track,
-                        };
-                        list.Add(embeddedTrack);
-                        subtitleIndex++;
-                    }
+                        Number = subtitleIndex,  // Use subtitle stream index for FFmpeg
+                        Format = track.CodecId,
+                        LanguageOrTitle = !string.IsNullOrEmpty(track.Language) ? track.Language : track.Name,
+                        Name = track.Name,
+                        FileName = string.Empty,
+                        Forced = track.IsForced,
+                        Default = track.IsDefault,
+                        MatroskaTrackInfo = track,
+                    };
+                    list.Add(embeddedTrack);
+                    subtitleIndex++;
                 }
             }
         }
