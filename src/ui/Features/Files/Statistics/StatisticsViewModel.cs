@@ -24,29 +24,6 @@ namespace Nikse.SubtitleEdit.Features.Files.Statistics;
 public partial class StatisticsViewModel : ObservableObject
 {
 
-    public class StingOrdinalComparer : IEqualityComparer<string>, IComparer<string>
-    {
-        public bool Equals(string? x, string? y)
-        {
-            if (x == null)
-            {
-                return y == null;
-            }
-
-            return x.Equals(y, StringComparison.Ordinal);
-        }
-
-        public int GetHashCode(string x)
-        {
-            return x.GetHashCode();
-        }
-
-        public int Compare(string? x, string? y)
-        {
-            return string.CompareOrdinal(x, y);
-        }
-    }
-
     [ObservableProperty] private string _title;
     [ObservableProperty] private string _textGeneral;
     [ObservableProperty] private string _textMostUsedWords;
@@ -90,7 +67,7 @@ https://github.com/SubtitleEdit/subtitleedit
 {2}";
     private string _fileName;
 
-    private static readonly char[] ExpectedChars = { '♪', '♫', '"', '(', ')', '[', ']', ' ', ',', '!', '?', '.', ':', ';', '-', '_', '@', '<', '>', '/', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '،', '؟', '؛' };
+    private static readonly char[] ExpectedChars = { '\r', '\n', '\t', '♪', '♫', '"', '(', ')', '[', ']', ' ', ',', '!', '?', '.', ':', ';', '-', '_', '@', '<', '>', '/', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '،', '؟', '؛' };
     public StatisticsViewModel(IFileHelper fileHelper, IWindowService windowService)
     {
         _fileHelper = fileHelper;
@@ -221,7 +198,7 @@ https://github.com/SubtitleEdit/subtitleedit
         double maximumWpm = 0;
         double totalWpm = 0;
         var gapMinimum = double.MaxValue;
-        var gapMaximum = 0d;
+        var gapMaximum = double.MinValue;
         var gapTotal = 0d;
 
         var aboveOptimalCpsCount = 0;
@@ -796,7 +773,7 @@ https://github.com/SubtitleEdit/subtitleedit
 
     private void CalculateWordStatistics()
     {
-        var hashtable = new Dictionary<string, int>(new StingOrdinalComparer());
+        var hashtable = new Dictionary<string, int>(StringComparer.Ordinal);
 
         _totalWords = 0;
         foreach (Paragraph p in _subtitle.Paragraphs)
@@ -805,41 +782,7 @@ https://github.com/SubtitleEdit/subtitleedit
             _totalWords += p.Text.CountWords();
         }
 
-        var sortedTable = new SortedDictionary<string, string>(new StingOrdinalComparer());
-        foreach (KeyValuePair<string, int> item in hashtable)
-        {
-            if (item.Value > 1)
-            {
-                sortedTable.Add($"{item.Value:0000}" + "_" + item.Key, item.Value + ": " + item.Key);
-            }
-        }
-
-        var sb = new StringBuilder();
-        if (sortedTable.Count > 0)
-        {
-            // Most frequent first: the table sorts ascending, so emit it back to front. This was
-            // a prepend concatenation per entry - quadratic in the size of the word/line table.
-            foreach (var item in sortedTable.Reverse())
-            {
-                sb.Append(item.Value).Append(Environment.NewLine);
-            }
-
-            sb.AppendLine();
-        }
-        else
-        {
-            sb.AppendLine(_l.NothingFound);
-        }
-
-        TextMostUsedWords = sb.ToString();
-
-        TopWords.Clear();
-        TopWords.AddRange(hashtable
-            .Where(kv => kv.Value > 1)
-            .OrderByDescending(kv => kv.Value)
-            .ThenBy(kv => kv.Key, StringComparer.Ordinal)
-            .Take(8)
-            .Select(kv => new StatCountItem { Text = kv.Key, Count = kv.Value }));
+        TextMostUsedWords = BuildFrequencyReport(hashtable, TopWords);
     }
 
     private void CalculateMostUsedLines()
@@ -851,41 +794,26 @@ https://github.com/SubtitleEdit/subtitleedit
             MostUsedLinesAdd(hashtable, p.Text.Replace(Environment.NewLine, " ").Replace("  ", " "));
         }
 
-        var sortedTable = new SortedDictionary<string, string>(new StingOrdinalComparer());
-        foreach (KeyValuePair<string, int> item in hashtable)
+        TextMostUsedLines = BuildFrequencyReport(hashtable, TopLines);
+    }
+
+    internal string BuildFrequencyReport(Dictionary<string, int> counts, List<StatCountItem> top)
+    {
+        top.Clear();
+        var report = new StringBuilder();
+        // Keep the chart and the copied/saved report in the same order, even above 9,999.
+        foreach (var (text, count) in counts.Where(pair => pair.Value > 1)
+                     .OrderByDescending(pair => pair.Value)
+                     .ThenBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            if (item.Value > 1)
+            report.Append(count).Append(": ").AppendLine(text);
+            if (top.Count < 8)
             {
-                sortedTable.Add($"{item.Value:0000}" + "_" + item.Key, item.Value + ": " + item.Key);
+                top.Add(new StatCountItem { Text = text, Count = count });
             }
         }
 
-        var sb = new StringBuilder();
-        if (sortedTable.Count > 0)
-        {
-            // Most frequent first: the table sorts ascending, so emit it back to front. This was
-            // a prepend concatenation per entry - quadratic in the size of the word/line table.
-            foreach (var item in sortedTable.Reverse())
-            {
-                sb.Append(item.Value).Append(Environment.NewLine);
-            }
-
-            sb.AppendLine();
-        }
-        else
-        {
-            sb.AppendLine(_l.NothingFound);
-        }
-
-        TextMostUsedLines = sb.ToString();
-
-        TopLines.Clear();
-        TopLines.AddRange(hashtable
-            .Where(kv => kv.Value > 1)
-            .OrderByDescending(kv => kv.Value)
-            .ThenBy(kv => kv.Key, StringComparer.Ordinal)
-            .Take(8)
-            .Select(kv => new StatCountItem { Text = kv.Key, Count = kv.Value }));
+        return report.AppendLine(top.Count == 0 ? _l.NothingFound : string.Empty).ToString();
     }
 
     internal void KeyDown(object? sender, KeyEventArgs e)
