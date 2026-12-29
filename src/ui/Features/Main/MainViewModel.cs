@@ -32443,45 +32443,54 @@ public partial class MainViewModel :
             {
                 if (Window != null)
                 {
-                    // Only claim focus while SE itself still holds the foreground - this runs a
-                    // second after startup, and activating unconditionally would pull SE back over
-                    // another application the user switched to while SE was loading.
-                    //
-                    // Undocked mode is the exception: the video and waveform windows created during
-                    // startup could end up in the foreground instead of the main window (#13569).
-                    // ShowIndependentWindow no longer activates them, so this is a fallback for
-                    // window managers that ignore ShowActivated - scoped to the two undocked
-                    // windows so a dialog (or any window the user focused on purpose) keeps the
-                    // foreground, and skipped while a modal dialog is open (#13405) or the main
-                    // window is minimized, where Activate() would misfire.
-                    //
-                    // Never pull focus away from where the user already put it during that second:
-                    // typing in the text box, or navigating the menu bar, must not be yanked over
-                    // to the grid mid-keystroke.
-                    var userHoldsFocus = IsTextInputFocused() || IsMainMenuFocused() || Menu is { IsOpen: true };
-                    if (Window.IsActive)
-                    {
-                        if (!userHoldsFocus)
-                        {
-                            TableViewExtras.FocusRow(SubtitleGrid);
-                        }
-                    }
-                    else if (IsUndockedWindowActive() &&
-                             !WindowService.IsModalDialogOpen &&
-                             Window.WindowState != WindowState.Minimized)
-                    {
-                        Window.Activate();
-                        if (!userHoldsFocus)
-                        {
-                            TableViewExtras.FocusRow(SubtitleGrid);
-                        }
-                    }
-
+                    RestoreStartupFocus();
                     UpdateSurroundWithMenuItems();
                     UpdateCustomSearchMenuItems();
                 }
             });
         });
+    }
+
+    internal void RestoreStartupFocus()
+    {
+        if (Window == null)
+        {
+            return;
+        }
+
+        // Only claim focus while SE itself still holds the foreground - this runs a
+        // second after startup, and activating unconditionally would pull SE back over
+        // another application the user switched to while SE was loading.
+        //
+        // Undocked mode is the exception: the video and waveform windows created during
+        // startup could end up in the foreground instead of the main window (#13569).
+        // ShowIndependentWindow no longer activates them, so this is a fallback for
+        // window managers that ignore ShowActivated - scoped to the two undocked
+        // windows so a dialog (or any window the user focused on purpose) keeps the
+        // foreground, and skipped while a modal dialog is open (#13405) or the main
+        // window is minimized, where Activate() would misfire.
+        //
+        // Preserve typing and menu navigation. A GridSplitter also cancels its
+        // current resize if focus moves to the subtitle grid during a drag.
+        var userHoldsFocus = IsTextInputFocused() || IsMainMenuFocused() || Menu is { IsOpen: true } ||
+                             Window.FocusManager?.GetFocusedElement() is GridSplitter;
+        if (Window.IsActive)
+        {
+            if (!userHoldsFocus)
+            {
+                TableViewExtras.FocusRow(SubtitleGrid);
+            }
+        }
+        else if (IsUndockedWindowActive() &&
+                 !WindowService.IsModalDialogOpen &&
+                 Window.WindowState != WindowState.Minimized)
+        {
+            Window.Activate();
+            if (!userHoldsFocus)
+            {
+                TableViewExtras.FocusRow(SubtitleGrid);
+            }
+        }
     }
 
     private static void CheckAndRenameDamagedFiles()

@@ -104,7 +104,7 @@ public class EditSectionHeightAfterApplySettingsTests : IDisposable
                 DragEditor(window, row, 60);
             }
 
-            dragged = DragEditor(window, row, minimum ? -150 : 60);
+            dragged = DragEditor(window, row, minimum ? -150 : 60, vm.RestoreStartupFocus);
             if (minimum)
             {
                 Assert.Equal(row.MinHeight, dragged, 1);
@@ -224,7 +224,7 @@ public class EditSectionHeightAfterApplySettingsTests : IDisposable
         window.GetVisualDescendants().OfType<GridSplitter>().Single(s =>
             s.Parent is Grid grid && grid.RowDefinitions.IndexOf(row) == Grid.GetRow(s));
 
-    private static double DragEditor(Window window, RowDefinition row, double delta)
+    private static double DragEditor(Window window, RowDefinition row, double delta, Action? duringDrag = null)
     {
         var splitter = FindSplitter(window, row);
         var initial = row.Height.Value;
@@ -236,6 +236,8 @@ public class EditSectionHeightAfterApplySettingsTests : IDisposable
         window.MouseMove(start);
         Assert.NotSame(normal, line.Background);
         window.MouseDown(start, MouseButton.Left);
+        // Exercise the delayed startup focus callback while the splitter owns the pointer.
+        duringDrag?.Invoke();
         var dy = splitter.VerticalAlignment == VerticalAlignment.Top ? -delta : delta;
         for (var i = 1; i <= 6; i++)
         {
