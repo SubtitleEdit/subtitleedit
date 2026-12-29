@@ -7,6 +7,12 @@ namespace Nikse.SubtitleEdit.Core.Common
 {
     public static class CsvUtil
     {
+        internal static string TsvTextField(string text)
+        {
+            var field = string.Join(" ", text.SplitToLines()).Replace('\t', ' ');
+            return field.Contains('"') ? "\"" + field.Replace("\"", "\"\"") + "\"" : field;
+        }
+
         public static List<List<string>> CsvSplitLines(List<string> lines, char separator)
         {
             return new List<List<string>>(CsvSplitLinesLazy(lines, separator));

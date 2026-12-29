@@ -47,7 +47,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var allStartWithNumber = true;
                 foreach (var p in subtitle.Paragraphs)
                 {
-                    if (p.Text.Length > 1 && !Utilities.IsInteger(p.Text.Substring(0, 2)))
+                    if (!Utilities.IsInteger(p.Text.Substring(0, Math.Min(2, p.Text.Length))))
                     {
                         allStartWithNumber = false;
                         break;

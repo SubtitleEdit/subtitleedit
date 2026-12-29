@@ -42,7 +42,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             sb.AppendLine(string.Format(format, Separator, "Number", "Start time in milliseconds", "End time in milliseconds", "Text"));
             foreach (Paragraph p in subtitle.Paragraphs)
             {
-                var text = string.Join(" ", p.Text.SplitToLines()).Replace('\t', ' ');
+                var text = CsvUtil.TsvTextField(p.Text);
                 sb.AppendLine(string.Format(format, Separator, p.Number, (long)Math.Round(p.StartTime.TotalMilliseconds, MidpointRounding.AwayFromZero), (long)Math.Round(p.EndTime.TotalMilliseconds, MidpointRounding.AwayFromZero), text));
             }
             return sb.ToString().TrimEnd('\r', '\n');

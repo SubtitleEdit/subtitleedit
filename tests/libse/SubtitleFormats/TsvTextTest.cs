@@ -5,6 +5,24 @@ namespace LibSETests.SubtitleFormats;
 
 public class TsvTextTest
 {
+    [Theory]
+    [InlineData(typeof(Tsv1))]
+    [InlineData(typeof(Tsv2))]
+    public void ExportPreservesDialogueQuotes(Type type)
+    {
+        var format = (SubtitleFormat)Activator.CreateInstance(type)!;
+        var source = new Subtitle();
+        var texts = new[] { "\"Hello,\" she said.", "He said \"Hi\"", "\"Goodbye\"", "Two \"\" quotes", "\"" };
+        foreach (var text in texts)
+        {
+            source.Paragraphs.Add(new Paragraph(text, 1000, 3000));
+        }
+        source.Renumber();
+
+        var loaded = Subtitle.Parse(format.ToText(source, "").SplitToLines(), ".tsv");
+        Assert.Equal(texts, loaded.Paragraphs.Select(p => p.Text));
+    }
+
     [Fact]
     public void NumberedInputKeepsTabsAndEmptyTextInTheLastColumn()
     {

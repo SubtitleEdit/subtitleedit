@@ -21,9 +21,27 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         private ExpectingLine _expecting = ExpectingLine.TimeCodes;
         private static readonly Regex RegexTimeCodes = new Regex(@"^-?\d+:-?\d+:-?\d+[:,.]-?\d+,\d+:-?\d+:-?\d+[:,.]-?\d+$", RegexOptions.Compiled);
 
+        // Consume one following space when a marker already has a space before it.
+        private const string TimingTag = "<" + WebVTT.InlineTimestampPattern + ">";
+        private static readonly Regex InlineTiming = new Regex("(?<= )" + TimingTag + " |" + TimingTag, RegexOptions.Compiled);
+
         public override string Extension => ".sbv";
 
         public override string Name => "YouTube sbv";
+
+        public override void RemoveNativeFormatting(Subtitle subtitle, SubtitleFormat newFormat)
+        {
+            if (newFormat is WebVTT || newFormat is WebVTTFileWithLineNumber)
+            {
+                foreach (var p in subtitle.Paragraphs)
+                {
+                    if (InlineTiming.IsMatch(p.Text))
+                    {
+                        p.Text = InlineTiming.Replace(p.Text, string.Empty).Trim();
+                    }
+                }
+            }
+        }
 
         public override string ToText(Subtitle subtitle, string title)
         {

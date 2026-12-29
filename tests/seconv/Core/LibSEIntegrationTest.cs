@@ -18,6 +18,25 @@ public class LibSEIntegrationTest
     }
 
     [Fact]
+    public void Tsv2ExportIsReadInMilliseconds()
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".tsv");
+        try
+        {
+            var format = new Nikse.SubtitleEdit.Core.SubtitleFormats.Tsv2();
+            File.WriteAllText(path, format.ToText(MakeSubtitle(3), ""));
+            var (loaded, detected) = LibSEIntegration.LoadSubtitleWithFormat(path);
+            Assert.Equal(format.Name, detected.Name);
+            Assert.Equal(1000, loaded.Paragraphs[1].StartTime.TotalMilliseconds);
+            Assert.Equal(1500, loaded.Paragraphs[1].EndTime.TotalMilliseconds);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void DeleteLast_CountEqualsTotal_RemovesAll()
     {
         var sub = MakeSubtitle(5);
