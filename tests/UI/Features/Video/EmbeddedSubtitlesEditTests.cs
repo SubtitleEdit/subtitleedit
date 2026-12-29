@@ -300,24 +300,88 @@ public class EmbeddedSubtitlesEditTests : IDisposable
         Assert.Equal(Se.Language.General.Delete, vm.DeleteText);
     }
 
-    [Theory]
-    [InlineData("movie.mkv", true)]
-    [InlineData("movie.WEBM", true)]
-    [InlineData("movie.mp4", false)]
-    [InlineData("movie", false)]
-    public void IsSupportedVideoFile_Matroska(string fileName, bool expected)
+    private sealed class VideoPicker(string selection) : StubFileHelper
     {
-        Assert.Equal(expected, EmbeddedSubtitlesEditViewModel.IsSupportedVideoFile(fileName));
+        public override Task<string> PickOpenFile(Avalonia.Visual sender, string title, string extensionTitle,
+            string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null,
+            string? folderKey = null)
+        {
+            Assert.Equal(new[] { "*.m4v", "*.mkv", "*.mov", "*.mp4", "*.webm" }, extension.Split(';').Order(StringComparer.Ordinal));
+            return Task.FromResult(selection);
+        }
     }
 
-    [Theory]
-    [InlineData("movie.mp4", true)]
-    [InlineData("movie.M4V", true)]
-    [InlineData("movie.mov", true)]
-    [InlineData("movie.mkv", false)]
-    public void IsSupportedVideoFile_Mp4(string fileName, bool expected)
+    [AvaloniaTheory]
+    [InlineData("", "movie.mp4")]
+    [InlineData("old.mkv", "movie.M4V")]
+    [InlineData("old.webm", "movie.mov")]
+    public async Task BrowseFromMatroska_RequestsMp4Editor(string current, string selection)
     {
-        Assert.Equal(expected, EmbeddedSubtitlesEditMp4ViewModel.IsSupportedVideoFile(fileName));
+        var vm = new EmbeddedSubtitlesEditViewModel(new VideoPicker(selection), new WindowService(new NullServiceProvider()))
+        {
+            Window = new Window(),
+            VideoFileName = current,
+        };
+
+        await vm.BrowseVideoFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(selection, vm.NextVideoFileName);
+        Assert.Equal(EmbeddedVideoFormat.Mp4, EmbeddedVideoPicker.GetFormat(vm.NextVideoFileName));
+        Assert.Equal(current, vm.VideoFileName);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("movie.mkv")]
+    [InlineData("movie.WEBM")]
+    public async Task BrowseFromMp4_RequestsMatroskaEditor(string selection)
+    {
+        var vm = new EmbeddedSubtitlesEditMp4ViewModel(new FolderHelper(), new VideoPicker(selection),
+            new WindowService(new NullServiceProvider())) { Window = new Window(), VideoFileName = "old.mp4" };
+
+        await vm.BrowseVideoFileCommand.ExecuteAsync(null);
+
+        Assert.Equal(selection, vm.NextVideoFileName);
+        Assert.Equal(EmbeddedVideoFormat.Matroska, EmbeddedVideoPicker.GetFormat(vm.NextVideoFileName));
+        Assert.Equal("old.mp4", vm.VideoFileName);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("")]
+    [InlineData("movie")]
+    [InlineData("movie.avi")]
+    public async Task BrowseCancelledOrUnsupported_KeepsCurrentVideo(string selection)
+    {
+        var vm = new EmbeddedSubtitlesEditViewModel(new VideoPicker(selection), new WindowService(new NullServiceProvider()))
+        {
+            Window = new Window(),
+            VideoFileName = "old.mkv",
+        };
+
+        await vm.BrowseVideoFileCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.NextVideoFileName);
+        Assert.Equal("old.mkv", vm.VideoFileName);
+    }
+
+    [AvaloniaFact]
+    public async Task DropMp4OnEmptyMatroskaEditor_RequestsMp4Editor()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.MP4");
+        _tempFiles.Add(path);
+        File.WriteAllBytes(path, []);
+        var vm = new EmbeddedSubtitlesEditViewModel(new StubFileHelper(), new StubWindowService());
+        var window = new EmbeddedSubtitlesEditWindow(vm);
+        var file = await window.StorageProvider.TryGetFileFromPathAsync(new Uri(path));
+        Assert.NotNull(file);
+        using var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateFile(file));
+
+        var over = new DragEventArgs(DragDrop.DragOverEvent, data, window, default, KeyModifiers.None);
+        window.RaiseEvent(over);
+        Assert.Equal(DragDropEffects.Copy, over.DragEffects);
+        window.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, data, window, default, KeyModifiers.None));
+
+        Assert.Equal(path, vm.NextVideoFileName);
     }
 
     [AvaloniaFact]

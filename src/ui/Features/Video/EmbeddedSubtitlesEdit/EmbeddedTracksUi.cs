@@ -282,11 +282,23 @@ internal static class EmbeddedTracksUi
     /// <summary>
     /// Dropping a supported video file anywhere on the window loads it, like Browse.
     /// </summary>
-    public static void AttachVideoDrop(Window window, System.EventHandler<DragEventArgs> dragOver, System.EventHandler<DragEventArgs> drop)
+    public static void AttachVideoDrop(Window window, Func<bool> isGenerating, Action<string> selectVideo)
     {
         DragDrop.SetAllowDrop(window, true);
-        window.AddHandler(DragDrop.DragOverEvent, dragOver, RoutingStrategies.Bubble);
-        window.AddHandler(DragDrop.DropEvent, drop, RoutingStrategies.Bubble);
+        window.AddHandler(DragDrop.DragOverEvent, (_, e) =>
+        {
+            e.DragEffects = !isGenerating() && EmbeddedVideoPicker.GetDroppedVideoFile(e) != null
+                ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+        }, RoutingStrategies.Bubble);
+        window.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            if (!isGenerating() && EmbeddedVideoPicker.GetDroppedVideoFile(e) is { } fileName)
+            {
+                e.Handled = true;
+                selectVideo(fileName);
+            }
+        }, RoutingStrategies.Bubble);
     }
 
     /// <summary>

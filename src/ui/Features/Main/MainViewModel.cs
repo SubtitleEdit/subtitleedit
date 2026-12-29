@@ -9113,43 +9113,34 @@ public partial class MainViewModel :
             return;
         }
 
-        if (IsMp4LikeFile(_videoFileName))
+        var videoFileName = _videoFileName ?? string.Empty;
+        var mediaInfo = _mediaInfo;
+        var subtitle = GetUpdateSubtitle();
+        while (true)
         {
-            var mp4Result = await ShowDialogAsync<EmbeddedSubtitlesEditMp4Window, EmbeddedSubtitlesEditMp4ViewModel>(vm =>
+            string? nextVideo;
+            if (EmbeddedVideoPicker.GetFormat(videoFileName) == EmbeddedVideoFormat.Mp4)
             {
-                vm.Initialize(_videoFileName ?? string.Empty, GetUpdateSubtitle(), SelectedSubtitleFormat, _mediaInfo);
-            });
+                var result = await ShowDialogAsync<EmbeddedSubtitlesEditMp4Window, EmbeddedSubtitlesEditMp4ViewModel>(vm =>
+                    vm.Initialize(videoFileName, subtitle, SelectedSubtitleFormat, mediaInfo));
+                nextVideo = result.NextVideoFileName;
+            }
+            else
+            {
+                var result = await ShowDialogAsync<EmbeddedSubtitlesEditWindow, EmbeddedSubtitlesEditViewModel>(vm =>
+                    vm.Initialize(videoFileName, subtitle, SelectedSubtitleFormat, mediaInfo));
+                nextVideo = result.NextVideoFileName;
+            }
 
-            if (!mp4Result.OkPressed)
+            if (nextVideo == null)
             {
                 return;
             }
 
-            return;
+            // A different container needs its own editor and a fresh probe of the selected file.
+            videoFileName = nextVideo;
+            mediaInfo = null;
         }
-
-        var result = await ShowDialogAsync<EmbeddedSubtitlesEditWindow, EmbeddedSubtitlesEditViewModel>(vm =>
-        {
-            vm.Initialize(_videoFileName ?? string.Empty, GetUpdateSubtitle(), SelectedSubtitleFormat, _mediaInfo);
-        });
-
-        if (!result.OkPressed)
-        {
-            return;
-        }
-    }
-
-    private static bool IsMp4LikeFile(string? fileName)
-    {
-        if (string.IsNullOrEmpty(fileName))
-        {
-            return false;
-        }
-
-        var ext = Path.GetExtension(fileName);
-        return ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".m4v", StringComparison.OrdinalIgnoreCase)
-            || ext.Equals(".mov", StringComparison.OrdinalIgnoreCase);
     }
 
     [RelayCommand]

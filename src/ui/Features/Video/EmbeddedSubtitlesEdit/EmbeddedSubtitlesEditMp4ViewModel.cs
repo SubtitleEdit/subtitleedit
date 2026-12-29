@@ -78,7 +78,8 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
     // Avalonia's Window.Loaded can fire more than once (re-attach to visual tree, layout
     // pass). Without this guard the initial track scan would re-append on every fire.
     private bool _loaded;
-    private static readonly string[] SupportedVideoExtensions = { ".mp4", ".m4v", ".mov" };
+    private int _scanId;
+    internal string? NextVideoFileName { get; private set; }
     private static readonly Regex FrameFinderRegex = new(@"[Ff]rame=\s*\d+", RegexOptions.Compiled);
 
     private readonly IFolderHelper _folderHelper;
@@ -587,34 +588,46 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(
-            Window,
-            Se.Language.General.OpenVideoFileTitle,
-            Se.Language.Video.Mp4FilesFilter,
-            "*.mp4;*.m4v;*.mov");
-        if (string.IsNullOrEmpty(fileName))
+        SelectVideo(await EmbeddedVideoPicker.PickAsync(_fileHelper, Window));
+    }
+
+    internal void SelectVideo(string fileName)
+    {
+        if (IsGenerating || EmbeddedVideoPicker.GetFormat(fileName) is not { } format)
         {
             return;
         }
 
-        LoadVideoFile(fileName);
+        if (format != EmbeddedVideoFormat.Mp4)
+        {
+            NextVideoFileName = fileName;
+            Window?.Close();
+            return;
+        }
+
+        LoadVideoFile(fileName, null);
     }
 
-    private void LoadVideoFile(string fileName)
+    private void LoadVideoFile(string fileName, FfmpegMediaInfo2? cachedInfo)
     {
+        var scanId = ++_scanId;
         VideoFileName = fileName;
+        _mediaInfo = null;
         Tracks.Clear();
         _originalTracks.Clear();
         TracksReady = false;
 
-        // FfmpegMediaInfo2.Parse spawns ffmpeg and can take seconds on large files;
-        // keep it off the UI thread, matching the OnLoaded path.
         _ = Task.Run(() =>
         {
-            var mediaInfo = FfmpegMediaInfo2.Parse(fileName);
+            var mediaInfo = cachedInfo ?? FfmpegMediaInfo2.Parse(fileName);
             var tracks = FindMp4SubtitleTracks(mediaInfo);
             Dispatcher.UIThread.Invoke(() =>
             {
+                if (scanId != _scanId)
+                {
+                    return;
+                }
+
                 _mediaInfo = mediaInfo;
                 foreach (var track in tracks)
                 {
@@ -626,41 +639,6 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
                 TracksReady = true;
             });
         });
-    }
-
-    internal static bool IsSupportedVideoFile(string fileName)
-    {
-        var extension = Path.GetExtension(fileName);
-        return SupportedVideoExtensions.Any(e => e.Equals(extension, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static string? GetDroppedVideoFile(DragEventArgs e)
-    {
-        if (!e.DataTransfer.Contains(DataFormat.File))
-        {
-            return null;
-        }
-
-        var fileName = e.DataTransfer.TryGetFiles()?.FirstOrDefault()?.Path?.LocalPath;
-        return fileName != null && IsSupportedVideoFile(fileName) && File.Exists(fileName) ? fileName : null;
-    }
-
-    internal void VideoDragOver(object? sender, DragEventArgs e)
-    {
-        e.DragEffects = !IsGenerating && GetDroppedVideoFile(e) != null ? DragDropEffects.Copy : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    internal void VideoDrop(object? sender, DragEventArgs e)
-    {
-        var fileName = GetDroppedVideoFile(e);
-        if (fileName == null || IsGenerating)
-        {
-            return;
-        }
-
-        e.Handled = true;
-        LoadVideoFile(fileName);
     }
 
     [RelayCommand]
@@ -741,6 +719,7 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
 
     internal void OnClosing()
     {
+        _scanId++;
         UiUtil.SaveWindowPosition(Window);
         _sleepInhibitor.Dispose();
 
@@ -778,26 +757,7 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
             return;
         }
 
-        Task.Run(() =>
-        {
-            if (_mediaInfo == null)
-            {
-                _mediaInfo = FfmpegMediaInfo2.Parse(VideoFileName);
-            }
-
-            var tracks = FindMp4SubtitleTracks(_mediaInfo);
-            Dispatcher.UIThread.Invoke(() =>
-            {
-                foreach (var track in tracks)
-                {
-                    Tracks.Add(track);
-                    _originalTracks.Add(new EmbeddedTrack(track));
-                }
-
-                SelectAndScrollToRow(0);
-                TracksReady = true;
-            });
-        });
+        LoadVideoFile(VideoFileName, _mediaInfo);
     }
 
     private static List<EmbeddedTrack> FindMp4SubtitleTracks(FfmpegMediaInfo2? mediaInfo)
