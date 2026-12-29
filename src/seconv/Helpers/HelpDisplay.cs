@@ -49,8 +49,8 @@ internal static class HelpDisplay
         ShowParameter(console, "--ebu-header-file:<file name>", "EBU header file");
         ShowParameter(console, "--encoding:<encoding name>", "Character encoding (e.g., utf-8, windows-1252, or 'source' to keep the input file's encoding)");
         ShowParameter(console, "--input-encoding-fallback:<name>", "Assumed input encoding when no BOM and not UTF-8 (skips ANSI guess)");
-        ShowParameter(console, "--forced-only", "Process forced subtitles only");
-        ShowParameter(console, "--forced-cues:<all|only|both>", "Image sources: save all cues, only cues flagged forced (name.forced.srt), or both from one OCR run");
+        ShowParameter(console, "--forced-only", "Select only container tracks marked forced (use --forced-cues for individual cues)");
+        ShowParameter(console, "--forced-cues:<all|only|both>", "Image sources to text or images: save all cues (default), only forced cues (name.forced.ext), or both in one run");
         ShowParameter(console, "--fps:<frame rate>", "Frame rate for conversion");
         ShowParameter(console, "--input-folder:<folder name>", "Input folder path");
         ShowParameter(console, "--offset:hh:mm:ss:ms", "Time offset");

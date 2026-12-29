@@ -326,7 +326,7 @@ internal static class ImageOutputWriter
             PaddingTopBottom = 0,
             FramesPerSecond = options.TargetFps ?? options.Fps ?? 25.0,
             IsRightToLeft = false,
-            IsForced = false,
+            IsForced = item.IsForced,
             IsFullFrame = style.IsFullFrame,
             FullFrameBackgroundColor = style.FullFrameBackgroundColor,
             Mode3D = style.Mode3D,

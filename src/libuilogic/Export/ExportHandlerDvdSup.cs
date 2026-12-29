@@ -29,7 +29,10 @@ public class ExportHandlerDvdSup : IExportHandler, IDisposable
             throw new InvalidOperationException("DvdSupWriter is not initialized. Call WriteHeader first.");
         }
 
-        var p = new Paragraph(param.Text, param.StartTime.TotalMilliseconds, param.EndTime.TotalMilliseconds);
+        var p = new Paragraph(param.Text, param.StartTime.TotalMilliseconds, param.EndTime.TotalMilliseconds)
+        {
+            Forced = param.IsForced,
+        };
         // "{\pos(x,y)}" (ExportTextTags.ApplyPositionTag) wins over the alignment, as in the
         // other image based handlers.
         _dvdSupWriter.WriteParagraph(p, param.Bitmap, MapAlignment(param), param.OverridePositionPoint);
