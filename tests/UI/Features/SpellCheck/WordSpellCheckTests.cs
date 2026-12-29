@@ -63,7 +63,7 @@ public class WordSpellCheckTests
         Assert.Single(checker.GetInstalledLanguages());
         french.Unavailable = false;
         Assert.Equal(2, checker.GetInstalledLanguages().Count);
-        Assert.Equal(2, checker.LanguageLookups);
+        Assert.Equal(2, app.LanguageLookups);
     }
 
     // Only the members accessed through Word's late-bound automation interface are needed.
