@@ -1,5 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
@@ -27,11 +30,25 @@ public class CommandPaletteHistoryTests : TestWithFreshSettings
         Se.LoadSettings();
 
         var reopened = new CommandPaletteViewModel();
-        var save = Item("save", "Gem");
-        reopened.Initialize([Item("open", "Åbn"), save]);
+        var save = Item("save", "Guardar");
+        reopened.Initialize([Item("open", "Abrir"), save]);
         Assert.Same(save, reopened.SelectedItem);
         Assert.True(reopened.IsRecent(save));
         Assert.Equal("save", Assert.Single(Se.Settings.General.CommandPaletteHistory));
+    }
+
+    [Fact]
+    public void UnavailableCommand_DoesNotReplaceTheLastCommand()
+    {
+        Se.Settings.General.CommandPaletteHistory.Add("open");
+        var vm = new CommandPaletteViewModel();
+        var disabled = new RelayCommand(() => { }, () => false);
+        vm.Initialize([new CommandPaletteItem("save", "Save", "File", "", disabled)]);
+
+        vm.OkCommand.Execute(null);
+
+        Assert.Null(vm.SelectedCommand);
+        Assert.Equal("open", Assert.Single(Se.Settings.General.CommandPaletteHistory));
     }
 
     [Fact]
@@ -85,11 +102,14 @@ public class CommandPaletteHistoryTests : TestWithFreshSettings
             Assert.Same(video, vm.SelectedItem);
             Assert.Single(vm.ListBox!.GetVisualDescendants().OfType<Icon>());
 
-            vm.ClearHistoryCommand.Execute(null);
+            var point = clear.TranslatePoint(new Point(clear.Bounds.Width / 2, clear.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
             Assert.False(clear.IsVisible);
+            Assert.True(window.GetVisualDescendants().OfType<TextBox>().Single().IsFocused);
             Assert.Empty(vm.ListBox!.GetVisualDescendants().OfType<Icon>());
             Assert.Equal("open", vm.SearchText);
             Assert.Equal(new[] { audio, video }, vm.Items.ToArray());

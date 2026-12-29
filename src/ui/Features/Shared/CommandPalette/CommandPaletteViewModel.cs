@@ -173,7 +173,7 @@ public partial class CommandPaletteViewModel : ObservableObject
     private void Ok()
     {
         var item = SelectedItem;
-        if (item == null)
+        if (item == null || !item.Command.CanExecute(null))
         {
             return;
         }
