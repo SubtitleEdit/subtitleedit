@@ -9,7 +9,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
     public class OgmChapters : SubtitleFormat
     {
         private static readonly Regex RegexTimeCodes = new Regex(@"^CHAPTER\d+=\d\d:\d\d:\d\d[.,]\d\d\d$", RegexOptions.Compiled);
-        private static readonly Regex RegexChapterNames = new Regex(@"^CHAPTER\d+NAME=[^\r\n]+$", RegexOptions.Compiled);
+        private static readonly Regex RegexChapterNames = new Regex(@"^CHAPTER\d+NAME=[^\r\n]*$", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
 
@@ -32,9 +32,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return time.ToString().Replace(",", ".");
         }
 
+        private static string ChapterNumber(string key) => key.Substring("CHAPTER".Length).TrimStart('0');
+
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
         {
-            Paragraph p = null;
+            var chapters = new Dictionary<string, Paragraph>();
+            var pendingNames = new Dictionary<string, string>();
             subtitle.Paragraphs.Clear();
             _errorCount = 0;
             foreach (var line in lines)
@@ -44,22 +47,39 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     if (RegexTimeCodes.IsMatch(s))
                     {
-                        var arr = line.Split('=');
+                        var arr = s.Split('=');
                         if (arr.Length == 2)
                         {
                             string start = arr[1];
                             string[] startParts = start.Split(new[] { ':', '.', ',' }, StringSplitOptions.RemoveEmptyEntries);
                             if (startParts.Length == 4)
                             {
-                                p = new Paragraph { StartTime = DecodeTimeCodeMsFourParts(startParts) };
+                                var p = new Paragraph { StartTime = DecodeTimeCodeMsFourParts(startParts) };
                                 p.EndTime.TotalMilliseconds = p.StartTime.TotalMilliseconds + 4000;
+                                var number = ChapterNumber(arr[0]);
+                                chapters[number] = p;
+                                if (pendingNames.TryGetValue(number, out var name))
+                                {
+                                    p.Text = name;
+                                    pendingNames.Remove(number);
+                                }
                                 subtitle.Paragraphs.Add(p);
                             }
                         }
                     }
-                    else if (p != null && RegexChapterNames.IsMatch(s))
+                    else if (RegexChapterNames.IsMatch(s))
                     {
-                        p.Text = s.Remove(0, s.IndexOf('=') + 1).Trim();
+                        var separator = s.IndexOf('=');
+                        var number = ChapterNumber(s.Substring(0, separator - "NAME".Length));
+                        var name = s.Substring(separator + 1).Trim();
+                        if (chapters.TryGetValue(number, out var chapter))
+                        {
+                            chapter.Text = name;
+                        }
+                        else
+                        {
+                            pendingNames[number] = name;
+                        }
                     }
                     else
                     {
@@ -67,6 +87,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
                 }
             }
+
             subtitle.Renumber();
         }
     }
