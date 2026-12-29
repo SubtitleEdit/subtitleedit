@@ -75,6 +75,33 @@ public class YouTubeTranscriptMarkdownTest
     }
 
     [Fact]
+    public void ImportRespectsMaximumReadingSpeedWhenThereIsRoom()
+    {
+        var settings = Configuration.Settings.General;
+        var oldMaximum = settings.SubtitleMaximumCharactersPerSeconds;
+        var oldOptimal = settings.SubtitleOptimalCharactersPerSeconds;
+        try
+        {
+            settings.SubtitleMaximumCharactersPerSeconds = 15;
+            settings.SubtitleOptimalCharactersPerSeconds = 15;
+            var subtitle = Load(new List<string>
+            {
+                "0:01", "The last train to the city will leave in just a few minutes.",
+                "0:10", "All aboard!"
+            });
+
+            Assert.Equal(2, subtitle.Paragraphs.Count);
+            Assert.InRange(subtitle.Paragraphs[0].GetCharactersPerSecond(), 1, 15);
+            Assert.Equal(10000, subtitle.Paragraphs[1].StartTime.TotalMilliseconds);
+        }
+        finally
+        {
+            settings.SubtitleMaximumCharactersPerSeconds = oldMaximum;
+            settings.SubtitleOptimalCharactersPerSeconds = oldOptimal;
+        }
+    }
+
+    [Fact]
     public void PlainTranscriptIsUnchanged()
     {
         var subtitle = Load(new List<string> { "0:01", "First line", "0:04", "Second line", "1:02:03", "Third 5 line" });
