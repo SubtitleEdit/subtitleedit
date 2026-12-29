@@ -5,6 +5,32 @@ namespace LibSETests.SubtitleFormats;
 
 public class LrcTest
 {
+    [Theory]
+    [InlineData(typeof(Lrc))]
+    [InlineData(typeof(Lrc3DigitsMs))]
+    [InlineData(typeof(LrcNoEndTime))]
+    public void DetectsSingleCharacterLyrics(Type type)
+    {
+        var format = (SubtitleFormat)Activator.CreateInstance(type)!;
+        var source = new Subtitle();
+        source.Paragraphs.Add(new Paragraph("你", 6001000, 6002000));
+        source.Paragraphs.Add(new Paragraph("好", 6002300, 6004000));
+        var parsed = Subtitle.Parse(format.ToText(source, "").SplitToLines(), ".lrc");
+        Assert.NotNull(parsed);
+        Assert.Equal(type, parsed.OriginalFormat.GetType());
+        Assert.Equal(new[] { "你", "好" }, parsed.Paragraphs.Select(p => p.Text));
+        Assert.Equal(6002300, parsed.Paragraphs[1].StartTime.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void SingleDigitLyricsAreNotTwoDigitPrefixes()
+    {
+        var parsed = Subtitle.Parse("[00:01.00]1\n[00:02.00]2\n[00:03.00]3".SplitToLines(), ".lrc");
+        Assert.NotNull(parsed);
+        Assert.IsType<Lrc>(parsed.OriginalFormat);
+        Assert.Equal(new[] { "1", "2", "3" }, parsed.Paragraphs.Select(p => p.Text));
+    }
+
     [Fact]
     public void TimeCodeRoundingLrc()
     {

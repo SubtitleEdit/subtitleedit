@@ -26,10 +26,20 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         public override string ToText(Subtitle subtitle, string title)
         {
             const string timeCodeFormatHours = "{0:00}:{1:00}:{2:00}.{3:000}"; // hh:mm:ss.mmm
-            const string paragraphWriteFormat = "{0} --> {1}{2}{5}{3}{4}{5}";
+            const string paragraphWriteFormat = "{0} --> {1}{2}{4}{3}{4}";
 
             var sb = new StringBuilder();
-            sb.AppendLine("WEBVTT FILE");
+            sb.Append("WEBVTT FILE");
+            // Replace the signature only. Cue classes depend on the STYLE blocks below it.
+            if (subtitle.Header?.StartsWith("WEBVTT", StringComparison.Ordinal) == true)
+            {
+                var end = subtitle.Header.IndexOfAny(new[] { '\r', '\n' });
+                if (end >= 0)
+                {
+                    sb.Append(subtitle.Header.Substring(end).TrimEnd());
+                }
+            }
+            sb.AppendLine();
             sb.AppendLine();
             var count = 1;
             foreach (var p in subtitle.Paragraphs)
@@ -38,15 +48,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var end = string.Format(timeCodeFormatHours, p.EndTime.Hours, p.EndTime.Minutes, p.EndTime.Seconds, p.EndTime.Milliseconds);
                 var positionInfo = WebVTT.GetPositionInfoFromAssTag(p);
 
-                var style = string.Empty;
-                if (!string.IsNullOrEmpty(p.Extra) && subtitle.Header == "WEBVTT FILE")
+                if (!string.IsNullOrEmpty(p.Region) && subtitle.Header?.StartsWith("WEBVTT", StringComparison.Ordinal) == true)
                 {
-                    style = p.Extra;
+                    positionInfo = $" region:{p.Region}{positionInfo}";
                 }
 
                 sb.Append(count);
                 sb.AppendLine();
-                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle), style, Environment.NewLine));
+                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle), Environment.NewLine));
                 count++;
             }
 
@@ -60,6 +69,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var positionInfo = string.Empty;
             var hadEmptyLine = false;
             var numbers = 0;
+            var headerStart = -1;
             for (var index = 0; index < lines.Count; index++)
             {
                 var line = lines[index];
@@ -85,6 +95,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 if (isNextTimeCode && Utilities.IsNumber(s))
                 {
+                    if (numbers == 0 && headerStart >= 0 && p == null)
+                    {
+                        subtitle.Header = string.Join(Environment.NewLine, lines.GetRange(headerStart, index - headerStart)).Trim();
+                    }
+
                     numbers++;
                 }
 
@@ -109,7 +124,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             EndTime = WebVTT.GetTimeCodeFromString(parts[1])
                         };
                         positionInfo = WebVTT.GetPositionInfo(s);
-                        p.Extra = WebVTT.GetPositionInfoRaw(s);
+                        p.Style = WebVTT.GetPositionInfoRaw(s);
                         p.Region = WebVTT.GetRegion(s);
                     }
                     catch (Exception exception)
@@ -122,6 +137,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
                 else if (subtitle.Paragraphs.Count == 0 && line.Trim() == "WEBVTT FILE")
                 {
+                    headerStart = index;
                     subtitle.Header = "WEBVTT FILE";
                 }
                 else if (p != null && hadEmptyLine && Utilities.IsInteger(line.RemoveChar('-')) &&
@@ -163,9 +179,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 subtitle.Paragraphs.Add(p);
             }
 
+            // Keep class names for the shared WebVTT style resolver. A class like
+            // <c.em> can refer to an italic rule instead of a color named "em".
+            var hasStyles = subtitle.Header?.Contains("STYLE", StringComparison.Ordinal) == true;
             foreach (var paragraph in subtitle.Paragraphs)
             {
-                paragraph.Text = WebVTT.ColorWebVttToHtml(paragraph.Text);
+                if (!hasStyles)
+                {
+                    paragraph.Text = WebVTT.ColorWebVttToHtml(paragraph.Text);
+                }
+
                 paragraph.Text = WebVTT.EscapeDecodeText(paragraph.Text, decodeHtml: true);
             }
 
@@ -174,7 +197,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 _errorCount = subtitle.Paragraphs.Count + 1;
             }
 
-            WebVTT.MergeCuesWithIdenticalTimeCodesIfEnabled(subtitle, p => p.Extra);
+            WebVTT.MergeCuesWithIdenticalTimeCodesIfEnabled(subtitle, p => p.Style);
             subtitle.Renumber();
         }
 

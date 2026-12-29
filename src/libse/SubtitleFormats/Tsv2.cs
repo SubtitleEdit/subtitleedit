@@ -8,6 +8,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class Tsv2 : SubtitleFormat
     {
+        public const string Header = "Start time in milliseconds\tEnd time in milliseconds\tText";
         private const string Separator = "\t";
         // The text field may contain anything, quotation marks included - requiring [^"]* there
         // made every line whose subtitle text holds a quote fail the match, and the cue was
@@ -42,10 +43,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             const string format = "{1}{0}{2}{0}{3}";
             var sb = new StringBuilder();
-            sb.AppendLine(string.Format(format, Separator, "Start time in milliseconds", "End time in milliseconds", "Text"));
+            sb.AppendLine(Header);
             foreach (Paragraph p in subtitle.Paragraphs)
             {
-                var text = string.Join(" ", p.Text.SplitToLines()).Replace('\t', ' ');
+                var text = CsvUtil.TsvTextField(p.Text);
                 sb.AppendLine(string.Format(format, Separator, (long)Math.Round(p.StartTime.TotalMilliseconds, MidpointRounding.AwayFromZero), (long)Math.Round(p.EndTime.TotalMilliseconds, MidpointRounding.AwayFromZero), text));
             }
             return sb.ToString().TrimEnd('\r', '\n');

@@ -143,6 +143,17 @@ internal static class LibSEIntegration
             return (sccSubtitle, sccFormat);
         }
 
+        // Audacity labels have the same columns but use seconds instead of milliseconds.
+        if (lines.Count > 0 && lines[0].Equals(Tsv2.Header, StringComparison.OrdinalIgnoreCase))
+        {
+            var tsv = new Tsv2();
+            tsv.LoadSubtitle(subtitle, lines, filePath);
+            if (subtitle.Paragraphs.Count > 0)
+            {
+                return (subtitle, tsv);
+            }
+        }
+
         // 1. Try text-based formats by content sniffing
         foreach (var format in SubtitleFormat.AllSubtitleFormats)
         {

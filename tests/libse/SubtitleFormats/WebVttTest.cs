@@ -39,6 +39,50 @@ public class WebVttTest
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void SbvRemovesInlineTimingsOnlyForWebVtt(bool numbered)
+    {
+        const string text = "Hello <00:02.000>world <00:00:03.250> again <00:60.000>";
+        var source = new YouTubeSbv();
+        var subtitle = new Subtitle();
+        source.LoadSubtitle(subtitle, new List<string> { "0:00:01.000,0:00:05.000", text }, "sample.sbv");
+        source.RemoveNativeFormatting(subtitle, new SubRip());
+        Assert.Equal(text, Assert.Single(subtitle.Paragraphs).Text);
+
+        SubtitleFormat target = numbered ? new WebVTTFileWithLineNumber() : new WebVTT();
+        source.RemoveNativeFormatting(subtitle, target);
+        var reopened = LoadWebVttSubtitle(target.ToText(subtitle, ""), numbered);
+        Assert.Equal("Hello world again <00:60.000>", Assert.Single(reopened.Paragraphs).Text);
+    }
+
+    [Fact]
+    public void NumberedWebVttKeepsCueSettingsOutOfStyledDialogue()
+    {
+        const string input = "WEBVTT FILE\n\nSTYLE\n::cue(.em) { font-style: italic; }\n\n" +
+            "1\n00:00:01.000 --> 00:00:05.000 region:r1 align:start\n<c.em>Example</c>";
+        var numbered = new WebVTTFileWithLineNumber();
+        var output = numbered.ToText(LoadWebVttSubtitle(input, true), "").SplitToLines();
+        Assert.Equal("00:00:01.000 --> 00:00:05.000 region:r1 align:start", output[^2]);
+        Assert.Equal("<c.em>Example</c>", output[^1]);
+    }
+
+    [Fact]
+    public void NumberedWebVttKeepsStyleDefinitionsAndNativeTimings()
+    {
+        var subtitle = LoadWebVttSubtitle("WEBVTT\n\nSTYLE\n::cue(.em) { font-style: italic; }\n\n" +
+            "00:00:01.000 --> 00:00:05.000\n<c.em>One<00:02.000> two</c>");
+        var numbered = new WebVTTFileWithLineNumber();
+        new WebVTT().RemoveNativeFormatting(subtitle, numbered);
+        var output = numbered.ToText(subtitle, "");
+        Assert.Contains("::cue(.em)", output);
+        Assert.Contains("<00:02.000>", output);
+        var reopened = LoadWebVttSubtitle(output, true);
+        numbered.RemoveNativeFormatting(reopened, new SubRip());
+        Assert.Equal("<i>One two</i>", Assert.Single(reopened.Paragraphs).Text);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void IdenticalTimeCodesOnlyMergeWhenEnabled(bool numbered)
     {
         var vtt = "WEBVTT FILE\n\n1\n00:00:01.000 --> 00:00:04.000\nHello\n\n2\n00:00:01.000 --> 00:00:04.000\nWorld";
