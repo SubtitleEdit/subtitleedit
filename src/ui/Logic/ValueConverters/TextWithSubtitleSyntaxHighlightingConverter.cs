@@ -707,6 +707,24 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
         var inlines = new InlineCollection();
         var visibleLength = 0;
 
+        var afterTag = false;
+
+        Run DialogueRun(string text)
+        {
+            var run = CreateFormattedRun(text, state);
+            // A space between the positioning tag and <i> is a separate upright run.
+            if (afterTag && !string.IsNullOrWhiteSpace(text))
+            {
+                afterTag = false;
+                if (state.Italic && LanguageAutoDetect.ContainsRightToLeftLetter(text))
+                {
+                    ResolveItalicFallback(run, text);
+                }
+            }
+
+            return run;
+        }
+
         // Echoed tags (keepNonVisualTags) count as visible characters like any other text, and
         // are cut by the same cap. Returns false when the cap is hit and parsing must stop.
         bool AppendTagText(string tagText)
@@ -725,6 +743,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
 
             visibleLength += tagText.Length;
             inlines.Add(CreateTagRun(tagText));
+            afterTag = true;
             return true;
         }
 
@@ -768,7 +787,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                     continue;
                 }
                 // Malformed or overly long tag - treat as regular text
-                var run = CreateFormattedRun(c.ToString(), state);
+                var run = DialogueRun(c.ToString());
                 inlines.Add(run);
                 i++;
                 continue;
@@ -803,7 +822,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                     if (contentEnd <= contentStart)
                     {
                         // Empty tag - treat as regular text
-                        var run = CreateFormattedRun(c.ToString(), state);
+                        var run = DialogueRun(c.ToString());
                         inlines.Add(run);
                         i++;
                         continue;
@@ -905,7 +924,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                     continue;
                 }
                 // Malformed or overly long tag - treat as regular text
-                var textRun = CreateFormattedRun(c.ToString(), state);
+                var textRun = DialogueRun(c.ToString());
                 inlines.Add(textRun);
                 i++;
                 continue;
@@ -914,6 +933,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
             // Handle line breaks
             if (AppendLineBreak(inlines, c, c2, ref i))
             {
+                afterTag = false;
                 continue;
             }
 
@@ -958,16 +978,42 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                 if (visibleLength + text.Length > MaxVisibleLength)
                 {
                     var keep = Math.Max(0, MaxVisibleLength - visibleLength - 3);
-                    inlines.Add(CreateFormattedRun(text.Substring(0, keep).TrimEnd() + "...", state));
+                    inlines.Add(DialogueRun(text.Substring(0, keep).TrimEnd() + "..."));
                     break;
                 }
 
                 visibleLength += text.Length;
-                inlines.Add(CreateFormattedRun(text, state));
+                inlines.Add(DialogueRun(text));
             }
         }
 
         return inlines;
+    }
+
+    // If the italic face lacks the first letter, Avalonia can reuse a visible positioning tag's
+    // upright face before trying the configured italic fallbacks (#18157).
+    private static void ResolveItalicFallback(Run run, string text)
+    {
+        foreach (var letter in text.EnumerateRunes())
+        {
+            if (!Rune.IsLetter(letter))
+            {
+                continue;
+            }
+
+            var family = run.IsSet(TextElement.FontFamilyProperty)
+                ? run.FontFamily
+                : GetFontFamily(Se.Settings.Appearance.SubtitleTextBoxAndGridFontName ?? string.Empty);
+            var face = new Typeface(family, FontStyle.Italic, run.FontWeight);
+            if (!face.GlyphTypeface.CharacterToGlyphMap.TryGetGlyph(letter.Value, out _) &&
+                FontManager.Current.TryMatchCharacter(letter.Value, face.Style, face.Weight, face.Stretch, family, null, out var fallback) &&
+                fallback.Style == FontStyle.Italic)
+            {
+                run.FontFamily = fallback.FontFamily;
+            }
+
+            break;
+        }
     }
 
     /// <summary>
