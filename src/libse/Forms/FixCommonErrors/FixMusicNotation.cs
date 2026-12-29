@@ -1,6 +1,7 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Interfaces;
 using System;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 {
@@ -10,6 +11,10 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
         {
             public static string FixMusicNotation { get; set; } = "Replace music symbols (e.g. âTª) with preferred symbol";
         }
+
+        // Music is one or two asterisks with a free side: "* La la *", "*La*", "** MUSIC **".
+        // Inside a word ("sh*t") or three and more ("f***") they are a censored word.
+        private static readonly Regex MusicAsterisks = new Regex(@"(?<![\w*])\*{1,2}(?!\*)|(?<!\*)\*{1,2}(?![\w*])", RegexOptions.Compiled);
 
         public void Fix(Subtitle subtitle, IFixCallbacks callbacks)
         {
@@ -57,6 +62,10 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
                                 idx = newText.IndexOf('#', idx + 1);
                             }
+                        }
+                        else if (ms == "*")
+                        {
+                            newText = MusicAsterisks.Replace(newText, m => m.Value.Replace("*", Configuration.Settings.Tools.MusicSymbol));
                         }
                         else
                         {
