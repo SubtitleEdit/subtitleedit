@@ -114,7 +114,7 @@ public class VlcReloader : IVlcReloader
                     // preview alignment (discussion #13857), but only while the format still carries
                     // it. With the positioning off the call strips what the old format left behind.
                     var usePositions = Se.Settings.Video.MpvPreviewUsePositionFromFile && uiFormat.HasPositionSupport;
-                    SubtitlePositionToAssa.ApplyPositions(subtitle, oldSub.Header, usePositions);
+                    SubtitlePositionToAssa.ApplyPositions(subtitle, oldSub.Header, uiFormatType, usePositions);
                 }
 
                 ActorPreview.Apply(subtitle, Se.Settings.Video);

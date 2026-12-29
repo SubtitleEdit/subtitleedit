@@ -100,6 +100,21 @@ public class SubtitlePositionToAssaTest
         Assert.Equal("230", p.MarginV); // top of the region, 80% of 288
     }
 
+    [Theory]
+    [InlineData("bottom", @"{\an8}Hello", @"{\an8}Hello", "29")]
+    [InlineData("top", @"{\an2}Hello", @"{\an2}Hello", "14")]
+    [InlineData("top", "Hello", @"{\an2}Hello", "14")]
+    public void ItunesPreviewFollowsEditedAlignmentBeforeReload(string loadedRegion, string text, string expectedText, string expectedMargin)
+    {
+        var subtitle = SubtitleWith(ParagraphWithRegion(text, loadedRegion));
+
+        Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, TtmlHeader, typeof(ItunesTimedText), true));
+
+        var p = Assert.Single(subtitle.Paragraphs);
+        Assert.Equal(expectedText, p.Text);
+        Assert.Equal(expectedMargin, p.MarginV);
+    }
+
     [Fact]
     public void UnknownRegionIsLeftAlone()
     {

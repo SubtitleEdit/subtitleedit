@@ -302,7 +302,7 @@ public class MpvReloader : IMpvReloader
             // positioning off it strips the leftovers, and a teletext row or a percentage left in
             // MarginV would otherwise count as an ASSA pixel margin.
             var usePositions = Se.Settings.Video.MpvPreviewUsePositionFromFile && uiFormatHasPositions;
-            SubtitlePositionToAssa.ApplyPositions(subtitle, oldHeader, usePositions);
+            SubtitlePositionToAssa.ApplyPositions(subtitle, oldHeader, uiFormatType, usePositions);
         }
 
         ActorPreview.Apply(subtitle, Se.Settings.Video);

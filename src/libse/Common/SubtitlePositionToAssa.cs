@@ -51,6 +51,16 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public static bool ApplyPositions(Subtitle subtitle, string sourceHeader, int playResX, int playResY, bool usePositions = true)
         {
+            return ApplyPositions(subtitle, sourceHeader, playResX, playResY, usePositions, false);
+        }
+
+        public static bool ApplyPositions(Subtitle subtitle, string sourceHeader, Type formatType, bool usePositions)
+        {
+            return ApplyPositions(subtitle, sourceHeader, DefaultAssaPlayResX, DefaultAssaPlayResY, usePositions, formatType == typeof(ItunesTimedText));
+        }
+
+        private static bool ApplyPositions(Subtitle subtitle, string sourceHeader, int playResX, int playResY, bool usePositions, bool isItunes)
+        {
             if (subtitle == null || subtitle.Paragraphs.Count == 0 || playResX <= 0 || playResY <= 0)
             {
                 return false;
@@ -77,7 +87,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             var regions = GetTtmlRegions(sourceHeader);
             if (regions != null)
             {
-                return usePositions && ApplyTtmlRegions(subtitle, regions, playResX, playResY);
+                return usePositions && ApplyTtmlRegions(subtitle, regions, playResX, playResY, isItunes);
             }
 
             return ApplyPercentageMargins(subtitle, playResY, usePositions);
@@ -262,12 +272,20 @@ namespace Nikse.SubtitleEdit.Core.Common
             return 23;
         }
 
-        private static bool ApplyTtmlRegions(Subtitle subtitle, Dictionary<string, TtmlRegion> regions, int playResX, int playResY)
+        private static bool ApplyTtmlRegions(Subtitle subtitle, Dictionary<string, TtmlRegion> regions, int playResX, int playResY, bool isItunes)
         {
             var applied = false;
             foreach (var p in subtitle.Paragraphs)
             {
                 var regionId = GetRegionId(p);
+                var alignment = GetLeadingAlignment(p.Text);
+                // iTunes writes the region from the current alignment, but the loaded region
+                // survives edits. Removing a top tag moves the line back to bottom (#16653).
+                if (isItunes && (regionId == "top" || regionId == "bottom"))
+                {
+                    regionId = IsTopAlignment(alignment) ? "top" : "bottom";
+                }
+
                 if (string.IsNullOrEmpty(regionId) || !regions.TryGetValue(regionId, out var region))
                 {
                     continue;
@@ -290,7 +308,6 @@ namespace Nikse.SubtitleEdit.Core.Common
                     height = extentY;
                 }
 
-                var alignment = GetLeadingAlignment(p.Text);
                 if (alignment == 0)
                 {
                     alignment = GetAlignment(region, top, height);
