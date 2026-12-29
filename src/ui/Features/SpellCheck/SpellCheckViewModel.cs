@@ -289,7 +289,8 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         var fileNames = await _fileHelper.PickOpenFiles(
             Window, Se.Language.SpellCheck.LoadSourceImage,
             "Image based subtitles", new List<string> { "*.sup", "*.sub", "*.idx", "*.xml", "*.ts", "*.m2ts", "*.mts", "*.mkv", "*.mks" },
-            string.Empty, new List<string>());
+            string.Empty, new List<string>(),
+            folderKey: LastOpenFolders.Subtitles);
         var fileName = fileNames.FirstOrDefault();
         if (string.IsNullOrEmpty(fileName))
         {

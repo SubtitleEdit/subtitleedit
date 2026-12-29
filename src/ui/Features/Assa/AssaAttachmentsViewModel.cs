@@ -241,7 +241,7 @@ public partial class AssaAttachmentsViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, "Select import file", "Advanced Sub Station Alpha files", "*.ass");
+        var fileName = await _fileHelper.PickOpenFile(Window, "Select import file", "Advanced Sub Station Alpha files", "*.ass", folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

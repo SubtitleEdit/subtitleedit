@@ -63,7 +63,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
             return string.Empty;
         }
 
-        public async Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle, List<string> extensions, string extensionTitle2, List<string> extensions2)
+        public async Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle, List<string> extensions, string extensionTitle2, List<string> extensions2, string? folderKey = null)
         {
             // Get top level from the current control. Alternatively, you can use Window reference instead.
             var topLevel = TopLevel.GetTopLevel(sender)!;
@@ -91,7 +91,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = fileTypes,
             };
 
-            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.GetKind(extensions), null);
+            var files = await OpenFilePicker(topLevel, options, folderKey ?? LastOpenFolders.GetKind(extensions), null);
 
             return files.Select(p => p.Path.LocalPath).ToArray();
         }
@@ -107,7 +107,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = MakeOpenSubtitleFilter(includeVideoFiles, includeSpreadsheets),
             };
 
-            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Subtitles, Path.GetDirectoryName(lastOpenedFilePath));
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Subtitles, lastOpenedFilePath: lastOpenedFilePath);
 
             if (files.Count >= 1)
             {
@@ -128,7 +128,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = MakeOpenSubtitleFilter(includeVideoFiles),
             };
 
-            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Subtitles, Path.GetDirectoryName(lastOpenedFilePath));
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Subtitles, lastOpenedFilePath: lastOpenedFilePath);
 
             return files.Select(p => p.Path.LocalPath).ToArray();
         }
@@ -137,9 +137,12 @@ namespace Nikse.SubtitleEdit.Logic.Media
         /// Opens the picker in <paramref name="suggestedFolder"/>, or else in the folder the same
         /// kind of file was last opened from, and remembers the folder of the picked file.
         /// </summary>
-        private static async Task<IReadOnlyList<IStorageFile>> OpenFilePicker(TopLevel topLevel, FilePickerOpenOptions options, string kind, string? suggestedFolder)
+        private static async Task<IReadOnlyList<IStorageFile>> OpenFilePicker(TopLevel topLevel, FilePickerOpenOptions options, string kind,
+            string? suggestedFolder = null, string? lastOpenedFilePath = null)
         {
-            var startFolder = LastOpenFolders.GetStartFolder(kind, suggestedFolder);
+            var startFolder = string.IsNullOrEmpty(lastOpenedFilePath)
+                ? LastOpenFolders.GetStartFolder(kind, suggestedFolder)
+                : LastOpenFolders.GetMediaStartFolder(kind, lastOpenedFilePath);
             if (startFolder != null)
             {
                 try
@@ -757,7 +760,7 @@ namespace Nikse.SubtitleEdit.Logic.Media
                 FileTypeFilter = MakeOpenVideoFilter(),
             };
 
-            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Videos, Path.GetDirectoryName(lastOpenedFilePath));
+            var files = await OpenFilePicker(topLevel, options, LastOpenFolders.Videos, lastOpenedFilePath: lastOpenedFilePath);
 
             if (files.Count >= 1)
             {

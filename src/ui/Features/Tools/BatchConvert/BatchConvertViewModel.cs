@@ -2373,7 +2373,7 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
         }
 
         var format = new AdvancedSubStationAlpha();
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.Assa.OpenStyleImportFile, format.Name, "*" + format.Extension);
+        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.Assa.OpenStyleImportFile, format.Name, "*" + format.Extension, folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

@@ -30,25 +30,12 @@ public class EmbeddedSubtitlesEditTests : IDisposable
         public object? GetService(Type serviceType) => null;
     }
 
-    private sealed class RecordingPicker : StubFileHelper
-    {
-        public List<string?> FolderKeys { get; } = new();
-
-        public override Task<string> PickOpenFile(Avalonia.Visual sender, string title, string extensionTitle,
-            string extension, string extensionTitle2 = "", string extension2 = "",
-            string? suggestedStartFolder = null, string? folderKey = null)
-        {
-            FolderKeys.Add(folderKey);
-            return Task.FromResult(string.Empty);
-        }
-    }
-
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task BrowseAndAdd_UseSharedVideoAndSubtitleFolders(bool mp4)
     {
-        var picker = new RecordingPicker();
+        var picker = new RecordingMediaPicker();
         var service = new WindowService(new NullServiceProvider());
         var window = new Window();
         try

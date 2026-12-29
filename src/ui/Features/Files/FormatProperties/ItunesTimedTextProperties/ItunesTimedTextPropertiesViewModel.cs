@@ -456,7 +456,7 @@ public partial class ItunesTimedTextPropertiesViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.File.PickTemplateFile, Se.Language.File.TtmlFiles, ".itt", "XML", ".xml");
+        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.File.PickTemplateFile, Se.Language.File.TtmlFiles, ".itt", "XML", ".xml", folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

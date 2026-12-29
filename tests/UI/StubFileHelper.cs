@@ -16,7 +16,7 @@ public class StubFileHelper : IFileHelper
     public virtual Task<string> PickOpenFile(Visual sender, string title, string extensionTitle, string extension, string extensionTitle2 = "", string extension2 = "", string? suggestedStartFolder = null, string? folderKey = null)
         => throw new NotSupportedException();
 
-    public virtual Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle, List<string> extensions, string extensionTitle2, List<string> extensions2)
+    public virtual Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle, List<string> extensions, string extensionTitle2, List<string> extensions2, string? folderKey = null)
         => throw new NotSupportedException();
 
     public virtual Task<string> PickOpenSubtitleFile(Visual sender, string title, bool includeVideoFiles = true, string? lastOpenedFilePath = null, bool includeSpreadsheets = false)
@@ -48,4 +48,24 @@ public class StubFileHelper : IFileHelper
 
     public virtual Task<string> PickOpenImageFile(Visual sender, string title)
         => throw new NotSupportedException();
+}
+
+internal sealed class RecordingMediaPicker : StubFileHelper
+{
+    public List<string?> FolderKeys { get; } = new();
+
+    public override Task<string> PickOpenFile(Visual sender, string title, string extensionTitle,
+        string extension, string extensionTitle2 = "", string extension2 = "",
+        string? suggestedStartFolder = null, string? folderKey = null)
+    {
+        FolderKeys.Add(folderKey);
+        return Task.FromResult(string.Empty);
+    }
+
+    public override Task<string[]> PickOpenFiles(Visual sender, string title, string extensionTitle,
+        List<string> extensions, string extensionTitle2, List<string> extensions2, string? folderKey = null)
+    {
+        FolderKeys.Add(folderKey);
+        return Task.FromResult(Array.Empty<string>());
+    }
 }

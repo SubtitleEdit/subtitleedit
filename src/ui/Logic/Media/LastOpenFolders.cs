@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Collections.Generic;
@@ -32,6 +33,22 @@ internal static class LastOpenFolders
         return Se.Settings.File.LastOpenFolders.TryGetValue(kind, out var folder) && Directory.Exists(folder)
             ? folder
             : null;
+    }
+
+    // A current file of the other kind is a fallback, e.g. Open Video with only a subtitle loaded.
+    internal static string? GetMediaStartFolder(string kind, string fileName)
+    {
+        var folder = Path.GetDirectoryName(fileName);
+        var extension = Path.GetExtension(fileName);
+        var isVideoOrAudio = Utilities.VideoFileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase) ||
+                             Utilities.AudioFileExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+        var currentKind = isVideoOrAudio ? Videos : Subtitles;
+        if (kind == currentKind)
+        {
+            return GetStartFolder(kind, folder);
+        }
+
+        return GetStartFolder(kind, null) ?? (Directory.Exists(folder) ? folder : null);
     }
 
     internal static void Remember(string kind, string fileName)
