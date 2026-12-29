@@ -320,7 +320,14 @@ public partial class EmbeddedSubtitlesEditViewModel : ObservableObject
             return;
         }
 
-        var fileName = await _fileHelper.PickOpenFile(Window, Se.Language.General.OpenSubtitleFileTitle, Se.Language.General.SubtitleFiles, "*.ass;*.srt;*.vtt;*.ssa;*.sup", Se.Language.General.AllFiles, "*.*");
+        var fileName = await _fileHelper.PickOpenFile(
+            Window,
+            Se.Language.General.OpenSubtitleFileTitle,
+            Se.Language.General.SubtitleFiles,
+            "*.ass;*.srt;*.vtt;*.ssa;*.sup",
+            Se.Language.General.AllFiles,
+            "*.*",
+            folderKey: LastOpenFolders.Subtitles);
         if (string.IsNullOrEmpty(fileName))
         {
             return;

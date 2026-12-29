@@ -36,7 +36,8 @@ internal static class EmbeddedVideoPicker
 
     internal static Task<string> PickAsync(IFileHelper fileHelper, Window window)
     {
-        return fileHelper.PickOpenFile(window, Se.Language.General.OpenVideoFileTitle, Se.Language.General.VideoFiles, Filter);
+        return fileHelper.PickOpenFile(window, Se.Language.General.OpenVideoFileTitle, Se.Language.General.VideoFiles,
+            Filter, folderKey: LastOpenFolders.Videos);
     }
 
     internal static string? GetDroppedVideoFile(DragEventArgs e)

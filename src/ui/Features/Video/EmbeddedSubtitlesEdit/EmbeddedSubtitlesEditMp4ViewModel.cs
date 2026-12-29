@@ -329,7 +329,8 @@ public partial class EmbeddedSubtitlesEditMp4ViewModel : ObservableObject
                 Se.Language.General.SubtitleFiles,
                 "*.srt;*.vtt;*.ass;*.ssa",
                 Se.Language.General.AllFiles,
-                "*.*");
+                "*.*",
+                folderKey: LastOpenFolders.Subtitles);
             if (string.IsNullOrEmpty(fileName))
             {
                 return;
