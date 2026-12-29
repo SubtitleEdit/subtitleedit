@@ -48,6 +48,39 @@ public class TimelineTrackAuthoringTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void RestoreStartupFocus_LeavesFocusedUndockedWaveformActive()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            ShowTimeline(window, vm, TimelineTrackGrouping.Layer);
+            vm.VideoUndockWaveformOnlyCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+
+            var waveform = vm.AudioVisualizer!;
+            var tool = Assert.IsAssignableFrom<Window>(TopLevel.GetTopLevel(waveform));
+            Assert.NotSame(window, tool);
+            TestWindows.SimulateOsForegroundMove(window, tool);
+            Assert.True(waveform.Focus());
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(tool.IsActive);
+            Assert.False(window.IsActive);
+
+            vm.RestoreStartupFocus();
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.False(window.IsActive);
+            Assert.True(waveform.IsFocused);
+        }
+        finally
+        {
+            vm.VideoDockWaveformCommand.Execute(null);
+            Dispatcher.UIThread.RunJobs();
+            CloseWindow(window, vm);
+        }
+    }
+
+    [AvaloniaFact]
     public void SplitAtPosition_UsesClickedLaneAndTimeEvenIfPlayerIsBehind()
     {
         Se.Settings.Waveform.TimelineShowThumbnails = false;
@@ -212,6 +245,9 @@ public class TimelineTrackAuthoringTests : IDisposable
                 window.CaptureRenderedFrame()!.Save(Path.Combine(shotDir, "lane-drag.png"), PngBitmapEncoderOptions.Default);
             }
 
+            // Startup can finish while the pointer is still captured by the timeline.
+            vm.RestoreStartupFocus();
+            Dispatcher.UIThread.RunJobs();
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             using var canceled = CapturePng(window);
             Assert.Equal(Pixel(before, 550, end.Y), Pixel(canceled, 550, end.Y));
@@ -857,11 +893,11 @@ public class TimelineTrackAuthoringTests : IDisposable
             // Drag directly on Layer 1 over the Layer 0 cue and insert with Enter.
             var layer1Y = RowCenterY(tracks, 1);
             Drag(window, tracks, new Point(150, layer1Y), new Point(350, layer1Y));
-            vm.AudioVisualizer!.RaiseEvent(new KeyEventArgs
-            {
-                RoutedEvent = InputElement.KeyDownEvent,
-                Key = Key.Enter,
-            });
+            // Startup focus restoration must not clear the waveform selection before Enter.
+            vm.RestoreStartupFocus();
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(vm.AudioVisualizer!.IsFocused);
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Dispatcher.UIThread.RunJobs();
 
             var layer1Line = Assert.Single(vm.Subtitles, p => p.Layer == 1);

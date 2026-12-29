@@ -35,29 +35,6 @@ public class ModalForegroundEnforcementTests : IDisposable
         }
     }
 
-    // Raises the same platform callbacks the OS raises when it moves foreground between two
-    // windows - Deactivated of the loser can fire before Activated of the winner, which is
-    // the order the enforcement has to cope with. The callback properties' accessors are
-    // internal to Avalonia, so go through reflection.
-    private static void RaisePlatformEvent(Window window, string callbackName)
-    {
-        var impl = window.PlatformImpl;
-        var property = impl?.GetType()
-            .GetProperties(System.Reflection.BindingFlags.Instance |
-                           System.Reflection.BindingFlags.Public |
-                           System.Reflection.BindingFlags.NonPublic)
-            .FirstOrDefault(p => p.Name == callbackName || p.Name.EndsWith("." + callbackName));
-        Assert.NotNull(property);
-
-        (property.GetValue(impl) as Action)?.Invoke();
-    }
-
-    private static void SimulateOsForegroundMove(Window from, Window to)
-    {
-        RaisePlatformEvent(from, "Deactivated");
-        RaisePlatformEvent(to, "Activated");
-    }
-
     private (Window Owner, Window Dialog, Task DialogTask) OpenModal()
     {
         var owner = _windows.Track(new Window());
@@ -75,7 +52,7 @@ public class ModalForegroundEnforcementTests : IDisposable
     public void ShowModalAsync_ActiveDialogUsesTopmostOnlyOutsideWindows()
     {
         var (owner, dialog, _) = OpenModal();
-        SimulateOsForegroundMove(owner, dialog);
+        TestWindows.SimulateOsForegroundMove(owner, dialog);
         Dispatcher.UIThread.RunJobs();
 
         Assert.True(dialog.IsActive);
@@ -122,7 +99,7 @@ public class ModalForegroundEnforcementTests : IDisposable
         Assert.True(dialog.IsActive);
 
         // The churn: the OS puts foreground on the input-disabled owner (#13405).
-        SimulateOsForegroundMove(from: dialog, to: owner);
+        TestWindows.SimulateOsForegroundMove(from: dialog, to: owner);
         Assert.False(dialog.IsActive);
 
         Dispatcher.UIThread.RunJobs();
@@ -134,11 +111,11 @@ public class ModalForegroundEnforcementTests : IDisposable
     public void DialogDeactivatedToAnotherApplication_IsLeftAlone()
     {
         var (owner, dialog, _) = OpenModal();
-        RaisePlatformEvent(owner, "Deactivated");
+        TestWindows.RaisePlatformEvent(owner, "Deactivated");
 
         // Foreground went to another application: no SE window is active, so the
         // enforcement must not fight the user over it.
-        RaisePlatformEvent(dialog, "Deactivated");
+        TestWindows.RaisePlatformEvent(dialog, "Deactivated");
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(dialog.IsActive);
@@ -155,7 +132,7 @@ public class ModalForegroundEnforcementTests : IDisposable
         Assert.True(dialogTask.IsCompletedSuccessfully);
 
         // Re-activating the owner after the close must not touch the dead dialog.
-        RaisePlatformEvent(owner, "Activated");
+        TestWindows.RaisePlatformEvent(owner, "Activated");
         Dispatcher.UIThread.RunJobs();
 
         Assert.False(dialog.IsActive);
