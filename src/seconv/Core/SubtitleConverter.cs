@@ -240,6 +240,11 @@ internal class SubtitleConverter
                     var tracks = ContainerSubtitleLoader.TryLoadTracks(inputFile, options);
                     if (tracks is null)
                     {
+                        if (imageTargetHandler is not null && options.ForcedCues != ForcedCuesMode.All)
+                        {
+                            result.Warnings.Add($"{Path.GetFileName(inputFile)}: --forced-cues requires an image source and was ignored.");
+                        }
+
                         // Regular single-file path (text or binary subtitle file)
                         var outputFile = ResolveOutputFileName(inputFile, options, translateToSuffix, null, _usedOutputFileNames);
                         EnsureBurnInWritable(outputFile, options);
@@ -840,7 +845,7 @@ internal class SubtitleConverter
             try
             {
                 WriteBitmapOutputs(items, inputFile, options, result, fileIndex, sourceTimestamps,
-                    $"dvb_pid{pid}", pid, kind: "DVB");
+                    $"dvb_pid{pid}", pid, kind: "DVB", trackLabel: $"PID {pid} ");
             }
             catch (Exception ex) when (!CliCancellation.IsCancellationRequested)
             {
@@ -991,7 +996,7 @@ internal class SubtitleConverter
     private void WriteBitmapOutputs(
         IReadOnlyList<BitmapSubtitleLoader.BitmapSubtitleItem> items, string inputFile,
         ConversionOptions options, ConversionResult result, int fileIndex, FileTimestamps? sourceTimestamps,
-        string? language = null, int? trackNumber = null, bool forcedTrack = false, string? kind = null)
+        string? language = null, int? trackNumber = null, bool forcedTrack = false, string? kind = null, string? trackLabel = null)
     {
         ThrowOnUnsupportedImagePassThroughOptions(options);
         if (options.ForcedCues != ForcedCuesMode.Only)
@@ -1016,7 +1021,7 @@ internal class SubtitleConverter
                 AppendForcedToken(language, forcedTrack || forcedCopy), trackNumber, _usedOutputFileNames);
             if (!options.Quiet)
             {
-                var label = trackNumber.HasValue ? $"#{trackNumber} " : string.Empty;
+                var label = trackLabel ?? (trackNumber.HasValue ? $"#{trackNumber} " : string.Empty);
                 var source = kind == null ? "img" : $"{kind} img";
                 AnsiConsole.MarkupInterpolated($"[dim]{fileIndex}:[/] [cyan]{Path.GetFileName(inputFile)}[/] [yellow]{label}[/][dim]({source}→img)→[/] [green]{outputFile}[/]...");
             }
@@ -1474,7 +1479,7 @@ internal class SubtitleConverter
     }
 }
 
-/// <summary><c>--forced-cues</c>: all cues, only the cues flagged forced, or both files from one OCR run.</summary>
+/// <summary><c>--forced-cues</c>: all cues, only the cues flagged forced, or both files in one run.</summary>
 internal enum ForcedCuesMode
 {
     All,

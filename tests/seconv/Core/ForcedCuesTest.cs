@@ -1,3 +1,4 @@
+using System.Text;
 using Nikse.SubtitleEdit.Core.BluRaySup;
 using SeConv.Commands;
 using SeConv.Core;
@@ -191,18 +192,35 @@ public class ForcedCuesTest : IDisposable
         var stem = outputFilename == null ? "Movie" : "Feature.en";
         if (mode != ForcedCuesMode.Only)
         {
-            var full = BluRaySupParser.ParseBluRaySup(Path.Combine(folder, stem + ".sup"), new System.Text.StringBuilder());
+            var full = BluRaySupParser.ParseBluRaySup(Path.Combine(folder, stem + ".sup"), new StringBuilder());
             Assert.Equal(new[] { false, true, false }, full.Select(c => c.IsForced));
         }
 
         if (mode != ForcedCuesMode.All)
         {
-            var forced = BluRaySupParser.ParseBluRaySup(Path.Combine(folder, stem + ".forced.sup"), new System.Text.StringBuilder());
+            var forced = BluRaySupParser.ParseBluRaySup(Path.Combine(folder, stem + ".forced.sup"), new StringBuilder());
             var cue = Assert.Single(forced);
             Assert.True(cue.IsForced);
             Assert.Equal(5000, cue.StartTimeCode.TotalMilliseconds);
             Assert.Equal(7000, cue.EndTimeCode.TotalMilliseconds);
         }
+    }
+
+    [Theory]
+    [InlineData("dvdsup", "Movie.sup")]
+    [InlineData("vobsub", "Movie.sub")]
+    public async Task BitmapOutput_DvdFormats_RetainForcedDisplayCommand(string format, string file)
+    {
+        var input = WriteSup(false, true, false);
+        var (dvd, folder) = await ConvertAsync(input, ForcedCuesMode.All, format);
+        Assert.True(dvd.Success, string.Join("; ", dvd.Errors));
+
+        var (result, output) = await ConvertAsync(Path.Combine(folder, file), ForcedCuesMode.Only, "bluraysup");
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Empty(result.Warnings);
+        var cue = Assert.Single(BluRaySupParser.ParseBluRaySup(Path.Combine(output, "Movie.forced.sup"), new StringBuilder()));
+        Assert.True(cue.IsForced);
+        Assert.Equal(5000, cue.StartTimeCode.TotalMilliseconds);
     }
 
     [Theory]
