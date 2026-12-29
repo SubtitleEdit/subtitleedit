@@ -1700,6 +1700,10 @@ public static partial class InitListViewAndEditBox
 
         // Set the ContextFlyout on the drop host so right-clicks on empty space also show the menu
         dropHost.ContextFlyout = flyout;
+        FrequentMenuCommands.Watch(vm, flyout, "SubtitleGrid");
+        FrequentMenuCommands.Watch(vm, columnMenuItem, "SubtitleGrid/Column");
+        FrequentMenuCommands.Watch(vm, RemoveFormattingMenuItem, "SubtitleGrid/RemoveFormatting");
+        FrequentMenuCommands.Watch(vm, menuItemSelectedLines, "SubtitleGrid/SelectedLines");
         // In undocked mode the tool windows are topmost while SE is active (#11971), which
         // covers this context menu and its cascaded submenus (#13325).
         WindowService.SuspendUndockedTopmostWhileOpen(flyout);
@@ -2261,6 +2265,9 @@ public static partial class InitListViewAndEditBox
             },
         };
         flyoutTextBox.Items.Add(menuItemTextBoxAiAssistant);
+        FrequentMenuCommands.Watch(vm, flyoutTextBox, "TextBox");
+        FrequentMenuCommands.Watch(vm, menuItemTextBoxCasing, "TextBox/Casing");
+        FrequentMenuCommands.Watch(vm, menuItemTextBoxSearchVia, "TextBox/SearchVia");
 
 
         // translation mode (original text)

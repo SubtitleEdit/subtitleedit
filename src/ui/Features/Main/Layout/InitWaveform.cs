@@ -210,6 +210,7 @@ public class InitWaveform
             // Shown only over the placeholder time line (no waveform generated yet, #16710).
             var generateWaveformMenuItem = new MenuItem
             {
+                Name = nameof(Se.Language.Main.GenerateWaveform),
                 Header = Se.Language.Main.GenerateWaveform,
             };
             generateWaveformMenuItem.Click += (_, _) => vm.AudioVisualizerOnGenerateWaveformRequested(vm.AudioVisualizer, EventArgs.Empty);
@@ -439,6 +440,7 @@ public class InitWaveform
 
             var showOriginalSubtitleMenuItem = new MenuItem
             {
+                Name = nameof(Se.Language.Waveform.ShowOriginalSubtitle),
                 Header = Se.Language.Waveform.ShowOriginalSubtitle,
                 ToggleType = MenuItemToggleType.CheckBox,
                 IsChecked = settings.ShowOriginalSubtitle,
@@ -453,6 +455,7 @@ public class InitWaveform
 
             var editOriginalTimingMenuItem = new MenuItem
             {
+                Name = nameof(Se.Language.Waveform.EditOriginalTiming),
                 Header = Se.Language.Waveform.EditOriginalTiming,
                 ToggleType = MenuItemToggleType.CheckBox,
                 DataContext = vm,
@@ -462,6 +465,7 @@ public class InitWaveform
 
             var showTimelineTracksMenuItem = new MenuItem
             {
+                Name = nameof(Se.Language.Waveform.ShowTimelineTracks),
                 Header = Se.Language.Waveform.ShowTimelineTracks,
                 ToggleType = MenuItemToggleType.CheckBox,
                 IsChecked = settings.ShowTimelineTracks,
@@ -471,6 +475,7 @@ public class InitWaveform
 
             var thumbnails = new MenuItem
             {
+                Name = nameof(Se.Language.Waveform.TimelineShowThumbnails),
                 Header = Se.Language.Waveform.TimelineShowThumbnails,
                 ToggleType = MenuItemToggleType.CheckBox,
                 IsChecked = settings.TimelineShowThumbnails,
@@ -501,6 +506,7 @@ public class InitWaveform
 
             var showSpeechOnlyMenuItem = new MenuItem
             {
+                Name = nameof(Se.Language.Waveform.ShowSpeechOnly),
                 Header = Se.Language.Waveform.ShowSpeechOnly,
                 ToggleType = MenuItemToggleType.CheckBox,
                 IsChecked = settings.ShowSpeechOnly,
@@ -556,6 +562,7 @@ public class InitWaveform
             WindowService.SuspendUndockedTopmostWhileOpen(flyout);
 
             vm.AudioVisualizer.MenuFlyout = flyout;
+            FrequentMenuCommands.Watch(vm, flyout, "Waveform");
         }
 
         if (showSubtitleRows || settings.TimelineShowThumbnails)
@@ -1360,6 +1367,7 @@ public class InitWaveform
             Command = vm.HideWaveformToolbarCommand,
         };
         flyoutMore.Items.Add(menuItemHideControls);
+        FrequentMenuCommands.Watch(vm, flyoutMore, "WaveformToolbar/More");
 
         // The waveform toolbar buttons only contain an icon, so their automation peer would
         // otherwise expose the icon control's type name ("Optris...Icon") as the accessible name -
@@ -1430,6 +1438,7 @@ public class InitWaveform
             {
                 var addItem = new MenuItem
                 {
+                    Name = nameof(Se.Language.Waveform.TimelineAddTrack),
                     Header = Se.Language.Waveform.TimelineAddTrack,
                 };
                 addItem.Click += async (_, _) => await vm.AddTimelineTrackAsync(timelineTracks, SyncGroupingChecks);
@@ -1450,6 +1459,7 @@ public class InitWaveform
             flyoutGrouping.Opening += (_, _) => UpdateAddTrackVisibility();
 
             buttonTimelineGrouping.Flyout = flyoutGrouping;
+            FrequentMenuCommands.Watch(vm, flyoutGrouping, "WaveformToolbar/Grouping");
             WindowService.SuspendUndockedTopmostWhileOpen(flyoutGrouping);
 
             var contextMenuGrouping = new MenuItem { Header = Se.Language.Waveform.TimelineGroupTracksBy };
@@ -1469,6 +1479,7 @@ public class InitWaveform
 
             vm.AudioVisualizer.MenuFlyout.Items.Add(new Separator());
             vm.AudioVisualizer.MenuFlyout.Items.Add(contextMenuGrouping);
+            FrequentMenuCommands.Watch(vm, contextMenuGrouping, "Waveform/Grouping");
         }
 
         var sortableButtons = MakeCustomSortableButtons(
@@ -1551,6 +1562,7 @@ public class InitWaveform
         {
             var item = new MenuItem
             {
+                Name = choice.Grouping.ToString(),
                 Header = choice.Text,
                 ToggleType = MenuItemToggleType.Radio,
                 IsChecked = tracks.Grouping == choice.Grouping,

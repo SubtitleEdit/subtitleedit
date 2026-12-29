@@ -500,6 +500,8 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _selectedIconTheme;
     [ObservableProperty] private bool _matchIconColorToTheme;
     [ObservableProperty] private bool _animateEmptyVideoBackdrop;
+    [ObservableProperty] private bool _highlightFrequentMenuCommands;
+    private bool _clearMenuHistoryOnSave;
     [ObservableProperty] private int _layoutScale;
     [ObservableProperty] private int _uiFontSize;
     [ObservableProperty] private int _textSelectionOpacity;
@@ -1116,6 +1118,9 @@ public partial class SettingsViewModel : ObservableObject
         SelectedIconTheme = IconThemes.FirstOrDefault(p => p == appearance.IconTheme) ?? IconThemes.First();
         MatchIconColorToTheme = appearance.MatchIconColorToTheme;
         AnimateEmptyVideoBackdrop = appearance.AnimateEmptyVideoBackdrop;
+        HighlightFrequentMenuCommands = appearance.HighlightFrequentMenuCommands;
+        _clearMenuHistoryOnSave = false;
+        ClearMenuHistoryCommand.NotifyCanExecuteChanged();
         LayoutScale = (int)Math.Round(appearance.LayoutScale * 100.0, MidpointRounding.AwayFromZero);
         UiFontSize = UiTheme.FontSizeFromScale(appearance.FontScale);
         TextSelectionOpacity = appearance.TextSelectionOpacity;
@@ -1920,6 +1925,17 @@ public partial class SettingsViewModel : ObservableObject
             : SubtitleDoubleClickActionType.GoToSubtitleAndPause.ToString();
     }
 
+    private bool CanClearMenuHistory() =>
+        !_clearMenuHistoryOnSave && Se.Settings.General.MenuCommandHistory?.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanClearMenuHistory))]
+    private void ClearMenuHistory()
+    {
+        // Stage this alongside the switch so Cancel leaves the history untouched.
+        _clearMenuHistoryOnSave = true;
+        ClearMenuHistoryCommand.NotifyCanExecuteChanged();
+    }
+
     private void SaveSettings()
     {
         // The profiles below are rebuilt from _profilesForEdit, so make sure the selected
@@ -2059,6 +2075,13 @@ public partial class SettingsViewModel : ObservableObject
         appearance.IconTheme = SelectedIconTheme;
         appearance.MatchIconColorToTheme = MatchIconColorToTheme;
         appearance.AnimateEmptyVideoBackdrop = AnimateEmptyVideoBackdrop;
+        appearance.HighlightFrequentMenuCommands = HighlightFrequentMenuCommands;
+        if (_clearMenuHistoryOnSave)
+        {
+            Se.Settings.General.MenuCommandHistory?.Clear();
+            _clearMenuHistoryOnSave = false;
+        }
+
         appearance.LayoutScale = LayoutScale / 100.0;
         appearance.FontScale = UiTheme.FontScaleFromSize(UiFontSize, appearance.FontScale);
         appearance.TextSelectionOpacity = Math.Clamp(TextSelectionOpacity, UiTheme.MinTextSelectionOpacity, 100);
