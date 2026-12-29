@@ -49,8 +49,13 @@ public class MccInputTest : IDisposable
         }
     }
 
-    [Fact]
-    public async Task ConvertAsync_MccEndingWithCaptionOnScreen_KeepsLastCaption()
+    [Theory]
+    [InlineData("")]
+    [InlineData("\n")]
+    [InlineData("\n\n")]
+    [InlineData("\r\n \t\r\n")]
+    [InlineData("\n// End of captions\n")]
+    public async Task ConvertAsync_MccEndingWithCaptionOnScreen_KeepsLastCaption(string ending)
     {
         var source = new Subtitle();
         source.Paragraphs.Add(new Paragraph("First caption", 1000, 3000));
@@ -58,7 +63,7 @@ public class MccInputTest : IDisposable
         var lines = new MacCaption10().ToText(source, "captions").SplitToLines();
         var cut = lines.FindIndex(l => l.StartsWith("00:00:05", StringComparison.Ordinal));
         Assert.True(cut > 0);
-        await WriteMcc("cut.mcc", string.Join("\n", lines.Take(cut)) + "\n", false);
+        await WriteMcc("cut.mcc", string.Join("\n", lines.Take(cut)) + ending, false);
 
         var result = await Convert("cut.mcc");
 

@@ -250,6 +250,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var state = new CommandState();
             var frames = new List<KeyValuePair<long, Cea608.CcData[]>>();
             char[] splitChars = { ':', ';', ',' };
+            // Flush on the last caption packet even when comments or blank lines follow it.
+            var lastPacketIndex = lines.FindLastIndex(IsTimeCodeLine);
             for (var index = 0; index < lines.Count; index++)
             {
                 var line = lines[index];
@@ -270,7 +272,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                     var startTime = DecodeTimeCodeFrames(s.Substring(0, match.Length - 1), splitChars);
                     var ancData = s.Substring(match.Index + match.Length).Trim();
-                    var text = GetTextAndCcData(timeCodeList.Count, ancData, index == lines.Count - 1, state, out var ccData);
+                    var text = GetTextAndCcData(timeCodeList.Count, ancData, index == lastPacketIndex, state, out var ccData);
                     frames.Add(new KeyValuePair<long, Cea608.CcData[]>((long)Math.Round(startTime.TotalMilliseconds), ccData));
                     timeCodeList.Add(startTime);
                     if (string.IsNullOrEmpty(text))
