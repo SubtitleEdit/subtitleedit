@@ -466,17 +466,34 @@ public class ValueConverterTests : IDisposable
         Assert.Equal("abc", FlatText(Highlight(text, SubtitleGridFormattingTypes.HideTags)));
     }
 
-    [AvaloniaFact]
-    public void ShowFormattingKeepTags_PositionTagPreservesPersianItalics()
+    [AvaloniaTheory]
+    [InlineData(@"{\an8}<i>می‌دونم</i>", 0)]
+    [InlineData(@"<i>می‌دونم</i>{\an8}", 1)]
+    [InlineData(@"<i>{\an8}می‌دونم</i>", 0)]
+    public void ShowFormattingKeepTags_OnlyDialogueIsItalic(string source, int tagIndex)
+    {
+        var inlines = Highlight(source, SubtitleGridFormattingTypes.ShowFormattingKeepTags);
+        Assert.Equal(2, inlines.Count);
+        var tag = Assert.IsType<Run>(inlines[tagIndex]);
+        var dialogue = Assert.IsType<Run>(inlines[1 - tagIndex]);
+        Assert.Equal(@"{\an8}", tag.Text);
+        Assert.Equal(FontStyle.Normal, tag.FontStyle);
+        Assert.Equal("می‌دونم", dialogue.Text);
+        Assert.Equal(FontStyle.Italic, dialogue.FontStyle);
+        Assert.Equal(tag.Text, TextWithColor(inlines, Assert.IsAssignableFrom<ISolidColorBrush>(tag.Foreground).Color));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(@"{\an8}", "")]
+    [InlineData(@"{\an8} ", "")]
+    [InlineData("", @"{\an8}")]
+    public void ShowFormattingKeepTags_PositionTagPreservesPersianItalics(string prefix, string suffix)
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Uses the Windows grid's Segoe UI and Tahoma fallback.");
 
         // The headless app has no Windows fallback list, so supply the two families on the run.
-        var inlines = Highlight(@"{\an8}<font face=""Segoe UI,Tahoma""><i>می‌دونم</i></font>",
+        var inlines = Highlight(prefix + @"<font face=""Segoe UI,Tahoma""><i>می‌دونم</i></font>" + suffix,
             SubtitleGridFormattingTypes.ShowFormattingKeepTags);
-        var tag = Assert.IsType<Run>(inlines[0]);
-        Assert.Equal(@"{\an8}", tag.Text);
-        Assert.Equal(FontStyle.Normal, tag.FontStyle);
         var block = new TextBlock { Inlines = inlines, FlowDirection = FlowDirection.RightToLeft };
         block.Measure(Size.Infinity);
 

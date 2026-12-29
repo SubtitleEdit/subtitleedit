@@ -707,15 +707,19 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
         var inlines = new InlineCollection();
         var visibleLength = 0;
 
-        Run? lastTag = null;
+        var afterTag = false;
 
         Run DialogueRun(string text)
         {
             var run = CreateFormattedRun(text, state);
-            if (state.Italic && lastTag != null && ReferenceEquals(inlines[^1], lastTag) &&
-                LanguageAutoDetect.ContainsRightToLeftLetter(text))
+            // A space between the positioning tag and <i> is a separate upright run.
+            if (afterTag && !string.IsNullOrWhiteSpace(text))
             {
-                ResolveItalicFallback(run, text);
+                afterTag = false;
+                if (state.Italic && LanguageAutoDetect.ContainsRightToLeftLetter(text))
+                {
+                    ResolveItalicFallback(run, text);
+                }
             }
 
             return run;
@@ -738,8 +742,8 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
             }
 
             visibleLength += tagText.Length;
-            lastTag = CreateTagRun(tagText);
-            inlines.Add(lastTag);
+            inlines.Add(CreateTagRun(tagText));
+            afterTag = true;
             return true;
         }
 
@@ -783,7 +787,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                     continue;
                 }
                 // Malformed or overly long tag - treat as regular text
-                var run = CreateFormattedRun(c.ToString(), state);
+                var run = DialogueRun(c.ToString());
                 inlines.Add(run);
                 i++;
                 continue;
@@ -818,7 +822,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                     if (contentEnd <= contentStart)
                     {
                         // Empty tag - treat as regular text
-                        var run = CreateFormattedRun(c.ToString(), state);
+                        var run = DialogueRun(c.ToString());
                         inlines.Add(run);
                         i++;
                         continue;
@@ -920,7 +924,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
                     continue;
                 }
                 // Malformed or overly long tag - treat as regular text
-                var textRun = CreateFormattedRun(c.ToString(), state);
+                var textRun = DialogueRun(c.ToString());
                 inlines.Add(textRun);
                 i++;
                 continue;
@@ -929,6 +933,7 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
             // Handle line breaks
             if (AppendLineBreak(inlines, c, c2, ref i))
             {
+                afterTag = false;
                 continue;
             }
 
