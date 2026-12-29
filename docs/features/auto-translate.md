@@ -220,7 +220,9 @@ The **llama.cpp advanced**, **Ollama advanced**, **LM Studio advanced** and **Op
 
 ## Translation Review
 
-The translation grid shows the original text alongside the translated text. You can edit individual translations before accepting them.
+Once translation finishes, select a row and click its **translated text** to edit it. Type or paste a correction, then press **Enter** to save the edit or **Escape** to cancel it. The original text is read-only. Click **OK** when you're ready to apply the translations.
+
+If the engine returns the original wording, click **Unchanged lines** to jump to the next match. The row is already selected, so you can click its translated text to edit it. The count updates when you save a correction. Right-click **Unchanged lines** to **Select all unchanged lines** or **Retry all unchanged lines**.
 
 Engines keep the source's line breaks and often add their own, so a two-line source can come back as three short lines that no long-line tool would touch. After translating, a row with more lines than the *maximum number of lines* or a line longer than the single-line limit is un-broken and auto-broken again with the target language's rules. Rows that already fit are left alone, and lyrics (♪) and CJK targets are never re-broken. When each line of the original row starts with a speaker (a dash, a name and a colon, or a name in brackets), a translation that keeps those speakers is laid out one speaker per line too, and stays so even when a line is then over the limit, as dash dialogs do. This follows **Auto-break early for dash or speaker names (dialogs)**.
 
@@ -231,5 +233,6 @@ Switching engine to compare results keeps the source and target languages you pi
 | Key | Action |
 |-----|--------|
 | Ctrl+Alt+Shift+T (Cmd+Option+Shift+T on macOS) | Translate the selected rows in this window |
-| Escape | Close / Cancel |
+| Enter | Save the translation you're editing |
+| Escape | Cancel the current edit, or close the window if you're not editing |
 | F1 | Show help (default key, [changeable](shortcuts.md#worth-knowing)) |
