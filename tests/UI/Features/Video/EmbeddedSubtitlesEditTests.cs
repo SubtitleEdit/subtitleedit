@@ -30,6 +30,56 @@ public class EmbeddedSubtitlesEditTests : IDisposable
         public object? GetService(Type serviceType) => null;
     }
 
+    private sealed class RecordingPicker : StubFileHelper
+    {
+        public List<string?> FolderKeys { get; } = new();
+
+        public override Task<string> PickOpenFile(Avalonia.Visual sender, string title, string extensionTitle,
+            string extension, string extensionTitle2 = "", string extension2 = "",
+            string? suggestedStartFolder = null, string? folderKey = null)
+        {
+            FolderKeys.Add(folderKey);
+            return Task.FromResult(string.Empty);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BrowseAndAdd_UseSharedVideoAndSubtitleFolders(bool mp4)
+    {
+        var picker = new RecordingPicker();
+        var service = new WindowService(new NullServiceProvider());
+        var window = new Window();
+        try
+        {
+            if (mp4)
+            {
+                var vm = new EmbeddedSubtitlesEditMp4ViewModel(new FolderHelper(), picker, service)
+                {
+                    Window = window, VideoFileName = "movie.mp4", TracksReady = true
+                };
+                await vm.BrowseVideoFileCommand.ExecuteAsync(null);
+                await vm.AddCommand.ExecuteAsync(null);
+            }
+            else
+            {
+                var vm = new EmbeddedSubtitlesEditViewModel(picker, service)
+                {
+                    Window = window, VideoFileName = "movie.mkv"
+                };
+                await vm.BrowseVideoFileCommand.ExecuteAsync(null);
+                await vm.AddCommand.ExecuteAsync(null);
+            }
+
+            Assert.Equal([LastOpenFolders.Videos, LastOpenFolders.Subtitles], picker.FolderKeys);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private string MakeTempSubtitle()
     {
         var fileName = Path.Combine(Path.GetTempPath(), $"embedded-subs-test-{Guid.NewGuid():N}.srt");
