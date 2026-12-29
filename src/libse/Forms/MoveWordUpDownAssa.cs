@@ -224,16 +224,17 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     continue;
                 }
 
-                // An empty value restores the style. An explicit zero (e.g. \i0) overrides it.
-                var reset = tag.Value.Length == 0;
-                // one channel cannot be reset inside "\alpha" and the like
-                carry &= !reset || !state.Any(s => s.Key != tag.Key && s.Key == Head(tag.Key));
                 state.RemoveAll(s => tag.Key == "r" || s.Key == tag.Key || Head(s.Key) == tag.Key);
-                if (!reset)
+                // An explicit zero (e.g. \i0) overrides the style. Keep an empty reset only
+                // while it cancels part of a broader override, e.g. \1a after \alpha.
+                if (tag.Value.Length > 0 || state.Any(s => s.Key == Head(tag.Key)))
                 {
                     state.Add(tag);
                 }
             }
+
+            // A partial reset is unsafe to copy unless a later override removed it.
+            carry &= state.All(t => t.Value.Length > 0);
 
             IEnumerable<AssaTag> Missing(List<AssaTag> tags) =>
                 placement.Where(p => tags.FirstOrDefault(t => Slot(t.Key) == Slot(p.Key))?.ToString() != p.ToString());

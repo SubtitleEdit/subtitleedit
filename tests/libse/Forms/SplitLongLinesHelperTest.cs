@@ -99,6 +99,9 @@ public class SplitLongLinesHelperTest
     [InlineData(@"{\alpha&H00&}ONE{\1a&HFF&}{\alpha&H80&}|TWO", @"{\alpha&H00&}ONE{\1a&HFF&}{\alpha&H80&}", @"{\alpha&H80&}TWO")]
     // one channel cannot be reset inside "\alpha", so no overrides are carried
     [InlineData(@"{\rHid\alpha&H80&}ONE{\1a}|TWO", @"{\rHid\alpha&H80&}ONE{\1a}", "TWO")]
+    // A later style reset or replacement removes the ambiguous channel reset.
+    [InlineData(@"{\alpha&H80&\1a}ONE{\rItalic\i0}|TWO", @"{\alpha&H80&\1a}ONE{\rItalic\i0}", @"{\rItalic\i0}TWO")]
+    [InlineData(@"{\alpha&H80&\1a}ONE{\alpha&H20&}|TWO", @"{\alpha&H80&\1a}ONE{\alpha&H20&}", @"{\alpha&H20&}TWO")]
     // with "\t", "\move", "\org" or karaoke anywhere only alignment and position are copied, nothing for "\move"
     [InlineData(@"{\an8\alpha&HFF&\t(0,500,\alpha&H00&)}ONE|TWO", @"{\an8\alpha&HFF&\t(0,500,\alpha&H00&)}ONE", @"{\an8}TWO")]
     [InlineData(@"{\alpha&HFF&}ONE|{\t(0,500,\alpha&H00&)}TWO", @"{\alpha&HFF&}ONE", @"{\t(0,500,\alpha&H00&)}TWO")]
