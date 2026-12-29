@@ -14,6 +14,9 @@ public class ProgramJsonErrorTest
     [InlineData("optimize-nocr missing.nocr", "nOCR database not found")]
     [InlineData("optimize-nocr missing.nocr --output", "requires a path")]
     [InlineData("optimize-nocr missing.nocr --output:", "requires a path")]
+    [InlineData("optimize-nocr missing.nocr --outpt:copy.nocr", "Unknown option")]
+    [InlineData("optimize-nocr missing.nocr --output /output:copy.nocr", "requires a path")]
+    [InlineData("optimize-nocr missing.nocr --output /outputs/copy.nocr", "nOCR database not found")]
     public void Failure_WritesOneErrorDocumentToStdout(string command, string expected)
     {
         using var stdout = new StringWriter();

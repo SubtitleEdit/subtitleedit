@@ -713,21 +713,20 @@ internal class Program
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
-            var name = arg.TrimStart('/', '-');
-
-            // Only "output" itself, optionally with :value or =value, so a Unix path like
-            // /outputs/Latin.nocr stays the input file.
-            var rest = name.StartsWith("output", StringComparison.OrdinalIgnoreCase) ? name.Substring("output".Length) : null;
-            var isOutputOption = rest != null && (rest.Length == 0 || rest[0] is ':' or '=') &&
-                                 (LooksLikeOption(arg) || arg.StartsWith("/output", StringComparison.OrdinalIgnoreCase));
-            if (isOutputOption)
+            if (IsJsonFlag(arg))
             {
-                if (rest!.Length > 0)
+                continue;
+            }
+
+            if (IsOutputOption(arg))
+            {
+                var separator = arg.IndexOfAny([':', '=']);
+                if (separator >= 0)
                 {
-                    output = rest.Substring(1);
+                    output = arg[(separator + 1)..];
                 }
                 else if (i + 1 < args.Length && !LooksLikeOption(args[i + 1]) &&
-                         !args[i + 1].Equals("/json", StringComparison.OrdinalIgnoreCase))
+                         !IsJsonFlag(args[i + 1]) && !IsOutputOption(args[i + 1]))
                 {
                     output = args[++i];
                 }
@@ -744,10 +743,12 @@ internal class Program
                 continue;
             }
 
-            if (!LooksLikeOption(arg) && !arg.Equals("/json", StringComparison.OrdinalIgnoreCase))
+            if (LooksLikeOption(arg))
             {
-                positional.Add(arg);
+                return ReportError($"Unknown option '{arg}' for 'seconv optimize-nocr'.", json);
             }
+
+            positional.Add(arg);
         }
 
         if (positional.Count != 1)
@@ -807,11 +808,26 @@ internal class Program
         }
     }
 
-    private static bool HasJsonFlag(string[] args) =>
-        args.Any(a =>
-            a.Equals("--json", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("-json", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("/json", StringComparison.OrdinalIgnoreCase));
+    // Match /output and its inline values without treating /outputs/Latin.nocr as an option.
+    private static bool IsOutputOption(string arg)
+    {
+        if (!LooksLikeOption(arg) && !arg.StartsWith("/output", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var name = arg.TrimStart('/', '-');
+        return name.Equals("output", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("output:", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("output=", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasJsonFlag(string[] args) => args.Any(IsJsonFlag);
+
+    private static bool IsJsonFlag(string arg) =>
+        arg.Equals("--json", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("-json", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("/json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Expands shell glob patterns (e.g. <c>*.srt</c>) into a flat list of existing
