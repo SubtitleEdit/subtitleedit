@@ -26,7 +26,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         public override string ToText(Subtitle subtitle, string title)
         {
             const string timeCodeFormatHours = "{0:00}:{1:00}:{2:00}.{3:000}"; // hh:mm:ss.mmm
-            const string paragraphWriteFormat = "{0} --> {1}{2}{5}{3}{4}{5}";
+            const string paragraphWriteFormat = "{0} --> {1}{2}{4}{3}{4}";
 
             var sb = new StringBuilder();
             sb.Append("WEBVTT FILE");
@@ -48,15 +48,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var end = string.Format(timeCodeFormatHours, p.EndTime.Hours, p.EndTime.Minutes, p.EndTime.Seconds, p.EndTime.Milliseconds);
                 var positionInfo = WebVTT.GetPositionInfoFromAssTag(p);
 
-                var style = string.Empty;
-                if (!string.IsNullOrEmpty(p.Extra) && subtitle.Header?.StartsWith("WEBVTT FILE", StringComparison.Ordinal) == true)
+                if (!string.IsNullOrEmpty(p.Region) && subtitle.Header?.StartsWith("WEBVTT", StringComparison.Ordinal) == true)
                 {
-                    style = p.Extra;
+                    positionInfo = $" region:{p.Region}{positionInfo}";
                 }
 
                 sb.Append(count);
                 sb.AppendLine();
-                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle), style, Environment.NewLine));
+                sb.AppendLine(string.Format(paragraphWriteFormat, start, end, positionInfo, WebVTT.FormatText(p, subtitle), Environment.NewLine));
                 count++;
             }
 
@@ -125,7 +124,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             EndTime = WebVTT.GetTimeCodeFromString(parts[1])
                         };
                         positionInfo = WebVTT.GetPositionInfo(s);
-                        p.Extra = WebVTT.GetPositionInfoRaw(s);
+                        p.Style = WebVTT.GetPositionInfoRaw(s);
                         p.Region = WebVTT.GetRegion(s);
                     }
                     catch (Exception exception)
@@ -198,7 +197,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 _errorCount = subtitle.Paragraphs.Count + 1;
             }
 
-            WebVTT.MergeCuesWithIdenticalTimeCodesIfEnabled(subtitle, p => p.Extra);
+            WebVTT.MergeCuesWithIdenticalTimeCodesIfEnabled(subtitle, p => p.Style);
             subtitle.Renumber();
         }
 

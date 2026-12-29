@@ -23,6 +23,15 @@ public class LrcTest
     }
 
     [Fact]
+    public void SingleDigitLyricsAreNotTwoDigitPrefixes()
+    {
+        var parsed = Subtitle.Parse("[00:01.00]1\n[00:02.00]2\n[00:03.00]3".SplitToLines(), ".lrc");
+        Assert.NotNull(parsed);
+        Assert.IsType<Lrc>(parsed.OriginalFormat);
+        Assert.Equal(new[] { "1", "2", "3" }, parsed.Paragraphs.Select(p => p.Text));
+    }
+
+    [Fact]
     public void TimeCodeRoundingLrc()
     {
         const string input = @"1

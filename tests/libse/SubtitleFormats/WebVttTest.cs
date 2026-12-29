@@ -55,6 +55,17 @@ public class WebVttTest
     }
 
     [Fact]
+    public void NumberedWebVttKeepsCueSettingsOutOfStyledDialogue()
+    {
+        const string input = "WEBVTT FILE\n\nSTYLE\n::cue(.em) { font-style: italic; }\n\n" +
+            "1\n00:00:01.000 --> 00:00:05.000 region:r1 align:start\n<c.em>Example</c>";
+        var numbered = new WebVTTFileWithLineNumber();
+        var output = numbered.ToText(LoadWebVttSubtitle(input, true), "").SplitToLines();
+        Assert.Equal("00:00:01.000 --> 00:00:05.000 region:r1 align:start", output[^2]);
+        Assert.Equal("<c.em>Example</c>", output[^1]);
+    }
+
+    [Fact]
     public void NumberedWebVttKeepsStyleDefinitionsAndNativeTimings()
     {
         var subtitle = LoadWebVttSubtitle("WEBVTT\n\nSTYLE\n::cue(.em) { font-style: italic; }\n\n" +
