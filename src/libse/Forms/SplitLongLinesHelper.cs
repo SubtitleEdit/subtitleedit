@@ -1,5 +1,8 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Nikse.SubtitleEdit.Core.Forms
 {
@@ -110,6 +113,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     RemoveInvalidDash(oldParagraph, newParagraph);
                 }
 
+                ReopenFormatTags(oldParagraph, newParagraph);
+
                 // handle invalid tags
                 if (oldParagraph.Text.Contains('<'))
                 {
@@ -122,6 +127,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
                 oldParagraph.Text = Utilities.AutoBreakLine(oldParagraph.Text, language);
                 newParagraph.Text = Utilities.AutoBreakLine(newParagraph.Text, language);
+                (oldParagraph.Text, newParagraph.Text) = MoveWordUpDown.CarryAssaTagsOverSplit(oldParagraph.Text, newParagraph.Text);
 
                 // insert new paragraph after the current/old one
                 splitSubtitle.Paragraphs.Insert(i + 1, newParagraph);
@@ -129,6 +135,33 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
             splitSubtitle.Renumber();
             return splitSubtitle;
+        }
+
+        private static readonly Regex FormatTag = new Regex(@"<(/?)(b|i|u|font|box)\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        // A tag pair around the cut is closed in the first part and opened again in the second.
+        private static void ReopenFormatTags(Paragraph first, Paragraph second)
+        {
+            var open = new List<Match>();
+            foreach (Match tag in FormatTag.Matches(first.Text))
+            {
+                if (tag.Groups[1].Length == 0)
+                {
+                    open.Add(tag);
+                    continue;
+                }
+
+                var index = open.FindLastIndex(o => o.Groups[2].Value.Equals(tag.Groups[2].Value, StringComparison.OrdinalIgnoreCase));
+                if (index >= 0)
+                {
+                    open.RemoveAt(index);
+                }
+            }
+
+            // Only tags that the second part closes; other broken tags stay as they are.
+            open.RemoveAll(o => !second.Text.Contains("</" + o.Groups[2].Value + ">", StringComparison.OrdinalIgnoreCase));
+            first.Text += string.Concat(Enumerable.Reverse(open).Select(o => "</" + o.Groups[2].Value + ">"));
+            second.Text = string.Concat(open.Select(o => o.Value)) + second.Text;
         }
 
         private const char Dash = '-'; // U+002D - HYPHEN-MINUS
