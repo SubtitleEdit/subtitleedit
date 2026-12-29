@@ -5,8 +5,22 @@ namespace LibSETests.SubtitleFormats;
 
 // TTML offset times: "h" and "m" metrics, and "t" ticks counted at the file's ttp:tickRate.
 [Collection("NonParallelTests")]
-public class TtmlOffsetTimeTest
+public class TtmlOffsetTimeTest : IDisposable
 {
+    private readonly string _originalFormat = Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat;
+    private readonly string? _originalSource = Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource;
+
+    public TtmlOffsetTimeTest()
+    {
+        Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat = "Source";
+    }
+
+    public void Dispose()
+    {
+        Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat = _originalFormat;
+        Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = _originalSource;
+    }
+
     private static string MakeTtml(string rootAttributes, string begin, string end)
     {
         return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
@@ -88,6 +102,48 @@ public class TtmlOffsetTimeTest
         Assert.Contains($"ttp:tickRate=\"{tickRate}\"", saved);
         Assert.Contains($"begin=\"{begin}\"", saved);
         Assert.Contains($"end=\"{end}\"", saved);
+    }
+
+    [Fact]
+    public void MixedUnitsKeepShortCueAtLowTickRate()
+    {
+        var format = new TimedText10();
+        var subtitle = Load(format, MakeTtml("ttp:tickRate=\"1\"", "0.75s", "1t"));
+
+        var saved = format.ToText(subtitle, "test");
+        var cue = Assert.Single(Load(format, saved).Paragraphs);
+
+        Assert.Equal(750, cue.StartTime.TotalMilliseconds);
+        Assert.Equal(1000, cue.EndTime.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void FractionalTicksWorkForBeginAndDuration()
+    {
+        var xml = MakeTtml("ttp:tickRate=\"10\"", "1.5t", "2.25t").Replace(" end=", " dur=");
+        var format = new TimedText10();
+        var subtitle = Load(format, xml);
+        var cue = Assert.Single(subtitle.Paragraphs);
+
+        Assert.Equal(150, cue.StartTime.TotalMilliseconds);
+        Assert.Equal(375, cue.EndTime.TotalMilliseconds);
+        var saved = format.ToText(subtitle, "test");
+        Assert.Contains("begin=\"1.5t\"", saved);
+        Assert.Contains("end=\"3.75t\"", saved);
+    }
+
+    [Fact]
+    public void NoNamespaceWriterUsesTickRateOfSuppliedHeader()
+    {
+        var xml = MakeTtml("ttp:tickRate=\"90000\"", "90000t", "270000t").Replace(" xmlns=\"http://www.w3.org/ns/ttml\"", "");
+        var format = new TimedTextNoNs();
+        var subtitle = Load(format, xml);
+        subtitle.Header = xml;
+
+        var saved = format.ToText(subtitle, "test");
+        var cue = Assert.Single(Load(format, saved).Paragraphs);
+        Assert.Equal(1000, cue.StartTime.TotalMilliseconds);
+        Assert.Equal(3000, cue.EndTime.TotalMilliseconds);
     }
 
     [Fact]

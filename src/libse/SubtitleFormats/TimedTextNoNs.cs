@@ -188,6 +188,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             var no = 0;
             var divParentNode = div.ParentNode;
+            var tickRate = TimedText10.GetTickRate(xml);
             foreach (var p in subtitle.Paragraphs)
             {
                 if (p.NewSection)
@@ -200,7 +201,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     p.Style = p.Extra;
                 }
 
-                XmlNode paragraph = MakeParagraph(xml, p);
+                XmlNode paragraph = MakeParagraph(xml, p, tickRate);
                 div.AppendChild(paragraph);
                 no++;
             }
@@ -213,7 +214,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return ToUtf8XmlString(xml).Replace(" xmlns=\"\"", string.Empty).Replace(" xmlns:tts=\"http://www.w3.org/ns/10/ttml#style\">", ">");
         }
 
-        private static XmlNode MakeParagraph(XmlDocument xml, Paragraph p)
+        private static XmlNode MakeParagraph(XmlDocument xml, Paragraph p, long tickRate)
         {
             XmlNode paragraph = xml.CreateElement("p");
             var text = p.Text.RemoveControlCharactersButWhiteSpace();
@@ -245,11 +246,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
 
             XmlAttribute start = xml.CreateAttribute("begin");
-            start.InnerText = TimedText10.ConvertToTimeString(p.StartTime);
+            start.InnerText = TimedText10.ConvertToTimeString(p.StartTime, tickRate);
             paragraph.Attributes.Append(start);
 
             XmlAttribute end = xml.CreateAttribute("end");
-            end.InnerText = TimedText10.ConvertToTimeString(p.EndTime);
+            end.InnerText = TimedText10.ConvertToTimeString(p.EndTime, tickRate);
             paragraph.Attributes.Append(end);
 
             return paragraph;

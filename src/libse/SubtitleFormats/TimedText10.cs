@@ -147,10 +147,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 case "milliseconds":
                     return string.Format(CultureInfo.InvariantCulture, "{0}ms", time.TotalMilliseconds);
                 case "ticks":
-                    var ticks = tickRate == DefaultTickRate
-                        ? TimeSpan.FromMilliseconds(time.TotalMilliseconds).Ticks
-                        : (long)Math.Round(time.TotalSeconds * tickRate);
-                    return string.Format(CultureInfo.InvariantCulture, "{0}t", ticks);
+                    // At low tick rates rounding to whole ticks can collapse a short cue.
+                    // TTML allows fractional ticks, but not exponential notation.
+                    return (time.TotalSeconds * tickRate).ToString("0.#########", CultureInfo.InvariantCulture) + "t";
                 case "hh:mm:ss.ms":
                     return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}.{3:000}", time.Hours, time.Minutes, time.Seconds, time.Milliseconds);
                 case "hh:mm:ss.ms-two-digits":
@@ -1526,8 +1525,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             if (s.EndsWith('t'))
             {
                 Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = "ticks";
-                s = s.TrimEnd('t');
-                return new TimeCode(long.Parse(s, CultureInfo.InvariantCulture) * 1000.0 / tickRate);
+                var ticks = decimal.Parse(s.Remove(s.Length - 1), NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
+                return new TimeCode((double)ticks * 1000.0 / tickRate);
             }
 
             if (s.EndsWith('h') || s.EndsWith('m'))
