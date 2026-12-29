@@ -249,6 +249,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             var headerStyles = useTemplate ? GetStylesFromHeader(xml) : GetStylesFromHeader(subtitle.Header);
             var bodyRegion = body?.Attributes?["region"]?.InnerText;
+            var tickRate = GetTickRate(xml);
             foreach (var p in subtitle.Paragraphs)
             {
                 var paragraph = xml.CreateElement("p", "http://www.w3.org/ns/ttml");
@@ -469,11 +470,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 RemoveEmptySpans(paragraph);
 
                 var start = xml.CreateAttribute("begin");
-                start.InnerText = ConvertToTimeString(p.StartTime, Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat);
+                start.InnerText = ConvertToTimeString(p.StartTime, Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat, tickRate);
                 paragraph.Attributes.Append(start);
 
                 var end = xml.CreateAttribute("end");
-                end.InnerText = ConvertToTimeString(p.EndTime, Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat);
+                end.InnerText = ConvertToTimeString(p.EndTime, Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat, tickRate);
                 paragraph.Attributes.Append(end);
 
                 div.AppendChild(paragraph);
