@@ -190,6 +190,48 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private static AssaTag ResetOf(AssaTag tag) => new AssaTag(tag.Name, IsToggle(tag.Key) ? "0" : string.Empty);
 
+        /// <summary>
+        /// ASSA tags for a subtitle cut in two: alignment and position go on both parts, and the
+        /// second part starts with the overrides in effect at the cut. With "\move", "\org", "\t",
+        /// karaoke or drawing those depend on where or when the subtitle starts, so none are carried.
+        /// </summary>
+        internal static (string First, string Second) CarryAssaTagsOverSplit(string first, string second)
+        {
+            static List<AssaTag> Tags(string s) => Tokenize(s).Where(t => t.Kind == TokenKind.Block).SelectMany(t => ParseBlock(t.Value)).ToList();
+            static string Slot(string key) => key == "a" ? "an" : key == "move" ? "pos" : key;
+            // "\bord" also sets "\xbord" and "\ybord", "\shad" likewise, and "\alpha" sets "\1a" to "\4a"
+            static string Head(string key) => key.EndsWith("bord", StringComparison.Ordinal) ? "bord" :
+                key.EndsWith("shad", StringComparison.Ordinal) ? "shad" : key.Length == 2 && char.IsDigit(key[0]) && key[1] == 'a' ? "alpha" : key;
+            var tags1 = Tags(first);
+            var tags2 = Tags(second);
+            var all = tags1.Concat(tags2).ToList();
+
+            // The first of each wins. Without its "\move", "\an" would put the part somewhere else.
+            var placement = all.Where(t => Slot(t.Key) == "an" || Slot(t.Key) == "pos").GroupBy(t => Slot(t.Key)).Select(g => g.First()).ToList();
+            if (placement.Any(t => t.Key == "move"))
+            {
+                placement.Clear();
+            }
+
+            var carry = !all.Any(t => t.Key == "move" || t.Key == "org" || WordLocalKeys.Contains(t.Key));
+            var state = new List<AssaTag>();
+            foreach (var tag in tags1.Where(t => !EventLevelKeys.Contains(t.Key)))
+            {
+                // one channel cannot be reset inside "\alpha" and the like
+                carry &= !IsReset(tag) || !state.Any(s => s.Key != tag.Key && s.Key == Head(tag.Key));
+                state.RemoveAll(s => tag.Key == "r" || s.Key == tag.Key || Head(s.Key) == tag.Key);
+                if (!IsReset(tag))
+                {
+                    state.Add(tag);
+                }
+            }
+
+            IEnumerable<AssaTag> Missing(List<AssaTag> tags) =>
+                placement.Where(p => tags.FirstOrDefault(t => Slot(t.Key) == Slot(p.Key))?.ToString() != p.ToString());
+
+            return (BuildBlock(Missing(tags1)) + first, BuildBlock(Missing(tags2).Concat(carry ? state : Enumerable.Empty<AssaTag>())) + second);
+        }
+
         private bool UseAssaPath()
         {
             var text = S1 + S2;

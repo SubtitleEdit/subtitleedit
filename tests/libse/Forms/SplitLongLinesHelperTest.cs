@@ -81,6 +81,39 @@ public class SplitLongLinesHelperTest
         AssertUnchanged(text, 100);
     }
 
+    [Theory]
+    [InlineData(@"{\an8}ONE|TWO", @"{\an8}ONE", @"{\an8}TWO")]
+    [InlineData(@"{\an8\pos(192,40)\fad(200,200)}ONE|TWO", @"{\an8\pos(192,40)\fad(200,200)}ONE", @"{\an8\pos(192,40)}TWO")]
+    [InlineData(@"{\an2}ONE|TWO{\a6}", @"{\an2}ONE", @"{\an2}TWO{\a6}")]
+    [InlineData(@"{\i1\c&H00FFFF&}ONE|TWO", @"{\i1\c&H00FFFF&}ONE", @"{\i1\c&H00FFFF&}TWO")]
+    [InlineData(@"{\i1}ONE{\i0}|TWO", @"{\i1}ONE{\i0}", "TWO")]
+    [InlineData("<font color=\"#ffff00\"><i>ONE|TWO</i></font>", "<font color=\"#ffff00\"><i>ONE</i></font>", "<font color=\"#ffff00\"><i>TWO</i></font>")]
+    [InlineData(@"{\alpha&H00&}ONE{\1a&HFF&}{\alpha&H80&}|TWO", @"{\alpha&H00&}ONE{\1a&HFF&}{\alpha&H80&}", @"{\alpha&H80&}TWO")]
+    // one channel cannot be reset inside "\alpha", so no overrides are carried
+    [InlineData(@"{\rHid\alpha&H80&}ONE{\1a}|TWO", @"{\rHid\alpha&H80&}ONE{\1a}", "TWO")]
+    // with "\t", "\move", "\org" or karaoke anywhere only alignment and position are copied, nothing for "\move"
+    [InlineData(@"{\an8\alpha&HFF&\t(0,500,\alpha&H00&)}ONE|TWO", @"{\an8\alpha&HFF&\t(0,500,\alpha&H00&)}ONE", @"{\an8}TWO")]
+    [InlineData(@"{\alpha&HFF&}ONE|{\t(0,500,\alpha&H00&)}TWO", @"{\alpha&HFF&}ONE", @"{\t(0,500,\alpha&H00&)}TWO")]
+    [InlineData(@"{\an8\move(1,2,3,4)\frz30}ONE|TWO", @"{\an8\move(1,2,3,4)\frz30}ONE", "TWO")]
+    [InlineData(@"{\org(320,240)\frz180}ONE|TWO", @"{\org(320,240)\frz180}ONE", "TWO")]
+    [InlineData(@"{\2a&HFF&\k50}ONE|{\k50}TWO", @"{\2a&HFF&\k50}ONE", @"{\k50}TWO")]
+    public void BothPartsKeepTheTagsOfTheLine(string text, string first, string second)
+    {
+        static string Expand(string s) => s
+            .Replace("ONE", "We never thought we would win.")
+            .Replace("TWO", "But the roof is still standing.")
+            .Replace("|", Environment.NewLine);
+
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(Expand(text), 1000, 7000));
+
+        var result = SplitLongLinesHelper.SplitLongLinesInSubtitle(subtitle, 40, 43);
+
+        Assert.Equal(2, result.Paragraphs.Count);
+        Assert.Equal(Expand(first), result.Paragraphs[0].Text);
+        Assert.Equal(Expand(second), result.Paragraphs[1].Text);
+    }
+
     private static void AssertUnchanged(string text, int duration)
     {
         var result = Split(24, 1000, 1000 + duration, text);
