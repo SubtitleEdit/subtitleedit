@@ -556,6 +556,7 @@ public class InitWaveform
             WindowService.SuspendUndockedTopmostWhileOpen(flyout);
 
             vm.AudioVisualizer.MenuFlyout = flyout;
+            FrequentMenuCommands.Watch(vm, flyout, "Waveform");
         }
 
         if (showSubtitleRows || settings.TimelineShowThumbnails)

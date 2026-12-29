@@ -167,6 +167,16 @@ Good to know:
 - **Show ASSA layer box**, **show horizontal line above toolbar**, **show Plugins menu**
 - **Window rendering** — Windows only, needs a restart. Try **Redirection surface** if the desktop flickers through; **Software** uses no GPU, so libmpv OpenGL does not work with it
 
+### Frequently used menu commands
+
+Turn on **Show frequent menu commands in bold** to emphasize up to three commands in each editor menu. This also works in the subtitle grid, text editor and waveform context menus. Each submenu has its own ranking. Commands stay in their usual positions and keep their keyboard shortcuts.
+
+![Edit menu with Find, Go to line number and Command palette in bold](../screenshots/frequent-menu.png)
+
+A command becomes eligible after five uses in that menu. A use today counts twice as much as one two weeks ago. The feature starts off and only records usage while enabled. Subtitle Edit saves command identifiers and usage statistics locally, without menu text or file paths.
+
+To start over, choose **Clear history** next to the switch and then **Apply** or **OK**. This leaves [command palette history](command-palette.md) intact.
+
 ## Toolbar
 
 Toggle the icon tiles to choose which buttons appear on the main toolbar: new, open, open video, save, save as, find, replace, multiple replace, spell check, fix common errors, remove text for hearing impaired, visual sync, point sync, beautify time codes, burn-in, auto-translate, speech to text, settings, layout, source view, help, and the format-specific icons (style manager, properties, attachments, ASSA draw) that only appear for ASSA/SSA/WebVTT files. Selected tiles show a check mark. Separate checkboxes control the encoding and frame rate selectors.

@@ -610,6 +610,61 @@ public static class InitNativeMacMenu
         root.Items.Add(assaMenu);
         root.Items.Add(ssaMenu);
 
+        // Match InitMenu's stable scopes. Localized titles are only for locating the
+        // installed AppKit menus, never for storing usage.
+        var actions = state.GestureItems.ToDictionary(pair => pair.Item, pair => pair.GetCmd);
+        actions[filePropsItem] = v => v.FilePropertiesShowCommand;
+        actions[setOffsetItem] = v => v.ShowVideoSetOffsetCommand;
+
+        void Watch(NativeMenu menu, string scope, params string[] path)
+        {
+            var commands = menu.Items.OfType<NativeMenuItem>().Where(actions.ContainsKey).ToArray();
+            foreach (var item in commands)
+            {
+                var getCommand = actions[item];
+                item.Click += (_, _) =>
+                {
+                    if (Se.Settings.Appearance.HighlightFrequentMenuCommands && state.Vm is { } vm &&
+                        FrequentMenuCommands.CommandName(vm, getCommand(vm)) is { } name)
+                    {
+                        FrequentMenuCommands.Record(scope, name, DateTimeOffset.UtcNow);
+                    }
+                };
+            }
+
+            NativeMenuItem[] previous = [];
+            menu.Opening += (_, _) =>
+            {
+                if (state.Vm is not { } vm || (!Se.Settings.Appearance.HighlightFrequentMenuCommands && previous.Length == 0))
+                {
+                    return;
+                }
+
+                var top = FrequentMenuCommands.Top(scope, commands.Where(i => i.IsVisible && i.IsEnabled),
+                    i => FrequentMenuCommands.CommandName(vm, actions[i](vm)), DateTimeOffset.UtcNow).ToArray();
+                if (previous.Length > 0 || top.Length > 0)
+                {
+                    MacWindowsMenuInterop.EmphasizeCommands(path, previous, top);
+                    previous = top;
+                }
+            };
+        }
+
+        Watch(fileItems, nameof(l.File), Clean(l.File));
+        Watch(importItems, "File/Import", Clean(l.File), Clean(l.Import));
+        Watch(exportItems, "File/Export", Clean(l.File), Clean(l.Export));
+        Watch(editItems, nameof(l.Edit), Clean(l.Edit));
+        Watch(toolItems, nameof(l.Tools), Clean(l.Tools));
+        Watch(spellItems, nameof(l.SpellCheckTitle), Clean(l.SpellCheckTitle));
+        Watch(videoItems, nameof(l.Video), Clean(l.Video));
+        Watch(videoMoreItems, "Video/More", Clean(l.Video), Clean(Se.Language.General.More));
+        Watch(syncItems, nameof(l.Synchronization), Clean(l.Synchronization));
+        Watch(translateItems, nameof(l.Translate), Clean(l.Translate));
+        Watch(optionsItems, nameof(l.Options), Clean(l.Options));
+        Watch(helpItems, nameof(l.HelpTitle), Clean(l.HelpTitle));
+        Watch(assaItems, nameof(l.AssaTools), Clean(l.AssaTools));
+        Watch(ssaItems, nameof(l.SsaTools), Clean(l.SsaTools));
+
         _building = null;
 
         UpdateWindowMenus();

@@ -56,6 +56,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.File),
             Header = l.File,
             Items =
             {
@@ -164,6 +165,7 @@ public static class InitMenu
                 new Separator(),
                 new MenuItem
                 {
+                    Name = nameof(l.Import),
                     Header = l.Import,
                     Items =
                     {
@@ -218,6 +220,7 @@ public static class InitMenu
                 },
                 new MenuItem
                 {
+                    Name = nameof(l.Export),
                     Header = l.Export,
                     Items =
                     {
@@ -365,6 +368,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.Edit),
             Header = l.Edit,
             Items =
             {
@@ -468,6 +472,7 @@ public static class InitMenu
 
         var menuItemTools = new MenuItem
         {
+            Name = nameof(l.Tools),
             Header = l.Tools,
         };
         menu.Items.Add(menuItemTools);
@@ -638,6 +643,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.SpellCheckTitle),
             Header = l.SpellCheckTitle,
             Items =
             {
@@ -759,6 +765,7 @@ public static class InitMenu
 
         var menuItemVideoMore = new MenuItem
         {
+            Name = nameof(Se.Language.General.More),
             Header = Se.Language.General.More,
             [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsVideoLoaded)),
         };
@@ -770,6 +777,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.Video),
             Header = l.Video,
             Items =
             {
@@ -967,6 +975,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.Synchronization),
             Header = l.Synchronization,
             Items =
             {
@@ -1005,6 +1014,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.Translate),
             Header = l.Translate,
             Items =
             {
@@ -1023,6 +1033,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.Options),
             Header = l.Options,
             Items =
             {
@@ -1051,6 +1062,7 @@ public static class InitMenu
 
         menu.Items.Add(new MenuItem
         {
+            Name = nameof(l.HelpTitle),
             Header = l.HelpTitle,
             Items =
             {
@@ -1140,6 +1152,7 @@ public static class InitMenu
 
         var menuItemAssaTools = new MenuItem
         {
+            Name = nameof(l.AssaTools),
             Header = l.AssaTools,
             [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsFormatAssa)),
         };
@@ -1160,6 +1173,7 @@ public static class InitMenu
 
         var menuItemSsaTools = new MenuItem
         {
+            Name = nameof(l.SsaTools),
             Header = l.SsaTools,
             [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.IsFormatSsa)),
         };
@@ -1179,6 +1193,15 @@ public static class InitMenu
             Command = vm.ShowSsaAttachmentsCommand,
         });
         menu.Items.Add(menuItemSsaTools);
+
+        foreach (var parent in menu.Items.OfType<MenuItem>().Where(i => i.Name != null))
+        {
+            FrequentMenuCommands.Watch(vm, parent, parent.Name!);
+            foreach (var child in parent.Items.OfType<MenuItem>().Where(i => i.Name != null))
+            {
+                FrequentMenuCommands.Watch(vm, child, parent.Name + "/" + child.Name);
+            }
+        }
     }
 
     private static void PopulateRecentMenu<T>(

@@ -18,6 +18,7 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 - `main-window-theme-classic.png` — Main window in the Classic theme
 - `main-window-layout.png` — Main window layout
 - `main-menu-bar.png` — Menu bar with a menu expanded
+- `frequent-menu.png` — Three frequently used commands in the Edit menu
 - `main-toolbar.png` — Toolbar buttons
 - `main-subtitle-grid.png` — Subtitle grid with some lines selected
 - `main-text-editor.png` — Text editor with time code controls

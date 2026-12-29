@@ -4283,6 +4283,8 @@
       "waveformToolbarItems": "Bølgeform-værktøjslinjeelementer",
       "matchIconColorToTheme": "Tilpas ikonfarven til temaets forgrundsfarve",
       "animateEmptyVideoBackdrop": "Animer tom videobaggrund",
+      "highlightFrequentMenuCommands": "Vis ofte brugte menupunkter med fed skrift",
+      "highlightFrequentMenuCommandsHint": "Vis op til tre menupunkter pr. menu med fed skrift efter fem anvendelser. Nyere valg tæller mere.",
       "subtitlePreviewProperties": "Egenskaber til forhåndsvisning af undertekster",
       "usePositionFromSubtitleFile": "Brug position fra undertekstfilen (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Margen er en del af undertekstområdet",

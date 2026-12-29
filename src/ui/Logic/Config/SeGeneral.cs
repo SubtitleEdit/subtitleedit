@@ -319,6 +319,7 @@ public partial class SeGeneral
     /// time (SE 4 parity). Capped at ten entries by the dialog.
     /// </summary>
     public List<string> CommandPaletteHistory { get; set; } = [];
+    public Dictionary<string, MenuCommandUsage> MenuCommandHistory { get; set; } = [];
     public List<long> VideoOffsetHistoryInMs { get; set; } = new List<long>();
 
     // The "Set video offset" switches, remembered so reopening the dialog (to Reset, say) does
