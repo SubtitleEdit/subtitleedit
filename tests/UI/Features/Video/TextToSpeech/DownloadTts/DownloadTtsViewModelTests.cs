@@ -1,4 +1,6 @@
 using System.IO.Compression;
+using Avalonia.Headless.XUnit;
+using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Voices;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.DownloadTts;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Logic.Compression;
@@ -8,6 +10,23 @@ namespace UITests.Features.Video.TextToSpeech.DownloadTts;
 public sealed class DownloadTtsViewModelTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("Piper upgrade ").FullName;
+
+    [AvaloniaFact]
+    public void PiperVoices_UsesUpdatedCatalogAndKeepsInstalledRetiredVoices()
+    {
+        File.WriteAllText(Path.Combine(_folder, "PiperVoices.json"), "{}");
+        const string retired = "en_US-danny-low.onnx";
+        File.WriteAllText(Path.Combine(_folder, retired), "model");
+        File.WriteAllText(Path.Combine(_folder, retired + ".json"), "config");
+
+        var voices = Piper.LoadVoices(_folder).Select(v => Assert.IsType<PiperVoice>(v.EngineVoice)).ToArray();
+        Assert.Contains(voices, v => v.ModelShort == "as_IN-rasa_female-medium.onnx");
+        Assert.Contains(voices, v => v.ModelShort == "en_US-danny-medium.onnx");
+        Assert.Contains(voices, v => v.ModelShort == retired && v.Quality == "custom");
+
+        File.WriteAllText(Path.Combine(_folder, Piper.VoiceCacheFileName), "{}");
+        Assert.Single(Piper.LoadVoices(_folder)); // Only the installed custom voice remains.
+    }
 
     [Fact]
     public void InstallPiper_PreservesVoicesAndInstallsTheEngineBesideThem()
@@ -25,10 +44,12 @@ public sealed class DownloadTtsViewModelTests : IDisposable
         Assert.Equal("new runtime", File.ReadAllText(Path.Combine(_folder, Piper.EngineFolderName, Piper.ExecutableName)));
     }
 
-    [Fact]
-    public void InstallPiper_UsesPreviousPackagedEngineUntilUpgrade()
+    [Theory]
+    [InlineData("engine-1.8.0")]
+    [InlineData("engine-1.9.2")]
+    public void InstallPiper_UsesPreviousPackagedEngineUntilUpgrade(string previousEngine)
     {
-        var previous = Directory.CreateDirectory(Path.Combine(_folder, "engine-1.8.0")).FullName;
+        var previous = Directory.CreateDirectory(Path.Combine(_folder, previousEngine)).FullName;
         var executable = Path.Combine(previous, Piper.ExecutableName);
         File.WriteAllText(executable, "previous runtime");
         Assert.Equal(executable, Piper.GetPiperExecutableFileName(_folder));

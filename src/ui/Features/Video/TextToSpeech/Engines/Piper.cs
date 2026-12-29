@@ -67,20 +67,27 @@ public class Piper : ITtsEngine
         return $"{Name}";
     }
 
+    // Key manual refreshes to the bundled rhasspy/piper-voices revision so an old
+    // PiperVoices.json copied by a previous install cannot hide new voices.
+    internal const string VoiceCacheFileName = "PiperVoices-b35e8d70.json";
+
     public Task<Voice[]> GetVoices(string language)
     {
-        var piperFolder = GetSetPiperFolder();
+        return Task.FromResult(LoadVoices(GetSetPiperFolder()));
+    }
 
-        var voiceFileName = Path.Combine(piperFolder, "PiperVoices.json");
-        if (!File.Exists(voiceFileName))
+    internal static Voice[] LoadVoices(string folder)
+    {
+        var cache = Path.Combine(folder, VoiceCacheFileName);
+        if (File.Exists(cache))
         {
-            var uri = new Uri("avares://SubtitleEdit/Assets/TextToSpeech/PiperVoices.json");
-            using var stream = AssetLoader.Open(uri);
-            using var fileStream = File.Create(voiceFileName);
-            stream.CopyTo(fileStream);
+            return Map(File.ReadAllText(cache), folder);
         }
 
-        return Task.FromResult(Map(voiceFileName));
+        var uri = new Uri("avares://SubtitleEdit/Assets/TextToSpeech/PiperVoices.json");
+        using var stream = AssetLoader.Open(uri);
+        using var reader = new StreamReader(stream);
+        return Map(reader.ReadToEnd(), folder);
     }
 
     public bool IsVoiceInstalled(Voice voice)
@@ -115,17 +122,14 @@ public class Piper : ITtsEngine
 
     internal static string GetPiperExecutableFileName(string folder)
     {
-        var packagedPath = Path.Combine(folder, EngineFolderName, ExecutableName);
-        if (File.Exists(packagedPath))
+        // Keep previous packaged engines usable until the user accepts the update.
+        foreach (var engine in new[] { EngineFolderName, "engine-1.9.2", "engine-1.8.0" })
         {
-            return packagedPath;
-        }
-
-        // Keep the previous packaged engine usable until the user accepts the update.
-        var previousPath = Path.Combine(folder, "engine-1.8.0", ExecutableName);
-        if (File.Exists(previousPath))
-        {
-            return previousPath;
+            var path = Path.Combine(folder, engine, ExecutableName);
+            if (File.Exists(path))
+            {
+                return path;
+            }
         }
 
         var legacyPath = Path.Combine(folder, ExecutableName);
@@ -153,15 +157,14 @@ public class Piper : ITtsEngine
         return Task.FromResult(Array.Empty<TtsLanguage>());
     }
 
-    private static Voice[] Map(string voiceFileName)
+    private static Voice[] Map(string json, string folder)
     {
-        if (string.IsNullOrWhiteSpace(voiceFileName))
+        if (string.IsNullOrWhiteSpace(json))
         {
             return [];
         }
 
         var result = new List<Voice>();
-        var json = File.ReadAllText(voiceFileName);
         var parser = new SeJsonParser();
         var arr = parser.GetRootElements(json);
 
@@ -197,7 +200,7 @@ public class Piper : ITtsEngine
 
         // Must run after the official voices are parsed - the "already known" filter
         // compares against them, so downloaded official models are not re-listed as custom.
-        AddCustomVoices(result);
+        AddCustomVoices(result, folder);
 
         return result.ToArray();
     }
@@ -208,7 +211,7 @@ public class Piper : ITtsEngine
     /// Model/Config hold bare file names - Speak runs piper with the Piper folder as working
     /// directory, so bare names resolve the same way as downloaded voices.
     /// </summary>
-    private static void AddCustomVoices(List<Voice> result)
+    private static void AddCustomVoices(List<Voice> result, string folder)
     {
         var knownModelNames = result
             .Select(v => v.EngineVoice)
@@ -216,7 +219,7 @@ public class Piper : ITtsEngine
             .Select(v => v.ModelShort)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var modelFileName in Directory.GetFiles(GetSetPiperFolder(), "*.onnx"))
+        foreach (var modelFileName in Directory.GetFiles(folder, "*.onnx"))
         {
             var modelNameOnly = Path.GetFileName(modelFileName);
             if (knownModelNames.Contains(modelNameOnly))
@@ -238,11 +241,9 @@ public class Piper : ITtsEngine
 
     public async Task<Voice[]> RefreshVoices(string language, CancellationToken cancellationToken)
     {
-        var ms = new MemoryStream();
-        await  _ttsDownloadService.DownloadPiperVoiceList(ms, null, cancellationToken);
-        // Must match the file GetVoices reads ("PiperVoices.json") - the refresh used to save to
-        // "voices.json", which nothing reads, so newly published upstream voices never appeared.
-        await File.WriteAllBytesAsync(Path.Combine(GetSetPiperFolder(), "PiperVoices.json"), ms.ToArray(), cancellationToken);
+        using var ms = new MemoryStream();
+        await _ttsDownloadService.DownloadPiperVoiceList(ms, null, cancellationToken);
+        await File.WriteAllBytesAsync(Path.Combine(GetSetPiperFolder(), VoiceCacheFileName), ms.ToArray(), cancellationToken);
         return await GetVoices(language);
     }
 
