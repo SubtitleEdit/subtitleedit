@@ -258,7 +258,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 // A line only names its region when it differs from the body's - with
                 // <body region="bottom"> just the top-aligned lines get region="top" (#16257).
                 string wantedRegion = null;
-                if (text.StartsWith("{\\an7}", StringComparison.Ordinal) || text.StartsWith("{\\an8}", StringComparison.Ordinal) || text.StartsWith("{\\an9}", StringComparison.Ordinal))
+                var alignment = SubtitlePositionToAssa.GetLeadingAlignment(text, allowCombined: true);
+                if (alignment >= 7)
                 {
                     if (hasTopRegion)
                     {
@@ -277,9 +278,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     paragraph.Attributes.Append(regionP);
                 }
 
-                if (text.StartsWith("{\\an", StringComparison.Ordinal) && text.Length > 6 && text[5] == '}')
+                if (alignment != 0)
                 {
-                    text = text.Remove(0, 6);
+                    // The editor can combine alignment and formatting, e.g. {\an8\i1}.
+                    text = text[5] == '}' ? text.Remove(0, 6) : text.Remove(1, 4);
                 }
 
                 if (convertedFromSubStationAlpha)
