@@ -1362,10 +1362,10 @@ public partial class AudioVisualizer : Control
         // Handle both vertical (Y) and horizontal (X) trackpad scrolling
         var scrollDelta = delta;
         
-        // If Y delta is negligible but X delta is significant (trackpad horizontal scroll)
-        if (Math.Abs(delta) < 0.1 && Math.Abs(e.Delta.X) > 0.1)
+        // Mostly sideways (trackpad horizontal scroll): negative X means toward the right, as in Avalonia's ScrollViewer
+        if (Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y))
         {
-            scrollDelta = InvertMouseWheel ? -e.Delta.X : e.Delta.X;
+            scrollDelta = -e.Delta.X;
         }
 
         // SE 4 parity: seek the video position (step forward/back) instead of scrolling the view.
