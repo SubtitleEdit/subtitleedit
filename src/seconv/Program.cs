@@ -30,6 +30,11 @@ internal class Program
         // Encoding code pages and the headless EBU UI helper are wired by the
         // module initializer in SeConv.Core.Bootstrap.
 
+        return Run(args);
+    }
+
+    internal static int Run(string[] args)
+    {
         // Before the convert-oriented rewrites below, which would read the database path as
         // a positional format.
         if (args.Length > 0 && args[0].TrimStart('/', '-').Equals("optimize-nocr", StringComparison.OrdinalIgnoreCase))
@@ -188,7 +193,7 @@ internal class Program
         var missingValue = FindMissingOptionValue(args);
         if (missingValue != null)
         {
-            return ReportUsageError($"Option '{missingValue}' expects a value but none was provided.", json);
+            return ReportError($"Option '{missingValue}' expects a value but none was provided.", json);
         }
 
         try
@@ -198,14 +203,14 @@ internal class Program
         }
         catch (CommandAppException ex)
         {
-            return ReportUsageError(DescribeParseFailure(ex, args), json);
+            return ReportError(DescribeParseFailure(ex, args), json);
         }
         catch (Exception ex)
         {
             var message = ex.InnerException != null
                 ? $"{ex.Message}: {ex.InnerException.Message}"
                 : ex.Message;
-            return ReportUsageError($"Fatal error: {message}", json);
+            return ReportError($"Fatal error: {message}", json);
         }
     }
 
@@ -222,19 +227,23 @@ internal class Program
     }
 
     /// <summary>
-    /// Prints a usage/parse failure and returns exit code 1. Under <c>--json</c> the error
+    /// Prints a command failure and returns exit code 1. Under <c>--json</c> the error
     /// goes out in the same envelope a failed conversion uses, so a caller parsing stdout
     /// never has to handle a sudden switch to plain text.
     /// </summary>
-    private static int ReportUsageError(string message, bool json)
+    private static int ReportError(string message, bool json, string? usage = null)
     {
         if (json)
         {
-            Console.Out.WriteLine(JsonOut.UsageError(message));
+            Console.Out.WriteLine(JsonOut.UsageError(usage == null ? message : $"{message} {usage}"));
         }
         else
         {
             AnsiConsole.MarkupLineInterpolated($"[red]Error: {message}[/]");
+            if (usage != null)
+            {
+                AnsiConsole.MarkupLineInterpolated($"[dim]{usage}[/]");
+            }
         }
 
         return 1;
@@ -614,9 +623,8 @@ internal class Program
 
         if (positional.Length != 1)
         {
-            AnsiConsole.MarkupLine("[red]Error: 'seconv info' requires exactly one file argument.[/]");
-            AnsiConsole.MarkupLine("[dim]Usage: seconv info <file> [[--json]][/]");
-            return 1;
+            return ReportError("'seconv info' requires exactly one file argument.", json,
+                "Usage: seconv info <file> [--json]");
         }
 
         try
@@ -627,15 +635,7 @@ internal class Program
         }
         catch (Exception ex)
         {
-            if (json)
-            {
-                Console.Error.WriteLine($"{{\"error\": {System.Text.Json.JsonSerializer.Serialize(ex.Message)}}}");
-            }
-            else
-            {
-                AnsiConsole.MarkupLineInterpolated($"[red]Error: {ex.Message}[/]");
-            }
-            return 1;
+            return ReportError(ex.Message, json);
         }
     }
 
@@ -652,16 +652,23 @@ internal class Program
 
         if (patterns.Length == 0)
         {
-            AnsiConsole.MarkupLine("[red]Error: 'seconv lint' requires at least one file or pattern.[/]");
-            AnsiConsole.MarkupLine("[dim]Usage: seconv lint <pattern>... [[--json]][/]");
-            return 1;
+            return ReportError("'seconv lint' requires at least one file or pattern.", json,
+                "Usage: seconv lint <pattern>... [--json]");
         }
 
-        var files = ExpandPatterns(patterns);
+        List<string> files;
+        try
+        {
+            files = ExpandPatterns(patterns);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return ReportError(ex.Message, json);
+        }
+
         if (files.Count == 0)
         {
-            AnsiConsole.MarkupLine("[yellow]No files matched.[/]");
-            return 1;
+            return ReportError("No files matched.", json);
         }
 
         var reports = new List<LintReport>();
@@ -706,48 +713,48 @@ internal class Program
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i];
-            var name = arg.TrimStart('/', '-');
-
-            // Only "output" itself, optionally with :value or =value, so a Unix path like
-            // /outputs/Latin.nocr stays the input file.
-            var rest = name.StartsWith("output", StringComparison.OrdinalIgnoreCase) ? name.Substring("output".Length) : null;
-            var isOutputOption = rest != null && (rest.Length == 0 || rest[0] is ':' or '=') &&
-                                 (LooksLikeOption(arg) || arg.StartsWith("/output", StringComparison.OrdinalIgnoreCase));
-            if (isOutputOption)
+            if (IsJsonFlag(arg))
             {
-                if (rest!.Length > 0)
+                continue;
+            }
+
+            if (IsOutputOption(arg))
+            {
+                var separator = arg.IndexOfAny([':', '=']);
+                if (separator >= 0)
                 {
-                    output = rest.Substring(1);
+                    output = arg[(separator + 1)..];
+                }
+                else if (i + 1 < args.Length && !LooksLikeOption(args[i + 1]) &&
+                         !IsJsonFlag(args[i + 1]) && !IsOutputOption(args[i + 1]))
+                {
+                    output = args[++i];
                 }
                 else
                 {
-                    // A bare --output with no value is an error, not "optimize in place".
-                    output = i + 1 < args.Length ? args[++i] : string.Empty;
+                    output = null;
+                }
+
+                if (string.IsNullOrWhiteSpace(output))
+                {
+                    return ReportError("Option '--output' requires a path.", json);
                 }
 
                 continue;
             }
 
-            if (!LooksLikeOption(arg) && !arg.Equals("/json", StringComparison.OrdinalIgnoreCase))
+            if (LooksLikeOption(arg))
             {
-                positional.Add(arg);
+                return ReportError($"Unknown option '{arg}' for 'seconv optimize-nocr'.", json);
             }
+
+            positional.Add(arg);
         }
 
-        if (positional.Count != 1 || output == string.Empty)
+        if (positional.Count != 1)
         {
-            const string usage = "Usage: seconv optimize-nocr <database.nocr> [--output:<path>] [--json]";
-            if (json)
-            {
-                Console.Error.WriteLine($"{{\"error\": {JsonOut.Serialize("'seconv optimize-nocr' requires exactly one .nocr file. " + usage)}}}");
-            }
-            else
-            {
-                AnsiConsole.MarkupLine("[red]Error: 'seconv optimize-nocr' requires exactly one .nocr file.[/]");
-                AnsiConsole.MarkupLine($"[dim]{Markup.Escape(usage)}[/]");
-            }
-
-            return 1;
+            return ReportError("'seconv optimize-nocr' requires exactly one .nocr file.", json,
+                "Usage: seconv optimize-nocr <database.nocr> [--output:<path>] [--json]");
         }
 
         var input = positional[0];
@@ -797,24 +804,30 @@ internal class Program
         }
         catch (Exception ex)
         {
-            if (json)
-            {
-                Console.Error.WriteLine($"{{\"error\": {System.Text.Json.JsonSerializer.Serialize(ex.Message)}}}");
-            }
-            else
-            {
-                AnsiConsole.MarkupLineInterpolated($"[red]Error: {ex.Message}[/]");
-            }
-
-            return 1;
+            return ReportError(ex.Message, json);
         }
     }
 
-    private static bool HasJsonFlag(string[] args) =>
-        args.Any(a =>
-            a.Equals("--json", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("-json", StringComparison.OrdinalIgnoreCase) ||
-            a.Equals("/json", StringComparison.OrdinalIgnoreCase));
+    // Match /output and its inline values without treating /outputs/Latin.nocr as an option.
+    private static bool IsOutputOption(string arg)
+    {
+        if (!LooksLikeOption(arg) && !arg.StartsWith("/output", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var name = arg.TrimStart('/', '-');
+        return name.Equals("output", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("output:", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("output=", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool HasJsonFlag(string[] args) => args.Any(IsJsonFlag);
+
+    private static bool IsJsonFlag(string arg) =>
+        arg.Equals("--json", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("-json", StringComparison.OrdinalIgnoreCase) ||
+        arg.Equals("/json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Expands shell glob patterns (e.g. <c>*.srt</c>) into a flat list of existing
