@@ -497,6 +497,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var cues = new List<(string Start, string End, string Text)>();
             var arrayDepth = 0;
             var wordDepth = -1;
+            var translationDepth = -1;
             var sawTimedWord = false;
             var hasOuterCaptions = false;
             for (var i = 0; i < json.Length; i++)
@@ -510,6 +511,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     if (arrayDepth == wordDepth)
                     {
                         wordDepth = -1;
+                    }
+
+                    if (arrayDepth == translationDepth)
+                    {
+                        translationDepth = -1;
                     }
 
                     arrayDepth--;
@@ -556,7 +562,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         cues.RemoveRange(cue.FirstChild, cues.Count - cue.FirstChild);
                     }
 
-                    if (parents.Count > 0 && arrayDepth > parents.Peek().ArrayDepth)
+                    // A timed translation array belongs to its caption, just like a single
+                    // translation object. Keep its entries only if the parent isn't a cue.
+                    if (translationDepth < 0 && parents.Count > 0 && arrayDepth > parents.Peek().ArrayDepth)
                     {
                         parents.Peek().HasCueList = true;
                     }
@@ -609,6 +617,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                             // Types 8 and 8b share time keys with Type 24. Keep the
                             // existing detection order for those ambiguous files.
                             return ReadLegacyFields(json, startTag, endTag, textTag);
+                        }
+                        else if (translationDepth < 0 && (key == "translation" || key == "translations") && value < json.Length && json[value] == '[')
+                        {
+                            translationDepth = arrayDepth + 1;
                         }
                         else if (wordDepth < 0 && (key == "words" || key == "tokens") && value < json.Length && json[value] == '[')
                         {

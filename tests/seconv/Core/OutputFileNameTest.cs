@@ -357,10 +357,25 @@ public class OutputFileNameTest : IDisposable
     {
         var stem = new string('a', 251);
         var path = Path.Combine(_tempRoot, stem + ".sub");
-        var first = VobSubExtractor.InsertStreamIndex(path, 12);
+        var first = VobSubExtractor.StreamPath(path, 12);
         Assert.Equal(stem[..248] + ".12.sub", Path.GetFileName(first));
         File.WriteAllText(Path.ChangeExtension(first, ".idx"), "keep");
-        Assert.Equal(stem[..246] + "_2.12.sub", Path.GetFileName(VobSubExtractor.InsertStreamIndex(path, 12)));
+        Assert.Equal(stem[..246] + "_2.12.sub", Path.GetFileName(VobSubExtractor.StreamPath(path, 12)));
+    }
+
+    [Fact]
+    public void LongDvdNamesKeepStreamNumberInForcedCopies()
+    {
+        var path = Path.Combine(_tempRoot, new string('a', 251) + ".sub");
+        Assert.EndsWith(".0.forced.sub", VobSubExtractor.StreamPath(path, 0, forced: true));
+        Assert.EndsWith(".1.forced.sub", VobSubExtractor.StreamPath(path, 1, forced: true));
+    }
+
+    [Fact]
+    public void ShortenedForcedCopyCannotReplaceFullDvdOutput()
+    {
+        var path = Path.Combine(_tempRoot, new string('a', 244) + ".forced.sub");
+        Assert.EndsWith("_2.forced.sub", VobSubExtractor.StreamPath(path, null, forced: true));
     }
 
     [Fact]

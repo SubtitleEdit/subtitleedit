@@ -29,7 +29,7 @@ internal static class VobSubExtractor
 
     /// <summary>
     /// Parse <paramref name="vobFiles"/> (treated as one logical title) and write
-    /// one .sub + .idx pair per discovered subpicture stream. <paramref name="subOutputPath"/>
+    /// the requested full and/or forced .sub + .idx pairs per stream. <paramref name="subOutputPath"/>
     /// must already end in <c>.sub</c>; when there's more than one stream, the
     /// stream index is inserted before the extension (<c>movie.sub</c> →
     /// <c>movie.0.sub</c>, <c>movie.1.sub</c>, …) and the matching .idx is
@@ -41,7 +41,8 @@ internal static class VobSubExtractor
     /// is ripped cell by cell with exact time codes. Otherwise every VOB is read and the PTS
     /// restarts are stitched from the NAV packs.
     /// </summary>
-    public static ExtractionResult Extract(IReadOnlyList<string> vobFiles, string subOutputPath, int? dvdTitleNumber = null)
+    public static ExtractionResult Extract(IReadOnlyList<string> vobFiles, string subOutputPath, int? dvdTitleNumber,
+        ConversionOptions options, Action<int, int, int> reportForcedCues)
     {
         if (vobFiles.Count == 0)
         {
@@ -106,16 +107,54 @@ internal static class VobSubExtractor
             .OrderBy(g => g.Key)
             .ToList();
 
-        var outputs = new List<StreamOutput>(streams.Count);
+        var pending = new List<(string Path, int StreamId, List<VobSubMergedPack> Packs)>();
         for (var i = 0; i < streams.Count; i++)
         {
             var streamId = streams[i].Key;
             var streamPacks = streams[i].OrderBy(p => p.StartTime.Ticks).ToList();
 
-            var outputPath = streams.Count == 1
-                ? subOutputPath
-                : InsertStreamIndex(subOutputPath, i);
+            int? index = streams.Count == 1 ? null : i;
+            var outputPath = StreamPath(subOutputPath, index);
 
+            if (options.ForcedCues != ForcedCuesMode.Only)
+            {
+                pending.Add((outputPath, streamId, streamPacks));
+            }
+
+            if (options.ForcedCues != ForcedCuesMode.All)
+            {
+                var forced = streamPacks.Where(pack => pack.IsForced).ToList();
+                reportForcedCues(streamId, forced.Count, streamPacks.Count);
+                if (forced.Count > 0)
+                {
+                    if (options.ForcedCues == ForcedCuesMode.Both || string.IsNullOrEmpty(options.OutputFilename))
+                    {
+                        outputPath = StreamPath(subOutputPath, index, forced: true);
+                    }
+
+                    pending.Add((outputPath, streamId, forced));
+                }
+            }
+        }
+
+        // Check every actual pair before writing any stream, including forced copies.
+        if (!options.Overwrite)
+        {
+            foreach (var output in pending)
+            {
+                foreach (var path in new[] { output.Path, Path.ChangeExtension(output.Path, ".idx") })
+                {
+                    if (Path.Exists(path))
+                    {
+                        throw new IOException($"Output file already exists: {path}. Pass --overwrite to replace it.");
+                    }
+                }
+            }
+        }
+
+        var outputs = new List<StreamOutput>(pending.Count);
+        foreach (var (outputPath, streamId, streamPacks) in pending)
+        {
             var languageCode = ifo?.GetLanguageCode(streamId);
             var language = string.IsNullOrEmpty(languageCode) ? null : DvdSubtitleLanguage.GetLanguageOrNull(languageCode);
             // Via a temp .sub/.idx pair renamed into place when both are complete: a failed or
@@ -154,19 +193,25 @@ internal static class VobSubExtractor
 
         return DvdTitle.GetDefault(titles);
     }
-    /// <summary>
-    /// Inserts <paramref name="index"/> before the <c>.sub</c> extension —
-    /// <c>movie.sub</c> with index 2 → <c>movie.2.sub</c>.
-    /// </summary>
-    internal static string InsertStreamIndex(string subOutputPath, int index)
+
+    // Reserve the stream number and forced token together so truncation cannot
+    // collapse different streams onto the same file.
+    internal static string StreamPath(string subOutputPath, int? index, bool forced = false)
     {
+        if (index == null && !forced)
+        {
+            return subOutputPath;
+        }
+
         var dir = Path.GetDirectoryName(subOutputPath) ?? string.Empty;
         var stem = Path.GetFileNameWithoutExtension(subOutputPath);
-        var suffix = $".{index}.sub";
+        var suffix = (index.HasValue ? $".{index}" : "") + (forced ? ".forced.sub" : ".sub");
         var path = FileNameLengthHelper.Combine(dir, stem, suffix);
         if (Path.GetFileName(path) != stem + suffix)
         {
-            for (var n = 2; Path.Exists(path) || Path.Exists(Path.ChangeExtension(path, ".idx")); n++)
+            // The unnumbered full file may itself end in ".forced" and be at the length limit.
+            for (var n = 2; path.Equals(subOutputPath, StringComparison.OrdinalIgnoreCase) ||
+                            Path.Exists(path) || Path.Exists(Path.ChangeExtension(path, ".idx")); n++)
             {
                 path = FileNameLengthHelper.Combine(dir, stem, $"_{n}{suffix}");
             }
@@ -234,7 +279,7 @@ internal static class VobSubExtractor
             // them — passing only BottomCenter would discard the SubPicture's
             // ImageDisplayArea and re-anchor every cue at the bottom.
             var pos = pack.GetPosition();
-            var p = new Paragraph(pack.StartTimeCode, pack.EndTimeCode, string.Empty);
+            var p = new Paragraph(pack.StartTimeCode, pack.EndTimeCode, string.Empty) { Forced = pack.IsForced };
             writer.WriteParagraph(p, bmp, BluRayContentAlignment.BottomCenter, new SKPoint(pos.Left, pos.Top));
             written++;
         }

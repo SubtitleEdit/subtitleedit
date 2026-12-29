@@ -500,30 +500,12 @@ internal class SubtitleConverter
             outputBase = FileNameLengthHelper.Combine(outputFolder, stem, ".sub");
         }
 
-        // Overwrite check is best-effort against the base path. Multi-stream DVDs land
-        // additional outputs at <stem>.<n>.sub which we can't predict without parsing —
-        // those existing files will be overwritten silently. Acceptable for now since
-        // multi-stream DVDs are rare and the user opted into the batch by passing all VOBs.
-        if (!options.Overwrite)
-        {
-            var pair = new[] { outputBase, Path.ChangeExtension(outputBase, ".idx") };
-            foreach (var p in pair)
-            {
-                if (File.Exists(p))
-                {
-                    result.Errors.Add($"Output file already exists: {p}. Pass --overwrite to replace it.");
-                    result.FailedFiles = vobFiles.Count;
-                    return result;
-                }
-            }
-        }
-
         if (!options.Quiet)
         {
             var label = vobFiles.Count == 1
                 ? Path.GetFileName(vobFiles[0])
                 : $"{vobFiles.Count} VOB files";
-            AnsiConsole.MarkupInterpolated($"[dim]vob:[/] [cyan]{label}[/] [dim]->[/] [green]{outputBase}[/]...");
+            AnsiConsole.MarkupInterpolated($"[dim]vob:[/] [cyan]{label}[/]...");
         }
 
         try
@@ -536,7 +518,8 @@ internal class SubtitleConverter
             }
 
             int? dvdTitleNumber = options.TrackNumbers.Count == 1 ? options.TrackNumbers[0] : null;
-            var extraction = VobSubExtractor.Extract(vobFiles, outputBase, dvdTitleNumber);
+            var extraction = VobSubExtractor.Extract(vobFiles, outputBase, dvdTitleNumber, options,
+                (stream, count, total) => ReportForcedCues(vobFiles[0], stream, count, total, options, result));
             var outputs = extraction.Outputs;
             if (!options.Quiet)
             {
@@ -548,6 +531,12 @@ internal class SubtitleConverter
             {
                 var warning = $"{extraction.EncryptedPacks} of {extraction.TotalPacks} subtitle packets are still CSS encrypted - the VOB files were copied without decrypting, so some subtitle images are garbled. Decrypt the DVD with a DVD ripping tool first.";
                 result.Warnings.Add(warning); // listed in the summary at the end
+            }
+
+            if (outputs.Count == 0)
+            {
+                // All streams were skipped by --forced-cues:only.
+                return result;
             }
 
             result.SuccessfulFiles = vobFiles.Count;
@@ -572,12 +561,12 @@ internal class SubtitleConverter
             {
                 if (outputs.Count == 1)
                 {
-                    AnsiConsole.MarkupLine($" [green]done ({outputs[0].Written} subtitle(s)).[/]");
+                    AnsiConsole.MarkupLineInterpolated($" [green]{outputs[0].Path}[/] ({outputs[0].Written} subtitle(s)).");
                 }
                 else
                 {
                     var totalWritten = outputs.Sum(o => o.Written);
-                    AnsiConsole.MarkupLine($" [green]done ({totalWritten} subtitle(s) across {outputs.Count} streams).[/]");
+                    AnsiConsole.MarkupLine($" [green]done ({totalWritten} subtitle(s) across {outputs.Count} files).[/]");
                     foreach (var o in outputs)
                     {
                         AnsiConsole.MarkupLineInterpolated($"  [dim]stream 0x{o.StreamId:X2}:[/] [green]{o.Path}[/] ({o.Written})");
@@ -1359,8 +1348,10 @@ internal class SubtitleConverter
     {
         bool TryReserve(string path) => usedNames == null || usedNames.Add(Path.GetFullPath(path));
 
-        bool Taken(string path) => Path.Exists(path) ||
-            (path.EndsWith(".sub", StringComparison.OrdinalIgnoreCase) && Path.Exists(Path.ChangeExtension(path, ".idx")));
+        bool IndexExists(string path) => path.EndsWith(".sub", StringComparison.OrdinalIgnoreCase) &&
+            Path.Exists(Path.ChangeExtension(path, ".idx"));
+
+        bool Taken(string path) => Path.Exists(path) || IndexExists(path);
 
         string folder;
         string stem;
@@ -1376,7 +1367,7 @@ internal class SubtitleConverter
             folder = Path.GetDirectoryName(path) ?? string.Empty;
             stem = Path.GetFileNameWithoutExtension(path);
             extension = Path.GetExtension(path);
-            if ((options.Overwrite || !File.Exists(path)) && TryReserve(path))
+            if ((options.Overwrite || (!File.Exists(path) && !IndexExists(path))) && TryReserve(path))
             {
                 return path;
             }

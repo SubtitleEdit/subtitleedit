@@ -172,6 +172,89 @@ public class ForcedCuesTest : IDisposable
         Assert.Contains(result.Warnings, w => w.Contains("no embedded forced cues detected"));
     }
 
+    [Fact]
+    public async Task Both_ExplicitVobSubNameProtectsExistingForcedIndex()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(_tempRoot, "out_Both"));
+        var index = Path.Combine(folder.FullName, "out.forced.idx");
+        File.WriteAllText(index, "original");
+
+        var (result, output) = await ConvertAsync(WriteSup(false, true), ForcedCuesMode.Both, "vobsub", "out.sub");
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Equal("original", File.ReadAllText(index));
+        Assert.True(File.Exists(Path.Combine(output, "out.forced_2.sub")));
+        Assert.True(File.Exists(Path.Combine(output, "out.forced_2.idx")));
+    }
+
+    // VobSub .sub files contain DVD subpicture packets. Use them as a tiny video-free VOB.
+    private async Task<string> WriteVob(params bool[] flags)
+    {
+        var (dvd, folder) = await ConvertAsync(WriteSup(flags), ForcedCuesMode.All, "vobsub");
+        Assert.True(dvd.Success, string.Join("; ", dvd.Errors));
+        var input = Path.Combine(_tempRoot, "VTS_01_1.VOB");
+        File.Copy(Path.Combine(folder, "Movie.sub"), input);
+        return input;
+    }
+
+    [Theory]
+    [InlineData("only", null, "VTS_01.forced")]
+    [InlineData("only", "custom.sub", "custom")]
+    [InlineData("both", "custom.sub", "custom.forced")]
+    public async Task Vob_FiltersAndPreservesForcedCommands(string value, string? name, string stem)
+    {
+        var input = await WriteVob(false, true, false);
+        var mode = ConvertCommand.ParseForcedCues(value)!.Value;
+        var (result, folder) = await ConvertAsync(input, mode, "vobsub", name);
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        Assert.Empty(result.Warnings);
+        Assert.Equal(mode == ForcedCuesMode.Both ? 4 : 2, Directory.GetFiles(folder).Length);
+        if (mode == ForcedCuesMode.Both)
+        {
+            Assert.Equal(3, File.ReadLines(Path.Combine(folder, "custom.idx")).Count(l => l.StartsWith("timestamp:")));
+        }
+
+        var cues = BitmapSubtitleLoader.LoadVobSub(Path.Combine(folder, stem + ".sub"), Path.Combine(folder, stem + ".idx"), true);
+        try
+        {
+            var cue = Assert.Single(cues);
+            Assert.True(cue.IsForced);
+            Assert.Equal(5000, cue.StartTime.TotalMilliseconds);
+        }
+        finally
+        {
+            foreach (var cue in cues)
+            {
+                cue.Dispose();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Vob_BothChecksForcedIndexBeforeWritingFullStream()
+    {
+        var input = await WriteVob(false, true);
+        var folder = Directory.CreateDirectory(Path.Combine(_tempRoot, "out_Both"));
+        var index = Path.Combine(folder.FullName, "custom.forced.idx");
+        File.WriteAllText(index, "original");
+
+        var (result, output) = await ConvertAsync(input, ForcedCuesMode.Both, "vobsub", "custom.sub");
+
+        Assert.Contains("already exists", Assert.Single(result.Errors));
+        Assert.Equal(index, Assert.Single(Directory.GetFiles(output)));
+        Assert.Equal("original", File.ReadAllText(index));
+    }
+
+    [Fact]
+    public async Task Vob_OnlyWithoutForcedCuesWarnsAndSkipsOutput()
+    {
+        var (result, folder) = await ConvertAsync(await WriteVob(false), ForcedCuesMode.Only, "vobsub");
+        Assert.Empty(result.Errors);
+        Assert.Contains("no embedded forced cues detected", Assert.Single(result.Warnings));
+        Assert.Empty(Directory.GetFiles(folder));
+    }
+
     // #18166: parse the written PGS data to check flags as well as which cues survived.
     [Theory]
     [InlineData("all", null)]
