@@ -738,13 +738,16 @@ internal static class ContainerSubtitleLoader
 
     private static List<LoadedTrack> LoadMcc(string filePath)
     {
+        // No empty last line (as SplitToLines gives): a caption still on screen at the end of the
+        // file is only added when the last line has data.
+        var lines = File.ReadAllLines(filePath, LanguageAutoDetect.GetEncodingFromFile(filePath)).ToList();
         var mcc = new MacCaption10();
-        if (!mcc.IsMine(null, filePath))
+        if (!mcc.IsMine(lines, filePath))
         {
             throw new InvalidOperationException($"File is not a valid MCC subtitle: {filePath}");
         }
         var subtitle = new Subtitle();
-        mcc.LoadSubtitle(subtitle, null, filePath);
+        mcc.LoadSubtitle(subtitle, lines, filePath);
         subtitle.Renumber();
         return [new LoadedTrack(subtitle, mcc, string.Empty, null)];
     }
