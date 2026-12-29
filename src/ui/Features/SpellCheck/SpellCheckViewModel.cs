@@ -84,6 +84,10 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
     public TextBox TextBoxWordNotFound { get; internal set; }
 
     private readonly ISpellCheckManager _spellCheckManager;
+    private WordSpellCheckWorker? _wordWorker;
+    private List<WordSpellCheckLanguage> _wordLanguages = new();
+    private bool _closed;
+    [ObservableProperty] private bool _isChecking;
     private readonly IWindowService _windowService;
     private readonly IFileHelper _fileHelper;
     private readonly IBluRayHelper _bluRayHelper;
@@ -126,9 +130,9 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         if (Se.Settings.SpellCheck.SpellCheckProvider == SeSpellCheck.SpellCheckMsWord && WordSpellCheck.IsWordInstalled())
         {
             _spellCheckManager.WordSpellChecker = new WordSpellCheck();
-            _spellCheckManager.WordSpellChecker.Initialize();
         }
 
+        IsChecking = _spellCheckManager.WordSpellChecker != null;
         _spellCheckManager.OnWordChanged += (sender, e) =>
         {
             UpdateChangedWordInUi(e.FromWord, e.ToWord, e.WordIndex, e.Paragraph);
@@ -150,7 +154,10 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         Paragraphs = new ObservableCollection<SubtitleLineViewModel>();
         _currentSpellCheckWord = new SpellCheckWord();
 
-        LoadDictionaries();
+        if (!IsChecking)
+        {
+            LoadDictionaries();
+        }
     }
 
     private void UpdateChangedWordInUi(string fromWord, string toWord, int wordIndex, SubtitleLineViewModel paragraph)
@@ -165,7 +172,7 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
 
     internal void OnDictionaryChanged()
     {
-        if (SelectedDictionary == null)
+        if (_closed || IsChecking || SelectedDictionary == null)
         {
             return;
         }
@@ -178,8 +185,7 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         {
             if (Dictionaries.Count > 0)
             {
-                var languages = _spellCheckManager.WordSpellChecker.GetInstalledLanguages();
-                var selectedLanguage = languages.FirstOrDefault(l => l.Name == SelectedDictionary?.Name);
+                var selectedLanguage = _wordLanguages.FirstOrDefault(l => l.Name == SelectedDictionary?.Name);
                 if (selectedLanguage != null)
                 {
                     _spellCheckManager.SetWordLanguage(selectedLanguage);
@@ -197,7 +203,7 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
                 SpellCheckDictionaryDisplay.GetTwoLetterLanguageCode(SelectedDictionary));
         }
 
-        ReCheckCurrentWordAfterDictionaryChange();
+        DoSpellCheck(recheck: true);
     }
 
     /// <summary>
@@ -206,20 +212,25 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
     /// misspelling; otherwise the suggestion list is refreshed for the new dictionary.
     /// No-op until a check is underway and a flagged word is on screen.
     /// </summary>
-    private void ReCheckCurrentWordAfterDictionaryChange()
+    private async Task<bool> ReCheckCurrentWordAfterDictionaryChange()
     {
         if (_lastSpellCheckResult == null || SelectedParagraph == null || string.IsNullOrEmpty(WordNotFoundOriginal))
         {
-            return;
+            return false;
         }
 
-        if (_spellCheckManager.IsWordCorrect(_currentSpellCheckWord, SelectedParagraph.Text))
+        var word = _currentSpellCheckWord;
+        var text = SelectedParagraph.Text;
+        var original = WordNotFoundOriginal;
+        List<string>? Recheck() => _spellCheckManager.IsWordCorrect(word, text)
+            ? null : _spellCheckManager.GetSuggestions(original);
+
+        var suggestions = _wordWorker == null ? Recheck() : await _wordWorker.RunAsync(Recheck);
+        if (_closed || suggestions == null)
         {
-            DoSpellCheck();
-            return;
+            return !_closed;
         }
 
-        var suggestions = _spellCheckManager.GetSuggestions(WordNotFoundOriginal);
         Suggestions.Clear();
         foreach (var suggestion in suggestions)
         {
@@ -228,13 +239,14 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
 
         AreSuggestionsAvailable = true;
         SelectedSuggestion = suggestions.Count > 0 ? suggestions[0] : string.Empty;
+        return false;
     }
 
     private void LoadDictionaries()
     {
         if (_spellCheckManager.WordSpellChecker != null)
         {
-            var languages = _spellCheckManager.WordSpellChecker.GetInstalledLanguages();
+            var languages = _wordLanguages;
             Dictionaries.Clear();
             foreach (var language in languages)
             {
@@ -458,7 +470,10 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         IsPlayVisible = playLine != null;
         Paragraphs.Clear();
         Paragraphs.AddRange(paragraphs);
-        SetLanguage(spellCheckDictionary);
+        if (!IsChecking)
+        {
+            SetLanguage(spellCheckDictionary);
+        }
 
         // Auto-attach the image source from the most recent OCR session so the original
         // bitmaps show up automatically when spell-checking OCR'd text - no manual load
@@ -476,16 +491,44 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
             {
                 try
                 {
-                    await StartSpellCheckAsync(selectedSubtitleIndex);
+                    if (!_closed)
+                    {
+                        await StartSpellCheckAsync(selectedSubtitleIndex, spellCheckDictionary);
+                    }
+                }
+                catch (OperationCanceledException) when (_closed)
+                {
                 }
                 catch (Exception exception)
                 {
-                    // Without this the task was discarded and any failure in here was lost,
-                    // leaving the window up with no word, no text and no suggestions.
                     Se.LogError(exception, "Spell check could not be started");
+                    if (!_closed && Window != null)
+                    {
+                        await MessageBox.Show(Window, Se.Language.General.Error, exception.Message,
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        Window.Close();
+                    }
                 }
             },
             DispatcherPriority.Background);
+    }
+
+    internal async Task InitializeWordAsync(SpellCheckDictionaryDisplay? dictionary)
+    {
+        var word = _spellCheckManager.WordSpellChecker!;
+        _wordWorker = new WordSpellCheckWorker(word);
+        var languages = await _wordWorker.RunAsync(() =>
+            word.Initialize() ? word.GetInstalledLanguages() : new List<WordSpellCheckLanguage>());
+        _wordWorker.ThrowIfStopped();
+        if (languages.Count == 0)
+        {
+            throw new InvalidOperationException(string.Format(Se.Language.General.ErrorX, Se.Language.Options.Settings.SpellCheckEngineMsWord));
+        }
+
+        _wordLanguages = languages;
+        LoadDictionaries();
+        SetLanguage(dictionary);
+        IsChecking = false;
     }
 
     /// <summary>
@@ -494,15 +537,19 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
     /// closes the dialog without checking. The chosen start line is remembered so the scan can
     /// later offer to wrap back to the top.
     /// </summary>
-    private async Task StartSpellCheckAsync(int? selectedSubtitleIndex)
+    private async Task StartSpellCheckAsync(int? selectedSubtitleIndex, SpellCheckDictionaryDisplay? dictionary)
     {
-        // The view model is initialized before the window service shows the dialog, and the
-        // Background pass it yields for (YieldForPendingFlyoutDismissAsync) runs this posted
-        // callback before window.ShowDialog(). The window therefore exists but is not on screen
-        // yet, and a message box owned by a window that is not visible throws - which used to
-        // leave the spell check window blank whenever the prompt below was needed, i.e. for
-        // every line except the first one.
+        // The window service can yield before ShowDialog. Wait for a visible owner for prompts.
         await WaitForWindowShownAsync();
+        if (_closed)
+        {
+            return;
+        }
+
+        if (_spellCheckManager.WordSpellChecker != null)
+        {
+            await InitializeWordAsync(dictionary);
+        }
 
         // Make sure a summary of changes is reported even when the user closes early (Esc / X),
         // not only when the run completes or "Done" is pressed.
@@ -707,7 +754,7 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
 
         try
         {
-            var languages = wordSpellChecker.GetInstalledLanguages();
+            var languages = _wordLanguages;
 
             if (pickedDictionary != null && SelectWordLanguage(languages, l => l.Name.Equals(pickedDictionary.Name, StringComparison.OrdinalIgnoreCase)))
             {
@@ -1125,7 +1172,45 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
         DoSpellCheck();
     }
 
-    private void DoSpellCheck()
+    private async void DoSpellCheck(bool recheck = false)
+    {
+        if (_closed || IsChecking)
+        {
+            return;
+        }
+
+        IsChecking = _wordWorker != null;
+        try
+        {
+            if (recheck && !await ReCheckCurrentWordAfterDictionaryChange())
+            {
+                return;
+            }
+
+            await ScanAsync();
+        }
+        catch (OperationCanceledException) when (_closed)
+        {
+        }
+        catch (Exception exception)
+        {
+            Se.LogError(exception, "Spell check failed");
+            if (!_closed)
+            {
+                ShowStatus(string.Format(Se.Language.General.ErrorX, exception.Message));
+            }
+        }
+        finally
+        {
+            if (!_closed && IsChecking)
+            {
+                IsChecking = false;
+                TextBoxWordNotFound.Focus();
+            }
+        }
+    }
+
+    private async Task ScanAsync()
     {
         if (Dictionaries.Count == 0)
         {
@@ -1143,7 +1228,12 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
             return;
         }
 
-        var results = _spellCheckManager.CheckSpelling(Paragraphs, _lastSpellCheckResult, _stopBeforeLineIndex);
+        var results = await _spellCheckManager.CheckSpellingAsync(Paragraphs, _lastSpellCheckResult, _stopBeforeLineIndex, _wordWorker);
+        if (_closed)
+        {
+            return;
+        }
+
         if (results.Count > 0)
         {
             WordNotFoundOriginal = results[0].Word.Text;
@@ -1181,6 +1271,11 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
             // Reached the end after starting mid-list: offer to wrap back and check the top part.
             Dispatcher.UIThread.Post(async () =>
             {
+                if (_closed)
+                {
+                    return;
+                }
+
                 var answer = Window == null
                     ? MessageBoxResult.No
                     : await MessageBox.Show(
@@ -1279,6 +1374,8 @@ public partial class SpellCheckViewModel : ObservableObject, IClosingCleanup
 
     public void OnClosingCleanup()
     {
+        _closed = true;
+        _wordWorker?.Dispose();
         _statusTimer?.StopAndDispose(StatusTimerElapsed);
         _statusTimer = null;
 

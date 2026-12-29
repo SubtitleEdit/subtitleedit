@@ -50,6 +50,7 @@ public class SpellCheckWindow : Window
         }, 0, 1);
 
         var body = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto") };
+        body.Bind(IsEnabledProperty, new Binding("!" + nameof(SpellCheckViewModel.IsChecking)));
         body.Add(MakeLineSection(vm), 0);
         body.Add(columns, 1);
         var sourceImageSection = MakeSourceImageSection(vm);
@@ -397,10 +398,15 @@ public class SpellCheckWindow : Window
             ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,*"),
             ColumnSpacing = 4,
         };
+        panelLeft.Bind(IsEnabledProperty, new Binding("!" + nameof(SpellCheckViewModel.IsChecking)));
         panelLeft.Add(comboBoxDictionary, 0, 0);
         panelLeft.Add(buttonDictionaryBrowse, 0, 1);
         panelLeft.Add(buttonUseAlwaysList, 0, 2);
+        labelStatus.Bind(IsVisibleProperty, new Binding("!" + nameof(SpellCheckViewModel.IsChecking)));
         panelLeft.Add(labelStatus, 0, 3);
+        var waiting = new TextBlock { Text = Se.Language.General.PleaseWait, VerticalAlignment = VerticalAlignment.Center };
+        waiting.Bind(IsVisibleProperty, new Binding(nameof(SpellCheckViewModel.IsChecking)));
+        panelLeft.Add(waiting, 0, 3);
 
         // Icon button left of "Done" to attach/show the source image(s) — a context menu
         // alone isn't reliable on macOS (panels without a background aren't hit-tested).

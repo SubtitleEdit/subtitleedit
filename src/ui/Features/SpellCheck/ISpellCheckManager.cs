@@ -1,5 +1,6 @@
 ﻿using Nikse.SubtitleEdit.Features.Main;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Collections.ObjectModel;
 using Nikse.SubtitleEdit.UiLogic.SpellCheck;
 
@@ -10,6 +11,9 @@ public interface ISpellCheckManager : ISpellChecker
     event SpellCheckManager.SpellCheckWordChangedHandler? OnWordChanged;
     bool IsWordCorrect(SpellCheckWord word, string allText);
     List<SpellCheckResult> CheckSpelling(ObservableCollection<SubtitleLineViewModel> subtitles, SpellCheckResult? startFrom = null, int? stopBeforeLineIndex = null);
+    internal Task<List<SpellCheckResult>> CheckSpellingAsync(ObservableCollection<SubtitleLineViewModel> subtitles,
+        SpellCheckResult? startFrom, int? stopBeforeLineIndex, WordSpellCheckWorker? worker)
+        => Task.FromResult(CheckSpelling(subtitles, startFrom, stopBeforeLineIndex));
     int NoOfChangedWords { get; set; }
     int NoOfSkippedWords { get; set; }
     int NoOfCorrectWords { get; set; }

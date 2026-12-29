@@ -37,17 +37,21 @@ public class SpellCheckUserListsTests : TestWithFreshSettings
         public List<string> GetSuggestions(string word) => [];
     }
 
-    private static SpellCheckViewModel MakeDialog(SpellCheckManager manager) =>
-        new(manager, new StubWindowService(), new StubFileHelper(), new BluRayHelper(), new OcrImageSourceHolder());
+    private static async Task<SpellCheckViewModel> MakeDialog(SpellCheckManager manager)
+    {
+        var dialog = new SpellCheckViewModel(manager, new StubWindowService(), new StubFileHelper(), new BluRayHelper(), new OcrImageSourceHolder());
+        await dialog.InitializeWordAsync(null);
+        return dialog;
+    }
 
     private static bool Accepted(SpellCheckManager manager, string word) =>
         manager.IsWordCorrect(new SpellCheckWord { Text = word }, word);
 
     [AvaloniaFact]
-    public void Word_AdditionsFollowLanguageAndSurviveReopening()
+    public async Task Word_AdditionsFollowLanguageAndSurviveReopening()
     {
         var manager = new SpellCheckManager { WordSpellChecker = new FakeWord() };
-        var dialog = MakeDialog(manager);
+        var dialog = await MakeDialog(manager);
         Assert.False(Accepted(manager, "Zorblax"));
         Assert.False(Accepted(manager, "quibblox"));
         dialog.CurrentWord = "Zorblax";
@@ -63,7 +67,7 @@ public class SpellCheckUserListsTests : TestWithFreshSettings
         Assert.True(File.Exists(Path.Combine(Configuration.DictionariesDirectory, "en_US_user.xml")));
 
         var reopened = new SpellCheckManager { WordSpellChecker = new FakeWord() };
-        var next = MakeDialog(reopened);
+        var next = await MakeDialog(reopened);
         Assert.True(Accepted(reopened, "Zorblax"));
         Assert.True(Accepted(reopened, "quibblox"));
         next.SelectedDictionary = next.Dictionaries[1];
@@ -74,13 +78,14 @@ public class SpellCheckUserListsTests : TestWithFreshSettings
         next.OnDictionaryChanged();
         Assert.True(Accepted(reopened, "Zorblax"));
         Assert.True(Accepted(reopened, "quibblox"));
+        next.OnClosingCleanup();
     }
 
     [AvaloniaFact]
-    public void RejectedName_DoesNotRecordAnAdditionOrUndo()
+    public async Task RejectedName_DoesNotRecordAnAdditionOrUndo()
     {
         var manager = new SpellCheckManager { WordSpellChecker = new FakeWord() };
-        var dialog = MakeDialog(manager);
+        var dialog = await MakeDialog(manager);
         dialog.CurrentWord = "123";
         dialog.AddToNamesListCommand.Execute(null);
         dialog.OnClosingCleanup();
@@ -90,10 +95,10 @@ public class SpellCheckUserListsTests : TestWithFreshSettings
     }
 
     [AvaloniaFact]
-    public void FailedSave_DoesNotAcceptWordOrRecordUndo()
+    public async Task FailedSave_DoesNotAcceptWordOrRecordUndo()
     {
         var manager = new SpellCheckManager { WordSpellChecker = new FakeWord() };
-        var dialog = MakeDialog(manager);
+        var dialog = await MakeDialog(manager);
         // A directory in place of the file prevents a write even when running as root.
         Directory.CreateDirectory(Path.Combine(Configuration.DictionariesDirectory, "en_US_user.xml"));
         dialog.CurrentWord = "quibblox";

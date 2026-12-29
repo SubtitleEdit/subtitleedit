@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Linq;
+using System.Threading.Tasks;
 using Nikse.SubtitleEdit.UiLogic.SpellCheck;
 
 namespace Nikse.SubtitleEdit.Features.SpellCheck;
@@ -25,6 +25,14 @@ public class SpellCheckManager : SpellChecker, ISpellCheckManager
     private SpellCheckResult? _currentResult;
 
     public List<SpellCheckResult> CheckSpelling(ObservableCollection<SubtitleLineViewModel> subtitles, SpellCheckResult? startFrom = null, int? stopBeforeLineIndex = null)
+        => CheckSpellingAsync(subtitles, startFrom, stopBeforeLineIndex, null).GetAwaiter().GetResult();
+
+    Task<List<SpellCheckResult>> ISpellCheckManager.CheckSpellingAsync(ObservableCollection<SubtitleLineViewModel> subtitles,
+        SpellCheckResult? startFrom, int? stopBeforeLineIndex, WordSpellCheckWorker? worker)
+        => CheckSpellingAsync(subtitles, startFrom, stopBeforeLineIndex, worker);
+
+    private async Task<List<SpellCheckResult>> CheckSpellingAsync(ObservableCollection<SubtitleLineViewModel> subtitles,
+        SpellCheckResult? startFrom, int? stopBeforeLineIndex, WordSpellCheckWorker? worker)
     {
         var results = new List<SpellCheckResult>();
 
@@ -43,34 +51,39 @@ public class SpellCheckManager : SpellChecker, ISpellCheckManager
         for (var lineIndex = startLineIndex; lineIndex < endLineIndex; lineIndex++)
         {
             var p = subtitles[lineIndex];
-            var words = SpellCheckWordLists.Split(p.Text);
-
-            for (var wordIndex = startWordIndex; wordIndex < words.Count; wordIndex++)
+            // Work on a snapshot until a replacement or misspelling needs the UI. Never
+            // pass observable paragraphs to Word or raise change notifications on its STA.
+            var index = startWordIndex;
+            while (true)
             {
-                var word = words[wordIndex];
-                var textBefore = p.Text;
-                if (!IsWordCorrect(word, p, words, wordIndex))
+                var text = p.Text;
+                var match = worker == null
+                    ? ScanLine(text, index, null)
+                    : await worker.RunAsync(() => ScanLine(text, index, worker));
+                worker?.ThrowIfStopped();
+                if (match.Word == null)
                 {
-                    results.Add(new SpellCheckResult
-                    {
-                        Paragraph = p,
-                        LineIndex = lineIndex,
-                        WordIndex = wordIndex,
-                        Word = word,
-                        Suggestions = GetSuggestions(word.Text),
-                        IsCommonMisspelling = IsCommonMisspelling(word.Text),
-                    });
-
-                    _currentResult = results.Last();
-                    return results;
+                    break;
                 }
 
-                // A change-all replacement inside IsWordCorrect may alter the line text, invalidating
-                // the indexes of the remaining words, so re-split before checking the next word.
-                if (p.Text != textBefore)
+                if (match.Replacement != null)
                 {
-                    words = SpellCheckWordLists.Split(p.Text);
+                    ReplaceWord(match.Word.Text, match.Replacement, match.Word, p);
+                    index = match.Index + 1;
+                    continue;
                 }
+
+                _currentResult = new SpellCheckResult
+                {
+                    Paragraph = p,
+                    LineIndex = lineIndex,
+                    WordIndex = match.Index,
+                    Word = match.Word,
+                    Suggestions = match.Suggestions!,
+                    IsCommonMisspelling = IsCommonMisspelling(match.Word.Text),
+                };
+                results.Add(_currentResult);
+                return results;
             }
 
             startWordIndex = 0;
@@ -131,10 +144,27 @@ public class SpellCheckManager : SpellChecker, ISpellCheckManager
         ChangeWord(fromWord, toWord, spellCheckWord, p);
     }
 
-    private bool IsWordCorrect(SpellCheckWord spellCheckWord, SubtitleLineViewModel p, List<SpellCheckWord> words, int wordIndex)
+    private (int Index, SpellCheckWord? Word, string? Replacement, List<string>? Suggestions) ScanLine(
+        string text, int start, WordSpellCheckWorker? worker)
     {
+        var words = SpellCheckWordLists.Split(text);
+        for (var i = start; i < words.Count; i++)
+        {
+            worker?.ThrowIfStopped();
+            if (!IsWordCorrect(words[i], text, words, i, out var replacement))
+            {
+                worker?.ThrowIfStopped();
+                return (i, words[i], replacement, replacement == null ? GetSuggestions(words[i].Text) : null);
+            }
+        }
+
+        return default;
+    }
+
+    private bool IsWordCorrect(SpellCheckWord spellCheckWord, string text, List<SpellCheckWord> words, int wordIndex, out string? replacement)
+    {
+        replacement = null;
         var word = spellCheckWord.Text;
-        var text = p.Text;
 
         if (SkipAllList.Contains(word) ||
             (word.StartsWith('\'') || word.EndsWith('\'')) && SkipAllList.Contains(word.Trim('\'')))
@@ -205,14 +235,13 @@ public class SpellCheckManager : SpellChecker, ISpellCheckManager
         // made a fresh run skip these (yet count them as correct) until the first flagged word.
         if (ChangeAllDictionary.ContainsKey(word) && NotSameSpecialEnding(words[wordIndex], ChangeAllDictionary[word], text))
         {
-            ReplaceWord(word, ChangeAllDictionary[word], words[wordIndex], p);
-            return true;
+            replacement = ChangeAllDictionary[word];
+            return false;
         }
 
         if (word.EndsWith('\'') && ChangeAllDictionary.ContainsKey(word.TrimEnd('\'')))
         {
-            ReplaceWord(word, ChangeAllDictionary[word.TrimEnd('\'')] + word.Remove(0, word.TrimEnd('\'').Length), words[wordIndex], p);
-            return true;
+            replacement = ChangeAllDictionary[word.TrimEnd('\'')] + word.Remove(0, word.TrimEnd('\'').Length);
         }
 
         return false;
