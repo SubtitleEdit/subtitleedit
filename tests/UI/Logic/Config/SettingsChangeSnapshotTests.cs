@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Logic.Config;
@@ -11,6 +12,28 @@ namespace UITests.Logic.Config;
 /// </summary>
 public class SettingsChangeSnapshotTests
 {
+    [Fact]
+    public void FileNameDetailsCanBeAppliedWithoutRebuildingThePlayer()
+    {
+        using var scope = new SettingsScope("Video.ShowFrameRateAfterVideoFileName",
+            "Video.ShowResolutionAfterVideoFileName", "Video.FullscreenHideControls");
+        var video = Se.Settings.Video;
+        var before = SettingsChangeSnapshot.Take();
+
+        video.ShowFrameRateAfterVideoFileName = !video.ShowFrameRateAfterVideoFileName;
+        var withRate = SettingsChangeSnapshot.Take();
+        Assert.NotEqual(before, withRate);
+        Assert.True(MainViewModel.OnlyVideoDisplaySettingsChanged(before, withRate));
+
+        video.ShowResolutionAfterVideoFileName = !video.ShowResolutionAfterVideoFileName;
+        var withBoth = SettingsChangeSnapshot.Take();
+        Assert.NotEqual(withRate, withBoth);
+        Assert.True(MainViewModel.OnlyVideoDisplaySettingsChanged(before, withBoth));
+
+        video.FullscreenHideControls = !video.FullscreenHideControls;
+        Assert.False(MainViewModel.OnlyVideoDisplaySettingsChanged(before, SettingsChangeSnapshot.Take()));
+    }
+
     [Fact]
     public void RememberedWindowGeometryIsNotAChange()
     {

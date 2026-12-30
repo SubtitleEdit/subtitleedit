@@ -25,6 +25,8 @@ public class SeVideo
     /// Order and visibility of the controls under the video player (#15286).
     /// </summary>
     public List<SeVideoControlsItem> ControlsItems { get; set; }
+    public bool ShowResolutionAfterVideoFileName { get; set; }
+    public bool ShowFrameRateAfterVideoFileName { get; set; }
 
     // Replaced by ControlsItems - only read to carry an older settings file's choice over
     // (see Se.MigrateVideoControlsItems), and never written back.

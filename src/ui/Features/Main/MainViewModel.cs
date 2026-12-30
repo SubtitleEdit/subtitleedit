@@ -16643,14 +16643,14 @@ public partial class MainViewModel :
         _oldSpectrogramStyle = Se.Settings.Waveform.SpectrogramStyle;
         _oldFfmpegUseCenterChannelOnly = Se.Settings.General.FfmpegUseCenterChannelOnly;
 
-        var oldSettngsSerialized = SettingsChangeSnapshot.Take();
+        var oldSettingsSerialized = SettingsChangeSnapshot.Take();
 
         // Restore the remembered size/state before the window is shown - restoring it on Loaded
         // showed the window at its default size first and then visibly grew/maximized it.
         var viewModel = await ShowDialogAsync<SettingsWindow, SettingsViewModel>(
             vm =>
             {
-                vm.Initialize(this);
+                vm.Initialize(this, oldSettingsSerialized);
                 vm.InitialSearchText = searchText;
             }, UiUtil.RestoreWindowPosition);
 
@@ -16664,28 +16664,12 @@ public partial class MainViewModel :
         // by OK rebuild the layout - and with it the video player - a second time, which is what
         // rewound the video: the second rebuild sampled the position from a player that was
         // still restoring the position the first one gave it (issue #14218).
-        var baselineSerialized = viewModel.AppliedSettingsSnapshot ?? oldSettngsSerialized;
+        var baselineSerialized = viewModel.AppliedSettingsSnapshot ?? oldSettingsSerialized;
         var newSettingsSerialized = SettingsChangeSnapshot.Take();
 
         if (baselineSerialized != newSettingsSerialized)
         {
-            // Apply the video controls layout (order + visibility) directly on
-            // the existing VideoPlayerControl. It only rearranges the existing
-            // controls - no new control, no new native HWND, no layout
-            // rebuild. The full ApplySettings path below only runs when
-            // *other* settings changed, which is what avoided #10815 in beta 26
-            // via the Dispatcher.Post defer but apparently still races the
-            // modal teardown on some Windows configurations (re-reported in
-            // beta 30, comment 4526345049 on the issue). Removing the trigger
-            // entirely for these toggles is more robust than tightening the
-            // defer priority.
-            var vp = GetVideoPlayerControl();
-            if (vp != null)
-            {
-                vp.ApplyControlsLayout(Se.Settings.Video.ControlsItems);
-            }
-
-            if (OnlyVideoPlayerVisibilityFlagsChanged(baselineSerialized, newSettingsSerialized))
+            if (TryApplyVideoDisplaySettings(baselineSerialized, newSettingsSerialized))
             {
                 return;
             }
@@ -16700,17 +16684,22 @@ public partial class MainViewModel :
         }
     }
 
-    /// <summary>
-    /// True iff the two serialized <see cref="Se.Settings"/> snapshots differ
-    /// only in <c>Video.ControlsItems</c>.
-    /// Callers use this to skip the heavyweight <see cref="ApplySettings"/>
-    /// path (which rebuilds the entire layout and recreates the video player's
-    /// native HWND) when the only changes are visibility flags that can be
-    /// applied in place on the existing <see cref="VideoPlayerControl"/>.
-    /// Conservative on parse failure: returns false so the caller still
-    /// performs the full rebuild.
-    /// </summary>
-    private static bool OnlyVideoPlayerVisibilityFlagsChanged(string oldJson, string newJson)
+    // Both Apply and OK can update the controls in place. Recreating the native player
+    // during modal teardown can freeze the main window on Windows (#10815).
+    internal bool TryApplyVideoDisplaySettings(string before, string after)
+    {
+        if (before == after || !OnlyVideoDisplaySettingsChanged(before, after))
+        {
+            return false;
+        }
+
+        var player = GetVideoPlayerControl();
+        player?.ApplyControlsLayout(Se.Settings.Video.ControlsItems);
+        player?.RefreshVideoFileName();
+        return true;
+    }
+
+    internal static bool OnlyVideoDisplaySettingsChanged(string oldJson, string newJson)
     {
         try
         {
@@ -16721,7 +16710,7 @@ public partial class MainViewModel :
                 return false;
             }
 
-            // Mask both flag fields to the same canonical value in both trees.
+            // Mask the display settings to the same canonical value in both trees.
             // If the trees are equal after masking, those flags were the only
             // differences. The fields may legitimately be absent from a JSON
             // snapshot (older settings file), in which case the masking is a
@@ -16744,6 +16733,8 @@ public partial class MainViewModel :
             && videoNode is JsonObject videoObj)
         {
             videoObj["ControlsItems"] = null;
+            videoObj[nameof(SeVideo.ShowFrameRateAfterVideoFileName)] = null;
+            videoObj[nameof(SeVideo.ShowResolutionAfterVideoFileName)] = null;
         }
     }
 
@@ -22550,6 +22541,7 @@ public partial class MainViewModel :
         var parent = (Control)control.Parent!;
 
         _fullScreenVideoPlayerControl = InitVideoPlayer.MakeVideoPlayer();
+        _fullScreenVideoPlayerControl.VideoFileNameSuffix = GetVideoFileNameSuffix;
         _fullScreenVideoPlayerControl.IsFullScreen = true;
         _fullScreenVideoPlayerControl.PreviousSubtitleCommand = PlayPreviousCommand;
         _fullScreenVideoPlayerControl.NextSubtitleCommand = PlayNextCommand;
@@ -32661,6 +32653,7 @@ public partial class MainViewModel :
         _audioTrack = null;
         ApplyFrontCenterAudio(); // off while loading - the new file may be stereo (#17233)
         ClearSubtitleEndPreview();
+        _mediaInfo = null;
         await vp.Open(videoFileName, startPositionSeconds, token);
         if (token.IsCancellationRequested)
         {
@@ -32753,8 +32746,11 @@ public partial class MainViewModel :
         _ = LoadWaveformAndSpectrogram(videoFileName);
         _ = Task.Run(() =>
         {
-            GetMediaInformation(videoFileName);
-            LoadAudioTrackMenuItems();
+            GetMediaInformation(videoFileName, token);
+            if (!token.IsCancellationRequested)
+            {
+                LoadAudioTrackMenuItems();
+            }
         });
     }
 
@@ -33225,12 +33221,37 @@ public partial class MainViewModel :
         StartWaveformExtraction(_videoFileName, trackNumber, peakWaveFileName, spectrogramFileName);
     }
 
-    private void GetMediaInformation(string videoFileName)
+    internal string GetVideoFileNameSuffix(string fileName)
     {
+        return fileName == _videoFileName && _mediaInfo is { } info
+            ? VideoPlayerControl.FormatVideoFileNameSuffix(info, Se.Settings.Video)
+            : string.Empty;
+    }
+
+    private void GetMediaInformation(string videoFileName, CancellationToken token)
+    {
+        FfmpegMediaInfo2 info;
         try
         {
-            _mediaInfo = FfmpegMediaInfo2.Parse(videoFileName);
-            var videoFrameRate = (double)(_mediaInfo?.FramesRate ?? 23.976m);
+            info = FfmpegMediaInfo2.Parse(videoFileName);
+        }
+        catch
+        {
+            // The open already cleared the previous file's metadata.
+            return;
+        }
+
+        // Publish the result on the UI thread, where opens and closes cancel their
+        // predecessors. The same path may have been reopened while FFmpeg ran.
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (token.IsCancellationRequested || videoFileName != _videoFileName)
+            {
+                return;
+            }
+
+            _mediaInfo = info;
+            var videoFrameRate = (double)info.FramesRate;
             if (videoFrameRate > 0)
             {
                 SetSelectedFrameRate(videoFrameRate);
@@ -33239,14 +33260,10 @@ public partial class MainViewModel :
                 _updateAudioVisualizer = true;
             }
 
-            // The resolution check touches the header, the grid rows and possibly shows a dialog:
-            // UI-thread work (this runs on a worker thread from VideoOpenFile).
-            Dispatcher.UIThread.Post(() => _ = SetAssaResolutionFromVideoAsync());
-        }
-        catch
-        {
-            _mediaInfo = null;
-        }
+            VideoPlayerControl?.RefreshVideoFileName();
+            _fullScreenVideoPlayerControl?.RefreshVideoFileName();
+            _ = SetAssaResolutionFromVideoAsync();
+        });
     }
 
     private void SetAssaResolution(bool checkSettings)

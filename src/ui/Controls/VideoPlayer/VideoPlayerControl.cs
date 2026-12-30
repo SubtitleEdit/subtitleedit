@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Logic.VideoPlayers;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
 using Optris.Icons.Avalonia;
@@ -1191,7 +1192,30 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
                 StartAutoHideControls();
             }
 
-            _textBlockVideoFileName.Text = System.IO.Path.GetFileName(videoFileName);
+            RefreshVideoFileName();
+        }
+
+        internal Func<string, string>? VideoFileNameSuffix { get; set; }
+
+        internal static string FormatVideoFileNameSuffix(FfmpegMediaInfo2 info, SeVideo settings)
+        {
+            var details = new List<string>(2);
+            if (settings.ShowFrameRateAfterVideoFileName && info.FramesRate > 0)
+            {
+                details.Add($"{info.FramesRate:0.###} fps");
+            }
+
+            if (settings.ShowResolutionAfterVideoFileName && info.Dimension is { Width: > 0, Height: > 0 })
+            {
+                details.Add($"{info.Dimension.Width}×{info.Dimension.Height}");
+            }
+
+            return details.Count == 0 ? string.Empty : $" ({string.Join(", ", details)})";
+        }
+
+        internal void RefreshVideoFileName()
+        {
+            _textBlockVideoFileName.Text = System.IO.Path.GetFileName(_videoFileName) + VideoFileNameSuffix?.Invoke(_videoFileName);
             UpdateVideoFileNameMaxWidth();
         }
 
