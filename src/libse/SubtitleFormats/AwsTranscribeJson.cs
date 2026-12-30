@@ -1,6 +1,7 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 
@@ -63,24 +64,73 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 items = parser.GetArrayElementsByName(text, "items");
             }
 
+            // AWS emits punctuation as separate items without timestamps. Keep it on the
+            // adjacent word so that the number and timing of the cues stay unchanged.
+            Paragraph previousWord = null;
+            var punctuation = new StringBuilder();
+
+            void FinishWord()
+            {
+                if (previousWord != null && punctuation.Length > 0)
+                {
+                    previousWord.Text += punctuation.ToString();
+                    punctuation.Clear();
+                }
+
+                previousWord = null;
+            }
+
             foreach (string json in items)
             {
                 var start = parser.GetAllTagsByNameAsStrings(json, "start_time").FirstOrDefault();
                 var end = parser.GetAllTagsByNameAsStrings(json, "end_time").FirstOrDefault();
                 var content = parser.GetAllTagsByNameAsStrings(json, "content").FirstOrDefault();
+                if (start == null && end == null && !string.IsNullOrEmpty(content) &&
+                    parser.GetRootElements(json).Any(e => e.Name == "type" && e.Json == "punctuation"))
+                {
+                    var mark = Json.DecodeJsonText(content);
+                    if (mark.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var category = char.GetUnicodeCategory(mark, 0);
+                    if (mark[0] == '¿' || mark[0] == '¡' || category == UnicodeCategory.OpenPunctuation ||
+                        category == UnicodeCategory.InitialQuotePunctuation)
+                    {
+                        // An opening mark starts the next word, even just after a sentence ending.
+                        FinishWord();
+                    }
+                    else if (previousWord == null)
+                    {
+                        continue;
+                    }
+
+                    punctuation.Append(mark);
+                    continue;
+                }
+
+                FinishWord();
                 if (start != null && end != null && !string.IsNullOrEmpty(content))
                 {
-                    if (double.TryParse(start, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var startSeconds) &&
-                        double.TryParse(end, System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var endSeconds))
+                    if (double.TryParse(start, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var startSeconds) &&
+                        double.TryParse(end, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var endSeconds))
                     {
-                        subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(content), startSeconds * TimeCode.BaseUnit, endSeconds * TimeCode.BaseUnit));
+                        var word = Json.DecodeJsonText(content);
+                        previousWord = new Paragraph(punctuation.Length == 0 ? word : punctuation.ToString() + word,
+                            startSeconds * TimeCode.BaseUnit, endSeconds * TimeCode.BaseUnit);
+                        subtitle.Paragraphs.Add(previousWord);
                     }
                     else
                     {
                         _errorCount++;
                     }
                 }
+
+                punctuation.Clear();
             }
+
+            FinishWord();
             subtitle.Renumber();
         }
     }
