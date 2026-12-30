@@ -24,7 +24,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
+using static Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes.ImproveTimeCodesService;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -67,13 +67,6 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _hasResult;
     [ObservableProperty] private AudioVisualizer? _audioVisualizerOriginal;
     [ObservableProperty] private AudioVisualizer? _audioVisualizerAligned;
-
-    private static readonly (WhisperModel Model, string DisplayName)[] IsolationModels =
-    {
-        (SpeechIsolationModel.ToWhisperModel(), SpeechIsolationModel.DisplayName),
-        (HtDemucsModel.ToWhisperModel(), HtDemucsModel.DisplayName),
-        (InworldVoiceIsolatorModel.ToWhisperModel(), InworldVoiceIsolatorModel.DisplayName),
-    };
 
     public static IReadOnlyList<string> SpeechIsolationModelNames { get; } =
         IsolationModels.Select(option => option.DisplayName).ToArray();
@@ -455,23 +448,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         WhisperModel? speechToTextModel,
         (WhisperModel Model, string DisplayName)? isolation)
     {
-        var missing = new List<(WhisperModel Model, string DisplayName)>();
-        var alignerModel = aligner.ToWhisperModel();
-        if (!File.Exists(_engine.GetModelForCmdLine(alignerModel.Name)))
-        {
-            missing.Add((alignerModel, aligner.BaseDisplay));
-        }
-
-        if (isolation is { } separator && !File.Exists(_engine.GetModelForCmdLine(separator.Model.Name)))
-        {
-            missing.Add(separator);
-        }
-
-        if (speechToTextModel != null && !File.Exists(_engine.GetModelForCmdLine(speechToTextModel.Name)))
-        {
-            missing.Add((speechToTextModel, speechToTextModel.Name));
-        }
-
+        var missing = MissingModels(_engine, aligner, speechToTextModel, isolation);
         if (missing.Count == 0)
         {
             return true;
@@ -499,7 +476,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                 return false;
             }
 
-            if (model.Name == alignerModel.Name)
+            if (model.Name == aligner.FileName)
             {
                 OnAlignerModelDownloaded(aligner);
             }
@@ -521,77 +498,6 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             Aligners.Insert(index, aligner);
             SelectedAligner = aligner;
         }
-    }
-
-    /// <summary>
-    /// Every word speech-to-text hears in the audio, or null when it failed - the alignment then
-    /// goes ahead unchecked rather than not at all.
-    /// </summary>
-    private async Task<(List<SpeechToTextCheck.HeardWord>? Words, IReadOnlyList<double>? Restarts)> TranscribeAsync(
-        string audioFileName, string modelPath, CancellationToken cancellationToken)
-    {
-        var l = Se.Language.Tools.ImproveTimeCodes;
-        StatusText = l.TranscribingToCheck;
-        ProgressValue = 0;
-        var progress = new Progress<double>(percent =>
-        {
-            ProgressValue = percent;
-            StatusText = $"{l.TranscribingToCheck} {percent:0}%";
-        });
-
-        var language = string.IsNullOrEmpty(_languageCode) ? "auto" : _languageCode;
-        var transcriber = new CrispAsrWordTranscriber(
-            _engine.GetExecutable(), _engine.BackendName, modelPath, CrispAsrWordTranscriber.FindVadModel(_engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
-        try
-        {
-            var words = await Task.Run(() => transcriber.TranscribeAsync(audioFileName, language, progress, cancellationToken), cancellationToken);
-            var restarts = AdjustStart && words.Count > 0
-                ? await Task.Run(() => transcriber.FindSpeechRestartsAsync(audioFileName, language, cancellationToken), cancellationToken)
-                : null;
-            return (words, restarts);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            Se.WriteToolsLog(exception is ForcedAlignerException e ? $"{e.Message}{Environment.NewLine}{e.Detail}" : exception.ToString(), true);
-            return (null, null);
-        }
-    }
-
-    /// <summary>
-    /// Transcribes the short clip files of <see cref="SpeechStartRefiner"/> with the same model
-    /// as the full pass; a failed run counts as the word not heard. No VAD: a clip is a few
-    /// seconds, and with the silence round it cut away crispasr put the words 0.4 s late.
-    /// </summary>
-    private SpeechStartRefiner.ClipTranscriber CreateClipTranscriber(string modelPath, CrispAsrClipServer? server)
-    {
-        var language = string.IsNullOrEmpty(_languageCode) ? "auto" : _languageCode;
-        var transcriber = new CrispAsrWordTranscriber(_engine.GetExecutable(), _engine.BackendName, modelPath, null);
-        return async (waveFileName, cancellationToken) =>
-        {
-            try
-            {
-                if (server != null &&
-                    await server.TryTranscribeAsync(waveFileName, cancellationToken).ConfigureAwait(false) is { } words)
-                {
-                    return words;
-                }
-
-                return await transcriber.TranscribeAsync(waveFileName, language, null, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                Se.WriteToolsLog(exception is ForcedAlignerException e ? $"{e.Message}{Environment.NewLine}{e.Detail}" : exception.ToString(), true);
-                return null;
-            }
-        };
     }
 
     [RelayCommand]
@@ -629,13 +535,8 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var modelPath = _engine.GetModelForCmdLine(aligner.FileName);
-        var speechToTextModelPath = speechToTextModel == null ? null : _engine.GetModelForCmdLine(speechToTextModel.Name);
-
         SaveSettings();
 
-        var isolationFailed = false;
-        var speechToTextFailed = false;
         IsAligning = true;
         IsIdle = false;
         HasResult = false;
@@ -643,140 +544,35 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         StatusText = l.ExtractingAudio;
         _cancellation = new CancellationTokenSource();
         var cancellationToken = _cancellation.Token;
-        var workFolder = Path.Combine(Path.GetTempPath(), "se-improve-time-codes-" + Guid.NewGuid());
 
         try
         {
-            Directory.CreateDirectory(workFolder);
-            var input = isolation is { } selectedModel
-                ? IsolatedSpeechCache.Input.Read(_videoFileName, _audioTrackNumber,
-                    _engine.GetModelForCmdLine(selectedModel.Model.Name))
-                : null;
-            var cachedSpeech = isolation == null ? null : _isolatedSpeech.Find(input);
-            var audioFileName = cachedSpeech ?? Path.Combine(workFolder, "audio.wav");
-            if (cachedSpeech == null && !await ExtractAudioAsync(audioFileName, cancellationToken))
-            {
-                await MessageBox.Show(Window, Se.Language.General.Error, l.ExtractAudioFailed, MessageBoxButtons.OK, MessageBoxIcon.Error);
-                StatusText = l.Intro;
-                return;
-            }
-
-            if (isolation is { } separator)
-            {
-                if (cachedSpeech == null)
+            var service = new ImproveTimeCodesService(_engine, _videoFileName, _audioTrackNumber, _languageCode,
+                (double)MaxShiftSeconds, AdjustStart, AdjustEnd, _isolatedSpeech,
+                (status, percent, indeterminate) =>
                 {
-                    // Indeterminate until the separator reports progress.
-                    StatusText = l.IsolatingSpeech;
-                    IsProgressIndeterminate = true;
-                    var speechFileName = await IsolateSpeechAsync(separator.Model.Name, audioFileName, workFolder, cancellationToken);
-                    IsProgressIndeterminate = false;
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (speechFileName != null)
+                    StatusText = status;
+                    ProgressValue = percent;
+                    IsProgressIndeterminate = indeterminate;
+                }, GenerateSpeechPeaksAsync, success =>
+                {
+                    if (!success)
                     {
-                        audioFileName = _isolatedSpeech.Keep(input, speechFileName);
-                    }
-                    else
-                    {
-                        isolationFailed = true;
                         ShowSpeechOnly = false;
                     }
-                }
-
-                if (!isolationFailed && _speechPeaks != null)
-                {
-                    // Show what the aligner hears - that is what the new time codes were fitted to.
-                    IsSpeechOnlyAvailable = true;
-                    ShowSpeechOnly = true;
-                }
-            }
-
-            // Transcribed from what the aligner hears too: with music and effects gone, fewer
-            // words are misheard.
-            List<SpeechToTextCheck.HeardWord>? heardWords = null;
-            IReadOnlyList<double>? speechRestarts = null;
-            if (speechToTextModelPath != null)
-            {
-                (heardWords, speechRestarts) = await TranscribeAsync(audioFileName, speechToTextModelPath, cancellationToken);
-                speechToTextFailed = heardWords == null;
-            }
-
-            // We wrote this file ourselves: 16 kHz, mono, 16-bit, behind a 44 byte header.
-            var totalSeconds = Math.Max(0, new FileInfo(audioFileName).Length - 44) / (16000.0 * 2);
-
-            var general = Se.Settings.General;
-            var options = new SubtitleRetimer.Options
-            {
-                MaxShiftSeconds = (double)MaxShiftSeconds,
-                AdjustStart = AdjustStart,
-                AdjustEnd = AdjustEnd,
-                MinDurationSeconds = general.SubtitleMinimumDisplayMilliseconds / 1000.0,
-                MaxDurationSeconds = general.SubtitleMaximumDisplayMilliseconds / 1000.0,
-                ReadingCharsPerSecond = general.SubtitleOptimalCharactersPerSeconds,
-                MaxCharsPerSecond = general.SubtitleMaximumCharactersPerSeconds,
-                MinGapSeconds = MinGapSeconds,
-                ParallelBatches = Math.Clamp(Environment.ProcessorCount / 3, 1, 3),
-            };
-
+                    else if (_speechPeaks != null)
+                    {
+                        IsSpeechOnlyAvailable = true;
+                        ShowSpeechOnly = true;
+                    }
+                });
             // An ASSA comment is not shown, let alone spoken: with no text it is left where it is.
             var lines = _originalSubtitles
                 .Select(p => new SubtitleRetimer.Line(p.IsComment ? string.Empty : p.Text ?? string.Empty, p.StartTime.TotalSeconds, p.EndTime.TotalSeconds))
                 .ToList();
 
-            // Further out than the aligner may reach: the heard words bring it close enough first.
-            // Within the max shift the aligner does better on its own, so nothing is changed then.
-            var syncedLines = lines;
-            RoughSync.Result? sync = null;
-            if (heardWords != null)
-            {
-                sync = RoughSync.Measure(lines, heardWords);
-                if (sync != null && sync.MaxAbsOffset > options.MaxShiftSeconds)
-                {
-                    syncedLines = RoughSync.Apply(lines, sync);
-                }
-                else
-                {
-                    sync = null;
-                }
-            }
-
-            var progress = new Progress<SubtitleRetimer.Progress>(p =>
-            {
-                ProgressValue = p.Percent;
-                StatusText = string.Format(l.AligningBatchXOfY, p.BatchIndex, p.BatchCount);
-            });
-
-            using var audio = new FfmpegWindowAudioSource(GetFfmpegPath(), audioFileName, totalSeconds, workFolder);
-            var runner = new CrispAsrAlignOnlyRunner(_engine.GetExecutable(), modelPath, Se.WriteToolsLog);
-
-            // Keeps the model loaded between the clips. Not for "auto", where the server and the
-            // command line may detect the language differently.
-            using var clipServer = heardWords != null && speechToTextModelPath != null &&
-                                   !string.IsNullOrEmpty(_languageCode) && _languageCode != "auto"
-                ? new CrispAsrClipServer(_engine.GetExecutable(), _engine.BackendName, speechToTextModelPath, _languageCode)
-                : null;
-            var startRefiner = heardWords != null && speechToTextModelPath != null
-                ? new SpeechStartRefiner.Context(
-                    audioFileName,
-                    workFolder,
-                    CreateClipTranscriber(speechToTextModelPath, clipServer),
-                    Math.Clamp(Environment.ProcessorCount / 3, 1, 4),
-                    new Progress<(int Done, int Total)>(p =>
-                    {
-                        ProgressValue = p.Total == 0 ? 100 : p.Done * 100.0 / p.Total;
-                        StatusText = string.Format(l.FineTuningStartsXOfY, Math.Min(p.Done + 1, p.Total), p.Total);
-                    }))
-                {
-                    OnClipsCompleted = () => clipServer?.Stop(),
-                }
-                : null;
-            var results = (await Task.Run(
-                () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords, startRefiner, speechRestarts),
-                cancellationToken)).ToArray();
-            if (sync != null)
-            {
-                RoughSync.Merge(lines, syncedLines, results);
-            }
-
+            var (results, sync, isolationFailed, speechToTextFailed) =
+                await service.AlignAsync(lines, aligner, speechToTextModel, isolation, cancellationToken);
             ShowResults(results);
             if (sync != null)
             {
@@ -816,7 +612,6 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             IsIdle = true;
             _cancellation?.Dispose();
             _cancellation = null;
-            TryDeleteFolder(workFolder);
             if (_disposed)
             {
                 _isolatedSpeech.Clear();
@@ -891,7 +686,6 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     /// <summary>Where each line was last put in the aligned waveform, so a drag can be told from it.</summary>
     private SubtitleRetimer.Placement[] _placed = Array.Empty<SubtitleRetimer.Placement>();
 
-    private static double MinGapSeconds => Se.Settings.General.MinimumBetweenLines.GetMilliseconds() / 1000.0;
 
     /// <summary>
     /// The aligned list is the original with every ticked row's new times laid over it, and
@@ -915,16 +709,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                 : new SubtitleRetimer.Placement(row.FallbackStartSeconds, row.FallbackEndSeconds, false);
         }
 
-        if (SnapToShotChanges)
-        {
-            SubtitleRetimer.SnapToShotChanges(original, placements, _shotChanges, MinGapSeconds);
-        }
-
-        SubtitleRetimer.Settle(original, placements, MinGapSeconds);
-        if (Se.Settings.General.UseFrameMode)
-        {
-            SubtitleRetimer.SnapToFrames(original, placements, Se.Settings.General.CurrentFrameRate, MinGapSeconds, GetFrameOffsetSeconds());
-        }
+        ImproveTimeCodesService.Settle(original, placements, SnapToShotChanges ? _shotChanges : null, GetFrameOffsetSeconds);
 
         _placed = placements;
 
@@ -1298,70 +1083,8 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<bool> ExtractAudioAsync(string audioFileName, CancellationToken cancellationToken)
+    private async Task GenerateSpeechPeaksAsync(string stemFileName, CancellationToken cancellationToken)
     {
-        // 16 kHz mono PCM - what every CTC aligner expects. "aresample=async=1:first_pts=0" keeps
-        // gaps in the audio timestamps as silence, or the aligned times after a gap come out early (#15385).
-        // The pad puts the audio on the player's timeline, where the subtitle times are (#16966).
-        var map = SpeechToTextViewModel.BuildAudioMapParameter(_videoFileName, _audioTrackNumber, _videoFileName);
-        var pad = WaveFileExtractor.GetTimelinePadFilter(_videoFileName);
-        var arguments =
-            $"-hide_banner -nostats -loglevel error -y -i \"{_videoFileName}\" -vn {map} -af \"aresample=async=1:first_pts=0{pad}\" -ar 16000 -ac 1 -acodec pcm_s16le \"{audioFileName}\"";
-
-        var (exitCode, _) = await RunProcessAsync(GetFfmpegPath(), arguments, cancellationToken);
-        return exitCode == 0 && File.Exists(audioFileName);
-    }
-
-    /// <summary>
-    /// Splits the speech from music and sound effects with CrispASR's source separation, and
-    /// hands back the speech as 16 kHz mono - or null when that did not work out, in which case
-    /// the caller aligns against the audio it already has.
-    /// </summary>
-    private async Task<string?> IsolateSpeechAsync(
-        string modelFileName, string audioFileName, string workFolder, CancellationToken cancellationToken)
-    {
-        var executable = _engine.GetExecutable();
-        var isInworld = modelFileName == InworldVoiceIsolatorModel.FileName;
-        var stem = isInworld ? InworldVoiceIsolatorModel.SpeechStem : SpeechIsolationModel.SpeechStem;
-        var arguments = SpeechIsolationModel.BuildSeparateArguments(
-            _engine.GetModelForCmdLine(modelFileName), audioFileName, workFolder, stem);
-        if (isInworld)
-        {
-            // CrispASR 0.8.55 qualifies this backend on CPU.
-            arguments += " --no-gpu";
-        }
-
-        Se.WriteToolsLog($"{executable} {arguments}");
-
-        // The separator's per-chunk lines are its only progress (#15176); the audio's length
-        // says how many chunks there will be.
-        var chunkCount = modelFileName switch
-        {
-            InworldVoiceIsolatorModel.FileName => 0, // No per-chunk progress in the default output.
-            HtDemucsModel.FileName => SpeechIsolationProgress.GetChunkCountFromWaveFile(
-                audioFileName, HtDemucsModel.ChunkSamples, HtDemucsModel.StrideSamples),
-            _ => SpeechIsolationProgress.GetChunkCountFromWaveFile(audioFileName),
-        };
-        var progress = new SpeechIsolationProgress(chunkCount);
-        var (exitCode, output) = await RunProcessAsync(executable, arguments, cancellationToken, Path.GetDirectoryName(executable), line =>
-        {
-            if (progress.TryUpdate(line) && progress.Percent is { } percent)
-            {
-                Dispatcher.UIThread.Post(() =>
-                {
-                    IsProgressIndeterminate = false;
-                    ProgressValue = percent;
-                    StatusText = $"{Se.Language.Tools.ImproveTimeCodes.IsolatingSpeech} {percent}%";
-                });
-            }
-        });
-        var stemFileName = SpeechIsolationModel.GetStemFileName(audioFileName, workFolder, stem);
-        if (exitCode != 0 || !File.Exists(stemFileName))
-        {
-            Se.WriteToolsLog($"Speech isolation failed with exit code {exitCode}:{Environment.NewLine}{output}");
-            return null;
-        }
-
         // The waveform of what the aligner is about to hear, made while the stem is still here -
         // and cached where the main window's "Show speech only" looks for it.
         try
@@ -1382,125 +1105,6 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         catch (Exception exception)
         {
             Se.LogError(exception, "Improve time codes: could not make the speech-only waveform");
-        }
-
-        var speechFileName = Path.Combine(workFolder, "speech.wav");
-        // ffmpeg writes a .wav as 16-bit PCM unless told otherwise, which is what the aligner wants.
-        var downmix = "-hide_banner -nostats -loglevel error " + SpeechIsolationModel.BuildDownmixArguments(stemFileName, speechFileName);
-        (exitCode, output) = await RunProcessAsync(GetFfmpegPath(), downmix, cancellationToken);
-
-        // The native-resolution stem can be large, so delete it as soon as the downmix finishes.
-        try
-        {
-            File.Delete(stemFileName);
-        }
-        catch
-        {
-            // The work folder is removed afterwards anyway.
-        }
-
-        if (exitCode != 0 || !File.Exists(speechFileName))
-        {
-            Se.WriteToolsLog($"Speech isolation: ffmpeg could not convert the speech stem (exit code {exitCode}):{Environment.NewLine}{output}");
-            return null;
-        }
-
-        return speechFileName;
-    }
-
-    /// <summary>Runs a process to the end and returns its exit code and output; -1 when it would not start.</summary>
-    private static async Task<(int ExitCode, string Output)> RunProcessAsync(
-        string fileName, string arguments, CancellationToken cancellationToken, string? workingDirectory = null, Action<string>? onOutputLine = null)
-    {
-        using var process = new Process
-        {
-            StartInfo = new ProcessStartInfo(fileName, arguments)
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                StandardErrorEncoding = Encoding.UTF8,
-                RedirectStandardError = true,
-                StandardOutputEncoding = Encoding.UTF8,
-                RedirectStandardOutput = true,
-                WorkingDirectory = workingDirectory ?? string.Empty,
-            },
-        };
-
-        var output = new System.Text.StringBuilder();
-        DataReceivedEventHandler collect = (_, e) =>
-        {
-            if (!string.IsNullOrWhiteSpace(e.Data))
-            {
-                lock (output)
-                {
-                    output.AppendLine(e.Data);
-                }
-
-                onOutputLine?.Invoke(e.Data);
-            }
-        };
-        process.OutputDataReceived += collect;
-        process.ErrorDataReceived += collect;
-
-        try
-        {
-            process.Start();
-        }
-        catch (Exception exception)
-        {
-            Se.LogError(exception, "Could not start " + fileName);
-            return (-1, exception.Message);
-        }
-
-        // Drain both pipes, or a chatty process blocks on a full buffer and never exits.
-        process.BeginErrorReadLine();
-        process.BeginOutputReadLine();
-
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            try
-            {
-                if (!process.HasExited)
-                {
-                    process.Kill(true);
-                }
-            }
-            catch
-            {
-                // It exited on its own in the meantime.
-            }
-
-            throw;
-        }
-
-        lock (output)
-        {
-            return (process.ExitCode, output.ToString());
-        }
-    }
-
-    private static string GetFfmpegPath()
-    {
-        var path = Se.Settings.General.FfmpegPath;
-        return File.Exists(path) ? path : "ffmpeg";
-    }
-
-    private static void TryDeleteFolder(string folder)
-    {
-        try
-        {
-            if (Directory.Exists(folder))
-            {
-                Directory.Delete(folder, true);
-            }
-        }
-        catch
-        {
-            // Temp cleanup is best effort.
         }
     }
 

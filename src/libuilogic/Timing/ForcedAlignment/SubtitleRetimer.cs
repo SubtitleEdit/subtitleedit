@@ -952,6 +952,15 @@ public sealed partial class SubtitleRetimer
     public static bool IsUnconfirmed(LineStatus status)
         => status is LineStatus.LargeMoveUnconfirmed or LineStatus.DisputedBySpeech;
 
+    /// <summary>Apply only moves that need no review, retaining any rough sync fallback.</summary>
+    public static Placement[] DefaultPlacements(IReadOnlyList<Line> lines, IReadOnlyList<LineResult> results)
+    {
+        return results.Select((r, i) => IsMove(r.Status) && !IsUnconfirmed(r.Status)
+            ? new Placement(r.StartSeconds, r.EndSeconds, true)
+            : new Placement(
+                r.Fallback?.StartSeconds ?? lines[i].StartSeconds, r.Fallback?.EndSeconds ?? lines[i].EndSeconds, false)).ToArray();
+    }
+
     // An unconfirmed line is offered unticked, so it stays where it was unless the user takes
     // the move - and its neighbours make room for where it stays. Keeping clear of both of its
     // positions cut a neighbour short for a move that is, as often as not, wrong; when the user
