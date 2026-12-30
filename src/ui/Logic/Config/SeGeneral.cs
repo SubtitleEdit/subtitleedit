@@ -194,6 +194,16 @@ public partial class SeGeneral
     public bool ForceCrLfOnSave { get; set; }
 
     /// <summary>
+    /// Prefer native Wayland on Linux at startup, falling back to X11 when unavailable.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LinuxUseWayland
+    {
+        get => OperatingSystem.IsLinux() ? field ?? false : null;
+        set;
+    }
+
+    /// <summary>
     /// Linux only: copy text via xclip/wl-copy instead of Avalonia's X11 clipboard, which turns
     /// non-ASCII characters into '?' for apps requesting the X11 STRING target (issue #15488).
     /// Falls back to Avalonia when neither tool is installed.
