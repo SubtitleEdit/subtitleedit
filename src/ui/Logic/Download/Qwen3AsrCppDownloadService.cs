@@ -35,10 +35,11 @@ public class Qwen3AsrCppDownloadService : IQwen3AsrCppDownloadService
     // built for the CI runner's CPU (AVX-512 on x64, SVE on arm64); Windows and Linux now ship one
     // ggml CPU module per instruction set and pick the best at run time. It also replaces the
     // Windows/Linux mel spectrogram's direct DFT with a threaded FFT (~4 min saved per hour of
-    // audio) and bumps ggml to 0.28.0.
+    // audio) and bumps ggml to 0.28.0. v0.1.12 updates ggml to 1.3.0 and rejects incompatible
+    // encoder weights before transcription.
     // CPU for every platform, plus Vulkan (GPU) for win64 and linux-x64. When bumping: also prepend the new archive + executable hashes in
     // DownloadHashManager (Qwen3AsrCpp keys) so the update prompt fires for old installs.
-    private const string ReleaseUrlBase = "https://github.com/niksedk/qwen3-asr.cpp/releases/download/v0.1.11/";
+    private const string ReleaseUrlBase = "https://github.com/niksedk/qwen3-asr.cpp/releases/download/v0.1.12/";
     private const string WindowsUrl = ReleaseUrlBase + "qwen3-asr-cpp-win64.zip";
     private const string WindowsVulkanUrl = ReleaseUrlBase + "qwen3-asr-cpp-win64-vulkan.zip";
     private const string MacArmUrl = ReleaseUrlBase + "qwen3-asr-cpp-mac.zip";
