@@ -58,7 +58,8 @@ public sealed partial class SubtitleRetimer
         /// <summary>
         /// Aligner runs going at the same time. Each batch only sets its own lines, so the result
         /// is the same. A batch that runs out of memory alongside others is run
-        /// once more alone and subsequent batches run serially. The audio source has to allow concurrent calls when this is above 1.
+        /// once more alone and subsequent batches run serially. Both the audio source
+        /// and the alignment runner must support concurrent calls when this is above 1.
         /// </summary>
         public int ParallelBatches { get; init; } = 1;
 

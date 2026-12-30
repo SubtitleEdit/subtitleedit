@@ -40,7 +40,7 @@ internal sealed class CrispAsrClipServer : IDisposable
         _backend = backend;
         _model = model;
         _language = language;
-        _httpClient = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { Timeout = TimeSpan.FromMinutes(1) };
+        _httpClient = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(1) };
         _server = new CrispAsrTtsServer("crispasr (clips)", "Improve time codes (CrispASR)", _httpClient);
     }
 
@@ -191,6 +191,8 @@ internal sealed class CrispAsrClipServer : IDisposable
             throw new InvalidDataException("The transcription has no word times.");
         }
     }
+
+    public void Stop() => _server.Stop();
 
     public void Dispose()
     {

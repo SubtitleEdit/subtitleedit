@@ -29,7 +29,11 @@ public static class SpeechStartRefiner
     /// <param name="WorkFolder">Where the clip files are written (and deleted again).</param>
     /// <param name="Parallel">How many clips are transcribed at the same time.</param>
     /// <param name="Progress">Lines swept so far, and how many there are.</param>
-    public sealed record Context(string AudioFileName, string WorkFolder, ClipTranscriber Transcribe, int Parallel = 1, IProgress<(int Done, int Total)>? Progress = null);
+    public sealed record Context(string AudioFileName, string WorkFolder, ClipTranscriber Transcribe, int Parallel = 1, IProgress<(int Done, int Total)>? Progress = null)
+    {
+        /// <summary>Release the speech model before any further forced alignment.</summary>
+        public Action? OnClipsCompleted { get; init; }
+    }
 
     /// <summary>The sweep looks this far round both the aligner's start and the heard one.</summary>
     internal const double SearchSeconds = 0.25;
@@ -123,6 +127,7 @@ public static class SpeechStartRefiner
             return start;
         })).ConfigureAwait(false);
 
+        context.OnClipsCompleted?.Invoke();
         for (var c = 0; c < candidates.Count; c++)
         {
             var index = candidates[c].Index;

@@ -765,6 +765,9 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                         ProgressValue = p.Total == 0 ? 100 : p.Done * 100.0 / p.Total;
                         StatusText = string.Format(l.FineTuningStartsXOfY, Math.Min(p.Done + 1, p.Total), p.Total);
                     }))
+                {
+                    OnClipsCompleted = () => clipServer?.Stop(),
+                }
                 : null;
             var results = (await Task.Run(
                 () => new SubtitleRetimer(runner, audio, options).RetimeAsync(syncedLines, progress, cancellationToken, heardWords, startRefiner, speechRestarts),
