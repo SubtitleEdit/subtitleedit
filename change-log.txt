@@ -3,6 +3,35 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta6 (30th of December 2026)
+
+* Add tracks to the waveform, drag subtitles between tracks and double-click to edit text - thx Ironship
+* Compare two transcripts by timing to find lines that may be missing, even when the wording differs - thx LauraGPT
+* Remember recent command palette actions across restarts and add Clear history
+* Optionally show up to three frequently used commands in bold in each menu
+* Optionally show frame rate and resolution next to the video file name
+* Linux: add an option to use native Wayland with fallback to X11
+* Speed up Improve time codes by reusing Crisp ASR and processing alignment batches in parallel
+* Improve Latin nOCR recognition and spacing in English and Italian Blu-ray subtitles
+* Improve detection of Faroese and Icelandic speech and add swear word replacements for 18 more languages
+* Update Piper voices, llama.cpp, Qwen3 ASR, Qwen3 TTS, Kokoro and OmniVoice
+* Speed up spell checking with Microsoft Word and keep the editor responsive
+* Improve sideways trackpad scrolling and keep waveform focus when editing during startup - thx saltymouse and XMbht
+* Split long lines keeps both parts within the original time codes and preserves ASSA positioning and formatting - thx PreskoBB
+* Keep bilingual rows aligned when removing hearing-impaired text from selected lines
+* Fix word counts for multi-line subtitles and report overlaps in Statistics
+* Preserve inline timestamps when saving WebVTT and preview edited alignment in iTunes Timed Text - thx XMbht
+* Fix TTML offset times and read LRC lyrics beyond 99 minutes - thx PreskoBB
+* Fix drop-frame SCC timing and missing CEA-608 characters - thx ByteGath
+* Preserve tabs and quotation marks in CSV and TSV files and fix SBV timing lines appearing as text - thx ByteGath
+* Keep bracketed JSON captions and open RTF subtitles containing emoji - thx ByteGath and MaxUaLLM
+* Respect maximum reading speed for YouTube transcripts and keep Whisper Raw segments crossing the first hour - thx AndrewCis
+* seconv supports --forced-cues for bitmap subtitles and fixes MCC import - thx Nitin-Alex
+* Update Danish, Greek, Indonesian, Korean, Romanian and Simplified Chinese translations - thx zseqa-sy, 12si27, cosstell62-hash and 2165734441q
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta5 (28th of December 2026)
 
 * Improve time codes can reuse isolated speech when you adjust settings and align again - thx AndrewCis and TB54
