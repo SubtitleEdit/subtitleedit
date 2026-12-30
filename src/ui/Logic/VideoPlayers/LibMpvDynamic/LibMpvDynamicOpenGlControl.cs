@@ -13,6 +13,7 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
 {
     public LibMpvDynamicPlayer? _mpvPlayer;
     private bool _isInitialized;
+    private string _rendererInfo = string.Empty;
 
     // OpenGL delegates for clearing framebuffer
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -38,7 +39,30 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
     {
         base.OnOpenGlInit(gl);
 
-        // Resolve OpenGL functions
+        try
+        {
+            var session = OperatingSystem.IsLinux()
+                ? Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "unknown"
+                : null;
+            _rendererInfo = OpenGlRendererInfo.Describe(gl.Vendor, gl.Renderer, gl.Version, session);
+            if (_mpvPlayer != null)
+            {
+                _mpvPlayer.OpenGlDiagnostics = _rendererInfo;
+            }
+
+            var message = $"libmpv OpenGL: {_rendererInfo}";
+            Se.WriteToolsLog(message);
+            if (OperatingSystem.IsLinux())
+            {
+                Console.Error.WriteLine(message);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Diagnostics must not prevent Avalonia's one-time player initialization.
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
+
         ResolveGlFunctions(gl);
 
         if (!_isInitialized)
@@ -73,7 +97,7 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
             }
             catch (Exception exception)
             {
-                Se.LogError(exception, "LibMpvDynamicOpenGlControl OnOpenGlInit");
+                Se.LogError(exception, $"LibMpvDynamicOpenGlControl OnOpenGlInit: {_rendererInfo}");
             }
         }
     }
@@ -148,8 +172,15 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Render error: {ex.Message}");
+            // Keep the message stable across resizes so the error log can throttle repeated failures.
+            Se.LogError(ex, $"LibMpvDynamicOpenGlControl OnOpenGlRender: {_rendererInfo}");
         }
+    }
+
+    protected override void OnOpenGlLost()
+    {
+        Se.LogError($"libmpv OpenGL context lost: {_rendererInfo}");
+        base.OnOpenGlLost();
     }
 
     protected override void OnOpenGlDeinit(GlInterface gl)

@@ -20,6 +20,8 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
     /// </summary>
     public static string MpvPath = string.Empty;
 
+    internal string OpenGlDiagnostics { get; set; } = string.Empty;
+
     public string PlayerSubName { get; set; } = string.Empty;
     public static int MaxVolume { get; set; } = 130;
 
@@ -1482,6 +1484,12 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         RequestRender?.Invoke();
     }
 
+    private void LogOpenGlError(string error, string operation)
+    {
+        var details = string.IsNullOrEmpty(OpenGlDiagnostics) ? string.Empty : $": {OpenGlDiagnostics}";
+        Se.LogError(new InvalidOperationException(error), $"LibMpvDynamicPlayer {operation}{details}");
+    }
+
     public void InitializeWithOpenGL(GetProcAddress getProcAddress)
     {
         // LoadLib(), not LoadLibraryInternal(): the latter always calls mpv_create() and
@@ -1493,7 +1501,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
 
         if (_mpvInitialize == null || _mpvRenderContextCreate == null || _mpvRenderContextSetUpdateCallback == null)
         {
-            Se.LogError(new InvalidOperationException("MPV delegates not loaded"), "LibMpvDynamicPlayer InitializeWithOpenGL");
+            LogOpenGlError("MPV delegates not loaded", "InitializeWithOpenGL");
             return;
         }
 
@@ -1517,7 +1525,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         var coreInitialized = err >= 0;
         if (!coreInitialized)
         {
-            Se.LogError(new InvalidOperationException(GetErrorString(err)), "LibMpvDynamicPlayer InitializeWithOpenGL mpv_initialize");
+            LogOpenGlError(GetErrorString(err), "InitializeWithOpenGL mpv_initialize");
         }
 
         // Not yet: flipping the core to initialized releases a LoadFile waiting on another
@@ -1565,7 +1573,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
             err = _mpvRenderContextCreate(out _renderContext, _mpv, renderParamsPtr);
             if (err < 0)
             {
-                Se.LogError(new InvalidOperationException(GetErrorString(err)), "LibMpvDynamicPlayer InitializeWithOpenGL mpv_render_context_create");
+                LogOpenGlError(GetErrorString(err), "InitializeWithOpenGL mpv_render_context_create");
             }
 
             // Only the GL thread may free this again - see Dispose / FreeRenderContext.
@@ -1765,7 +1773,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         var err = _mpvRenderContextRender(_renderContext, (IntPtr)renderParams);
         if (err < 0 && err != -2) // -2 = nothing to render
         {
-            Se.LogError(new InvalidOperationException(GetErrorString(err)), "LibMpvDynamicPlayer RenderToFramebuffer mpv_render_context_render");
+            LogOpenGlError(GetErrorString(err), "RenderToFramebuffer mpv_render_context_render");
         }
     }
 
