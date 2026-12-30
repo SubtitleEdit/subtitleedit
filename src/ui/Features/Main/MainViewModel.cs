@@ -16549,10 +16549,18 @@ public partial class MainViewModel :
             return;
         }
 
-        var subtitle = new Subtitle();
+        // Preserve the document's styles and format metadata without touching its cue list.
+        var format = SelectedSubtitleFormat;
+        var encoding = SelectedEncoding;
+        var subtitle = new Subtitle
+        {
+            Header = _subtitle.Header,
+            Footer = _subtitle.Footer,
+            OriginalFormat = _subtitle.OriginalFormat,
+        };
         foreach (var line in lines)
         {
-            subtitle.Paragraphs.Add(line.ToParagraph(SelectedSubtitleFormat));
+            subtitle.Paragraphs.Add(line.ToParagraph(format));
         }
 
         subtitle.Renumber();
@@ -16567,7 +16575,7 @@ public partial class MainViewModel :
 
         var fileName = await _fileHelper.PickSaveSubtitleFile(
             Window,
-            SelectedSubtitleFormat,
+            format,
             suggestedFileName,
             Se.Language.General.SaveFileAsTitle);
 
@@ -16580,23 +16588,34 @@ public partial class MainViewModel :
 
         try
         {
-            // Binary formats (EBU STL, PAC, ...) can't be written as text - use their binary writer.
-            if (SelectedSubtitleFormat is IBinaryPersistableSubtitle binaryFormat)
+            if (format is IBinaryPersistableSubtitle binaryFormat)
             {
-                if (binaryFormat is Ebu)
+                if (!await _subtitleFileWriter.WriteBinaryAsync(fileName, subtitle, binaryFormat, subtitle.OriginalFormat))
                 {
-                    Ebu.EbuUiHelper ??= new UiEbuSaveHelper();
-                }
-
-                using var ms = new MemoryStream();
-                if (binaryFormat.Save(fileName, ms, subtitle, batchMode: true))
-                {
-                    await File.WriteAllBytesAsync(fileName, ms.ToArray());
+                    ShowStatus(string.Format(Se.Language.General.CouldNotSaveFileXErrorY, fileName, string.Empty));
+                    return;
                 }
             }
             else
             {
-                await File.WriteAllTextAsync(fileName, subtitle.ToText(SelectedSubtitleFormat), new UTF8Encoding(true));
+                if (!await ConfirmFormatLimitsBeforeSave(subtitle, format))
+                {
+                    return;
+                }
+
+                var text = subtitle.ToText(format);
+                if (Se.Settings.General.ForceCrLfOnSave)
+                {
+                    text = EncodingHelper.ForceCrLf(text);
+                }
+
+                var outputEncoding = await ChooseSaveEncoding(text, encoding, isAutoSave: false);
+                if (outputEncoding == null)
+                {
+                    return;
+                }
+
+                await _subtitleFileWriter.WriteTextAsync(fileName, text, outputEncoding);
             }
 
             ShowStatus(string.Format(Se.Language.General.SavedChangesToX, fileName));
@@ -31508,46 +31527,50 @@ public partial class MainViewModel :
         }
     }
 
-    /// <summary>
-    /// Returns false if the user cancelled the save because some subtitles exceed the format's limits.
-    /// </summary>
-    /// <summary>
-    /// Code page encodings (Windows-1250, 1252, ...) write the characters they lack as '?', so
-    /// warn before saving and offer UTF-8 instead (#17497, as SE 4 did). "Save as UTF-8" switches
-    /// <see cref="SelectedEncoding"/>, which the caller then writes with. Auto-save never opens a
-    /// dialog: it saves as-is and names the lost characters in the status bar.
-    /// Returns false when the user cancels.
-    /// </summary>
     private async Task<bool> ConfirmEncodingCanSave(string text, bool isAutoSave)
     {
-        if (!Se.Settings.General.ShowEncodingWarning || SelectedEncoding == null || SelectedEncoding.IsUtf8)
+        var encoding = await ChooseSaveEncoding(text, SelectedEncoding, isAutoSave);
+        if (encoding == null)
         {
-            return true;
+            return false;
         }
 
-        var lost = EncodingHelper.GetCharactersNotEncodable(text, SelectedEncoding.Encoding);
+        SelectedEncoding = encoding;
+        return true;
+    }
+
+    // A subset export may need UTF-8 without changing the open document's encoding.
+    // Auto-save only warns in the status bar and never opens a dialog (#17497).
+    private async Task<TextEncoding?> ChooseSaveEncoding(string text, TextEncoding encoding, bool isAutoSave)
+    {
+        if (!Se.Settings.General.ShowEncodingWarning || encoding == null || encoding.IsUtf8)
+        {
+            return encoding;
+        }
+
+        var lost = EncodingHelper.GetCharactersNotEncodable(text, encoding.Encoding);
         if (lost.Count == 0)
         {
-            return true;
+            return encoding;
         }
 
         const int maxShown = 40;
         var characters = string.Join(" ", lost.Take(maxShown)) + (lost.Count > maxShown ? " …" : string.Empty);
         if (isAutoSave)
         {
-            ShowStatus(string.Format(Se.Language.Main.AutoSaveCharactersLostXY, SelectedEncoding.DisplayName, characters));
-            return true;
+            ShowStatus(string.Format(Se.Language.Main.AutoSaveCharactersLostXY, encoding.DisplayName, characters));
+            return encoding;
         }
 
         if (Window == null)
         {
-            return true;
+            return encoding;
         }
 
         var (choice, doNotAskAgain) = await MessageBox.ShowWithDoNotAskAgain(
             Window,
             Se.Language.Main.EncodingWarningTitle,
-            string.Format(Se.Language.Main.EncodingWarningCharactersLostXY, SelectedEncoding.DisplayName, characters),
+            string.Format(Se.Language.Main.EncodingWarningCharactersLostXY, encoding.DisplayName, characters),
             Se.Language.Main.FormatLimitWarningDoNotShowAgain,
             MessageBoxButtons.Cancel,
             MessageBoxIcon.Warning,
@@ -31556,7 +31579,7 @@ public partial class MainViewModel :
 
         if (choice is MessageBoxResult.Cancel or MessageBoxResult.None)
         {
-            return false;
+            return null;
         }
 
         if (doNotAskAgain)
@@ -31569,12 +31592,15 @@ public partial class MainViewModel :
             var utf8Variant = Se.Settings.General.AutoConvertToUtf8WithoutBom
                 ? TextEncoding.Utf8WithoutBom
                 : TextEncoding.Utf8WithBom;
-            SelectedEncoding = Encodings.First(p => p.DisplayName == utf8Variant);
+            encoding = Encodings.First(p => p.DisplayName == utf8Variant);
         }
 
-        return true;
+        return encoding;
     }
 
+    /// <summary>
+    /// Returns false if the user cancelled the save because some subtitles exceed the format's limits.
+    /// </summary>
     private async Task<bool> ConfirmFormatLimitsBeforeSave(Subtitle subtitle, SubtitleFormat format)
     {
         if (!Se.Settings.General.ShowFormatLimitWarning || Window == null)
