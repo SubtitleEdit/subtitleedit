@@ -154,6 +154,11 @@ namespace Nikse.SubtitleEdit
                 // system font, while keeping CJK fallback.
                 if (OperatingSystem.IsLinux())
                 {
+                    if (Se.Settings.General.LinuxUseWayland)
+                    {
+                        appBuilder = appBuilder.UseWaylandWithFallback();
+                    }
+
                     // The system default font is kept when Skia reports one; otherwise
                     // GetLinuxDefaultFontFamilyOverride picks fontconfig's font or Inter. Inter has no
                     // CJK glyphs and Avalonia does not fall back to system fonts from a forced embedded
