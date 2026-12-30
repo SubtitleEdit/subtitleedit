@@ -135,6 +135,28 @@ public class NOcrSpaceDetectorNumberSpaceTests
         Assert.Equal("141 -", Fix(15, Glyph("1"), Glyph("4"), Glyph("1"), Space(28), Glyph("-")));
     }
 
+    [Theory]
+    [InlineData(".", 9, true, "50.000")]
+    [InlineData(",", 9, true, "50,000")]
+    [InlineData(".", 10, true, "50. 000")]
+    [InlineData(",", 10, true, "50, 000")]
+    [InlineData(".", 9, false, "50. 000")]
+    public void ThousandsSeparator_RequiresTightItalicGroup(string separator, int gap, bool italic, string expected)
+    {
+        Assert.Equal(expected, Fix(6, Glyph("5", italic), Glyph("0", italic), Glyph(separator), Space(gap),
+            Glyph("0", italic), Glyph("0", italic), Glyph("0", italic)));
+    }
+
+    [Theory]
+    [InlineData("200", 9, "200.100")]
+    [InlineData("2024", 9, "2024. 100")]
+    [InlineData("200", 0, "200. 100")]
+    public void ItalicPeriod_RequiresAValidLeadingGroupAndMeasuredGap(string prefix, int gap, string expected)
+    {
+        var digits = prefix.Select(c => Glyph(c.ToString(), true));
+        Assert.Equal(expected, Fix(6, [.. digits, Glyph("."), Space(gap), Glyph("1", true), Glyph("0", true), Glyph("0", true)]));
+    }
+
     [Fact]
     public void ItalicDigits_OnlyDigitPairsAreJoined()
     {
