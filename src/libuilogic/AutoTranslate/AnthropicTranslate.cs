@@ -25,6 +25,8 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
         /// </summary>
         public static string[] Models => new[]
         {
+            "claude-sonnet-5-6",
+            "claude-opus-5-6",
             "claude-sonnet-5-5",
             "claude-opus-5-5",
             "claude-haiku-5-5",
