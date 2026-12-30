@@ -244,6 +244,65 @@ public class AppleFormatsSweepTest
         Assert.Equal("<i>Italic</i> and <b>bold</b> text.", reloaded.Paragraphs[0].Text);
     }
 
+    public static TheoryData<SubtitleFormat> FcpXmlFormatsWithStyledRuns => new()
+    {
+        new FinalCutProXml15(),
+        new FinalCutProXml110(),
+        new FinalCutProXml114(),
+        new FinalCutProXmlCaptions(),
+    };
+
+    // The line break or space between two styled runs is a text-style of its own. It was
+    // dropped on load, so a two-line italic dialogue came back as one line.
+    [Theory]
+    [MemberData(nameof(FcpXmlFormatsWithStyledRuns))]
+    public void FcpXmlKeepsWhitespaceBetweenStyledRuns(SubtitleFormat format)
+    {
+        var dialogue = "<i>- Hi.</i>" + Environment.NewLine + "<i>- Hello.</i>";
+        var s = new Subtitle();
+        s.Paragraphs.Add(new Paragraph(dialogue, 1000, 3000));
+        s.Paragraphs.Add(new Paragraph("<i>Very</i> <b>important</b>", 4000, 6000));
+
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, format.ToText(s, "title").SplitToLines(), "file.fcpxml");
+
+        Assert.Equal(2, reloaded.Paragraphs.Count);
+        Assert.Equal(dialogue, reloaded.Paragraphs[0].Text);
+        Assert.Equal("<i>Very</i> <b>important</b>", reloaded.Paragraphs[1].Text);
+    }
+
+    [Fact]
+    public void FcpXmlTitleDoesNotReadIndentationAsText()
+    {
+        const string raw = """
+            <fcpxml version="1.10">
+                <library><event><project><sequence><spine>
+                    <title offset="1s" duration="2s">
+                        <text>
+                            <text-style ref="ts1">One</text-style>
+                            <text-style ref="ts1"> two</text-style>
+                        </text>
+                        <text-style-def id="ts1">
+                            <text-style font="Lucida Sans"/>
+                        </text-style-def>
+                    </title>
+                    <title offset="4s" duration="2s">
+                        <text>Three</text>
+                        <note>A note</note>
+                        <text> four</text>
+                    </title>
+                </spine></sequence></project></event></library>
+            </fcpxml>
+            """;
+
+        var subtitle = new Subtitle();
+        new FinalCutProXml110().LoadSubtitle(subtitle, raw.SplitToLines(), "file.fcpxml");
+
+        Assert.Equal(2, subtitle.Paragraphs.Count);
+        Assert.Equal("One two", subtitle.Paragraphs[0].Text);
+        Assert.Equal("Three four", subtitle.Paragraphs[1].Text);
+    }
+
     // A comma-decimal locale used to write fontColor="0,960784 ..." - Final Cut Pro
     // cannot parse that.
     [Fact]

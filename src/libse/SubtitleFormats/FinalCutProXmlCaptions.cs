@@ -312,7 +312,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            var xml = new XmlDocument();
+            // Keep a text-style that holds only the line break or space between two styled runs.
+            var xml = new XmlDocument { PreserveWhitespace = true };
             try
             {
                 xml.LoadXml(x.Trim());
