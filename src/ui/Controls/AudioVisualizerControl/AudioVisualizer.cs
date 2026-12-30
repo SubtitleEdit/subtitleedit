@@ -1356,22 +1356,22 @@ public partial class AudioVisualizer : Control
             return;
         }
 
-        var delta = InvertMouseWheel ? -e.Delta.Y : e.Delta.Y;
-
         e.Handled = true;
-        // Handle both vertical (Y) and horizontal (X) trackpad scrolling
-        var scrollDelta = delta;
-        
-        // If Y delta is negligible but X delta is significant (trackpad horizontal scroll)
-        if (Math.Abs(delta) < 0.1 && Math.Abs(e.Delta.X) > 0.1)
-        {
-            scrollDelta = InvertMouseWheel ? -e.Delta.X : e.Delta.X;
-        }
+
+        // Negative X scrolls right, as in Avalonia's ScrollViewer. Inversion applies to the vertical wheel.
+        var sideways = Math.Abs(e.Delta.X) > Math.Abs(e.Delta.Y);
+        var scrollDelta = sideways ? -e.Delta.X : (InvertMouseWheel ? -e.Delta.Y : e.Delta.Y);
 
         // SE 4 parity: seek the video position (step forward/back) instead of scrolling the view.
         // Ctrl/Meta still keep their scroll + set-position-at-cursor behavior below.
         if (Se.Settings.Waveform.MouseWheelSetsVideoPosition && !_isCtrlDown && !_isMetaDown)
         {
+            // Keep the horizontal threshold for seeking so trackpad drift cannot round up to a full step.
+            if (sideways && Math.Abs(scrollDelta) <= 0.1)
+            {
+                return;
+            }
+
             // One "notch" per event; magnitude scales with the delta for fast wheels/trackpads.
             var notches = scrollDelta > 0 ? Math.Ceiling(scrollDelta) : Math.Floor(scrollDelta);
             var stepMs = Se.Settings.Waveform.MouseWheelVideoPositionStepMs;

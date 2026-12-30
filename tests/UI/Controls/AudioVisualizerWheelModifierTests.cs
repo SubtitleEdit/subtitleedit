@@ -219,4 +219,52 @@ public class AudioVisualizerWheelModifierTests : IDisposable
             Assert.True(scrolled > 0, "the wheel should scroll the waveform");
         });
     }
+
+    // Sideways follows Avalonia's sign (negative X = toward the right), also when the fingers drift
+    // up or down a little, and "invert mouse-wheel" is only about the vertical wheel.
+    [AvaloniaTheory]
+    [InlineData(-0.02, 0.0, false)]
+    [InlineData(-1.0, 0.0, false)]
+    [InlineData(-1.0, 0.3, false)]
+    [InlineData(1.0, 0.3, false)]
+    [InlineData(-1.0, 0.0, true)]
+    public void Wheel_Sideways_ScrollsWithTheSwipe(double deltaX, double deltaY, bool invert)
+    {
+        WithWheelSetsVideoPosition(false, () =>
+        {
+            var (window, av) = Open();
+            av.InvertMouseWheel = invert;
+
+            window.MouseWheel(WheelPoint, new Vector(deltaX, deltaY), RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(ViewStart - deltaX / 2, av.StartPositionSeconds, 3);
+        });
+    }
+
+    [AvaloniaTheory]
+    [InlineData(-0.02, 0.0)]
+    [InlineData(0.1, 0.03)]
+    public void Wheel_TinySidewaysDelta_DoesNotSeek(double deltaX, double deltaY)
+    {
+        WithWheelSetsVideoPosition(true, () =>
+        {
+            var (window, av) = Open();
+            av.CurrentVideoPositionSeconds = 100;
+            var seeks = 0;
+            av.OnVideoPositionChanged += (_, _) => seeks++;
+
+            window.MouseWheel(WheelPoint, new Vector(deltaX, deltaY), RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.Equal(100, av.CurrentVideoPositionSeconds);
+            Assert.Equal(0, seeks);
+
+            window.MouseWheel(WheelPoint, new Vector(-0.11, 0), RawInputModifiers.None);
+            Dispatcher.UIThread.RunJobs();
+
+            Assert.True(av.CurrentVideoPositionSeconds > 100);
+            Assert.Equal(1, seeks);
+        });
+    }
 }
