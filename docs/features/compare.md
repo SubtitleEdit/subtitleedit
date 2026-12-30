@@ -19,7 +19,15 @@ Compare two subtitle files side by side to identify differences in text, timing,
 
    When the timing differs, a time delta is shown next to the time codes, e.g. `Δ +120ms → −40ms`: how much later (+) or earlier (−) the reference starts and ends than the current line.
 5. Use **Previous difference** / **Next difference** (Shift+F8 / F8) to jump between differing rows, or click the overview strip on the right to jump to any part of the file.
-6. Use the tabs in the top toolbar (**All**, **Differences**, **Text differences**, **Other differences**) and the options to refine the comparison. **Other differences** holds the rows with the same text but different timing or numbers. Each tab shows how many rows it holds.
+6. Use the tabs in the top toolbar (**All**, **Differences**, **Text differences**, **Other differences**, **Gaps**) and the options to refine the comparison. **Other differences** holds the rows with the same text but different timing or numbers. Each tab shows how many rows it holds.
+
+## Check two speech-to-text results for missing lines
+
+1. Transcribe the same audio twice and save each result separately. For example, try Fun-ASR Nano and SenseVoice in CrispASR on a Mandarin recording.
+2. Open the first result, choose **File → Compare** and load the second as the reference. Select **Gaps**.
+3. Review the audio at each listed time. The row can indicate a missing line on either side, extra speech detected by a model or a timing mismatch.
+
+The filter checks time coverage across both files. A two-second line matching two consecutive one-second lines leaves no gap, even if the words differ. The time tolerance extends each end of a line for this check. With a tolerance of 100 ms, two lines 200 ms apart cover the pause between them. The original times stay unchanged. Speech missing from both files cannot be detected this way.
 
 ## Alignment and sync points
 

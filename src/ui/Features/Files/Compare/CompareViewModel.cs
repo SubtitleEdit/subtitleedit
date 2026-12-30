@@ -39,6 +39,7 @@ public partial class CompareViewModel : ObservableObject
     [ObservableProperty] private int _differenceCount;
     [ObservableProperty] private int _textDifferenceCount;
     [ObservableProperty] private int _otherDifferenceCount;
+    [ObservableProperty] private int _gapCount;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(LeftSideLabel))] private bool _isLeftEditable;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPendingChanges), nameof(PendingChangesText), nameof(OkButtonText))] private int _pendingChangeCount;
     [ObservableProperty] private string _lastChangeText = string.Empty;
@@ -317,27 +318,29 @@ public partial class CompareViewModel : ObservableObject
         var wordsChanged = 0;
         var min = Math.Min(LeftSubtitles.Count, RightSubtitles.Count);
         var onlyShowTextDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyDifferencesInText;
-        var onlyShowOtherDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyOtherDifferences;
-        var onlyShowDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyDifferences;
+        var countWords = SelectedCompareVisual.Type is not (CompareVisualType.ShowOnlyOtherDifferences or CompareVisualType.ShowGaps);
 
         ResetAllBackgroundColors();
         AllCount = Math.Max(LeftSubtitles.Count, RightSubtitles.Count);
         DifferenceCount = 0;
         TextDifferenceCount = 0;
         OtherDifferenceCount = 0;
+        GapCount = 0;
 
         if (LeftSubtitles.Count == 0 || RightSubtitles.Count == 0)
         {
             return;
         }
 
+        var gaps = CompareCoverage.FindGaps(LeftSubtitles, RightSubtitles, IgnoreTimeDifferenceMs, IsTimeSame);
+        GapCount = gaps.Count;
         var differenceCount = 0;
         var textDifferenceCount = 0;
         for (var index = 0; index < min; index++)
         {
             var left = LeftSubtitles[index];
             var right = RightSubtitles[index];
-            if (!onlyShowOtherDiff)
+            if (countWords)
             {
                 Utilities.GetTotalAndChangedWords(left.Text, right.Text, ref totalWords, ref wordsChanged, IgnoreWhiteSpace, IgnoreFormatting, ShouldBreakToLetter());
             }
@@ -411,6 +414,7 @@ public partial class CompareViewModel : ObservableObject
             {
                 CompareVisualType.ShowOnlyDifferencesInText => isTextDifference,
                 CompareVisualType.ShowOnlyOtherDifferences => isDifference && !isTextDifference,
+                CompareVisualType.ShowGaps => gaps.Contains(index),
                 _ => isDifference,
             };
             if (isShown)
@@ -430,7 +434,7 @@ public partial class CompareViewModel : ObservableObject
         }
 
         // remove items not in differences
-        if (onlyShowTextDiff || onlyShowOtherDiff || onlyShowDiff)
+        if (SelectedCompareVisual.Type != CompareVisualType.All)
         {
             var differenceSet = new HashSet<int>(differences);
             var leftCount = LeftSubtitles.Count;
@@ -470,7 +474,7 @@ public partial class CompareViewModel : ObservableObject
 
     private void SetStatusText(List<int> differences, int totalWords, int wordsChanged, int min)
     {
-        if (SelectedCompareVisual.Type == CompareVisualType.ShowOnlyOtherDifferences)
+        if (SelectedCompareVisual.Type is CompareVisualType.ShowOnlyOtherDifferences or CompareVisualType.ShowGaps)
         {
             StatusText = string.Format(Se.Language.File.XNumberOfDifference, differences.Count);
         }
@@ -588,7 +592,9 @@ public partial class CompareViewModel : ObservableObject
     /// </summary>
     private void InsertMissingLines()
     {
-        if (LeftSubtitles.Count == 0 || RightSubtitles.Count == 0)
+        // Until a reference is loaded, show the current file without marking every line missing.
+        // Once loaded, align even an empty track (e.g. after deleting the last current line).
+        if (RightSubtitles.Count == 0 && string.IsNullOrEmpty(RightFileName))
         {
             return;
         }
@@ -1184,6 +1190,9 @@ public partial class CompareViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowOtherDifferences() => SetCompareVisual(CompareVisualType.ShowOnlyOtherDifferences);
+
+    [RelayCommand]
+    private void ShowGaps() => SetCompareVisual(CompareVisualType.ShowGaps);
 
     private void SetCompareVisual(CompareVisualType type)
     {

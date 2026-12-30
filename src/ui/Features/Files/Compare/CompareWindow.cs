@@ -178,6 +178,7 @@ public class CompareWindow : Window
                 MakeTab(Se.Language.File.CompareDifferences, nameof(vm.DifferenceCount), CompareVisualType.ShowOnlyDifferences, vm.ShowDifferencesCommand),
                 MakeTab(Se.Language.File.CompareTextDifferences, nameof(vm.TextDifferenceCount), CompareVisualType.ShowOnlyDifferencesInText, vm.ShowTextDifferencesCommand),
                 MakeTab(Se.Language.File.CompareOtherDifferences, nameof(vm.OtherDifferenceCount), CompareVisualType.ShowOnlyOtherDifferences, vm.ShowOtherDifferencesCommand),
+                MakeTab(Se.Language.File.CompareGaps, nameof(vm.GapCount), CompareVisualType.ShowGaps, vm.ShowGapsCommand),
             },
         };
 
@@ -273,6 +274,10 @@ public class CompareWindow : Window
         if (type == CompareVisualType.ShowOnlyOtherDifferences)
         {
             AddHint(tab, Se.Language.File.CompareOtherDifferencesHint);
+        }
+        else if (type == CompareVisualType.ShowGaps)
+        {
+            AddHint(tab, Se.Language.File.CompareGapsHint);
         }
 
         return tab;
