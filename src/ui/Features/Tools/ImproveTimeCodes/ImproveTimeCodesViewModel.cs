@@ -566,7 +566,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     /// as the full pass; a failed run counts as the word not heard. No VAD: a clip is a few
     /// seconds, and with the silence round it cut away crispasr put the words 0.4 s late.
     /// </summary>
-    private SpeechStartRefiner.ClipTranscriber CreateClipTranscriber(string modelPath)
+    private SpeechStartRefiner.ClipTranscriber CreateClipTranscriber(string modelPath, CrispAsrClipServer? server)
     {
         var language = string.IsNullOrEmpty(_languageCode) ? "auto" : _languageCode;
         var transcriber = new CrispAsrWordTranscriber(_engine.GetExecutable(), _engine.BackendName, modelPath, null);
@@ -574,6 +574,12 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         {
             try
             {
+                if (server != null &&
+                    await server.TryTranscribeAsync(waveFileName, cancellationToken).ConfigureAwait(false) is { } words)
+                {
+                    return words;
+                }
+
                 return await transcriber.TranscribeAsync(waveFileName, language, null, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -740,11 +746,18 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
             using var audio = new FfmpegWindowAudioSource(GetFfmpegPath(), audioFileName, totalSeconds, workFolder);
             var runner = new CrispAsrAlignOnlyRunner(_engine.GetExecutable(), modelPath, Se.WriteToolsLog);
+
+            // Keeps the model loaded between the clips. Not for "auto", where the server and the
+            // command line may detect the language differently.
+            using var clipServer = heardWords != null && speechToTextModelPath != null &&
+                                   !string.IsNullOrEmpty(_languageCode) && _languageCode != "auto"
+                ? new CrispAsrClipServer(_engine.GetExecutable(), _engine.BackendName, speechToTextModelPath, _languageCode)
+                : null;
             var startRefiner = heardWords != null && speechToTextModelPath != null
                 ? new SpeechStartRefiner.Context(
                     audioFileName,
                     workFolder,
-                    CreateClipTranscriber(speechToTextModelPath),
+                    CreateClipTranscriber(speechToTextModelPath, clipServer),
                     Math.Clamp(Environment.ProcessorCount / 3, 1, 4),
                     new Progress<(int Done, int Total)>(p =>
                     {

@@ -26,7 +26,6 @@ internal sealed class CrispAsrTtsServer
     private Process? _process;
     private int _port;
     private string? _launchCommand;
-    private bool _processExitHooked;
 
     /// <param name="serverName">Server name in error messages, e.g. "crispasr (vibevoice)".</param>
     /// <param name="engineName">Engine name in the tools log, e.g. "VibeVoice (CrispASR)".</param>
@@ -77,7 +76,7 @@ internal sealed class CrispAsrTtsServer
 
         _process = process;
         _port = port;
-        HookProcessExitOnce();
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
     }
 
     /// <summary>
@@ -98,7 +97,7 @@ internal sealed class CrispAsrTtsServer
                 var tail = SnapshotLog();
                 var exitCode = process.ExitCode;
                 var exitedLaunchCommand = _launchCommand;
-                ClearState();
+                Stop();
                 throw new InvalidOperationException(
                     $"{_serverName} exited during startup (code {exitCode}). Output: {tail}"
                     + LocalServerHelper.LaunchCmdSuffix(exitedLaunchCommand));
@@ -160,19 +159,11 @@ internal sealed class CrispAsrTtsServer
 
     private void ClearState()
     {
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
         _process = null;
         _port = 0;
         _launchCommand = null;
     }
 
-    private void HookProcessExitOnce()
-    {
-        if (_processExitHooked)
-        {
-            return;
-        }
-
-        _processExitHooked = true;
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => Stop();
-    }
+    private void OnProcessExit(object? sender, EventArgs e) => Stop();
 }
