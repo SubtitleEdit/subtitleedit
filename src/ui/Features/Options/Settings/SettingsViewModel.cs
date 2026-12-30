@@ -588,6 +588,7 @@ public partial class SettingsViewModel : ObservableObject
     /// not apply - and rebuild - everything twice (issue #14218).
     /// </summary>
     public string? AppliedSettingsSnapshot { get; private set; }
+    private string? _initialSettingsSnapshot;
 
     /// <summary>
     /// True once an import has replaced (and saved) the settings. They are live from then on even
@@ -3456,7 +3457,13 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         await FileTypeAssociationsManager.SaveFileTypeAssociationsAsync(FileTypeAssociations, Window);
-        _mainViewModel?.ApplySettings(SettingsReplaced);
+        var baseline = AppliedSettingsSnapshot ?? _initialSettingsSnapshot;
+        if (_mainViewModel != null && (SettingsReplaced || baseline == null ||
+            !_mainViewModel.TryApplyVideoDisplaySettings(baseline, SettingsChangeSnapshot.Take())))
+        {
+            _mainViewModel.ApplySettings(SettingsReplaced);
+        }
+
         SettingsReplaced = false;
 
         // ApplySettings looks for a system FFmpeg when none is configured (an imported or reset
@@ -3698,8 +3705,9 @@ public partial class SettingsViewModel : ObservableObject
         ? _mainViewModel?.LastSettingsSectionId
         : null;
 
-    internal void Initialize(MainViewModel mainViewModel)
+    internal void Initialize(MainViewModel mainViewModel, string? initialSettingsSnapshot = null)
     {
+        _initialSettingsSnapshot = initialSettingsSnapshot;
         _mainViewModel = mainViewModel;
     }
 
