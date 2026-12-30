@@ -318,7 +318,7 @@ public partial class CompareViewModel : ObservableObject
         var wordsChanged = 0;
         var min = Math.Min(LeftSubtitles.Count, RightSubtitles.Count);
         var onlyShowTextDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyDifferencesInText;
-        var onlyShowOtherDiff = SelectedCompareVisual.Type == CompareVisualType.ShowOnlyOtherDifferences;
+        var countWords = SelectedCompareVisual.Type is not (CompareVisualType.ShowOnlyOtherDifferences or CompareVisualType.ShowGaps);
 
         ResetAllBackgroundColors();
         AllCount = Math.Max(LeftSubtitles.Count, RightSubtitles.Count);
@@ -332,7 +332,7 @@ public partial class CompareViewModel : ObservableObject
             return;
         }
 
-        var gaps = CompareCoverage.FindGaps(LeftSubtitles, RightSubtitles, IgnoreTimeDifferenceMs);
+        var gaps = CompareCoverage.FindGaps(LeftSubtitles, RightSubtitles, IgnoreTimeDifferenceMs, IsTimeSame);
         GapCount = gaps.Count;
         var differenceCount = 0;
         var textDifferenceCount = 0;
@@ -340,7 +340,7 @@ public partial class CompareViewModel : ObservableObject
         {
             var left = LeftSubtitles[index];
             var right = RightSubtitles[index];
-            if (!onlyShowOtherDiff)
+            if (countWords)
             {
                 Utilities.GetTotalAndChangedWords(left.Text, right.Text, ref totalWords, ref wordsChanged, IgnoreWhiteSpace, IgnoreFormatting, ShouldBreakToLetter());
             }
@@ -592,7 +592,9 @@ public partial class CompareViewModel : ObservableObject
     /// </summary>
     private void InsertMissingLines()
     {
-        if (LeftSubtitles.Count == 0 || RightSubtitles.Count == 0)
+        // Until a reference is loaded, show the current file without marking every line missing.
+        // Once loaded, align even an empty track (e.g. after deleting the last current line).
+        if (RightSubtitles.Count == 0 && string.IsNullOrEmpty(RightFileName))
         {
             return;
         }

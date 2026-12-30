@@ -174,6 +174,7 @@ public class CompareOptionsTests : IDisposable
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
             Assert.Equal(0, vm.DifferenceCount);
+            Assert.Equal(0, vm.GapCount);
         }
         finally
         {

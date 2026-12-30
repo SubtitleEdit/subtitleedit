@@ -306,6 +306,42 @@ public class CompareEditTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Gaps_DeletingLastCurrentLineLeavesReferenceAvailableToInsert()
+    {
+        var vm = Open(MakeLines(("Left", 0)), MakeLines(("Right", 8000)));
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+        vm.DeleteCurrentLineCommand.Execute(vm.Rows.Single(r => r.CanEdit));
+        Settle();
+
+        var row = Assert.Single(vm.Rows);
+        Assert.Equal(1, vm.GapCount);
+        Assert.Equal(CompareRowKind.OnlyRight, row.Kind);
+        Assert.True(row.CanTakeReference);
+        vm.TakeReferenceCommand.Execute(row);
+        Settle();
+        Assert.Empty(vm.Rows);
+        Assert.Equal(0, vm.GapCount);
+        Assert.Equal("Right", Assert.Single(vm.GetEditedLines()).Text);
+    }
+
+    [AvaloniaFact]
+    public void Gaps_EmptyReferenceDiffersFromNoReference()
+    {
+        var vm = new CompareViewModel(new FileHelper(), new FolderHelper());
+        var left = MakeLines(("Left", 0));
+        vm.Initialize(left, "left.srt", MakeLines(), string.Empty, false);
+        Settle();
+        Assert.Equal(0, vm.GapCount);
+        Assert.Equal(CompareRowKind.Same, Assert.Single(vm.Rows).Kind);
+
+        vm.Initialize(left, "left.srt", MakeLines(), "right.srt", false);
+        Settle();
+        Assert.Equal(1, vm.GapCount);
+        Assert.Equal(CompareRowKind.OnlyLeft, Assert.Single(vm.Rows).Kind);
+    }
+
+    [AvaloniaFact]
     public void Gaps_SplitAndOverlappingLinesCoverTheSameTime()
     {
         var left = MakeLines(("A B", 0), ("Last", 5000));
