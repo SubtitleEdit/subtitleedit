@@ -20,7 +20,7 @@ public class KokoroTtsCppDownloadService : IKokoroTtsCppDownloadService
 
     // kokoro.cpp release pin. Bump in lockstep with the hashes in
     // DownloadHashManager.KokoroTtsCpp (each new release: prepend the new SHA-256 at index 0).
-    public const string ReleaseTag = "v0.1.2";
+    public const string ReleaseTag = "v0.1.3";
     private const string ReleaseUrlBase = "https://github.com/niksedk/kokoro.cpp/releases/download/" + ReleaseTag + "/";
 
     private const string WindowsUrl  = ReleaseUrlBase + "kokoro-tts-server-" + ReleaseTag + "-windows-x64.zip";
