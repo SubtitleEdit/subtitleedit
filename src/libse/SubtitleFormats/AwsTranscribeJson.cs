@@ -68,6 +68,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // adjacent word so that the number and timing of the cues stay unchanged.
             Paragraph previousWord = null;
             var punctuation = new StringBuilder();
+            var lowDoubleQuoteOpen = false;
+            var lowSingleQuoteOpen = false;
 
             void FinishWord()
             {
@@ -94,9 +96,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         continue;
                     }
 
+                    // German „…“ and ‚…‘ close with marks that normally open a quote.
+                    var closesLowQuote = (mark == "“" && lowDoubleQuoteOpen) ||
+                                         (mark == "‘" && lowSingleQuoteOpen);
+                    if (mark == "„" || mark == "“" || mark == "”")
+                    {
+                        lowDoubleQuoteOpen = mark == "„";
+                    }
+                    else if (mark == "‚" || mark == "‘" || mark == "’")
+                    {
+                        lowSingleQuoteOpen = mark == "‚";
+                    }
+
                     var category = char.GetUnicodeCategory(mark, 0);
                     if (mark[0] == '¿' || mark[0] == '¡' || category == UnicodeCategory.OpenPunctuation ||
-                        category == UnicodeCategory.InitialQuotePunctuation)
+                        (category == UnicodeCategory.InitialQuotePunctuation && !closesLowQuote))
                     {
                         // An opening mark starts the next word, even just after a sentence ending.
                         FinishWord();
@@ -125,6 +139,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     {
                         _errorCount++;
                     }
+                }
+
+                if (previousWord == null)
+                {
+                    lowDoubleQuoteOpen = false;
+                    lowSingleQuoteOpen = false;
                 }
 
                 punctuation.Clear();

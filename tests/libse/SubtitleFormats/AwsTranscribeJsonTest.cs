@@ -78,6 +78,8 @@ public class AwsTranscribeJsonTest
     [InlineData("¡", "!", "¡Vienes!")]
     [InlineData("(", ")", "(Vienes)")]
     [InlineData("“", "”", "“Vienes”")]
+    [InlineData("„", "“", "„Vienes“")]
+    [InlineData("‚", "‘", "‚Vienes‘")]
     public void LoadKeepsOpeningPunctuationWithTheFollowingWord(string opening, string closing, string expected)
     {
         var json = $$$"""
@@ -94,6 +96,57 @@ public class AwsTranscribeJsonTest
 
         Assert.Equal("Hola.", subtitle.Paragraphs[0].Text);
         Assert.Equal(expected, subtitle.Paragraphs[1].Text);
+    }
+
+    [Theory]
+    [InlineData("“")]
+    [InlineData("”")]
+    public void LoadClosesLowQuotesBeforeTheNextQuotedPhrase(string closing)
+    {
+        var json = $$$"""
+            {"results":{"items":[
+                {"type":"punctuation","alternatives":[{"content":"„"}]},
+                {"start_time":"0","end_time":"1","alternatives":[{"content":"Guten"}]},
+                {"start_time":"1","end_time":"2","alternatives":[{"content":"Tag"}]},
+                {"type":"punctuation","alternatives":[{"content":"{{{closing}}}"}]},
+                {"type":"punctuation","alternatives":[{"content":"“"}]},
+                {"start_time":"2","end_time":"3","alternatives":[{"content":"Hello"}]},
+                {"type":"punctuation","alternatives":[{"content":"”"}]}
+            ]}}
+            """;
+        var subtitle = new Subtitle();
+        new AwsTranscribeJson().LoadSubtitle(subtitle, new List<string> { json }, "speech.json");
+
+        Assert.Equal("„Guten", subtitle.Paragraphs[0].Text);
+        Assert.Equal("Tag" + closing, subtitle.Paragraphs[1].Text);
+        Assert.Equal("“Hello”", subtitle.Paragraphs[2].Text);
+    }
+
+    [Fact]
+    public void LoadKeepsNestedQuotesAndDiscardsAnOpeningQuoteBeforeAMissingWord()
+    {
+        const string json = """
+            {"results":{"items":[
+                {"type":"punctuation","alternatives":[{"content":"„"}]},
+                {"type":"punctuation","alternatives":[{"content":"‚"}]},
+                {"start_time":"0","end_time":"1","alternatives":[{"content":"Hallo"}]},
+                {"type":"punctuation","alternatives":[{"content":"‘"}]},
+                {"type":"punctuation","alternatives":[{"content":"!"}]},
+                {"type":"punctuation","alternatives":[{"content":"“"}]},
+                {"type":"punctuation","alternatives":[{"content":"„"}]},
+                {"type":"pronunciation","alternatives":[{"content":"missing"}]},
+                {"start_time":"2","end_time":"3","alternatives":[{"content":"Then"}]},
+                {"type":"punctuation","alternatives":[{"content":"“"}]},
+                {"start_time":"3","end_time":"4","alternatives":[{"content":"Hello"}]},
+                {"type":"punctuation","alternatives":[{"content":"”"}]}
+            ]}}
+            """;
+        var subtitle = new Subtitle();
+        new AwsTranscribeJson().LoadSubtitle(subtitle, new List<string> { json }, "speech.json");
+
+        Assert.Equal("„‚Hallo‘!“", subtitle.Paragraphs[0].Text);
+        Assert.Equal("Then", subtitle.Paragraphs[1].Text);
+        Assert.Equal("“Hello”", subtitle.Paragraphs[2].Text);
     }
 
     [Fact]
