@@ -274,6 +274,23 @@ public class NOcrSpaceDetectorTests
     }
 
     [Theory]
+    [InlineData(3, 15, "IA A S")]
+    [InlineData(8, 15, "IAA S")]
+    [InlineData(3, 9, "IAA S")]
+    public void StandaloneCapitalA_RequiresMoreThanOrdinaryTracking(int tracking, int gap, string expected)
+    {
+        var second = 18 + tracking + gap;
+        var matches = new List<NOcrChar>
+        {
+            Mark("I", 0, 42), Mark("A", 9 + tracking, 42), Mark("A", second, 42),
+            new(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = 20 } },
+            Mark("S", second + 29, 42),
+        };
+
+        Assert.Equal(expected, string.Concat(NOcrSpaceDetector.FixSpacingAfterRecognition(matches, 16).Select(c => c.Text)));
+    }
+
+    [Theory]
     [InlineData(2, "ÍA AN")]
     [InlineData(9, "ÍAAN")]
     public void AdjacentCapitals_CompareGapWithBothNeighbours(int tracking, string expected)

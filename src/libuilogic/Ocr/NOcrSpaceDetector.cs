@@ -120,10 +120,17 @@ public class NOcrSpaceDetector
                 matches[i - 2].ImageSplitterItem is { NikseBitmap: { } prev } before &&
                 matches[i - 1].ImageSplitterItem is { NikseBitmap: { } first } a1 &&
                 right.ImageSplitterItem is { NikseBitmap: { } second } a2 &&
-                matches[i + 1].ImageSplitterItem is { NikseBitmap: not null } after)
+                matches[i + 1].ImageSplitterItem is { } after &&
+                (after.NikseBitmap != null || after.SpecialCharacter == " " && matches[i - 2].Text == "I"))
             {
                 var spaceWidth = a2.X - a1.X - first.Width;
-                var tracking = Math.Max(a1.X - before.X - prev.Width, after.X - a2.X - second.Width);
+                // The second A may be a word on its own ("POLIZIA A SIRENE").
+                var tracking = a1.X - before.X - prev.Width;
+                if (after.NikseBitmap != null)
+                {
+                    tracking = Math.Max(tracking, after.X - a2.X - second.Width);
+                }
+
                 if (spaceWidth >= Math.Max(first.Height * 0.25, pixelsAreSpace * 0.8) && spaceWidth > 2 * tracking)
                 {
                     matches.Insert(i, new NOcrChar(" ") { ImageSplitterItem = new ImageSplitterItem2(" ") { SpacePixels = spaceWidth } });
@@ -579,6 +586,12 @@ public class NOcrSpaceDetector
                 // opening ¿ so French question spacing is left alone.
                 (_, "?") when IsAlphanumeric(left) && matches.FindLastIndex(i - 1, m => m.Text is "¿" or "?") is >= 0 and var mark &&
                               matches[mark].Text == "¿" => b.Height * 0.2,
+                // Narrow letters leave extra side bearings before punctuation.
+                ("i", "!") when a.Width * 5 <= a.Height && b.Width * 5 <= b.Height => b.Height * 0.3,
+                ("è", "?") when left.Italic && right.Italic => b.Height * 0.22,
+                (_, ":") when left.Text is [var capital] && char.IsUpper(capital) && i >= 2 &&
+                    matches[i - 2].Text is [var prior] && char.IsUpper(prior) &&
+                    i + 2 < matches.Count && matches[i + 2].Text == " " => a.Height * 0.27,
                 (_, "!") when IsAlphanumeric(left) => Math.Round(b.Height * 0.25, MidpointRounding.AwayFromZero),
                 _ => 0,
             };
@@ -691,14 +704,18 @@ public class NOcrSpaceDetector
         for (var i = 0; i < matches.Count - 1; i++)
         {
             var match = matches[i];
-            // A low comma can leave a word-sized gap before three italic digits.
-            if (match.Text == "," && i > 0 && i + 4 < matches.Count &&
+            // A low thousands separator can leave a word-sized gap before
+            // three italic digits. Use their height when the threshold is low.
+            if (match.Text is "," or "." && i > 0 && i + 4 < matches.Count &&
                 matches[i - 1].Text is [var digit] && char.IsDigit(digit) &&
                 matches[i + 1].Text == " " && matches[i + 2] is { Italic: true, Text: [var a] } &&
                 matches[i + 3].Text is [var b] && matches[i + 4].Text is [var c] &&
                 char.IsDigit(a) && char.IsDigit(b) && char.IsDigit(c) &&
                 (i + 5 == matches.Count || matches[i + 5].Text is not [var nextDigit, ..] || !char.IsDigit(nextDigit)) &&
-                matches[i + 1].ImageSplitterItem?.SpacePixels <= pixelsAreSpace * 1.25)
+                matches[i + 1].ImageSplitterItem?.SpacePixels is { } gap &&
+                (match.Text == "," && gap <= pixelsAreSpace * 1.25 ||
+                 matches[i - 1].Italic && matches[i + 3].Italic && matches[i + 4].Italic &&
+                 gap <= matches[i + 2].ImageSplitterItem?.NikseBitmap?.Height * 0.3))
             {
                 (deleteItems ??= new()).Add(matches[i + 1]);
                 continue;

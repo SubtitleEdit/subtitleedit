@@ -1229,6 +1229,11 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-dutch-infected", "nl", 65, "Ben ik geïnfecteerd ? Wacht even.")]
     [InlineData("sup-dutch-intussen", "nl", 65, "Intussen kunnen we niet spelen.")]
     [InlineData("sup-dutch-influence", "nl", 65, "Zijn beïnvloeding beviel me niet.")]
+    [InlineData("sup-italian-vai", "it", 30, "Vai!")]
+    [InlineData("sup-italian-bello", "it", 30, "È fantastico. Che bello. Uscire è bello. Con chi?")]
+    [InlineData("sup-italian-online", "it", 30, "È un appuntamento online.")]
+    [InlineData("sup-italian-compatibility", "it", 30, "A quanto pare siamo compatibili all'82%, dovrebbe andare bene.")]
+    [InlineData("sup-italian-polizia", "it", 30, "(POLIZIA A SIRENE SPIEGATE)")]
     public void ShippedDatabase_RecognizesSubtitleLines(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
@@ -1345,6 +1350,13 @@ public class NOcrLatinSubtitleTests
     [InlineData("sup-italic-prowl", "en", 34, "<i>-Catwoman is on the prowl again.</i> -We're on our way.")]
     [InlineData("sup-german-toll", "de", 34, "<i>Es würde toll werden. Ich bräuchte nur Zeit.</i>")]
     [InlineData("sup-upright-capital-z", "en", 65, "capital C, capital Z, transCendenZ.")]
+    [InlineData("sup-italic-last-stroke", "en", 30, "<i>My name is Kara Zor-El.</i>")]
+    [InlineData("sup-speaker-colon", "en", 30, "MAN: <i>Good morning</i>, <i>National City. Our top story,</i>")]
+    [InlineData("sup-italic-comma-group", "en", 30, "VARTOX: <i>I'm communicating at 50,000 hertz.</i>")]
+    [InlineData("sup-italian-italic-article", "it", 30, "<i>Il mio nome è Kara Zor-El.</i>")]
+    [InlineData("sup-italian-italic-grave", "it", 30, "<i>Ho dormito lì per 24 anni finché in qualche modo sono arrivata qui.</i>")]
+    [InlineData("sup-italian-italic-question", "it", 30, "<i>Chi è?</i>")]
+    [InlineData("sup-italic-period-group", "it", 30, "VARTOX: <i>Sto comunicando a 50.000 Hertz.</i>")]
     public void ShippedDatabase_PreservesItalicPunctuation(string fixture, string language, int minHeight, string expected)
     {
         foreach (var batch in new[] { false, true })
