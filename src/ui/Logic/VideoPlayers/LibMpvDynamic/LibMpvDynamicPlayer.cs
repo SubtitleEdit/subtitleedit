@@ -1512,9 +1512,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         SetOptionString("gpu-api", "opengl");
         SetStartPausedOption();
 
-        // On Linux, do NOT force gpu-context.  Avalonia (11.x) has no native
-        // Wayland backend — it always provides an X11/XWayland OpenGL context,
-        // so let mpv auto-detect from the context it receives.
+        // Let mpv auto-detect the OpenGL context Avalonia provides on X11 or Wayland.
 
         SetYtDlpPathOption();
         SetPreInitAudioOptions();

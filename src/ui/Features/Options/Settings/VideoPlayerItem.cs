@@ -26,14 +26,14 @@ public partial class VideoPlayerItem : ObservableObject
         var result = new List<VideoPlayerItem>();
         result.Add(new VideoPlayerItem { Name = Se.Language.Options.Settings.MpvOpenGl, Code = VideoPlayerName.MpvOpenGl });
 
-        if (!OperatingSystem.IsMacOS())
+        if (!OperatingSystem.IsMacOS() && !Program.IsWayland)
         {
             result.Add(new VideoPlayerItem { Name = Se.Language.Options.Settings.MpvWidRendering, Code = VideoPlayerName.MpvWid });
         }
 
         result.Add(new VideoPlayerItem { Name = Se.Language.Options.Settings.MpvSoftwareRendering, Code = VideoPlayerName.MpvSw });
 
-        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+        if (OperatingSystem.IsWindows() || (OperatingSystem.IsLinux() && !Program.IsWayland))
         {
             result.Add(new VideoPlayerItem { Name = Se.Language.Options.Settings.VlcWidRendering, Code = VideoPlayerName.Vlc });
         }

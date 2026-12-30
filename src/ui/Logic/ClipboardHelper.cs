@@ -68,7 +68,7 @@ public static partial class ClipboardHelper
 
     public static async Task SetTextAsync(Visual visual, string text)
     {
-        if (!UseAvaloniaClipboardOnly && OperatingSystem.IsLinux() && Se.Settings.General.LinuxClipboardUseExternalTool &&
+        if (!UseAvaloniaClipboardOnly && OperatingSystem.IsLinux() && !Program.IsWayland && Se.Settings.General.LinuxClipboardUseExternalTool &&
             await TrySetTextLinuxExternalToolAsync(text))
         {
             return;

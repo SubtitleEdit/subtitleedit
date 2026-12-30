@@ -32,6 +32,8 @@ namespace Nikse.SubtitleEdit
     {
         private const string AppName = "Subtitle Edit";
 
+        internal static bool IsWayland { get; private set; }
+
         public static string? PendingFileToOpen { get; set; }
         public static string? PendingVideoToOpen { get; set; }
         public static bool FileOpenedViaActivation { get; set; }
@@ -57,10 +59,6 @@ namespace Nikse.SubtitleEdit
             // Must run before any SkiaSharp.HarfBuzz use so the bundled libHarfBuzzSharp
             // deep-binds its own hb_* symbols and doesn't crash the export shaper on Linux (#11864).
             Nikse.SubtitleEdit.UiLogic.HarfBuzzNativeFix.Apply();
-
-            // Must run before Avalonia initializes its X11 backend (which reads these
-            // environment variables both from managed code and through native getenv).
-            ApplyLinuxDeadKeyInputFix();
 
             // Must run before Avalonia creates Skia's font manager, which spins forever on a
             // font without a family name - no window, no error log (Ubuntu 26.04 user report).
@@ -154,9 +152,21 @@ namespace Nikse.SubtitleEdit
                 // system font, while keeping CJK fallback.
                 if (OperatingSystem.IsLinux())
                 {
-                    if (Se.Settings.General.LinuxUseWayland)
+                    if (Se.Settings.General.LinuxUseWayland == true)
                     {
-                        appBuilder = appBuilder.UseWaylandWithFallback();
+                        // Track the backend that starts, since XWayland sessions can expose both displays.
+                        var initializeX11 = appBuilder.WindowingSubsystemInitializer!;
+                        IsWayland = true;
+                        appBuilder.UseWindowingSubsystem(() =>
+                        {
+                            IsWayland = false;
+                            ApplyLinuxDeadKeyInputFix();
+                            initializeX11();
+                        }).UseWaylandWithFallback();
+                    }
+                    else
+                    {
+                        ApplyLinuxDeadKeyInputFix();
                     }
 
                     // The system default font is kept when Skia reports one; otherwise

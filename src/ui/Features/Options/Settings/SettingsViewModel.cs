@@ -1316,7 +1316,8 @@ public partial class SettingsViewModel : ObservableObject
         _editCustomContinuationStyle = new CustomContinuationStyle(general.CustomContinuationStyle);
 
         var video = Se.Settings.Video;
-        var videoPlayer = VideoPlayers.FirstOrDefault(p => p.Code.Equals(video.VideoPlayer, StringComparison.OrdinalIgnoreCase));
+        var playerName = InitVideoPlayer.ResolvePlayerName(video.VideoPlayer, Program.IsWayland);
+        var videoPlayer = VideoPlayers.FirstOrDefault(p => p.Code.Equals(playerName, StringComparison.OrdinalIgnoreCase));
         if (videoPlayer != null)
         {
             SelectedVideoPlayer = videoPlayer;
@@ -2281,7 +2282,12 @@ public partial class SettingsViewModel : ObservableObject
 
         general.CustomContinuationStyle = new CustomContinuationStyle(_editCustomContinuationStyle);
 
-        video.VideoPlayer = SelectedVideoPlayer.Code;
+        // Applying unrelated settings should preserve the X11 player choice across sessions.
+        if (!Program.IsWayland || SelectedVideoPlayer.Code != InitVideoPlayer.ResolvePlayerName(video.VideoPlayer, true))
+        {
+            video.VideoPlayer = SelectedVideoPlayer.Code;
+        }
+
         video.ControlsItems = _videoControlsItems.Select(p => new SeVideoControlsItem(p)).ToList();
         video.ShowFrameRateAfterVideoFileName = ShowFrameRateAfterVideoFileName;
         video.ShowResolutionAfterVideoFileName = ShowResolutionAfterVideoFileName;

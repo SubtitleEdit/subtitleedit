@@ -140,11 +140,21 @@ public static class InitVideoPlayer
         return mainGrid;
     }
 
+    // Native window embedding requires X11. Keep the saved choice for the next X11 session.
+    internal static string ResolvePlayerName(string name, bool isWayland)
+    {
+        return isWayland && (string.Equals(name, VideoPlayerName.Vlc, StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(name, VideoPlayerName.MpvWid, StringComparison.OrdinalIgnoreCase))
+            ? VideoPlayerName.MpvOpenGl
+            : name;
+    }
+
     public static VideoPlayerControl MakeVideoPlayer()
     {
         try
         {
-            if (Se.Settings.Video.VideoPlayer.Equals(VideoPlayerName.Vlc, StringComparison.OrdinalIgnoreCase))
+            var playerName = ResolvePlayerName(Se.Settings.Video.VideoPlayer, Program.IsWayland);
+            if (playerName.Equals(VideoPlayerName.Vlc, StringComparison.OrdinalIgnoreCase))
             {
                 var player = new LibVlcDynamicPlayer();
                 if (player.CanLoad())
@@ -154,7 +164,7 @@ public static class InitVideoPlayer
                 }
             }
 
-            if (Se.Settings.Video.VideoPlayer.Equals(VideoPlayerName.Ffmpeg, StringComparison.OrdinalIgnoreCase))
+            if (playerName.Equals(VideoPlayerName.Ffmpeg, StringComparison.OrdinalIgnoreCase))
             {
                 var player = new FfmpegPlayer();
                 if (player.CanLoad())
@@ -164,7 +174,7 @@ public static class InitVideoPlayer
                 }
             }
 
-            if (Se.Settings.Video.VideoPlayer.Equals(VideoPlayerName.MpvWid, StringComparison.OrdinalIgnoreCase))
+            if (playerName.Equals(VideoPlayerName.MpvWid, StringComparison.OrdinalIgnoreCase))
             {
                 var player = new LibMpvDynamicPlayer();
                 if (player.CanLoad())
@@ -174,7 +184,7 @@ public static class InitVideoPlayer
                 }
             }
 
-            if (Se.Settings.Video.VideoPlayer.Equals(VideoPlayerName.MpvSw, StringComparison.OrdinalIgnoreCase))
+            if (playerName.Equals(VideoPlayerName.MpvSw, StringComparison.OrdinalIgnoreCase))
             {
                 var player = new LibMpvDynamicPlayer();
                 if (player.CanLoad())
@@ -184,7 +194,7 @@ public static class InitVideoPlayer
                 }
             }
 
-            if (OperatingSystem.IsMacOS() && Se.Settings.Video.VideoPlayer.Equals(VideoPlayerName.MpvMetal, StringComparison.OrdinalIgnoreCase))
+            if (OperatingSystem.IsMacOS() && playerName.Equals(VideoPlayerName.MpvMetal, StringComparison.OrdinalIgnoreCase))
             {
                 var player = new LibMpvDynamicPlayer();
                 if (player.CanLoad())
@@ -194,7 +204,7 @@ public static class InitVideoPlayer
                 }
             }
 
-            if (Se.Settings.Video.VideoPlayer.StartsWith("mpv", StringComparison.OrdinalIgnoreCase)) // VideoPlayerCodes.MpvOpenGl
+            if (playerName.StartsWith("mpv", StringComparison.OrdinalIgnoreCase)) // VideoPlayerCodes.MpvOpenGl
             {
                 var player = new LibMpvDynamicPlayer();
                 if (player.CanLoad())
