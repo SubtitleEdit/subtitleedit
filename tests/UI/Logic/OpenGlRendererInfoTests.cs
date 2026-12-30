@@ -5,6 +5,16 @@ namespace Tests.Logic;
 public class OpenGlRendererInfoTests
 {
     [Theory]
+    [InlineData("wayland", ", XDG_SESSION_TYPE=wayland")]
+    [InlineData("unknown", ", XDG_SESSION_TYPE=unknown")]
+    [InlineData(null, "")]
+    public void Describe_ReportsActiveRendererAndOptionalSession(string? session, string suffix)
+    {
+        var details = OpenGlRendererInfo.Describe("AMD", "Radeon 780M", "4.6 Mesa", session);
+        Assert.Equal("GL_VENDOR=AMD, GL_RENDERER=Radeon 780M, GL_VERSION=4.6 Mesa" + suffix, details);
+    }
+
+    [Theory]
     [InlineData("llvmpipe (LLVM 21.1.8, 256 bits)", true)]
     [InlineData("softpipe", true)]
     [InlineData("Mesa Software Rasterizer", true)]

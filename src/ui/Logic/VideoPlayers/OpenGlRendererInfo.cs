@@ -20,6 +20,12 @@ public static class OpenGlRendererInfo
         "software rasterizer",
     };
 
+    internal static string Describe(string? vendor, string? renderer, string? version, string? session)
+    {
+        var details = $"GL_VENDOR={vendor}, GL_RENDERER={renderer}, GL_VERSION={version}";
+        return session == null ? details : $"{details}, XDG_SESSION_TYPE={session}";
+    }
+
     public static bool IsSoftwareRenderer(string? renderer)
     {
         if (string.IsNullOrWhiteSpace(renderer))

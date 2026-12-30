@@ -39,21 +39,30 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
     {
         base.OnOpenGlInit(gl);
 
-        _rendererInfo = $"GL_VENDOR={gl.Vendor}, GL_RENDERER={gl.Renderer}, GL_VERSION={gl.Version}";
-        if (OperatingSystem.IsLinux())
+        try
         {
-            _rendererInfo += $", XDG_SESSION_TYPE={Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "unknown"}";
-            try
+            var session = OperatingSystem.IsLinux()
+                ? Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "unknown"
+                : null;
+            _rendererInfo = OpenGlRendererInfo.Describe(gl.Vendor, gl.Renderer, gl.Version, session);
+            if (_mpvPlayer != null)
             {
-                Console.Error.WriteLine($"libmpv OpenGL: {_rendererInfo}");
+                _mpvPlayer.OpenGlDiagnostics = _rendererInfo;
             }
-            catch (System.IO.IOException)
+
+            var message = $"libmpv OpenGL: {_rendererInfo}";
+            Se.WriteToolsLog(message);
+            if (OperatingSystem.IsLinux())
             {
-                // A closed terminal must not prevent player initialization.
+                Console.Error.WriteLine(message);
             }
         }
+        catch (Exception ex)
+        {
+            // Diagnostics must not prevent Avalonia's one-time player initialization.
+            System.Diagnostics.Debug.WriteLine(ex);
+        }
 
-        Se.WriteToolsLog($"libmpv OpenGL: {_rendererInfo}");
         ResolveGlFunctions(gl);
 
         if (!_isInitialized)
