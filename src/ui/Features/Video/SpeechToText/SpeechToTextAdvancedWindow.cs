@@ -235,7 +235,7 @@ public class SpeechToTextAdvancedWindow : Window
 
         var parameters = new Border
         {
-            Child = EditorChrome.MakeEditorSection(Se.Language.General.Parameters, textBoxParameters, first: true),
+            Child = EditorChrome.MakeEditorSection(Se.Language.General.Parameters, new StackPanel { Orientation = Orientation.Vertical, Spacing = 4, Children = { textBoxParameters, new TextBlock { Foreground = Brushes.IndianRed, FontSize = EditorChrome.FieldFontSize - 1, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 0, 2, 2), [!TextBlock.TextProperty] = new Binding(nameof(vm.ParameterWarning)) }.BindIsVisible(vm, nameof(vm.HasParameterWarning)) } }, first: true),
             Background = EditorChrome.PanelBrush,
             BorderBrush = EditorChrome.LineBrush,
             BorderThickness = new Thickness(0, 0, 0, 1),
