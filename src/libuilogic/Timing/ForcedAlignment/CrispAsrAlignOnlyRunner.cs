@@ -83,7 +83,7 @@ public sealed class CrispAsrAlignOnlyRunner : IForcedAlignmentRunner
 
             // The aligner allocates its encoder activations up front, so a window that is
             // too long for the available memory fails here rather than degrading.
-            if (detail.Contains("failed to allocate", StringComparison.OrdinalIgnoreCase))
+            if (ForcedAlignerException.IsMemoryError(detail))
             {
                 throw new ForcedAlignerException(
                     "The forced aligner ran out of memory on this window. Try a shorter window length.", detail, process.ExitCode);
@@ -117,6 +117,14 @@ public sealed class ForcedAlignerException : Exception
     private const int MaxDetailLineLength = 200;
 
     public string Detail { get; }
+
+    internal bool IsMemoryFailure => IsMemoryError(Detail) || IsMemoryError(Message);
+
+    internal static bool IsMemoryError(string text)
+        => text.Contains("failed to allocate", StringComparison.OrdinalIgnoreCase)
+           || text.Contains("out of memory", StringComparison.OrdinalIgnoreCase)
+           || text.Contains("out_of_memory", StringComparison.OrdinalIgnoreCase)
+           || text.Contains("std::bad_alloc", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The engine's exit code when the engine process itself failed, else null.</summary>
     public int? ExitCode { get; }
@@ -202,7 +210,7 @@ public sealed class FfmpegWindowAudioSource : IForcedAlignmentAudioSource, IDisp
     private readonly string _audioFileName;
     private readonly string _workFolder;
     private readonly List<string> _windowFiles = new();
-    private int _windowIndex;
+    private int _windowIndex = -1;
 
     public double TotalSeconds { get; }
 
@@ -221,9 +229,11 @@ public sealed class FfmpegWindowAudioSource : IForcedAlignmentAudioSource, IDisp
     {
         var target = Path.Combine(
             _workFolder,
-            "se-align-" + _windowIndex.ToString(CultureInfo.InvariantCulture) + ".wav");
-        _windowIndex++;
-        _windowFiles.Add(target);
+            "se-align-" + Interlocked.Increment(ref _windowIndex).ToString(CultureInfo.InvariantCulture) + ".wav");
+        lock (_windowFiles)
+        {
+            _windowFiles.Add(target);
+        }
 
         var ok = await OpenAiSttChunker
             .ExtractChunkAsync(_ffmpegPath, _audioFileName, target, startSeconds, durationSeconds, cancellationToken)

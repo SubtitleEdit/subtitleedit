@@ -55,6 +55,13 @@ public sealed partial class SubtitleRetimer
         /// </summary>
         public int StopAfterEngineFailures { get; init; } = 3;
 
+        /// <summary>
+        /// Aligner runs going at the same time. Each batch only sets its own lines, so the result
+        /// is the same. A batch that runs out of memory alongside others is run
+        /// once more alone and subsequent batches run serially. The audio source has to allow concurrent calls when this is above 1.
+        /// </summary>
+        public int ParallelBatches { get; init; } = 1;
+
         public bool AdjustStart { get; init; } = true;
         public bool AdjustEnd { get; init; } = true;
 
@@ -271,6 +278,11 @@ public sealed partial class SubtitleRetimer
         var succeededBatches = 0;
         var engineFailuresInRow = 0;
 
+        await using var ahead = _options.ParallelBatches > 1 ? new BatchesAhead(
+            _options.ParallelBatches,
+            batches.Count,
+            (index, token) => RetimeBatchAsync(batches[index], lines, spoken, alignable, results, token),
+            cancellationToken) : null;
         for (var b = 0; b < batches.Count; b++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -278,7 +290,16 @@ public sealed partial class SubtitleRetimer
 
             try
             {
-                await RetimeBatchAsync(batch, lines, spoken, alignable, results, cancellationToken).ConfigureAwait(false);
+                // The first batch runs alone: an engine that does not work at all shows there.
+                if (ahead == null || succeededBatches == 0)
+                {
+                    await RetimeBatchAsync(batch, lines, spoken, alignable, results, cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await ahead.RunAsync(b).ConfigureAwait(false);
+                }
+
                 succeededBatches++;
                 engineFailuresInRow = 0;
             }
@@ -339,6 +360,73 @@ public sealed partial class SubtitleRetimer
         }
 
         return results;
+    }
+
+    /// <summary>
+    /// Runs batches in order for the caller while the next few are already going. Disposing
+    /// cancels what is still running and waits for it, so nothing touches the results afterwards.
+    /// </summary>
+    private sealed class BatchesAhead : IAsyncDisposable
+    {
+        private readonly int _parallel;
+        private readonly int _count;
+        private readonly Func<int, CancellationToken, Task> _run;
+        private readonly CancellationTokenSource _cancellation;
+        private readonly Queue<Task> _running = new();
+        private bool _serial;
+
+        public BatchesAhead(int parallel, int count, Func<int, CancellationToken, Task> run, CancellationToken cancellationToken)
+        {
+            _parallel = parallel;
+            _count = count;
+            _run = run;
+            _cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        }
+
+        public async Task RunAsync(int index)
+        {
+            if (_running.Count == 0 && (_serial || index == _count - 1))
+            {
+                await _run(index, _cancellation.Token).ConfigureAwait(false);
+                return;
+            }
+
+            // Extraction and alignment are asynchronous. Queue only disjoint batches.
+            while (!_serial && _running.Count < _parallel && index + _running.Count < _count)
+            {
+                _running.Enqueue(_run(index + _running.Count, _cancellation.Token));
+            }
+
+            try
+            {
+                await _running.Dequeue().ConfigureAwait(false);
+            }
+            catch (ForcedAlignerException exception) when (exception.IsMemoryFailure)
+            {
+                // Pending batches can also have failed. Inspect each in order before
+                // starting more work, retrying each memory failure at most once.
+                _serial = true;
+                await SettleAsync().ConfigureAwait(false);
+                _cancellation.Token.ThrowIfCancellationRequested();
+                await _run(index, _cancellation.Token).ConfigureAwait(false);
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _cancellation.CancelAsync().ConfigureAwait(false);
+            await SettleAsync().ConfigureAwait(false);
+            _cancellation.Dispose();
+        }
+
+        /// <summary>Waits for all that is running; how each went is seen when its turn comes.</summary>
+        private async Task SettleAsync()
+        {
+            foreach (var task in _running)
+            {
+                await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+        }
     }
 
     internal static void RequireSpeechForNeighbourOverride(LineResult[] results)

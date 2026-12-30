@@ -714,6 +714,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                 ReadingCharsPerSecond = general.SubtitleOptimalCharactersPerSeconds,
                 MaxCharsPerSecond = general.SubtitleMaximumCharactersPerSeconds,
                 MinGapSeconds = MinGapSeconds,
+                ParallelBatches = Math.Clamp(Environment.ProcessorCount / 3, 1, 3),
             };
 
             // An ASSA comment is not shown, let alone spoken: with no text it is left where it is.
