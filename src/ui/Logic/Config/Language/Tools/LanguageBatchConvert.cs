@@ -98,6 +98,11 @@ public class LanguageBatchConvert
     public string XNotProcessed { get; set; }
     public string RemoveUnicodeControlCharactersTitle { get; set; }
     public string RemoveUnicodeControlCharactersInfo { get; set; }
+    public string ImproveTimeCodesTitle { get; set; }
+    public string ImproveTimeCodesInfo { get; set; }
+    public string ImproveTimeCodesNoVideo { get; set; }
+    public string ImproveTimeCodesNotInstalledX { get; set; }
+    public string ImproveTimeCodesModelsMissingX { get; set; }
     public string SavePresetDotDotDot { get; set; }
     public string DeletePreset { get; set; }
     public string PresetName { get; set; }
@@ -208,6 +213,11 @@ public class LanguageBatchConvert
         XConvertedYFailedInZ = "{0:#,###,##0} converted, {1:#,###,##0} failed in {2}";
         XNotProcessed = "{0:#,###,##0} not processed";
         RemoveUnicodeControlCharactersTitle = "Remove Unicode control characters";
+        ImproveTimeCodesTitle = "Improve time codes (forced alignment)";
+        ImproveTimeCodesInfo = "Aligns text subtitles with matching video files (e.g. Movie.srt and Movie.mkv). Skips unconfirmed large moves and changes disputed by speech recognition.\n\nOpen Tools -> Improve time codes first to choose settings and download the engine and models.";
+        ImproveTimeCodesNoVideo = "Improve time codes: no video file with the same name as the subtitle file";
+        ImproveTimeCodesNotInstalledX = "{0} is not installed - open Tools -> Improve time codes once to download it";
+        ImproveTimeCodesModelsMissingX = "models not downloaded: {0} - open Tools -> Improve time codes once to download them";
         RemoveUnicodeControlCharactersInfo = "Removes the invisible Unicode direction control characters (LRM, RLM, LRE, RLE, PDF, LRO and RLO) from the text, and replaces no-break spaces with normal spaces.";
         SavePresetDotDotDot = "Save preset...";
         DeletePreset = "Delete preset";

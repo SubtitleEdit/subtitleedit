@@ -49,6 +49,7 @@ public partial class BatchConvertFunction : ObservableObject
             MakeFunction(BatchConvertFunctionType.ChangeFrameRate, Se.Language.General.ChangeFrameRate, ViewChangeFrameRate.Make(vm), activeFunctions),
             MakeFunction(BatchConvertFunctionType.ChangeSpeed, Se.Language.General.ChangeSpeed, ViewChangeSpeed.Make(vm), activeFunctions),
             MakeFunction(BatchConvertFunctionType.ChangeCasing, Se.Language.General.ChangeCasing, ViewChangeCasing.Make(vm), activeFunctions),
+            MakeFunction(BatchConvertFunctionType.ImproveTimeCodes, Se.Language.Tools.BatchConvert.ImproveTimeCodesTitle, ViewImproveTimeCodes.Make(vm), activeFunctions),
             MakeFunction(BatchConvertFunctionType.BeautifyTimeCodes, Se.Language.Tools.BeautifyTimeCodes.Title, ViewBeautifyTimeCodes.Make(vm), activeFunctions),
             MakeFunction(BatchConvertFunctionType.SnapTimeCodesToFrames, Se.Language.Main.Menu.SnapAllTimesToFrames, ViewSnapTimeCodesToFrames.Make(vm), activeFunctions),
             MakeFunction(BatchConvertFunctionType.BridgeGaps, Se.Language.General.BridgeGaps, ViewBridgeGaps.Make(vm), activeFunctions),

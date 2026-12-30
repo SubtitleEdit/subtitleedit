@@ -78,6 +78,7 @@ public class BatchConvertConfig
     public SnapTimeCodesToFramesSettings SnapTimeCodesToFrames { get; set; }
     public ConvertColorsToDialogSettings ConvertColorsToDialog { get; set; }
     public RemoveUnicodeControlCharactersSettings RemoveUnicodeControlCharacters { get; set; }
+    public ImproveTimeCodesSettings ImproveTimeCodes { get; set; }
     public RenumberSettings Renumber { get; set; }
     public MergeContinuationLinesSettings MergeContinuationLines { get; set; }
     public ConvertActorsSettings ConvertActors { get; set; }
@@ -128,6 +129,7 @@ public class BatchConvertConfig
         SnapTimeCodesToFrames = new SnapTimeCodesToFramesSettings();
         ConvertColorsToDialog = new ConvertColorsToDialogSettings();
         RemoveUnicodeControlCharacters = new RemoveUnicodeControlCharactersSettings();
+        ImproveTimeCodes = new ImproveTimeCodesSettings();
         Renumber = new RenumberSettings();
         MergeContinuationLines = new MergeContinuationLinesSettings();
         ConvertActors = new ConvertActorsSettings();
@@ -518,6 +520,11 @@ public class BatchConvertConfig
     }
 
     public class RemoveUnicodeControlCharactersSettings
+    {
+        public bool IsActive { get; set; }
+    }
+
+    public class ImproveTimeCodesSettings
     {
         public bool IsActive { get; set; }
     }

@@ -190,10 +190,7 @@ internal sealed class ImproveTimeCodesCommand : AsyncCommand<ImproveTimeCodesCom
     internal static (int Changed, int Review) Apply(
         Subtitle subtitle, SubtitleRetimer.Line[] lines, IReadOnlyList<SubtitleRetimer.LineResult> results, double minGapSeconds)
     {
-        var placements = results.Select((r, i) => SubtitleRetimer.IsMove(r.Status) && !SubtitleRetimer.IsUnconfirmed(r.Status)
-            ? new SubtitleRetimer.Placement(r.StartSeconds, r.EndSeconds, true)
-            : new SubtitleRetimer.Placement(
-                r.Fallback?.StartSeconds ?? lines[i].StartSeconds, r.Fallback?.EndSeconds ?? lines[i].EndSeconds, false)).ToArray();
+        var placements = SubtitleRetimer.DefaultPlacements(lines, results);
         SubtitleRetimer.Settle(lines, placements, minGapSeconds);
 
         var changed = 0;

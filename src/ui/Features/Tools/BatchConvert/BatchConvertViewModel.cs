@@ -4138,6 +4138,11 @@ public partial class BatchConvertViewModel : ObservableObject, IClosingCleanup
                 IsActive = activeFunctions.Contains(BatchConvertFunctionType.RemoveUnicodeControlCharacters),
             },
 
+            ImproveTimeCodes = new BatchConvertConfig.ImproveTimeCodesSettings
+            {
+                IsActive = activeFunctions.Contains(BatchConvertFunctionType.ImproveTimeCodes),
+            },
+
             Renumber = new BatchConvertConfig.RenumberSettings
             {
                 IsActive = activeFunctions.Contains(BatchConvertFunctionType.Renumber),

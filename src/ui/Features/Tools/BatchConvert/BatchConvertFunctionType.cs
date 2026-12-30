@@ -40,4 +40,5 @@ public enum BatchConvertFunctionType
     RunPlugin,
     MergeTranslationWithOriginal,
     FixMarkup,
+    ImproveTimeCodes,
 }

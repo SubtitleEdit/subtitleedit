@@ -25,6 +25,7 @@ using Nikse.SubtitleEdit.UiLogic.BatchConvert;
 using Nikse.SubtitleEdit.Features.Tools.ChangeCasing;
 using Nikse.SubtitleEdit.Features.Tools.ConvertActors;
 using Nikse.SubtitleEdit.Features.Tools.FixCommonErrors;
+using Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 using Nikse.SubtitleEdit.Features.Tools.MergeContinuationLines;
 using Nikse.SubtitleEdit.Features.Tools.MergeSubtitlesWithSameTimeCodes;
 using Nikse.SubtitleEdit.Features.Tools.MergeTwoSubtitles;
@@ -2606,6 +2607,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             if (mergeActive)
             {
                 s = await RunTextAndTimeCodeFunctions(s, item);
+                s = await ImproveTimeCodes(s, item, cancellationToken);
                 s = BeautifyTimeCodes(s, item.FileName);
                 s = SnapTimeCodesToFrames(s, item.FileName);
                 s = await RunPlugin(s, item, cancellationToken);
@@ -2637,6 +2639,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 s = AssaChangeResolution(s);
                 s = AssaChangeStyle(s);
                 s = AssaChangeStyleProperties(s);
+                s = await ImproveTimeCodes(s, item, cancellationToken);
                 s = BeautifyTimeCodes(s, item.FileName);
                 s = SnapTimeCodesToFrames(s, item.FileName);
                 s = await RunPlugin(s, item, cancellationToken);
@@ -2799,6 +2802,47 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         subtitle.Paragraphs.Clear();
         subtitle.Paragraphs.AddRange(result.Paragraphs);
         subtitle.Header = response.Subtitle!.Header ?? (response.Subtitle.Paragraphs is { Count: > 0 } ? subtitle.Header : result.Header ?? subtitle.Header);
+        return subtitle;
+    }
+
+    private async Task<Subtitle> ImproveTimeCodes(Subtitle subtitle, BatchConvertItem item, CancellationToken cancellationToken)
+    {
+        if (!_config.ImproveTimeCodes.IsActive || subtitle.Paragraphs.Count == 0)
+        {
+            return subtitle;
+        }
+
+        var l = Se.Language.Tools.BatchConvert;
+        // The general video finder strips suffixes, so Show_02.srt could end up aligned to Show.mkv.
+        // For an embedded subtitle, prefer its own container over a sibling with another extension.
+        var videoFileName = Utilities.VideoFileExtensions.Contains(Path.GetExtension(item.FileName), StringComparer.OrdinalIgnoreCase)
+            ? item.FileName
+            : Utilities.VideoFileExtensions.Concat(Utilities.AudioFileExtensions)
+                .Select(extension => Path.ChangeExtension(item.FileName, extension)).FirstOrDefault(File.Exists);
+        if (videoFileName == null)
+        {
+            throw new InvalidOperationException(l.ImproveTimeCodesNoVideo);
+        }
+
+        var status = item.Status;
+        try
+        {
+            item.Status = l.ImproveTimeCodesTitle;
+            await BatchTimeCodeAlignment.RunAsync(subtitle, videoFileName, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            throw new InvalidOperationException(l.ImproveTimeCodesTitle + ": " + exception.Message, exception);
+        }
+        finally
+        {
+            item.Status = status;
+        }
+
         return subtitle;
     }
 
