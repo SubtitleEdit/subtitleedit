@@ -46,10 +46,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var sb = new StringBuilder();
             foreach (var p in subtitle.Paragraphs)
             {
-                string text = p.Text.Replace(Environment.NewLine, "///").Replace("\"", string.Empty);
-                if (text.Contains(','))
+                string text = p.Text.Replace(Environment.NewLine, "///");
+                if (text.Contains(',') || text.Contains('"'))
                 {
-                    text = "\"" + text + "\"";
+                    text = "\"" + text.Replace("\"", "\"\"") + "\"";
                 }
                 sb.AppendLine(string.Format(format, Separator, EncodeTimeCode(p.StartTime), EncodeTimeCode(p.EndTime), text));
             }
@@ -66,30 +66,28 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             _errorCount = 0;
             foreach (string line in lines)
             {
-                var parts = line.Split(',');
+                var parts = line.Split(',', 3);
                 if (parts.Length >= 3)
                 {
                     var start = parts[0].RemoveChar(' ', '-');
                     var end = parts[1].RemoveChar(' ', '-');
-                    string text = line.Remove(0, parts[0].Length + 1 + parts[1].Length).Replace("///", Environment.NewLine).Replace("\"", string.Empty).Trim();
-                    if (text.StartsWith(','))
+                    var text = parts[2].TrimEnd();
+                    var field = text.TrimStart();
+                    if (field.Length >= 2 && field.StartsWith('"') && field.EndsWith('"'))
                     {
-                        text = text.Remove(0, 1);
-                        if (TimeCodeRegex.IsMatch(start) && TimeCodeRegex.IsMatch(end))
-                        {
-                            try
-                            {
-                                subtitle.Paragraphs.Add(new Paragraph(DecodeTimeCodeFrames(start, SplitCharColon), DecodeTimeCodeFrames(end, SplitCharColon), text));
-                            }
-                            catch
-                            {
-                                _errorCount++;
-                            }
-                        }
+                        text = Utilities.FixQuotes(field);
                     }
-                    else
+                    text = text.Replace("///", Environment.NewLine);
+                    if (TimeCodeRegex.IsMatch(start) && TimeCodeRegex.IsMatch(end))
                     {
-                        _errorCount++;
+                        try
+                        {
+                            subtitle.Paragraphs.Add(new Paragraph(DecodeTimeCodeFrames(start, SplitCharColon), DecodeTimeCodeFrames(end, SplitCharColon), text));
+                        }
+                        catch
+                        {
+                            _errorCount++;
+                        }
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(line))
