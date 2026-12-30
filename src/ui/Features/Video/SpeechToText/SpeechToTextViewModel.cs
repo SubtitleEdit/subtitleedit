@@ -199,6 +199,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     private long _runStartTicks;
     private double _endSeconds;
     private double _showProgressPct = -1;
+    private volatile string _detectedDevice = string.Empty;
     private readonly VideoInfo _videoInfo = new();
     private bool _abort;
     private CancellationTokenSource? _openAiCts;
@@ -375,6 +376,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         ConsoleLog = string.Empty;
         ProgressText = string.Empty;
         ElapsedText = string.Empty;
+        _detectedDevice = string.Empty;
         EstimatedText = string.Empty;
         TranscribedSubtitle = new Subtitle();
         TextBoxConsoleLogBatch = new TextBox();
@@ -917,7 +919,7 @@ public partial class SpeechToTextViewModel : ObservableObject
                 var durationMs = (DateTime.UtcNow.Ticks - _startTicks) / 10_000;
                 ProgressText = GetProgressText();
 
-                ElapsedText = $"Time elapsed: {new TimeCode(durationMs).ToShortDisplayString()}";
+                ElapsedText = string.IsNullOrEmpty(_detectedDevice) ? $"Time elapsed: {new TimeCode(durationMs).ToShortDisplayString()}" : $"Time elapsed: {new TimeCode(durationMs).ToShortDisplayString()} ({_detectedDevice})";
                 if (_endSeconds <= 0)
                 {
                     if (_showProgressPct > 0)
@@ -5446,6 +5448,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     private void OutputHandler(object sendingProcess, DataReceivedEventArgs outLine)
     {
+        if (string.IsNullOrEmpty(_detectedDevice) && !string.IsNullOrWhiteSpace(outLine.Data)) { var dev = DetectComputeDevice(outLine.Data); if (!string.IsNullOrEmpty(dev)) _detectedDevice = dev; }
         if (string.IsNullOrWhiteSpace(outLine.Data))
         {
             return;
@@ -6636,5 +6639,46 @@ public partial class SpeechToTextViewModel : ObservableObject
                 await AddFiles(files.Select(p => p.Path.LocalPath).ToArray());
             });
         }
+    }
+
+    public static string DetectComputeDevice(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            return string.Empty;
+        }
+
+        var cudaMatch = Regex.Match(line, @"(?i)(CUDA[0-9]*)");
+        if (cudaMatch.Success)
+        {
+            return cudaMatch.Groups[1].Value.ToUpperInvariant();
+        }
+
+        if (line.Contains("cuBLAS", StringComparison.OrdinalIgnoreCase))
+        {
+            return "cuBLAS";
+        }
+
+        if (line.Contains("Vulkan", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Vulkan";
+        }
+
+        if (line.Contains("ROCm", StringComparison.OrdinalIgnoreCase))
+        {
+            return "ROCm";
+        }
+
+        if (line.Contains("Metal", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Metal";
+        }
+
+        if (Regex.IsMatch(line, @"(?i)(?:device\s*=\s*cpu|using\s+cpu|cpu_only)"))
+        {
+            return "CPU";
+        }
+
+        return string.Empty;
     }
 }
