@@ -13,6 +13,7 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
 {
     public LibMpvDynamicPlayer? _mpvPlayer;
     private bool _isInitialized;
+    private string _rendererInfo = string.Empty;
 
     // OpenGL delegates for clearing framebuffer
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -38,7 +39,21 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
     {
         base.OnOpenGlInit(gl);
 
-        // Resolve OpenGL functions
+        _rendererInfo = $"GL_VENDOR={gl.Vendor}, GL_RENDERER={gl.Renderer}, GL_VERSION={gl.Version}";
+        if (OperatingSystem.IsLinux())
+        {
+            _rendererInfo += $", XDG_SESSION_TYPE={Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "unknown"}";
+            try
+            {
+                Console.Error.WriteLine($"libmpv OpenGL: {_rendererInfo}");
+            }
+            catch (System.IO.IOException)
+            {
+                // A closed terminal must not prevent player initialization.
+            }
+        }
+
+        Se.WriteToolsLog($"libmpv OpenGL: {_rendererInfo}");
         ResolveGlFunctions(gl);
 
         if (!_isInitialized)
@@ -73,7 +88,7 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
             }
             catch (Exception exception)
             {
-                Se.LogError(exception, "LibMpvDynamicOpenGlControl OnOpenGlInit");
+                Se.LogError(exception, $"LibMpvDynamicOpenGlControl OnOpenGlInit: {_rendererInfo}");
             }
         }
     }
@@ -148,8 +163,15 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Render error: {ex.Message}");
+            // Keep the message stable across resizes so the error log can throttle repeated failures.
+            Se.LogError(ex, $"LibMpvDynamicOpenGlControl OnOpenGlRender: {_rendererInfo}");
         }
+    }
+
+    protected override void OnOpenGlLost()
+    {
+        Se.LogError($"libmpv OpenGL context lost: {_rendererInfo}");
+        base.OnOpenGlLost();
     }
 
     protected override void OnOpenGlDeinit(GlInterface gl)
