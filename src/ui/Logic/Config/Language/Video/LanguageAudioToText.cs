@@ -231,7 +231,7 @@ public class LanguageAudioToText
         AddPeriods = "Add periods";
         ChangeUnderlineToColor = "Change underline to color";
         RemoveNonSpeechLines = "Remove non-speech lines";
-        RemoveNonSpeechLinesHint = "Drop lines that only describe sound, like \"[Music]\" or \"(waves crashing)\"";
+        RemoveNonSpeechLinesHint = "Drop lines that only describe sound, common outros, or known transcript credits, like \"[Music]\" or \"(waves crashing)\"";
         RemoveRepeatedLines = "Remove repeated lines";
         RemoveRepeatedLinesHint = "Drop lines that repeat the previous line word for word (engine loops)";
         ShowQualityReport = "Show quality report after transcription";

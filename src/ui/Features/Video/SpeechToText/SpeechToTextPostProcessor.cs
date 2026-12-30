@@ -116,7 +116,7 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
             {
                 var paragraph = input.Paragraphs[index];
 
-                if (usePostProcessing && RemoveNonSpeechLines && SpeechToTextQualityReport.IsNonSpeechLine(paragraph.Text))
+                if (usePostProcessing && RemoveNonSpeechLines && (SpeechToTextQualityReport.IsNonSpeechLine(paragraph.Text) || SpeechToTextQualityReport.IsKnownHallucination(paragraph.Text)))
                 {
                     QualityReport.Removed.Add(SpeechToTextQualityReport.MakeIssue(SpeechToTextQualityIssueType.NonSpeech, paragraph, index + 1, string.Empty));
                     continue;
