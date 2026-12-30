@@ -78,12 +78,17 @@ public class SpeechStartRefinerTests : IDisposable
         var results = new[] { new LineResult(aligned, 6.1, LineStatus.Retimed) };
         var candidates = new List<SpeechToTextCheck.StartCandidate> { new(0, heard, 0) };
         var cuts = new List<double>();
-        var context = new SpeechStartRefiner.Context(MakeAudio(10, wordStart), _folder, Model("i", SpeechStartRefiner.HeardPastStartSeconds, cuts));
+        var completedAt = -1;
+        var context = new SpeechStartRefiner.Context(MakeAudio(10, wordStart), _folder, Model("i", SpeechStartRefiner.HeardPastStartSeconds, cuts))
+        {
+            OnClipsCompleted = () => completedAt = cuts.Count,
+        };
 
         await SpeechStartRefiner.ApplyAsync(lines, results, candidates, context, new SubtitleRetimer.Options { MaxShiftSeconds = 2 }, CancellationToken.None);
 
         Assert.InRange(results[0].StartSeconds, wordStart - 0.09, wordStart + 0.005);
         Assert.InRange(cuts.Count, 3, 8);
+        Assert.Equal(cuts.Count, completedAt);
         Assert.Single(Directory.GetFiles(_folder));
     }
 
