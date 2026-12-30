@@ -306,6 +306,74 @@ public class CompareEditTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Gaps_SplitAndOverlappingLinesCoverTheSameTime()
+    {
+        var left = MakeLines(("A B", 0), ("Last", 5000));
+        left[0].EndTime = TimeSpan.FromMilliseconds(3000);
+        var right = MakeLines(("A", 0), ("B", 1500), ("Extra", 3200), ("Last", 5000));
+        var vm = Open(left, right);
+        var all = vm.AllCount;
+
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+
+        Assert.Equal("Extra", Assert.Single(vm.Rows).Right.Text);
+        Assert.Equal(1, vm.GapCount);
+        Assert.Equal(string.Format(Se.Language.File.XNumberOfDifference, 1), vm.StatusText);
+        vm.ShowAllCommand.Execute(null);
+        Settle();
+        Assert.Equal(all, vm.Rows.Count);
+        Assert.Equal(1, vm.GapCount);
+    }
+
+    [AvaloniaFact]
+    public void Gaps_ChecksBothDirectionsAndIgnoresDifferentText()
+    {
+        var vm = Open(
+            MakeLines(("First", 0), ("Left only", 2000), ("End", 6000)),
+            MakeLines(("Different", 0), ("Right only", 4000), ("End", 6000)));
+
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+
+        Assert.Contains(vm.Rows, row => row.Left.Text == "Left only");
+        Assert.Contains(vm.Rows, row => row.Right.Text == "Right only");
+        Assert.DoesNotContain(vm.Rows, row => row.Left.Text == "First" || row.Left.Text == "End");
+    }
+
+    [AvaloniaTheory]
+    [InlineData(0, 1)]
+    [InlineData(49, 1)]
+    [InlineData(50, 0)]
+    public void Gaps_UsesTheExistingToleranceAtEachBoundary(int tolerance, int expected)
+    {
+        var left = MakeLines(("Whole", 0));
+        left[0].EndTime = TimeSpan.FromMilliseconds(3100);
+        var vm = Open(left, MakeLines(("One", 0), ("Two", 1600)));
+        vm.IgnoreTimeDifferenceMs = tolerance;
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+
+        Assert.Equal(expected, vm.GapCount);
+        Assert.Equal(expected, vm.Rows.Count);
+    }
+
+    [AvaloniaFact]
+    public void Gaps_IgnoresNestedAndOutOfOrderLinesWhenThereIsFullCoverage()
+    {
+        var left = MakeLines(("Whole", 0));
+        left[0].EndTime = TimeSpan.FromMilliseconds(4000);
+        var right = MakeLines(("End", 2500), ("Beginning", 0), ("Nested", 500));
+        right[1].EndTime = TimeSpan.FromMilliseconds(2700);
+
+        var vm = Open(left, right);
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+
+        Assert.Empty(vm.Rows);
+    }
+
+    [AvaloniaFact]
     public void OtherDifferences_ShowsTheRowsWithTheSameText()
     {
         var left = MakeLines(("One", 0), ("Too", 2000), ("Three", 4000), ("Four", 6000));
