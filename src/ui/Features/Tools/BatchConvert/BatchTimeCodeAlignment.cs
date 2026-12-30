@@ -60,6 +60,14 @@ internal static class BatchTimeCodeAlignment
         var lines = paragraphs.Select(p => new SubtitleRetimer.Line(p.IsComment ? string.Empty : p.Text,
             p.StartTime.TotalSeconds, p.EndTime.TotalSeconds)).ToList();
         var result = await service.AlignAsync(lines, aligner, check, isolation, cancellationToken);
+        // The window can show a warning and let the user review a degraded result.
+        // An unattended run must not silently save it as a successful conversion.
+        if (result.IsolationFailed || result.SpeechToTextFailed)
+        {
+            var messages = Se.Language.Tools.ImproveTimeCodes;
+            throw new InvalidOperationException(result.IsolationFailed ? messages.IsolateSpeechFailed : messages.SpeechToTextFailed);
+        }
+
         var placements = SubtitleRetimer.DefaultPlacements(lines, result.Lines);
         var shots = settings.SnapToShotChanges ? ShotChangesHelper.FromDisk(video) : null;
         ImproveTimeCodesService.Settle(lines, placements, shots,

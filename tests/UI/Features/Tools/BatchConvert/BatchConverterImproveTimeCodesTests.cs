@@ -60,7 +60,8 @@ public class BatchConverterImproveTimeCodesTests
         try
         {
             var output = Path.Combine(folder.FullName, "out");
-            var item = MakeItem(folder.FullName, "episode");
+            var item = MakeItem(folder.FullName, "episode_02");
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "episode.mkv"), "different video", TestContext.Current.CancellationToken);
             var converter = MakeConverter(output, active: true);
 
             var error = await Assert.ThrowsAsync<InvalidOperationException>(() => converter.Convert(item, TestContext.Current.CancellationToken));

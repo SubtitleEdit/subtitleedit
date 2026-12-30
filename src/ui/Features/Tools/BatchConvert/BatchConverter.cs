@@ -2813,7 +2813,13 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
 
         var l = Se.Language.Tools.BatchConvert;
-        if (!FindVideoFileName.TryFindVideoFileName(item.FileName, out var videoFileName))
+        // The general video finder strips suffixes, so Show_02.srt could end up aligned to Show.mkv.
+        // For an embedded subtitle, prefer its own container over a sibling with another extension.
+        var videoFileName = Utilities.VideoFileExtensions.Contains(Path.GetExtension(item.FileName), StringComparer.OrdinalIgnoreCase)
+            ? item.FileName
+            : Utilities.VideoFileExtensions.Concat(Utilities.AudioFileExtensions)
+                .Select(extension => Path.ChangeExtension(item.FileName, extension)).FirstOrDefault(File.Exists);
+        if (videoFileName == null)
         {
             throw new InvalidOperationException(l.ImproveTimeCodesNoVideo);
         }
