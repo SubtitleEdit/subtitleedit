@@ -462,7 +462,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            var xml = new XmlDocument();
+            // The line break or space between two styled runs can be a text-style of its own,
+            // which XmlDocument drops unless whitespace is preserved.
+            var xml = new XmlDocument { PreserveWhitespace = true };
             try
             {
                 xml.LoadXml(x.Trim());
@@ -717,7 +719,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 if (xmlNode.FirstChild == null)
                 {
-                    if (xmlNode.NodeType == XmlNodeType.Text || xmlNode.NodeType == XmlNodeType.CDATA || xmlNode.NodeType == XmlNodeType.Whitespace || xmlNode.NodeType == XmlNodeType.SignificantWhitespace)
+                    // Whitespace nodes are the indentation between elements, not text.
+                    if (xmlNode.NodeType == XmlNodeType.Text || xmlNode.NodeType == XmlNodeType.CDATA || xmlNode.NodeType == XmlNodeType.SignificantWhitespace)
                     {
                         if (xmlNode.ParentNode?.Name == "note")
                         {
