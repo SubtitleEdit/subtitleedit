@@ -5,29 +5,40 @@ Subtitle Edit Changelog
 
 v5.6.0-beta6 (30th of December 2026)
 
-* Add tracks to the waveform, drag subtitles between tracks and double-click to edit text - thx Ironship
-* Compare two transcripts by timing to find lines that may be missing, even when the wording differs - thx LauraGPT
-* Remember recent command palette actions across restarts and add Clear history
-* Optionally show up to three frequently used commands in bold in each menu
-* Optionally show frame rate and resolution next to the video file name
-* Linux: add an option to use native Wayland with fallback to X11
-* Speed up Improve time codes by reusing Crisp ASR and processing alignment batches in parallel
-* Improve Latin nOCR recognition and spacing in English and Italian Blu-ray subtitles
-* Improve detection of Faroese and Icelandic speech and add swear word replacements for 18 more languages
+* Add waveform tracks and drag subtitles between them - thx Ironship
+* Double-click a subtitle on the waveform to edit its text
+* Compare transcript timings to spot missing lines - thx LauraGPT
+* Save command palette history across restarts and add Clear history
+* Optionally show up to three frequent commands per menu in bold
+* Optionally show frame rate and resolution beside the video file name
+* Linux users can enable native Wayland with X11 fallback
+* Speed up Improve time codes with Crisp ASR and parallel alignment
+* Improve Latin nOCR and spacing for English and Italian Blu-ray subtitles
+* Improve detection of Faroese and Icelandic speech
+* Add swear word replacements for 18 more languages
 * Update Piper voices, llama.cpp, Qwen3 ASR, Qwen3 TTS, Kokoro and OmniVoice
-* Speed up spell checking with Microsoft Word and keep the editor responsive
-* Improve sideways trackpad scrolling and keep waveform focus when editing during startup - thx saltymouse and XMbht
-* Split long lines keeps both parts within the original time codes and preserves ASSA positioning and formatting - thx PreskoBB
-* Keep bilingual rows aligned when removing hearing-impaired text from selected lines
-* Fix word counts for multi-line subtitles and report overlaps in Statistics
-* Preserve inline timestamps when saving WebVTT and preview edited alignment in iTunes Timed Text - thx XMbht
+* Speed up spell checking with Microsoft Word
+* Improve horizontal trackpad scrolling - thx saltymouse
+* Keep waveform focus when editing during startup - thx XMbht
+* Split long lines preserves timing, ASSA position and formatting - thx PreskoBB
+* Keep bilingual rows aligned when removing hearing-impaired text
+* Fix multi-line word counts and report overlaps in Statistics
+* Keep inline timestamps when saving WebVTT - thx XMbht
+* Preview alignment changes in iTunes Timed Text
 * Fix TTML offset times and read LRC lyrics beyond 99 minutes - thx PreskoBB
 * Fix drop-frame SCC timing and missing CEA-608 characters - thx ByteGath
-* Preserve tabs and quotation marks in CSV and TSV files and fix SBV timing lines appearing as text - thx ByteGath
-* Keep bracketed JSON captions and open RTF subtitles containing emoji - thx ByteGath and MaxUaLLM
-* Respect maximum reading speed for YouTube transcripts and keep Whisper Raw segments crossing the first hour - thx AndrewCis
-* seconv supports --forced-cues for bitmap subtitles and fixes MCC import - thx Nitin-Alex
-* Update Danish, Greek, Indonesian, Korean, Romanian and Simplified Chinese translations - thx zseqa-sy, 12si27, cosstell62-hash and 2165734441q
+* Preserve tabs and quotes in CSV and TSV files - thx ByteGath
+* Keep SBV time codes out of subtitle text - thx ByteGath
+* Keep bracketed JSON captions - thx ByteGath
+* Open RTF subtitles containing emoji - thx MaxUaLLM
+* Respect the reading speed limit for YouTube transcripts - thx AndrewCis
+* Keep Whisper Raw segments spanning the one-hour mark - thx AndrewCis
+* Add --forced-cues for bitmap subtitles in seconv
+* Fix MCC import in seconv - thx Nitin-Alex
+* Update Danish and Greek translations
+* Update Indonesian and Korean translations - thx zseqa-sy and 12si27
+* Update Romanian translation - thx cosstell62-hash
+* Update Simplified Chinese translation - thx 2165734441q
 
 
 -----------------------------------------------------------------------------------------------------
