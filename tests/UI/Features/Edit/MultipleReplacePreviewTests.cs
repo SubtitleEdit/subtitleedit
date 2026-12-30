@@ -105,6 +105,56 @@ public class MultipleReplacePreviewTests
         return s;
     }
 
+    [AvaloniaTheory]
+    [InlineData("AaAAa", "aa", "$1", "$1$1a")]
+    [InlineData("hiHI!", "hi", "", "!")]
+    [InlineData("hiHI!", "hi", "hi!", "hi!hi!!")]
+    [InlineData("Été été", "été", "summer", "summer summer")]
+    public void LiteralReplacement_PreviewAndBatchAgree(string text, string find, string replacement, string expected)
+    {
+        using var settings = new SettingsScope("Edit.MultipleReplace");
+        Se.Settings.Edit.MultipleReplace = new SeEditMultipleReplace();
+        var vm = NewViewModel();
+        try
+        {
+            var category = AddCategory(vm, "test");
+            AddRule(category, "absent", "unused", MultipleReplaceType.CaseInsensitive);
+            AddRule(category, "!", "!", MultipleReplaceType.CaseInsensitive);
+            AddRule(category, find, replacement, MultipleReplaceType.CaseInsensitive);
+            vm.Initialize(OneLine(text));
+            WaitForPreview(vm, 1);
+            var fix = Assert.Single(vm.Fixes);
+            Assert.Equal(expected, fix.After);
+            Assert.Equal(text.Contains('!') ? 2 : 1, fix.Hits.Count);
+        }
+        finally
+        {
+            // Closing saves the same rules for the unattended processor.
+            vm.OnClosing();
+        }
+
+        var batch = OneLine(text);
+        batch.Paragraphs.Add(new Paragraph("untouched", 3000, 4000));
+        Assert.Equal(1, new MultipleReplaceApplier("test").Apply(batch));
+        Assert.Equal(expected, batch.Paragraphs[0].Text);
+        Assert.Equal("untouched", batch.Paragraphs[1].Text);
+    }
+
+    [Fact]
+    public void ManyLiteralMatches_DoNotAllocateAWholeLinePerHit()
+    {
+        var rule = new ReplaceExpression("a", "xx", ReplaceExpression.SearchTypeNormal, "");
+        var text = new string('A', 2048);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var hit = rule.TryReplaceCaseInsensitiveLiteral(ref text);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(hit);
+        Assert.Equal(new string('x', 4096), text);
+        // Allow ample runtime overhead above the 8 KiB result. The old loop allocated over 20 MiB.
+        Assert.True(allocated < 512 * 1024, $"Allocated {allocated} bytes");
+    }
+
     // Typing "(red|green)" passes through "(", which Regex cannot compile.
     [AvaloniaFact]
     public void IncompleteRegexKeystroke_DoesNotStopThePreviewTimer()
