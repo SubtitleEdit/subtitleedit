@@ -700,6 +700,23 @@ public class NOcrSpaceDetector
     /// </summary>
     public static List<NOcrChar> RemoveFalseSpacesInNumbers(List<NOcrChar> matches, int pixelsAreSpace)
     {
+        // A four-digit year followed by a period can end a sentence.
+        // A thousands separator follows at most three consecutive digits.
+        bool HasShortDigitGroup(int separator)
+        {
+            var start = separator;
+            while (start > 0 && matches[start - 1].Text is [var digit] && char.IsDigit(digit))
+            {
+                start--;
+                if (separator - start > 3)
+                {
+                    return false;
+                }
+            }
+
+            return start < separator;
+        }
+
         List<NOcrChar>? deleteItems = null;
         for (var i = 0; i < matches.Count - 1; i++)
         {
@@ -707,12 +724,12 @@ public class NOcrSpaceDetector
             // A low thousands separator can leave a word-sized gap before
             // three italic digits. Use their height when the threshold is low.
             if (match.Text is "," or "." && i > 0 && i + 4 < matches.Count &&
-                matches[i - 1].Text is [var digit] && char.IsDigit(digit) &&
+                HasShortDigitGroup(i) &&
                 matches[i + 1].Text == " " && matches[i + 2] is { Italic: true, Text: [var a] } &&
                 matches[i + 3].Text is [var b] && matches[i + 4].Text is [var c] &&
                 char.IsDigit(a) && char.IsDigit(b) && char.IsDigit(c) &&
                 (i + 5 == matches.Count || matches[i + 5].Text is not [var nextDigit, ..] || !char.IsDigit(nextDigit)) &&
-                matches[i + 1].ImageSplitterItem?.SpacePixels is { } gap &&
+                matches[i + 1].ImageSplitterItem?.SpacePixels is > 0 and var gap &&
                 (match.Text == "," && gap <= pixelsAreSpace * 1.25 ||
                  matches[i - 1].Italic && matches[i + 3].Italic && matches[i + 4].Italic &&
                  gap <= matches[i + 2].ImageSplitterItem?.NikseBitmap?.Height * 0.3))

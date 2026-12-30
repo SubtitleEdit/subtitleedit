@@ -147,6 +147,16 @@ public class NOcrSpaceDetectorNumberSpaceTests
             Glyph("0", italic), Glyph("0", italic), Glyph("0", italic)));
     }
 
+    [Theory]
+    [InlineData("200", 9, "200.100")]
+    [InlineData("2024", 9, "2024. 100")]
+    [InlineData("200", 0, "200. 100")]
+    public void ItalicPeriod_RequiresAValidLeadingGroupAndMeasuredGap(string prefix, int gap, string expected)
+    {
+        var digits = prefix.Select(c => Glyph(c.ToString(), true));
+        Assert.Equal(expected, Fix(6, [.. digits, Glyph("."), Space(gap), Glyph("1", true), Glyph("0", true), Glyph("0", true)]));
+    }
+
     [Fact]
     public void ItalicDigits_OnlyDigitPairsAreJoined()
     {
