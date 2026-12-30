@@ -9,7 +9,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
     public class OgmChapters : SubtitleFormat
     {
         private static readonly Regex RegexTimeCodes = new Regex(@"^CHAPTER\d+=\d\d:\d\d:\d\d[.,]\d\d\d$", RegexOptions.Compiled);
-        private static readonly Regex RegexChapterNames = new Regex(@"^CHAPTER\d+NAME=[^\r\n]+$", RegexOptions.Compiled);
+        private static readonly Regex RegexChapterNames = new Regex(@"^CHAPTER\d+NAME=[^\r\n]*$", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
 
@@ -59,7 +59,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
                     else if (p != null && RegexChapterNames.IsMatch(s))
                     {
-                        p.Text = s.Remove(0, s.IndexOf('=') + 1).Trim();
+                        var name = s.Remove(0, s.IndexOf('=') + 1).Trim();
+                        if (name.Length > 0)
+                        {
+                            p.Text = name;
+                        }
                     }
                     else
                     {
