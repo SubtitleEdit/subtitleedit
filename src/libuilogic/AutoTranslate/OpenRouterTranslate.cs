@@ -33,8 +33,10 @@ namespace Nikse.SubtitleEdit.UiLogic.AutoTranslate
             "openai/gpt-6-sol",                         // GPT-6 flagship
             "openai/gpt-6.1-terra",                     // Newest OpenAI mid-tier, balanced cost
             "openai/gpt-5.5",                           // Previous-gen flagship general-purpose translator
-            "anthropic/claude-opus-5.5",                // Current Anthropic flagship for nuanced translation
-            "anthropic/claude-sonnet-5.5",              // Strong balance of quality and cost
+            "anthropic/claude-opus-5.6",                // Current Anthropic flagship for nuanced translation
+            "anthropic/claude-sonnet-5.6",              // Strong balance of quality and cost
+            "anthropic/claude-opus-5.5",                // Previous-gen Opus
+            "anthropic/claude-sonnet-5.5",              // Previous-gen Sonnet
             "anthropic/claude-fable-5.2",               // Anthropic Fable, newest
             "anthropic/claude-opus-5",                  // Previous Anthropic flagship
             "anthropic/claude-opus-4.8",                // Exceptional nuance and formal tone preservation
