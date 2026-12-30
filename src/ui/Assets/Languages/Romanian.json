@@ -993,7 +993,12 @@
     "gpuCuda13NotForComputeX": "CUDA 13 nu acceptă această placă (compute capability {0}).",
     "gpuCudaTooOld": "Placa NVIDIA sau driverul este prea vechi pentru versiunea CUDA.",
     "crispAsrCpuBuild": "Versiunea CPU CrispASR",
-    "crispAsrCpuBuildInfo": "Standard este recomandat pentru majoritatea calculatoarelor.\n\nLegacy este o alternativă pentru procesoarele mai vechi fără suport AVX2."
+    "crispAsrCpuBuildInfo": "Standard este recomandat pentru majoritatea calculatoarelor.\n\nLegacy este o alternativă pentru procesoarele mai vechi fără suport AVX2.",
+    "deleteXItemsQuestion": "Vrei să ștergi {0} elemente?",
+    "playNextFromSelection": "Redă următorul de la selecție (și continuă)",
+    "playPreviousFromSelection": "Redă anteriorul de la selecție (și continuă)",
+    "removeFontSize": "Elimină dimensiunea fontului",
+    "azureSttPhraseCountX": "Expresii: {0}"
   },
   "main": {
     "menu": {
@@ -1773,7 +1778,12 @@
       "reelDuration": "Durata rolei",
       "reelDurationHint": "HH:MM:SS:FF - lungimea imaginii, pe care trebuie să o aibă fiecare resursă a unei role DCP. Gol = până la ultima subtitrare.",
       "reelDurationInvalid": "Durata rolei trebuie să fie goală sau în format HH:MM:SS:FF.",
-      "editRateInvalid": "Rata de editare „{0}” nu este o rată de compoziție D-Cinema. Folosește una dintre: {1}."
+      "editRateInvalid": "Rata de editare „{0}” nu este o rată de compoziție D-Cinema. Folosește una dintre: {1}.",
+      "annotation": "Adnotare",
+      "includeFontReference": "Include referința LoadFont în XML",
+      "embedFont": "Include LoadFont și încorporează fontul în MXF",
+      "invalidFontReference": "Introdu un ID de font și un URI de font urn:uuid: valid sau generează un URI nou.",
+      "invalidStartTime": "Introdu o oră de început în format HH:MM:SS:FF la rata de cadre selectată."
     },
     "webVtt": {
       "setStylesForSelectedLinesTitle": "Setează stilurile WebVTT pentru liniile selectate",
@@ -1942,7 +1952,15 @@
     "propertyDefaultColor": "Culoare implicită",
     "propertyDefaultColorTemplateHint": "Culorile provin din fișierul șablon",
     "pickTemplateFile": "Alege fișierul șablon",
-    "ttmlFiles": "Fișiere Timed Text"
+    "ttmlFiles": "Fișiere Timed Text",
+    "regionBoundsError": "Păstrează regiunea în interiorul cadrului și setează o lățime și o înălțime pozitive.",
+    "regionPercentOnly": "Pot fi editate doar regiunile cu origine și dimensiune exprimate în procente.",
+    "regionPresetName": "Numele presetării",
+    "regionSavePreset": "Salvează presetarea",
+    "regionDisplayAlign": "Alinierea afișării",
+    "regionTextAlign": "Alinierea textului",
+    "compareOtherDifferences": "Alte diferențe",
+    "compareOtherDifferencesHint": "Afișează liniile cu text identic, dar cu sincronizare sau numerotare diferită"
   },
   "edit": {
     "modifySelection": {
@@ -1985,7 +2003,8 @@
       "selectionAdd": "Adaugă la selecție",
       "selectionSubtract": "Scade din selecție",
       "selectionIntersect": "Intersecție cu selecția",
-      "matchingLinesX": "Liniile care se potrivesc: {0}"
+      "matchingLinesX": "Liniile care se potrivesc: {0}",
+      "hearingImpairedQuestionMarks": "Semne de întrebare ?...?"
     },
     "multipleReplace": {
       "editRule": "Regula de editare",
@@ -2262,7 +2281,8 @@
       "unbreakShortLine": "Nu rupe linia scurtă",
       "fixText": "Corectează textul",
       "removeSpaceBetweenNumbers": "Elimină spațiul dintre numere",
-      "fixDialogsOnOneLine": "Afișează casetele de dialog pe o singură linie"
+      "fixDialogsOnOneLine": "Afișează casetele de dialog pe o singură linie",
+      "correctMarkup": "Corectează marcajul"
     },
     "adjustDurations": {
       "title": "Reglarea duratelor",
@@ -2786,7 +2806,8 @@
       "ifLineContains": "Dacă linia conține",
       "ifLineOnlyContainsMusicSymbols": "Dacă linia conține doar simboluri muzicale",
       "removeInterjections": "Elimină interjecțiile",
-      "linesFoundX": "Linii găsite: {0}"
+      "linesFoundX": "Linii găsite: {0}",
+      "questionMarks": "Semne de întrebare"
     },
     "removeUnicodeCharacters": {
       "title": "Eliminare/înlocuire caractere Unicode",
@@ -2804,7 +2825,16 @@
     "pickSubtitleFormatImageBasedNoPreview": "Format de subtitrare bazat pe imagini.\nÎn timpul conversiei se generează imagini bitmap – nu există previzualizare a textului.",
     "recentColors": "Culori recente",
     "fixCommonErrorsSettingsTitle": "Remediere erori frecvente",
-    "changeFormatting": {}
+    "changeFormatting": {},
+    "fixMarkup": {
+      "title": "Corectează marcajul",
+      "balanceTags": "Echilibrează etichetele între subtitrări",
+      "joinSplitTags": "Unește etichetele împărțite pe mai multe linii",
+      "quoteAttributes": "Pune între ghilimele atributele de font neîncadrate",
+      "removeEmptyTags": "Elimină etichetele goale",
+      "removeDuplicateTags": "Elimină etichetele imbricate duplicate",
+      "fixNesting": "Corectează etichetele de închidere încrucișate"
+    }
   },
   "spellCheck": {
     "spellCheck": "Verificare ortografică",
@@ -3020,7 +3050,8 @@
       "xSelectedNotInstalledUseY": "\"{0}\" este selectat, dar nu este instalat.\nDescarcă și folosește {1}?",
       "englishModelContinue": "Modelul englezesc trebuie folosit doar cu limba engleză.\nContinuă totuși?",
       "noAudioTrackFound": "Nu s-a găsit nicio pistă audio",
-      "noAudioTrackFoundInX": "Nu s-a găsit nicio pistă audio în {0}"
+      "noAudioTrackFoundInX": "Nu s-a găsit nicio pistă audio în {0}",
+      "openLog": "Deschide jurnalul"
     },
     "textToSpeech": {
       "title": "Conversie text-vorbire",
@@ -3397,7 +3428,8 @@
       "engineCloudApi": "API Cloud (necesită o cheie API)",
       "engineNothingToInstall": "Nu este necesară instalarea nimicului",
       "engineModelsMissing": "Motorul este instalat, dar lipsesc modelele",
-      "website": "Site web"
+      "website": "Site web",
+      "insertIntoCurrentSubtitle": "Inserează în subtitrarea curentă"
     },
     "removeBurnedIn": {
       "title": "Elimină subtitrările încorporate",
@@ -3728,7 +3760,83 @@
     "ttsEngineNotInstalled": "{0} nu este instalat",
     "ttsEngineUpdateAvailable": "{0} - actualizare disponibilă",
     "ttsEngineTooOldUpdateRequired": "{0} prea vechi – este necesară actualizarea",
-    "ttsEngineChatterboxCapable": "{0} (compatibil cu Chatterbox)"
+    "ttsEngineChatterboxCapable": "{0} (compatibil cu Chatterbox)",
+    "removeSwearWords": {
+      "title": "Elimină cuvintele vulgare din vorbire",
+      "removeSwearWordsDotDotDot": "Elimină cuvintele vulgare din vorbire...",
+      "intro": "Găsește cuvintele vulgare rostite în videoclip, alege ce se întâmplă cu fiecare și salvează un videoclip nou.",
+      "findSwearWords": "Caută cuvinte vulgare",
+      "spokenLanguage": "Limba vorbită",
+      "spokenLanguageHint": "Limba decide ce listă de cuvinte este folosită. Auto o detectează din ce se vorbește.",
+      "wordListDotDotDot": "Listă de cuvinte...",
+      "wordListTitle": "Listă de cuvinte vulgare",
+      "wordListInfo": "Un * la sfârșitul unui cuvânt se potrivește cu orice terminație. Cuvintele mai puțin ofensatoare sunt căutate doar când opțiunea „Include cuvintele mai puțin ofensatoare” este activată.",
+      "swearWord": "Cuvânt vulgar",
+      "replacement": "Înlocuitor",
+      "mildWord": "Mai puțin ofensator",
+      "addWord": "Adaugă cuvânt",
+      "resetToDefault": "Resetează la valorile implicite",
+      "resetToDefaultQuestion": "Elimini modificările aduse acestei liste?",
+      "includeMildWords": "Include cuvintele mai puțin ofensatoare",
+      "includeMildWordsHint": "Caută și expresii mai puțin ofensatoare, precum „damn” și „hell” în engleză.",
+      "isolateSpeech": "Izolează mai întâi vorbirea",
+      "isolateSpeechHint": "Elimină muzica și efectele sonore înainte de căutare. Mai lent, dar găsește mai multe în videoclipuri zgomotoase.",
+      "keepBackground": "Păstrează sunetul de fundal",
+      "keepBackgroundHint": "Muzica și efectele sonore continuă acolo unde este eliminat un cuvânt. Când e dezactivat, rămâne liniște.",
+      "startEarlier": "Începe mai devreme (ms)",
+      "startEarlierHint": "Taie puțin înainte de fiecare cuvânt găsit, ca să nu se audă primul sunet. Poți trage și marginile în forma de undă.",
+      "audioTrack": "Pistă audio",
+      "mute": "Mut",
+      "beep": "Bip",
+      "replaceWithClonedVoice": "Înlocuiește",
+      "replaceWithClonedVoiceHint": "Spune altceva cu aceeași voce, folosind clonarea vocii",
+      "forAll": "Pentru toate:",
+      "found": "Cuvinte găsite",
+      "said": "Rostit",
+      "sentence": "Propoziție",
+      "action": "Acțiune",
+      "replacementHint": "Ce să se spună în loc",
+      "clonedVoice": "Voce clonată",
+      "speakWholeSentence": "Rostește întreaga propoziție",
+      "speakWholeSentenceHint": "De obicei sună mai natural decât înlocuirea unui singur cuvânt. Când e dezactivat, se înlocuiește doar cuvântul.",
+      "playOriginal": "Redă originalul",
+      "playResult": "Redă rezultatul",
+      "playResultHint": "Aplică această modificare și ascult-o",
+      "addMarkedAsWord": "Adaugă ca cuvânt vulgar",
+      "addMarkedAsWordHint": "Trage peste un cuvânt în forma de undă ca să-l marchezi, apoi dă clic dreapta pe el.",
+      "markedByHand": "(marcat manual)",
+      "nothingFoundYet": "Încă niciun cuvânt",
+      "nothingFoundYetHint": "Apasă Caută cuvinte vulgare pentru a asculta videoclipul.",
+      "noneFound": "Nu s-au găsit cuvinte vulgare",
+      "noneFoundHint": "Încearcă altă limbă, include cuvintele mai puțin ofensatoare sau izolează mai întâi vorbirea. Poți marca un cuvânt și în forma de undă cu clic dreapta.",
+      "xOfYSelected": "{0} din {1} selectate",
+      "foundXInLanguageY": "Găsite: {0} ({1})",
+      "noWordListForX": "Nu există listă de cuvinte vulgare pentru {0}. Alege limba vorbită sau adaugă cuvinte într-o listă.",
+      "noSpeechHeard": "Nu s-a auzit vorbire pe această pistă audio.",
+      "saveVideoDotDotDot": "Salvare video...",
+      "nothingSelected": "Selectează mai întâi cel puțin un cuvânt.",
+      "readingAudio": "Se citește sunetul...",
+      "isolatingSpeech": "Se izolează vorbirea...",
+      "listening": "Se caută cuvinte...",
+      "separatingSpeech": "Se separă vorbirea de fundal...",
+      "makingSpeech": "Se generează vorbirea nouă...",
+      "savingVideo": "Se salvează videoclipul...",
+      "languageNotSupportedByEngineX": "{0} nu poate rosti această limbă. Alege alt motor vocal.",
+      "clonedVoiceStillSwearsX": "Vocea clonată a continuat să spună un cuvânt vulgar în loc de {0}. Încearcă alt motor sau folosește mut ori bip.",
+      "failedX": "Nu s-au putut elimina cuvintele vulgare: {0}",
+      "cannotOverwriteInput": "Alege alt nume de fișier - videoclipul citit nu poate fi suprascris.",
+      "noAudioTrack": "Videoclipul nu are pistă audio."
+    },
+    "translateSpeech": {
+      "title": "Traducere vorbire",
+      "translateSpeechDotDotDot": "Traducere vorbire...",
+      "useOpenSubtitleQuestion": "Subtitrarea deschisă conține ce se spune în videoclip?\n\nDacă da, poate fi tradusă imediat. Altfel, transcrierea ascultă mai întâi videoclipul, iar textul ei înlocuiește subtitrarea deschisă.",
+      "useOpenTranslationQuestion": "Subtitrarea deschisă este deja tradusă. Rostești acea traducere?\n\nAltfel, transcrierea ascultă mai întâi videoclipul, iar textul ei înlocuiește subtitrarea deschisă.",
+      "useOpenSubtitle": "Folosește subtitrarea deschisă",
+      "listenToVideo": "Ascultă videoclipul",
+      "dubUntranslatedLinesQuestion": "Unele linii nu au traducere. Sinteza vocală le va citi în forma originală. Continui oricum?",
+      "noSpeechFound": "Transcrierea nu a găsit vorbire în videoclip."
+    }
   },
   "waveform": {
     "guessTimeCodes": "Estimarea codurilor de timp",
@@ -3779,7 +3887,13 @@
     "setVideopositionAndPauseAndSelectSubtitleAndCenter": "Setează poziția videoclipului, pune pe pauză, selectează subtitrarea și centrează",
     "setVideoPositionAndPause": "Setează poziția videoclipului și pune-l pe pauză",
     "setVideopositionAndPauseAndCenter": "Setează poziția videoclipului, pune-l pe pauză și centrează-l",
-    "setVideoposition": "Setare poziție video"
+    "setVideoposition": "Setare poziție video",
+    "videoOcrNewSelectionDotDotDot": "OCR pe textul încorporat pentru noua selecție...",
+    "editOriginalTimingToolbarHint": "Acest buton apare când coloana subtitrării originale este vizibilă. Folosește-l pentru a comuta între editarea sincronizării traducerii și cea a originalului.",
+    "timelineGroupTracksByToolbarHint": "Acest buton apare când „{0}” este activat. Folosește-l pentru a grupa pistele după strat, actor sau stil.",
+    "timelineEditingHint": "Dă clic pe o pistă pentru a o folosi la selecțiile din forma de undă. Dă din nou clic pe eticheta pistei pentru a o deselecta. Trage într-un spațiu liber și apasă Enter pentru a insera o subtitrare. Trage o subtitrare pe verticală pentru a o muta pe altă pistă sau dă dublu clic pe ea pentru a-i edita textul.",
+    "timelineAddTrack": "Adaugă pistă",
+    "timelineThumbnailHeight": "Înălțimea miniaturilor video (px)"
   },
   "sync": {
     "visualSync": "Sincronizare vizuală",
@@ -3920,7 +4034,20 @@
     "postProcessEngineTranslationX": "Traducerea motorului: {0}",
     "llamaCppDownloadEngineAndModelPrompt": "llama.cpp necesită descărcarea motorului llama-server și a unui model de traducere. Vrei să descarci acum?",
     "llamaCppDownloadModelPrompt": "llama.cpp necesită descărcarea modelului de traducere selectat. Vrei să descarci acum?",
-    "microsoftTranslatorRegionHint": "Doar pentru o resursă Azure regională sau multi-serviciu, de ex. westeurope (vezi „Chei și punct final” în portalul Azure) - lasă gol pentru o resursă globală"
+    "microsoftTranslatorRegionHint": "Doar pentru o resursă Azure regională sau multi-serviciu, de ex. westeurope (vezi „Chei și punct final” în portalul Azure) - lasă gol pentru o resursă globală",
+    "saveProfile": "Salvează profilul",
+    "saveProfileAs": "Salvează profilul ca...",
+    "renameProfile": "Redenumește profilul...",
+    "provider": "Furnizor",
+    "openWebsite": "Deschide site-ul web",
+    "providerCharacterLimit": "{0:N0} caractere",
+    "blockCountMismatch": "S-au primit {0} segmente traduse pentru {1} subtitrări. Traducerea poate fi incompletă sau separatorii s-au modificat. Alinierea textului ar putea pune dialogul pe subtitrări greșite.",
+    "retryWithBlockSize": "Reîncearcă cu {0} caractere",
+    "alignAnyway": "Aliniază oricum",
+    "unchangedTranslationsX": "Linii nemodificate: {0}",
+    "unchangedLinesHint": "Clic pentru a merge la următoarea linie nemodificată. Clic dreapta pentru a selecta sau reîncerca toate liniile nemodificate.",
+    "selectAllUnchangedLines": "Selectează toate liniile nemodificate",
+    "retryUnchangedLines": "Reîncearcă toate liniile nemodificate"
   },
   "options": {
     "settings": {
@@ -4319,6 +4446,8 @@
       "waveformToolbarItems": "Elemente din bara de instrumente a formei de undă",
       "matchIconColorToTheme": "Potrivește culoarea pictogramei cu culoarea de prim-plan a temei",
       "animateEmptyVideoBackdrop": "Animează fundalul video gol",
+      "highlightFrequentMenuCommands": "Afișează îngroșat comenzile frecvente din meniuri",
+      "highlightFrequentMenuCommandsHint": "Afișează îngroșat până la trei comenzi per meniu după cinci utilizări. Alegerile recente contează mai mult.",
       "subtitlePreviewProperties": "Proprietățile previzualizării subtitrărilor",
       "usePositionFromSubtitleFile": "Utilizează poziția din fișierul de subtitrare (TTML/PAC/EBU STL)",
       "marginIsPartOfSubtitleArea": "Marginea face parte din zona subtitrării",
@@ -4345,7 +4474,24 @@
       "waveformThemeForest": "Pădure",
       "waveformThemeMidnightPurple": "Violet de miezul nopții",
       "waveformThemeRetroAmber": "Chihlimbar retro",
-      "waveformThemeIce": "Gheață"
+      "waveformThemeIce": "Gheață",
+      "rememberFindHistory": "Reține istoricul de căutare și înlocuire",
+      "allowCtrlShiftToChangeTextDirection": "Permite Ctrl+Shift pentru schimbarea direcției textului",
+      "waveformJumpPosition": "Poziția formei de undă la saltul la o subtitrare",
+      "waveformJumpOffsetPercent": "Decalajul de început al subtitrării față de marginea stângă (%)",
+      "waveformKeepIfVisible": "Păstrează poziția dacă e vizibilă, altfel centrează",
+      "waveformCenterSubtitle": "Centrează întotdeauna subtitrarea",
+      "waveformNearLeftEdge": "Aliniază începutul subtitrării lângă marginea stângă",
+      "fileAssociationsPendingX": "Alege aplicația implicită în Setări Windows pentru aceste tipuri de fișiere: {0}",
+      "showActorName": "Afișează numele actorului",
+      "actorNameSize": "Dimensiunea numelui actorului (%)",
+      "useActorColors": "Folosește culori pentru actori",
+      "aboveSubtitle": "Deasupra subtitrării",
+      "beforeSubtitle": "Înaintea subtitrării",
+      "actorNameOnly": "Numele actorului",
+      "subtitleTextOnly": "Textul subtitrării",
+      "actorNameAndText": "Ambele",
+      "actorDisplayOff": "Dezactivat"
     },
     "shortcuts": {
       "searchShortcuts": "Căutare comenzi rapide...",
@@ -4699,7 +4845,8 @@
       "moveSelectedLinesAndForwardCustomMsBack": "Mută liniile selectate și toate cele următoare cu o valoare personalizată în milisecunde ({0:#,###,##0}) înapoi, {1}",
       "moveSelectedLinesAndForwardCustomMsForward": "Mută liniile selectate și toate cele următoare cu o valoare personalizată în milisecunde ({0:#,###,##0}) mai înainte, {1}",
       "moveAllLinesCustomMsBack": "Deplasează toate liniile cu {0:#,###,##0} milisecunde personalizate înapoi, {1}",
-      "moveAllLinesCustomMsForward": "Deplasează toate liniile cu un număr personalizat de milisecunde ({0:#,###,##0}) înainte, {1}"
+      "moveAllLinesCustomMsForward": "Deplasează toate liniile cu un număr personalizat de milisecunde ({0:#,###,##0}) înainte, {1}",
+      "fileFormatProperties": "Proprietățile formatului de fișier"
     },
     "wordLists": {
       "title": "Liste de cuvinte",
@@ -5047,7 +5194,14 @@
     "tesseractNotDetectedExampleX": "\"Tesseract\" nu a fost detectat. Instalează Tesseract.\nDe ex. {0}.",
     "initializingX": "Se inițializează {0}...",
     "loadingXModel": "Se încarcă modelul {0}...",
-    "preparingOcr": "Se pregătește OCR..."
+    "preparingOcr": "Se pregătește OCR...",
+    "nOcrReset": "Resetează la baza de date inclusă…",
+    "nOcrResetHint": "Creează automat o copie de rezervă a bazei de date curente.",
+    "nOcrAlreadyShipped": "Această bază de date corespunde deja versiunii incluse.",
+    "nOcrResetTitle": "Resetare bază de date nOCR",
+    "nOcrResetQuestionXY": "Resetezi „{0}” la baza de date inclusă?\n\nSubtitle Edit va salva baza de date curentă ca „{1}” înainte de a o înlocui cu versiunea inclusă.",
+    "nOcrBackUpAndReset": "Fă backup și resetează",
+    "nOcrResetDoneXY": "Baza de date „{0}” a fost resetată.\n\nPoți selecta copia de rezervă „{1}” din lista de baze de date nOCR."
   },
   "assa": {
     "assaDraw": "Desenare ASSA",
@@ -5594,7 +5748,21 @@
     "advancedEffectFillColor": "Culoare de umplere",
     "advancedEffectRise": "Ridicare de la linia de bază",
     "overrideTagsHistory": "Istoric de suprascriere a etichetelor",
-    "deleteAttachmentQuestion": "Șterge atașamentul?"
+    "deleteAttachmentQuestion": "Șterge atașamentul?",
+    "importStyles": "Importă stiluri",
+    "styleLibraryHint": "Clic pe {0} pentru a salva stiluri spre reutilizare. Pentru acest fișier, alege „{1}” (↑) și atribuie-l liniilor tale.",
+    "advancedEffectPopInOut": "Apariție/dispariție cu mărire",
+    "advancedEffectPopInOutDescription": "Subtitrarea crește peste dimensiunea normală, se stabilizează, apoi se micșorează și dispare treptat",
+    "advancedEffectBlurInOut": "Apariție/dispariție din neclaritate",
+    "advancedEffectBlurInOutDescription": "Subtitrarea devine clară la început și se estompează în neclaritate la final",
+    "advancedEffectSlideUp": "Glisare în sus",
+    "advancedEffectSlideUpDescription": "Subtitrarea glisează de jos în sus, rămâne afișată, apoi glisează înapoi în jos",
+    "advancedEffectSlideDown": "Glisare în jos",
+    "advancedEffectSlideDownDescription": "Subtitrarea glisează de sus în jos, rămâne afișată, apoi glisează înapoi în sus",
+    "advancedEffectShake": "Tremurare",
+    "advancedEffectShakeDescription": "Subtitrarea se clatină rapid dintr-o parte în alta și se stabilizează",
+    "advancedEffectPulse": "Pulsare",
+    "advancedEffectPulseDescription": "Subtitrarea crește și scade ușor într-un ritm constant, fără audio"
   },
   "about": {
     "title": "Despre Subtitle Edit",
