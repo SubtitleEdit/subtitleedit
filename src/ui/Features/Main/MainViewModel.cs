@@ -16683,6 +16683,7 @@ public partial class MainViewModel :
             if (vp != null)
             {
                 vp.ApplyControlsLayout(Se.Settings.Video.ControlsItems);
+                vp.RefreshVideoFileName();
             }
 
             if (OnlyVideoPlayerVisibilityFlagsChanged(baselineSerialized, newSettingsSerialized))
@@ -16702,7 +16703,7 @@ public partial class MainViewModel :
 
     /// <summary>
     /// True iff the two serialized <see cref="Se.Settings"/> snapshots differ
-    /// only in <c>Video.ControlsItems</c>.
+    /// only in video control layout or file name display settings.
     /// Callers use this to skip the heavyweight <see cref="ApplySettings"/>
     /// path (which rebuilds the entire layout and recreates the video player's
     /// native HWND) when the only changes are visibility flags that can be
@@ -16721,7 +16722,7 @@ public partial class MainViewModel :
                 return false;
             }
 
-            // Mask both flag fields to the same canonical value in both trees.
+            // Mask the display settings to the same canonical value in both trees.
             // If the trees are equal after masking, those flags were the only
             // differences. The fields may legitimately be absent from a JSON
             // snapshot (older settings file), in which case the masking is a
@@ -16744,6 +16745,8 @@ public partial class MainViewModel :
             && videoNode is JsonObject videoObj)
         {
             videoObj["ControlsItems"] = null;
+            videoObj[nameof(SeVideo.ShowFrameRateAfterVideoFileName)] = null;
+            videoObj[nameof(SeVideo.ShowResolutionAfterVideoFileName)] = null;
         }
     }
 
@@ -22550,6 +22553,7 @@ public partial class MainViewModel :
         var parent = (Control)control.Parent!;
 
         _fullScreenVideoPlayerControl = InitVideoPlayer.MakeVideoPlayer();
+        _fullScreenVideoPlayerControl.VideoFileNameSuffix = GetVideoFileNameSuffix;
         _fullScreenVideoPlayerControl.IsFullScreen = true;
         _fullScreenVideoPlayerControl.PreviousSubtitleCommand = PlayPreviousCommand;
         _fullScreenVideoPlayerControl.NextSubtitleCommand = PlayNextCommand;
@@ -32667,6 +32671,7 @@ public partial class MainViewModel :
             return;
         }
 
+        _mediaInfo = null;
         _videoFileName = videoFileName;
         _trackJobsTokenSource = new CancellationTokenSource();
         UpdateFrameGridOffset(videoFileName);
@@ -33225,12 +33230,25 @@ public partial class MainViewModel :
         StartWaveformExtraction(_videoFileName, trackNumber, peakWaveFileName, spectrogramFileName);
     }
 
+    internal string GetVideoFileNameSuffix(string fileName)
+    {
+        return fileName == _videoFileName && _mediaInfo is { } info
+            ? VideoPlayerControl.FormatVideoFileNameSuffix(info, Se.Settings.Video)
+            : string.Empty;
+    }
+
     private void GetMediaInformation(string videoFileName)
     {
         try
         {
-            _mediaInfo = FfmpegMediaInfo2.Parse(videoFileName);
-            var videoFrameRate = (double)(_mediaInfo?.FramesRate ?? 23.976m);
+            var info = FfmpegMediaInfo2.Parse(videoFileName);
+            if (videoFileName != _videoFileName)
+            {
+                return;
+            }
+
+            _mediaInfo = info;
+            var videoFrameRate = (double)info.FramesRate;
             if (videoFrameRate > 0)
             {
                 SetSelectedFrameRate(videoFrameRate);
@@ -33241,11 +33259,19 @@ public partial class MainViewModel :
 
             // The resolution check touches the header, the grid rows and possibly shows a dialog:
             // UI-thread work (this runs on a worker thread from VideoOpenFile).
-            Dispatcher.UIThread.Post(() => _ = SetAssaResolutionFromVideoAsync());
+            Dispatcher.UIThread.Post(() =>
+            {
+                VideoPlayerControl?.RefreshVideoFileName();
+                _fullScreenVideoPlayerControl?.RefreshVideoFileName();
+                _ = SetAssaResolutionFromVideoAsync();
+            });
         }
         catch
         {
-            _mediaInfo = null;
+            if (videoFileName == _videoFileName)
+            {
+                _mediaInfo = null;
+            }
         }
     }
 

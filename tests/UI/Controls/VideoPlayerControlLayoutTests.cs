@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using Nikse.SubtitleEdit.Controls.VideoPlayer;
 using Nikse.SubtitleEdit.Features.Options.Settings.VideoControlsItems;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 
 namespace UITests.Controls;
 
@@ -17,6 +18,35 @@ namespace UITests.Controls;
 /// </summary>
 public class VideoPlayerControlLayoutTests
 {
+    [Theory]
+    [InlineData(false, false, "1920x1080, 25 fps", "")]
+    [InlineData(true, false, "1920x1080, 25 fps", " (25 fps)")]
+    [InlineData(false, true, "1920x1080, 25 fps", " (1920×1080)")]
+    [InlineData(true, true, "1920x1080, 25 fps", " (25 fps, 1920×1080)")]
+    [InlineData(true, true, "1920x1080", " (1920×1080)")]
+    [InlineData(true, true, "25 fps", " (25 fps)")]
+    [InlineData(true, true, "", "")]
+    public void FileNameSuffix_UsesOnlyEnabledAndAvailableDetails(bool fps, bool resolution, string stream, string expected)
+    {
+        var info = FfmpegMediaInfo2.ParseLog("Stream #0:0: Video: h264, " + stream);
+        var settings = new SeVideo
+        {
+            ShowFrameRateAfterVideoFileName = fps,
+            ShowResolutionAfterVideoFileName = resolution,
+        };
+
+        Assert.Equal(expected, VideoPlayerControl.FormatVideoFileNameSuffix(info, settings));
+    }
+
+    [Fact]
+    public void FileNameSuffix_PreservesFractionalFrameRate()
+    {
+        var info = FfmpegMediaInfo2.ParseLog("Stream #0:0: Video: h264, 1920x1080, 23.976 fps");
+        var settings = new SeVideo { ShowFrameRateAfterVideoFileName = true };
+
+        Assert.Equal($" ({23.976m} fps)", VideoPlayerControl.FormatVideoFileNameSuffix(info, settings));
+    }
+
     private static Grid GetControlsGrid(VideoPlayerControl control)
     {
         var slider = GetPositionSlider(control);

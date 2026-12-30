@@ -237,6 +237,8 @@ public class LanguageSettings
     public string VideoControlsPlayerName { get; set; }
     public string VideoControlsPreviousSubtitle { get; set; }
     public string VideoControlsNextSubtitle { get; set; }
+    public string ShowFrameRateAfterVideoFileName { get; set; }
+    public string ShowResolutionAfterVideoFileName { get; set; }
     public string FullscreenHideControls { get; set; }
     public string ShowSecondarySubtitleDialog { get; set; }
     public string RememberSecondarySubtitleFile { get; set; }
@@ -686,6 +688,8 @@ public class LanguageSettings
         VideoControlsPlayerName = "Video player name";
         VideoControlsPreviousSubtitle = "Previous subtitle";
         VideoControlsNextSubtitle = "Next subtitle";
+        ShowFrameRateAfterVideoFileName = "Show frame rate after video file name";
+        ShowResolutionAfterVideoFileName = "Show resolution after video file name";
         FullscreenHideControls = "Hide video controls in full-screen";
         ShowSecondarySubtitleDialog = "Show style dialog when opening a second subtitle file";
         RememberSecondarySubtitleFile = "Remember second subtitle file";

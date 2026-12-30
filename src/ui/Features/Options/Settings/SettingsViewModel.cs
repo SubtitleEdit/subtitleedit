@@ -356,6 +356,8 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private ObservableCollection<VideoPlayerItem> _videoPlayers;
     [ObservableProperty] private VideoPlayerItem _selectedVideoPlayer;
+    [ObservableProperty] private bool _showFrameRateAfterVideoFileName;
+    [ObservableProperty] private bool _showResolutionAfterVideoFileName;
     [ObservableProperty] private bool _fullscreenHideControls;
     [ObservableProperty] private bool _autoOpenVideoFile;
     [ObservableProperty] private bool _autoDetectSmpteTiming;
@@ -1320,6 +1322,8 @@ public partial class SettingsViewModel : ObservableObject
         }
 
         _videoControlsItems = SeVideoControlsItem.Normalize(video.ControlsItems);
+        ShowFrameRateAfterVideoFileName = video.ShowFrameRateAfterVideoFileName;
+        ShowResolutionAfterVideoFileName = video.ShowResolutionAfterVideoFileName;
         FullscreenHideControls = video.FullscreenHideControls;
         AutoOpenVideoFile = video.AutoOpen;
         AutoDetectSmpteTiming = video.AutoDetectSmpteTiming;
@@ -2278,6 +2282,8 @@ public partial class SettingsViewModel : ObservableObject
 
         video.VideoPlayer = SelectedVideoPlayer.Code;
         video.ControlsItems = _videoControlsItems.Select(p => new SeVideoControlsItem(p)).ToList();
+        video.ShowFrameRateAfterVideoFileName = ShowFrameRateAfterVideoFileName;
+        video.ShowResolutionAfterVideoFileName = ShowResolutionAfterVideoFileName;
         video.FullscreenHideControls = FullscreenHideControls;
         video.AutoOpen = AutoOpenVideoFile;
         video.AutoDetectSmpteTiming = AutoDetectSmpteTiming;

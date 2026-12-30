@@ -855,6 +855,8 @@ public class SettingsPage : UserControl
             new SettingsItem(Se.Language.General.VideoPlayer, MakeVideoPlayerComboBox),
             new SettingsItem(Se.Language.Options.Settings.VideoControls,
                 () => UiUtil.MakeButton(Se.Language.Options.Settings.VideoControlsEdit, _vm.EditVideoControlsCommand)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.ShowFrameRateAfterVideoFileName, nameof(_vm.ShowFrameRateAfterVideoFileName)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.ShowResolutionAfterVideoFileName, nameof(_vm.ShowResolutionAfterVideoFileName)),
             MakeCheckboxSetting(Se.Language.Options.Settings.FullscreenHideControls, nameof(_vm.FullscreenHideControls)),
             MakeCheckboxSetting(Se.Language.Options.Settings.AutoOpenVideoFile, nameof(_vm.AutoOpenVideoFile)),
             MakeCheckboxSetting(Se.Language.Options.Settings.AutoDetectSmpteTiming, nameof(_vm.AutoDetectSmpteTiming)),
