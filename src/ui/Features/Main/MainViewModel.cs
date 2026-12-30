@@ -16480,44 +16480,45 @@ public partial class MainViewModel :
             return;
         }
 
-        // Work on the selected lines in grid order.
-        var selectedItems = new HashSet<SubtitleLineViewModel>(SubtitleGridSelectedItems.Cast<SubtitleLineViewModel>());
-        var ordered = Subtitles.Where(s => selectedItems.Contains(s)).ToList();
-        if (ordered.Count == 0)
+        var selected = SubtitleGridSelectedItems;
+        if (selected.Count == 0)
         {
             return;
         }
 
-        // Apply + Done, like the whole-file menu path: each Apply replaces the current block in the
-        // grid. Track the block by id so repeated passes replace what the previous pass produced -
-        // the removal can drop emptied lines, so the block is not 1:1 with the selection, and the
-        // first pass also collapses a possibly non-contiguous selection into one contiguous block.
-        var blockIds = ordered.Select(s => s.Id).ToHashSet();
+        // ToParagraph creates fresh IDs. Keep the link to the actual grid rows across Apply
+        // passes so a disjoint selection stays in place and retains its original text.
+        var sub = new Subtitle();
+        var rows = new Dictionary<Guid, SubtitleLineViewModel>(selected.Count);
+        foreach (var row in selected)
+        {
+            var paragraph = row.ToParagraph(SelectedSubtitleFormat);
+            sub.Paragraphs.Add(paragraph);
+            rows.Add(paragraph.Id!.Value, row);
+        }
 
         void ApplyToGrid(Subtitle applied)
         {
-            // Each Apply is one undo step. The lines keep their paragraph ids, so ApplyDialogRows
-            // updates the rows in place (keeping the original text) and the user's place in the grid.
             var toolApply = BeginToolApply(Se.Language.Main.Menu.RemoveTextForHearingImpaired);
-            var before = CaptureGridPosition();
             EndToolApply(toolApply, () =>
             {
-                var anchor = Subtitles.FirstOrDefault(s => blockIds.Contains(s.Id));
-                var firstIndex = anchor != null ? Subtitles.IndexOf(anchor) : Subtitles.Count;
-                var kept = Subtitles.Where(s => !blockIds.Contains(s.Id)).ToList();
-                var insertPos = Math.Min(firstIndex, kept.Count);
-                var newLines = applied.Paragraphs.Select(p => new SubtitleLineViewModel(p, SelectedSubtitleFormat)).ToList();
-                kept.InsertRange(insertPos, newLines);
+                // Cleanup only changes text or drops emptied paragraphs.
+                var removed = new HashSet<SubtitleLineViewModel>(rows.Values);
+                foreach (var paragraph in applied.Paragraphs)
+                {
+                    var id = paragraph.Id!.Value;
+                    var row = rows[id];
+                    row.Text = paragraph.Text;
+                    removed.Remove(row);
+                }
 
-                ApplyDialogRows(kept, before);
-                blockIds = newLines.Select(s => s.Id).ToHashSet();
+                if (removed.Count > 0)
+                {
+                    rows = rows.Where(pair => !removed.Contains(pair.Value)).ToDictionary();
+                    RemoveRowsAndSelectSurvivor(removed, PickRowToSelectAfterRemoval(removed), IsSubtitleGridFocusedOrFocusDropped());
+                    UpdateGaps();
+                }
             });
-        }
-
-        var sub = new Subtitle();
-        foreach (var line in ordered)
-        {
-            sub.Paragraphs.Add(line.ToParagraph(SelectedSubtitleFormat));
         }
 
         await ShowDialogAsync<RemoveTextForHearingImpairedWindow, RemoveTextForHearingImpairedViewModel>(

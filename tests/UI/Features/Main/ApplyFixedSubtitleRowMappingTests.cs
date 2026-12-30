@@ -9,6 +9,7 @@ using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 using Nikse.SubtitleEdit.Features.Edit.Replace;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Tools.RemoveTextForHearingImpaired;
 using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Main;
@@ -24,6 +25,58 @@ namespace UITests.Features.Main;
 /// </summary>
 public class ApplyFixedSubtitleRowMappingTests
 {
+    [AvaloniaFact]
+    public async Task RemoveHearingImpaired_SelectedLines_OnlyChangesCheckedRowsInPlace()
+    {
+        using var settings = new SettingsScope("Tools.RemoveTextForHi");
+        Se.Settings.Tools.RemoveTextForHi = new SeRemoveTextForHi { IsRemoveBracketsOn = true, IsOnlySeparateLine = false };
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var first = AddLine(vm, "[Music]", "First", 0, 1000);
+            var middle = AddLine(vm, "[Keep]", "Middle", 1000, 2000);
+            var last = AddLine(vm, "[Door] Hello", "Last", 2000, 3000);
+            vm.ShowColumnOriginalText = true;
+            Settle(window);
+            vm.SubtitleGrid.SelectedItem = first;
+            vm.SubtitleGrid.SelectedItems!.Add(last);
+
+            var open = vm.RemoveTextForHearingImpairedSelectedLinesCommand.ExecuteAsync(null);
+            Settle(window);
+            var dialog = Assert.Single(window.OwnedWindows.OfType<RemoveTextForHearingImpairedWindow>());
+            var cleanup = Assert.IsType<RemoveTextForHearingImpairedViewModel>(dialog.DataContext);
+            cleanup.GeneratePreview();
+            Assert.Equal(2, cleanup.Fixes.Count);
+            cleanup.SelectNoFixesCommand.Execute(null);
+            cleanup.ApplyCommand.Execute(null);
+            Assert.Equal(new[] { first, middle, last }, vm.Subtitles);
+            Assert.Equal(new[] { "First", "Middle", "Last" }, vm.GetSaveSubtitleOriginal().Paragraphs.Select(p => p.Text));
+
+            cleanup.Fixes[0].Apply = true;
+            cleanup.ApplyCommand.Execute(null);
+            Assert.Equal(new[] { middle, last }, vm.Subtitles);
+            Assert.Equal("[Door] Hello", last.Text);
+
+            cleanup.SelectAllFixesCommand.Execute(null);
+            cleanup.ApplyCommand.Execute(null);
+            cleanup.DoneCommand.Execute(null);
+            await open.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(new[] { middle, last }, vm.Subtitles);
+            Assert.Equal("[Keep]", middle.Text);
+            Assert.Equal("Hello", last.Text);
+            Assert.Equal(new[] { "Middle", "Last" }, vm.GetSaveSubtitleOriginal().Paragraphs.Select(p => p.Text));
+
+            vm.UndoCommand.Execute(null);
+            Settle(window);
+            Assert.Equal(new[] { "[Keep]", "[Door] Hello" }, vm.Subtitles.Select(row => row.Text));
+            Assert.Equal(new[] { "Middle", "Last" }, vm.Subtitles.Select(row => row.OriginalText));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
