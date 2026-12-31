@@ -48,6 +48,8 @@ public sealed class SwearWordAudioProcessor
     /// <summary>Faster speech than this sounds rushed; it then rather runs into what follows.</summary>
     private const double MaxTempo = 1.6;
 
+    internal List<string> MutedReplacements { get; } = new();
+
     private readonly string _videoFileName;
     private readonly FfmpegTrackInfo _audioTrack;
     private readonly string _crispAsrExecutable;
@@ -197,8 +199,9 @@ public sealed class SwearWordAudioProcessor
         }
     }
 
-    private static SwearWordEdit Shift(SwearWordEdit edit, double seconds) => edit with
+    internal static SwearWordEdit Shift(SwearWordEdit edit, double seconds) => edit with
     {
+        WordEdits = edit.WordEdits.Select(word => Shift(word, seconds)).ToArray(),
         StartSeconds = Math.Max(0, edit.StartSeconds + seconds),
         EndSeconds = Math.Max(0, edit.EndSeconds + seconds),
         SlotEndSeconds = edit.SlotEndSeconds + seconds,
@@ -285,9 +288,20 @@ public sealed class SwearWordAudioProcessor
     private async Task<List<AudioPatch>> BuildPatchesAsync(
         List<Window> windows, PcmFormat format, string workFolder, IProgress<SwearWordProgress>? progress, CancellationToken cancellationToken)
     {
+        // Do not report a successful standalone replacement when there is no audio at the selection.
+        foreach (var window in windows.Where(w => w.Edit.IsWaveformReplacement))
+        {
+            var file = new FileInfo(window.FileName);
+            if (!file.Exists || window.StartFrame + file.Length / format.BytesPerFrame <= AudioPatchBuilder.ToFrame(window.Edit.StartSeconds, format))
+            {
+                throw new InvalidOperationException(Se.Language.Waveform.NoAudioInSelection);
+            }
+        }
+
         // A word after the end of the sound has no window, and nothing to change either.
         var remaining = new Queue<Window>(windows.Where(p => File.Exists(p.FileName)));
         var total = remaining.Count;
+        var completed = 0;
         var patches = new List<AudioPatch>();
         while (remaining.Count > 0)
         {
@@ -308,25 +322,66 @@ public sealed class SwearWordAudioProcessor
             }
             else
             {
-                progress?.Report(new SwearWordProgress(SwearWordStep.SeparatingSpeech, total > batch.Count ? 100.0 * patches.Count / total : null));
+                progress?.Report(new SwearWordProgress(SwearWordStep.SeparatingSpeech, total > batch.Count ? 100.0 * completed / total : null));
                 parts = await SeparateAsync(batch.Select(p => p.Sound).ToList(), format, workFolder, cancellationToken);
             }
 
             for (var i = 0; i < batch.Count; i++)
             {
                 var window = batch[i].Window;
-                float[]? clip = null;
+                var (speech, background) = parts[i];
                 if (window.Edit.Action == SwearWordAction.Replace)
                 {
-                    progress?.Report(new SwearWordProgress(SwearWordStep.MakingSpeech, total > 1 ? 100.0 * patches.Count / total : null));
-                    clip = await MakeClipAsync(window, parts[i].Speech, format, workFolder, cancellationToken);
+                    progress?.Report(new SwearWordProgress(SwearWordStep.MakingSpeech, total > 1 ? 100.0 * completed / total : null));
                 }
 
-                patches.Add(AudioPatchBuilder.Build(window.Edit, format, window.StartFrame, parts[i].Background, parts[i].Speech, clip));
+                await ResolveEditAsync(window.Edit,
+                    edit => MakeClipAsync(window with { Edit = edit }, speech, format, workFolder, cancellationToken),
+                    (edit, clip) => patches.Add(AudioPatchBuilder.Build(edit, format, window.StartFrame, background, speech, clip)),
+                    MutedReplacements, cancellationToken);
+                completed++;
             }
         }
 
         return patches;
+    }
+
+    internal static async Task ResolveEditAsync(SwearWordEdit edit, Func<SwearWordEdit, Task<float[]>> makeClip,
+        Action<SwearWordEdit, float[]?> addPatch, List<string> muted, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        float[]? clip = null;
+        if (edit.Action == SwearWordAction.Replace)
+        {
+            try
+            {
+                clip = await makeClip(edit);
+                if (clip.Length == 0)
+                {
+                    throw new SwearWordVoiceCloner.RejectedClipException(Se.Language.Waveform.ReplacementFailed);
+                }
+            }
+            catch (SwearWordVoiceCloner.RejectedClipException) when (!edit.IsWaveformReplacement)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                // Keep the original dialogue around the selected words. Never use a rejected take.
+                if (edit.WordEdits.Count > 0)
+                {
+                    foreach (var word in edit.WordEdits)
+                    {
+                        await ResolveEditAsync(word, makeClip, addPatch, muted, cancellationToken);
+                    }
+
+                    return;
+                }
+
+                clip = null;
+                muted.Add(edit.SpokenText);
+                edit = edit with { Action = SwearWordAction.Mute };
+            }
+        }
+
+        addPatch(edit, clip);
     }
 
     /// <summary>
@@ -420,7 +475,13 @@ public sealed class SwearWordAudioProcessor
         var clipFileName = await _makeSpeech(window.Edit, referenceFileName, cancellationToken);
         await RunFfmpegAsync($"-i \"{clipFileName}\" -f f32le -ar {format.SampleRate} -ac 1 \"{rawFileName}\"", cancellationToken);
         var clip = AudioPatchBuilder.Trim((await PcmBuffer.ReadRawAsync(rawFileName, 1, cancellationToken)).Samples, format.SampleRate);
-        var tempo = GetTempo((double)clip.Length / format.SampleRate, window.Edit.SlotEndSeconds - window.Edit.StartSeconds);
+        var slotSeconds = window.Edit.SlotEndSeconds - window.Edit.StartSeconds;
+        var tempo = GetTempo((double)clip.Length / format.SampleRate, slotSeconds);
+        if (window.Edit.IsWaveformReplacement && clip.Length > slotSeconds * format.SampleRate * MaxTempo)
+        {
+            throw new InvalidOperationException(Se.Language.Waveform.ReplacementTooLong);
+        }
+
         if (tempo <= 1)
         {
             return clip;
@@ -444,6 +505,11 @@ public sealed class SwearWordAudioProcessor
     public static Task ExtractForSpeechToTextAsync(string videoFileName, int streamIndex, string outputFileName, CancellationToken cancellationToken) =>
         RunFfmpegAsync($"-i \"{videoFileName}\" -vn -map 0:{streamIndex} " +
                        $"-af \"aresample=async=1:first_pts=0{WaveFileExtractor.GetTimelinePadFilter(videoFileName)}\" -ar 16000 -ac 1 -c:a pcm_s16le \"{outputFileName}\"", cancellationToken);
+
+    // Give the recognizer several separated copies of a single word. The saved audio still uses the original clip.
+    internal static Task PrepareWordCheckAsync(string clipFileName, string outputFileName, CancellationToken cancellationToken) =>
+        RunFfmpegAsync($"-i \"{clipFileName}\" -af \"aresample=16000,adelay=300:all=1,apad=pad_dur=0.5,aloop=loop=2:size=160000\" " +
+                       $"-ac 1 -c:a pcm_s16le \"{outputFileName}\"", cancellationToken);
 
     /// <summary>Only the speech of <paramref name="audioFileName"/>, as 16 kHz mono.</summary>
     /// <param name="onPercent">Called with 0-100 where the separator tells how far it is.</param>

@@ -29,12 +29,19 @@ public static class AudioPatchBuilder
         var start = Math.Max(windowStartFrame, ToFrame(edit.StartSeconds, format));
         var cutFrames = (int)Math.Max(1, ToFrame(edit.EndSeconds, format) - start);
 
-        // The fade out of the original comes before the word and the fade in after it.
-        var lead = (int)Math.Min(fade, start - windowStartFrame);
-        var frames = Math.Max(lead + cutFrames + fade, lead + (clip?.Length ?? 0));
+        // Censor the entire word, but keep both fades inside an explicit waveform selection.
+        var lead = edit.IsWaveformReplacement ? 0 : (int)Math.Min(fade, start - windowStartFrame);
+        var frames = edit.IsWaveformReplacement ? cutFrames : Math.Max(lead + cutFrames + fade, lead + (clip?.Length ?? 0));
         var gain = new float[frames];
         for (var i = 0; i < frames; i++)
         {
+            if (edit.IsWaveformReplacement)
+            {
+                var distance = Math.Min(i + 1, frames - i);
+                gain[i] = Math.Max(0f, 1f - (float)distance / Math.Min(fade, (frames + 1) / 2));
+                continue;
+            }
+
             var afterCut = i - lead - cutFrames;
             gain[i] = i < lead ? 1f - ((i + 1f) / (lead + 1f)) : afterCut < 0 ? 0f : Math.Min(1f, (afterCut + 1f) / fade);
         }
@@ -61,7 +68,7 @@ public static class AudioPatchBuilder
         {
             var from = (int)Math.Max(0, ToFrame(edit.ReferenceStartSeconds, format) - windowStartFrame);
             var count = (int)Math.Max(1, ToFrame(edit.ReferenceEndSeconds, format) - windowStartFrame - from);
-            AddClip(samples, clip, lead, format, GetLevels(speech, format, from, count));
+            AddClip(samples, clip, lead, format, GetLevels(speech, format, from, count), edit.IsWaveformReplacement ? gain : null);
         }
 
         return new AudioPatch(start - lead, samples, gain);
@@ -151,7 +158,7 @@ public static class AudioPatchBuilder
         }
     }
 
-    private static void AddClip(float[] samples, float[] clip, int offset, PcmFormat format, float[] levels)
+    private static void AddClip(float[] samples, float[] clip, int offset, PcmFormat format, float[] levels, float[]? originalGain)
     {
         var clipLevel = GetActiveLevel(clip, 1, 0, format.SampleRate, 0, clip.Length);
         if (clipLevel <= 0)
@@ -169,11 +176,13 @@ public static class AudioPatchBuilder
 
         var peak = clip.Max(Math.Abs) / clipLevel * levels.Max();
         var scale = (peak > 0.98f ? 0.98f / peak : 1f) / clipLevel;
-        for (var i = 0; i < clip.Length; i++)
+        var length = Math.Min(clip.Length, samples.Length / levels.Length - offset);
+        for (var i = 0; i < length; i++)
         {
+            var sample = clip[i] * scale * (1f - (originalGain?[offset + i] ?? 0f));
             for (var channel = 0; channel < levels.Length; channel++)
             {
-                samples[((offset + i) * levels.Length) + channel] += clip[i] * scale * levels[channel];
+                samples[((offset + i) * levels.Length) + channel] += sample * levels[channel];
             }
         }
     }

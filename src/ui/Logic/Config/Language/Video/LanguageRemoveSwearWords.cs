@@ -64,6 +64,7 @@ public class LanguageRemoveSwearWords
     public string MakingSpeech { get; set; }
     public string SavingVideo { get; set; }
     public string LanguageNotSupportedByEngineX { get; set; }
+    public string MutedReplacementsX { get; set; }
     public string ClonedVoiceNoSpeechX { get; set; }
     public string ClonedVoiceStillSwearsX { get; set; }
     public string FailedX { get; set; }
@@ -134,6 +135,7 @@ public class LanguageRemoveSwearWords
         MakingSpeech = "Making new speech...";
         SavingVideo = "Saving video...";
         LanguageNotSupportedByEngineX = "{0} cannot speak this language. Choose another voice engine.";
+        MutedReplacementsX = "Some cloned speech could not be verified and was muted.\nNumber of muted replacements: {0}\nExamples\n{1}";
         ClonedVoiceNoSpeechX = "No speech was detected in the replacement for \"{0}\". Try another engine, or mute or beep the word.";
         ClonedVoiceStillSwearsX = "The cloned voice kept saying a swear word instead of \"{0}\". Try another engine, or mute or beep the word.";
         FailedX = "Could not remove swear words: {0}";

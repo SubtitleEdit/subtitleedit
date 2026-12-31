@@ -21,6 +21,127 @@ public class SwearWordAudioTests
     };
 
     [Fact]
+    public void WaveformReplacement_KeepsFadesAndLongClipsInsideSelection()
+    {
+        var original = Constant(3, 2, 0.5f);
+        var edit = new SwearWordEdit(1, 2, SwearWordAction.Replace)
+        {
+            IsWaveformReplacement = true, ReferenceStartSeconds = 1, ReferenceEndSeconds = 2,
+        };
+        var clip = Enumerable.Repeat(-0.5f, Rate + 50).ToArray();
+        var patch = AudioPatchBuilder.Build(edit, Stereo, 0, null, original, clip);
+        Assert.Equal(Rate, patch.StartFrame);
+        Assert.Equal(2 * Rate, patch.EndFrame);
+        var result = Apply(original, patch);
+        Assert.Equal(0.5f, result[2 * Rate - 1]);
+        Assert.InRange(result[2 * Rate], 0.4f, 0.5f);
+        Assert.Equal(-0.5f, result[3 * Rate], 4);
+        Assert.InRange(result[4 * Rate - 1], 0.4f, 0.5f);
+        Assert.Equal(0.5f, result[4 * Rate]);
+    }
+
+    [Fact]
+    public async Task EmptyDecodedClip_ReportsMutedReplacementEvenWithoutTranscription()
+    {
+        var edit = new SwearWordEdit(2, 4, SwearWordAction.Replace) { SpokenText = "Heck!" };
+        var muted = new List<string>();
+        await SwearWordAudioProcessor.ResolveEditAsync(edit, _ => Task.FromResult(Array.Empty<float>()),
+            (patch, clip) =>
+            {
+                Assert.Equal(SwearWordAction.Mute, patch.Action);
+                Assert.Null(clip);
+            }, muted, TestContext.Current.CancellationToken);
+        Assert.Equal("Heck!", Assert.Single(muted));
+    }
+
+    [Fact]
+    public async Task WaveformReplacement_DoesNotSaveSilenceWhenVerificationFails()
+    {
+        var edit = new SwearWordEdit(2, 4, SwearWordAction.Replace) { IsWaveformReplacement = true, SpokenText = "Hi" };
+        var muted = new List<string>();
+        await Assert.ThrowsAsync<SwearWordVoiceCloner.RejectedClipException>(() =>
+            SwearWordAudioProcessor.ResolveEditAsync(edit, _ => Task.FromResult(Array.Empty<float>()),
+                (_, _) => Assert.Fail(), muted, TestContext.Current.CancellationToken));
+        Assert.Empty(muted);
+    }
+
+    [Fact]
+    public async Task RejectedSentence_RetriesEachWordAndMutesOnlyTheFailedOne()
+    {
+        var words = "A giant fucking robot with fucking dummy rounds?".Split(' ')
+            .Select((text, i) => Word(text, 10 + i, 11 + i)).ToArray();
+        var selections = new[]
+        {
+            new SwearWordSelection(12, 13, SwearWordAction.Replace, "freaking", 2, 2),
+            new SwearWordSelection(15, 16, SwearWordAction.Replace, "freaking", 5, 5),
+        };
+        var sentence = Assert.Single(SwearWordEditPlanner.Plan(selections, words, true));
+        Assert.Equal("A giant freaking robot with freaking dummy rounds?", sentence.SpokenText);
+        var patches = new List<(double Start, double End, SwearWordAction Action, float[]? Clip)>();
+        var muted = new List<string>();
+        var goodClip = new[] { 0.4f };
+        await SwearWordAudioProcessor.ResolveEditAsync(SwearWordAudioProcessor.Shift(sentence, -10),
+            edit => edit.StartSeconds == 5 ? Task.FromResult(goodClip) : throw new SwearWordVoiceCloner.RejectedClipException("Rejected"),
+            (edit, clip) => patches.Add((edit.StartSeconds, edit.EndSeconds, edit.Action, clip)),
+            muted, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, patches.Count);
+        Assert.Equal((2d, 3d, SwearWordAction.Mute, (float[]?)null), patches[0]);
+        Assert.Equal((5d, 6d, SwearWordAction.Replace, goodClip), patches[1]);
+        Assert.Equal("freaking", Assert.Single(muted));
+    }
+
+    [Fact]
+    public async Task NoSpeechAfterRetries_MutesHeckWithoutAborting()
+    {
+        var edit = new SwearWordEdit(1, 1.5, SwearWordAction.Replace) { SpokenText = "Heck!" };
+        var muted = new List<string>();
+        var token = TestContext.Current.CancellationToken;
+        var takes = 0;
+        await SwearWordAudioProcessor.ResolveEditAsync(edit, async word =>
+        {
+            await SwearWordVoiceCloner.GenerateCheckedClipAsync(word.SpokenText, () => Task.FromResult($"take{++takes}"),
+                _ => Task.FromResult(SwearWordVoiceCloner.ClipCheck.NoSpeech), token);
+            return new[] { 1f };
+        }, (patch, clip) =>
+        {
+            Assert.Equal(SwearWordAction.Mute, patch.Action);
+            Assert.Null(clip);
+        }, muted, token);
+
+        Assert.Equal(3, takes);
+        Assert.Equal("Heck!", Assert.Single(muted));
+    }
+
+    [Fact]
+    public async Task FailedEngineOrCancellation_DoesNotMute()
+    {
+        var edit = new SwearWordEdit(1, 1.5, SwearWordAction.Replace) { SpokenText = "Heck!" };
+        Task Run(CancellationToken token) => SwearWordAudioProcessor.ResolveEditAsync(edit,
+            _ => throw new InvalidOperationException("Engine failed"), (_, _) => Assert.Fail(), new List<string>(), token);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Run(TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Run(new CancellationToken(true)));
+    }
+
+    [Theory]
+    [InlineData("Heck!", "Heck Heck Heck.", false)]
+    [InlineData("Heck!", "Heck fucking Heck.", true)]
+    [InlineData("A freaking robot?", "A fucking robot.", true)]
+    [InlineData("A damn freaking robot?", "A giant fucking robot.", true)]
+    [InlineData("A damn freaking robot?", "A damn freaking robot.", false)]
+    public void Verification_ChecksUnexpectedWords(string requested, string heard, bool expected)
+    {
+        var matcher = new SwearWordMatcher(new[]
+        {
+            new SwearWord("fuck*", "freaking", false),
+            new SwearWord("damn", "darn", true),
+            new SwearWord("heck", "", true),
+        }, true);
+        Assert.Equal(expected, matcher.HasUnexpectedSwearWord(requested, heard.Split(' ').Select(w => Word(w, 0, 0)).ToArray()));
+    }
+
+    [Fact]
     public void Plan_WholeSentence_IsOneEditWithAllItsReplacements()
     {
         var selections = new[]

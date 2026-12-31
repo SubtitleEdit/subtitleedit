@@ -52,14 +52,14 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private ObservableCollection<SwearWordLanguage> _languages = new();
     [ObservableProperty] private SwearWordLanguage? _selectedLanguage;
     [ObservableProperty] private ObservableCollection<SwearWordAudioTrack> _audioTracks = new();
-    [ObservableProperty] private SwearWordAudioTrack? _selectedAudioTrack;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReplaceAudio))] private SwearWordAudioTrack? _selectedAudioTrack;
     [ObservableProperty] private bool _hasSeveralAudioTracks;
     [ObservableProperty] private bool _includeMildWords;
     [ObservableProperty] private bool _isolateSpeech;
     [ObservableProperty] private bool _keepBackground;
     [ObservableProperty] private int _startEarlierMilliseconds;
     [ObservableProperty] private ObservableCollection<ITtsEngine> _voiceEngines = new();
-    [ObservableProperty] private ITtsEngine? _selectedVoiceEngine;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReplaceAudio))] private ITtsEngine? _selectedVoiceEngine;
     [ObservableProperty] private bool _speakWholeSentence;
 
     [ObservableProperty] private ObservableCollection<SwearWordItem> _items = new();
@@ -72,7 +72,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _emptyHint;
 
     [ObservableProperty] private bool _isBusy;
-    [ObservableProperty] private bool _isIdle = true;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanReplaceAudio))] private bool _isIdle = true;
     [ObservableProperty] private bool _isProgressIndeterminate;
     [ObservableProperty] private double _progressValue;
     [ObservableProperty] private string _progressText = string.Empty;
@@ -153,6 +153,45 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         }
     }
 
+    private bool _isWaveformReplacement;
+
+    public bool CanReplaceAudio => IsIdle && SelectedAudioTrack != null && SelectedVoiceEngine != null &&
+                                   !string.IsNullOrWhiteSpace(SelectedItem?.Replacement);
+
+    internal void InitializeReplacement(string videoFileName, int audioStreamIndex, double start, double end)
+    {
+        _isWaveformReplacement = true;
+        _videoFileName = videoFileName;
+        _initialAudioStreamIndex = audioStreamIndex;
+        StatusText = string.Empty;
+        // Free text does not require a swear word dictionary for the language.
+        Languages = new ObservableCollection<SwearWordLanguage>(CultureInfo.GetCultures(CultureTypes.NeutralCultures)
+            .Where(c => c.Name.Length == 2).OrderBy(c => c.EnglishName)
+            .Select(c => new SwearWordLanguage(c.Name, c.EnglishName)));
+        SelectedLanguage = Languages.FirstOrDefault(l => l.Code == Se.Settings.Video.RemoveSwearWords.Language)
+                           ?? Languages.First(l => l.Code == "en");
+        var item = new SwearWordItem(string.Empty, string.Empty, string.Empty, -1, -1, start, end,
+            SwearWordAction.Replace, string.Empty, _ => OnPropertyChanged(nameof(CanReplaceAudio)));
+        Items.Add(item);
+        SelectedItem = item;
+    }
+
+    internal List<SwearWordEdit> PlanEdits(SwearWordItem? preview = null)
+    {
+        if (!_isWaveformReplacement)
+        {
+            return SwearWordEditPlanner.Plan(GetSelections(preview), _words, SpeakWholeSentence);
+        }
+
+        if (SelectedItem is not { } item || string.IsNullOrWhiteSpace(item.Replacement) || item.EndSeconds <= item.StartSeconds)
+        {
+            return new();
+        }
+
+        var edit = SwearWordEditPlanner.Plan(new[] { item.ToSelection() }, _words, false).Single();
+        return new() { edit with { IsWaveformReplacement = true, SlotEndSeconds = edit.EndSeconds } };
+    }
+
     internal void OnLoaded()
     {
         Directory.CreateDirectory(_workFolder);
@@ -176,11 +215,10 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         if (VideoPlayer != null)
         {
             _ = OpenVideoAsync(VideoPlayer);
+            _positionTimer = new UiTickPump(TimeSpan.FromMilliseconds(50));
+            _positionTimer.Tick += (_, _) => OnPositionTick();
+            _positionTimer.Start();
         }
-
-        _positionTimer = new UiTickPump(TimeSpan.FromMilliseconds(50));
-        _positionTimer.Tick += (_, _) => OnPositionTick();
-        _positionTimer.Start();
 
         _ = LoadVoiceEnginesAsync();
         _ = Task.Run(() =>
@@ -758,8 +796,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         StopResult();
 
         // Planned with the whole list, as the other words of the sentence decide how it is replaced.
-        var selections = GetSelections(item);
-        var edit = SwearWordEditPlanner.Plan(selections, _words, SpeakWholeSentence)
+        var edit = PlanEdits(item)
             .FirstOrDefault(p => p.StartSeconds <= item.StartSeconds && p.EndSeconds >= item.EndSeconds);
         if (edit == null)
         {
@@ -786,7 +823,14 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
                 return;
             }
 
-            _previews[key] = preview;
+            if (processor.MutedReplacements.Count > 0)
+            {
+                await ShowMutedReplacementsAsync(processor);
+            }
+            else
+            {
+                _previews[key] = preview;
+            }
         }
 
         try
@@ -819,7 +863,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var edits = SwearWordEditPlanner.Plan(GetSelections(), _words, SpeakWholeSentence);
+        var edits = PlanEdits();
         if (edits.Count == 0)
         {
             await MessageBox.Show(Window, l.Title, l.NothingSelected, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -836,7 +880,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         StopResult();
         var extension = Path.GetExtension(_videoFileName);
         var suggestedName = FileNameLengthHelper.Combine(Path.GetDirectoryName(_videoFileName) ?? string.Empty,
-            Path.GetFileNameWithoutExtension(_videoFileName), "_clean" + extension);
+            Path.GetFileNameWithoutExtension(_videoFileName), (_isWaveformReplacement ? "_replaced" : "_clean") + extension);
         var outputFileName = await _fileHelper.PickSaveFile(Window, extension, suggestedName, l.SaveVideoDotDotDot);
         if (string.IsNullOrEmpty(outputFileName))
         {
@@ -859,8 +903,20 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
             return;
         }
 
+        await ShowMutedReplacementsAsync(processor);
         await _windowService.ShowDialogAsync<PromptFileSavedWindow, PromptFileSavedViewModel>(Window, vm =>
             vm.Initialize(Se.Language.General.FileSaved, string.Format(Se.Language.General.FileSavedToX, outputFileName), outputFileName, true, true));
+    }
+
+    private async Task ShowMutedReplacementsAsync(SwearWordAudioProcessor processor)
+    {
+        if (processor.MutedReplacements.Count > 0)
+        {
+            var l = Se.Language.Video.RemoveSwearWords;
+            await MessageBox.Show(Window!, l.Title,
+                string.Format(l.MutedReplacementsX, processor.MutedReplacements.Count, string.Join(", ", processor.MutedReplacements.Distinct().Take(10))),
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
     }
 
     private SwearWordAudioProcessor MakeProcessor(FfmpegTrackInfo audioTrack)
@@ -885,7 +941,15 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         List<SpeechToTextCheck.HeardWord> heard;
         try
         {
-            await SwearWordAudioProcessor.ExtractForSpeechToTextAsync(clipFileName, 0, audioFileName, cancellationToken);
+            if (!spokenText.Any(char.IsWhiteSpace))
+            {
+                await SwearWordAudioProcessor.PrepareWordCheckAsync(clipFileName, audioFileName, cancellationToken);
+            }
+            else
+            {
+                await SwearWordAudioProcessor.ExtractForSpeechToTextAsync(clipFileName, 0, audioFileName, cancellationToken);
+            }
+
             // VAD can discard an entire single-word replacement.
             var transcriber = new CrispAsrWordTranscriber(engine.GetExecutable(), engine.BackendName, engine.GetModelForCmdLine(model.Name), vadModel: null);
             heard = await transcriber.TranscribeAsync(audioFileName, language, null, cancellationToken);
@@ -901,8 +965,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         }
 
         var matcher = new SwearWordMatcher(SwearWordListFile.Load(Se.DictionariesFolder, languageCode), IncludeMildWords);
-        var asked = spokenText.Split(' ').Select(p => new SpeechToTextCheck.HeardWord(p, 0, 0)).ToList();
-        return matcher.Find(heard).Count > matcher.Find(asked).Count ? ClipCheck.SwearWord : ClipCheck.Accepted;
+        return matcher.HasUnexpectedSwearWord(spokenText, heard) ? ClipCheck.SwearWord : ClipCheck.Accepted;
     }
 
     private static CrispAsrWordTranscriber MakeTranscriber(CrispAsrEngineBase engine, WhisperModel model) =>
@@ -924,7 +987,8 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     /// <summary>One question for all missing models, not one after each download (#16598).</summary>
     private async Task<bool> EnsureModelsAsync(bool isSeparationNeeded, WhisperModel? speechToTextModel, CrispAsrEngineBase engine)
     {
-        if (!await TtsVoiceInstaller.EnsureCrispAsrForSpeechRemoval(Window, _windowService, Se.Language.Video.RemoveSwearWords.Title))
+        if (!await TtsVoiceInstaller.EnsureCrispAsrForSpeechRemoval(Window, _windowService,
+                _isWaveformReplacement ? Se.Language.Waveform.ReplaceAudio : Se.Language.Video.RemoveSwearWords.Title))
         {
             return false;
         }
@@ -1011,7 +1075,10 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         Se.LogError(exception, "Remove swear words");
         if (Window != null && !_disposed)
         {
-            await MessageBox.Show(Window, Se.Language.General.Error, string.Format(Se.Language.Video.RemoveSwearWords.FailedX, exception.Message),
+            var message = _isWaveformReplacement
+                ? exception is SwearWordVoiceCloner.RejectedClipException ? Se.Language.Waveform.ReplacementFailed : exception.Message
+                : string.Format(Se.Language.Video.RemoveSwearWords.FailedX, exception.Message);
+            await MessageBox.Show(Window, Se.Language.General.Error, message,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -1037,6 +1104,11 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
 
     private void SaveSettings()
     {
+        if (_isWaveformReplacement)
+        {
+            return;
+        }
+
         var settings = Se.Settings.Video.RemoveSwearWords;
         settings.Language = SelectedLanguage?.Code ?? string.Empty;
         settings.IncludeMildWords = IncludeMildWords;

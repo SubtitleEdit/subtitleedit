@@ -29,7 +29,7 @@ public class SwearWordVoiceClonerTests
     public async Task EmptyTranscripts_StopAfterThreeTakesAndIdentifyReplacement()
     {
         var takes = 0;
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        var error = await Assert.ThrowsAsync<SwearWordVoiceCloner.RejectedClipException>(() =>
             SwearWordVoiceCloner.GenerateCheckedClipAsync("heck",
                 () => Task.FromResult($"take{++takes}"), _ => Task.FromResult(ClipCheck.NoSpeech),
                 TestContext.Current.CancellationToken));

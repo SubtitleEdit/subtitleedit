@@ -1054,6 +1054,7 @@ public partial class MainViewModel :
     public MenuItem MenuItemAudioVisualizerSpeechToTextSelectedLines { get; set; }
     public MenuItem MenuItemAudioVisualizerSpeechToTextNewSelection { get; set; }
     public MenuItem MenuItemAudioVisualizerVideoOcrNewSelection { get; set; }
+    public MenuItem MenuItemAudioVisualizerReplaceAudio { get; set; } = new();
     public MenuItem MenuItemAudioVisualizerExtractAudio { get; set; }
     public MenuItem MenuItemAudioVisualizerCloneVoice { get; set; }
     public MenuItem MenuItemAudioVisualizerCopy { get; set; }
@@ -7888,6 +7889,34 @@ public partial class MainViewModel :
         }
 
         return false;
+    }
+
+    [RelayCommand]
+    private async Task WaveformReplaceAudio()
+    {
+        var context = TakeWaveformContext();
+        var video = _videoFileName;
+        if (Window == null || context == null || !File.Exists(video))
+        {
+            return;
+        }
+
+        var range = context.NewParagraph;
+        if (range == null)
+        {
+            var lines = WorkingLinesAtPosition(context.PositionInSeconds, context.HitTestFilter);
+            range = lines.Count == 1 ? lines[0] : null;
+        }
+
+        if (range == null || range.EndTime <= range.StartTime || !await RequireFfmpegOk())
+        {
+            return;
+        }
+
+        GetVideoPlayerControl()?.VideoPlayer.Pause();
+        await ShowDialogAsync<ReplaceAudioWindow, RemoveSwearWordsViewModel>(vm =>
+            vm.InitializeReplacement(video, _audioTrack?.FfIndex ?? -1,
+                ToVideoSeconds(range.StartTime.TotalSeconds), ToVideoSeconds(range.EndTime.TotalSeconds)));
     }
 
     [RelayCommand]
@@ -40617,6 +40646,7 @@ public partial class MainViewModel :
         MenuItemAudioVisualizerSpeechToTextSelectedLines.IsVisible = false;
         MenuItemAudioVisualizerSpeechToTextNewSelection.IsVisible = false;
         MenuItemAudioVisualizerVideoOcrNewSelection.IsVisible = false;
+        MenuItemAudioVisualizerReplaceAudio.IsVisible = false;
         MenuItemAudioVisualizerExtractAudio.IsVisible = false;
         MenuItemAudioVisualizerCloneVoice.IsVisible = false;
         MenuItemAudioVisualizerCopy.IsVisible = false;
@@ -40632,6 +40662,7 @@ public partial class MainViewModel :
             MenuItemAudioVisualizerSpeechToTextNewSelection.IsVisible = !string.IsNullOrEmpty(_videoFileName);
             // Frame extraction needs a local file, not a URL.
             MenuItemAudioVisualizerVideoOcrNewSelection.IsVisible = File.Exists(_videoFileName);
+            MenuItemAudioVisualizerReplaceAudio.IsVisible = File.Exists(_videoFileName) && e.NewParagraph.EndTime > e.NewParagraph.StartTime;
             return;
         }
 
@@ -40651,6 +40682,9 @@ public partial class MainViewModel :
             MenuItemAudioVisualizerSplitAtPosition.IsVisible = subtitlesAtPosition.Count == 1;
             MenuItemAudioVisualizerSpeechToTextSelectedLines.IsVisible = true;
         }
+
+        MenuItemAudioVisualizerReplaceAudio.IsVisible = subtitlesAtPosition.Count == 1 &&
+            subtitlesAtPosition[0].EndTime > subtitlesAtPosition[0].StartTime && File.Exists(_videoFileName);
 
         if (selectedSubtitles?.Count == 1 &&
             subtitlesAtPosition.Count == 1 &&

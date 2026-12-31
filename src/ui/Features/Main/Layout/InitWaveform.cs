@@ -408,6 +408,13 @@ public class InitWaveform
             flyout.Items.Add(menuItemExtractAudio);
             vm.MenuItemAudioVisualizerExtractAudio = menuItemExtractAudio;
 
+            vm.MenuItemAudioVisualizerReplaceAudio = new MenuItem
+            {
+                Header = Se.Language.Waveform.ReplaceAudio + "...",
+                Command = vm.WaveformReplaceAudioCommand,
+            };
+            flyout.Items.Add(vm.MenuItemAudioVisualizerReplaceAudio);
+
             // "Clone voice to" - takes the audio under the selected line and imports it into a
             // cloning engine's voices, so a voice heard in the video can be used for dubbing
             // without first exporting a clip by hand and hunting for it in the TTS window

@@ -1,4 +1,7 @@
 using Avalonia.Headless.XUnit;
+using Nikse.SubtitleEdit.Logic.Media;
+using Avalonia.Controls;
+using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Features.Video.RemoveSwearWords;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
@@ -104,6 +107,45 @@ public class RemoveSwearWordsViewModelTests
         {
             settings.VoiceEngine = saved;
         }
+    }
+
+    [AvaloniaFact]
+    public void WaveformReplacement_RequiresTextAndUsesSelectedTimeAndTrack()
+    {
+        using var vm = Make();
+        vm.InitializeReplacement("video.mp4", 3, 10.25, 11.75);
+        vm.SetMediaInfo(FfmpegMediaInfo2.ParseLog(
+            "Input #0, matroska,webm, from 'in.mkv':\n  Duration: 00:01:00.00, start: 0.000000, bitrate: 128 kb/s\n" +
+            "  Stream #0:1(eng): Audio: aac, 48000 Hz, stereo\n  Stream #0:3(dan): Audio: aac, 48000 Hz, stereo\n"));
+        vm.SelectedVoiceEngine = new CosyVoice3CrispAsr();
+        Assert.Equal(3, vm.SelectedAudioTrack!.Track.StreamIndex);
+        var item = Assert.Single(vm.Items);
+        item.Replacement = "  ";
+        Assert.False(vm.CanReplaceAudio);
+        Assert.Empty(vm.PlanEdits());
+
+        item.Replacement = "  New dialogue! ";
+        Assert.True(vm.CanReplaceAudio);
+        var edit = Assert.Single(vm.PlanEdits());
+        Assert.Equal(edit, Assert.Single(vm.PlanEdits(item)));
+        Assert.True(edit.IsWaveformReplacement);
+        Assert.Equal("New dialogue!", edit.SpokenText);
+        Assert.Equal((10.25, 11.75, 11.75), (edit.StartSeconds, edit.EndSeconds, edit.SlotEndSeconds));
+        Assert.Equal((10.25, 11.75), (edit.ReferenceStartSeconds, edit.ReferenceEndSeconds));
+    }
+
+    [AvaloniaFact]
+    public void WaveformReplacementWindow_OpensAndCloses()
+    {
+        using var vm = Make();
+        vm.InitializeReplacement(Path.Combine(Path.GetTempPath(), "no-such-video.mp4"), -1, 2, 4);
+        var window = new ReplaceAudioWindow(vm);
+        window.Show();
+        Assert.False(vm.CanReplaceAudio);
+        var text = window.GetVisualDescendants().OfType<TextBox>().First();
+        text.Text = "Hello";
+        Assert.Equal("Hello", Assert.Single(vm.PlanEdits()).SpokenText);
+        window.Close();
     }
 
     [AvaloniaFact]

@@ -16,6 +16,10 @@ public class LanguageWaveform
     public string GuessTimeCodesDotDotDot { get; set; }
     public string SeekSilenceDotDotDot { get; set; }
     public string ExtractAudioDotDotDot { get; set; }
+    public string ReplaceAudio { get; set; }
+    public string NoAudioInSelection { get; set; }
+    public string ReplacementTooLong { get; set; }
+    public string ReplacementFailed { get; set; }
     public string CloneVoiceTo { get; set; }
     public string CloneVoiceNameTitle { get; set; }
     public string CloneVoiceExtractFailed { get; set; }
@@ -73,6 +77,10 @@ public class LanguageWaveform
         SeekSilence = "Seek silence";
         SeekSilenceDotDotDot = "Seek silence...";
         ExtractAudioDotDotDot = "Extract audio...";
+        ReplaceAudio = "Replace audio";
+        NoAudioInSelection = "There is no audio in the selected range.";
+        ReplacementTooLong = "The new speech is too long for the selection. Shorten the text or select a longer range.";
+        ReplacementFailed = "Could not verify the new speech. Try different wording or another voice engine.";
         CloneVoiceTo = "Clone voice to";
         CloneVoiceNameTitle = "Name of new voice";
         CloneVoiceExtractFailed = "Could not extract audio for the selected line.";

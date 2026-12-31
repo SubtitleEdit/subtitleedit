@@ -24,6 +24,12 @@ public sealed record SwearWordEdit(double StartSeconds, double EndSeconds, Swear
     /// <summary>What the cloned voice says, for <see cref="SwearWordAction.Replace"/>.</summary>
     public string SpokenText { get; init; } = string.Empty;
 
+    // A standalone waveform replacement must fit the selection and must never fall back to mute.
+    internal bool IsWaveformReplacement { get; init; }
+
+    // Retry just the selected words if the cloned sentence fails verification.
+    internal IReadOnlyList<SwearWordEdit> WordEdits { get; init; } = Array.Empty<SwearWordEdit>();
+
     /// <summary>The new speech has to be over by here, where the next word starts.</summary>
     public double SlotEndSeconds { get; init; }
 
@@ -118,6 +124,12 @@ public static class SwearWordEditPlanner
             }
 
             var sentenceIndex = sentences.FindIndex(p => selection.FirstWordIndex >= p.First && selection.FirstWordIndex <= p.Last);
+            SwearWordEdit WordEdit(SwearWordSelection word) =>
+                WithReference(words, sentences, sentenceIndex, new SwearWordEdit(word.StartSeconds, word.EndSeconds, SwearWordAction.Replace)
+                {
+                    SpokenText = word.Replacement.Trim(),
+                });
+
             if (sentenceIndex >= 0 && wholeSentences)
             {
                 var (first, last) = sentences[sentenceIndex];
@@ -130,6 +142,9 @@ public static class SwearWordEditPlanner
                         Math.Max(words[last].EndSeconds, inSentence.Max(p => p.EndSeconds)),
                         SwearWordAction.Replace)
                     {
+                        WordEdits = inSentence.Count == 1 && inSentence[0].FirstWordIndex == first && inSentence[0].LastWordIndex == last
+                            ? Array.Empty<SwearWordEdit>()
+                            : inSentence.OrderBy(p => p.StartSeconds).Select(WordEdit).ToArray(),
                         SpokenText = BuildSentence(words, first, last, inSentence),
                     }));
                     continue;
@@ -142,8 +157,7 @@ public static class SwearWordEditPlanner
                 sentenceIndex = NearestSentence(words, sentences, selection.StartSeconds);
             }
 
-            edits.Add(WithReference(words, sentences, sentenceIndex,
-                new SwearWordEdit(selection.StartSeconds, selection.EndSeconds, SwearWordAction.Replace) { SpokenText = selection.Replacement.Trim() }));
+            edits.Add(WordEdit(selection));
         }
 
         return edits.OrderBy(p => p.StartSeconds).ToList();

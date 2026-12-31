@@ -55,6 +55,28 @@ public sealed class SwearWordMatcher
         return hits;
     }
 
+    internal bool HasUnexpectedSwearWord(string spokenText, IReadOnlyList<SpeechToTextCheck.HeardWord> heard)
+    {
+        // A sentence can contain words deliberately left alone. Check which ones, not just how many.
+        static string Phrase(IReadOnlyList<SpeechToTextCheck.HeardWord> words, SwearWordHit hit) =>
+            string.Join(' ', words.Skip(hit.FirstIndex).Take(hit.Count).Select(word => Normalize(word.Word)));
+
+        var asked = spokenText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(word => new SpeechToTextCheck.HeardWord(word, 0, 0)).ToList();
+        var allowed = Find(asked).Select(hit => Phrase(asked, hit)).ToList();
+        foreach (var hit in Find(heard))
+        {
+            var phrase = Phrase(heard, hit);
+            // The verification audio repeats a single word.
+            if (asked.Count == 1 ? !allowed.Contains(phrase) : !allowed.Remove(phrase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsMatch(Entry entry, string[] tokens, int index)
     {
         if (index + entry.Tokens.Length > tokens.Length)

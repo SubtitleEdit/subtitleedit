@@ -47,6 +47,8 @@ public sealed class SwearWordVoiceCloner
             () => windowService.ShowDialogAsync<VoiceCloneConsentWindow, VoiceCloneConsentViewModel>(window, _ => { })) &&
         await TtsEngineInstaller.EnsureEngineInstalled(engine, window, windowService, null, null, null, null, () => Task.CompletedTask);
 
+    internal sealed class RejectedClipException(string message) : InvalidOperationException(message);
+
     internal enum ClipCheck { Accepted, SwearWord, NoSpeech }
 
     internal async Task<string> SpeakAsync(
@@ -99,7 +101,8 @@ public sealed class SwearWordVoiceCloner
 
         var l = Se.Language.Video.RemoveSwearWords;
         var message = result == ClipCheck.NoSpeech ? l.ClonedVoiceNoSpeechX : l.ClonedVoiceStillSwearsX;
-        throw new InvalidOperationException(string.Format(message, spokenText));
+        cancellationToken.ThrowIfCancellationRequested();
+        throw new RejectedClipException(string.Format(message, spokenText));
     }
 
     /// <summary>The engine's own entry for the language; null when it has no list and finds it from the text.</summary>

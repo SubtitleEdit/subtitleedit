@@ -67,7 +67,7 @@ public class RemoveSwearWordsWindow : Window
         var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto") };
         grid.Add(BuildOptions(vm), 0, 0);
         grid.Add(EditorChrome.MakePanel(middle), 1, 0);
-        grid.Add(BuildProgressStrip(vm), 2, 0);
+        grid.Add(BuildProgressStrip(this, vm), 2, 0);
         grid.Add(BuildButtonBar(vm), 3, 0);
         Content = grid;
 
@@ -519,7 +519,7 @@ public class RemoveSwearWordsWindow : Window
         Width = width,
     };
 
-    private static ComboBox MakeCombo(RemoveSwearWordsViewModel vm, string items, string selected, string name, double width)
+    internal static ComboBox MakeCombo(RemoveSwearWordsViewModel vm, string items, string selected, string name, double width)
     {
         var combo = new ComboBox
         {
@@ -533,7 +533,7 @@ public class RemoveSwearWordsWindow : Window
         return combo;
     }
 
-    private static Grid SwitchRow(RemoveSwearWordsViewModel vm, string property, string text)
+    internal static Grid SwitchRow(RemoveSwearWordsViewModel vm, string property, string text)
     {
         var toggle = EditorChrome.MakeSwitch(property, text, vm);
         var row = EditorChrome.MakeSwitchRow(toggle, text);
@@ -605,12 +605,12 @@ public class RemoveSwearWordsWindow : Window
         return EditorChrome.MakeButtonBar(status, updateText, buttonFind, buttonCancel, buttonSave, buttonOk);
     }
 
-    private Control BuildProgressStrip(RemoveSwearWordsViewModel vm)
+    internal static Control BuildProgressStrip(Window window, RemoveSwearWordsViewModel vm)
     {
         var progress = UiUtil.MakeProgressBar(6);
         progress.Bind(RangeBase.ValueProperty, new Binding(nameof(vm.ProgressValue)) { Source = vm });
         progress.Bind(ProgressBar.IsIndeterminateProperty, new Binding(nameof(vm.IsProgressIndeterminate)) { Source = vm });
-        progress.WithPlatformProgress(this, nameof(vm.IsBusy));
+        progress.WithPlatformProgress(window, nameof(vm.IsBusy));
 
         var strip = EditorChrome.MakeProgressStrip(progress, nameof(vm.ProgressText), nameof(vm.IsBusy));
         strip.DataContext = vm;
