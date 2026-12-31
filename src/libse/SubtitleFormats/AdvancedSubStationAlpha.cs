@@ -2064,9 +2064,27 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             return text.Replace("\\N", Environment.NewLine).Replace("\\n", Environment.NewLine);
         }
 
+        /// <summary>
+        /// Removes "Comment:" lines and closes the gaps they leave in the numbering.
+        /// </summary>
+        internal static void RemoveCommentLines(Subtitle subtitle)
+        {
+            var startNumber = subtitle.Paragraphs.Count > 0 ? subtitle.Paragraphs[0].Number : 1;
+            if (subtitle.Paragraphs.RemoveAll(p => p.IsComment) > 0)
+            {
+                subtitle.Renumber(startNumber);
+            }
+        }
+
         public override void RemoveNativeFormatting(Subtitle subtitle, SubtitleFormat newFormat)
         {
-            var paragraphs = subtitle.Paragraphs.Where(p => !p.IsComment).Select(p => new Paragraph(p)).ToList();
+            // SSA has comment lines too
+            if (newFormat == null || newFormat.Name != SubStationAlpha.NameOfFormat)
+            {
+                RemoveCommentLines(subtitle);
+            }
+
+            var paragraphs = subtitle.Paragraphs.Select(p => new Paragraph(p)).ToList();
             subtitle.Paragraphs.Clear();
             subtitle.Paragraphs.AddRange(paragraphs);
 
@@ -2074,6 +2092,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             {
                 foreach (var p in subtitle.Paragraphs)
                 {
+                    // A comment can contain disabled dialogue or a drawing. Keep its source intact.
+                    if (p.IsComment)
+                    {
+                        continue;
+                    }
+
                     var s = p.Text;
                     if (s.Contains('{') && s.Contains('}'))
                     {
