@@ -58,7 +58,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _statusText;
     [ObservableProperty] private string _summaryLine;
     [ObservableProperty] private ObservableCollection<ImproveTimeCodesRow> _rows;
-    [ObservableProperty] private ImproveTimeCodesRow? _selectedRow;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(AlignCommand))] private ImproveTimeCodesRow? _selectedRow;
     [ObservableProperty] private string _changePositionLabel;
     [ObservableProperty] private bool _canGoPrevious;
     [ObservableProperty] private bool _canGoNext;
@@ -77,6 +77,8 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     public Window? Window { get; set; }
     public VideoPlayerControl? VideoPlayer { get; set; }
     public bool OkPressed { get; private set; }
+
+    internal Func<ImproveTimeCodesRow[]> GetSelectedRows { get; set; } = () => [];
 
     /// <summary>Asks the view to bring a row into view; the grid is the view's to scroll.</summary>
     public Action<ImproveTimeCodesRow>? ScrollRowIntoView { get; set; }
@@ -500,10 +502,18 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
-    private async Task Align()
+    private bool CanAlign(string? scope) => scope != "selected" || SelectedRow != null;
+
+    [RelayCommand(CanExecute = nameof(CanAlign))]
+    private async Task Align(string? scope)
     {
         if (Window == null || SelectedAligner == null || IsAligning)
+        {
+            return;
+        }
+
+        var targets = scope == "selected" ? GetSelectedRows() : Rows.ToArray();
+        if (targets.Length == 0)
         {
             return;
         }
@@ -551,6 +561,11 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                 (double)MaxShiftSeconds, AdjustStart, AdjustEnd, _isolatedSpeech,
                 (status, percent, indeterminate) =>
                 {
+                    if (cancellationToken.IsCancellationRequested || !IsAligning)
+                    {
+                        return;
+                    }
+
                     StatusText = status;
                     ProgressValue = percent;
                     IsProgressIndeterminate = indeterminate;
@@ -567,13 +582,25 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
                     }
                 });
             // An ASSA comment is not shown, let alone spoken: with no text it is left where it is.
-            var lines = _originalSubtitles
+            var lines = targets.Select(row => _originalSubtitles[row.Index])
                 .Select(p => new SubtitleRetimer.Line(p.IsComment ? string.Empty : p.Text ?? string.Empty, p.StartTime.TotalSeconds, p.EndTime.TotalSeconds))
                 .ToList();
 
             var (results, sync, isolationFailed, speechToTextFailed) =
-                await service.AlignAsync(lines, aligner, speechToTextModel, isolation, cancellationToken);
-            ShowResults(results);
+                await service.AlignAsync(lines, aligner, speechToTextModel, isolation, cancellationToken, keepCompletedBatches: true);
+            if (_disposed)
+            {
+                return;
+            }
+
+            ShowResults(results, targets);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                StatusText = $"{Se.Language.General.Cancelled} ({results.Length}/{targets.Length})";
+                ProgressValue = 100.0 * results.Length / targets.Length;
+                return;
+            }
+
             if (sync != null)
             {
                 SummaryLine = string.Format(l.SyncedFirstXY, FormatOffset(sync.Offsets[0]), FormatOffset(sync.Offsets[^1])) + "   ·   " + SummaryLine;
@@ -590,7 +617,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         }
         catch (OperationCanceledException)
         {
-            StatusText = l.Intro;
+            StatusText = Se.Language.General.Cancelled;
         }
         catch (ForcedAlignerException exception)
         {
@@ -607,6 +634,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         }
         finally
         {
+            HasResult = Rows.Any(r => r.IsChanged && r.Apply);
             IsAligning = false;
             IsProgressIndeterminate = false;
             IsIdle = true;
@@ -622,11 +650,11 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
     private static string FormatOffset(double seconds)
         => (seconds >= 0 ? "+" : "−") + Math.Abs(seconds).ToString("0.0", CultureInfo.InvariantCulture);
 
-    private void ShowResults(IReadOnlyList<SubtitleRetimer.LineResult> results)
+    internal void ShowResults(IReadOnlyList<SubtitleRetimer.LineResult> results, IReadOnlyList<ImproveTimeCodesRow> targets)
     {
-        for (var i = 0; i < Rows.Count && i < results.Count; i++)
+        for (var i = 0; i < results.Count; i++)
         {
-            Rows[i].SetResult(results[i]);
+            targets[i].SetResult(results[i]);
         }
 
         RebuildAligned();
@@ -645,7 +673,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         var disputedAny = Rows.Any(r => r.Status == SubtitleRetimer.LineStatus.DisputedBySpeech);
         StatusText = toCheck > 0 ? string.Format(disputedAny ? l.LinesToCheckX : l.LargeMovesToCheckX, toCheck) : string.Empty;
 
-        HasHeard = results.Any(r => r.HeardRatio != null);
+        HasHeard = Rows.Any(r => r.HeardRatio != null);
         if (HasHeard)
         {
             var confirmed = Rows.Count(r => r.Status is SubtitleRetimer.LineStatus.ConfirmedBySpeech or SubtitleRetimer.LineStatus.PlacedBySpeech);
@@ -655,9 +683,9 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             // Weighted by words, so a run of one-word lines ("Yes.", "No!") does not decide it.
             var words = 0;
             var heardWords = 0.0;
-            for (var i = 0; i < results.Count; i++)
+            for (var i = 0; i < Rows.Count; i++)
             {
-                if (results[i].HeardRatio is { } ratio)
+                if (Rows[i].HeardRatio is { } ratio)
                 {
                     var count = SubtitleRetimer.GetSpokenText(_originalSubtitles[i].Text).Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
                     words += count;
@@ -675,7 +703,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         ProgressValue = 100;
         HasResult = retimed.Count > 0;
 
-        SelectedRow = Rows.FirstOrDefault(r => r.IsChanged);
+        SelectedRow = targets.Take(results.Count).FirstOrDefault(r => r.IsChanged);
         if (SelectedRow == null)
         {
             UpdateChangeNavigation();
