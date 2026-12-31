@@ -24,12 +24,11 @@ public class VideoOcrEngineItem
     }
 
     /// <summary>
-    /// Best measured engine first (burned-in subtitle clips of real footage with real SRTs
-    /// as ground truth, 2026-08-26): Apple Vision led on accuracy and speed with zero setup;
-    /// Paddle Standalone was next and is by far the fastest batch engine on Windows/Linux;
-    /// the local VLM engines (CrispEmbed / llama.cpp, both defaulting to GLM-OCR) follow at
-    /// roughly 1 s/frame; Ollama needs a user-managed install and the GLM API needs a key,
-    /// so they close the list.
+    /// Recommend the fast platform engine first for long videos. Among local vision
+    /// engines, prioritize accurate subtitles and avoiding text on empty frames.
+    /// On Dutch subtitle crops, llama.cpp with GLM-OCR matched the hybrid's accuracy
+    /// in less time. CrispEmbed was faster but added text on several empty frames.
+    /// Engines requiring a separate service or API key follow.
     /// </summary>
     public static List<VideoOcrEngineItem> GetEngines()
     {
@@ -47,6 +46,8 @@ public class VideoOcrEngineItem
             list.Add(new("Paddle OCR Standalone", OcrEngineType.PaddleOcrStandalone, "Local OCR engine (downloaded automatically) - fast and accurate"));
         }
 
+        list.Add(new("llama.cpp", OcrEngineType.LlamaCpp, "Local vision model via llama.cpp (downloaded automatically)"));
+
         if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
         {
             list.Add(new("PaddleOCR-VL 1.8 + GLM-OCR", OcrEngineType.PaddleGlmHybrid,
@@ -59,7 +60,6 @@ public class VideoOcrEngineItem
                 "Local OCR engine with multiple model backends (downloaded automatically)"));
         }
 
-        list.Add(new("llama.cpp", OcrEngineType.LlamaCpp, "Local vision model via llama.cpp (downloaded automatically)"));
         list.Add(new("Ollama vision", OcrEngineType.Ollama, "Local vision model via Ollama - e.g. glm-ocr"));
         list.Add(new(OpenAiCompatibleTranslate.StaticName, OcrEngineType.OpenAiCompatible, "OpenAI-compatible vision model via chat/completions"));
         list.Add(new("GLM API", OcrEngineType.Glm, "GLM vision model via Z.ai / bigmodel.cn API (requires API key)"));
