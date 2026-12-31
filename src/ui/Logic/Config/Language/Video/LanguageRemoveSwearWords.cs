@@ -62,6 +62,7 @@ public class LanguageRemoveSwearWords
     public string MakingSpeech { get; set; }
     public string SavingVideo { get; set; }
     public string LanguageNotSupportedByEngineX { get; set; }
+    public string ClonedVoiceNoSpeechX { get; set; }
     public string ClonedVoiceStillSwearsX { get; set; }
     public string FailedX { get; set; }
     public string CannotOverwriteInput { get; set; }
@@ -129,6 +130,7 @@ public class LanguageRemoveSwearWords
         MakingSpeech = "Making new speech...";
         SavingVideo = "Saving video...";
         LanguageNotSupportedByEngineX = "{0} cannot speak this language. Choose another voice engine.";
+        ClonedVoiceNoSpeechX = "No speech was detected in the replacement for \"{0}\". Try another engine, or mute or beep the word.";
         ClonedVoiceStillSwearsX = "The cloned voice kept saying a swear word instead of \"{0}\". Try another engine, or mute or beep the word.";
         FailedX = "Could not remove swear words: {0}";
         CannotOverwriteInput = "Choose another file name - the video being read cannot be overwritten.";
