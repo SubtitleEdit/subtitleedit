@@ -629,6 +629,17 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             return;
         }
 
+        // Forced alignment needs the words spoken in the media. Align once before
+        // translating and give each language its own copy of the timed source.
+        // Bilingual output already runs all timing steps on the original.
+        Subtitle? alignedSource = null;
+        if (targetLanguages.Count > 0 && _config.ImproveTimeCodes.IsActive && !IsMergeTranslationWithOriginalActive)
+        {
+            Language = LanguageAutoDetect.AutoDetectGoogleLanguageOrNull(item.Subtitle) ?? "en";
+            var sourceText = PrepareTextSource(new Subtitle(item.Subtitle, false));
+            alignedSource = await ImproveTimeCodes(sourceText, item, cancellationToken);
+        }
+
         if (targetLanguages.Count <= 1)
         {
             _currentTargetLanguage = targetLanguages.FirstOrDefault();
@@ -636,7 +647,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             _targetLanguageCount = 1;
             if (item.Subtitle != null)
             {
-                item.Subtitle = await RunConvertFunctions(item, imageToImage, cancellationToken);
+                item.Subtitle = await RunConvertFunctions(item, imageToImage, cancellationToken, alignedSource);
             }
 
             await SaveConverted(item, imageSubtitle, cancellationToken);
@@ -659,7 +670,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 item.Subtitle = new Subtitle(source, false);
                 try
                 {
-                    item.Subtitle = await RunConvertFunctions(item, imageToImage, cancellationToken);
+                    item.Subtitle = await RunConvertFunctions(item, imageToImage, cancellationToken, alignedSource);
                     var statusBeforeSave = item.Status;
                     await SaveConverted(item, imageSubtitle, cancellationToken);
 
@@ -2564,9 +2575,27 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         return code?.Length == 2 ? code.ToLowerInvariant() : null;
     }
 
-    private async Task<Subtitle> RunConvertFunctions(BatchConvertItem item, bool imageToImage, CancellationToken cancellationToken)
+    private Subtitle PrepareTextSource(Subtitle s)
     {
-        var s = new Subtitle(item.Subtitle, false);
+        if (_config.FixMarkup != MarkupFixes.None)
+        {
+            foreach (var fix in SubtitleMarkup.GetCorrections(s, _config.FixMarkup))
+            {
+                s.Paragraphs[fix.Index].Text = fix.Text;
+            }
+        }
+        s = DeleteLines(s);
+        s = ConvertActors(s);
+        s = RemoveFormatting(s);
+        s = AddFormatting(s);
+        s = SplitBreakLongLines(s, Language);
+        s = AdjustDisplayDuration(s);
+        return s;
+    }
+
+    private async Task<Subtitle> RunConvertFunctions(BatchConvertItem item, bool imageToImage, CancellationToken cancellationToken, Subtitle? alignedSource)
+    {
+        var s = new Subtitle(alignedSource ?? item.Subtitle, false);
         Language = LanguageAutoDetect.AutoDetectGoogleLanguageOrNull(s) ?? "en";
 
         if (imageToImage)
@@ -2584,20 +2613,10 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         }
         else
         {
-            if (_config.FixMarkup != MarkupFixes.None)
+            if (alignedSource == null)
             {
-                foreach (var fix in SubtitleMarkup.GetCorrections(s, _config.FixMarkup))
-                {
-                    s.Paragraphs[fix.Index].Text = fix.Text;
-                }
+                s = PrepareTextSource(s);
             }
-
-            s = DeleteLines(s);
-            s = ConvertActors(s);
-            s = RemoveFormatting(s);
-            s = AddFormatting(s);
-            s = SplitBreakLongLines(s, Language);
-            s = AdjustDisplayDuration(s);
 
             // "Merge translation with original": every function runs on the source first, so the
             // subtitle that is stored is exactly the input of the translation, and the merge with
@@ -2639,7 +2658,11 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 s = AssaChangeResolution(s);
                 s = AssaChangeStyle(s);
                 s = AssaChangeStyleProperties(s);
-                s = await ImproveTimeCodes(s, item, cancellationToken);
+                if (alignedSource == null)
+                {
+                    s = await ImproveTimeCodes(s, item, cancellationToken);
+                }
+
                 s = BeautifyTimeCodes(s, item.FileName);
                 s = SnapTimeCodesToFrames(s, item.FileName);
                 s = await RunPlugin(s, item, cancellationToken);

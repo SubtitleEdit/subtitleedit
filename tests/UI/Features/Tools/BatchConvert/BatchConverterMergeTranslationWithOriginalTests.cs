@@ -128,6 +128,30 @@ Style: Default,Trebuchet MS,24,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0
             .Select(p => p.Text)
             .ToList();
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AlignmentFailureStopsBeforeSendingSourceToTranslator(bool multipleTargets)
+    {
+        var translated = false;
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Convert(new BatchConverter(null!, null!, null!), outputFolder =>
+            {
+                var config = MakeConfig(SubRip.NameOfFormat, outputFolder, multipleTargets ? ["de", "fr"] : ["de"]);
+                config.MergeTranslationWithOriginal.IsActive = false;
+                config.ImproveTimeCodes.IsActive = true;
+                config.AutoTranslate.Translator = new FuncTranslator(text =>
+                {
+                    translated = true;
+                    return "Translated " + text;
+                });
+                return config;
+            }));
+
+        Assert.Contains(Se.Language.Tools.BatchConvert.ImproveTimeCodesNoVideo, error.Message);
+        Assert.False(translated);
+    }
+
     [Fact]
     public async Task Assa_OriginalAndTranslationInOwnStyles()
     {
