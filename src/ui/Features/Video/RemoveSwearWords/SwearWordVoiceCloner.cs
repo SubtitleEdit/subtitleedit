@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Nikse.SubtitleEdit.Features.Files.ImportPlainText;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.SpeakFromLine;
@@ -46,13 +47,11 @@ public sealed class SwearWordVoiceCloner
             () => windowService.ShowDialogAsync<VoiceCloneConsentWindow, VoiceCloneConsentViewModel>(window, _ => { })) &&
         await TtsEngineInstaller.EnsureEngineInstalled(engine, window, windowService, null, null, null, null, () => Task.CompletedTask);
 
-    /// <param name="hasSwearWord">
-    /// Listens to a finished clip. The voice is cloned from a recording with the swear word in it, and
-    /// once in a while an engine says that instead of the replacement; another take is right then.
-    /// </param>
-    public async Task<string> SpeakAsync(
+    internal enum ClipCheck { Accepted, SwearWord, NoSpeech }
+
+    internal async Task<string> SpeakAsync(
         ITtsEngine engine, string languageCode, SwearWordEdit edit, string referenceFileName,
-        Func<string, CancellationToken, Task<bool>> hasSwearWord, CancellationToken cancellationToken)
+        Func<string, CancellationToken, Task<ClipCheck>> checkClip, CancellationToken cancellationToken)
     {
         var key = string.Join('|', engine.Name, languageCode, edit.ReferenceKey, edit.SpokenText);
         if (_clips.TryGetValue(key, out var existing) && File.Exists(existing))
@@ -65,18 +64,42 @@ public sealed class SwearWordVoiceCloner
         var voice = PerLineVoiceClone.MakeVoiceForClip(engine, referenceFileName)
                     ?? throw new InvalidOperationException($"{engine.Name} could not use the speech at {edit.ReferenceKey} as a voice.");
         var language = FindLanguage(await engine.GetLanguages(voice, null), languageCode, engine);
+        var clip = await GenerateCheckedClipAsync(edit.SpokenText,
+            async () => await SpeakFromLineReader.GenerateClipAsync(engine, voice, language, edit.SpokenText, _folder, cancellationToken)
+                        ?? throw new InvalidOperationException($"{engine.Name} did not produce any audio."),
+            file => checkClip(file, cancellationToken), cancellationToken);
+        _clips[key] = clip;
+        return clip;
+    }
+
+    internal static async Task<string> GenerateCheckedClipAsync(string spokenText, Func<Task<string>> generate,
+        Func<string, Task<ClipCheck>> checkClip, CancellationToken cancellationToken)
+    {
+        var result = ClipCheck.NoSpeech;
         for (var take = 0; take < MaxTakes; take++)
         {
-            var clip = await SpeakFromLineReader.GenerateClipAsync(engine, voice, language, edit.SpokenText, _folder, cancellationToken)
-                       ?? throw new InvalidOperationException($"{engine.Name} did not produce any audio.");
-            if (!await hasSwearWord(clip, cancellationToken))
+            cancellationToken.ThrowIfCancellationRequested();
+            var clip = await generate();
+            try
             {
-                _clips[key] = clip;
+                result = await checkClip(clip);
+            }
+            catch (ForcedAlignerException ex) when (ex.ExitCode == null &&
+                ex.Detail.Contains("crispasr: warning: no speech detected", StringComparison.OrdinalIgnoreCase))
+            {
+                // CrispASR can exit successfully without writing an SRT for a silent take.
+                result = ClipCheck.NoSpeech;
+            }
+
+            if (result == ClipCheck.Accepted)
+            {
                 return clip;
             }
         }
 
-        throw new InvalidOperationException(string.Format(Se.Language.Video.RemoveSwearWords.ClonedVoiceStillSwearsX, edit.SpokenText));
+        var l = Se.Language.Video.RemoveSwearWords;
+        var message = result == ClipCheck.NoSpeech ? l.ClonedVoiceNoSpeechX : l.ClonedVoiceStillSwearsX;
+        throw new InvalidOperationException(string.Format(message, spokenText));
     }
 
     /// <summary>The engine's own entry for the language; null when it has no list and finds it from the text.</summary>
