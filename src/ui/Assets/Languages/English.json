@@ -2390,6 +2390,7 @@
       "syncedFirstXY": "Synced first: {0} s at the start, {1} s at the end",
       "showSpeechOnly": "Show speech only",
       "showSpeechOnlyHint": "Draw the aligned waveform from the audio with music and sound effects removed; the original waveform stays as it is, for comparison. Available once the speech has been isolated - here, or with \"Show speech only\" in the main window's waveform.",
+      "alignSelected": "Align selected",
       "align": "Align",
       "aligned": "Aligned",
       "intro": "Pick an aligner and press \"Align\" to listen for every line in the audio and tighten its time codes.",

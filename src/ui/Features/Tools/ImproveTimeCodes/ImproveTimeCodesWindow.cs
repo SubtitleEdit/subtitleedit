@@ -1,3 +1,4 @@
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -351,6 +352,7 @@ public class ImproveTimeCodesWindow : Window
         {
             IsReadOnly = true,
             DrawGridLines = true,
+            InvertMouseWheel = Se.Settings.Waveform.InvertMouseWheel,
             WaveformGridColor = Se.Settings.Waveform.WaveformGridColor.FromHexToColor(),
             ParagraphBackground = tint,
             ParagraphSelectedBackground = CurrentTint,
@@ -463,7 +465,7 @@ public class ImproveTimeCodesWindow : Window
     {
         var l = Se.Language.Tools.ImproveTimeCodes;
 
-        var tableView = TableViewExtras.MakeTableView(alwaysSelected: false, multiSelect: false);
+        var tableView = TableViewExtras.MakeTableView(alwaysSelected: false, multiSelect: true);
         tableView.Width = double.NaN;
         tableView.Height = double.NaN;
         tableView.DataContext = vm;
@@ -471,6 +473,7 @@ public class ImproveTimeCodesWindow : Window
         tableView.Bind(SelectingItemsControl.SelectedItemProperty, new Binding(nameof(vm.SelectedRow)) { Source = vm, Mode = BindingMode.TwoWay });
         AutomationProperties.SetName(tableView, Se.Language.General.Lines);
 
+        vm.GetSelectedRows = () => tableView.SelectedItems?.OfType<ImproveTimeCodesRow>().OrderBy(r => r.Index).ToArray() ?? [];
         vm.ScrollRowIntoView = row => tableView.ScrollIntoView(row);
         tableView.AcceptOnRowDoubleTap(vm.PlaySelectedAlignedCommand);
 
@@ -572,6 +575,8 @@ public class ImproveTimeCodesWindow : Window
             .WithIconLeft("fa-solid fa-wand-magic-sparkles")
             .BindIsEnabled(vm, nameof(vm.IsIdle));
         buttonAlign.MinWidth = 130;
+        var buttonSelected = UiUtil.MakeButton(Se.Language.Tools.ImproveTimeCodes.AlignSelected, vm.AlignCommand, "selected")
+            .BindIsEnabled(vm, nameof(vm.IsIdle));
 
         var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
         buttonOk.Bind(IsEnabledProperty, new Binding(nameof(vm.HasResult)) { Source = vm });
@@ -607,7 +612,7 @@ public class ImproveTimeCodesWindow : Window
             [!IsVisibleProperty] = new Binding("!" + nameof(vm.IsAligning)) { Source = vm },
         };
 
-        return EditorChrome.MakeButtonBar(status, buttonAlign, buttonCancel, buttonOk);
+        return EditorChrome.MakeButtonBar(status, buttonSelected, buttonAlign, buttonCancel, buttonOk);
     }
 
     /// <summary>

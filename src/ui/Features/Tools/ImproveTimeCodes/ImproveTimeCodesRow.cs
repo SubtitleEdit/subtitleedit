@@ -22,6 +22,7 @@ public partial class ImproveTimeCodesRow : ObservableObject
     [ObservableProperty] private IBrush? _statusBrush;
     [ObservableProperty] private string _heard;
 
+    internal double? HeardRatio => _result?.HeardRatio;
     public int Index { get; }
     public int Number { get; }
     public string Text { get; }

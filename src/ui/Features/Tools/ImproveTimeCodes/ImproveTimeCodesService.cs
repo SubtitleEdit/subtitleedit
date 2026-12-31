@@ -76,7 +76,8 @@ internal sealed class ImproveTimeCodesService(
     }
 
     internal async Task<Result> AlignAsync(List<SubtitleRetimer.Line> lines, ForcedAlignerOption aligner,
-        WhisperModel? speechToTextModel, (WhisperModel Model, string DisplayName)? isolation, CancellationToken cancellationToken)
+        WhisperModel? speechToTextModel, (WhisperModel Model, string DisplayName)? isolation, CancellationToken cancellationToken,
+        bool keepCompletedBatches = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var l = Se.Language.Tools.ImproveTimeCodes;
@@ -146,6 +147,7 @@ internal sealed class ImproveTimeCodesService(
                 ReadingCharsPerSecond = general.SubtitleOptimalCharactersPerSeconds,
                 MaxCharsPerSecond = general.SubtitleMaximumCharactersPerSeconds,
                 MinGapSeconds = MinGapSeconds,
+                KeepCompletedBatches = keepCompletedBatches,
                 ParallelBatches = Math.Clamp(Environment.ProcessorCount / 3, 1, 3),
             };
 
@@ -203,7 +205,11 @@ internal sealed class ImproveTimeCodesService(
                 RoughSync.Merge(lines, syncedLines, results);
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
+            if (!keepCompletedBatches)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
             return new Result(results, sync, isolationFailed, speechToTextFailed);
         }
         finally

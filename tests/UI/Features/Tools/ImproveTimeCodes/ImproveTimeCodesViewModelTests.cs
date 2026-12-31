@@ -1,7 +1,6 @@
 using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
-using System.Reflection;
 
 namespace UITests.Features.Tools.ImproveTimeCodes;
 
@@ -28,10 +27,55 @@ public class ImproveTimeCodesViewModelTests
             new(18.6, 20.9, SubtitleRetimer.LineStatus.Retimed),
         };
 
-        typeof(ImproveTimeCodesViewModel)
-            .GetMethod("ShowResults", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(vm, new object[] { results });
+        vm.ShowResults(results, vm.Rows);
         return (vm, lines);
+    }
+
+    [Fact]
+    public void AlignSelected_SummaryExcludesUnprocessedRows()
+    {
+        var lines = new List<SubtitleLineViewModel>
+        {
+            new() { Text = "First", StartTime = TimeSpan.FromSeconds(10), EndTime = TimeSpan.FromSeconds(12) },
+            new() { Text = "Second", StartTime = TimeSpan.FromSeconds(13), EndTime = TimeSpan.FromSeconds(15) },
+        };
+        using var fresh = new ImproveTimeCodesViewModel(new StubWindowService());
+        fresh.Initialize(lines, new AudioVisualizer(), "video.mkv", -1, "en");
+        fresh.ShowResults([new(13, 15, SubtitleRetimer.LineStatus.Unchanged)], [fresh.Rows[1]]);
+
+        Assert.Contains("Kept: 1", fresh.SummaryLine);
+    }
+
+    [Fact]
+    public void AlignSelected_RefreshesNavigationWhenFirstChangedRowStaysSelected()
+    {
+        var (vm, _) = MakeWithResults();
+        Assert.Same(vm.Rows[0], vm.SelectedRow);
+        Assert.True(vm.CanGoNext);
+
+        vm.ShowResults([
+            new(10.3, 11.8, SubtitleRetimer.LineStatus.Retimed),
+            new(19, 21, SubtitleRetimer.LineStatus.Unchanged),
+        ], [vm.Rows[0], vm.Rows[3]]);
+
+        Assert.Same(vm.Rows[0], vm.SelectedRow);
+        Assert.False(vm.CanGoNext);
+    }
+
+    [Fact]
+    public void PartialSelection_UpdatesOnlyCompletedRowsAndPreservesEarlierChoices()
+    {
+        var (vm, lines) = MakeWithResults();
+        vm.Rows[0].Apply = false;
+        vm.ShowResults([new(13.2, 15.2, SubtitleRetimer.LineStatus.Retimed)], [vm.Rows[1], vm.Rows[3]]);
+
+        var aligned = vm.GetAlignedSubtitles();
+        Assert.Equal(lines[0].StartTime, aligned[0].StartTime);
+        Assert.False(vm.Rows[0].Apply);
+        Assert.Equal(13.2, aligned[1].StartTime.TotalSeconds, 3);
+        Assert.Equal(lines[2].StartTime, aligned[2].StartTime);
+        Assert.Equal(18.6, aligned[3].StartTime.TotalSeconds, 3);
+        Assert.Same(vm.Rows[1], vm.SelectedRow);
     }
 
     [Fact]
@@ -77,16 +121,11 @@ public class ImproveTimeCodesViewModelTests
         var vm = new ImproveTimeCodesViewModel(new StubWindowService());
         vm.Initialize(lines, new AudioVisualizer(), "video.mkv", -1, "en");
 
-        typeof(ImproveTimeCodesViewModel)
-            .GetMethod("ShowResults", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(vm, new object[]
-            {
-                new List<SubtitleRetimer.LineResult>
-                {
-                    new(10.1, 12.1, SubtitleRetimer.LineStatus.Retimed),
-                    new(13.9, 15.9, SubtitleRetimer.LineStatus.LargeMoveUnconfirmed),
-                },
-            });
+        vm.ShowResults(new List<SubtitleRetimer.LineResult>
+        {
+            new(10.1, 12.1, SubtitleRetimer.LineStatus.Retimed),
+            new(13.9, 15.9, SubtitleRetimer.LineStatus.LargeMoveUnconfirmed),
+        }, vm.Rows);
 
         Assert.True(vm.Rows[1].IsChanged);
         Assert.False(vm.Rows[1].Apply);
@@ -100,9 +139,7 @@ public class ImproveTimeCodesViewModelTests
     {
         var vm = new ImproveTimeCodesViewModel(new StubWindowService());
         vm.Initialize(lines, new AudioVisualizer(), "video.mkv", -1, "en");
-        typeof(ImproveTimeCodesViewModel)
-            .GetMethod("ShowResults", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(vm, new object[] { results });
+        vm.ShowResults(results, vm.Rows);
         return vm;
     }
 
@@ -233,17 +270,12 @@ public class ImproveTimeCodesViewModelTests
         vm.Initialize(lines, new AudioVisualizer(), "video.mkv", -1, "en");
         Assert.False(vm.HasHeard);
 
-        typeof(ImproveTimeCodesViewModel)
-            .GetMethod("ShowResults", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(vm, new object[]
-            {
-                new List<SubtitleRetimer.LineResult>
-                {
-                    new(9, 11, SubtitleRetimer.LineStatus.ConfirmedBySpeech) { HeardRatio = 1.0 },
-                    new(12, 14, SubtitleRetimer.LineStatus.DisputedBySpeech) { HeardRatio = 0.75 },
-                    new(16, 18, SubtitleRetimer.LineStatus.Unchanged) { HeardRatio = 0.0 },
-                },
-            });
+        vm.ShowResults(new List<SubtitleRetimer.LineResult>
+        {
+            new(9, 11, SubtitleRetimer.LineStatus.ConfirmedBySpeech) { HeardRatio = 1.0 },
+            new(12, 14, SubtitleRetimer.LineStatus.DisputedBySpeech) { HeardRatio = 0.75 },
+            new(16, 18, SubtitleRetimer.LineStatus.Unchanged) { HeardRatio = 0.0 },
+        }, vm.Rows);
 
         Assert.True(vm.HasHeard);
         Assert.True(vm.Rows[0].Apply);
@@ -306,9 +338,7 @@ public class ImproveTimeCodesViewModelTests
             new(18.6, 20.9, SubtitleRetimer.LineStatus.Retimed),
         };
 
-        typeof(ImproveTimeCodesViewModel)
-            .GetMethod("ShowResults", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .Invoke(vm, new object[] { results });
+        vm.ShowResults(results, vm.Rows);
         return vm;
     }
 

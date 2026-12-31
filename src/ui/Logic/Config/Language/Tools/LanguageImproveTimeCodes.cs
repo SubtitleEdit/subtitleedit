@@ -34,6 +34,7 @@ public class LanguageImproveTimeCodes
     public string SyncedFirstXY { get; set; }
     public string ShowSpeechOnly { get; set; }
     public string ShowSpeechOnlyHint { get; set; }
+    public string AlignSelected { get; set; }
     public string Align { get; set; }
     public string Aligned { get; set; }
     public string Intro { get; set; }
@@ -97,6 +98,7 @@ public class LanguageImproveTimeCodes
         SyncedFirstXY = "Synced first: {0} s at the start, {1} s at the end";
         ShowSpeechOnly = "Show speech only";
         ShowSpeechOnlyHint = "Draw the aligned waveform from the audio with music and sound effects removed; the original waveform stays as it is, for comparison. Available once the speech has been isolated - here, or with \"Show speech only\" in the main window's waveform.";
+        AlignSelected = "Align selected";
         Align = "Align";
         Aligned = "Aligned";
         Intro = "Pick an aligner and press \"Align\" to listen for every line in the audio and tighten its time codes.";

@@ -169,6 +169,40 @@ public class ParallelBatchesTests : IDisposable
         Assert.Equal(1, aligner.MostAtOnce);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task CancelDuringSecondBatch_KeepsOnlyCompletedPrefixForReview(int parallel)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var aligner = new FakeAligner(_folder, Lines)
+        {
+            Fail = (first, _) =>
+            {
+                if (first == 5)
+                {
+                    cancellation.Cancel();
+                    cancellation.Token.ThrowIfCancellationRequested();
+                }
+
+                return false;
+            },
+        };
+        var retimer = new SubtitleRetimer(aligner, aligner, new SubtitleRetimer.Options
+        {
+            ParallelBatches = parallel,
+            RefineStartsWithAudioLevel = false,
+            AdjustEnd = false,
+            KeepCompletedBatches = true,
+        });
+
+        var results = await retimer.RetimeAsync(Lines, cancellationToken: cancellation.Token);
+
+        Assert.Equal(5, results.Count);
+        Assert.All(results, result => Assert.Equal(SubtitleRetimer.LineStatus.Retimed, result.Status));
+        Assert.Equal(0, aligner.StillRunning);
+    }
+
     [Fact]
     public async Task ParallelBatches_NothingIsLeftRunningAfterCancel()
     {

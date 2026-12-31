@@ -63,6 +63,9 @@ public sealed partial class SubtitleRetimer
         /// </summary>
         public int ParallelBatches { get; init; } = 1;
 
+        /// <summary>Return the completed prefix for interactive review when cancelled.</summary>
+        public bool KeepCompletedBatches { get; init; }
+
         public bool AdjustStart { get; init; } = true;
         public bool AdjustEnd { get; init; } = true;
 
@@ -286,11 +289,11 @@ public sealed partial class SubtitleRetimer
             cancellationToken) : null;
         for (var b = 0; b < batches.Count; b++)
         {
-            cancellationToken.ThrowIfCancellationRequested();
             var batch = batches[b];
 
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 // The first batch runs alone: an engine that does not work at all shows there.
                 if (ahead == null || succeededBatches == 0)
                 {
@@ -303,6 +306,14 @@ public sealed partial class SubtitleRetimer
 
                 succeededBatches++;
                 engineFailuresInRow = 0;
+            }
+            catch (OperationCanceledException) when (_options.KeepCompletedBatches && cancellationToken.IsCancellationRequested && succeededBatches > 0)
+            {
+                // Workers ahead may still be writing later rows. Only copy batches already
+                // consumed in order, and leave the shared array with those workers.
+                var count = alignable[batches[b - 1].Last] + 1;
+                return await FinishAsync(lines.Take(count).ToArray(), results[..count], spoken.Take(count).ToList(),
+                    heardWords, null, null, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -336,6 +347,13 @@ public sealed partial class SubtitleRetimer
                   ?? new ForcedAlignerException(lastError.Message, lastError.ToString());
         }
 
+        return await FinishAsync(lines, results, spoken, heardWords, startRefiner, speechRestarts, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<IReadOnlyList<LineResult>> FinishAsync(IReadOnlyList<Line> lines, LineResult[] results,
+        List<string> spoken, IReadOnlyList<SpeechToTextCheck.HeardWord>? heardWords,
+        SpeechStartRefiner.Context? startRefiner, IReadOnlyList<double>? speechRestarts, CancellationToken cancellationToken)
+    {
         FollowNeighbours(lines, results, _options);
         SpeechToTextCheck.LineEvidence?[]? evidence = null;
         if (heardWords != null)
@@ -347,9 +365,16 @@ public sealed partial class SubtitleRetimer
             SpeechToTextCheck.Apply(lines, results, evidence, _options, startCandidates);
             if (startCandidates != null)
             {
-                await SpeechStartRefiner
-                    .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken)
-                    .ConfigureAwait(false);
+                try
+                {
+                    await SpeechStartRefiner
+                        .ApplyAsync(lines, results, startCandidates, startRefiner!, _options, cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (_options.KeepCompletedBatches && cancellationToken.IsCancellationRequested)
+                {
+                    // Keep the placements already measured.
+                }
             }
         }
 
@@ -357,7 +382,14 @@ public sealed partial class SubtitleRetimer
         Tidy(lines, results, _options, _audio.TotalSeconds);
         if (_options.AdjustStart && evidence != null && speechRestarts is { Count: > 0 })
         {
-            await ConfirmLateStartsAsync(lines, spoken, results, evidence, speechRestarts, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await ConfirmLateStartsAsync(lines, spoken, results, evidence, speechRestarts, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (_options.KeepCompletedBatches && cancellationToken.IsCancellationRequested)
+            {
+                // Keep the placements already measured.
+            }
         }
 
         return results;
