@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic.Config;
 using System.Reflection;
@@ -19,6 +20,8 @@ public class SecondarySubtitleRememberTests : IDisposable
     private readonly List<Window> _windows = new();
     private readonly string _tempDirectory;
     private readonly bool _oldRememberFile;
+    private readonly bool _checkOutside = Se.Settings.General.CheckSubtitleFileChangedOutside;
+    private readonly string _outsideAction = Se.Settings.General.FileChangedOutsideAction;
 
     public SecondarySubtitleRememberTests()
     {
@@ -30,6 +33,8 @@ public class SecondarySubtitleRememberTests : IDisposable
     public void Dispose()
     {
         Se.Settings.Video.SecondarySubtitleRememberFile = _oldRememberFile;
+        Se.Settings.General.CheckSubtitleFileChangedOutside = _checkOutside;
+        Se.Settings.General.FileChangedOutsideAction = _outsideAction;
 
         foreach (var window in _windows)
         {
@@ -89,6 +94,101 @@ public class SecondarySubtitleRememberTests : IDisposable
 
     private static RecentFile? RecentEntryFor(string fileName) =>
         Se.Settings.File.RecentFiles.FirstOrDefault(r => r.SubtitleFileName == fileName);
+
+    private static Subtitle Secondary(MainViewModel vm, string field = "_subtitleSecondary") =>
+        (Subtitle)typeof(MainViewModel).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!;
+
+    private async Task<MainViewModel> OpenPair()
+    {
+        Se.Settings.Video.SecondarySubtitleRememberFile = true;
+        Se.Settings.General.CheckSubtitleFileChangedOutside = true;
+        Se.Settings.General.FileChangedOutsideAction = nameof(FileChangedOutsideActionType.ReloadWhenUnmodified);
+        var vm = ShowEmptyMainWindow();
+        var primary = WriteSrt("main.srt", "Main");
+        RememberSecondary(primary, WriteSrt("second.srt", "Second"));
+        await vm.SubtitleOpen(primary, skipLoadVideo: true);
+        _windows.Single().Activate();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(_windows.Single().IsActive);
+        return vm;
+    }
+
+    [AvaloniaFact]
+    public async Task ExternalEdit_ReloadsOnlySecondSubtitle_KeepingStyleAndUnsavedPrimary()
+    {
+        var vm = await OpenPair();
+        var header = Secondary(vm).Header;
+        vm.Subtitles.Single().Text = "Unsaved";
+        var modified = File.GetLastWriteTimeUtc(SecondaryFileName(vm)!);
+        var path = WriteSrt("second.srt", "Edited");
+        File.SetLastWriteTimeUtc(path, modified);
+
+        await vm.CheckSubtitleFileChangedOutside();
+
+        Assert.Equal("Edited", Secondary(vm).Paragraphs.Single().Text);
+        Assert.Equal("Edited", Secondary(vm, "_subtitleSecondarySource").Paragraphs.Single().Text);
+        Assert.Equal(header, Secondary(vm).Header);
+        Assert.Equal("Unsaved", vm.Subtitles.Single().Text);
+        var updated = Secondary(vm);
+        await vm.CheckSubtitleFileChangedOutside();
+        Assert.Same(updated, Secondary(vm));
+    }
+
+    [AvaloniaFact]
+    public async Task ExternalEdit_RetriesAfterMissingOrEmptyFile_AndHonorsReloadSettings()
+    {
+        var vm = await OpenPair();
+        var original = Secondary(vm);
+        var path = SecondaryFileName(vm)!;
+        File.Delete(path);
+        await vm.CheckSubtitleFileChangedOutside();
+        File.WriteAllText(path, string.Empty);
+        await vm.CheckSubtitleFileChangedOutside();
+        Assert.Same(original, Secondary(vm));
+
+        WriteSrt("second.srt", "Updated");
+        Se.Settings.General.FileChangedOutsideAction = nameof(FileChangedOutsideActionType.Never);
+        await vm.CheckSubtitleFileChangedOutside();
+        Assert.Same(original, Secondary(vm));
+        Se.Settings.General.FileChangedOutsideAction = nameof(FileChangedOutsideActionType.ReloadWhenUnmodified);
+        await vm.CheckSubtitleFileChangedOutside();
+        Assert.Equal("Updated", Secondary(vm).Paragraphs.Single().Text);
+
+        vm.ClearSecondarySubtitleCommand.Execute(null);
+        WriteSrt("second.srt", "Removed");
+        await vm.CheckSubtitleFileChangedOutside();
+        Assert.False(vm.IsSubtitleSecondaryVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task ExternalEdit_PrimaryOnly_RefreshesPreviewWithoutReplacingOverlay()
+    {
+        var vm = await OpenPair();
+        var overlay = Secondary(vm);
+        var dirty = typeof(MainViewModel).GetField("_mpvPreviewDirty", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        dirty.SetValue(vm, false);
+        WriteSrt("main.srt", "Updated primary");
+
+        await vm.CheckSubtitleFileChangedOutside();
+
+        Assert.Equal("Updated primary", vm.Subtitles.Single().Text);
+        Assert.Same(overlay, Secondary(vm));
+        Assert.True((bool)dirty.GetValue(vm)!);
+    }
+
+    [AvaloniaFact]
+    public async Task ExternalEdit_BothFilesReload_EvenWhenRememberingIsDisabled()
+    {
+        var vm = await OpenPair();
+        Se.Settings.Video.SecondarySubtitleRememberFile = false;
+        WriteSrt("main.srt", "New primary");
+        WriteSrt("second.srt", "New secondary");
+
+        await vm.CheckSubtitleFileChangedOutside();
+
+        Assert.Equal("New primary", vm.Subtitles.Single().Text);
+        Assert.Equal("New secondary", Secondary(vm).Paragraphs.Single().Text);
+    }
 
     [AvaloniaFact]
     public async Task Opening_RestoresTheRememberedSecondSubtitle_AndKeepsItOnTheEntry()
