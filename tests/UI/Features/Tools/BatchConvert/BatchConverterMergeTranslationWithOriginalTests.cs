@@ -128,6 +128,43 @@ Style: Default,Trebuchet MS,24,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0
             .Select(p => p.Text)
             .ToList();
 
+    [Fact]
+    public async Task MultipleTargets_AlignPreparedSourceOnceAndReuseItsTiming()
+    {
+        var calls = 0;
+        var converter = new BatchConverter(null!, null!, null!)
+        {
+            AlignTimeCodesAsync = (subtitle, video, _) =>
+            {
+                calls++;
+                var line = Assert.Single(subtitle.Paragraphs);
+                Assert.Equal("How are you?", line.Text);
+                Assert.Equal("movie.mkv", Path.GetFileName(video), ignoreCase: true);
+                line.StartTime.TotalMilliseconds = 4200;
+                return Task.CompletedTask;
+            },
+        };
+
+        var files = await Convert(converter, outputFolder =>
+        {
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(outputFolder)!, "movie.MkV"), "fixture");
+            var config = MakeConfig(SubRip.NameOfFormat, outputFolder, "de", "fr");
+            config.MergeTranslationWithOriginal.IsActive = false;
+            config.ImproveTimeCodes.IsActive = true;
+            config.DeleteLines.IsActive = true;
+            config.DeleteLines.DeleteXFirst = 1;
+            return config;
+        });
+
+        Assert.Equal(1, calls);
+        foreach (var language in new[] { "de", "fr" })
+        {
+            var line = Assert.Single(files[$"movie.{language}.srt"].Paragraphs);
+            Assert.Equal($"[{language}] How are you?", line.Text);
+            Assert.Equal(4200, line.StartTime.TotalMilliseconds);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

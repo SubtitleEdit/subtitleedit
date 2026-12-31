@@ -2584,6 +2584,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 s.Paragraphs[fix.Index].Text = fix.Text;
             }
         }
+
         s = DeleteLines(s);
         s = ConvertActors(s);
         s = RemoveFormatting(s);
@@ -2828,6 +2829,8 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         return subtitle;
     }
 
+    internal Func<Subtitle, string, CancellationToken, Task> AlignTimeCodesAsync { get; init; } = BatchTimeCodeAlignment.RunAsync;
+
     private async Task<Subtitle> ImproveTimeCodes(Subtitle subtitle, BatchConvertItem item, CancellationToken cancellationToken)
     {
         if (!_config.ImproveTimeCodes.IsActive || subtitle.Paragraphs.Count == 0)
@@ -2844,6 +2847,18 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 .Select(extension => Path.ChangeExtension(item.FileName, extension)).FirstOrDefault(File.Exists);
         if (videoFileName == null)
         {
+            // On case-sensitive file systems the fast extension probes miss .MKV or .Wav.
+            var folder = Path.GetDirectoryName(Path.GetFullPath(item.FileName))!;
+            var stem = Path.GetFileNameWithoutExtension(item.FileName);
+            var siblings = Directory.EnumerateFiles(folder)
+                .Where(path => Path.GetFileNameWithoutExtension(path) == stem)
+                .ToLookup(Path.GetExtension, StringComparer.OrdinalIgnoreCase);
+            videoFileName = Utilities.VideoFileExtensions.Concat(Utilities.AudioFileExtensions)
+                .SelectMany(extension => siblings[extension]).FirstOrDefault();
+        }
+
+        if (videoFileName == null)
+        {
             throw new InvalidOperationException(l.ImproveTimeCodesNoVideo);
         }
 
@@ -2851,7 +2866,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         try
         {
             item.Status = l.ImproveTimeCodesTitle;
-            await BatchTimeCodeAlignment.RunAsync(subtitle, videoFileName, cancellationToken);
+            await AlignTimeCodesAsync(subtitle, videoFileName, cancellationToken);
         }
         catch (OperationCanceledException)
         {
