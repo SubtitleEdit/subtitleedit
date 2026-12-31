@@ -159,9 +159,54 @@ public class LiveThemeSwitchTests : IDisposable
         // Lists dim the same way
         Assert.Equal(selection, GetColor("ListBoxItemSelectedUnfocusedBackgroundBrush"));
 
-        // Other themes keep dimming with their accent
+        // Switching away restores the system selection.
         SetTheme(UiTheme.ThemeNameDark);
-        Assert.Equal(GetAccent(), GetColor("SubtitleGridSelectedUnfocusedBackgroundBrush"));
+        Assert.Equal(GetColor("SystemControlHighlightListAccentLowBrush"), GetColor("SubtitleGridSelectedUnfocusedBackgroundBrush"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData(UiTheme.ThemeNameLight, "#FFFFFF")]
+    [InlineData(UiTheme.ThemeNameLight, "#000000")]
+    [InlineData(UiTheme.ThemeNameClassic, "#ECE9D8")]
+    [InlineData(UiTheme.ThemeNameDark, "#000000")]
+    [InlineData(UiTheme.ThemeNameDark, "#FFFFFF")]
+    [InlineData(UiTheme.ThemeNameDark, "#FFD700")]
+    public void SystemAccent_KeepsSelectionsVisibleAndReadable(string theme, string hex)
+    {
+        var app = Application.Current!;
+        var accent = Color.Parse(hex);
+        app.Resources["SystemAccentColor"] = accent;
+        var editor = new TextBox();
+        var window = new Window { Content = editor };
+        try
+        {
+            SetTheme(theme);
+            window.Show();
+            var background = UiTheme.GetThemeBackgroundColor();
+            var foreground = UiTheme.GetThemeForegroundColor();
+            Assert.Equal(accent, GetAccent());
+            Assert.True(UiTheme.GetContrastRatio(EditorChrome.AccentColorValue, background) >= 3);
+
+            var previous = 1.5;
+            foreach (var shade in new[] { "Low", "Medium", "High" })
+            {
+                var fill = GetColor($"SystemControlHighlightListAccent{shade}Brush");
+                var contrast = UiTheme.GetContrastRatio(fill, background);
+                Assert.True(contrast > previous, $"{shade} {fill}: {contrast}");
+                Assert.True(UiTheme.GetContrastRatio(fill, foreground) >= 4.5);
+                previous = contrast;
+            }
+
+            var selection = Assert.IsAssignableFrom<ISolidColorBrush>(editor.SelectionBrush);
+            var text = Assert.IsAssignableFrom<ISolidColorBrush>(editor.SelectionForegroundBrush);
+            Assert.True(UiTheme.GetContrastRatio(selection.Color, text.Color) >= 4.5);
+            Assert.True(UiTheme.GetContrastRatio(selection.Color, background) >= 3);
+        }
+        finally
+        {
+            window.Close();
+            app.Resources.Remove("SystemAccentColor");
+        }
     }
 
     private static void SetTheme(string theme)
