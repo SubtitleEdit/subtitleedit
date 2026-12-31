@@ -189,6 +189,14 @@ public class NOcrCaseFixer : INOcrCaseFixer
 
         bool IsDialogueStart(int index)
         {
+            // A wrapped title may end in a Roman numeral on the next line
+            // ("World War" / "II was"). A dialogue dash starts a new turn.
+            if (index >= 2 && matches[index - 1].Text is "\n" or "\r\n" &&
+                matches[index - 2].Text is [.., var previous] && char.IsLower(previous))
+            {
+                return false;
+            }
+
             while (index > 0 && matches[index - 1].Text is " " or "-" or "–" or "—" or "“" or "«")
             {
                 index--;
