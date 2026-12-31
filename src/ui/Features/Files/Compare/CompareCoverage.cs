@@ -63,7 +63,7 @@ internal static class CompareCoverage
 
     private static Cue[] Cues(IReadOnlyList<CompareItem> items) =>
         items.Select((item, row) => (item, row))
-            .Where(p => p.item.EndTime > p.item.StartTime && !string.IsNullOrWhiteSpace(p.item.Text))
+            .Where(p => p.item.Line?.IsComment != true && p.item.EndTime > p.item.StartTime && !string.IsNullOrWhiteSpace(p.item.Text))
             .Select(p => new Cue(p.row, p.item.StartTime, p.item.EndTime))
             .OrderBy(p => p.Start)
             .ToArray();

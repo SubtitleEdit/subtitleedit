@@ -32,7 +32,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             foreach (var p in subtitle.Paragraphs)
             {
                 string text = p.Text.Replace(Environment.NewLine, "///");
-                if (text.Contains(',') || text.Contains('"'))
+                if (text.Contains(',') || text.Contains('"') || (text.Length > 0 && char.IsWhiteSpace(text[text.Length - 1])))
                 {
                     text = "\"" + text.Replace("\"", "\"\"") + "\"";
                 }
