@@ -1490,7 +1490,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         Se.LogError(new InvalidOperationException(error), $"LibMpvDynamicPlayer {operation}{details}");
     }
 
-    public void InitializeWithOpenGL(GetProcAddress getProcAddress)
+    public void InitializeWithOpenGL(GetProcAddress getProcAddress, string? renderer = null)
     {
         // LoadLib(), not LoadLibraryInternal(): the latter always calls mpv_create() and
         // overwrites _mpv. CanLoad() has already created a core by the time the render path gets
@@ -1510,6 +1510,14 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
         // Set mpv to use OpenGL render API for all platforms
         SetOptionString("vo", "libmpv");
         SetOptionString("gpu-api", "opengl");
+
+        // Mesa llvmpipe can return black or discolored frames from mpv's multi-pass
+        // renderer. Use mpv's single-pass path on this software rasterizer.
+        if (OperatingSystem.IsLinux() && renderer?.StartsWith("llvmpipe", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            SetOptionString("gpu-dumb-mode", "yes");
+        }
+
         SetStartPausedOption();
 
         // Let mpv auto-detect the OpenGL context Avalonia provides on X11 or Wayland.

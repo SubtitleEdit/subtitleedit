@@ -83,7 +83,7 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
                     {
                         return IntPtr.Zero;
                     }
-                });
+                }, gl.Renderer);
 
                 // Subscribe to render requests
                 if (_mpvPlayer != null)
