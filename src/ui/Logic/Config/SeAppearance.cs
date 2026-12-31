@@ -80,10 +80,10 @@ public class SeAppearance
     public string DarkModeForegroundColor { get; set; }
     public bool UseFocusedButtonBackgroundColor { get; set; }
     public string FocusedButtonBackgroundColor { get; set; }
-    public bool UseThemeAccentColor { get; set; } = true;
+    public bool UseCustomAccentColor { get; set; }
     public string AccentColor { get; set; } = EditorChrome.FallbackAccent.FromColorToHex(includeAlpha: false);
 
-    internal Color? CustomAccentColor => !UseThemeAccentColor && Color.TryParse(AccentColor, out var color)
+    internal Color? CustomAccentColor => UseCustomAccentColor && Color.TryParse(AccentColor, out var color)
         ? Color.FromRgb(color.R, color.G, color.B)
         : null;
 

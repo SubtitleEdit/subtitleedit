@@ -1317,17 +1317,19 @@ public class SettingsPage : UserControl
             new SettingsItem(Se.Language.Options.Settings.AccentColor, () =>
             {
                 var picker = UiUtil.MakeColorPickerButton(_vm, nameof(_vm.DisplayedAccentColor), showAlpha: false);
-                picker[!Control.IsEnabledProperty] = new Binding(nameof(_vm.UseThemeAccentColor)) { Source = _vm, Converter = BoolConverters.Not };
-                return new StackPanel
+                picker[!Control.IsEnabledProperty] = new Binding(nameof(_vm.UseCustomAccentColor)) { Source = _vm };
+                var panel = new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 8,
                     Children =
                     {
                         picker,
-                        UiUtil.MakeCheckBox(Se.Language.Options.Settings.UseThemeAccentColor, _vm, nameof(_vm.UseThemeAccentColor)),
+                        UiUtil.MakeCheckBox(Se.Language.Options.Settings.UseCustomAccentColor, _vm, nameof(_vm.UseCustomAccentColor)),
                     }
                 };
+                ToolTip.SetTip(panel, Se.Language.Options.Settings.AccentColorHint);
+                return panel;
             }),
             new SettingsItem(Se.Language.Options.Settings.UiFont, () => MakeFontComboBox(nameof(_vm.SelectedFontName))),
             new SettingsItem(Se.Language.Options.Settings.SubtitleTextBoxAndGridFontName,

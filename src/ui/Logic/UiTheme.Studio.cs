@@ -62,7 +62,8 @@ public static partial class UiTheme
         var background = new SolidColorBrush(palette.Background);
         var foreground = new SolidColorBrush(palette.Foreground);
         var selection = new SolidColorBrush(palette.Selection);
-        var accent = new SolidColorBrush(Se.Settings.Appearance.CustomAccentColor is { } custom
+        var customAccent = Se.Settings.Appearance.CustomAccentColor;
+        var accent = new SolidColorBrush(customAccent is { } custom
             ? GetVisibleAccent(custom, palette.Background)
             : palette.Accent);
         var rule = new SolidColorBrush(palette.Border);
@@ -95,14 +96,18 @@ public static partial class UiTheme
         {
             Setters = { new Setter(Window.BackgroundProperty, background) },
         });
-        styles.Add(new Style(x => x.OfType<TextBox>())
+        // ApplyTextSelectionStyle handles custom accents and translucent selections.
+        if (customAccent == null && Se.Settings.Appearance.TextSelectionOpacity >= 100)
         {
-            Setters =
+            styles.Add(new Style(x => x.OfType<TextBox>())
             {
-                new Setter(TextBox.SelectionBrushProperty, accent),
-                new Setter(TextBox.SelectionForegroundBrushProperty, new SolidColorBrush(EditorChrome.EditorPalette.EnsureContrast(palette.OnAccent, accent.Color))),
-            },
-        });
+                Setters =
+                {
+                    new Setter(TextBox.SelectionBrushProperty, accent),
+                    new Setter(TextBox.SelectionForegroundBrushProperty, new SolidColorBrush(palette.OnAccent)),
+                },
+            });
+        }
         styles.Add(new Style(x => x.OfType<Menu>().Class(MainMenuClassName))
         {
             Setters = { new Setter(TemplatedControl.BackgroundProperty, new SolidColorBrush(palette.Menu)) },

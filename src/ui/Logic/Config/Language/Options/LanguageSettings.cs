@@ -388,7 +388,8 @@ public class LanguageSettings
     public string UseFocusedButtonBackgroundColor { get; set; }
     public string FocusedButtonBackgroundColor { get; set; }
     public string AccentColor { get; set; }
-    public string UseThemeAccentColor { get; set; }
+    public string UseCustomAccentColor { get; set; }
+    public string AccentColorHint { get; set; }
     public string ForceCrLfOnSave { get; set; }
     public string LinuxClipboardUseExternalTool { get; set; }
     public string ShowFormatLimitWarning { get; set; }
@@ -847,7 +848,8 @@ public class LanguageSettings
         UseFocusedButtonBackgroundColor = "Use focused button background color";
         FocusedButtonBackgroundColor = "Focused button background color";
         AccentColor = "Accent color";
-        UseThemeAccentColor = "Use theme default";
+        UseCustomAccentColor = "Use custom color";
+        AccentColorHint = "Used for selected rows, highlighted text and other interface elements. By default, the color follows your theme or system settings.";
         ForceCrLfOnSave = "Force CR+LF on save (text subtitle files)";
         LinuxClipboardUseExternalTool = "Copy text via xclip/wl-copy (keeps accented characters)";
         ShowFormatLimitWarning = "Warn on save when lines exceed the format's limits (e.g. SCC 32 chars/line)";

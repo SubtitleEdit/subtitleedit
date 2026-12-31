@@ -544,13 +544,13 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _useFocusedButtonBackgroundColor;
     [ObservableProperty] private Color _focusedButtonBackgroundColor;
     [NotifyPropertyChangedFor(nameof(DisplayedAccentColor))]
-    [ObservableProperty] private bool _useThemeAccentColor;
+    [ObservableProperty] private bool _useCustomAccentColor;
     [NotifyPropertyChangedFor(nameof(DisplayedAccentColor))]
     [ObservableProperty] private Color _accentColor;
 
     public Color DisplayedAccentColor
     {
-        get => UseThemeAccentColor ? UiTheme.GetDefaultAccentColor(MapThemeFromTranslation(SelectedTheme)) : AccentColor;
+        get => UseCustomAccentColor ? AccentColor : UiTheme.GetDefaultAccentColor(MapThemeFromTranslation(SelectedTheme));
         set => AccentColor = value;
     }
 
@@ -1197,7 +1197,7 @@ public partial class SettingsViewModel : ObservableObject
         DarkModeForegroundColor = appearance.DarkModeForegroundColor.FromHexToColor();
         UseFocusedButtonBackgroundColor = appearance.UseFocusedButtonBackgroundColor;
         FocusedButtonBackgroundColor = appearance.FocusedButtonBackgroundColor.FromHexToColor();
-        UseThemeAccentColor = appearance.UseThemeAccentColor;
+        UseCustomAccentColor = appearance.UseCustomAccentColor;
         AccentColor = Color.TryParse(appearance.AccentColor, out var accent) ? accent : EditorChrome.FallbackAccent;
         BookmarkColor = appearance.BookmarkColor.FromHexToColor();
         BookmarkColor2 = appearance.BookmarkColor2.FromHexToColor();
@@ -2157,7 +2157,7 @@ public partial class SettingsViewModel : ObservableObject
         appearance.DarkModeForegroundColor = DarkModeForegroundColor.FromColorToHex();
         appearance.UseFocusedButtonBackgroundColor = UseFocusedButtonBackgroundColor;
         appearance.FocusedButtonBackgroundColor = FocusedButtonBackgroundColor.FromColorToHex();
-        appearance.UseThemeAccentColor = UseThemeAccentColor;
+        appearance.UseCustomAccentColor = UseCustomAccentColor;
         appearance.AccentColor = AccentColor.FromColorToHex(includeAlpha: false);
         appearance.BookmarkColor = BookmarkColor.FromColorToHex();
         appearance.BookmarkColor2 = BookmarkColor2.FromColorToHex();
