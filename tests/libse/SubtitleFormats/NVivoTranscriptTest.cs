@@ -5,6 +5,91 @@ namespace LibSETests.SubtitleFormats;
 
 public class NVivoTranscriptTest
 {
+    [Fact]
+    public void HeaderlessTimespanCanHaveAnEmptySpeaker()
+    {
+        var lines = new List<string> { "00:00:01-00:00:02\t\tMusic" };
+        var source = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(source);
+        Assert.IsType<NVivoTranscript>(source.OriginalFormat);
+        Assert.Equal(lines, new NVivoTranscript().ToText(source, "").SplitToLines());
+    }
+
+    [Fact]
+    public void AddsHeaderForNamedSpeakersWhenConverting()
+    {
+        var source = new Subtitle();
+        source.Paragraphs.Add(new Paragraph("Hello", 1000, 2000) { Actor = "Alex Smith" });
+        var lines = new NVivoTranscript().ToText(source, "").SplitToLines();
+        Assert.Equal("Timespan\tSpeaker\tContent", lines[0]);
+        var reopened = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(reopened);
+        Assert.Equal("Alex Smith", Assert.Single(reopened.Paragraphs).Actor);
+    }
+
+    [Fact]
+    public void RoundTripsHeaderNamedSpeakersAndBlankSpeakerCells()
+    {
+        var lines = new List<string>
+        {
+            "Timespan\tSpeaker\tContent",
+            "00:00:08\tRiver, Alex (Student)\tFirst",
+            "00:00:08.5\tZoë Martin\tSecond",
+            "00:00:12\t\tThird",
+        };
+        var source = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(source);
+        Assert.IsType<NVivoTranscript>(source.OriginalFormat);
+        var exported = new NVivoTranscript().ToText(source, "").SplitToLines();
+        Assert.Equal(lines[0], exported[0]);
+        var reopened = Subtitle.Parse(exported, ".txt");
+        Assert.NotNull(reopened);
+        Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+        Assert.Equal(new double[] { 8000, 8500, 12000 }, reopened.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+        Assert.Equal(new[] { "River, Alex (Student)", "Zoë Martin", "" }, reopened.Paragraphs.Select(p => p.Actor));
+        Assert.Equal(new[] { "First", "Second", "Third" }, reopened.Paragraphs.Select(p => p.Text));
+    }
+
+    [Theory]
+    [InlineData("-")]
+    [InlineData(" / ")]
+    public void RoundTripsTimespansAndTimestampsInThreeColumns(string separator)
+    {
+        var lines = new List<string>
+        {
+            $"00:59:59.9{separator}01:00:00.1\tSPEAKER1:\tBefore , after .",
+            "01:00:01\tSPEAKER2:\tNext",
+        };
+        var source = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(source);
+        Assert.IsType<NVivoTranscript>(source.OriginalFormat);
+        source.Paragraphs[1].Text = "Two\twords" + Environment.NewLine + "here";
+        var exported = new NVivoTranscript().ToText(source, "").SplitToLines();
+        Assert.Equal("00:59:59.900-01:00:00.100\tSPEAKER1:\tBefore , after .", exported[0]);
+        Assert.All(exported, line => Assert.Equal(3, line.Split('\t').Length));
+        var reopened = Subtitle.Parse(exported, ".txt");
+        Assert.NotNull(reopened);
+        Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+        Assert.Equal(3_599_900, reopened.Paragraphs[0].StartTime.TotalMilliseconds);
+        Assert.Equal(3_600_100, reopened.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.Equal("Two words here", reopened.Paragraphs[1].Text);
+        Assert.False(reopened.Paragraphs[1].NVivoHasExplicitEndTime);
+    }
+
+    [Fact]
+    public void RepeatedStartsKeepBothSpeakersAndPositiveDurations()
+    {
+        var lines = new List<string> { "59:59\tSPEAKER1:\tOne", "59:59\tSPEAKER2:\tTwo", "01:00:00\tSPEAKER3:\tThree" };
+        var source = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(source);
+        var reopened = Subtitle.Parse(new NVivoTranscript().ToText(source, "").SplitToLines(), ".txt");
+        Assert.NotNull(reopened);
+        Assert.Equal(new[] { "SPEAKER1:", "SPEAKER2:", "SPEAKER3:" }, reopened.Paragraphs.Select(p => p.Actor));
+        Assert.Equal(new double[] { 3_599_000, 3_599_000, 3_600_000 }, reopened.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+        Assert.Equal(3_599_999, reopened.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.All(reopened.Paragraphs, p => Assert.True(p.DurationTotalMilliseconds > 0));
+    }
+
     [Theory]
     [InlineData("00:00.001", "00:00:00.002", 1, 2)]
     [InlineData("00:01,2", "00:01,23", 1200, 1230)]
@@ -58,7 +143,7 @@ public class NVivoTranscriptTest
     [InlineData("59:59", "01:00:01", "1:00:05")]
     [InlineData("1:00:00", "01:00:20", "1:00:25")]
     [InlineData("10:00:00", "10:00:20", "10:00:25")]
-    public void RoundTripsOnlyExplicitEndColumns(string start, string end, string next)
+    public void ConvertsLegacyEndColumnToTimespan(string start, string end, string next)
     {
         var lines = new List<string> { $"{start}\tHOST:\tFirst\t{end}", $"{next}\tGUEST:\tSecond" };
         var source = Subtitle.Parse(lines, ".txt");
@@ -66,7 +151,8 @@ public class NVivoTranscriptTest
         Assert.IsType<NVivoTranscript>(source.OriginalFormat);
 
         var exported = new NVivoTranscript().ToText(new Subtitle(source), "").SplitToLines();
-        Assert.Equal(lines, exported);
+        var fullStart = start.Length == 5 ? "00:" + start : start.PadLeft(8, '0');
+        Assert.Equal(new[] { $"{fullStart}-{end}\tHOST:\tFirst", lines[1] }, exported);
         var reopened = Subtitle.Parse(exported, ".txt");
 
         Assert.NotNull(reopened);
@@ -85,7 +171,7 @@ public class NVivoTranscriptTest
 
         var exported = new NVivoTranscript().ToText(source, "").SplitToLines();
         Assert.Equal("59:59\tHOST:\tFirst", exported[0]);
-        Assert.Equal("1:00:00\tGUEST:\tSecond\t01:00:07", exported[1]);
+        Assert.Equal("01:00:00-01:00:07\tGUEST:\tSecond", exported[1]);
         var reopened = Subtitle.Parse(exported, ".txt");
         Assert.NotNull(reopened);
         Assert.Equal(3_607_000, reopened.Paragraphs[1].EndTime.TotalMilliseconds);
@@ -99,7 +185,7 @@ public class NVivoTranscriptTest
         source.Paragraphs[0].EndTime.TotalMilliseconds = 59_500;
 
         var lines = new NVivoTranscript().ToText(source, "").SplitToLines();
-        Assert.Equal("00:59\tHOST:\tFirst\t00:00:59.500", lines[0]);
+        Assert.Equal("00:00:59-00:00:59.500\tHOST:\tFirst", lines[0]);
         var reopened = Subtitle.Parse(lines, ".txt");
         Assert.NotNull(reopened);
         Assert.Equal("First", reopened.Paragraphs[0].Text);

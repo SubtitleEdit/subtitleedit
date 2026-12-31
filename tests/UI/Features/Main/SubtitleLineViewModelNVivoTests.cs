@@ -23,7 +23,7 @@ public class SubtitleLineViewModelNVivoTests
         }
 
         var lines = format.ToText(saved, "").SplitToLines();
-        Assert.Equal(new[] { "00:01\tHOST:\tFirst!", $"{start}\tHOST:\tSecond!\t{end}" }, lines);
+        Assert.Equal(new[] { "00:01\tHOST:\tFirst!", $"00:{start}-{end}\tHOST:\tSecond!" }, lines);
         var reopened = Subtitle.Parse(lines, ".txt");
         Assert.NotNull(reopened);
         Assert.Equal(startMs, reopened.Paragraphs[1].StartTime.TotalMilliseconds);

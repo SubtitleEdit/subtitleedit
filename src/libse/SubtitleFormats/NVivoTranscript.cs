@@ -8,12 +8,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class NVivoTranscript : SubtitleFormat
     {
+        private const string Header = "Timespan\tSpeaker\tContent";
         private const string Fraction = @"[.,][0-9]{1,3}";
-        private const string TimePattern = @"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}(?:" + Fraction + ")?";
-        private const string Speaker = @"\t[A-Z\d]+:\t";
-        private static readonly Regex RegexTimeCode = new Regex(TimePattern + Speaker, RegexOptions.Compiled);
-        private static readonly Regex RegexStrictTimeCode = new Regex(@"^(?:[0-9]{2}:)?[0-9]{2}:[0-9]{2}" + Speaker, RegexOptions.Compiled);
-        private static readonly Regex RegexTimestampOnly = new Regex(TimePattern + "$", RegexOptions.Compiled);
+        private const string TimePattern = @"(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}(?:" + Fraction + ")?";
+        private const string SpanPattern = TimePattern + @" *[-/] *" + TimePattern;
+        private const string Speaker = @"[A-Z\d]+:";
+        private static readonly Regex RegexSpeaker = new Regex("^" + Speaker + "$", RegexOptions.Compiled);
+        private static readonly Regex RegexTimeCode = new Regex("^(?:" + TimePattern + @"\t" + Speaker + "|" + SpanPattern + @"\t[^\t]*)\t", RegexOptions.Compiled);
+        private static readonly Regex RegexHeaderRow = new Regex("^(?:" + TimePattern + "|" + SpanPattern + @")\t[^\t]*\t", RegexOptions.Compiled);
+        private static readonly Regex RegexStrictTimeCode = new Regex(@"^(?:[0-9]{2}:)?[0-9]{2}:[0-9]{2}\t" + Speaker + @"\t", RegexOptions.Compiled);
+        private static readonly Regex RegexTimestampOnly = new Regex("^" + TimePattern + "$", RegexOptions.Compiled);
         private static readonly Regex RegexEndTime = new Regex(@"^(?:[0-9]{1,2}:)?[0-5][0-9]:[0-5][0-9](?:" + Fraction + ")?$", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
@@ -30,10 +34,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         public override bool IsMine(List<string> lines, string fileName)
         {
             var length = GetTranscriptLength(lines);
-            var strict = UseStrictDetection(lines, length);
+            var header = FindHeader(lines);
+            var strict = header < 0 && UseStrictDetection(lines, length);
             var subtitle = new Subtitle();
-            LoadTranscript(subtitle, lines, strict ? lines.Count : length, strict);
+            LoadTranscript(subtitle, lines, strict ? lines.Count : length, header, strict);
             return subtitle.Paragraphs.Count > _errorCount;
+        }
+
+        private static int FindHeader(List<string> lines)
+        {
+            var first = lines.FindIndex(line => !string.IsNullOrWhiteSpace(line));
+            return first >= 0 && string.Equals(lines[first].Trim(), Header, StringComparison.OrdinalIgnoreCase) ? first : -1;
         }
 
         private static bool UseStrictDetection(List<string> lines, int length)
@@ -62,35 +73,45 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string ToText(Subtitle subtitle, string title)
         {
-            // Without a fraction these rows would all match Unknown 59 on reopening.
-            var keepZeroFraction = subtitle.Paragraphs.TrueForAll(p => p.NVivoHasExplicitEndTime &&
-                p.StartTime.Hours >= 10 && p.StartTime.Milliseconds == 0 && p.EndTime.Milliseconds == 0);
             var sb = new StringBuilder();
+            var hasHeader = subtitle.Header == Header ||
+                            subtitle.Paragraphs.Exists(p => !string.IsNullOrEmpty(p.Actor) && !RegexSpeaker.IsMatch(p.Actor));
+            if (hasHeader)
+            {
+                sb.AppendLine(Header);
+            }
+
             foreach (var p in subtitle.Paragraphs)
             {
-                sb.Append($"{EncodeTimeCode(p.StartTime, keepZeroFraction: keepZeroFraction)}\t{GetActor(p)}\t{p.Text.Replace(Environment.NewLine, " ")}");
-                if (p.NVivoHasExplicitEndTime && p.DurationTotalMilliseconds > 0)
+                // NVivo maps a single timespan field and expects the same column count on every row.
+                var hasSpan = p.NVivoHasExplicitEndTime && p.DurationTotalMilliseconds > 0;
+                if (hasSpan)
                 {
                     var minimumEnd = Math.Floor(p.StartTime.TotalMilliseconds) + 1;
                     var end = p.EndTime.TotalMilliseconds < minimumEnd ? new TimeCode(minimumEnd) : p.EndTime;
-                    sb.Append('\t').Append(EncodeTimeCode(end, isEnd: true));
+                    sb.Append(EncodeTimeCode(p.StartTime, true)).Append('-').Append(EncodeTimeCode(end, true));
+                }
+                else
+                {
+                    sb.Append(EncodeTimeCode(p.StartTime, hasHeader));
                 }
 
-                sb.AppendLine();
+                var actor = !hasHeader && !hasSpan && string.IsNullOrEmpty(p.Actor) ? "UNKNOWN1:" : p.Actor ?? "";
+                sb.Append('\t').Append(SingleField(actor)).Append('\t').AppendLine(SingleField(p.Text));
             }
 
-            return sb.ToString().Trim();
+            return sb.ToString().TrimEnd('\r', '\n');
         }
 
-        private static string GetActor(Paragraph paragraph)
+        private static string SingleField(string value)
         {
-            return string.IsNullOrEmpty(paragraph.Actor) ? "UNKNOWN1:" : paragraph.Actor;
+            return value.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
         }
 
-        private static string EncodeTimeCode(TimeCode timeCode, bool isEnd = false, bool keepZeroFraction = false)
+        private static string EncodeTimeCode(TimeCode timeCode, bool fullHours)
         {
-            var hours = isEnd ? $"{timeCode.Hours:00}:" : timeCode.Hours > 0 ? $"{timeCode.Hours}:" : "";
-            var fraction = keepZeroFraction || timeCode.Milliseconds != 0 ? $".{timeCode.Milliseconds:000}" : "";
+            var hours = fullHours ? $"{timeCode.Hours:00}:" : timeCode.Hours > 0 ? $"{timeCode.Hours}:" : "";
+            var fraction = timeCode.Milliseconds != 0 ? $".{timeCode.Milliseconds:000}" : "";
             return $"{hours}{timeCode.Minutes:00}:{timeCode.Seconds:00}{fraction}";
         }
 
@@ -103,19 +124,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
         {
-            LoadTranscript(subtitle, lines, GetTranscriptLength(lines), strict: false);
+            LoadTranscript(subtitle, lines, GetTranscriptLength(lines), FindHeader(lines), strict: false);
         }
 
-        private void LoadTranscript(Subtitle subtitle, List<string> lines, int length, bool strict)
+        private void LoadTranscript(Subtitle subtitle, List<string> lines, int length, int header, bool strict)
         {
             _errorCount = 0;
-            var timeCodePattern = strict ? RegexStrictTimeCode : RegexTimeCode;
-            for (var i = 0; i < length; i++)
+            if (header >= 0)
+            {
+                subtitle.Header = Header;
+            }
+
+            var timeCodePattern = header >= 0 ? RegexHeaderRow : strict ? RegexStrictTimeCode : RegexTimeCode;
+            for (var i = header + 1; i < length; i++)
             {
                 var s = lines[i].Trim();
                 if (timeCodePattern.IsMatch(s))
                 {
-                    // The writer leaves tabs in the dialogue and does not pad hours.
                     var fields = strict ? s.Split('\t') : s.Split('\t', 3);
                     if (fields.Length == 3)
                     {
@@ -134,20 +159,28 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
 
             var language = LanguageAutoDetect.AutoDetectGoogleLanguage(subtitle);
-            for (var i = 0; i < subtitle.Paragraphs.Count; i++)
+            // Speakers can share a timestamp. Infer their ends from the next distinct start.
+            Paragraph next = null;
+            for (var i = subtitle.Paragraphs.Count - 1; i >= 0; i--)
             {
                 var paragraph = subtitle.Paragraphs[i];
-                paragraph.Text = Utilities.RemoveUnneededSpaces(paragraph.Text, language);
+                var following = subtitle.GetParagraphOrDefault(i + 1);
+                if (following != null && following.StartTime.TotalMilliseconds != paragraph.StartTime.TotalMilliseconds)
+                {
+                    next = following;
+                }
+
+                // Preserve transcript punctuation spacing while discarding invisible padding.
+                paragraph.Text = paragraph.Text.Replace('\t', ' ').Trim('\u200B', '\uFEFF', '\u009D');
                 paragraph.Text = Utilities.AutoBreakLine(paragraph.Text, language);
                 if (paragraph.NVivoHasExplicitEndTime)
                 {
                     continue;
                 }
 
-                var next = subtitle.GetParagraphOrDefault(i + 1);
-                if (next != null)
+                if (next != null && next.StartTime.TotalMilliseconds > paragraph.StartTime.TotalMilliseconds)
                 {
-                    paragraph.EndTime.TotalMilliseconds = next.StartTime.TotalMilliseconds - 1;
+                    paragraph.EndTime.TotalMilliseconds = Math.Max(paragraph.StartTime.TotalMilliseconds + 1, next.StartTime.TotalMilliseconds - 1);
                 }
                 else
                 {
@@ -166,9 +199,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static Paragraph GetParagraph(string timeCode, string speaker, string text)
         {
-            var start = ParseTimeCode(timeCode);
+            var separator = timeCode.IndexOf('-');
+            if (separator < 0)
+            {
+                separator = timeCode.IndexOf('/');
+            }
+
+            var start = ParseTimeCode(separator < 0 ? timeCode : timeCode.Substring(0, separator).TrimEnd());
+            if (separator >= 0)
+            {
+                var end = ParseTimeCode(timeCode.Substring(separator + 1).TrimStart());
+                return new Paragraph(text, start, end) { Actor = speaker, NVivoHasExplicitEndTime = end > start };
+            }
+
+            // Older Subtitle Edit exports stored explicit ends in a fourth column.
             var paragraph = new Paragraph(text, start, 0) { Actor = speaker };
-            // Only a separate final column can be an end time. Keep other tabs in the dialogue.
             var tab = text.LastIndexOf('\t');
             if (tab > 0)
             {
