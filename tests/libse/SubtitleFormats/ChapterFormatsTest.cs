@@ -21,6 +21,36 @@ public class ChapterFormatsTest
     }
 
     [Fact]
+    public void OgmChapters_EmptyTitleRoundTrips()
+    {
+        var format = new OgmChapters();
+        var source = new Subtitle();
+        source.Paragraphs.Add(new Paragraph(string.Empty, 3125, 7125));
+
+        var lines = format.ToText(source, "test").SplitToLines();
+        Assert.Contains("CHAPTER01NAME=", lines);
+        Assert.True(format.IsMine(lines, "chapters.txt"));
+
+        var result = new Subtitle();
+        format.LoadSubtitle(result, lines, "chapters.txt");
+        var chapter = Assert.Single(result.Paragraphs);
+        Assert.Equal(3125, chapter.StartTime.TotalMilliseconds);
+        Assert.Equal(string.Empty, chapter.Text);
+    }
+
+    [Fact]
+    public void OgmChapters_ExtraEmptyNameDoesNotEraseATitle()
+    {
+        var result = new Subtitle();
+        new OgmChapters().LoadSubtitle(result, new List<string>
+        {
+            "CHAPTER01=00:00:00.000", "CHAPTER01NAME=Intro", "CHAPTER02NAME=",
+        }, "chapters.txt");
+
+        Assert.Equal("Intro", Assert.Single(result.Paragraphs).Text);
+    }
+
+    [Fact]
     public void MatroskaChaptersXml_RoundTrip()
     {
         var text = MatroskaChaptersXml.ToXml(MakeChapters(), "eng");
