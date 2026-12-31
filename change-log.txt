@@ -3,6 +3,27 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta7 (31st of December 2026)
+
+* Improve time codes for selected lines and keep completed work after cancelling - thx kadrimarzouki
+* Respect the mouse wheel direction setting in both Improve time codes waveforms
+* Add Improve time codes to Batch convert - thx Uer9-create
+* Show the active device during speech recognition - thx cosstell62-hash
+* Protect existing subtitle files during speech recognition - thx l0uev4-lab
+* Optionally update the open subtitle when replacing swear words
+* Retry silent replacements and improve detection of short swear words
+* Add Claude Opus 5.6 and Sonnet 5.6 to auto-translate - thx ivandrofly
+* Improve selection contrast with system accent colors - thx OmrSi
+* Fix black video on Linux with llvmpipe - thx Jetonic2003
+* Fix frame offsets in TTML and IMSC
+* Preserve spaces and line breaks between styles in Final Cut Pro XML - thx conorbronsdon
+* Keep punctuation when importing Amazon Transcribe JSON - thx AndrewCis
+* Read OGM chapters with empty titles - thx ByteGath
+* Update Hungarian and Japanese translations - thx Zityi and hisui3393
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta6 (30th of December 2026)
 
 * Allow creating subtitles directly on the selected timeline track - thx Ironship
