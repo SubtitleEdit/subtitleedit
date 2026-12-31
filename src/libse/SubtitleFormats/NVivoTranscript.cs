@@ -8,12 +8,25 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class NVivoTranscript : SubtitleFormat
     {
-        private static readonly Regex RegexTimeCodes1 = new Regex(@"^\d\d\:\d\d\t[A-Z\d]+:\t", RegexOptions.Compiled);
-        private static readonly Regex RegexTimeCodes2 = new Regex(@"^\d\d\:\d\d\:\d\d\t[A-Z\d]+:\t", RegexOptions.Compiled);
+        private static readonly Regex RegexTimeCode = new Regex(@"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}\t[A-Z\d]+:\t", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
 
         public override string Name => "nVivo transcript";
+
+        public override bool IsMine(List<string> lines, string fileName)
+        {
+            // Use the original detection rules for mixed transcripts and for rows
+            // that might have an explicit end time in the last column (Unknown 59).
+            var strict = lines.Exists(line =>
+            {
+                var s = line.Trim();
+                return s.Length > 0 && (!RegexTimeCode.IsMatch(s) || UnknownSubtitle59.RegexTimeCodes.IsMatch(s));
+            });
+            var subtitle = new Subtitle();
+            LoadTranscript(subtitle, lines, strict);
+            return subtitle.Paragraphs.Count > _errorCount;
+        }
 
         public override string ToText(Subtitle subtitle, string title)
         {
@@ -43,30 +56,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
         {
+            LoadTranscript(subtitle, lines, strict: false);
+        }
+
+        private void LoadTranscript(Subtitle subtitle, List<string> lines, bool strict)
+        {
             _errorCount = 0;
             foreach (var line in lines)
             {
                 var s = line.Trim();
-                if (RegexTimeCodes1.IsMatch(s))
+                if (RegexTimeCode.IsMatch(s) && (!strict || s[1] != ':'))
                 {
-                    var timeCode = $"00:{s.Substring(0, 5)}:00";
-                    var arr = s.Split('\t');
-                    if (arr.Length == 3)
+                    // The writer leaves tabs in the dialogue and does not pad hours.
+                    var fields = strict ? s.Split('\t') : s.Split('\t', 3);
+                    if (fields.Length == 3)
                     {
-                        var speaker = arr[1].Trim();
-                        var text = arr[2].Trim();
-                        subtitle.Paragraphs.Add(GetParagraph(timeCode, speaker, text));
-                    }
-                }
-                else if (RegexTimeCodes2.IsMatch(s))
-                {
-                    var timeCode = $"{s.Substring(0, 8)}:00";
-                    var arr = s.Split('\t');
-                    if (arr.Length == 3)
-                    {
-                        var speaker = arr[1].Trim();
-                        var text = arr[2].Trim();
-                        subtitle.Paragraphs.Add(GetParagraph(timeCode, speaker, text));
+                        var time = fields[0].Length == 5 ? "00:" + fields[0] : fields[0];
+                        subtitle.Paragraphs.Add(GetParagraph(time + ":00", fields[1], fields[2].Trim()));
                     }
                 }
                 else if (s.Length > 0)
