@@ -191,6 +191,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     private string? _audioTrackVideoFileName;
     private readonly List<string> _filesToDelete = new();
     private string? _sttTempFolder;
+    private SpeechToTextResultFiles? _resultFiles;
     private readonly ConcurrentQueue<string> _outputText = new();
 
     /// <summary>The CUDA-fell-back-to-CPU warning (#17216) is shown once per app session.</summary>
@@ -1020,7 +1021,7 @@ public partial class SpeechToTextViewModel : ObservableObject
                     hasError = true;
                 }
 
-                if (!hasError && GetResultFromSrt(_audioFileName, _videoFileName!, out var resultTexts, _outputText, _filesToDelete))
+                if (!hasError && GetResultFromSrt(out var resultTexts))
                 {
                     _loadedFromStdOut = false;
                     var subtitle = new Subtitle();
@@ -1237,10 +1238,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             return false;
         }
 
-        // Nothing is extracted when the source already is a 16 kHz wav - which is exactly what
-        // "transcribe selected lines" hands over - and _audioFileName is blank in that case, so
-        // the engine input is the source file itself. Same fallback GetResultFromSrt makes.
-        var inputFileName = string.IsNullOrEmpty(_audioFileName) ? _videoFileName : _audioFileName;
+        var inputFileName = _audioFileName;
         if (!File.Exists(inputFileName))
         {
             return false;
@@ -2807,22 +2805,16 @@ public partial class SpeechToTextViewModel : ObservableObject
         return null;
     }
 
-    public bool GetResultFromSrt(
-        string waveFileName,
-        string videoFileName,
-        out List<ResultText> resultTexts,
-        ConcurrentQueue<string> outputText,
-        List<string> filesToDelete)
+    internal bool GetResultFromSrt(out List<ResultText> resultTexts)
     {
-        var engine = GetEffectiveSelectedEngine();
-
-        if (string.IsNullOrEmpty(waveFileName) && videoFileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+        resultTexts = new List<ResultText>();
+        if (_resultFiles == null)
         {
-            waveFileName = videoFileName;
+            return false;
         }
 
-        var jsonFileName = waveFileName + ".json";
-        if (File.Exists(jsonFileName))
+        var engine = GetEffectiveSelectedEngine();
+        if (_resultFiles.Find(".json") is { } jsonFileName)
         {
             var json = File.ReadAllText(jsonFileName);
             var jsonTranscription = WhisperCppJson.GetTranscription(json);
@@ -2837,39 +2829,26 @@ public partial class SpeechToTextViewModel : ObservableObject
                         .Replace(" </u>", "</u> "),
                 })).ToList();
 
-                filesToDelete?.Add(jsonFileName);
                 return true;
             }
         }
 
-        var whisperFolder = engine.GetAndCreateWhisperFolder();
-        var srtCandidates = GetResultFileCandidates(".srt", waveFileName, videoFileName, whisperFolder, outputText, _sttTempFolder);
-        var vttCandidates = GetResultFileCandidates(".vtt", waveFileName, videoFileName, whisperFolder, outputText, _sttTempFolder);
-        var assaCandidates = GetResultFileCandidates(".ass", waveFileName, videoFileName, whisperFolder, outputText, _sttTempFolder);
-
-        var srtFileName = srtCandidates.FirstOrDefault(File.Exists);
-        var vttFileName = vttCandidates.FirstOrDefault(File.Exists);
-        var assaFileName = assaCandidates.FirstOrDefault(File.Exists);
-
-        if (string.IsNullOrEmpty(srtFileName) && string.IsNullOrEmpty(vttFileName))
-        {
-            resultTexts = new List<ResultText>();
-            return false;
-        }
-
         var sub = new Subtitle();
-
-        if (File.Exists(srtFileName))
+        if (_resultFiles.Find(".srt") is { } srtFileName)
         {
             var rawText = FileUtil.ReadAllLinesShared(srtFileName, Encoding.UTF8);
             new SubRip().LoadSubtitle(sub, rawText, srtFileName);
-            outputText?.Enqueue($"Loading result from {srtFileName}");
+            _outputText.Enqueue($"Loading result from {srtFileName}");
         }
-        else if (File.Exists(vttFileName))
+        else if (_resultFiles.Find(".vtt") is { } vttFileName)
         {
             var rawText = FileUtil.ReadAllLinesShared(vttFileName, Encoding.UTF8);
             new WebVTT().LoadSubtitle(sub, rawText, vttFileName);
-            outputText?.Enqueue($"Loading result from {vttFileName}");
+            _outputText.Enqueue($"Loading result from {vttFileName}");
+        }
+        else
+        {
+            return false;
         }
 
         sub.RemoveEmptyLines();
@@ -2888,134 +2867,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             resultTexts = CrispAsrHighlightWords.Build(resultTexts, SpeechToTextPostProcessor.GetParagraphMaxChars());
         }
 
-        if (!string.IsNullOrEmpty(srtFileName))
-        {
-            filesToDelete?.Add(srtFileName);
-        }
-        if (!string.IsNullOrEmpty(vttFileName))
-        {
-            filesToDelete?.Add(vttFileName);
-        }
-        if (!string.IsNullOrEmpty(assaFileName))
-        {
-            filesToDelete?.Add(assaFileName);
-        }
-
         return true;
-    }
-
-    internal static List<string> GetResultFileCandidates(string ext, string waveFileName, string videoFileName, string whisperFolder, ConcurrentQueue<string> outputText, string? sttTempFolder = null)
-    {
-        var candidates = new List<string>
-        {
-            waveFileName + ext,
-            // The engines that read the source file directly are told to write into the extracted
-            // WAV's own per-run folder, and they name the output after their input - so the result
-            // is "<run folder>/<video name><ext>", which none of the other candidates covers.
-            Path.Combine(Path.GetDirectoryName(waveFileName) ?? string.Empty, Path.GetFileNameWithoutExtension(videoFileName) + ext),
-            Path.Combine(Directory.GetCurrentDirectory(), Path.GetFileNameWithoutExtension(videoFileName) + ext),
-            Path.Combine(Directory.GetCurrentDirectory(), Path.GetFileNameWithoutExtension(waveFileName) + ext),
-            Path.Combine(AppContext.BaseDirectory, Path.GetFileNameWithoutExtension(videoFileName) + ext),
-            Path.Combine(AppContext.BaseDirectory, Path.GetFileNameWithoutExtension(waveFileName) + ext),
-            Path.Combine(Se.DataFolder, Path.GetFileNameWithoutExtension(videoFileName) + ext),
-            Path.Combine(Se.DataFolder, Path.GetFileNameWithoutExtension(waveFileName) + ext),
-        };
-
-        if (waveFileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
-        {
-            candidates.Add(waveFileName.Remove(waveFileName.Length - 4) + ext);
-        }
-
-        if (!string.IsNullOrEmpty(sttTempFolder))
-        {
-            // A pre-extracted 16 kHz WAV skips extraction, so the engines' contained output lands
-            // in the per-run folder under the USER'S file name - no other candidate covers that.
-            // The per-run folder is where SE told the engine to write, so it must be probed BEFORE
-            // the folder of the user's own file: with the wave-dir candidate first, a stale
-            // "<name>.srt" already sitting next to the user's WAV was picked up as the result and
-            // then deleted as one of SE's temp files.
-            candidates.Insert(0, Path.Combine(sttTempFolder, Path.GetFileNameWithoutExtension(waveFileName) + ext));
-            candidates.Insert(0, Path.Combine(sttTempFolder, Path.GetFileNameWithoutExtension(videoFileName) + ext));
-        }
-
-        if (!string.IsNullOrEmpty(whisperFolder))
-        {
-            if (!string.IsNullOrEmpty(videoFileName))
-            {
-                candidates.Add(Path.Combine(whisperFolder, Path.GetFileNameWithoutExtension(videoFileName) + ext));
-            }
-
-            candidates.Add(Path.Combine(whisperFolder, Path.GetFileNameWithoutExtension(waveFileName) + ext));
-        }
-
-        var pathFromOutput = TryFindFilePathInOutput(ext.Trim('.'), outputText);
-        if (!string.IsNullOrEmpty(pathFromOutput))
-        {
-            candidates.Insert(0, pathFromOutput);
-        }
-
-        // Purfview XXL announces where it wrote its result ("Subtitles are written to '<dir>'
-        // directory."). When the user's own parameters carry an "--output_dir" (e.g. "-o source"),
-        // SE does not pass its per-run folder, so the result can land somewhere none of the fixed
-        // candidates cover - e.g. next to the user's video (issue #13505). The announced folder is
-        // authoritative, so probe it first; the file is named after the engine's input.
-        var dirFromOutput = TryFindOutputDirInOutput(outputText);
-        if (!string.IsNullOrEmpty(dirFromOutput))
-        {
-            candidates.Insert(0, Path.Combine(dirFromOutput, Path.GetFileNameWithoutExtension(waveFileName) + ext));
-            if (!string.IsNullOrEmpty(videoFileName))
-            {
-                candidates.Insert(0, Path.Combine(dirFromOutput, Path.GetFileNameWithoutExtension(videoFileName) + ext));
-            }
-        }
-
-        return candidates;
-    }
-
-    private static string? TryFindOutputDirInOutput(ConcurrentQueue<string> outputText)
-    {
-        const string findText = "Subtitles are written to '";
-        foreach (var line in outputText)
-        {
-            var idx = line.IndexOf(findText, StringComparison.OrdinalIgnoreCase);
-            if (idx < 0)
-            {
-                continue;
-            }
-
-            var start = idx + findText.Length;
-            var end = line.LastIndexOf('\'');
-            if (end > start)
-            {
-                var dir = line.Substring(start, end - start).Trim();
-                if (Directory.Exists(dir))
-                {
-                    return dir;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    private static string? TryFindFilePathInOutput(string format, ConcurrentQueue<string> outputText)
-    {
-        string findText = "output_" + format + ": saving output to";
-        foreach (var line in outputText)
-        {
-            if (line.Contains(findText, StringComparison.OrdinalIgnoreCase))
-            {
-                var filePath = line.Substring(line.IndexOf(findText, StringComparison.OrdinalIgnoreCase) + findText.Length + 1)
-                    .Trim('"', ' ', '\'', '\r', '\n');
-
-                if (File.Exists(filePath))
-                {
-                    return filePath;
-                }
-            }
-        }
-
-        return null;
     }
 
     private void ShowProgressBar()
@@ -3443,7 +3295,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             {
                 if (speechFileName != null)
                 {
-                    // The result lookup and the retry without VAD both go by _audioFileName, so
+                    // The retry without VAD goes by _audioFileName, so
                     // the speech stem has to take over as "the extracted audio" from here on.
                     _audioFileName = speechFileName;
                     _filesToDelete.Add(speechFileName);
@@ -3634,7 +3486,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// here so the whole folder - including engine output and stray .tmp files
     /// written next to the input - can be removed in one go (#11837).
     /// </summary>
-    private string GetSttTempFolder()
+    internal string GetSttTempFolder()
     {
         if (string.IsNullOrEmpty(_sttTempFolder))
         {
@@ -3647,6 +3499,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     public void DeleteTempFiles()
     {
+        _resultFiles = null;
         foreach (var file in _filesToDelete)
         {
             try
@@ -4680,29 +4533,16 @@ public partial class SpeechToTextViewModel : ObservableObject
         _resultList.Clear();
 
         var inputFile = waveFileName;
-        var engineOutputFolder = string.Empty;
         if (CanEngineReadSourceFileDirectly(engine) && CanSendSourceFileToEngine(videoFileName))
         {
             inputFile = videoFileName;
         }
 
-        if (CanEngineReadSourceFileDirectly(engine) &&
-            !inputFile.StartsWith(GetSttTempFolder(), StringComparison.OrdinalIgnoreCase))
-        {
-            // Both engines save their output next to the input file, so pointing them at the user's
-            // own media would write "<video>.srt" into that folder - overwriting any subtitle already
-            // sitting there, which SE then deletes again as one of its temp files. Send the output to
-            // the per-run folder instead, the same isolation the extracted WAV gets (#11837). The
-            // input is the user's own file both when the source file is sent directly and when a
-            // pre-extracted 16 kHz WAV skipped the extraction step, so key on the location, not on
-            // which of the two paths was taken.
-            engineOutputFolder = GetSttTempFolder();
-        }
-
         try
         {
+            var outputDirArg = PrepareResultFiles(engine, inputFile);
             _whisperProcess = GetWhisperProcess(engine, inputFile, model.Model.Name, language.Code, DoTranslateToEnglish,
-                OutputHandler, engineOutputFolder);
+                OutputHandler, outputDirArg);
         }
         catch (Exception e)
         {
@@ -4881,6 +4721,25 @@ public partial class SpeechToTextViewModel : ObservableObject
         return DirectDecodeExtensions.Contains(Path.GetExtension(fileName));
     }
 
+    private static bool UsesOutputDirectory(ISpeechToTextEngine engine) =>
+        CanEngineReadSourceFileDirectly(engine) || engine is WhisperEngineOpenAi;
+
+    internal string PrepareResultFiles(ISpeechToTextEngine engine, string inputFile)
+    {
+        var workingDirectory = engine is ICrispAsrEngine or WhisperEngineWhisperX
+            ? Path.GetDirectoryName(engine.GetExecutable())
+            : engine.GetAndCreateWhisperFolder();
+        if (File.Exists(workingDirectory))
+        {
+            workingDirectory = Path.GetDirectoryName(workingDirectory);
+        }
+
+        _resultFiles = new SpeechToTextResultFiles(inputFile, GetSttTempFolder(), engine.CommandLineParameter,
+            UsesOutputDirectory(engine), string.IsNullOrEmpty(workingDirectory) ? Directory.GetCurrentDirectory() : Path.GetFullPath(workingDirectory),
+            engine is WhisperEnginePurfviewFasterWhisperXxl);
+        return _resultFiles.OutputDirectoryArgument;
+    }
+
     private Process GetWhisperProcess(
         ISpeechToTextEngine engine,
         string waveFileName,
@@ -4888,7 +4747,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         string language,
         bool translate,
         DataReceivedEventHandler? dataReceivedHandler = null,
-        string engineOutputFolder = "")
+        string outputDirArg = "")
     {
         if (engine is WhisperEngineWhisperX whisperX)
         {
@@ -4898,11 +4757,8 @@ public partial class SpeechToTextViewModel : ObservableObject
                 ? string.Empty
                 : $"--language {language} ";
             var taskArg = translate ? "--task translate " : string.Empty;
-            var outputDir = string.IsNullOrEmpty(engineOutputFolder)
-                ? GetSttTempFolder()
-                : engineOutputFolder;
             var parametersX =
-                $"{languageArgX}--model \"{whisperX.GetModelForCmdLine(model)}\" --output_format srt --output_dir \"{outputDir}\" " +
+                $"{languageArgX}--model \"{whisperX.GetModelForCmdLine(model)}\" --output_format srt {outputDirArg}" +
                 $"{taskArg}{whisperXArgs} \"{waveFileName}\"";
 
             // The generic launch path is bypassed here, so repeat the piece of its setup a
@@ -5154,18 +5010,6 @@ public partial class SpeechToTextViewModel : ObservableObject
                 : string.Empty;
         }
 
-        // Only set when the engine reads the user's own media instead of the extracted WAV; both
-        // engines accept "--output_dir" (Purfview XXL defaults to the input's folder, ctranslate2
-        // to the working directory). A user who set their own output folder in the extra
-        // parameters keeps it.
-        var outputDirArg = string.Empty;
-        if (!string.IsNullOrEmpty(engineOutputFolder) &&
-            !args.Contains("--output_dir", StringComparison.Ordinal) &&
-            !Regex.IsMatch(args, @"(^|\s)-o(\s|$)"))
-        {
-            outputDirArg = $"--output_dir \"{engineOutputFolder}\" ";
-        }
-
         var parameters =
             $"{languageArg}--model \"{m}\" {outputSrt}{outputDirArg}{translateToEnglish}{args} \"{waveFileName}\"{postParams}";
 
@@ -5321,6 +5165,20 @@ public partial class SpeechToTextViewModel : ObservableObject
         return "--translate ";
     }
 
+    internal string PrepareWaveInput(string path, ISpeechToTextEngine engine)
+    {
+        if (UsesOutputDirectory(engine) || engine is Qwen3AsrCppEngine)
+        {
+            return path;
+        }
+
+        // Engines that write beside their input must never see the user's own WAV as
+        // their output prefix. Keep the 16 kHz shortcut without overwriting its sidecars.
+        var copy = Path.Combine(GetSttTempFolder(), Path.GetFileName(path));
+        File.Copy(path, copy);
+        return copy;
+    }
+
     private bool GenerateAudioFile(string videoFileName, int audioTrackNumber)
     {
         if (string.IsNullOrEmpty(videoFileName))
@@ -5344,11 +5202,8 @@ public partial class SpeechToTextViewModel : ObservableObject
                 if (waveFile.Header != null && waveFile.Header.SampleRate == 16000)
                 {
                     _videoFileName = videoFileName;
-                    // No extraction happened - clear a stale name from an earlier run so result
-                    // discovery falls back to the video file name deterministically.
-                    _audioFileName = string.Empty;
-                    var startOk = TranscribeViaWhisper(videoFileName, _videoFileName);
-                    return startOk;
+                    _audioFileName = PrepareWaveInput(videoFileName, GetEffectiveSelectedEngine());
+                    return TranscribeViaWhisper(_audioFileName, _videoFileName);
                 }
             }
             catch
