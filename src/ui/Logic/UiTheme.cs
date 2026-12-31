@@ -250,6 +250,7 @@ public static partial class UiTheme
 
         // The editor palette follows the theme, the dark background color and the accent set above
         EditorChrome.InvalidatePalette();
+        ApplySystemSelectionBrushes();
 
         ApplyFieldStyle();
         ApplyMenuScaleStyle(Se.Settings.Appearance.LayoutScale);
@@ -281,6 +282,7 @@ public static partial class UiTheme
         }
 
         EditorChrome.InvalidatePalette();
+        ApplySystemSelectionBrushes();
         ApplyFieldStyle();
         ApplyTextSelectionStyle();
         ApplyProgressBarContrastStyle();
@@ -657,7 +659,7 @@ public static partial class UiTheme
     /// Text box selection highlight opacity (#14744). Fluent paints the selection as a solid
     /// accent block with white text, which some find tiring to read. Below 100% the accent is
     /// made translucent and the selected text keeps its normal (or syntax) color instead of
-    /// turning white, which would vanish on a light highlight. At 100% nothing is overridden.
+    /// turning white, which would vanish on a light highlight. Opaque system accents need a contrasting text color.
     /// </summary>
     public static void ApplyTextSelectionStyle()
     {
@@ -673,14 +675,23 @@ public static partial class UiTheme
         }
 
         var opacity = Math.Clamp(Se.Settings.Appearance.TextSelectionOpacity, MinTextSelectionOpacity, 100);
-        if (opacity >= 100)
+        var themeAccent = GetThemeAccentColor(ThemeName);
+        if (opacity == 100 && themeAccent != null)
         {
             return;
         }
 
-        var accent = Application.Current.TryGetResource("SystemAccentColor", Application.Current.ActualThemeVariant, out var value) && value is Color c
-            ? c
-            : Colors.SteelBlue;
+        var accent = themeAccent ?? EditorChrome.AccentColorValue;
+        SolidColorBrush? selectedText = null;
+        if (opacity == 100)
+        {
+            selectedText = new SolidColorBrush(GetContrastRatio(accent, Colors.White) >= 4.5 ? Colors.White : Colors.Black);
+        }
+        else if (GetContrastRatio(Blend(GetThemeBackgroundColor(), accent, opacity / 100.0), GetThemeForegroundColor()) < 4.5)
+        {
+            accent = EditorChrome.EditorPalette.EnsureContrast(accent, GetThemeForegroundColor());
+        }
+
         var brush = new SolidColorBrush(accent, opacity / 100.0);
 
         _textSelectionStyle = new Styles
@@ -690,7 +701,7 @@ public static partial class UiTheme
                 Setters =
                 {
                     new Setter(TextBox.SelectionBrushProperty, brush),
-                    new Setter(TextBox.SelectionForegroundBrushProperty, null),
+                    new Setter(TextBox.SelectionForegroundBrushProperty, selectedText),
                 }
             },
         };
@@ -915,19 +926,47 @@ public static partial class UiTheme
         }
     }
 
-    /// <summary>
-    /// Fluent's hovered selected row is the accent at 80% opacity, which is too light for the dark
-    /// theme's light gray text with many accents (the Windows blue among them). Darken it, in the
-    /// same hue, as far as the text needs.
-    /// </summary>
-    private static Color GetDarkSelectedRowHoverColor(Color background, Color foreground)
+    private static void ApplySystemSelectionBrushes()
     {
-        var accent = Application.Current!.TryGetResource("SystemAccentColor", ThemeVariant.Dark, out var value) && value is Color c
-            ? c
-            : EditorChrome.FallbackAccent;
-        var opaqueBackground = Color.FromRgb(background.R, background.G, background.B);
-        var hover = ColorLegibility.CompositeOver(Color.FromArgb(204, accent.R, accent.G, accent.B), opaqueBackground);
-        return EditorChrome.EditorPalette.EnsureContrast(hover, Color.FromRgb(foreground.R, foreground.G, foreground.B));
+        if (GetThemeAccentColor(ThemeName) != null || Application.Current is not { } app)
+        {
+            return;
+        }
+
+        if (_resourceOverrides == null)
+        {
+            _resourceOverrides = new ResourceDictionary();
+            app.Resources.MergedDictionaries.Add(_resourceOverrides);
+        }
+
+        // Limit the strongest fill first. Clamping each state separately can make
+        // selected, hovered and pressed rows identical with a bright OS accent.
+        var background = GetThemeBackgroundColor();
+        var foreground = GetThemeForegroundColor();
+        // Fluent's row text can be translucent even when the theme text is opaque.
+        var rowText = app.TryGetResource("TabularSurfaceRowForeground", app.ActualThemeVariant, out var value)
+                      && value is ISolidColorBrush brush ? brush.Color : foreground;
+        var accent = EditorChrome.AccentColorValue;
+        var pressed = background;
+        for (var opacity = 90; opacity > 0; opacity--)
+        {
+            pressed = Blend(background, accent, opacity / 100.0);
+            // With low-contrast custom dark colors the text target may be impossible.
+            // Stop before the selection itself disappears.
+            if (GetContrastRatio(pressed, background) <= 1.5 ||
+                (GetContrastRatio(pressed, ColorLegibility.CompositeOver(rowText, pressed)) >= 4.5 &&
+                 GetContrastRatio(pressed, ColorLegibility.CompositeOver(foreground, pressed)) >= 4.5))
+            {
+                break;
+            }
+        }
+
+        var selected = Blend(background, pressed, 0.6 / 0.9);
+        _resourceOverrides["SystemControlHighlightListAccentLowBrush"] = new SolidColorBrush(selected);
+        _resourceOverrides["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(Blend(background, pressed, 0.8 / 0.9));
+        _resourceOverrides["SystemControlHighlightListAccentHighBrush"] = new SolidColorBrush(pressed);
+        _resourceOverrides["SubtitleGridSelectedUnfocusedBackgroundBrush"] = new SolidColorBrush(selected, 0.65);
+        _resourceOverrides["ListBoxItemSelectedUnfocusedBackgroundBrush"] = new SolidColorBrush(selected, 0.5);
     }
 
     private static void ApplyLighterDark()
@@ -948,7 +987,6 @@ public static partial class UiTheme
         // Override Fluent theme resources for text controls to prevent white foreground on focus/hover
         _resourceOverrides = new ResourceDictionary
         {
-            ["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(GetDarkSelectedRowHoverColor(bgColor, foreColor)),
             ["TextControlForeground"] = foregroundBrush,
             ["TextControlForegroundPointerOver"] = foregroundBrush,
             ["TextControlForegroundFocused"] = foregroundBrush,
