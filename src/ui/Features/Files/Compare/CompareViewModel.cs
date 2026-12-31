@@ -436,6 +436,13 @@ public partial class CompareViewModel : ObservableObject
         // remove items not in differences
         if (SelectedCompareVisual.Type != CompareVisualType.All)
         {
+            // In Gaps a hidden comment is a missing side. Taking the reference
+            // should insert visible dialogue without editing the comment.
+            CompareItem VisibleSide(CompareItem item) =>
+                SelectedCompareVisual.Type == CompareVisualType.ShowGaps && item.Line?.IsComment == true
+                    ? new CompareItem { HasDifference = true }
+                    : item;
+
             var differenceSet = new HashSet<int>(differences);
             var leftCount = LeftSubtitles.Count;
             var leftSurvivors = new List<CompareItem>(differenceSet.Count);
@@ -444,8 +451,8 @@ public partial class CompareViewModel : ObservableObject
             {
                 if (differenceSet.Contains(idx))
                 {
-                    leftSurvivors.Add(LeftSubtitles[idx]);
-                    rightSurvivors.Add(RightSubtitles[idx]);
+                    leftSurvivors.Add(VisibleSide(LeftSubtitles[idx]));
+                    rightSurvivors.Add(VisibleSide(RightSubtitles[idx]));
                 }
             }
 

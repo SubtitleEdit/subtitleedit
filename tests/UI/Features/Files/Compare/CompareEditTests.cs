@@ -321,6 +321,25 @@ public class CompareEditTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Gaps_TakingDialogueAtACommentInsertsItWithoutOverwritingTheComment()
+    {
+        var left = MakeLines(("Director note", 0));
+        left[0].IsComment = true;
+        var vm = Open(left, MakeLines(("Dialogue", 0)));
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+
+        var gap = Assert.Single(vm.Rows);
+        Assert.Equal(CompareRowKind.OnlyRight, gap.Kind);
+        vm.TakeReferenceCommand.Execute(gap);
+        Settle();
+
+        Assert.Empty(vm.Rows);
+        Assert.Contains(vm.GetEditedLines(), line => line.IsComment && line.Text == "Director note");
+        Assert.Contains(vm.GetEditedLines(), line => !line.IsComment && line.Text == "Dialogue");
+    }
+
+    [AvaloniaFact]
     public void Gaps_DeletingLastCurrentLineLeavesReferenceAvailableToInsert()
     {
         var vm = Open(MakeLines(("Left", 0)), MakeLines(("Right", 8000)));
