@@ -152,9 +152,8 @@ https://github.com/SubtitleEdit/subtitleedit
         _format = format;
         _fileName = fileName;
 
-        CalculateWordStatistics();
+        CalculateFrequencies();
         CalculateGeneralStatistics();
-        CalculateMostUsedLines();
 
         Dispatcher.UIThread.Post(() =>
         {
@@ -679,9 +678,8 @@ https://github.com/SubtitleEdit/subtitleedit
         return string.Join(", ", indices);
     }
 
-    private static void MostUsedWordsAdd(Dictionary<string, int> hashtable, string input)
+    private static void MostUsedWordsAdd(Dictionary<string, int> hashtable, string text)
     {
-        var text = FrequencyText(input);
         foreach (var word in text.Split(ExpectedChars, StringSplitOptions.RemoveEmptyEntries))
         {
             var s = word.Trim();
@@ -698,7 +696,7 @@ https://github.com/SubtitleEdit/subtitleedit
 
     private static void MostUsedLinesAdd(Dictionary<string, int> hashtable, string input)
     {
-        var text = FrequencyText(input)
+        var text = input
             .Replace('!', '.')
             .Replace('?', '.')
             .Replace("...", ".")
@@ -726,30 +724,21 @@ https://github.com/SubtitleEdit/subtitleedit
         return string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
-    private void CalculateWordStatistics()
+    private void CalculateFrequencies()
     {
-        var hashtable = new Dictionary<string, int>(StringComparer.Ordinal);
-
+        var words = new Dictionary<string, int>(StringComparer.Ordinal);
+        var lines = new Dictionary<string, int>(StringComparer.Ordinal);
         _totalWords = 0;
-        foreach (Paragraph p in _subtitle.Paragraphs)
+        foreach (var p in _subtitle.Paragraphs)
         {
-            MostUsedWordsAdd(hashtable, p.Text);
+            var text = FrequencyText(p.Text);
+            MostUsedWordsAdd(words, text);
+            MostUsedLinesAdd(lines, text);
             _totalWords += p.Text.CountWords();
         }
 
-        TextMostUsedWords = BuildFrequencyReport(hashtable, TopWords);
-    }
-
-    private void CalculateMostUsedLines()
-    {
-        var hashtable = new Dictionary<string, int>();
-
-        foreach (Paragraph p in _subtitle.Paragraphs)
-        {
-            MostUsedLinesAdd(hashtable, p.Text);
-        }
-
-        TextMostUsedLines = BuildFrequencyReport(hashtable, TopLines);
+        TextMostUsedWords = BuildFrequencyReport(words, TopWords);
+        TextMostUsedLines = BuildFrequencyReport(lines, TopLines);
     }
 
     internal string BuildFrequencyReport(Dictionary<string, int> counts, List<StatCountItem> top)

@@ -198,7 +198,13 @@ namespace Nikse.SubtitleEdit.Core.Forms
         internal static (string First, string Second) CarryAssaTagsOverSplit(string first, string second)
         {
             static List<AssaTag> Tags(string s) => Tokenize(s).Where(t => t.Kind == TokenKind.Block).SelectMany(t => ParseBlock(t.Value)).ToList();
-            static string Slot(string key) => key == "a" ? "an" : key == "move" ? "pos" : key == "iclip" ? "clip" : key;
+            static string Slot(string key) => key switch
+            {
+                "a" => "an",
+                "move" => "pos",
+                "iclip" => "clip",
+                _ => key,
+            };
             // "\bord" also sets "\xbord" and "\ybord", "\shad" likewise, and "\alpha" sets "\1a" to "\4a"
             static string Head(string key) => key.EndsWith("bord", StringComparison.Ordinal) ? "bord" :
                 key.EndsWith("shad", StringComparison.Ordinal) ? "shad" : key.Length == 2 && char.IsDigit(key[0]) && key[1] == 'a' ? "alpha" : key;

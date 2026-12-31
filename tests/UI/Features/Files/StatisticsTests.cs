@@ -66,6 +66,7 @@ public class StatisticsTests
     {
         var text = "Good" + separator + "morning";
         var vm = Calculate(new Paragraph(text, 0, 1000), new Paragraph(text, 1200, 2200));
+        Assert.Equal("4", vm.KpiWords);
         Assert.Equal(new[] { "Good", "morning" }, vm.TopWords.Select(item => item.Text));
         Assert.Equal($"2: Good{Environment.NewLine}2: morning", vm.TextMostUsedWords.Trim());
     }

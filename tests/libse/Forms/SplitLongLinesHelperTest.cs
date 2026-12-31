@@ -105,7 +105,9 @@ public class SplitLongLinesHelperTest
     // A later style reset or replacement removes the ambiguous channel reset.
     [InlineData(@"{\alpha&H80&\1a}ONE{\rItalic\i0}|TWO", @"{\alpha&H80&\1a}ONE{\rItalic\i0}", @"{\rItalic\i0}TWO")]
     [InlineData(@"{\alpha&H80&\1a}ONE{\alpha&H20&}|TWO", @"{\alpha&H80&\1a}ONE{\alpha&H20&}", @"{\alpha&H20&}TWO")]
-    // with "\t", "\move", "\org" or karaoke anywhere only alignment and position are copied, nothing for "\move"
+    // Movement prevents copying position and alignment, but a static clip still applies.
+    [InlineData(@"{\an8\move(1,2,3,4)\clip(0,0,320,240)}ONE|TWO", @"{\an8\move(1,2,3,4)\clip(0,0,320,240)}ONE", @"{\clip(0,0,320,240)}TWO")]
+    // Animated, drawing and karaoke overrides stay with their original text.
     [InlineData(@"{\an8\alpha&HFF&\t(0,500,\alpha&H00&)}ONE|TWO", @"{\an8\alpha&HFF&\t(0,500,\alpha&H00&)}ONE", @"{\an8}TWO")]
     [InlineData(@"{\alpha&HFF&}ONE|{\t(0,500,\alpha&H00&)}TWO", @"{\alpha&HFF&}ONE", @"{\t(0,500,\alpha&H00&)}TWO")]
     [InlineData(@"{\an8\move(1,2,3,4)\frz30}ONE|TWO", @"{\an8\move(1,2,3,4)\frz30}ONE", "TWO")]
