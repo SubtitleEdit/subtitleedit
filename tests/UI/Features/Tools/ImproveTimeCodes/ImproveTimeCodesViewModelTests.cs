@@ -32,6 +32,37 @@ public class ImproveTimeCodesViewModelTests
     }
 
     [Fact]
+    public void AlignSelected_SummaryExcludesUnprocessedRows()
+    {
+        var lines = new List<SubtitleLineViewModel>
+        {
+            new() { Text = "First", StartTime = TimeSpan.FromSeconds(10), EndTime = TimeSpan.FromSeconds(12) },
+            new() { Text = "Second", StartTime = TimeSpan.FromSeconds(13), EndTime = TimeSpan.FromSeconds(15) },
+        };
+        using var fresh = new ImproveTimeCodesViewModel(new StubWindowService());
+        fresh.Initialize(lines, new AudioVisualizer(), "video.mkv", -1, "en");
+        fresh.ShowResults([new(13, 15, SubtitleRetimer.LineStatus.Unchanged)], [fresh.Rows[1]]);
+
+        Assert.Contains("Kept: 1", fresh.SummaryLine);
+    }
+
+    [Fact]
+    public void AlignSelected_RefreshesNavigationWhenFirstChangedRowStaysSelected()
+    {
+        var (vm, _) = MakeWithResults();
+        Assert.Same(vm.Rows[0], vm.SelectedRow);
+        Assert.True(vm.CanGoNext);
+
+        vm.ShowResults([
+            new(10.3, 11.8, SubtitleRetimer.LineStatus.Retimed),
+            new(19, 21, SubtitleRetimer.LineStatus.Unchanged),
+        ], [vm.Rows[0], vm.Rows[3]]);
+
+        Assert.Same(vm.Rows[0], vm.SelectedRow);
+        Assert.False(vm.CanGoNext);
+    }
+
+    [Fact]
     public void PartialSelection_UpdatesOnlyCompletedRowsAndPreservesEarlierChoices()
     {
         var (vm, lines) = MakeWithResults();

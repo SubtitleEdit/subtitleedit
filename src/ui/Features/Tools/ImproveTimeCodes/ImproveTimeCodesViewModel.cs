@@ -662,12 +662,13 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         var l = Se.Language.Tools.ImproveTimeCodes;
         var retimed = Rows.Where(r => r.IsChanged && r.Apply).ToList();
         var toCheck = Rows.Count(r => r.NeedsCheck);
+        var kept = Rows.Count(r => r.Status is not (null or SubtitleRetimer.LineStatus.NoSpeech) && !r.NeedsCheck && !(r.IsChanged && r.Apply));
         var noSpeech = Rows.Count(r => r.Status == SubtitleRetimer.LineStatus.NoSpeech);
         var meanShiftMs = retimed.Count == 0
             ? 0
             : retimed.Average(r => (Math.Abs(r.StartShiftMs) + Math.Abs(r.EndShiftMs)) / 2.0);
 
-        SummaryLine = string.Format(l.SummaryXRetimedYKeptZSkipped, retimed.Count, Rows.Count - retimed.Count - toCheck - noSpeech, noSpeech) +
+        SummaryLine = string.Format(l.SummaryXRetimedYKeptZSkipped, retimed.Count, kept, noSpeech) +
                       (toCheck > 0 ? "   ·   " + string.Format(l.ToCheckX, toCheck) : string.Empty) +
                       "   ·   " + string.Format(l.MeanShiftX, meanShiftMs.ToString("0", CultureInfo.InvariantCulture));
         var disputedAny = Rows.Any(r => r.Status == SubtitleRetimer.LineStatus.DisputedBySpeech);
@@ -703,11 +704,16 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         ProgressValue = 100;
         HasResult = retimed.Count > 0;
 
-        SelectedRow = targets.Take(results.Count).FirstOrDefault(r => r.IsChanged);
-        if (SelectedRow == null)
+        var firstChange = targets.Take(results.Count).FirstOrDefault(r => r.IsChanged);
+        if (ReferenceEquals(SelectedRow, firstChange))
         {
+            // Align selected often leaves the same row selected, so no change event fires.
             UpdateChangeNavigation();
             UpdateToCheckNavigation();
+        }
+        else
+        {
+            SelectedRow = firstChange;
         }
     }
 
