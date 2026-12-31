@@ -8,10 +8,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class NVivoTranscript : SubtitleFormat
     {
-        private const string TimePattern = @"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}";
-        private static readonly Regex RegexTimeCode = new Regex(TimePattern + @"\t[A-Z\d]+:\t", RegexOptions.Compiled);
+        private const string Fraction = @"[.,][0-9]{1,3}";
+        private const string TimePattern = @"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}(?:" + Fraction + ")?";
+        private const string Speaker = @"\t[A-Z\d]+:\t";
+        private static readonly Regex RegexTimeCode = new Regex(TimePattern + Speaker, RegexOptions.Compiled);
+        private static readonly Regex RegexStrictTimeCode = new Regex(@"^(?:[0-9]{2}:)?[0-9]{2}:[0-9]{2}" + Speaker, RegexOptions.Compiled);
         private static readonly Regex RegexTimestampOnly = new Regex(TimePattern + "$", RegexOptions.Compiled);
-        private static readonly Regex RegexEndTime = new Regex(@"^[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]$", RegexOptions.Compiled);
+        private static readonly Regex RegexEndTime = new Regex(@"^(?:[0-9]{1,2}:)?[0-5][0-9]:[0-5][0-9](?:" + Fraction + ")?$", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
 
@@ -59,16 +62,18 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string ToText(Subtitle subtitle, string title)
         {
+            // Without a fraction these rows would all match Unknown 59 on reopening.
+            var keepZeroFraction = subtitle.Paragraphs.TrueForAll(p => p.NVivoHasExplicitEndTime &&
+                p.StartTime.Hours >= 10 && p.StartTime.Milliseconds == 0 && p.EndTime.Milliseconds == 0);
             var sb = new StringBuilder();
             foreach (var p in subtitle.Paragraphs)
             {
-                sb.Append($"{EncodeTimeCode(p.StartTime)}\t{GetActor(p)}\t{p.Text.Replace(Environment.NewLine, " ")}");
+                sb.Append($"{EncodeTimeCode(p.StartTime, keepZeroFraction: keepZeroFraction)}\t{GetActor(p)}\t{p.Text.Replace(Environment.NewLine, " ")}");
                 if (p.NVivoHasExplicitEndTime && p.DurationTotalMilliseconds > 0)
                 {
-                    // The reader requires an hour field and an end later than the exported start.
-                    var minimumEnd = Math.Floor(p.StartTime.TotalSeconds) + 1;
-                    var end = p.EndTime.TotalSeconds < minimumEnd ? TimeCode.FromSeconds(minimumEnd) : p.EndTime;
-                    sb.Append($"\t{end.Hours:00}:{end.Minutes:00}:{end.Seconds:00}");
+                    var minimumEnd = Math.Floor(p.StartTime.TotalMilliseconds) + 1;
+                    var end = p.EndTime.TotalMilliseconds < minimumEnd ? new TimeCode(minimumEnd) : p.EndTime;
+                    sb.Append('\t').Append(EncodeTimeCode(end, isEnd: true));
                 }
 
                 sb.AppendLine();
@@ -82,14 +87,18 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return string.IsNullOrEmpty(paragraph.Actor) ? "UNKNOWN1:" : paragraph.Actor;
         }
 
-        private static string EncodeTimeCode(TimeCode timeCode)
+        private static string EncodeTimeCode(TimeCode timeCode, bool isEnd = false, bool keepZeroFraction = false)
         {
-            if (timeCode.Hours > 0)
-            {
-                return $"{timeCode.Hours}:{timeCode.Minutes:00}:{timeCode.Seconds:00}";
-            }
+            var hours = isEnd ? $"{timeCode.Hours:00}:" : timeCode.Hours > 0 ? $"{timeCode.Hours}:" : "";
+            var fraction = keepZeroFraction || timeCode.Milliseconds != 0 ? $".{timeCode.Milliseconds:000}" : "";
+            return $"{hours}{timeCode.Minutes:00}:{timeCode.Seconds:00}{fraction}";
+        }
 
-            return $"{timeCode.Minutes:00}:{timeCode.Seconds:00}";
+        private static double ParseTimeCode(string value)
+        {
+            return value.Contains('.') || value.Contains(',')
+                ? TimeCode.ParseToMilliseconds(value)
+                : TimeCode.ParseHHMMSSToMilliseconds(value.Length == 5 ? "00:" + value : value);
         }
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
@@ -100,10 +109,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         private void LoadTranscript(Subtitle subtitle, List<string> lines, int length, bool strict)
         {
             _errorCount = 0;
+            var timeCodePattern = strict ? RegexStrictTimeCode : RegexTimeCode;
             for (var i = 0; i < length; i++)
             {
                 var s = lines[i].Trim();
-                if (RegexTimeCode.IsMatch(s) && (!strict || s[1] != ':'))
+                if (timeCodePattern.IsMatch(s))
                 {
                     // The writer leaves tabs in the dialogue and does not pad hours.
                     var fields = strict ? s.Split('\t') : s.Split('\t', 3);
@@ -156,16 +166,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static Paragraph GetParagraph(string timeCode, string speaker, string text)
         {
-            var start = TimeCode.ParseHHMMSSToMilliseconds(timeCode.Length == 5 ? "00:" + timeCode : timeCode);
+            var start = ParseTimeCode(timeCode);
             var paragraph = new Paragraph(text, start, 0) { Actor = speaker };
             // Only a separate final column can be an end time. Keep other tabs in the dialogue.
             var tab = text.LastIndexOf('\t');
             if (tab > 0)
             {
                 var last = text.Substring(tab + 1).Trim();
-                if (RegexEndTime.IsMatch(last))
+                // A bare MM:SS column can be dialogue (e.g. "Meet at" followed by "12:30").
+                if (last.Length > 5 && RegexEndTime.IsMatch(last))
                 {
-                    var end = TimeCode.ParseHHMMSSToMilliseconds(last);
+                    var end = ParseTimeCode(last);
                     if (end > start)
                     {
                         paragraph.NVivoHasExplicitEndTime = true;
