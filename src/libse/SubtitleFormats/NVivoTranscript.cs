@@ -62,7 +62,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var sb = new StringBuilder();
             foreach (var p in subtitle.Paragraphs)
             {
-                sb.AppendLine($"{EncodeTimeCode(p.StartTime)}\t{GetActor(p)}\t{p.Text.Replace(Environment.NewLine, " ")}");
+                sb.Append($"{EncodeTimeCode(p.StartTime)}\t{GetActor(p)}\t{p.Text.Replace(Environment.NewLine, " ")}");
+                if (p.NVivoHasExplicitEndTime && p.DurationTotalMilliseconds > 0)
+                {
+                    // The reader requires an hour field and an end later than the exported start.
+                    var minimumEnd = Math.Floor(p.StartTime.TotalSeconds) + 1;
+                    var end = p.EndTime.TotalSeconds < minimumEnd ? TimeCode.FromSeconds(minimumEnd) : p.EndTime;
+                    sb.Append($"\t{end.Hours:00}:{end.Minutes:00}:{end.Seconds:00}");
+                }
+
+                sb.AppendLine();
             }
 
             return sb.ToString().Trim();
@@ -120,7 +129,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var paragraph = subtitle.Paragraphs[i];
                 paragraph.Text = Utilities.RemoveUnneededSpaces(paragraph.Text, language);
                 paragraph.Text = Utilities.AutoBreakLine(paragraph.Text, language);
-                if (paragraph.EndTime.TotalMilliseconds > 0)
+                if (paragraph.NVivoHasExplicitEndTime)
                 {
                     continue;
                 }
@@ -159,6 +168,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     var end = TimeCode.ParseHHMMSSToMilliseconds(last);
                     if (end > start)
                     {
+                        paragraph.NVivoHasExplicitEndTime = true;
                         paragraph.EndTime.TotalMilliseconds = end;
                         paragraph.Text = text.Substring(0, tab).TrimEnd();
                     }

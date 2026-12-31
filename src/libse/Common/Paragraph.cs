@@ -29,6 +29,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         public string Actor { get; set; }
         public string Region { get; set; }
         public string ImscImportedAlignment { get; set; }
+        public bool NVivoHasExplicitEndTime { get; set; }
 
         public string MarginL { get; set; }
         public string MarginR { get; set; }
@@ -119,6 +120,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             Actor = paragraph.Actor;
             Region = paragraph.Region;
             ImscImportedAlignment = paragraph.ImscImportedAlignment;
+            NVivoHasExplicitEndTime = paragraph.NVivoHasExplicitEndTime;
             MarginL = paragraph.MarginL;
             MarginR = paragraph.MarginR;
             MarginV = paragraph.MarginV;

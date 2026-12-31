@@ -163,6 +163,7 @@ public partial class SubtitleLineViewModel : ObservableObject
     public string Language { get; set; }
     public string Region { get; set; }
     private string? ImscImportedAlignment { get; set; }
+    private bool NVivoHasExplicitEndTime { get; set; }
     public string Effect { get; set; }
     public bool IsComment { get; set; }
     public string MarginL { get; set; }
@@ -314,6 +315,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Language = p.Language;
         Region = p.Region;
         ImscImportedAlignment = p.ImscImportedAlignment;
+        NVivoHasExplicitEndTime = p.NVivoHasExplicitEndTime;
         Extra = p.Extra;
         Effect = p.Effect;
         IsComment = p.IsComment;
@@ -343,6 +345,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Language = paragraph.Language;
         Region = paragraph.Region;
         ImscImportedAlignment = paragraph.ImscImportedAlignment;
+        NVivoHasExplicitEndTime = paragraph.NVivoHasExplicitEndTime;
         Effect = paragraph.Effect;
         IsComment = paragraph.IsComment;
         MarginL = paragraph.MarginL;
@@ -384,6 +387,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             Language = Language,
             Region = Region,
             ImscImportedAlignment = ImscImportedAlignment,
+            NVivoHasExplicitEndTime = NVivoHasExplicitEndTime,
             Effect = Effect,
             IsComment = IsComment,
             MarginL = MarginL,
@@ -414,6 +418,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             Language = Language,
             Region = Region,
             ImscImportedAlignment = ImscImportedAlignment,
+            NVivoHasExplicitEndTime = NVivoHasExplicitEndTime,
             Effect = Effect,
             IsComment = IsComment,
             MarginL = MarginL,
@@ -1602,6 +1607,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Language = p.Language;
         Region = p.Region;
         ImscImportedAlignment = p.ImscImportedAlignment;
+        NVivoHasExplicitEndTime = p.NVivoHasExplicitEndTime;
         Effect = p.Effect;
         IsComment = p.IsComment;
         MarginL = p.MarginL;
@@ -1637,6 +1643,7 @@ public partial class SubtitleLineViewModel : ObservableObject
         Language = src.Language;
         Region = src.Region;
         ImscImportedAlignment = src.ImscImportedAlignment;
+        NVivoHasExplicitEndTime = src.NVivoHasExplicitEndTime;
         Effect = src.Effect;
         IsComment = src.IsComment;
         MarginL = src.MarginL;
