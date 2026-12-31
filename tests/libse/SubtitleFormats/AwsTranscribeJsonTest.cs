@@ -78,6 +78,8 @@ public class AwsTranscribeJsonTest
     [InlineData("¡", "!", "¡Vienes!")]
     [InlineData("(", ")", "(Vienes)")]
     [InlineData("“", "”", "“Vienes”")]
+    [InlineData(@"\u0022", @"\u0022", "\"Vienes\"")]
+    [InlineData("\\\"", "\\\"", "\"Vienes\"")]
     [InlineData("„", "“", "„Vienes“")]
     [InlineData("‚", "‘", "‚Vienes‘")]
     public void LoadKeepsOpeningPunctuationWithTheFollowingWord(string opening, string closing, string expected)
