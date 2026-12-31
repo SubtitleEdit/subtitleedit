@@ -1032,7 +1032,7 @@ public sealed partial class SubtitleRetimer
     /// out as one. A line left where it was is not touched. Frames start at
     /// <paramref name="frameOffsetSeconds"/> - the video's first frame on the player's timeline (#17149).
     /// </summary>
-    public static void SnapToFrames(IReadOnlyList<Line> original, Placement[] placements, double framesPerSecond, double minGapSeconds, double frameOffsetSeconds = 0)
+    public static void SnapToFrames(IReadOnlyList<Line> original, Placement[] placements, double framesPerSecond, double minGapSeconds, double frameOffsetSeconds = 0, IReadOnlySet<int>? activeRows = null)
     {
         if (framesPerSecond < 1)
         {
@@ -1047,6 +1047,11 @@ public sealed partial class SubtitleRetimer
         for (var i = 0; i < placements.Length; i++)
         {
             var p = placements[i];
+            if (activeRows != null && !activeRows.Contains(i))
+            {
+                continue;
+            }
+
             moved[i] = Math.Abs(p.StartSeconds - original[i].StartSeconds) >= 0.0005 ||
                        Math.Abs(p.EndSeconds - original[i].EndSeconds) >= 0.0005;
         }

@@ -644,6 +644,19 @@ public class SubtitleRetimerTests : IDisposable
     }
 
     [Fact]
+    public void SnapToFrames_PreservesAnEarlierResultOutsideTheSelection()
+    {
+        var original = new List<SubtitleRetimer.Line> { new("a", 10, 12), new("b", 13, 15) };
+        SubtitleRetimer.Placement[] placements = [new(10.03, 12.01, false), new(12.01, 14.91, true)];
+
+        SubtitleRetimer.SnapToFrames(original, placements, 25, 0, activeRows: new HashSet<int> { 1 });
+
+        Assert.Equal(10.03, placements[0].StartSeconds);
+        Assert.Equal(12.01, placements[0].EndSeconds);
+        Assert.Equal(12.04, placements[1].StartSeconds, 6);
+    }
+
+    [Fact]
     public void SnapToFrames_PutsMovedLinesOnFrames_AndKeepsTheGap()
     {
         // 25 fps, gap two frames (80 ms). Rounded on its own, a's end would land one frame from b.
