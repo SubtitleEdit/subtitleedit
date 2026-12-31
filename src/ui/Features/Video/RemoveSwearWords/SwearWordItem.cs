@@ -32,6 +32,7 @@ public partial class SwearWordItem : ObservableObject
         SwearWordAction action, string replacement, Action<SwearWordItem> onChanged)
     {
         Word = word;
+        DetectedStartSeconds = startSeconds;
         SentenceBefore = sentenceBefore;
         SentenceAfter = sentenceAfter;
         FirstWordIndex = firstWordIndex;
@@ -57,6 +58,9 @@ public partial class SwearWordItem : ObservableObject
 
     /// <summary>The user moved it, so "Start earlier" leaves it alone.</summary>
     public bool IsMovedByHand { get; set; }
+
+    /// <summary>Start before the audio-only "Start earlier" adjustment.</summary>
+    internal double DetectedStartSeconds { get; init; }
 
     public double StartSeconds => Line.StartTime.TotalSeconds;
     public double EndSeconds => Line.EndTime.TotalSeconds;
