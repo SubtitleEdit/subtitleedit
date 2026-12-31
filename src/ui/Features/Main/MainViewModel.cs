@@ -4543,12 +4543,12 @@ public partial class MainViewModel :
     /// </summary>
     private static Paragraph ToOriginalParagraph(SubtitleLineViewModel line, SubtitleFormat format, Dictionary<Guid, Paragraph> linesById)
     {
-        if (!line.IsReferenceOnly &&
-            line.ReferenceParagraphId is { } id &&
-            linesById.TryGetValue(id, out var originalLine))
+        if (line.ReferenceParagraphId is { } id && linesById.TryGetValue(id, out var originalLine))
         {
+            // Reference-only rows carry text and timing. Keep the linked line's metadata,
+            // including its comment flag, when saving the original.
             var p = new Paragraph(originalLine) { Text = line.OriginalText.TrimEnd() };
-            if (line.HasOwnOriginalTimeCodes)
+            if (line.IsReferenceOnly || line.HasOwnOriginalTimeCodes)
             {
                 p.StartTime = new TimeCode(line.EffectiveOriginalStartTime);
                 p.EndTime = new TimeCode(line.EffectiveOriginalEndTime);

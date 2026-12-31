@@ -31,10 +31,16 @@ public class MainTranslationOriginalTests
     public async Task ConvertingCommentsToSubRip_PreservesTheEditableOriginal(bool advanced)
     {
         var (window, vm) = CreateMainViewModel();
-        var fileName = await WriteOriginalFile(lineCount: 3);
+        SubtitleFormat source = advanced ? new AdvancedSubStationAlpha() : new SubStationAlpha();
+        var fileName = Path.Combine(Path.GetTempPath(), $"se-comments-{Guid.NewGuid():N}{source.Extension}");
         try
         {
-            SubtitleFormat source = advanced ? new AdvancedSubStationAlpha() : new SubStationAlpha();
+            var original = new Subtitle();
+            original.Paragraphs.Add(new Paragraph("Source 1", 0, 2000));
+            original.Paragraphs.Add(new Paragraph("Source 2", 2000, 4000) { IsComment = true });
+            original.Paragraphs.Add(new Paragraph("Source 3", 4000, 6000));
+            await File.WriteAllTextAsync(fileName, original.ToText(source));
+
             AddLine(vm, "One", "", 0, 2000);
             AddLine(vm, "Note", "", 2000, 4000).IsComment = true;
             AddLine(vm, "Two", "", 4000, 6000);
@@ -49,8 +55,9 @@ public class MainTranslationOriginalTests
             Assert.Equal(new[] { "Source 1", "Edited" },
                 vm.Subtitles.Where(row => !row.IsReferenceOnly).Select(row => row.OriginalText));
             Assert.True(await InvokeSaveSubtitleOriginal(vm, isAutoSave: false));
-            Assert.Equal(new[] { "Source 1", "Source 2", "Edited" },
-                Subtitle.Parse(fileName)!.Paragraphs.Select(p => p.Text));
+            var saved = Subtitle.Parse(fileName)!;
+            Assert.Equal(new[] { "Source 1", "Source 2", "Edited" }, saved.Paragraphs.Select(p => p.Text));
+            Assert.True(saved.Paragraphs[1].IsComment);
         }
         finally
         {
