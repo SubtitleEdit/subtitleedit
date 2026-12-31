@@ -2092,6 +2092,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
             {
                 foreach (var p in subtitle.Paragraphs)
                 {
+                    // A comment can contain disabled dialogue or a drawing. Keep its source intact.
+                    if (p.IsComment)
+                    {
+                        continue;
+                    }
+
                     var s = p.Text;
                     if (s.Contains('{') && s.Contains('}'))
                     {

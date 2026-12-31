@@ -25,6 +25,40 @@ public class MainTranslationOriginalTests
 {
     private const string BoxText = @"{\p1}m 0 0 l 10 0 10 10 0 10{\p0}";
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConvertingCommentsToSubRip_PreservesTheEditableOriginal(bool advanced)
+    {
+        var (window, vm) = CreateMainViewModel();
+        var fileName = await WriteOriginalFile(lineCount: 3);
+        try
+        {
+            SubtitleFormat source = advanced ? new AdvancedSubStationAlpha() : new SubStationAlpha();
+            AddLine(vm, "One", "", 0, 2000);
+            AddLine(vm, "Note", "", 2000, 4000).IsComment = true;
+            AddLine(vm, "Two", "", 4000, 6000);
+            InvokeImportOriginalSubtitle(vm, fileName, Subtitle.Parse(fileName)!, null, false);
+            vm.Subtitles[2].OriginalText = "Edited";
+
+            vm.ComboBoxSubtitleFormatChanged(null, new SelectionChangedEventArgs(
+                Avalonia.Controls.Primitives.SelectingItemsControl.SelectionChangedEvent,
+                new object[] { source }, new object[] { new SubRip() }));
+
+            Assert.Equal(new[] { "One", "Two" }, vm.GetUpdateSubtitle().Paragraphs.Select(p => p.Text));
+            Assert.Equal(new[] { "Source 1", "Edited" },
+                vm.Subtitles.Where(row => !row.IsReferenceOnly).Select(row => row.OriginalText));
+            Assert.True(await InvokeSaveSubtitleOriginal(vm, isAutoSave: false));
+            Assert.Equal(new[] { "Source 1", "Source 2", "Edited" },
+                Subtitle.Parse(fileName)!.Paragraphs.Select(p => p.Text));
+        }
+        finally
+        {
+            File.Delete(fileName);
+            CloseWindow(window, vm);
+        }
+    }
+
     [AvaloniaFact]
     public void CaptureOriginalFromTranslatedRows_PutsThePreTranslationTextInTheOriginalSubtitle()
     {

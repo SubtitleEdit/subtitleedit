@@ -47,18 +47,21 @@ namespace LibSETests.SubtitleFormats.Assa
             Assert.Equal(new[] { 10, 11 }, subtitle.Paragraphs.Select(p => p.Number));
         }
 
-        [Fact]
-        public void ConvertAssaToSsaKeepsComments()
+        [Theory]
+        [InlineData("A note")]
+        [InlineData(@"{\p1}m 0 0 l 10 10{\p0}")]
+        public void ConvertAssaToSsaKeepsComments(string comment)
         {
             var assa = new AdvancedSubStationAlpha();
             var ssa = new SubStationAlpha();
             var subtitle = Load(assa);
+            subtitle.Paragraphs[1].Text = comment;
 
             assa.RemoveNativeFormatting(subtitle, ssa);
             var reloaded = new Subtitle();
             ssa.LoadSubtitle(reloaded, ssa.ToText(subtitle, "test").SplitToLines(), null);
 
-            Assert.Equal(new[] { "One", "A note", "Two" }, reloaded.Paragraphs.Select(p => p.Text));
+            Assert.Equal(new[] { "One", comment, "Two" }, reloaded.Paragraphs.Select(p => p.Text));
             Assert.True(reloaded.Paragraphs[1].IsComment);
         }
     }

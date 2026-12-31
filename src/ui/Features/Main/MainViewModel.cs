@@ -30755,6 +30755,39 @@ public partial class MainViewModel :
         }
     }
 
+    private void RebuildAfterFormatChange(SubtitleFormat source, SubtitleFormat target)
+    {
+        // Capture edits before replacing the rows. A read-only original stays authoritative.
+        if (IsShowingOriginalNonMatchingLines)
+        {
+            CaptureOriginalFromRows();
+        }
+
+        // Removing comments breaks the 1:1 mapping. Carry each surviving row's link across
+        // the rebuild, even when a comment and dialogue have identical time codes. Unclaimed
+        // original lines will then be shown as reference-only rows.
+        SubtitleLineViewModel[]? survivingRows = null;
+        if (ShowColumnOriginalText && source is AdvancedSubStationAlpha or SubStationAlpha &&
+            target is not (AdvancedSubStationAlpha or SubStationAlpha) &&
+            Subtitles.Any(row => !row.IsReferenceOnly && row.IsComment))
+        {
+            survivingRows = Subtitles.Where(row => !row.IsReferenceOnly && !row.IsComment).ToArray();
+            IsShowingOriginalNonMatchingLines = true;
+        }
+
+        SetSubtitles(_subtitle, IsOriginalReadOnly || IsShowingOriginalNonMatchingLines ? null : _subtitleOriginal);
+        if (survivingRows != null)
+        {
+            for (var i = 0; i < survivingRows.Length; i++)
+            {
+                Subtitles[i].ReferenceParagraphId = survivingRows[i].ReferenceParagraphId;
+                Subtitles[i].OriginalText = survivingRows[i].OriginalText;
+            }
+        }
+
+        ReapplyOriginalReference(capture: false);
+    }
+
     private void SetSubtitles(Subtitle subtitle, Subtitle? subtitleOriginal = null)
     {
         DetachSubtitleGridItemsSource(SubtitleGrid);
@@ -31764,16 +31797,7 @@ public partial class MainViewModel :
 
             previousFormat.RemoveNativeFormatting(_subtitle, saveAsResult.SubtitleFormat);
 
-            // Same as the format-change handler: fold an editable original back from the rows
-            // before the rebuild blanks them, or the capture inside the re-apply would rebuild
-            // the original from empty rows.
-            if (IsShowingOriginalNonMatchingLines)
-            {
-                CaptureOriginalFromRows();
-            }
-
-            SetSubtitles(_subtitle, IsOriginalReadOnly || IsShowingOriginalNonMatchingLines ? null : _subtitleOriginal);
-            ReapplyOriginalReference(capture: false);
+            RebuildAfterFormatChange(previousFormat, saveAsResult.SubtitleFormat);
         }
 
         SetSubtitleFormat(saveAsResult.SubtitleFormat);
@@ -41218,16 +41242,7 @@ public partial class MainViewModel :
                     }
                 }
 
-                // The rebuild below blanks the original column and drops the reference rows, so an
-                // editable original must be folded back from the rows while they still hold it -
-                // capturing after the rebuild would rebuild the original from empty rows.
-                if (IsShowingOriginalNonMatchingLines)
-                {
-                    CaptureOriginalFromRows();
-                }
-
-                SetSubtitles(_subtitle, IsOriginalReadOnly || IsShowingOriginalNonMatchingLines ? null : _subtitleOriginal);
-                ReapplyOriginalReference(capture: false);
+                RebuildAfterFormatChange(oldFormat, format);
             }
         }
 
