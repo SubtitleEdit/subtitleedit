@@ -6,6 +6,54 @@ namespace LibSETests.SubtitleFormats;
 public class NVivoTranscriptTest
 {
     [Theory]
+    [InlineData("00:00.001", "00:00:00.002", 1, 2)]
+    [InlineData("00:01,2", "00:01,23", 1200, 1230)]
+    [InlineData("59:59.999", "1:00:00.001", 3_599_999, 3_600_001)]
+    [InlineData("01:00:00,005", "01:00:02.07", 3_600_005, 3_602_070)]
+    [InlineData("10:00:00.123", "10:00:01.999", 36_000_123, 36_001_999)]
+    [InlineData("10:00:00.000", "10:00:01.000", 36_000_000, 36_001_000)]
+    public void RoundTripsFractionalTimestamps(string start, string end, double startMs, double endMs)
+    {
+        var source = Subtitle.Parse(new List<string> { $"{start}\tHOST:\tFirst\tcontinued\t{end}" }, ".txt");
+        Assert.NotNull(source);
+        Assert.IsType<NVivoTranscript>(source.OriginalFormat);
+        var exported = new NVivoTranscript().ToText(source, "").SplitToLines();
+        var reopened = Subtitle.Parse(exported, ".txt");
+        Assert.NotNull(reopened);
+        Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+        foreach (var subtitle in new[] { source, reopened })
+        {
+            var cue = Assert.Single(subtitle.Paragraphs);
+            Assert.Equal(startMs, cue.StartTime.TotalMilliseconds);
+            Assert.Equal(endMs, cue.EndTime.TotalMilliseconds);
+            Assert.Equal("HOST:", cue.Actor);
+            Assert.Equal("First continued", cue.Text);
+        }
+    }
+
+    [Fact]
+    public void FractionalStartsDoNotMakeMixedInputMatch()
+    {
+        var lines = new List<string> { "00:01.123\tHOST:\tFirst", "00:02.500\tGuest:\tSecond", "00:03.456\tHOST:\tThird" };
+        Assert.False(new NVivoTranscript().IsMine(lines, ""));
+    }
+
+    [Fact]
+    public void RoundTripsFractionalStartsWithoutAddingInferredEnds()
+    {
+        var lines = new List<string> { "59:59.999\tHOST:\tFirst", "1:00:00.002\tGUEST:\tSecond", "1:00:02.500" };
+        var source = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(source);
+        var exported = new NVivoTranscript().ToText(source, "").SplitToLines();
+        Assert.Equal(lines.Take(2), exported);
+        var reopened = Subtitle.Parse(exported, ".txt");
+        Assert.NotNull(reopened);
+        Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+        Assert.Equal(3_600_001, reopened.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.Equal(3_600_002, reopened.Paragraphs[1].StartTime.TotalMilliseconds);
+    }
+
+    [Theory]
     [InlineData("00:01", "00:00:03", "00:05")]
     [InlineData("59:59", "01:00:01", "1:00:05")]
     [InlineData("1:00:00", "01:00:20", "1:00:25")]
@@ -44,17 +92,18 @@ public class NVivoTranscriptTest
     }
 
     [Fact]
-    public void ShortenedExplicitCueStillHasALaterWholeSecondEnd()
+    public void ShortenedExplicitCueKeepsItsSubsecondEnd()
     {
         var source = Subtitle.Parse(new List<string> { "00:59\tHOST:\tFirst\t00:01:02", "01:03\tGUEST:\tSecond" }, ".txt");
         Assert.NotNull(source);
         source.Paragraphs[0].EndTime.TotalMilliseconds = 59_500;
 
         var lines = new NVivoTranscript().ToText(source, "").SplitToLines();
+        Assert.Equal("00:59\tHOST:\tFirst\t00:00:59.500", lines[0]);
         var reopened = Subtitle.Parse(lines, ".txt");
         Assert.NotNull(reopened);
         Assert.Equal("First", reopened.Paragraphs[0].Text);
-        Assert.Equal(60_000, reopened.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.Equal(59_500, reopened.Paragraphs[0].EndTime.TotalMilliseconds);
     }
 
     [Fact]
