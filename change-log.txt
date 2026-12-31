@@ -7,7 +7,7 @@ v5.6.0-beta6 (30th of December 2026)
 
 * Allow creating subtitles directly on the selected timeline track - thx Ironship
 * Drag a subtitle between timeline tracks to change its layer, actor or style
-* Double-click a subtitle on the waveform to edit its text
+* Double-click a subtitle on a timeline track to edit its text
 * Compare transcript timings to spot missing lines - thx LauraGPT
 * Save command palette history across restarts and add Clear history
 * Optionally show up to three frequent commands per menu in bold
