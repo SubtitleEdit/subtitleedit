@@ -451,6 +451,55 @@ public class RightToLeftEditorTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void TextBlockFollowsInlineCollectionChangesAfterLoad()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        // RegexRulesWindow.RenderSegments clears and refills the same
+        // collection, which raises no InlinesProperty change.
+        var block = new SelectableTextBlock { Inlines = new InlineCollection { new Run("English") } };
+        var window = ShowContent(block);
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+
+        block.Inlines!.Clear();
+        block.Inlines.Add(new Run(PersianWithZwnj));
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+
+        block.Inlines.Clear();
+        block.Inlines.Add(new Span { Inlines = new InlineCollection { new Run("English") } });
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void TextBlockWithLatinRunsIsLeftToRightEvenInRightToLeftMode()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = true;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        var block = new TextBlock { Inlines = new InlineCollection { new Run(PersianWithZwnj) } };
+        var window = ShowContent(block);
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+
+        // Inline-only content leaves Text empty; Latin runs are still
+        // left-to-right content, not a reason to fall back to the mode.
+        block.Inlines = new InlineCollection { new Run("English") };
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+
+        // Only empty or whitespace-only content falls back to the mode.
+        block.Inlines = new InlineCollection { new Run("   ") };
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
     public void MenuItemWithRightToLeftHeaderFollowsContent()
     {
         using var settings = new SettingsScope("Appearance.RightToLeft");

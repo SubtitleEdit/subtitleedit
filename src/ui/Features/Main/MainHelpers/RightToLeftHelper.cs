@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System.Collections.Specialized;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
@@ -83,6 +85,8 @@ internal static class RightToLeftHelper
 
     private static void ApplyTextBlockDirection(TextBlock block)
     {
+        WatchInlines(block);
+
         var hasRightToLeftText = ContainsRightToLeftText(block);
         if (!hasRightToLeftText && !block.GetValue(DirectionFollowsContentProperty))
         {
@@ -92,11 +96,98 @@ internal static class RightToLeftHelper
         block.SetValue(DirectionFollowsContentProperty, true);
         var direction = hasRightToLeftText
             ? FlowDirection.RightToLeft
-            : GetContentDirection(block.Text, ModeDirection);
+            : HasNonWhitespaceText(block)
+                ? FlowDirection.LeftToRight
+                : ModeDirection;
         if (block.FlowDirection != direction)
         {
             block.FlowDirection = direction;
         }
+    }
+
+    // Inline collections whose changes this helper is already listening to, and
+    // the block each belongs to. Previews such as RegexRulesWindow.RenderSegments
+    // clear and refill the same collection, which raises no InlinesProperty
+    // change, so the collection itself has to be watched for the block to keep
+    // following its content.
+    private static readonly ConditionalWeakTable<InlineCollection, TextBlock> WatchedInlines = new();
+
+    private static void WatchInlines(TextBlock block)
+    {
+        if (block.Inlines != null)
+        {
+            WatchInlines(block, block.Inlines);
+        }
+    }
+
+    private static void WatchInlines(TextBlock block, InlineCollection inlines)
+    {
+        if (!WatchedInlines.TryAdd(inlines, block))
+        {
+            return;
+        }
+
+        inlines.CollectionChanged += OnInlinesChanged;
+        foreach (var inline in inlines)
+        {
+            if (inline is Span span)
+            {
+                WatchInlines(block, span.Inlines);
+            }
+        }
+    }
+
+    private static void OnInlinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (sender is not InlineCollection inlines ||
+            !WatchedInlines.TryGetValue(inlines, out var block))
+        {
+            return;
+        }
+
+        if (e.NewItems != null)
+        {
+            foreach (var item in e.NewItems)
+            {
+                if (item is Span span)
+                {
+                    WatchInlines(block, span.Inlines);
+                }
+            }
+        }
+
+        ApplyTextBlockDirection(block);
+    }
+
+    // Inline-only content leaves TextBlock.Text empty, so the runs themselves
+    // decide whether the block holds text at all: Latin runs are left-to-right
+    // content, and only empty or whitespace-only content falls back to the mode.
+    private static bool HasNonWhitespaceText(TextBlock block)
+    {
+        if (!string.IsNullOrWhiteSpace(block.Text))
+        {
+            return true;
+        }
+
+        return block.Inlines != null && HasNonWhitespaceText(block.Inlines);
+    }
+
+    private static bool HasNonWhitespaceText(InlineCollection inlines)
+    {
+        foreach (var inline in inlines)
+        {
+            if (inline is Run run && !string.IsNullOrWhiteSpace(run.Text))
+            {
+                return true;
+            }
+
+            if (inline is Span span && HasNonWhitespaceText(span.Inlines))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool ContainsRightToLeftText(TextBlock block)
