@@ -20,6 +20,28 @@ public class SwearWordSubtitleEditorTests
     private static SwearWordItem Item(string word, int index, SwearWordAction action = SwearWordAction.Replace, string replacement = "heck") =>
         new(word, "", "", index, index, index, index + 0.8, action, replacement, _ => { });
 
+    [AvaloniaTheory]
+    [InlineData("<i>hell</i>o, hell!", "<i>hell</i>o, heck!")]
+    [InlineData(@"s{\i1}hell{\i0}, hell!", @"s{\i1}hell{\i0}, heck!")]
+    [InlineData(@"hello\N<i>hell</i>!", @"hello\N<i>heck</i>!")]
+    [InlineData("hell<i>'s</i> hell", "hell<i>'s</i> heck")]
+    public void FormattingDoesNotCreateWordBoundaries(string text, string expected)
+    {
+        var line = Line(text);
+        Assert.Equal(1, SwearWordSubtitleEditor.Apply([line], [Item("hell", 0)]));
+        Assert.Equal(expected, line.Text);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("foda-se", "dane-se")]
+    [InlineData("bin il-qaħba", "brikkun")]
+    public void HyphenatedEntriesMatchAsWholeWords(string word, string replacement)
+    {
+        var line = Line($"<i>{word}</i>!");
+        Assert.Equal(1, SwearWordSubtitleEditor.Apply([line], [Item(word, 0, replacement: replacement)]));
+        Assert.Equal($"<i>{replacement}</i>!", line.Text);
+    }
+
     [AvaloniaFact]
     public void OnlyTheSelectedOccurrenceChangesAndMarkupIsPreserved()
     {

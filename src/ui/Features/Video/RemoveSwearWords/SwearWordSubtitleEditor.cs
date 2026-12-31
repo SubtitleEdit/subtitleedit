@@ -8,9 +8,11 @@ namespace Nikse.SubtitleEdit.Features.Video.RemoveSwearWords;
 
 internal static partial class SwearWordSubtitleEditor
 {
-    // Match markup first so a style, speaker name or tag attribute never becomes dialogue.
-    [GeneratedRegex(@"<[^>]*>|\{[^}]*\}|\\[Nnh]|(?<word>[\p{L}\p{M}\p{Nd}]+(?:['’][\p{L}\p{M}\p{Nd}]+)*)")]
-    private static partial Regex TokenRegex();
+    [GeneratedRegex(@"<[^>]*>|\{[^}]*\}|\\[Nnh]")]
+    private static partial Regex MarkupRegex();
+
+    [GeneratedRegex(@"[\p{L}\p{M}\p{Nd}]+(?:['’-][\p{L}\p{M}\p{Nd}]+)*")]
+    private static partial Regex WordRegex();
 
     private sealed record Token(int Start, int End, string Word);
     private sealed class Cue(SubtitleLineViewModel line)
@@ -20,9 +22,48 @@ internal static partial class SwearWordSubtitleEditor
         public List<(int Start, int End, string Text)> Edits { get; } = new();
     }
 
-    private static Token[] Tokens(string text) => TokenRegex().Matches(text)
-        .Where(m => m.Groups["word"].Success)
-        .Select(m => new Token(m.Index, m.Index + m.Length, SwearWordMatcher.Normalize(m.Value))).ToArray();
+    private static Token[] Tokens(string text)
+    {
+        if (!MarkupRegex().IsMatch(text))
+        {
+            return WordRegex().Matches(text)
+                .Select(m => new Token(m.Index, m.Index + m.Length, SwearWordMatcher.Normalize(m.Value))).ToArray();
+        }
+
+        // Match visible words so inline styling cannot turn part of a word into a hit.
+        // Map back to the original offsets and never replace through a formatting tag.
+        var visible = new char[text.Length];
+        var offsets = new int[text.Length];
+        var length = 0;
+        var source = 0;
+        foreach (var tag in MarkupRegex().EnumerateMatches(text))
+        {
+            while (source < tag.Index)
+            {
+                offsets[length] = source;
+                visible[length++] = text[source++];
+            }
+
+            if (text[tag.Index] == '\\') // ASS line break or hard space
+            {
+                offsets[length] = tag.Index;
+                visible[length++] = ' ';
+            }
+
+            source = tag.Index + tag.Length;
+        }
+
+        while (source < text.Length)
+        {
+            offsets[length] = source;
+            visible[length++] = text[source++];
+        }
+
+        return WordRegex().Matches(new string(visible, 0, length))
+            .Where(m => offsets[m.Index + m.Length - 1] - offsets[m.Index] == m.Length - 1)
+            .Select(m => new Token(offsets[m.Index], offsets[m.Index + m.Length - 1] + 1, SwearWordMatcher.Normalize(m.Value)))
+            .ToArray();
+    }
 
     internal static int Apply(IEnumerable<SubtitleLineViewModel> subtitles, IEnumerable<SwearWordItem> items)
     {
