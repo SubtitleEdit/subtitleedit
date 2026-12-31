@@ -32,6 +32,27 @@ public class ImproveTimeCodesViewModelTests
     }
 
     [Fact]
+    public void AlignSelected_PreservesPreviouslySettledNeighboursAcrossRebuilds()
+    {
+        var (vm, _) = MakeWithResults();
+        vm.ShowResults([new(11.5, 15, SubtitleRetimer.LineStatus.Retimed)], [vm.Rows[1]]);
+        var aligned = vm.GetAlignedSubtitles();
+        Assert.Equal(11.8, aligned[0].EndTime.TotalSeconds, 3);
+        AssertNoOverlaps(aligned);
+        var settledStart = aligned[1].StartTime;
+
+        // A cancelled run only delivers the first target. The remaining target keeps
+        // its settled time, even though its raw proposal still starts at 11.5.
+        vm.ShowResults([new(10.2, 12.3, SubtitleRetimer.LineStatus.Retimed)], [vm.Rows[0], vm.Rows[1]]);
+        Assert.Equal(settledStart, aligned[1].StartTime);
+        AssertNoOverlaps(aligned);
+        vm.Rows[0].Apply = false;
+        Assert.Equal(settledStart, aligned[1].StartTime);
+        vm.Rows[1].Apply = false;
+        Assert.Equal(13, aligned[1].StartTime.TotalSeconds, 3);
+    }
+
+    [Fact]
     public void AlignSelected_SummaryExcludesUnprocessedRows()
     {
         var lines = new List<SubtitleLineViewModel>

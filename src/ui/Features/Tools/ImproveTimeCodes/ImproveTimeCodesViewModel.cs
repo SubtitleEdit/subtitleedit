@@ -163,6 +163,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
         _originalSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
         ResetAligned();
 
+        _activeRows = null;
         Rows.Clear();
         for (var i = 0; i < _originalSubtitles.Count; i++)
         {
@@ -657,6 +658,9 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             targets[i].SetResult(results[i]);
         }
 
+        // Only completed targets may change. Keep earlier results at their settled
+        // times, including when a later checkbox change rebuilds the preview.
+        _activeRows = results.Count == Rows.Count ? null : targets.Take(results.Count).Select(r => r.Index).ToHashSet();
         RebuildAligned();
 
         var l = Se.Language.Tools.ImproveTimeCodes;
@@ -719,7 +723,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
     /// <summary>Where each line was last put in the aligned waveform, so a drag can be told from it.</summary>
     private SubtitleRetimer.Placement[] _placed = Array.Empty<SubtitleRetimer.Placement>();
-
+    private HashSet<int>? _activeRows;
 
     /// <summary>
     /// The aligned list is the original with every ticked row's new times laid over it, and
@@ -738,12 +742,18 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             var row = Rows[i];
             var source = _originalSubtitles[i];
             original.Add(new SubtitleRetimer.Line(source.Text ?? string.Empty, source.StartTime.TotalSeconds, source.EndTime.TotalSeconds));
+            if (_activeRows != null && !_activeRows.Contains(i))
+            {
+                placements[i] = _placed[i] with { CanMove = false };
+                continue;
+            }
+
             placements[i] = row.IsChanged && row.Apply
                 ? new SubtitleRetimer.Placement(row.NewStartSeconds, row.NewEndSeconds, !row.IsAdjustedByHand)
                 : new SubtitleRetimer.Placement(row.FallbackStartSeconds, row.FallbackEndSeconds, false);
         }
 
-        ImproveTimeCodesService.Settle(original, placements, SnapToShotChanges ? _shotChanges : null, GetFrameOffsetSeconds);
+        ImproveTimeCodesService.Settle(original, placements, SnapToShotChanges ? _shotChanges : null, GetFrameOffsetSeconds, _activeRows);
 
         _placed = placements;
 
@@ -809,6 +819,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             var end = line.EndTime.TotalSeconds;
             if (Math.Abs(start - _placed[i].StartSeconds) >= 0.0015 || Math.Abs(end - _placed[i].EndSeconds) >= 0.0015)
             {
+                _activeRows?.Add(i);
                 Rows[i].SetAdjustedByHand(start, end);
                 changed = true;
             }
@@ -841,6 +852,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
             return;
         }
 
+        _activeRows?.Add(row.Index);
         row.UndoAdjustment();
         RebuildAligned();
         HasResult = Rows.Any(r => r.IsChanged && r.Apply);
@@ -849,6 +861,7 @@ public partial class ImproveTimeCodesViewModel : ObservableObject, IDisposable
 
     private void OnRowApplyChanged(ImproveTimeCodesRow row)
     {
+        _activeRows?.Add(row.Index);
         RebuildAligned();
         HasResult = Rows.Any(r => r.IsChanged && r.Apply);
     }

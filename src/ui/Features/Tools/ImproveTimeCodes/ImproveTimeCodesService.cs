@@ -61,7 +61,7 @@ internal sealed class ImproveTimeCodesService(
     private static double MinGapSeconds => Se.Settings.General.MinimumBetweenLines.GetMilliseconds() / 1000.0;
 
     internal static void Settle(IReadOnlyList<SubtitleRetimer.Line> original, SubtitleRetimer.Placement[] placements,
-        IReadOnlyList<double>? shotChanges, Func<double> frameOffset)
+        IReadOnlyList<double>? shotChanges, Func<double> frameOffset, IReadOnlySet<int>? activeRows = null)
     {
         if (shotChanges is { Count: > 0 })
         {
@@ -71,7 +71,7 @@ internal sealed class ImproveTimeCodesService(
         SubtitleRetimer.Settle(original, placements, MinGapSeconds);
         if (Se.Settings.General.UseFrameMode)
         {
-            SubtitleRetimer.SnapToFrames(original, placements, Se.Settings.General.CurrentFrameRate, MinGapSeconds, frameOffset());
+            SubtitleRetimer.SnapToFrames(original, placements, Se.Settings.General.CurrentFrameRate, MinGapSeconds, frameOffset(), activeRows);
         }
     }
 
