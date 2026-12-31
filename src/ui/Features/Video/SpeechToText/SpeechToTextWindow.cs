@@ -742,6 +742,32 @@ public class SpeechToTextWindow : Window
         return frame;
     }
 
+    private static Border MakeDeviceBadge()
+    {
+        var brush = EditorChrome.SuccessTextBrush;
+        var icon = new Optris.Icons.Avalonia.Icon
+        {
+            Value = "fa-solid fa-microchip",
+            FontSize = EditorChrome.ScaledFont(12),
+            Foreground = brush,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var label = EditorChrome.MakeBoundHint(nameof(SpeechToTextViewModel.ComputeDevice), 11.5);
+        label.FontWeight = FontWeight.SemiBold;
+        label.Foreground = brush;
+        return new Border
+        {
+            CornerRadius = new CornerRadius(12),
+            Background = new SolidColorBrush(Color.FromArgb(30, 43, 175, 118)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(100, 43, 175, 118)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(8, 2),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = EditorChrome.MakeInlineRow(icon, label),
+            [!IsVisibleProperty] = new Binding(nameof(SpeechToTextViewModel.ComputeDevice)) { Converter = StringConverters.IsNotNullOrEmpty },
+        };
+    }
+
     private Border MakeProgressView(SpeechToTextViewModel vm)
     {
         var progressBar = UiUtil.MakeProgressBar();
@@ -776,7 +802,7 @@ public class SpeechToTextWindow : Window
         };
         grid.Add(progressBar, 0, 0);
         grid.Add(times, 0, 1);
-        grid.Add(progressText, 1, 0, 1, 2);
+        grid.Add(EditorChrome.MakeInlineRow(progressText, MakeDeviceBadge()), 1, 0, 1, 2);
 
         // Shown while the view model shows its progress (ProgressOpacity), like the old fading
         // progress bar and texts.

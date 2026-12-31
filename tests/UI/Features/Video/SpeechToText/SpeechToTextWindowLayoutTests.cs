@@ -49,6 +49,30 @@ public class SpeechToTextWindowLayoutTests : TestWithFreshSettings
         window.GetLogicalDescendants().OfType<Control>().Single(c => c.Name == name);
 
     [AvaloniaFact]
+    public async Task DeviceBadge_FollowsWorkerUpdatesBesideProgressAndLeavesTimerAlone()
+    {
+        var (window, vm, _) = BuildWindow();
+        vm.ProgressOpacity = 1;
+        vm.ProgressText = "Transcribing 42%";
+        vm.ElapsedText = "Time elapsed: 01:24";
+        var progress = Named(window, SpeechToTextWindow.ProgressPanelName);
+        var labels = progress.GetLogicalDescendants().OfType<TextBlock>().ToList();
+        var status = Assert.Single(labels, t => t.Text == vm.ProgressText);
+        var row = Assert.IsType<StackPanel>(status.Parent);
+        var badge = Assert.IsType<Border>(row.Children[1]);
+        Assert.False(badge.IsVisible);
+
+        await Task.Run(() => vm.ComputeDevice = "CUDA0");
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(badge.IsVisible);
+        Assert.Contains(badge.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == "CUDA0");
+        Assert.Contains(labels, t => t.Text == "Time elapsed: 01:24");
+
+        vm.ComputeDevice = string.Empty;
+        Assert.False(badge.IsVisible);
+    }
+
+    [AvaloniaFact]
     public void EveryChild_SitsInsideTheDefinedRows()
     {
         var (window, _, _) = BuildWindow();

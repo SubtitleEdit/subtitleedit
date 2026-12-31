@@ -94,6 +94,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
     [ObservableProperty] private double _progressValue;
     [ObservableProperty] private string _progressText;
+    [ObservableProperty] private string _computeDevice = string.Empty;
     [ObservableProperty] private string _elapsedText;
     [ObservableProperty] private string _estimatedText;
     [ObservableProperty] private bool _isReDownloadVisible;
@@ -244,6 +245,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         new(@"[^.!?。！？…]*[.!?。！？…]+[""'”’)\]]*\s*|[^.!?。！？…]+$", RegexOptions.Compiled);
     private readonly System.Timers.Timer _timerWhisper = new();
     private Process _whisperProcess = new();
+    private ComputeDeviceDetector _deviceDetector = new();
     private Process? _audioExtractProcess;
     private readonly System.Timers.Timer _timerAudioExtract = new();
     private volatile bool _windowClosing;
@@ -866,6 +868,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             if (_abort)
             {
                 _timerWhisper.Stop();
+                ComputeDevice = string.Empty;
 #pragma warning disable CA1416
                 _whisperProcess.Kill(true);
 #pragma warning restore CA1416
@@ -914,6 +917,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             if (!_whisperProcess.HasExited)
             {
+                ComputeDevice = _deviceDetector.Device;
                 var durationMs = (DateTime.UtcNow.Ticks - _startTicks) / 10_000;
                 ProgressText = GetProgressText();
 
@@ -950,6 +954,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             }
 
             _timerWhisper.Stop();
+            ComputeDevice = string.Empty;
 
             var settings = Se.Settings.Tools.AudioToText;
 
@@ -4594,6 +4599,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// </param>
     public bool TranscribeViaWhisper(string waveFileName, string videoFileName, bool retryWithoutCrispAsrVad = false)
     {
+        ComputeDevice = string.Empty;
         _crispAsrVadSuppressed = retryWithoutCrispAsrVad;
         _crispAsrVadWasUsed = false;
 
@@ -4701,8 +4707,11 @@ public partial class SpeechToTextViewModel : ObservableObject
 
         try
         {
+            // Capture this process's detector so late output cannot label the next batch item.
+            var detector = new ComputeDeviceDetector();
+            _deviceDetector = detector;
             _whisperProcess = GetWhisperProcess(engine, inputFile, model.Model.Name, language.Code, DoTranslateToEnglish,
-                OutputHandler, engineOutputFolder);
+                (_, args) => OutputHandler(detector, args), engineOutputFolder);
         }
         catch (Exception e)
         {
@@ -5444,7 +5453,7 @@ public partial class SpeechToTextViewModel : ObservableObject
         return int.TryParse(WhisperProgress.Match(text).Groups[1].Value, out pct) && pct <= 100;
     }
 
-    private void OutputHandler(object sendingProcess, DataReceivedEventArgs outLine)
+    private void OutputHandler(ComputeDeviceDetector detector, DataReceivedEventArgs outLine)
     {
         if (string.IsNullOrWhiteSpace(outLine.Data))
         {
@@ -5462,6 +5471,8 @@ public partial class SpeechToTextViewModel : ObservableObject
         {
             return;
         }
+
+        detector.Observe(data);
 
         // Check before the language guard below - the dynamic loader fails before the engine
         // prints anything else, and this must be reported even if no language is selected.
@@ -5508,10 +5519,6 @@ public partial class SpeechToTextViewModel : ObservableObject
         {
             _torchWithoutCuda = true;
         }
-        //if (data.Contains("running on: CUDA", StringComparison.OrdinalIgnoreCase))
-        //{
-        //    _runningOnCuda = true;
-        //}
 
         LogToConsole(data.Trim() + Environment.NewLine);
 
