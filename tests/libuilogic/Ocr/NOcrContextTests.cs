@@ -6,6 +6,63 @@ namespace LibUiLogicTests.Ocr;
 public class NOcrContextTests
 {
     [Theory]
+    [InlineData(5, 19, false, "y")]
+    [InlineData(0, 19, false, "Y")]
+    [InlineData(4, 15, false, "Y")]
+    [InlineData(5, 19, true, "Y")]
+    public void LowercaseYRequiresADescender(int top, int height, bool manual, string expected)
+    {
+        var glyph = Letter('Y', height);
+        var item = glyph.ImageSplitterItem!;
+        item.Baseline = 19;
+        item.Top = top;
+        NOcrCaseFixer.FixUppercaseWords([glyph], manual ? new HashSet<ImageSplitterItem2> { item } : null);
+        Assert.Equal(expected, glyph.Text);
+    }
+
+    [Theory]
+    [InlineData("theY", 3)]
+    [InlineData("lsak", 0)]
+    [InlineData("lnspector", 0)]
+    [InlineData("shouId", 4)]
+    [InlineData("l’m", 0)]
+    [InlineData("You’Il", 4)]
+    public void ManualStrokeIsPreserved(string input, int index)
+    {
+        var letters = input.Select(c => Letter(c, 19)).ToList();
+        var item = letters[index].ImageSplitterItem!;
+        item.Baseline = 19;
+        item.Top = input[index] == 'Y' ? 5 : 0;
+        NOcrCaseFixer.FixUppercaseWords(letters, new HashSet<ImageSplitterItem2> { item });
+        Assert.Equal(input, string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Theory]
+    [InlineData("NeW", 23, false, "New")]
+    [InlineData("iS that", 23, false, "is that")]
+    [InlineData("iS\nthat", 23, false, "iS\nthat")]
+    [InlineData("BesideS", 24, false, "Besides")]
+    [InlineData("BeCauSe", 23, false, "Because")]
+    [InlineData("NeW", 23, true, "NeW")]
+    [InlineData("NeW", 32, false, "NeW")]
+    [InlineData("NeW", 27, false, "NeW")]
+    [InlineData("ABC", 23, false, "ABC")]
+    public void ShortCaseTwinsUseLocalXHeight(string input, int height, bool manual, string expected)
+    {
+        var letters = input.Select(c => Letter(c, c is 'W' or 'S' or 'C' ? height : char.IsUpper(c) ? 32 : 23)).ToList();
+        foreach (var glyph in letters)
+        {
+            var item = glyph.ImageSplitterItem!;
+            item.Baseline = 32;
+            item.Top = 32 - item.NikseBitmap!.Height;
+        }
+
+        var last = letters[^1].ImageSplitterItem!;
+        NOcrCaseFixer.FixUppercaseWords(letters, manual ? new HashSet<ImageSplitterItem2> { last } : null);
+        Assert.Equal(expected, string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Theory]
     [InlineData("W", 25, 20)]
     [InlineData("č", 53, 38)]
     [InlineData("š", 53, 38)]
@@ -24,6 +81,47 @@ public class NOcrContextTests
     }
 
     [Theory]
+    [InlineData("lch weiß", "Ich weiß")]
+    [InlineData("lk wil", "Ik wil")]
+    [InlineData("lls savent", "Ils savent")]
+    [InlineData("ll sait", "Il sait")]
+    [InlineData("lst das", "Ist das")]
+    [InlineData("Von lhnen", "Von Ihnen")]
+    [InlineData("lkke", "Ikke")]
+    [InlineData("500 lm bulb", "500 lm bulb")]
+    [InlineData("II", "II")]
+    [InlineData("llegar", "llegar")]
+    [InlineData("Atiras-lhe", "Atiras-lhe")]
+    [InlineData("shouId taIk", "should talk")]
+    [InlineData("TeIl", "Tell")]
+    [InlineData("lM", "IM")]
+    [InlineData("lsak", "Isak")]
+    [InlineData("The lsland", "The Island")]
+    [InlineData("lsabelle", "Isabelle")]
+    [InlineData("also", "also")]
+    [InlineData("lsA", "lsA")]
+    [InlineData("lnspector", "Inspector")]
+    [InlineData("lmpossible", "Impossible")]
+    [InlineData("l'm", "I'm")]
+    [InlineData("l’ve", "I’ve")]
+    [InlineData("You’Il", "You’ll")]
+    [InlineData("l'lI", "I'll")]
+    [InlineData("WE'LL", "WE'LL")]
+    [InlineData("Part 'II'", "Part 'II'")]
+    [InlineData("lt's", "It's")]
+    [InlineData("lf", "If")]
+    [InlineData("l’esprit", "l’esprit")]
+    [InlineData("l'homme", "l'homme")]
+    [InlineData("l’idée", "l’idée")]
+    [InlineData("l'una", "l'una")]
+    [InlineData("l’eau", "l’eau")]
+    [InlineData("l'Italia", "l'Italia")]
+    [InlineData("Milne", "Milne")]
+    [InlineData("Al", "Al")]
+    [InlineData("l am", "I am")]
+    [InlineData("and l feel", "and I feel")]
+    [InlineData("2 l milk", "2 l milk")]
+    [InlineData("l'amour", "l'amour")]
     [InlineData("YOSHlKAZU", "YOSHIKAZU")]
     [InlineData("KOyAMA", "KOYAMA")]
     [InlineData("#YczY", "#YczY")]

@@ -2,6 +2,11 @@
 
 public class NOcrChar
 {
+    // V2 readers that predate this flag ignore the high two bits.
+    private const byte ExactOnlyFlag = 0b0100_0000;
+
+    /// <summary>Use this template only at its trained size with no mismatched strokes.</summary>
+    public bool ExactOnly { get; set; }
     public string Text { get; set; }
     public int Width { get; set; }
     public int Height { get; set; }
@@ -32,6 +37,7 @@ public class NOcrChar
         LinesForeground = new List<NOcrLine>(old.LinesForeground.Count);
         LinesBackground = new List<NOcrLine>(old.LinesBackground.Count);
         Text = old.Text;
+        ExactOnly = old.ExactOnly;
         Width = old.Width;
         Height = old.Height;
         MarginTop = old.MarginTop;
@@ -81,6 +87,7 @@ public class NOcrChar
                     return;
                 }
 
+                ExactOnly = (file[position] & ExactOnlyFlag) != 0;
                 var isShort = (file[position] & 0b0001_0000) > 0;
                 Italic = (file[position] & 0b0010_0000) > 0;
 
@@ -229,6 +236,11 @@ public class NOcrChar
     {
         var flags = 0b0001_0000;
 
+        if (ExactOnly)
+        {
+            flags |= ExactOnlyFlag;
+        }
+
         if (Italic)
         {
             flags |= 0b0010_0000;
@@ -262,6 +274,11 @@ public class NOcrChar
     private void SaveTwoBytes(Stream stream)
     {
         var flags = 0b0000_0000;
+
+        if (ExactOnly)
+        {
+            flags |= ExactOnlyFlag;
+        }
 
         if (Italic)
         {
