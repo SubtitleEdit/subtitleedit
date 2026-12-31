@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -13,9 +14,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Controls;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Features.Edit.Find;
+using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.MainHelpers;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 
 namespace UITests.Features.Main;
 
@@ -331,5 +336,222 @@ public class RightToLeftEditorTests : IDisposable
             window.Close();
             Locator.Services = previousServices;
         }
+    }
+
+    // نیم‌فاصله with an explicit ZWNJ (U+200C) between the two segments. In a
+    // left-to-right paragraph Avalonia renders this with the segments swapped, so
+    // the box must flow right-to-left for the text to read correctly.
+    private const string PersianWithZwnj = "نیم\u200Cفاصله";
+
+    private Window ShowContent(Control content)
+    {
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+        var window = new Window { Content = content, Width = 520, Height = 200 };
+        _windows.Add(window);
+        window.Show();
+        Settle(window);
+        return window;
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DialogTextBoxFollowsContentInEitherMode(bool rightToLeftMode)
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = rightToLeftMode;
+
+        var box = new TextBox();
+        ShowContent(box);
+
+        // Empty: typing starts on the side matching the active mode.
+        Assert.Equal(
+            rightToLeftMode ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+            box.FlowDirection);
+
+        box.Text = PersianWithZwnj;
+        Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+
+        // A single letter the old word-list detection missed still counts.
+        box.Text = "ژ";
+        Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+
+        box.Text = "English";
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+
+        box.Text = string.Empty;
+        Assert.Equal(
+            rightToLeftMode ? FlowDirection.RightToLeft : FlowDirection.LeftToRight,
+            box.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void AutoCompleteAndEditableComboBoxInnerTextBoxesFollowContent()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+
+        var autoComplete = new AutoCompleteBox { Text = PersianWithZwnj };
+        var comboBox = new ComboBox { IsEditable = true, Text = PersianWithZwnj };
+        var window = ShowContent(new StackPanel { Children = { autoComplete, comboBox } });
+        Settle(window);
+
+        var innerBoxes = window.GetVisualDescendants().OfType<TextBox>().ToList();
+        Assert.Equal(2, innerBoxes.Count);
+        Assert.All(innerBoxes, box => Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection));
+    }
+
+    [AvaloniaFact]
+    public void PasswordAndNumericInnerTextBoxesStayLeftToRight()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+
+        var password = new TextBox { PasswordChar = '●', Text = PersianWithZwnj };
+        var numeric = new NumericUpDown { Value = 12 };
+        var timeCode = new TimeCodeUpDown();
+        var window = ShowContent(new StackPanel { Children = { password, numeric, timeCode } });
+        Settle(window);
+
+        Assert.Equal(FlowDirection.LeftToRight, password.FlowDirection);
+
+        // Even if right-to-left text is forced into them, digits and mask literals
+        // keep their left-to-right order.
+        var innerBoxes = window.GetVisualDescendants().OfType<TextBox>()
+            .Where(box => box != password)
+            .ToList();
+        Assert.Equal(2, innerBoxes.Count);
+        foreach (var inner in innerBoxes)
+        {
+            inner.Text = PersianWithZwnj;
+            Assert.Equal(FlowDirection.LeftToRight, inner.FlowDirection);
+        }
+    }
+
+    [AvaloniaFact]
+    public void TextBlockWithRightToLeftTextFollowsContentAndLatinBlocksAreLeftAlone()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+
+        var block = new TextBlock { Text = PersianWithZwnj };
+        var latinBlock = new TextBlock { Text = "English", FlowDirection = FlowDirection.RightToLeft };
+        var inlinesBlock = new TextBlock { Inlines = new InlineCollection { new Run(PersianWithZwnj) } };
+        ShowContent(new StackPanel { Children = { block, latinBlock, inlinesBlock } });
+
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+        Assert.Equal(FlowDirection.RightToLeft, inlinesBlock.FlowDirection);
+
+        // Never held right-to-left text: the direction it was given stands.
+        Assert.Equal(FlowDirection.RightToLeft, latinBlock.FlowDirection);
+
+        // Once flipped, a block keeps following its content.
+        block.Text = "English";
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void MenuItemWithRightToLeftHeaderFollowsContent()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+
+        var menu = new Menu { Items = { new MenuItem { Header = PersianWithZwnj } } };
+        var window = ShowContent(menu);
+        Settle(window);
+
+        var header = window.GetVisualDescendants().OfType<TextBlock>()
+            .Single(block => block.Text == PersianWithZwnj);
+        Assert.Equal(FlowDirection.RightToLeft, header.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void FindWindowSearchBoxFollowsContent()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        var vm = new FindViewModel();
+        var window = new FindWindow(vm);
+        _windows.Add(window);
+        window.Show();
+        Settle(window);
+
+        vm.SearchText = PersianWithZwnj;
+        Settle(window);
+        var inner = window.GetVisualDescendants().OfType<TextBox>().Single();
+        Assert.Equal(FlowDirection.RightToLeft, inner.FlowDirection);
+
+        vm.SearchText = "English";
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, inner.FlowDirection);
+    }
+
+    private sealed class NullServiceProvider : IServiceProvider
+    {
+        public object? GetService(Type serviceType) => null;
+    }
+
+    [AvaloniaFact]
+    public void MultipleReplaceTypeInAndInlineEditorFollowContent()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        var vm = new MultipleReplaceViewModel(new WindowService(new NullServiceProvider()), new FileHelper());
+        vm.Nodes.Clear();
+        var category = new RuleTreeNode(true) { CategoryName = "c1", IsActive = true };
+        vm.Nodes.Add(category);
+        var rule = new RuleTreeNode(false)
+        {
+            Find = PersianWithZwnj,
+            ReplaceWith = "x",
+            IsActive = true,
+            Parent = category,
+            Type = MultipleReplaceType.CaseInsensitive,
+        };
+        category.SubNodes!.Add(rule);
+
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Text.", 0, 2000));
+        vm.Initialize(subtitle);
+
+        var window = new MultipleReplaceWindow(vm);
+        _windows.Add(window);
+        window.Show();
+        Settle(window);
+        vm.SelectedCategory = category;
+        Settle(window);
+
+        // The type-in row for new rules.
+        vm.NewFind = PersianWithZwnj;
+        Settle(window);
+        Assert.NotNull(vm.NewFindTextBox);
+        Assert.Equal(FlowDirection.RightToLeft, vm.NewFindTextBox!.FlowDirection);
+
+        // The inline editor created by the cell template when the rule is edited.
+        vm.SelectedNode = rule;
+        Settle(window);
+        vm.RulesTableDoubleTapped(nameof(RuleTreeNode.Find));
+        Settle(window);
+        var inlineBox = window.FocusManager?.GetFocusedElement() as TextBox;
+        Assert.NotNull(inlineBox);
+        Assert.Equal(FlowDirection.RightToLeft, inlineBox!.FlowDirection);
+    }
+
+    [Fact]
+    public void ContainsRightToLeftLetterCoversTheWholeScript()
+    {
+        Assert.True(LanguageAutoDetect.ContainsRightToLeftLetter(PersianWithZwnj));
+        Assert.True(LanguageAutoDetect.ContainsRightToLeftLetter("ژ"));
+        Assert.True(LanguageAutoDetect.ContainsRightToLeftLetter("ث"));
+        Assert.True(LanguageAutoDetect.ContainsRightToLeftLetter("ض"));
+        Assert.True(LanguageAutoDetect.ContainsRightToLeftLetter("שלום"));
+        Assert.False(LanguageAutoDetect.ContainsRightToLeftLetter("English 123"));
+        // Arabic-Indic digits alone are not letters and do not flip a box.
+        Assert.False(LanguageAutoDetect.ContainsRightToLeftLetter("١٢٣"));
+        Assert.False(LanguageAutoDetect.ContainsRightToLeftLetter(string.Empty));
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -14,10 +15,155 @@ namespace Nikse.SubtitleEdit.Features.Main.MainHelpers;
 
 internal static class RightToLeftHelper
 {
+    private static bool _textDirectionHandlersRegistered;
+
+    /// <summary>
+    /// Makes every text box and every right-to-left text block in the app follow its
+    /// content, in either mode, for its whole lifetime. Idempotent - safe to call
+    /// again (e.g. from tests).
+    ///
+    /// The main subtitle editors and the bound grid cells already did this, but
+    /// dialog boxes did not: the window pass in
+    /// <see cref="SetRightToLeftForDataGridAndText"/> runs once, only in right-to-left
+    /// mode, and before the window is shown - when it has no visual children yet, so
+    /// the walk reaches nothing. Persian text with a zero-width non-joiner (for
+    /// example نیم‌فاصله) therefore rendered with its segments swapped in Find,
+    /// Multiple Replace and every other dialog, however the mode was set. A class
+    /// handler also covers controls that only exist later: the inner text box of an
+    /// AutoCompleteBox or an editable ComboBox, inline cell editors, menu and
+    /// drop-down items, and text whose script changes while typing.
+    /// </summary>
+    internal static void RegisterTextDirectionHandlers()
+    {
+        if (_textDirectionHandlersRegistered)
+        {
+            return;
+        }
+
+        _textDirectionHandlersRegistered = true;
+
+        TextBox.TextProperty.Changed.AddClassHandler<TextBox>((box, _) => ApplyTextBoxDirection(box));
+        Control.LoadedEvent.AddClassHandler<TextBox>((box, _) => ApplyTextBoxDirection(box));
+
+        TextBlock.TextProperty.Changed.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+        TextBlock.InlinesProperty.Changed.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+        Control.LoadedEvent.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+    }
+
+    private static FlowDirection ModeDirection =>
+        Se.Settings.Appearance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+    private static void ApplyTextBoxDirection(TextBox box)
+    {
+        if (IsDirectionExcluded(box))
+        {
+            // Also undo a flip from before the box became excluded - an API key box
+            // gets its PasswordChar after its text binding is set up.
+            if (box.FlowDirection != FlowDirection.LeftToRight)
+            {
+                box.FlowDirection = FlowDirection.LeftToRight;
+            }
+
+            return;
+        }
+
+        var direction = GetTextBoxDirection(box, ModeDirection);
+        if (box.FlowDirection != direction)
+        {
+            box.FlowDirection = direction;
+        }
+    }
+
+    // Marks a text block this helper has flipped once, so it keeps following its
+    // content when the text later becomes left-to-right or empty. Blocks that never
+    // held right-to-left text are left completely alone: English labels, time codes
+    // and other left-to-right display text keep whatever direction they were given.
+    private static readonly AttachedProperty<bool> DirectionFollowsContentProperty =
+        AvaloniaProperty.RegisterAttached<TextBlock, bool>("DirectionFollowsContent", typeof(RightToLeftHelper));
+
+    private static void ApplyTextBlockDirection(TextBlock block)
+    {
+        var hasRightToLeftText = ContainsRightToLeftText(block);
+        if (!hasRightToLeftText && !block.GetValue(DirectionFollowsContentProperty))
+        {
+            return;
+        }
+
+        block.SetValue(DirectionFollowsContentProperty, true);
+        var direction = hasRightToLeftText
+            ? FlowDirection.RightToLeft
+            : GetContentDirection(block.Text, ModeDirection);
+        if (block.FlowDirection != direction)
+        {
+            block.FlowDirection = direction;
+        }
+    }
+
+    private static bool ContainsRightToLeftText(TextBlock block)
+    {
+        if (!string.IsNullOrEmpty(block.Text) && LanguageAutoDetect.ContainsRightToLeftLetter(block.Text))
+        {
+            return true;
+        }
+
+        return block.Inlines != null && ContainsRightToLeftText(block.Inlines);
+    }
+
+    private static bool ContainsRightToLeftText(InlineCollection inlines)
+    {
+        foreach (var inline in inlines)
+        {
+            if (inline is Run run && !string.IsNullOrEmpty(run.Text) &&
+                LanguageAutoDetect.ContainsRightToLeftLetter(run.Text))
+            {
+                return true;
+            }
+
+            if (inline is Span span && ContainsRightToLeftText(span.Inlines))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Password fields and the inner text boxes of the numeric and time controls keep
+    /// their left-to-right direction: their content is digits and mask literals, and
+    /// the caret and spinner logic is built around that order. The inner text box of
+    /// an AutoCompleteBox or an editable ComboBox is a plain text field and follows
+    /// its content like any other.
+    /// </summary>
+    private static bool IsDirectionExcluded(TextBox box)
+    {
+        if (box.PasswordChar != default)
+        {
+            return true;
+        }
+
+        if (IsExcludedOwner(box.TemplatedParent))
+        {
+            return true;
+        }
+
+        for (var visual = box.GetVisualParent(); visual != null; visual = visual.GetVisualParent())
+        {
+            if (IsExcludedOwner(visual) || IsExcludedOwner((visual as Control)?.TemplatedParent))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsExcludedOwner(object? owner) =>
+        owner is NumericUpDown or TimeCodeUpDown or SecondsUpDown;
+
     internal static void SetRightToLeftForDataGridAndText(Window window)
     {
-        var flowDirection = Se.Settings.Appearance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        SetFlowDirectionRecursive(window, flowDirection);
+        SetFlowDirectionRecursive(window, ModeDirection);
     }
 
     /// <summary>

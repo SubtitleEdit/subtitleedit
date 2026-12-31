@@ -3771,27 +3771,29 @@ namespace Nikse.SubtitleEdit.Core.Common
             return true;
         }
 
-        // Letters only: the lists also hold phrases (a space), joiners and vowel marks.
-        private static readonly char[] RightToLeftLetters = string.Concat(AutoDetectWordsArabic.Concat(AutoDetectWordsHebrew).Concat(AutoDetectWordsFarsi).Concat(AutoDetectWordsUrdu)).Where(char.IsLetter).Distinct().ToArray();
-
-#if NET8_0_OR_GREATER
-        private static readonly SearchValues<char> RightToLeftLetterSearchValues = SearchValues.Create(RightToLeftLetters);
-#endif
-
+        /// <summary>
+        /// True when the text holds a letter from a right-to-left script. This used to
+        /// check only the letters that happen to occur in the Arabic, Hebrew, Farsi and
+        /// Urdu word lists above, which misses letters those lists never use - a search
+        /// for the single Persian letter ژ, or a cue consisting of ث or ض, was reported
+        /// as left-to-right. The blocks below are the right-to-left scripts (Hebrew,
+        /// Arabic, Syriac, Thaana, NKo, Samaritan, Mandaic and their supplements, plus
+        /// the presentation forms); digits and punctuation in those blocks do not count.
+        /// </summary>
         public static bool ContainsRightToLeftLetter(string text)
         {
-#if NET8_0_OR_GREATER
-            return text.AsSpan().ContainsAny(RightToLeftLetterSearchValues);
-#else
-            foreach (var letter in RightToLeftLetters)
+            foreach (var c in text)
             {
-                if (text.Contains(letter))
+                if (((c >= '\u0590' && c <= '\u08FF') ||
+                     (c >= '\uFB1D' && c <= '\uFDFF') ||
+                     (c >= '\uFE70' && c <= '\uFEFF')) &&
+                    char.IsLetter(c))
                 {
                     return true;
                 }
             }
+
             return false;
-#endif
         }
 
         // Score slots, in the order the language codes are reported. LetterSets is indexed in
