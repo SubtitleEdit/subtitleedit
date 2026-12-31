@@ -5,6 +5,58 @@ namespace LibSETests.SubtitleFormats;
 
 public class NVivoTranscriptTest
 {
+    [Theory]
+    [InlineData("00:01", "00:00:03", "00:05")]
+    [InlineData("59:59", "01:00:01", "1:00:05")]
+    [InlineData("1:00:00", "01:00:20", "1:00:25")]
+    [InlineData("10:00:00", "10:00:20", "10:00:25")]
+    public void RoundTripsOnlyExplicitEndColumns(string start, string end, string next)
+    {
+        var lines = new List<string> { $"{start}\tHOST:\tFirst\t{end}", $"{next}\tGUEST:\tSecond" };
+        var source = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(source);
+        Assert.IsType<NVivoTranscript>(source.OriginalFormat);
+
+        var exported = new NVivoTranscript().ToText(new Subtitle(source), "").SplitToLines();
+        Assert.Equal(lines, exported);
+        var reopened = Subtitle.Parse(exported, ".txt");
+
+        Assert.NotNull(reopened);
+        Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+        Assert.Equal(source.Paragraphs.Select(p => p.EndTime.TotalMilliseconds), reopened.Paragraphs.Select(p => p.EndTime.TotalMilliseconds));
+        Assert.Equal(new[] { "First", "Second" }, reopened.Paragraphs.Select(p => p.Text));
+        Assert.Equal(new[] { "HOST:", "GUEST:" }, reopened.Paragraphs.Select(p => p.Actor));
+    }
+
+    [Fact]
+    public void RoundTripsEditedExplicitEndOnLastCue()
+    {
+        var source = Subtitle.Parse(new List<string> { "59:59\tHOST:\tFirst", "1:00:00\tGUEST:\tSecond\t1:00:03" }, ".txt");
+        Assert.NotNull(source);
+        source.Paragraphs[1].EndTime.TotalMilliseconds = 3_607_000;
+
+        var exported = new NVivoTranscript().ToText(source, "").SplitToLines();
+        Assert.Equal("59:59\tHOST:\tFirst", exported[0]);
+        Assert.Equal("1:00:00\tGUEST:\tSecond\t01:00:07", exported[1]);
+        var reopened = Subtitle.Parse(exported, ".txt");
+        Assert.NotNull(reopened);
+        Assert.Equal(3_607_000, reopened.Paragraphs[1].EndTime.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void ShortenedExplicitCueStillHasALaterWholeSecondEnd()
+    {
+        var source = Subtitle.Parse(new List<string> { "00:59\tHOST:\tFirst\t00:01:02", "01:03\tGUEST:\tSecond" }, ".txt");
+        Assert.NotNull(source);
+        source.Paragraphs[0].EndTime.TotalMilliseconds = 59_500;
+
+        var lines = new NVivoTranscript().ToText(source, "").SplitToLines();
+        var reopened = Subtitle.Parse(lines, ".txt");
+        Assert.NotNull(reopened);
+        Assert.Equal("First", reopened.Paragraphs[0].Text);
+        Assert.Equal(60_000, reopened.Paragraphs[0].EndTime.TotalMilliseconds);
+    }
+
     [Fact]
     public void RoundTripsAcrossTheFirstHour()
     {
@@ -14,7 +66,9 @@ public class NVivoTranscriptTest
         source.Paragraphs.Add(new Paragraph("At the hour", 3_600_000, 3_602_000) { Actor = "GUEST:" });
         source.Paragraphs.Add(new Paragraph("After the hour", 3_723_000, 3_725_000));
 
-        var parsed = Subtitle.Parse(format.ToText(source, "").SplitToLines(), ".txt");
+        var exported = format.ToText(source, "").SplitToLines();
+        Assert.All(exported, line => Assert.Equal(3, line.Split('\t').Length));
+        var parsed = Subtitle.Parse(exported, ".txt");
 
         Assert.NotNull(parsed);
         Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
