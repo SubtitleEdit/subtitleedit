@@ -10,7 +10,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
     {
         private const string Header = "Timespan\tSpeaker\tContent";
         private const string Fraction = @"[.,][0-9]{1,3}";
-        private const string TimePattern = @"(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}(?:" + Fraction + ")?";
+        private const string TimePattern = @"(?:[0-9]{1,4}:)?[0-9]{2}:[0-9]{2}(?:" + Fraction + ")?";
         private const string SpanPattern = TimePattern + @" *[-/] *" + TimePattern;
         private const string Speaker = @"[A-Z\d]+:";
         private static readonly Regex RegexSpeaker = new Regex("^" + Speaker + "$", RegexOptions.Compiled);
@@ -73,6 +73,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string ToText(Subtitle subtitle, string title)
         {
+            var tenths = Configuration.Settings.SubtitleSettings.NVivoExportTenths;
             var sb = new StringBuilder();
             var hasHeader = subtitle.Header == Header ||
                             subtitle.Paragraphs.Exists(p => !string.IsNullOrEmpty(p.Actor) && !RegexSpeaker.IsMatch(p.Actor));
@@ -85,15 +86,19 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 // NVivo maps a single timespan field and expects the same column count on every row.
                 var hasSpan = p.NVivoHasExplicitEndTime && p.DurationTotalMilliseconds > 0;
+                var start = tenths ? RoundToTenth(p.StartTime, reserveEnd: hasSpan) : p.StartTime;
+                sb.Append(EncodeTimeCode(start, hasSpan || hasHeader, tenths));
                 if (hasSpan)
                 {
-                    var minimumEnd = Math.Floor(p.StartTime.TotalMilliseconds) + 1;
-                    var end = p.EndTime.TotalMilliseconds < minimumEnd ? new TimeCode(minimumEnd) : p.EndTime;
-                    sb.Append(EncodeTimeCode(p.StartTime, true)).Append('-').Append(EncodeTimeCode(end, true));
-                }
-                else
-                {
-                    sb.Append(EncodeTimeCode(p.StartTime, hasHeader));
+                    // Keep a positive span even when both endpoints round to the same tick.
+                    var minimumEnd = Math.Floor(start.TotalMilliseconds) + (tenths ? 100 : 1);
+                    var end = tenths ? RoundToTenth(p.EndTime) : p.EndTime;
+                    if (end.TotalMilliseconds < minimumEnd)
+                    {
+                        end = new TimeCode(minimumEnd);
+                    }
+
+                    sb.Append('-').Append(EncodeTimeCode(end, true, tenths));
                 }
 
                 var actor = !hasHeader && !hasSpan && string.IsNullOrEmpty(p.Actor) ? "UNKNOWN1:" : p.Actor ?? "";
@@ -108,8 +113,21 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return value.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
         }
 
-        private static string EncodeTimeCode(TimeCode timeCode, bool fullHours)
+        private static TimeCode RoundToTenth(TimeCode timeCode, bool reserveEnd = false)
         {
+            // Going past the last representable tenth would format as 00:00:00.0.
+            var lastTenth = Math.Floor(TimeCode.MaxSupportedTotalMilliseconds / 100) - (reserveEnd ? 1 : 0);
+            var tenths = Math.Round(timeCode.TotalMilliseconds / 100, MidpointRounding.AwayFromZero);
+            return new TimeCode(Math.Min(tenths, lastTenth) * 100);
+        }
+
+        private static string EncodeTimeCode(TimeCode timeCode, bool fullHours, bool tenths)
+        {
+            if (tenths)
+            {
+                return $"{timeCode.Hours:00}:{timeCode.Minutes:00}:{timeCode.Seconds:00}.{timeCode.Milliseconds / 100}";
+            }
+
             var hours = fullHours ? $"{timeCode.Hours:00}:" : timeCode.Hours > 0 ? $"{timeCode.Hours}:" : "";
             var fraction = timeCode.Milliseconds != 0 ? $".{timeCode.Milliseconds:000}" : "";
             return $"{hours}{timeCode.Minutes:00}:{timeCode.Seconds:00}{fraction}";

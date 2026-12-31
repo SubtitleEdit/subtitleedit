@@ -226,6 +226,7 @@ public class LanguageSettings
     public string DefaultSaveAsFormat { get; set; }
     public string FavoriteSubtitleFormats { get; set; }
     public string FavoriteLanguages { get; set; }
+    public string NVivoExportTenths { get; set; }
     public string WebVttUseXTimestampMap { get; set; }
     public string AssaAutoSetResolution { get; set; }
     public string AssaAutoSetResolutionPrompt { get; set; }
@@ -711,6 +712,7 @@ public class LanguageSettings
         DefaultFormat = "Default format";
         DefaultSaveAsFormat = "Default \"Save as\" format";
         FavoriteSubtitleFormats = "Favorite subtitle formats";
+        NVivoExportTenths = "Round NVivo transcript timestamps to tenths of a second on export";
         WebVttUseXTimestampMap = "WebVTT: use X-TIMESTAMP-MAP (offset time codes on load)";
         AssaAutoSetResolution = "ASSA: set resolution (PlayResX/PlayResY) from the video when a video is opened";
         AssaAutoSetResolutionPrompt = "ASSA: ask before changing the resolution to match the video (otherwise resample automatically)";

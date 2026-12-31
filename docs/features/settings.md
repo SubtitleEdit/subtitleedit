@@ -80,6 +80,7 @@ Good to know:
 
 - **Default format** and **default save-as format**
 - **Favorite subtitle formats** and **favorite languages** — These float to the top of the pickers
+- **Round NVivo transcript timestamps to tenths of a second on export** is off by default, so NVivo files keep millisecond precision. Turn it on to write times such as `00:01:23.5`. Halfway values round up. Explicit spans last at least one tenth of a second. The setting leaves the timings in the editor unchanged.
 - **WebVTT: use X-TIMESTAMP-MAP** — Offset time codes on load
 - **ASSA: set resolution (PlayResX/PlayResY) from the video when a video is opened**, and **ASSA: ask before changing the resolution to match the video (otherwise resample automatically)**
 

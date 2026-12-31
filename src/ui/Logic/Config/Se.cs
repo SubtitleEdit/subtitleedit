@@ -1498,6 +1498,7 @@ public class Se
         ss.EbuStlMarginBottom = ebu.MarginBottom;
         ss.EbuStlNewLineRows = ebu.NewLineRows;
 
+        ss.NVivoExportTenths = Settings.Formats.NVivoExportTenths;
         ss.WebVttUseXTimestampMap = Settings.Formats.WebVttUseXTimestampMap;
         ss.WebVttUseMultipleXTimestampMap = Settings.Formats.WebVttUseMultipleXTimestampMap;
         ss.WebVttMergeLinesWithSameText = Settings.Formats.WebVttMergeLinesWithSameText;
