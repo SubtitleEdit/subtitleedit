@@ -8,23 +8,33 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class NVivoTranscript : SubtitleFormat
     {
-        private static readonly Regex RegexTimeCode = new Regex(@"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}\t[A-Z\d]+:\t", RegexOptions.Compiled);
+        private const string TimePattern = @"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}";
+        private static readonly Regex RegexTimeCode = new Regex(TimePattern + @"\t[A-Z\d]+:\t", RegexOptions.Compiled);
+        private static readonly Regex RegexTimestampOnly = new Regex(TimePattern + "$", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
 
         public override string Name => "nVivo transcript";
 
+        private static int GetTranscriptLength(List<string> lines)
+        {
+            // A final timestamp without a speaker or dialogue can mark the end of the transcript.
+            var last = lines.FindLastIndex(line => !string.IsNullOrWhiteSpace(line));
+            return last >= 0 && RegexTimestampOnly.IsMatch(lines[last].Trim()) ? last : lines.Count;
+        }
+
         public override bool IsMine(List<string> lines, string fileName)
         {
             // Use the original detection rules for mixed transcripts and for rows
             // that might have an explicit end time in the last column (Unknown 59).
-            var strict = lines.Exists(line =>
+            var length = GetTranscriptLength(lines);
+            var strict = lines.FindIndex(0, length, line =>
             {
                 var s = line.Trim();
                 return s.Length > 0 && (!RegexTimeCode.IsMatch(s) || UnknownSubtitle59.RegexTimeCodes.IsMatch(s));
-            });
+            }) >= 0;
             var subtitle = new Subtitle();
-            LoadTranscript(subtitle, lines, strict);
+            LoadTranscript(subtitle, lines, strict ? lines.Count : length, strict);
             return subtitle.Paragraphs.Count > _errorCount;
         }
 
@@ -56,15 +66,15 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
         {
-            LoadTranscript(subtitle, lines, strict: false);
+            LoadTranscript(subtitle, lines, GetTranscriptLength(lines), strict: false);
         }
 
-        private void LoadTranscript(Subtitle subtitle, List<string> lines, bool strict)
+        private void LoadTranscript(Subtitle subtitle, List<string> lines, int length, bool strict)
         {
             _errorCount = 0;
-            foreach (var line in lines)
+            for (var i = 0; i < length; i++)
             {
-                var s = line.Trim();
+                var s = lines[i].Trim();
                 if (RegexTimeCode.IsMatch(s) && (!strict || s[1] != ':'))
                 {
                     // The writer leaves tabs in the dialogue and does not pad hours.

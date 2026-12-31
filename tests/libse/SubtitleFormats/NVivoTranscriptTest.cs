@@ -86,15 +86,39 @@ public class NVivoTranscriptTest
         Assert.Equal(new double[] { 2000, 6000 }, parsed.Paragraphs.Select(p => p.EndTime.TotalMilliseconds));
     }
 
-    [Fact]
-    public void KeepsCompleteCuesBeforeATrailingTimestamp()
+    [Theory]
+    [InlineData("01:00:00", "01:00:02", "01:00:04", 3_600_000, 3_602_000)]
+    [InlineData("59:59", "1:00:00", "1:00:04", 3_599_000, 3_600_000)]
+    public void KeepsCompleteCuesBeforeATrailingTimestamp(string first, string second, string last, double start, double nextStart)
     {
-        var lines = new List<string> { "01:00:00\tHOST:\tFirst", "01:00:02\tHOST:\tSecond", "01:00:04" };
+        var lines = new List<string> { $"{first}\tHOST:\tFirst", $"{second}\tGUEST:\tSecond", last, "" };
         var parsed = Subtitle.Parse(lines, ".txt");
 
         Assert.NotNull(parsed);
         Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
         Assert.Equal(new[] { "First", "Second" }, parsed.Paragraphs.Select(p => p.Text));
+        Assert.Equal(new[] { "HOST:", "GUEST:" }, parsed.Paragraphs.Select(p => p.Actor));
+        Assert.Equal(new[] { start, nextStart }, parsed.Paragraphs.Select(p => p.StartTime.TotalMilliseconds));
+    }
+
+    [Fact]
+    public void KeepsSingleCueBeforeATrailingTimestamp()
+    {
+        var parsed = Subtitle.Parse(new List<string> { "1:00:00\tHOST:\tOnly\tline", "1:00:04" }, ".txt");
+
+        Assert.NotNull(parsed);
+        Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
+        Assert.Equal("Only line", Assert.Single(parsed.Paragraphs).Text);
+    }
+
+    [Theory]
+    [InlineData("01:00:02")]
+    [InlineData("01:00:02\tGuest:\tKeep me")]
+    public void TrailingTimestampDoesNotRelaxDetectionForMixedInput(string middle)
+    {
+        var lines = new List<string> { "01:00:00\tHOST:\tFirst", middle, "01:00:03\tHOST:\tThird", "01:00:04" };
+
+        Assert.False(new NVivoTranscript().IsMine(lines, ""));
     }
 
     [Theory]
