@@ -121,7 +121,7 @@ v5.6.0-beta4 (26th of December 2026)
 
 v5.6.0-beta3 (24th of December 2026)
 
-* Video > More > Remove swear words in speech: mute, beep or replace detected words in the audio
+* Video > More > Remove swear words in speech: mute, beep or replace detected words in the audio - thx jgrass3
 * Add an optional font name and size button to the text box - thx cosstell62-hash
 * Select, delete and reorder multiple embedded subtitle tracks at once
 * Save and reuse OpenAI Compatible API advanced profiles in Auto-translate and Batch convert - thx maskgo68
