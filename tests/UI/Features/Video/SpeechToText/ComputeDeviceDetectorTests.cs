@@ -15,6 +15,7 @@ public class ComputeDeviceDetectorTests
     [InlineData(" device = cpu ", "CPU")]
     [InlineData("using CPU", "CPU")]
     [InlineData("cpu_only", "CPU")]
+    [InlineData("whisper_backend_init_gpu: no GPU found", "CPU")]
     public void ReadsSelectedDevice(string line, string expected)
     {
         var detector = new ComputeDeviceDetector();
@@ -39,6 +40,17 @@ public class ComputeDeviceDetectorTests
         var detector = new ComputeDeviceDetector();
         detector.Observe(line);
         Assert.Empty(detector.Device);
+    }
+
+    [Fact]
+    public void FailedGpuInitializationClearsTheAttemptedDevice()
+    {
+        var detector = new ComputeDeviceDetector();
+        detector.Observe("whisper_backend_init_gpu: using CUDA0 backend");
+        detector.Observe("whisper_backend_init_gpu: failed to initialize CUDA0 backend");
+        Assert.Empty(detector.Device);
+        detector.Observe("using CPU");
+        Assert.Equal("CPU", detector.Device);
     }
 
     [Fact]

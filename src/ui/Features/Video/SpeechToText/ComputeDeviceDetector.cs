@@ -24,7 +24,16 @@ internal sealed partial class ComputeDeviceDetector
     public void Observe(string line)
     {
         line = line.Trim();
-        if (line.Equals("cpu_only", StringComparison.OrdinalIgnoreCase))
+        // whisper.cpp announces the chosen GPU before trying to initialize it.
+        // If that fails, don't keep advertising the attempted device.
+        if (line.StartsWith("whisper_backend_init_gpu: failed to initialize ", StringComparison.OrdinalIgnoreCase))
+        {
+            _device = string.Empty;
+            return;
+        }
+
+        if (line.Equals("cpu_only", StringComparison.OrdinalIgnoreCase) ||
+            line.Equals("whisper_backend_init_gpu: no GPU found", StringComparison.OrdinalIgnoreCase))
         {
             _device = "CPU";
             return;

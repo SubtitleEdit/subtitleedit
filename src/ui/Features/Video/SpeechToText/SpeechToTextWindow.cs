@@ -802,7 +802,11 @@ public class SpeechToTextWindow : Window
         };
         grid.Add(progressBar, 0, 0);
         grid.Add(times, 0, 1);
-        grid.Add(EditorChrome.MakeInlineRow(progressText, MakeDeviceBadge()), 1, 0, 1, 2);
+        // Keep the badge beside short labels and let long translations ellipsize.
+        var status = SpeechToTextChrome.WithTrailing(progressText, MakeDeviceBadge());
+        status.HorizontalAlignment = HorizontalAlignment.Left;
+        status.ColumnSpacing = 8;
+        grid.Add(status, 1, 0, 1, 2);
 
         // Shown while the view model shows its progress (ProgressOpacity), like the old fading
         // progress bar and texts.
