@@ -827,6 +827,8 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             }
             else
             {
+                AdvancedSubStationAlpha.RemoveCommentLines(subtitle);
+
                 foreach (var p in subtitle.Paragraphs)
                 {
                     var indexOfBegin = p.Text.IndexOf('{');
