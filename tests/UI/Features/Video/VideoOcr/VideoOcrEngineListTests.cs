@@ -7,9 +7,7 @@ using Nikse.SubtitleEdit.Features.Video.VideoOcr;
 namespace UITests.Features.Video.VideoOcr;
 
 /// <summary>
-/// The Video OCR engine list: ordered best-measured-first per platform, and without the
-/// pip-based Paddle Python engine - the one path that needs a manually managed Python
-/// install, while every listed engine is either built in or downloaded automatically.
+/// Video OCR recommendations respect platform availability and exclude the Python engine.
 /// </summary>
 public class VideoOcrEngineListTests
 {
@@ -21,24 +19,35 @@ public class VideoOcrEngineListTests
     }
 
     [Fact]
-    public void Engines_BestMeasuredEngineComesFirst()
+    public void Engines_FollowRecommendationOrderForPlatform()
     {
-        var first = VideoOcrEngineItem.GetEngines()[0].EngineType;
-
+        var expected = new List<OcrEngineType>();
         if (AppleVisionOcr.IsAvailable())
         {
-            Assert.Equal(OcrEngineType.AppleVision, first);
+            expected.Add(OcrEngineType.AppleVision);
         }
-        else if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
-        {
-            Assert.Equal(OcrEngineType.PaddleOcrStandalone, first);
-        }
-    }
 
-    [Fact]
-    public void Engines_CloudEngineComesLast()
-    {
-        Assert.Equal(OcrEngineType.Glm, VideoOcrEngineItem.GetEngines()[^1].EngineType);
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+        {
+            expected.Add(OcrEngineType.PaddleOcrStandalone);
+        }
+
+        expected.Add(OcrEngineType.LlamaCpp);
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        {
+            expected.Add(OcrEngineType.PaddleGlmHybrid);
+        }
+
+        if (CrispEmbedEngine.CanBeDownloaded())
+        {
+            expected.Add(OcrEngineType.CrispEmbed);
+        }
+
+        expected.Add(OcrEngineType.Ollama);
+        expected.Add(OcrEngineType.OpenAiCompatible);
+        expected.Add(OcrEngineType.Glm);
+
+        Assert.Equal(expected, VideoOcrEngineItem.GetEngines().Select(engine => engine.EngineType));
     }
 }
 
