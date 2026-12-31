@@ -165,12 +165,14 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return 29.97;
             }
 
-            if (effective > 20 && effective < 100)
+            // The editor accepts rates up to 1000 fps, including animation and high
+            // frame rate video. A bad multiplier should not discard a usable base rate.
+            if (effective >= 0.001 && effective <= 1000)
             {
                 return effective;
             }
 
-            return rate > 20 && rate < 100 ? rate : (double?)null;
+            return rate >= 0.001 && rate <= 1000 ? rate : (double?)null;
         }
 
         private static double ApplyFrameRateMultiplier(XmlElement root, double rate)

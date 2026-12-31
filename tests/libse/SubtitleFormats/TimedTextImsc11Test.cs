@@ -9,6 +9,8 @@ public class TimedTextImsc11Test
 {
     [Theory]
     [InlineData(nameof(TimedText10), "params", 60)]
+    [InlineData(nameof(TimedText10), "ttp", 120)]
+    [InlineData(nameof(TimedTextImsc11), "ttp", 15)]
     [InlineData(nameof(TimedTextImsc11), "params", 60)]
     [InlineData(nameof(TimedTextImscRosetta), "ttp", 60)]
     [InlineData(nameof(NetflixImsc11Japanese), "ttp", 24)]

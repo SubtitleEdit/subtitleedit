@@ -83,8 +83,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 previousWord = null;
             }
 
-            foreach (string json in items)
+            for (var index = 0; index < items.Count; index++)
             {
+                var json = items[index];
                 var start = parser.GetAllTagsByNameAsStrings(json, "start_time").FirstOrDefault();
                 var end = parser.GetAllTagsByNameAsStrings(json, "end_time").FirstOrDefault();
                 var content = parser.GetAllTagsByNameAsStrings(json, "content").FirstOrDefault();
@@ -113,7 +114,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     // when the opening quote immediately follows a sentence ending.
                     if (mark == "\"")
                     {
-                        straightDoubleQuoteOpen = !straightDoubleQuoteOpen;
+                        // A final mark cannot introduce another word (e.g. 12").
+                        straightDoubleQuoteOpen = !straightDoubleQuoteOpen && index + 1 < items.Count;
                     }
 
                     var category = char.GetUnicodeCategory(mark, 0);
