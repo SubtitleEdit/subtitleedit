@@ -57,13 +57,16 @@ internal static class PluginThemeColorsFactory
         // plugins always get opaque colors.
         background = Opaque(background);
         foreground = Opaque(foreground);
+        var accent = appearance.CustomAccentColor is { } custom
+            ? UiTheme.GetVisibleAccent(custom, background)
+            : UiTheme.GetThemeAccentColor(themeName);
 
         return new PluginThemeColors
         {
             IsDark = isDark,
             BackgroundColor = background.FromColorToHex(),
             ForegroundColor = foreground.FromColorToHex(),
-            AccentColor = UiTheme.GetThemeAccentColor(themeName)?.FromColorToHex() ?? appearance.FocusedButtonBackgroundColor,
+            AccentColor = accent?.FromColorToHex() ?? appearance.FocusedButtonBackgroundColor,
             BackgroundColorLighter = UiUtil.LightenColor(background, 5).FromColorToHex(),
             BackgroundColorHeader = (palette?.Header ?? UiUtil.LightenColor(background, 15)).FromColorToHex(),
             BookmarkColor = appearance.BookmarkColor,

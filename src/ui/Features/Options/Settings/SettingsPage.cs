@@ -1314,6 +1314,21 @@ public class SettingsPage : UserControl
                     UiUtil.MakeLabel(Se.Language.General.RequiresRestart).WithMarginLeft(5).WithOpacity(0.6),
                 }
             }),
+            new SettingsItem(Se.Language.Options.Settings.AccentColor, () =>
+            {
+                var picker = UiUtil.MakeColorPickerButton(_vm, nameof(_vm.DisplayedAccentColor), showAlpha: false);
+                picker[!Control.IsEnabledProperty] = new Binding(nameof(_vm.UseThemeAccentColor)) { Source = _vm, Converter = BoolConverters.Not };
+                return new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8,
+                    Children =
+                    {
+                        picker,
+                        UiUtil.MakeCheckBox(Se.Language.Options.Settings.UseThemeAccentColor, _vm, nameof(_vm.UseThemeAccentColor)),
+                    }
+                };
+            }),
             new SettingsItem(Se.Language.Options.Settings.UiFont, () => MakeFontComboBox(nameof(_vm.SelectedFontName))),
             new SettingsItem(Se.Language.Options.Settings.SubtitleTextBoxAndGridFontName,
                 () => MakeFontComboBox(nameof(_vm.SubtitleTextBoxAndGridFontName))),

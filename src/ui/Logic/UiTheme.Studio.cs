@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace Nikse.SubtitleEdit.Logic;
 
@@ -61,7 +62,9 @@ public static partial class UiTheme
         var background = new SolidColorBrush(palette.Background);
         var foreground = new SolidColorBrush(palette.Foreground);
         var selection = new SolidColorBrush(palette.Selection);
-        var accent = new SolidColorBrush(palette.Accent);
+        var accent = new SolidColorBrush(Se.Settings.Appearance.CustomAccentColor is { } custom
+            ? GetVisibleAccent(custom, palette.Background)
+            : palette.Accent);
         var rule = new SolidColorBrush(palette.Border);
 
         // Accent buttons in Fluent use different shades for light and dark. Keep all shades
@@ -97,7 +100,7 @@ public static partial class UiTheme
             Setters =
             {
                 new Setter(TextBox.SelectionBrushProperty, accent),
-                new Setter(TextBox.SelectionForegroundBrushProperty, new SolidColorBrush(palette.OnAccent)),
+                new Setter(TextBox.SelectionForegroundBrushProperty, new SolidColorBrush(EditorChrome.EditorPalette.EnsureContrast(palette.OnAccent, accent.Color))),
             },
         });
         styles.Add(new Style(x => x.OfType<Menu>().Class(MainMenuClassName))
@@ -128,7 +131,7 @@ public static partial class UiTheme
             {
                 new Setter(Border.BoxShadowProperty, new BoxShadows(new BoxShadow
                 {
-                    IsInset = true, OffsetY = -2, Color = palette.Accent,
+                    IsInset = true, OffsetY = -2, Color = accent.Color,
                 })),
             },
         });
