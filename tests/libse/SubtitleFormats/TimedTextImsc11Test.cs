@@ -60,6 +60,41 @@ public class TimedTextImsc11Test
     }
 
     [Fact]
+    public void SourceWithNoMultiplierKeepsItsIntegerFrameRate()
+    {
+        const string input = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter"
+                ttp:frameRate="25" ttp:timeBase="media" ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1.1/text">
+              <body><div><p begin="1500f" end="1525f">Test</p></div></body>
+            </tt>
+            """;
+        var settings = Configuration.Settings.SubtitleSettings;
+        var general = Configuration.Settings.General;
+        var oldRate = general.CurrentFrameRate;
+        var oldMode = settings.TimedTextImsc11TimeCodeFormat;
+        var oldSource = settings.TimedText10TimeCodeFormatSource;
+        try
+        {
+            var format = new TimedTextImsc11();
+            var subtitle = new Subtitle();
+            format.LoadSubtitle(subtitle, input.SplitToLines(), "test.ttml");
+            Assert.Equal(60000, Assert.Single(subtitle.Paragraphs).StartTime.TotalMilliseconds);
+            general.CurrentFrameRate = 29.97;
+            settings.TimedTextImsc11TimeCodeFormat = "Source";
+            var saved = format.ToText(subtitle, "test");
+            Assert.Contains("begin=\"1500f\"", saved);
+            Assert.Contains("end=\"1525f\"", saved);
+            Assert.DoesNotContain("1000 1001", saved);
+        }
+        finally
+        {
+            general.CurrentFrameRate = oldRate;
+            settings.TimedTextImsc11TimeCodeFormat = oldMode;
+            settings.TimedText10TimeCodeFormatSource = oldSource;
+        }
+    }
+
+    [Fact]
     public void NewFileUsesRowAnchorsAndColumnAlignmentForAllNineRegions()
     {
         var doc = XDocument.Parse(new TimedTextImsc11().ToText(new Subtitle(), "test"));

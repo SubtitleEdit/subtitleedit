@@ -203,7 +203,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             CopyAttribute(original.DocumentElement, xml.DocumentElement, "xml:lang");
             CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:timeBase");
             CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:frameRate");
-            CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:frameRateMultiplier");
+            // An omitted multiplier means 1:1, even if the editor's template uses an NTSC rate.
+            if (original.DocumentElement.HasAttribute("ttp:frameRate") && !original.DocumentElement.HasAttribute("ttp:frameRateMultiplier"))
+            {
+                xml.DocumentElement.RemoveAttribute("ttp:frameRateMultiplier");
+            }
+            else
+            {
+                CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:frameRateMultiplier");
+            }
+
             CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:dropMode");
 
             var originalNamespaceManager = new XmlNamespaceManager(original.NameTable);
