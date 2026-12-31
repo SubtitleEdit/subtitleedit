@@ -95,7 +95,7 @@ When the open subtitle file is changed by another program - another editor, a sc
 - **No unsaved changes:** the file is reloaded right away, and the status bar shows "Subtitle reloaded (changed outside Subtitle Edit)".
 - **Unsaved changes:** you are asked "The file ... was changed outside Subtitle Edit. Reload it and lose your changes?" Answer **No** to keep your edits; you are not asked again until the file changes once more.
 
-The reload keeps the video, the selected line, the encoding, the original subtitle in translation mode, the video offset and SMPTE timing. There is no live file watcher: the file's time stamp and size are compared when the window is activated. A converted import (for example a file opened from a video container) is not checked, and a file that is missing or empty (likely still being written) is skipped until the next time. There is no setting for this.
+The reload keeps the video, the selected line, the encoding, the original subtitle in translation mode, the video offset and SMPTE timing. Subtitle Edit compares file contents when the main window becomes active again. It checks the second subtitle on the video independently, so changes to that file can appear even if you have unsaved edits in the main subtitle. The second subtitle keeps its current style. A converted import (for example a file opened from a video container) is not checked, and a file that is missing or empty (likely still being written) is skipped until the next time. The external file change settings apply to both subtitles.
 
 ## Recent Files
 

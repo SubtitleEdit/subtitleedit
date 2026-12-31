@@ -1,3 +1,7 @@
+using Avalonia.Controls;
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
+using Nikse.SubtitleEdit.Features.Video.OpenFromUrl;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -9,7 +13,7 @@ using System.Threading.Tasks;
 namespace Nikse.SubtitleEdit.Features.Main;
 
 // Picks up edits made to the open subtitle file by another program (#15828). No live file
-// watcher: the file's time stamp and size are compared when the main window is activated again,
+// watcher: both subtitle files are checked when the main window is activated again,
 // which is when the user comes back from the other editor. The content is compared (not just the
 // time stamp, which cloud sync such as OneDrive touches after SE saves). By default unchanged work is reloaded
 // right away and unsaved work is only replaced after asking; the "file changed by another
@@ -26,6 +30,9 @@ public partial class MainViewModel
     /// which is what a later save is checked against.
     /// </summary>
     private SubtitleFileStamp? _declinedReloadStamp;
+    private SubtitleFileStamp? _secondaryStamp;
+    private SubtitleFileStamp? _declinedSecondaryStamp;
+    private string _secondaryJustify = "auto";
     private bool _checkingSubtitleFileChangedOutside;
 
     private sealed record SubtitleFileStamp(string FileName, long Length, string ContentHash)
@@ -100,13 +107,84 @@ public partial class MainViewModel
         }
     }
 
-    private async Task CheckSubtitleFileChangedOutside()
+    internal async Task CheckSubtitleFileChangedOutside()
     {
         if (!Se.Settings.General.CheckSubtitleFileChangedOutside || _checkingSubtitleFileChangedOutside || _opening || _loading || Window is not { IsActive: true } || WindowService.IsModalDialogOpen)
         {
             return;
         }
 
+        var action = Se.Settings.General.FileChangedOutsideAction;
+        if (action == nameof(FileChangedOutsideActionType.Never))
+        {
+            return;
+        }
+
+        _checkingSubtitleFileChangedOutside = true;
+        try
+        {
+            await CheckPrimaryFileChangedOutside(Window, action);
+            if (Window is { IsActive: true })
+            {
+                await CheckSecondaryFileChangedOutside(Window, action);
+            }
+        }
+        finally
+        {
+            _checkingSubtitleFileChangedOutside = false;
+        }
+    }
+
+    private async Task CheckSecondaryFileChangedOutside(Window owner, string action)
+    {
+        if (_subtitleSecondaryFileName is not { } fileName || _subtitleSecondary is not { } preview)
+        {
+            return;
+        }
+
+        var current = SubtitleFileStamp.Read(fileName);
+        if (current == null || current.Length == 0 || current == _secondaryStamp || current == _declinedSecondaryStamp)
+        {
+            return;
+        }
+
+        // The overlay is read-only. Unsaved edits in the primary grid are independent.
+        if (action == nameof(FileChangedOutsideActionType.AlwaysAsk))
+        {
+            var answer = await MessageBox.Show(owner, Se.Language.General.Warning,
+                string.Format(Se.Language.General.SubtitleFileChangedOutsideReloadX, fileName),
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            _shortcutManager.ClearKeys();
+            if (preview != _subtitleSecondary)
+            {
+                return;
+            }
+
+            if (answer != MessageBoxResult.Yes)
+            {
+                _declinedSecondaryStamp = current;
+                return;
+            }
+        }
+
+        var source = Subtitle.Parse(fileName);
+        if (source == null || source.Paragraphs.Count == 0)
+        {
+            return;
+        }
+
+        // Reuse the active style even when the user chose not to save it as a default.
+        var style = AdvancedSubStationAlpha.GetSsaStylesFromHeader(preview.Header)[0];
+        var (width, height) = AdvancedSubStationAlpha.GetPlayResolution(preview.Header);
+        _subtitleSecondary = SecondarySubtitleStyler.Build(source, style, width, height, _secondaryJustify);
+        _subtitleSecondarySource = source;
+        _secondaryStamp = current;
+        _declinedSecondaryStamp = null;
+        PushSecondarySubtitle();
+    }
+
+    private async Task CheckPrimaryFileChangedOutside(Window owner, string action)
+    {
         var fileName = GetWatchedSubtitleFileName();
         if (fileName == null || _subtitleFileStamp is not { } stamp || !IsSameFile(stamp.FileName, fileName))
         {
@@ -128,19 +206,12 @@ public partial class MainViewModel
             return;
         }
 
-        var action = Se.Settings.General.FileChangedOutsideAction;
-        if (action == nameof(FileChangedOutsideActionType.Never))
-        {
-            return;
-        }
-
-        _checkingSubtitleFileChangedOutside = true;
         try
         {
             var hasChanges = HasChanges();
             if (hasChanges || action == nameof(FileChangedOutsideActionType.AlwaysAsk))
             {
-                var answer = await MessageBox.Show(Window, Se.Language.General.Warning,
+                var answer = await MessageBox.Show(owner, Se.Language.General.Warning,
                     string.Format(hasChanges ? Se.Language.General.SubtitleFileChangedOutsideX : Se.Language.General.SubtitleFileChangedOutsideReloadX, fileName),
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != MessageBoxResult.Yes)
@@ -154,7 +225,6 @@ public partial class MainViewModel
         }
         finally
         {
-            _checkingSubtitleFileChangedOutside = false;
             _shortcutManager.ClearKeys();
         }
     }
@@ -227,7 +297,7 @@ public partial class MainViewModel
         // the open left the current work alone (it already told the user why).
         var previousStamp = _subtitleFileStamp;
         _subtitleFileStamp = null;
-        await SubtitleOpen(fileName, selectedSubtitleIndex: selectedLine, textEncoding: SelectedEncoding, skipLoadVideo: true);
+        await SubtitleOpen(fileName, selectedSubtitleIndex: selectedLine, textEncoding: SelectedEncoding, skipLoadVideo: true, keepSecondary: true);
         if (_subtitleFileStamp == null)
         {
             // The subtitle in memory is still SE's version: keep checking saves against it, or the

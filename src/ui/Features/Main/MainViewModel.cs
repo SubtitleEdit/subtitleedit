@@ -3599,10 +3599,14 @@ public partial class MainViewModel :
         _ocrImageSourceHolder.Clear();
     }
 
-    private void ResetSubtitle(SubtitleFormat? format = null, bool keepVideo = false)
+    private void ResetSubtitle(SubtitleFormat? format = null, bool keepVideo = false, bool keepSecondary = false)
     {
         ResetPlaySelection();
-        ClearSecondarySubtitle();
+        if (!keepSecondary)
+        {
+            ClearSecondarySubtitle();
+        }
+
         IsSmpteTimingEnabled = false;
         ShowColumnOriginalText = false;
         IsOriginalReadOnly = false;
@@ -5030,6 +5034,7 @@ public partial class MainViewModel :
             return;
         }
 
+        var stamp = SubtitleFileStamp.Read(fileName);
         var subtitle = Subtitle.Parse(fileName);
         if (subtitle == null)
         {
@@ -5040,6 +5045,7 @@ public partial class MainViewModel :
         if (Se.Settings.Video.SecondarySubtitleOverrideStyle && !Se.Settings.Video.SecondarySubtitleShowDialog)
         {
             _subtitleSecondary = SecondarySubtitleStyler.BuildFromSettings(subtitle, _mediaInfo);
+            _secondaryJustify = Se.Settings.Video.SecondarySubtitleJustify;
         }
         else
         {
@@ -5054,6 +5060,8 @@ public partial class MainViewModel :
 
         _subtitleSecondarySource = subtitle;
         _subtitleSecondaryFileName = fileName;
+        _secondaryStamp = stamp;
+        _declinedSecondaryStamp = null;
         PushSecondarySubtitle();
 
         // Persist the file name on the recent-file entry now rather than at the next save or
@@ -5096,7 +5104,14 @@ public partial class MainViewModel :
             vm.Initialize(subtitle, GetUpdateSubtitle(), SelectedSubtitleFormat, _mediaInfo, _videoFileName, isEditingSettings);
         });
 
-        return result.OkPressed ? result.ResultSubtitle : null;
+        if (!result.OkPressed)
+        {
+            return null;
+        }
+
+        // The current justification may be different from the saved dialog defaults.
+        _secondaryJustify = result.SelectedJustify.Code;
+        return result.ResultSubtitle;
     }
 
     /// <summary>
@@ -5112,6 +5127,7 @@ public partial class MainViewModel :
 
         try
         {
+            var stamp = SubtitleFileStamp.Read(fileName);
             var subtitle = Subtitle.Parse(fileName);
             if (subtitle == null || subtitle.Paragraphs.Count == 0)
             {
@@ -5121,6 +5137,9 @@ public partial class MainViewModel :
             _subtitleSecondary = SecondarySubtitleStyler.BuildRemembered(subtitle, _mediaInfo);
             _subtitleSecondarySource = subtitle;
             _subtitleSecondaryFileName = fileName;
+            _secondaryStamp = stamp;
+            _declinedSecondaryStamp = null;
+            _secondaryJustify = Se.Settings.Video.SecondarySubtitleOverrideStyle ? Se.Settings.Video.SecondarySubtitleJustify : "auto";
             PushSecondarySubtitle();
         }
         catch (Exception e)
@@ -5220,6 +5239,8 @@ public partial class MainViewModel :
         _subtitleSecondary = null;
         _subtitleSecondarySource = null;
         _subtitleSecondaryFileName = null;
+        _secondaryStamp = null;
+        _declinedSecondaryStamp = null;
         RefreshSubtitlePreview(); // push the removal, or the cleared secondary stays on the video
     }
 
@@ -28161,7 +28182,8 @@ public partial class MainViewModel :
         TextEncoding? textEncoding = null,
         bool skipLoadVideo = false,
         int desiredAudioTrackId = -1,
-        long videoOffsetToRestoreMs = 0)
+        long videoOffsetToRestoreMs = 0,
+        bool keepSecondary = false)
     {
         if (string.IsNullOrEmpty(fileName))
         {
@@ -28799,7 +28821,7 @@ public partial class MainViewModel :
                 VideoCloseFile();
             }
 
-            ResetSubtitle();
+            ResetSubtitle(keepSecondary: keepSecondary);
 
             AudioVisualizer?.StartPositionSeconds = 0;
             AudioVisualizer?.CurrentVideoPositionSeconds = 0;
@@ -28943,7 +28965,10 @@ public partial class MainViewModel :
 
             // After the video, so the style is sized for it - and before the write below, which
             // would otherwise persist the entry without it.
-            RestoreRememberedSecondarySubtitle(rememberedSecondaryFileName);
+            if (!keepSecondary)
+            {
+                RestoreRememberedSecondarySubtitle(rememberedSecondaryFileName);
+            }
 
             // For a video that was already open and stayed open: ResetSubtitle turned SMPTE off.
             AutoEnableSmpteTiming();
