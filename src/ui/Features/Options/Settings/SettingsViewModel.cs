@@ -220,6 +220,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<string> _favoriteSubtitleFormats;
     [ObservableProperty] private string? _selectedFavoriteSubtitleFormat;
 
+    [ObservableProperty] private bool _nVivoExportTenths;
     [ObservableProperty] private bool _webVttUseXTimestampMap;
     [ObservableProperty] private bool _assaAutoSetResolution;
     [ObservableProperty] private bool _assaAutoSetResolutionPrompt;
@@ -1069,6 +1070,7 @@ public partial class SettingsViewModel : ObservableObject
             SelectedSaveSubtitleFormat = SaveSubtitleFormats.FirstOrDefault() ?? string.Empty;
         }
 
+        NVivoExportTenths = Se.Settings.Formats.NVivoExportTenths;
         WebVttUseXTimestampMap = Se.Settings.Formats.WebVttUseXTimestampMap;
         AssaAutoSetResolution = Se.Settings.Assa.AutoSetResolution;
         AssaAutoSetResolutionPrompt = Se.Settings.Assa.AutoSetResolutionPrompt;
@@ -2048,6 +2050,7 @@ public partial class SettingsViewModel : ObservableObject
         general.DefaultSubtitleFormat = SelectedDefaultSubtitleFormat;
         general.DefaultSaveAsFormat = SelectedSaveSubtitleFormat;
 
+        Se.Settings.Formats.NVivoExportTenths = NVivoExportTenths;
         Se.Settings.Formats.WebVttUseXTimestampMap = WebVttUseXTimestampMap;
         Se.Settings.Assa.AutoSetResolution = AssaAutoSetResolution;
         Se.Settings.Assa.AutoSetResolutionPrompt = AssaAutoSetResolutionPrompt;

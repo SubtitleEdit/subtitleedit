@@ -101,6 +101,7 @@ namespace Nikse.SubtitleEdit.Core.Settings
         public int FcpFontSize { get; set; }
         public string FcpFontName { get; set; }
 
+        public bool NVivoExportTenths { get; set; }
         public bool WebVttUseXTimestampMap { get; set; }
         public bool WebVttUseMultipleXTimestampMap { get; set; }
         public bool WebVttMergeLinesWithSameText { get; set; }

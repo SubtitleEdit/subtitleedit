@@ -5,6 +5,75 @@ namespace LibSETests.SubtitleFormats;
 
 public class NVivoTranscriptTest
 {
+    [Theory]
+    [InlineData(1249, 1550, "00:00:01.2-00:00:01.6", 1200, 1600)]
+    [InlineData(1250, 1251, "00:00:01.3-00:00:01.4", 1300, 1400)]
+    [InlineData(59_949, 59_950, "00:00:59.9-00:01:00.0", 59_900, 60_000)]
+    [InlineData(3_599_999, 3_600_001, "01:00:00.0-01:00:00.1", 3_600_000, 3_600_100)]
+    [InlineData(359_999_950, 360_000_123, "100:00:00.0-100:00:00.1", 360_000_000, 360_000_100)]
+    [InlineData(35_999_999_950d, 35_999_999_999d, "9999:59:59.8-9999:59:59.9", 35_999_999_800d, 35_999_999_900d)]
+    public void RoundTripsTenthsWithoutChangingSource(double start, double end, string span, double roundedStart, double roundedEnd)
+    {
+        var settings = Configuration.Settings.SubtitleSettings;
+        var previous = settings.NVivoExportTenths;
+        try
+        {
+            settings.NVivoExportTenths = true;
+            var cue = new Paragraph("Hello", start, end) { Actor = "HOST:", NVivoHasExplicitEndTime = true };
+            var source = new Subtitle { Paragraphs = { cue } };
+            var format = new NVivoTranscript();
+            var text = format.ToText(source, "");
+            Assert.Equal($"{span}\tHOST:\tHello", text);
+            Assert.Equal(start, cue.StartTime.TotalMilliseconds);
+            Assert.Equal(end, cue.EndTime.TotalMilliseconds);
+
+            var reopened = Subtitle.Parse(text.SplitToLines(), ".txt");
+            Assert.NotNull(reopened);
+            Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+            var parsed = Assert.Single(reopened.Paragraphs);
+            Assert.Equal(roundedStart, parsed.StartTime.TotalMilliseconds);
+            Assert.Equal(roundedEnd, parsed.EndTime.TotalMilliseconds);
+            Assert.True(parsed.NVivoHasExplicitEndTime);
+            Assert.Equal(text, format.ToText(reopened, ""));
+        }
+        finally
+        {
+            settings.NVivoExportTenths = previous;
+        }
+    }
+
+    [Fact]
+    public void TenthsOnlyAffectExportAndKeepInferredEndsImplicit()
+    {
+        var settings = Configuration.Settings.SubtitleSettings;
+        var previous = settings.NVivoExportTenths;
+        try
+        {
+            settings.NVivoExportTenths = true;
+            var source = Subtitle.Parse(new List<string> { "00:01.021\tHOST:\tFirst", "00:01.049\tGUEST:\tSecond" }, ".txt");
+            Assert.NotNull(source);
+            var format = new NVivoTranscript();
+            var lines = format.ToText(source, "").SplitToLines();
+            Assert.Equal(new[] { "00:00:01.0\tHOST:\tFirst", "00:00:01.0\tGUEST:\tSecond" }, lines);
+            var reopened = Subtitle.Parse(lines, ".txt");
+            Assert.NotNull(reopened);
+            Assert.IsType<NVivoTranscript>(reopened.OriginalFormat);
+            Assert.Equal(2, reopened.Paragraphs.Count);
+            Assert.All(reopened.Paragraphs, p =>
+            {
+                Assert.False(p.NVivoHasExplicitEndTime);
+                Assert.True(p.DurationTotalMilliseconds > 0);
+            });
+
+            settings.NVivoExportTenths = false;
+            Assert.Equal(new[] { "00:01.021\tHOST:\tFirst", "00:01.049\tGUEST:\tSecond" }, format.ToText(source, "").SplitToLines());
+        }
+        finally
+        {
+            settings.NVivoExportTenths = previous;
+        }
+    }
+
     [Fact]
     public void HeaderlessTimespanCanHaveAnEmptySpeaker()
     {

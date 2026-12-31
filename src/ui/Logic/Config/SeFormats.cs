@@ -18,6 +18,8 @@ public class SeFormats
     // The "$Name = value" header written at the top of every DVD Studio Pro .STL file (#17396).
     public string DvdStudioProHeader { get; set; }
 
+    public bool NVivoExportTenths { get; set; }
+
     // WebVTT "X-TIMESTAMP-MAP" header offsets every cue on load (e.g. MPEGTS:900000 = +10s).
     // On by default to match the spec; can be turned off for files where the offset is unwanted.
     public bool WebVttUseXTimestampMap { get; set; }
