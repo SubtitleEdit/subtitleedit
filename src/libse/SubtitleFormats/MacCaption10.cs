@@ -11,7 +11,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
     public class MacCaption10 : SubtitleFormat
     {
-        private static readonly Regex RegexTimeCodes = new Regex(@"^\d\d:\d\d:\d\d:\d\d\t", RegexOptions.Compiled);
+        private static readonly Regex RegexTimeCodes = new Regex(@"^(\d\d):(\d\d):(\d\d):(\d\d)\t", RegexOptions.Compiled);
 
         public override string Extension => ".mcc";
 
@@ -246,43 +246,40 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             _errorCount = 0;
             subtitle.Paragraphs.Clear();
             var timeCodeList = new List<TimeCode>();
-            var header = new StringBuilder();
+            var frameMilliseconds = ClosedCaptionBytes.GetFrameMilliseconds("30DF");
             var state = new CommandState();
             var frames = new List<KeyValuePair<long, Cea608.CcData[]>>();
-            char[] splitChars = { ':', ';', ',' };
             // Flush on the last caption packet even when comments or blank lines follow it.
             var lastPacketIndex = lines.FindLastIndex(IsTimeCodeLine);
             for (var index = 0; index < lines.Count; index++)
             {
                 var line = lines[index];
                 var s = line.Trim();
-                if (string.IsNullOrEmpty(s) || s.StartsWith("//", StringComparison.Ordinal) || s.StartsWith("File Format=MacCaption_MCC", StringComparison.Ordinal) || s.StartsWith("UUID=", StringComparison.Ordinal) ||
-                    s.StartsWith("Creation Program=", StringComparison.Ordinal) || s.StartsWith("Creation Date=", StringComparison.Ordinal) || s.StartsWith("Creation Time=", StringComparison.Ordinal) ||
-                    s.StartsWith("Code Rate=", StringComparison.Ordinal) || s.StartsWith("Time Code Rate=", StringComparison.Ordinal))
+                if (s.StartsWith("Time Code Rate=", StringComparison.OrdinalIgnoreCase) ||
+                    s.StartsWith("Code Rate=", StringComparison.OrdinalIgnoreCase))
                 {
-                    header.AppendLine(line);
+                    frameMilliseconds = ClosedCaptionBytes.GetFrameMilliseconds(s.Substring(s.IndexOf('=') + 1).Trim());
+                    continue;
                 }
-                else
+
+                var match = RegexTimeCodes.Match(s);
+                if (!match.Success)
                 {
-                    var match = RegexTimeCodes.Match(s);
-                    if (!match.Success)
-                    {
-                        continue;
-                    }
-
-                    var startTime = DecodeTimeCodeFrames(s.Substring(0, match.Length - 1), splitChars);
-                    var ancData = s.Substring(match.Index + match.Length).Trim();
-                    var text = GetTextAndCcData(timeCodeList.Count, ancData, index == lastPacketIndex, state, out var ccData);
-                    frames.Add(new KeyValuePair<long, Cea608.CcData[]>((long)Math.Round(startTime.TotalMilliseconds), ccData));
-                    timeCodeList.Add(startTime);
-                    if (string.IsNullOrEmpty(text))
-                    {
-                        continue;
-                    }
-
-                    var p = new Paragraph(new TimeCode(timeCodeList[state.StartLineIndex].TotalMilliseconds), new TimeCode(startTime.TotalMilliseconds), text);
-                    subtitle.Paragraphs.Add(p);
+                    continue;
                 }
+
+                var startTime = new TimeCode(Math.Round(SccBytePairs.ToMilliseconds(match, frameMilliseconds)));
+                var ancData = s.Substring(match.Index + match.Length).Trim();
+                var text = GetTextAndCcData(timeCodeList.Count, ancData, index == lastPacketIndex, state, out var ccData);
+                frames.Add(new KeyValuePair<long, Cea608.CcData[]>((long)startTime.TotalMilliseconds, ccData));
+                timeCodeList.Add(startTime);
+                if (string.IsNullOrEmpty(text))
+                {
+                    continue;
+                }
+
+                var p = new Paragraph(new TimeCode(timeCodeList[state.StartLineIndex].TotalMilliseconds), new TimeCode(startTime.TotalMilliseconds), text);
+                subtitle.Paragraphs.Add(p);
             }
 
             // Most MCC files (e.g. from MacCaption or a CEA-608 upconvert) carry CEA-608 in the

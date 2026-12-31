@@ -16,6 +16,37 @@ public class StatisticsTests
     }
 
     [AvaloniaFact]
+    public void CalculatingFileLengthPreservesOriginalImscHeader()
+    {
+        const string header = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
+              <head><metadata><ttm:desc>Keep me</ttm:desc></metadata></head>
+              <body/>
+            </tt>
+            """;
+        var subtitle = new Subtitle { Header = header };
+        subtitle.Paragraphs.Add(new Paragraph("Test", 1000, 2000));
+        var vm = new StatisticsViewModel(new StubFileHelper(), null!);
+
+        vm.Initialize(subtitle, new TimedTextImsc11(), "test.ttml");
+
+        Assert.Equal(header, subtitle.Header);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("<i>hel</i>lo there")]
+    [InlineData("<font color=\"red\">hello there</font>")]
+    [InlineData("hel<b>lo</b> there")]
+    [InlineData("hello\u00a0there")]
+    public void FrequenciesGroupLinesAndWordsByVisibleText(string styled)
+    {
+        var vm = Calculate(new Paragraph(styled, 0, 1000), new Paragraph("hello there", 1200, 2200));
+
+        Assert.Equal($"2: hello{Environment.NewLine}2: there", vm.TextMostUsedWords.Trim());
+        Assert.Equal("2: hello there", vm.TextMostUsedLines.Trim());
+    }
+
+    [AvaloniaFact]
     public void OverlapsOnly_ReportTheLeastNegativeGapAndItsCue()
     {
         var vm = Calculate(new Paragraph("One", 0, 2000), new Paragraph("Two", 1500, 3000),
@@ -28,11 +59,14 @@ public class StatisticsTests
     [AvaloniaTheory]
     [InlineData("\n")]
     [InlineData("\r\n")]
+    [InlineData("\u00a0")]
+    [InlineData("\u202f")]
     [InlineData("\t")]
     public void WordCountsSplitAtWhitespaceAndUseTheSameTieBreakAsTheReport(string separator)
     {
         var text = "Good" + separator + "morning";
         var vm = Calculate(new Paragraph(text, 0, 1000), new Paragraph(text, 1200, 2200));
+        Assert.Equal("4", vm.KpiWords);
         Assert.Equal(new[] { "Good", "morning" }, vm.TopWords.Select(item => item.Text));
         Assert.Equal($"2: Good{Environment.NewLine}2: morning", vm.TextMostUsedWords.Trim());
     }
