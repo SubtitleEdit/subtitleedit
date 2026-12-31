@@ -76,6 +76,66 @@ public class NVivoTranscriptTest
     }
 
     [Fact]
+    public void ReadsExplicitEndAfterACueWithInferredEnd()
+    {
+        var lines = new List<string> { "01:00:00\tHOST:\tFirst", "01:00:02\tGUEST:\tSecond\t01:00:03" };
+        var parsed = Subtitle.Parse(lines, ".txt");
+
+        Assert.NotNull(parsed);
+        Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
+        Assert.Equal(new[] { "First", "Second" }, parsed.Paragraphs.Select(p => p.Text));
+        Assert.Equal(new[] { "HOST:", "GUEST:" }, parsed.Paragraphs.Select(p => p.Actor));
+        Assert.Equal(new double[] { 3_601_999, 3_603_000 }, parsed.Paragraphs.Select(p => p.EndTime.TotalMilliseconds));
+    }
+
+    [Theory]
+    [InlineData("01:00:00", "01:00:20")]
+    [InlineData("1:00:00", "1:00:20")]
+    public void KeepsLongExplicitEndBeforeAnotherCue(string start, string end)
+    {
+        var lines = new List<string> { $"{start}\tHOST:\tFirst\tcontinued\t{end}", "1:00:25\tGUEST:\tSecond", "1:00:28" };
+        var parsed = Subtitle.Parse(lines, ".txt");
+
+        Assert.NotNull(parsed);
+        Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
+        Assert.Equal(new[] { "First continued", "Second" }, parsed.Paragraphs.Select(p => p.Text));
+        Assert.Equal(3_620_000, parsed.Paragraphs[0].EndTime.TotalMilliseconds);
+    }
+
+    [Theory]
+    [InlineData("59:59", "1:00:00", "01:00:01")]
+    [InlineData("00:59:59", "01:00:00", "01:00:01")]
+    public void InfersEndTimesOnBothSidesOfAnExplicitCue(string first, string second, string end)
+    {
+        var lines = new List<string>
+        {
+            $"{first}\tHOST:\tFirst", $"{second}\tGUEST:\tSecond\t{end}",
+            "01:00:03\tHOST:\tThird", "01:00:05\tGUEST:\tFourth",
+        };
+        var parsed = Subtitle.Parse(lines, ".txt");
+
+        Assert.NotNull(parsed);
+        Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
+        Assert.Equal(4, parsed.Paragraphs.Count);
+        Assert.Equal(new double[] { 3_599_999, 3_601_000, 3_604_999 }, parsed.Paragraphs.Take(3).Select(p => p.EndTime.TotalMilliseconds));
+    }
+
+    [Theory]
+    [InlineData("01:00:03", "01:00:03")]
+    [InlineData("At\t12:30", "At 12:30")]
+    [InlineData("At\t00:59:59", "At 00:59:59")]
+    [InlineData("At\t01:60:00", "At 01:60:00")]
+    public void KeepsDialogueThatResemblesAnEndTime(string dialogue, string expected)
+    {
+        var lines = new List<string> { "01:00:00\tHOST:\tFirst", $"01:00:02\tGUEST:\t{dialogue}" };
+        var parsed = Subtitle.Parse(lines, ".txt");
+
+        Assert.NotNull(parsed);
+        Assert.IsType<NVivoTranscript>(parsed.OriginalFormat);
+        Assert.Equal(expected, parsed.Paragraphs[1].Text);
+    }
+
+    [Fact]
     public void LeavesExplicitEndTimesToUnknown59()
     {
         var lines = new List<string> { "00:00:01\t1:\tHello\t00:00:02", "00:00:05\t2:\tGoodbye\t00:00:06" };
