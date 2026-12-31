@@ -236,6 +236,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         header.AppendLine(line);
                     }
                 }
+                else if (subtitle.Paragraphs.Count == 0 && line.StartsWith("[re:", StringComparison.Ordinal) && line.TrimEnd().EndsWith(']')) // editor
+                {
+                    header.AppendLine(line);
+                }
                 else if (line.StartsWith("[ve:", StringComparison.Ordinal)) // editor version
                 {
                     if (subtitle.Paragraphs.Count < 1)
