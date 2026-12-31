@@ -19,4 +19,5 @@ public enum OcrEngineType
     CrispEmbed,
     AppleVision,
     OpenAiCompatible,
+    PaddleGlmHybrid,
 }

@@ -64,6 +64,11 @@ public partial class VideoOcrEngineSettingsViewModel : ObservableObject
 
         switch (engine.EngineType)
         {
+            case OcrEngineType.PaddleGlmHybrid:
+                BackendLabel = "PaddleOCR Small + " + VideoOcrPaddleBatch.GlmModel.DisplayName;
+                HasTimeout = true;
+                TimeoutMinutes = Math.Max(1, Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes);
+                break;
             case OcrEngineType.PaddleOcrStandalone:
                 HasInstallFolder = true;
                 InstallFolder = Se.PaddleOcrFolder;
@@ -108,6 +113,17 @@ public partial class VideoOcrEngineSettingsViewModel : ObservableObject
 
         switch (_engine.EngineType)
         {
+            case OcrEngineType.PaddleGlmHybrid:
+                IsInstalled = VideoOcrPaddleBatch.HasLocalFiles;
+                if (IsInstalled)
+                {
+                    SetStatus(Se.Language.General.Installed, 0x4C, 0xAF, 0x50);
+                }
+                else
+                {
+                    SetStatus(Se.Language.General.NotInstalled, 0xF4, 0x43, 0x36);
+                }
+                break;
             case OcrEngineType.PaddleOcrStandalone:
                 // Engine binary plus the models folder - the same test the combo's status dot uses.
                 IsInstalled = PaddleOcrInstallHelper.IsStandaloneInstalled();
@@ -192,6 +208,11 @@ public partial class VideoOcrEngineSettingsViewModel : ObservableObject
         if (HasTimeout && _engine?.EngineType == OcrEngineType.Ollama)
         {
             Se.Settings.Ocr.OllamaOcrTimeoutMinutes = Math.Max(1, TimeoutMinutes);
+        }
+
+        if (_engine?.EngineType == OcrEngineType.PaddleGlmHybrid)
+        {
+            Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes = Math.Max(1, TimeoutMinutes);
         }
 
         OkPressed = true;

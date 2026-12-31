@@ -320,6 +320,11 @@ public class VideoOcrWindow : Window
         // Paddle OCR settings
         var paddlePanel = new StackPanel { Orientation = Orientation.Vertical, Spacing = 4 };
         AddLabeledSetting(paddlePanel, Se.Language.General.Language, comboPaddleLanguage);
+        var hybridButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        hybridButtons.Children.Add(UiUtil.MakeButton(vm.DownloadHybridCommand, IconNames.Download, Se.Language.General.Download));
+        hybridButtons.Children.Add(MakeLlamaCppServerButton(vm));
+        hybridButtons.Bind(StackPanel.IsVisibleProperty, new Binding(nameof(vm.IsHybridEngine)) { Source = vm });
+        paddlePanel.Children.Add(hybridButtons);
         paddlePanel.Bind(StackPanel.IsVisibleProperty, new Binding(nameof(vm.IsPaddleEngine)) { Source = vm });
         engineRows.Children.Add(paddlePanel);
 
@@ -529,6 +534,10 @@ public class VideoOcrWindow : Window
             case OcrEngineType.PaddleOcrStandalone:
                 return PaddleOcrInstallHelper.IsStandaloneInstalled()
                     ? DownloadDotStatus.UpToDate
+                    : DownloadDotStatus.NotInstalled;
+            case OcrEngineType.PaddleGlmHybrid:
+                return VideoOcrPaddleBatch.HasLocalFiles
+                    ? LlamaCppDownloadHelper.GetEngineDotStatus()
                     : DownloadDotStatus.NotInstalled;
             case OcrEngineType.LlamaCpp:
                 return LlamaCppDownloadHelper.GetEngineDotStatus();

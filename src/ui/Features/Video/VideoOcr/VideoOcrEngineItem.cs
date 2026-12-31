@@ -29,9 +29,7 @@ public class VideoOcrEngineItem
     /// Paddle Standalone was next and is by far the fastest batch engine on Windows/Linux;
     /// the local VLM engines (CrispEmbed / llama.cpp, both defaulting to GLM-OCR) follow at
     /// roughly 1 s/frame; Ollama needs a user-managed install and the GLM API needs a key,
-    /// so they close the list. The pip-based Paddle Python engine was dropped from this list:
-    /// getting a matching Python + paddle install working is the most support-heavy path,
-    /// and every remaining engine is either built in or downloaded automatically.
+    /// so they close the list. On macOS only the hybrid requires a Python Paddle install.
     /// </summary>
     public static List<VideoOcrEngineItem> GetEngines()
     {
@@ -47,6 +45,13 @@ public class VideoOcrEngineItem
         if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
         {
             list.Add(new("Paddle OCR Standalone", OcrEngineType.PaddleOcrStandalone, "Local OCR engine (downloaded automatically) - fast and accurate"));
+        }
+
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        {
+            list.Add(new("PaddleOCR Small + GLM-OCR", OcrEngineType.PaddleGlmHybrid,
+                "Local hybrid OCR. GLM-OCR rechecks short or uncertain Paddle results on the original frame." +
+                (OperatingSystem.IsMacOS() ? " Requires Python with paddleocr 3.7+ and paddlepaddle." : string.Empty)));
         }
 
         if (CrispEmbedEngine.CanBeDownloaded())
