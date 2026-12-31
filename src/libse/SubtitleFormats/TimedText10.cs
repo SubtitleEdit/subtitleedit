@@ -126,13 +126,35 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 : DefaultTickRate;
         }
 
-        internal static string ConvertToTimeString(TimeCode time, long tickRate = DefaultTickRate)
+        private static double GetFrameOffsetRate(XmlDocument xml)
         {
-            return ConvertToTimeString(time, Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat, tickRate);
+            var root = xml.DocumentElement;
+            if (!int.TryParse(root.GetAttribute("frameRate", TtmlParameterNamespace), NumberStyles.Integer, CultureInfo.InvariantCulture, out var rate) || rate <= 0)
+            {
+                // A new TTML document may not declare a frame rate yet.
+                var fps = Configuration.Settings.General.CurrentFrameRate;
+                rate = (int)Math.Round(fps, MidpointRounding.AwayFromZero);
+                root.SetAttribute("frameRate", TtmlParameterNamespace, rate.ToString(CultureInfo.InvariantCulture));
+                if (Math.Abs(fps - rate * 1000.0 / 1001) < 0.001)
+                {
+                    root.SetAttribute("frameRateMultiplier", TtmlParameterNamespace, "1000 1001");
+                }
+            }
+
+            var multiplier = root.GetAttribute("frameRateMultiplier", TtmlParameterNamespace).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            if (multiplier.Length == 2 &&
+                int.TryParse(multiplier[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var numerator) && numerator > 0 &&
+                int.TryParse(multiplier[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var denominator) && denominator > 0)
+            {
+                return rate * (double)numerator / denominator;
+            }
+
+            return rate;
         }
 
-        internal static string ConvertToTimeString(TimeCode time, string timeCodeFormat, long tickRate = DefaultTickRate)
+        internal static string ConvertToTimeString(TimeCode time, XmlDocument xml, string timeCodeFormat = null)
         {
+            timeCodeFormat ??= Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormat;
             timeCodeFormat = timeCodeFormat.Trim().ToLowerInvariant();
             if (timeCodeFormat == "source" && !string.IsNullOrWhiteSpace(Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource))
             {
@@ -146,10 +168,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     return string.Format(CultureInfo.InvariantCulture, "{0:0.0##}s", time.TotalSeconds);
                 case "milliseconds":
                     return string.Format(CultureInfo.InvariantCulture, "{0}ms", time.TotalMilliseconds);
+                case "frames":
+                    var frames = MillisecondsToFrames(time.TotalMilliseconds, GetFrameOffsetRate(xml));
+                    return frames.ToString(CultureInfo.InvariantCulture) + "f";
                 case "ticks":
                     // At low tick rates rounding to whole ticks can collapse a short cue.
                     // TTML allows fractional ticks, but not exponential notation.
-                    return (time.TotalSeconds * tickRate).ToString("0.#########", CultureInfo.InvariantCulture) + "t";
+                    return (time.TotalSeconds * GetTickRate(xml)).ToString("0.#########", CultureInfo.InvariantCulture) + "t";
                 case "hh:mm:ss.ms":
                     return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}.{3:000}", time.Hours, time.Minutes, time.Seconds, time.Milliseconds);
                 case "hh:mm:ss.ms-two-digits":
@@ -588,9 +613,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            var tickRate = GetTickRate(xml);
             XmlAttribute start = xml.CreateAttribute("begin");
-            start.InnerText = ConvertToTimeString(p.StartTime, tickRate);
+            start.InnerText = ConvertToTimeString(p.StartTime, xml);
             paragraph.Attributes.Append(start);
 
             XmlAttribute id = xml.CreateAttribute("xml:id");
@@ -598,7 +622,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             paragraph.Attributes.Append(id);
 
             XmlAttribute end = xml.CreateAttribute("end");
-            end.InnerText = ConvertToTimeString(p.EndTime, tickRate);
+            end.InnerText = ConvertToTimeString(p.EndTime, xml);
             paragraph.Attributes.Append(end);
 
             if (!string.IsNullOrEmpty(region))
@@ -1570,7 +1594,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             if (frames)
             {
-                Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = "frames";
+                Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = "hh:mm:ss:ff";
                 return new TimeCode(int.Parse(parts[0]), int.Parse(parts[1]), int.Parse(parts[2]), FramesToMillisecondsMax999(int.Parse(parts[3]), frameRate));
             }
 
