@@ -113,4 +113,40 @@ public class SpeechToTextResultFilesTests : TestWithFreshSettings
         Assert.False(File.Exists(input));
         Assert.Equal(Srt + "old", File.ReadAllText(source + ".srt"));
     }
+
+    [AvaloniaFact]
+    public void PromptContainingOutputOption_DoesNotDisablePrivateOutputDirectory()
+    {
+        var vm = CreateViewModel();
+        var engine = new WhisperEnginePurfviewFasterWhisperXxl
+        {
+            CommandLineParameter = "--initial_prompt \"use -o source here\""
+        };
+
+        Assert.Equal($"--output_dir \"{vm.GetSttTempFolder()}\" ",
+            vm.PrepareResultFiles(engine, Path.Combine(_folder, "movie.mkv")));
+    }
+
+    [AvaloniaFact]
+    public void ExplicitOutputFile_OnlyLoadsChangedResult_AndLeavesItOnDisk()
+    {
+        var vm = CreateViewModel();
+        var prefix = Path.Combine(_folder, "custom name");
+        var engine = new WhisperEngineCpp { CommandLineParameter = $"-of \"{prefix}\"" };
+        var input = Path.Combine(vm.GetSttTempFolder(), "audio.wav");
+        File.WriteAllText(prefix + ".json", """{"transcription":[{"text":"stale"}]}""");
+        File.WriteAllText(prefix + ".srt", Srt + "old");
+        vm.PrepareResultFiles(engine, input);
+        Assert.False(vm.GetResultFromSrt(out _));
+
+        File.WriteAllText(prefix + ".srt", Srt + "new transcription");
+        Assert.True(vm.GetResultFromSrt(out var results));
+        Assert.Equal("new transcription", Assert.Single(results).Text);
+
+        vm.PrepareResultFiles(engine, input);
+        Assert.False(vm.GetResultFromSrt(out _));
+        vm.DeleteTempFiles();
+        Assert.Equal(Srt + "new transcription", File.ReadAllText(prefix + ".srt"));
+        Assert.True(File.Exists(prefix + ".json"));
+    }
 }

@@ -20,14 +20,12 @@ internal sealed class SpeechToTextResultFiles
     public SpeechToTextResultFiles(string input, string runFolder, string arguments, bool usesOutputDirectory,
         string workingDirectory, bool purfview)
     {
-        var option = usesOutputDirectory ? @"--output_dir|-o" : @"--output-file|-of";
-        var match = Regex.Match(arguments, $@"(?:^|\s)(?:{option})(?:\s+|=)(?:""([^""]+)""|(\S+))");
-        var target = match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value;
+        var target = GetOutputTarget(arguments, usesOutputDirectory);
         string stem;
         if (usesOutputDirectory)
         {
             var directory = runFolder;
-            if (!match.Success)
+            if (target == null)
             {
                 OutputDirectoryArgument = $"--output_dir \"{runFolder}\" ";
             }
@@ -43,7 +41,7 @@ internal sealed class SpeechToTextResultFiles
 
             stem = Path.Combine(directory, Path.GetFileNameWithoutExtension(input));
         }
-        else if (match.Success)
+        else if (target != null)
         {
             stem = Path.GetFullPath(target, workingDirectory);
         }
@@ -62,6 +60,17 @@ internal sealed class SpeechToTextResultFiles
 
         Track(stem + ".srt");
         Track(stem + ".vtt");
+    }
+
+    private static string? GetOutputTarget(string arguments, bool usesOutputDirectory)
+    {
+        // Skip quoted text such as --initial_prompt "use -o source here". Treating it as
+        // an option would suppress the run folder and let the engine write beside the input.
+        var option = usesOutputDirectory ? "--output_dir|-o" : "--output-file|-of";
+        var pattern = $@"""(?:\\.|[^""\\])*""|(?:^|\s)(?:{option})(?:\s+|=)(?:""(?<path>[^""]+)""|(?<path>\S+))";
+        return Regex.Matches(arguments, pattern)
+            .Select(m => m.Groups["path"])
+            .LastOrDefault(group => group.Success)?.Value;
     }
 
     private void Track(string path) => _before[path] = Stamp(path);
