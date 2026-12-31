@@ -5,7 +5,7 @@ Subtitle Edit Changelog
 
 v5.6.0-beta6 (30th of December 2026)
 
-* Introduce "Add track..." and allow creating subtitles directly on the selected timeline track - thx Ironship
+* Allow creating subtitles directly on the selected timeline track - thx Ironship
 * Drag a subtitle between timeline tracks to change its layer, actor or style
 * Double-click a subtitle on the waveform to edit its text
 * Compare transcript timings to spot missing lines - thx LauraGPT
