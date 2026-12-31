@@ -26,6 +26,9 @@ public static class OpenGlRendererInfo
         return session == null ? details : $"{details}, XDG_SESSION_TYPE={session}";
     }
 
+    internal static bool UseMpvSinglePass(string? renderer, bool isLinux)
+        => isLinux && renderer?.StartsWith("llvmpipe", StringComparison.OrdinalIgnoreCase) == true;
+
     public static bool IsSoftwareRenderer(string? renderer)
     {
         if (string.IsNullOrWhiteSpace(renderer))

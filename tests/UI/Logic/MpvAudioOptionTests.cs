@@ -117,6 +117,7 @@ public class MpvAudioOptionTests
         "end",
         "force-window",
         "gpu-api",
+        "gpu-dumb-mode",
         "hr-seek",
         "idle",
         "keep-open",
