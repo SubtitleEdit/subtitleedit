@@ -219,11 +219,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             div.Attributes.Append(style);
 
             XmlAttribute begin = xml.CreateAttribute("begin");
-            begin.InnerText = TimedText10.ConvertToTimeString(p.StartTime, timeCodeFormat);
+            begin.InnerText = TimedText10.ConvertToTimeString(p.StartTime, xml, timeCodeFormat);
             div.Attributes.Append(begin);
 
             XmlAttribute end = xml.CreateAttribute("end");
-            end.InnerText = TimedText10.ConvertToTimeString(p.EndTime, timeCodeFormat);
+            end.InnerText = TimedText10.ConvertToTimeString(p.EndTime, xml, timeCodeFormat);
             div.Attributes.Append(end);
 
             XmlNode paragraph = xml.CreateElement("p", "http://www.w3.org/ns/ttml");

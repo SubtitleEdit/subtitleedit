@@ -7,6 +7,58 @@ namespace LibSETests.SubtitleFormats;
 [Collection("NonParallelTests")]
 public class TimedTextImsc11Test
 {
+    [Theory]
+    [InlineData(25, "Frames", 0, 600, "0f", "15f")]
+    [InlineData(25, "Frames", 1000, 1600, "25f", "40f")]
+    [InlineData(23.976, "Frames", 1001000, 1002001, "24000f", "24024f")]
+    [InlineData(29.97, "Frames", 1001000, 1002001, "30000f", "30030f")]
+    [InlineData(25, "hh:mm:ss:ff", 1000, 1600, "00:00:01:00", "00:00:01:15")]
+    public void FrameTimesRoundTripWithSource(double fps, string mode, int start, int end, string beginText, string endText)
+    {
+        var settings = Configuration.Settings.SubtitleSettings;
+        var general = Configuration.Settings.General;
+        var oldRate = general.CurrentFrameRate;
+        var oldMode = settings.TimedTextImsc11TimeCodeFormat;
+        var oldSource = settings.TimedText10TimeCodeFormatSource;
+        var oldSmpte = general.CurrentVideoIsSmpte;
+        try
+        {
+            general.CurrentVideoIsSmpte = false;
+            general.CurrentFrameRate = fps;
+            settings.TimedTextImsc11TimeCodeFormat = mode;
+            var format = new TimedTextImsc11();
+            var subtitle = new Subtitle();
+            subtitle.Paragraphs.Add(new Paragraph("Test", start, end));
+            var xml = format.ToText(subtitle, "test");
+            Assert.Contains($"begin=\"{beginText}\"", xml);
+            Assert.Contains($"end=\"{endText}\"", xml);
+
+            // Offset times must use the document rate even when the editor rate differs.
+            if (mode == "Frames")
+            {
+                general.CurrentFrameRate = 30;
+            }
+
+            var loaded = new Subtitle();
+            format.LoadSubtitle(loaded, xml.SplitToLines(), "test.ttml");
+            var cue = Assert.Single(loaded.Paragraphs);
+            Assert.Equal(start, cue.StartTime.TotalMilliseconds);
+            Assert.Equal(end, cue.EndTime.TotalMilliseconds);
+
+            settings.TimedTextImsc11TimeCodeFormat = "Source";
+            var saved = format.ToText(loaded, "test");
+            Assert.Contains($"begin=\"{beginText}\"", saved);
+            Assert.Contains($"end=\"{endText}\"", saved);
+        }
+        finally
+        {
+            general.CurrentFrameRate = oldRate;
+            general.CurrentVideoIsSmpte = oldSmpte;
+            settings.TimedTextImsc11TimeCodeFormat = oldMode;
+            settings.TimedText10TimeCodeFormatSource = oldSource;
+        }
+    }
+
     [Fact]
     public void NewFileUsesRowAnchorsAndColumnAlignmentForAllNineRegions()
     {

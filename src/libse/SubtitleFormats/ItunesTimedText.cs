@@ -249,7 +249,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             var headerStyles = useTemplate ? GetStylesFromHeader(xml) : GetStylesFromHeader(subtitle.Header);
             var bodyRegion = body?.Attributes?["region"]?.InnerText;
-            var tickRate = GetTickRate(xml);
+            // The iTunes "Frames" default historically means clock time with a frame field.
+            var timeCodeFormat = Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat;
+            if (string.Equals(timeCodeFormat, "Frames", StringComparison.OrdinalIgnoreCase))
+            {
+                timeCodeFormat = "hh:mm:ss:ff";
+            }
+
             foreach (var p in subtitle.Paragraphs)
             {
                 var paragraph = xml.CreateElement("p", "http://www.w3.org/ns/ttml");
@@ -472,11 +478,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 RemoveEmptySpans(paragraph);
 
                 var start = xml.CreateAttribute("begin");
-                start.InnerText = ConvertToTimeString(p.StartTime, Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat, tickRate);
+                start.InnerText = ConvertToTimeString(p.StartTime, xml, timeCodeFormat);
                 paragraph.Attributes.Append(start);
 
                 var end = xml.CreateAttribute("end");
-                end.InnerText = ConvertToTimeString(p.EndTime, Configuration.Settings.SubtitleSettings.TimedTextItunesTimeCodeFormat, tickRate);
+                end.InnerText = ConvertToTimeString(p.EndTime, xml, timeCodeFormat);
                 paragraph.Attributes.Append(end);
 
                 div.AppendChild(paragraph);

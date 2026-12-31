@@ -310,11 +310,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var text = p.Text.RemoveControlCharactersButWhiteSpace();
 
             XmlAttribute start = xml.CreateAttribute("begin");
-            start.InnerText = TimedText10.ConvertToTimeString(p.StartTime, timeCodeFormat);
+            start.InnerText = TimedText10.ConvertToTimeString(p.StartTime, xml, timeCodeFormat);
             paragraph.Attributes.Append(start);
 
             XmlAttribute end = xml.CreateAttribute("end");
-            end.InnerText = TimedText10.ConvertToTimeString(p.EndTime, timeCodeFormat);
+            end.InnerText = TimedText10.ConvertToTimeString(p.EndTime, xml, timeCodeFormat);
             paragraph.Attributes.Append(end);
 
             XmlAttribute region = xml.CreateAttribute("region");

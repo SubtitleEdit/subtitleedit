@@ -134,11 +134,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             string text = p.Text.RemoveControlCharactersButWhiteSpace();
 
             XmlAttribute start = xml.CreateAttribute("begin");
-            start.InnerText = TimedText10.ConvertToTimeString(p.StartTime);
+            start.InnerText = TimedText10.ConvertToTimeString(p.StartTime, xml);
             paragraph.Attributes.Append(start);
 
             XmlAttribute dur = xml.CreateAttribute("dur");
-            dur.InnerText = TimedText10.ConvertToTimeString(p.Duration);
+            dur.InnerText = TimedText10.ConvertToTimeString(p.Duration, xml);
             paragraph.Attributes.Append(dur);
 
             XmlAttribute region = xml.CreateAttribute("region");
