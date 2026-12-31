@@ -942,8 +942,25 @@ public static partial class UiTheme
         // Limit the strongest fill first. Clamping each state separately can make
         // selected, hovered and pressed rows identical with a bright OS accent.
         var background = GetThemeBackgroundColor();
-        var pressed = EditorChrome.EditorPalette.EnsureContrast(
-            Blend(background, EditorChrome.AccentColorValue, 0.9), GetThemeForegroundColor());
+        var foreground = GetThemeForegroundColor();
+        // Fluent's row text can be translucent even when the theme text is opaque.
+        var rowText = app.TryGetResource("TabularSurfaceRowForeground", app.ActualThemeVariant, out var value)
+                      && value is ISolidColorBrush brush ? brush.Color : foreground;
+        var accent = EditorChrome.AccentColorValue;
+        var pressed = background;
+        for (var opacity = 90; opacity > 0; opacity--)
+        {
+            pressed = Blend(background, accent, opacity / 100.0);
+            // With low-contrast custom dark colors the text target may be impossible.
+            // Stop before the selection itself disappears.
+            if (GetContrastRatio(pressed, background) <= 1.5 ||
+                (GetContrastRatio(pressed, ColorLegibility.CompositeOver(rowText, pressed)) >= 4.5 &&
+                 GetContrastRatio(pressed, ColorLegibility.CompositeOver(foreground, pressed)) >= 4.5))
+            {
+                break;
+            }
+        }
+
         var selected = Blend(background, pressed, 0.6 / 0.9);
         _resourceOverrides["SystemControlHighlightListAccentLowBrush"] = new SolidColorBrush(selected);
         _resourceOverrides["SystemControlHighlightListAccentMediumBrush"] = new SolidColorBrush(Blend(background, pressed, 0.8 / 0.9));

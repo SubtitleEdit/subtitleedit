@@ -187,6 +187,7 @@ public class LiveThemeSwitchTests : IDisposable
             Assert.Equal(accent, GetAccent());
             Assert.True(UiTheme.GetContrastRatio(EditorChrome.AccentColorValue, background) >= 3);
 
+            var rowText = GetColor("TabularSurfaceRowForeground");
             var previous = 1.5;
             foreach (var shade in new[] { "Low", "Medium", "High" })
             {
@@ -194,6 +195,8 @@ public class LiveThemeSwitchTests : IDisposable
                 var contrast = UiTheme.GetContrastRatio(fill, background);
                 Assert.True(contrast > previous, $"{shade} {fill}: {contrast}");
                 Assert.True(UiTheme.GetContrastRatio(fill, foreground) >= 4.5);
+                var rendered = ColorLegibility.CompositeOver(rowText, fill);
+                Assert.True(UiTheme.GetContrastRatio(fill, rendered) >= 4.5, $"{shade} {fill} with {rowText}");
                 previous = contrast;
             }
 
