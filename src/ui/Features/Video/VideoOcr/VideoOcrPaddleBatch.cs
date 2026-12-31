@@ -1,46 +1,30 @@
-using Nikse.SubtitleEdit.Features.Ocr;
-using Nikse.SubtitleEdit.Features.Ocr.Download;
-using Nikse.SubtitleEdit.Features.Ocr.Engines;
-using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Features.Video.VideoOcr;
 
-// The Paddle poller calls Report serially. Consume results inline: Progress<T> would post
-// them asynchronously, so the second pass could start before the retry list was complete.
-internal sealed class VideoOcrPaddleBatch(
-    IReadOnlyList<VideoOcrFrameGroup> groups,
-    bool hybrid,
-    Action reportProgress,
-    Action<VideoOcrFrameGroup> addPreviewLine) : IProgress<PaddleOcrBatchProgress>
+internal sealed class VideoOcrPaddleBatch(Action reportProgress, Action<VideoOcrFrameGroup> addPreviewLine)
 {
-    internal static OcrEngineType PaddleEngine => OperatingSystem.IsMacOS()
-        ? OcrEngineType.PaddleOcrPython : OcrEngineType.PaddleOcrStandalone;
+    internal static LlamaCppModel PaddleModel { get; } =
+        LlamaCppServerManager.OcrModels.Single(m => m.FileName == "PaddleOCR-VL-1.8-GGUF.gguf");
 
     internal static LlamaCppModel GlmModel { get; } =
         LlamaCppServerManager.OcrModels.Single(m => m.FileName == "GLM-OCR-Q8_0.gguf");
 
-    // The dot covers the files SE manages. Check the user-installed Python command
-    // separately on launch, since finding it can involve a recursive directory scan.
-    internal static bool HasLocalFiles =>
-        (OperatingSystem.IsMacOS() ? Directory.Exists(Se.PaddleOcrModelsFolder) : PaddleOcrInstallHelper.IsStandaloneInstalled()) &&
-        LlamaCppServerManager.IsEngineInstalled() && LlamaCppServerManager.IsModelInstalled(GlmModel);
+    internal static bool HasLocalFiles => LlamaCppServerManager.IsEngineInstalled() &&
+        LlamaCppServerManager.IsModelInstalled(PaddleModel) && LlamaCppServerManager.IsModelInstalled(GlmModel);
 
     private readonly List<VideoOcrFrameGroup> _retries = new();
     public bool HasRetries => _retries.Count > 0;
 
-    public void Report(PaddleOcrBatchProgress result)
+    public void Report(VideoOcrFrameGroup group, string text, double? score)
     {
-        var group = groups[result.Index];
-        group.Text = VideoOcrLineBuilder.CleanOcrResult(result.Text);
-        group.Confidence = result.Confidence;
-        if (hybrid && group.Text.Length > 0 && (result.LowestConfidence < 0.95 || group.Text.Length <= 3))
+        group.Text = VideoOcrLineBuilder.CleanOcrResult(text);
+        if (group.Text.Length > 0 && (score < 0.95 || group.Text.Length <= 3))
         {
             _retries.Add(group);
             return;
@@ -62,12 +46,11 @@ internal sealed class VideoOcrPaddleBatch(
                     var text = await recognize(group);
                     cancellationToken.ThrowIfCancellationRequested();
                     group.Text = VideoOcrLineBuilder.CleanOcrResult(text);
-                    group.Confidence = 1; // GLM has no score. Do not weight its text with Paddle's score.
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     // A broken server must not erase a whole scan. Keep the original text
-                    // and score for this and all remaining retries, and warn once.
+                    // for this and all remaining retries, and warn once.
                     failure = ex;
                 }
             }

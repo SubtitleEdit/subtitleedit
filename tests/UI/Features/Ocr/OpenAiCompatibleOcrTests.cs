@@ -119,6 +119,8 @@ public class OpenAiCompatibleOcrTests
         Assert.Equal(settings.Url, handler.Url);
         Assert.Equal("Bearer secret", handler.Authorization);
         using var body = JsonDocument.Parse(handler.Body!);
+        Assert.False(body.RootElement.TryGetProperty("logprobs", out _));
+        Assert.False(body.RootElement.TryGetProperty("top_logprobs", out _));
         Assert.Equal(settings.Model, body.RootElement.GetProperty("model").GetString());
         var parts = body.RootElement.GetProperty("messages")[0].GetProperty("content");
         Assert.Equal("""Read "English" text.""", parts[0].GetProperty("text").GetString());
@@ -136,6 +138,27 @@ public class OpenAiCompatibleOcrTests
         await engine.Ocr(image, "http://localhost:8080/v1/chat/completions", "glmocr", "English", "", CancellationToken.None);
         Assert.Null(handler.Authorization);
         Assert.Empty(engine.Error);
+    }
+
+    [Fact]
+    public async Task TokenScoresAreRequestedOnlyWhenEnabledAndResetForEachFrame()
+    {
+        const string url = "http://localhost:8080/v1/chat/completions";
+        var handler = new Handler
+        {
+            Response = """{"choices":[{"message":{"content":"Hello"},"logprobs":{"content":[{"logprob":-0.1}]}}]}""",
+        };
+        using var engine = new LlamaCppOcr(new HttpClient(handler), 1) { RequestTokenScores = true };
+        using var image = new SKBitmap(8, 8);
+        Assert.Equal("Hello", await engine.Ocr(image, url, "vision", "English", "", CancellationToken.None));
+        using var body = JsonDocument.Parse(handler.Body!);
+        Assert.True(body.RootElement.GetProperty("logprobs").GetBoolean());
+        Assert.Equal(1, body.RootElement.GetProperty("top_logprobs").GetInt32());
+        Assert.Equal(Math.Exp(-0.1), engine.TokenScore!.Value, 6);
+
+        handler.Response = """{"choices":[{"message":{"content":"Next"}}]}""";
+        Assert.Equal("Next", await engine.Ocr(image, url, "vision", "English", "", CancellationToken.None));
+        Assert.Null(engine.TokenScore);
     }
 
     // Some compatible servers answer with typed content parts instead of one string.

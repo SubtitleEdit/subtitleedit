@@ -479,7 +479,6 @@ public partial class PaddleOcr
             Item = input.Item,
             Text = text,
             Confidence = confidence,
-            LowestConfidence = regions.Count == 0 ? 1 : regions.Min(r => r.Confidence),
         });
     }
 
