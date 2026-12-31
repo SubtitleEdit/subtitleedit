@@ -10,8 +10,8 @@ v5.6.0-beta7 (31st of December 2026)
 * Add Improve time codes to Batch convert - thx Uer9-create
 * Show the active device during speech recognition - thx cosstell62-hash
 * Protect existing subtitle files during speech recognition - thx l0uev4-lab
-* Optionally update the open subtitle when replacing swear words
-* Retry silent replacements and improve detection of short swear words
+* Optionally update the open subtitle when replacing swear words - thx jgrass3
+* Retry silent replacements and improve detection of short swear words - thx jgrass3
 * Add Claude Opus 5.6 and Sonnet 5.6 to auto-translate - thx ivandrofly
 * Improve selection contrast with system accent colors - thx OmrSi
 * Fix black video on Linux with llvmpipe - thx Jetonic2003
