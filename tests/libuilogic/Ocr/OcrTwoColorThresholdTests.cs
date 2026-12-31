@@ -32,6 +32,27 @@ public class OcrTwoColorThresholdTests
         return new NikseBitmap2(bitmap);
     }
 
+    [Theory]
+    [InlineData(124, 253, 253, 253, 540, 450, true)]
+    [InlineData(90, 192, 192, 11, 210, 170, true)]
+    [InlineData(124, 253, 253, 253, 80, 450, false)]
+    [InlineData(124, 253, 253, 253, 470, 450, false)]
+    public void ThreeTonePalette_SeparatesHeavyOutlines(int grey, int red, int green, int blue,
+        int outlineCount, int fillCount, bool heavy)
+    {
+        var bitmap = new NikseBitmap2(100, 20);
+        for (var i = 0; i < 2000; i++)
+        {
+            var color = i < 1000 ? SKColors.Black :
+                i < 1000 + outlineCount ? new SKColor((byte)grey, (byte)grey, (byte)grey) :
+                i < 1000 + outlineCount + fillCount ? new SKColor((byte)red, (byte)green, (byte)blue) :
+                SKColors.Transparent;
+            bitmap.SetPixel(i % 100, i / 100, color);
+        }
+
+        Assert.Equal(heavy ? grey * 3 + 1 : OcrTwoColorThreshold.Default, OcrTwoColorThreshold.Get(bitmap));
+    }
+
     [Fact]
     public void WhiteTextWithBlackOutline_KeepsDefault()
     {
@@ -46,6 +67,30 @@ public class OcrTwoColorThresholdTests
         var bitmap = Make(SKColors.White, 400, new SKColor(90, 90, 90), 30);
 
         Assert.Equal(OcrTwoColorThreshold.Default, OcrTwoColorThreshold.Get(bitmap));
+    }
+
+    [Fact]
+    public void WhiteTextWithTranslucentEdges_KeepsDefault()
+    {
+        var bitmap = Make(SKColors.White, 400, new SKColor(255, 255, 255, 150), 300);
+
+        Assert.Equal(OcrTwoColorThreshold.Default, OcrTwoColorThreshold.Get(bitmap));
+    }
+
+    [Fact]
+    public void GreenOnBlack_PreservesDimmerStrokes()
+    {
+        var bitmap = Make(SKColors.Lime, 250, new SKColor(0, 115, 0), 200);
+
+        Assert.InRange(OcrTwoColorThreshold.Get(bitmap), 1, 115);
+    }
+
+    [Fact]
+    public void GreenAndWhiteText_KeepsBothSpeakers()
+    {
+        var bitmap = Make(SKColors.Lime, 250, SKColors.White, 250);
+
+        Assert.InRange(OcrTwoColorThreshold.Get(bitmap), 1, 115);
     }
 
     [Fact]

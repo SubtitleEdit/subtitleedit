@@ -46,6 +46,28 @@ public class NOcrCaseFixer : INOcrCaseFixer
                 {
                     eligible = false;
                 }
+                else if (letter == 'I' && end >= start + 3 && end < matches.Count &&
+                         matches[end - 2].Text is "a" or "e" or "i" or "o" or "u" &&
+                         matches[end].Text is "d" or "k" or "l" &&
+                         glyph.ImageSplitterItem is { HeightAboveBaseline: >= 10 })
+                {
+                    // A tall stroke inside a lowercase cluster, as in shouId, taIk or TeIl.
+                    glyph.Text = "l";
+                    eligible = false;
+                }
+                else if (letter == 'Y' && glyph.ImageSplitterItem is { Baseline: >= 12 and var baseline, NikseBitmap: { } bitmap } y &&
+                         y.Top * 6 >= baseline && y.Top + bitmap.Height - baseline >= Math.Max(3, baseline / 7))
+                {
+                    // In small DVD fonts a lowercase y can be as tall as Y,
+                    // but its fork starts lower and its tail passes the baseline.
+                    glyph.Text = "y";
+                    eligible = false;
+                }
+                else if (UppercaseLikeLowercase.Contains(glyph.Text) && HasLocalXHeight(end - 1))
+                {
+                    glyph.Text = glyph.Text.ToLowerInvariant();
+                    eligible = false;
+                }
                 else if (letter == 'P' && IsLowercaseP(end - 1))
                 {
                     glyph.Text = "p";
@@ -107,7 +129,38 @@ public class NOcrCaseFixer : INOcrCaseFixer
                 }
             }
 
-            if (eligible && capitals >= 2 && capitals < end - start && capitals * 2 >= end - start &&
+            // In contractions the two bars after an apostrophe are lowercase
+            // even when one fit an I template ("You’Il", "I’lI"). Keep quoted
+            // Roman numerals and all-capital words intact.
+            if (end == start + 2 && start >= 2 && matches[start - 1].Text is "'" or "’" &&
+                matches[start - 2].Text is [var preceding] && (char.IsLower(preceding) || preceding == 'I') &&
+                // "you'll" ends in u, but French "qu'Il" is an elision.
+                !(preceding == 'u' && start >= 3 && matches[start - 3].Text == "q") &&
+                matches[start].Text is "I" or "l" && matches[start + 1].Text is "I" or "l" &&
+                (end == matches.Count || IsBoundary(matches[end].Text)))
+            {
+                for (var i = start; i < end; i++)
+                {
+                    if (matches[i].ImageSplitterItem is { } bar && manualEntries?.Contains(bar) != true)
+                    {
+                        matches[i].Text = "l";
+                    }
+                }
+            }
+
+            // Revisit a leading stroke after the final word breaks are known.
+            // A missing space during matching can turn "and I feel" into "and l feel".
+            if (end > start && matches[start].Text == "l" &&
+                matches[start].ImageSplitterItem is { HeightAboveBaseline: >= 10 } strokeItem &&
+                manualEntries?.Contains(strokeItem) != true && IsInitialI(start, end))
+            {
+                matches[start].Text = "I";
+            }
+
+            // In two-letter capitals like IM, the leading bar is unambiguous.
+            // A trailing bar could instead be part of a name such as Al.
+            var leadingBar = end == start + 2 && matches[start].Text == "l" && capitals == 1;
+            if (eligible && (capitals >= 2 || leadingBar) && capitals < end - start && capitals * 2 >= end - start &&
                 (start == 0 || IsBoundary(matches[start - 1].Text)) &&
                 (end == matches.Count || IsBoundary(matches[end].Text)) &&
                 minHeight >= 10 && maxHeight - minHeight <= Math.Max(2, maxHeight / 10))
@@ -120,6 +173,116 @@ public class NOcrCaseFixer : INOcrCaseFixer
             }
 
             start = end + 1;
+        }
+
+        bool IsInitialI(int first, int end)
+        {
+            if (first > 0 && !string.IsNullOrWhiteSpace(matches[first - 1].Text) &&
+                matches[first - 1].Text is not ("-" or "–" or "—" or "(" or "[" or "\"" or "“" or "…"))
+            {
+                return false;
+            }
+
+            // Match complete short words only. For example, German Ich,
+            // Dutch Ik and French Ils can all start with a plain vertical bar.
+            if (end - first is >= 2 and <= 5 && (end == matches.Count || IsBoundary(matches[end].Text)))
+            {
+                Span<char> letters = stackalloc char[end - first - 1];
+                for (var i = 0; i < letters.Length; i++)
+                {
+                    letters[i] = matches[first + i + 1].Text[0];
+                }
+
+                ReadOnlySpan<char> ending = letters;
+                if (ending is "s" or "t" or "f" or "n" or "k" or "ch" or "st" or "ls" or "kke" or "tt" or
+                    "hnen" or "hr" or "hre" or "hrem" or "hren" or "hrer" or "hres")
+                {
+                    return true;
+                }
+
+                // Preserve measurements (500 lm) and standalone Roman numerals.
+                if (ending is "l" or "m" && end + 1 < matches.Count && matches[end].Text == " " &&
+                    matches[end + 1].Text is [var next] && char.IsLower(next) &&
+                    (first < 2 || matches[first - 2].Text is not [var prior] || !char.IsDigit(prior)))
+                {
+                    return true;
+                }
+            }
+
+            // At a word boundary a tall stroke before "s" and a lowercase
+            // letter usually begins Is- (Isak, Isabel, Island). Keep internal
+            // strokes such as the l in "also" and mixed-case identifiers.
+            if (end >= first + 3 && matches[first + 1].Text == "s" &&
+                matches[first + 2].Text is [var thirdLetter] && char.IsLower(thirdLetter) &&
+                (end == matches.Count || IsBoundary(matches[end].Text)))
+            {
+                return true;
+            }
+
+            // In- and Im- before a consonant, as in Inspector and Impossible.
+            if (end >= first + 3 && matches[first + 1].Text is "n" or "m")
+            {
+                var third = matches[first + 2].Text;
+                return matches[first + 1].Text == "m"
+                    ? third is "b" or "m" or "p"
+                    : third is "c" or "d" or "f" or "g" or "j" or "m" or "n" or "p" or "s" or "t" or "v";
+            }
+
+            if (end != first + 1 || end + 1 >= matches.Count)
+            {
+                return false;
+            }
+
+            // Only complete contractions. Leave elisions such as l'amour alone.
+            if (matches[end].Text is "'" or "’")
+            {
+                var suffix = matches[end + 1].Text;
+                return suffix is "m" or "d" && EndsAt(end + 2) ||
+                       end + 2 < matches.Count && EndsAt(end + 3) &&
+                       (suffix == "v" && matches[end + 2].Text == "e" ||
+                        suffix is "l" or "I" && matches[end + 2].Text is "l" or "I");
+            }
+
+            // Keep the unit in "2 l milk".
+            return matches[end].Text == " " && matches[end + 1].Text is [var after] && char.IsLower(after) &&
+                   (first == 0 || matches[first - 1].Text.Contains('\n') ||
+                    first >= 2 && matches[first - 1].Text == " " && matches[first - 2].Text is [var before] && char.IsLetter(before));
+
+            bool EndsAt(int index) => index == matches.Count || IsBoundary(matches[index].Text);
+        }
+
+        // Early in a track, the running cap height can still be an estimate.
+        // Look for a nearby x-height letter on this line, even in a different
+        // word ("What iS that?"). Require space above the glyph as well so
+        // that capitals in mixed-case names stay intact.
+        bool HasLocalXHeight(int index)
+        {
+            if (matches[index].ImageSplitterItem is not { Baseline: >= 12 and var baseline } item ||
+                item.Top * 6 < baseline)
+            {
+                return false;
+            }
+
+            for (var direction = -1; direction <= 1; direction += 2)
+            {
+                for (var distance = 1; distance <= 6; distance++)
+                {
+                    var i = index + direction * distance;
+                    if (i < 0 || i >= matches.Count || matches[i].Text.Contains('\n'))
+                    {
+                        break;
+                    }
+
+                    if (matches[i].Text is "a" or "e" or "m" or "n" or "r" &&
+                        matches[i].ImageSplitterItem is { } reference && reference.Baseline == baseline &&
+                        Math.Abs(reference.HeightAboveBaseline - item.HeightAboveBaseline) <= 1)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // In short labels like [gasps], brackets and descenders outnumber

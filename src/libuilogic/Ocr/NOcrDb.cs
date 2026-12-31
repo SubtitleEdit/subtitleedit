@@ -294,21 +294,26 @@ public class NOcrDb
 
     public NOcrChar? GetMatchExpanded(NikseBitmap2 nikseBitmap, ImageSplitterItem2 targetItem, int listIndex, List<ImageSplitterItem2> list)
     {
-        if (targetItem.NikseBitmap == null)
+        if (targetItem.NikseBitmap == null || listIndex < 0 || listIndex + 1 >= list.Count || list[listIndex + 1].NikseBitmap == null)
         {
             return null;
         }
 
+        // Templates covering the same number of pieces share their bounds.
+        // Check the cheap size limits before walking any foreground lines.
+        Span<OcrPoint> sizes = stackalloc OcrPoint[8];
+        sizes.Clear();
         var w = targetItem.NikseBitmap.Width;
         for (var i = 0; i < OcrCharactersExpanded.Count; i++)
         {
             var oc = OcrCharactersExpanded[i];
             if (oc.ExpandCount > 1 && oc.Width > w && targetItem.X + oc.Width < nikseBitmap.Width &&
-                oc.LinesForeground.Count + oc.LinesBackground.Count >= MinLinesForExpandedMatch &&
-                IsExpandedLineMatch(oc, targetItem, nikseBitmap, list, listIndex))
+                oc.LinesForeground.Count + oc.LinesBackground.Count >= MinLinesForExpandedMatch)
             {
-                var size = GetTotalSize(listIndex, list, oc.ExpandCount);
-                if (Math.Abs(size.X - oc.Width) < 3 && Math.Abs(size.Y - oc.Height) < 3 &&
+                var size = GroupSize(sizes, oc.ExpandCount);
+                var tolerance = oc.ExactOnly ? 0 : 2;
+                if (Math.Abs(size.X - oc.Width) <= tolerance && Math.Abs(size.Y - oc.Height) <= tolerance &&
+                    IsExpandedLineMatch(oc, targetItem, nikseBitmap, list, listIndex) &&
                     IsPlausibleGroup(oc, list, listIndex))
                 {
                     return oc;
@@ -319,10 +324,10 @@ public class NOcrDb
         for (var i = 0; i < OcrCharactersExpanded.Count; i++)
         {
             var oc = OcrCharactersExpanded[i];
-            if (oc.ExpandCount > 1 && oc.Width > w && targetItem.X + oc.Width < nikseBitmap.Width &&
+            if (!oc.ExactOnly && oc.ExpandCount > 1 && oc.Width > w && targetItem.X + oc.Width < nikseBitmap.Width &&
                 oc.LinesForeground.Count + oc.LinesBackground.Count >= MinLinesForExpandedMatch)
             {
-                var size = GetTotalSize(listIndex, list, oc.ExpandCount);
+                var size = GroupSize(sizes, oc.ExpandCount);
                 if (size.X <= 0 || size.Y <= 0)
                 {
                     continue;
@@ -341,6 +346,21 @@ public class NOcrDb
         }
 
         return null;
+
+        OcrPoint GroupSize(Span<OcrPoint> cache, int count)
+        {
+            if (count >= cache.Length)
+            {
+                return GetTotalSize(listIndex, list, count);
+            }
+
+            if (cache[count].X == 0)
+            {
+                cache[count] = GetTotalSize(listIndex, list, count);
+            }
+
+            return cache[count];
+        }
     }
 
     /// <summary>
@@ -641,7 +661,7 @@ public class NOcrDb
             return new NOcrChar(match) { Text = "'", ExpandCount = 0 };
         }
 
-        match ??= MatchUnplacedMark(item, placement);
+        match ??= MatchUnplacedMark(item, placement, list);
         match = MatchStrokedLInLine(match, list, item, topMargin);
         // A capital-height bar standing alone at the start of an English
         // sentence can match a raised quote or a lowercase l at DVD sizes.
@@ -1369,13 +1389,67 @@ public class NOcrDb
     private const double ItalicChallengeSteepestShear = 2;
 
     /// <summary>
-    /// A small mark that matched nothing, tried against the comma and apostrophe shapes without
-    /// their trained position: a curly apostrophe is a raised comma, and comma entries sit at the
-    /// baseline, so the top-margin gate kept them off it ("You*ll", "didn*t"). Where the mark
-    /// sits then decides what it is (<see cref="PlaceMark"/>).
+    /// Recover distinctive punctuation missed by the regular matcher. For small
+    /// marks, try the trained comma and apostrophe shapes without their top margin.
+    /// Their placement determines the final result (see <see cref="PlaceMark"/>).
     /// </summary>
-    private NOcrChar? MatchUnplacedMark(ImageSplitterItem2 item, BaselinePlacement placement)
+    private NOcrChar? MatchUnplacedMark(ImageSplitterItem2 item, BaselinePlacement placement, List<ImageSplitterItem2> list)
     {
+        if (item.NikseBitmap is { } mark && item.Baseline is { } lineHeight)
+        {
+            NOcrChar Symbol(string text) => new(text) { Width = mark.Width, Height = mark.Height, MarginTop = item.Top };
+
+            // A tall opening curve in a sound description can be thinner than
+            // any trained parenthesis. Require its reflected partner on this line.
+            if (item.Top <= 2 && mark.Width >= 4 && mark.Height >= 3 * mark.Width &&
+                mark.Height > lineHeight && HasClosingCurve(list, item, mark))
+            {
+                return Symbol("(");
+            }
+
+            if (mark.Width is >= 2 and <= 4 && Math.Abs(item.Top + mark.Height - lineHeight) <= 1 &&
+                item.Top <= 2 && mark.Height >= 5 * mark.Width && IsExclamationMark(mark))
+            {
+                return Symbol("!");
+            }
+
+            // Tiny rounded dots and high quotes lose their corner pixels
+            // in low resolution subtitles. Require a solid core and position.
+            if (mark.Width == 3 && mark.Height == 3 && lineHeight >= 16 &&
+                Math.Abs(item.Top + mark.Height - lineHeight) <= 1 &&
+                RowInk(mark, 0) >= 2 && RowInk(mark, 1) == 3 && RowInk(mark, 2) >= 2 &&
+                mark.GetAlpha(1, 0) > 150 && mark.GetAlpha(1, 2) > 150)
+            {
+                return Symbol(".");
+            }
+
+            if (mark.Width == 3 && mark.Height == 7 && item.Top <= 2 && lineHeight >= 18 &&
+                RowInk(mark, 1) == 3 && RowInk(mark, 2) == 2 && RowInk(mark, 3) == 2 &&
+                RowInk(mark, 4) == 1 && RowInk(mark, 5) == 1 && RowInk(mark, 6) == 1 &&
+                mark.GetAlpha(1, 4) > 150 && mark.GetAlpha(1, 5) > 150 && mark.GetAlpha(1, 6) > 150)
+            {
+                return Symbol("'");
+            }
+
+            // Downsampling can disconnect the tail of a comma. The broad head
+            // sits on the baseline and only the thin tail descends below it.
+            if (mark.Width is 2 or 3 && mark.Height is >= 7 and <= 10 &&
+                lineHeight - item.Top is >= 3 and <= 5 && item.Top + mark.Height - lineHeight >= 3 &&
+                IsBrokenComma(mark))
+            {
+                return Symbol(",");
+            }
+        }
+
+        // A thin DVD colon can be two identical square dots with a gap
+        // much larger than either dot. Require both solid dots and a clear
+        // gap so a dotted i or an exclamation mark cannot qualify.
+        if (item.NikseBitmap is { Width: >= 2 and <= 4 } dots && dots.Height >= 4 * dots.Width &&
+            dots.Height <= 10 * dots.Width && HasSquareDots(dots))
+        {
+            return new NOcrChar(":") { Width = dots.Width, Height = dots.Height, MarginTop = item.Top };
+        }
+
         if (placement == BaselinePlacement.Unknown || item.NikseBitmap is not { } bitmap ||
             item.Baseline is not { } baseline || bitmap.Height * 2 > baseline)
         {
@@ -1385,6 +1459,136 @@ public class NOcrDb
         var (comma, commaRate) = FindBestByText(bitmap, ",", UnplacedMarkMaxRate);
         var (apostrophe, apostropheRate) = FindBestByText(bitmap, "'", UnplacedMarkMaxRate);
         return comma != null && (apostrophe == null || commaRate <= apostropheRate) ? comma : apostrophe;
+
+        static bool HasSquareDots(NikseBitmap2 bitmap)
+        {
+            for (var y = 0; y < bitmap.Height; y++)
+            {
+                var ink = y < bitmap.Width || y >= bitmap.Height - bitmap.Width;
+                for (var x = 0; x < bitmap.Width; x++)
+                {
+                    if ((bitmap.GetAlpha(x, y) > 150) != ink)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+    }
+
+    private static bool HasClosingCurve(List<ImageSplitterItem2> list, ImageSplitterItem2 item, NikseBitmap2 mark)
+    {
+        var right = mark.Width - 1;
+        if (mark.GetAlpha(right, 0) <= 150 || mark.GetAlpha(right, mark.Height - 1) <= 150 ||
+            mark.GetAlpha(0, mark.Height / 2) <= 150 || mark.GetAlpha(right, mark.Height / 2) > 150 ||
+            mark.GetAlpha(0, 0) > 150 || mark.GetAlpha(0, mark.Height - 1) > 150)
+        {
+            return false;
+        }
+
+        for (var i = list.IndexOf(item) + 2; i < list.Count; i++)
+        {
+            var next = list[i];
+            if (next.NikseBitmap is not { } other || next.Y != item.Y || next.X <= item.X ||
+                other.Width != mark.Width || other.Height != mark.Height)
+            {
+                continue;
+            }
+
+            var differences = 0;
+            for (var y = 0; y < mark.Height && differences <= 1; y++)
+            {
+                for (var x = 0; x < mark.Width; x++)
+                {
+                    if ((mark.GetAlpha(x, y) > 150) != (other.GetAlpha(right - x, y) > 150))
+                    {
+                        differences++;
+                    }
+                }
+            }
+
+            if (differences <= 1)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static int RowInk(NikseBitmap2 mark, int y)
+    {
+        var count = 0;
+        for (var x = 0; x < mark.Width; x++)
+        {
+            if (mark.GetAlpha(x, y) > 150)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static bool IsExclamationMark(NikseBitmap2 mark)
+    {
+        // The stem narrows towards a small gap above a square dot.
+        var y = 0;
+        while (y < mark.Height && mark.GetAlpha(mark.Width / 2, y) > 150)
+        {
+            y++;
+        }
+
+        if (y * 3 < mark.Height * 2 || y >= mark.Height || RowInk(mark, y) != 0 ||
+            RowInk(mark, 1) != mark.Width || RowInk(mark, y - 1) >= mark.Width)
+        {
+            return false;
+        }
+
+        while (y < mark.Height && RowInk(mark, y) == 0)
+        {
+            y++;
+        }
+
+        if (Math.Abs(mark.Height - y - mark.Width) > 1 || y + 1 >= mark.Height || RowInk(mark, y + 1) != mark.Width)
+        {
+            return false;
+        }
+
+        for (; y < mark.Height; y++)
+        {
+            if (RowInk(mark, y) == 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsBrokenComma(NikseBitmap2 mark)
+    {
+        if (RowInk(mark, 2) != mark.Width || RowInk(mark, 3) != mark.Width ||
+            RowInk(mark, mark.Height - 1) != 1 || RowInk(mark, mark.Height - 2) != 1)
+        {
+            return false;
+        }
+
+        var gap = false;
+        for (var y = 4; y < mark.Height - 2; y++)
+        {
+            var ink = RowInk(mark, y);
+            if (ink > 1)
+            {
+                return false;
+            }
+
+            gap |= ink == 0;
+        }
+
+        return gap;
     }
 
     /// <summary>
@@ -2740,7 +2944,7 @@ public class NOcrDb
             var bestLowerRate = double.MaxValue;
             foreach (var oc in OcrCharacters)
             {
-                if (!PassFilter(bitmap, heightToWidthPercent, oc, topMargin, pass, placement) || !FitsBaselinePlacement(oc, placement) ||
+                if (oc.ExactOnly || !PassFilter(bitmap, heightToWidthPercent, oc, topMargin, pass, placement) || !FitsBaselinePlacement(oc, placement) ||
                     !hasRowGap && (IsDottedOrAccentedI(oc.Text) || oc.Text == "!") || !hasHole && IsRaisedRing(oc.Text))
                 {
                     continue;
@@ -3410,7 +3614,7 @@ public class NOcrDb
         var heightToWidthPercent = bitmap.Height * 100.0 / bitmap.Width;
         foreach (var oc in OcrCharacters)
         {
-            if (oc.Text != text ||
+            if (oc.ExactOnly || oc.Text != text ||
                 Math.Abs(heightToWidthPercent - oc.HeightToWidthPercent) * 100.0 / Math.Min(heightToWidthPercent, oc.HeightToWidthPercent) >= 30)
             {
                 continue;
