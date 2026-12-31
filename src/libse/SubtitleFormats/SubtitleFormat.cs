@@ -228,8 +228,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     new CheetahCaptionAsc(),
                     new Csv(),
                     new Csv2(),
-                    new Csv3(),
+                    // Csv3 also accepts a missing fourth field. Prefer the three-column
+                    // reader for Csv4's /// line breaks when there is no second text field.
                     new Csv4(),
+                    new Csv3(),
                     new Csv5(),
                     new CsvDaVinci(),
                     new CsvExcel(),

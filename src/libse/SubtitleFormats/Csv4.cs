@@ -30,8 +30,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     continue;
                 }
 
-                var fields = CsvUtil.CsvSplit(line, false, out _, ',');
-                if (fields.Length > 3)
+                // The time columns are unquoted. Ignore padding before a quoted
+                // third field just as LoadSubtitle does, without hiding extra columns.
+                var parts = line.Split(',', 3);
+                if (parts.Length == 3 && CsvUtil.CsvSplit(parts[2].TrimStart(), false, out _).Length > 1)
                 {
                     return false;
                 }
@@ -47,7 +49,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             foreach (var p in subtitle.Paragraphs)
             {
                 string text = p.Text.Replace(Environment.NewLine, "///");
-                if (text.Contains(',') || text.Contains('"'))
+                if (text.Contains(',') || text.Contains('"') || (text.Length > 0 && char.IsWhiteSpace(text[text.Length - 1])))
                 {
                     text = "\"" + text.Replace("\"", "\"\"") + "\"";
                 }
