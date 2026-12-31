@@ -1,9 +1,39 @@
 using Nikse.SubtitleEdit.Features.Video.VideoOcr;
+using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
+using Nikse.SubtitleEdit.UiLogic.Ocr;
 
 namespace UITests.Features;
 
 public class VideoOcrTests
 {
+    [Fact]
+    public void ResolveVideoOcrPrompt_OnlyChangesLocalGlmDefault()
+    {
+        var glm = new LlamaCppModel("GLM-OCR", "GLM-OCR-Q8_0.gguf", "", "");
+        const string original = SeOcrDefaults.LlamaCppOcrPrompt;
+        var prompt = VideoOcrViewModel.ResolveVideoOcrPrompt(glm, original);
+        Assert.StartsWith(original, prompt);
+        Assert.Contains("<NO_TEXT>", prompt);
+        Assert.Equal(prompt, VideoOcrViewModel.ResolveVideoOcrPrompt(glm, null));
+        Assert.Equal("Custom", VideoOcrViewModel.ResolveVideoOcrPrompt(glm, "Custom"));
+        Assert.Equal(original, VideoOcrViewModel.ResolveVideoOcrPrompt(null, original));
+        Assert.Equal(original, VideoOcrViewModel.ResolveVideoOcrPrompt(glm with { FileName = "other.gguf" }, original));
+    }
+
+    [Theory]
+    [InlineData("NO_TEXT", "")]
+    [InlineData(" <NO_TEXT>\n", "")]
+    [InlineData("The image contains no text.", "")]
+    [InlineData("NONE", "NONE")]
+    [InlineData("The image contains no text.\nLook again.", "The image contains no text.\nLook again.")]
+    [InlineData("The image provided is too blurry to accurately recognize any text. It appears to be a close-up of a surface.", "")]
+    [InlineData("The image provided is too blurry to accurately recognize any text.\nTherefore, I cannot identify the number of lines.", "")]
+    [InlineData("The image provided is too blurry to identify him.", "The image provided is too blurry to identify him.")]
+    public void CleanGlmVideoResponse_DropsMarkersAndStockDescriptions(string raw, string expected)
+    {
+        Assert.Equal(expected, VideoOcrViewModel.CleanGlmVideoResponse(raw));
+    }
+
     private static VideoOcrFrameGroup MakeGroup(int startFrame, int endFrame, string text, bool isBlank = false, double confidence = 1.0)
     {
         return new VideoOcrFrameGroup
