@@ -17,7 +17,7 @@ public interface ILlamaCppDownloadService
 
 public class LlamaCppDownloadService(HttpClient httpClient) : ILlamaCppDownloadService
 {
-    public const string ReleaseTag = "b13801";
+    public const string ReleaseTag = "b13866";
 
     // b13171 is the last release with an Intel Mac archive.
     public static readonly string PlatformReleaseTag =
