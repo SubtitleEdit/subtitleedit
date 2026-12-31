@@ -512,7 +512,10 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
                 textBefore.Length == 0 ? string.Empty : textBefore + " ",
                 said[word.Length..] + (textAfter.Length == 0 ? string.Empty : " " + textAfter),
                 hit.FirstIndex, hit.LastIndex, GetStart(hit.FirstIndex), words[hit.LastIndex].EndSeconds,
-                DefaultAction, replacement, OnItemChanged));
+                DefaultAction, replacement, OnItemChanged)
+            {
+                DetectedStartSeconds = words[hit.FirstIndex].StartSeconds,
+            });
         }
 
         _isUpdating = true;

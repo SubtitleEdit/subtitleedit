@@ -66,6 +66,34 @@ public class SwearWordSubtitleEditorTests
     }
 
     [AvaloniaFact]
+    public void StartEarlierDoesNotExtendSubtitleMatchingIntoThePreviousCue()
+    {
+        using var vm = new RemoveSwearWordsViewModel(new StubWindowService(), new StubFileHelper());
+        var saved = vm.StartEarlierMilliseconds;
+        try
+        {
+            vm.StartEarlierMilliseconds = 500;
+            vm.SetFoundItems(SwearWordListTests.Words("oh hell"), [new(1, 1, new SwearWord("hell", "heck", false))]);
+            var item = Assert.Single(vm.Items);
+            item.Action = SwearWordAction.Replace;
+            var previous = Line("hell", 0, 1000);
+            var current = Line("oh no", 1000, 2000);
+            Assert.True(item.StartSeconds < 1);
+            Assert.Equal(0, SwearWordSubtitleEditor.Apply([previous, current], vm.Items));
+            Assert.Equal("hell", previous.Text);
+
+            item.IsMovedByHand = true;
+            item.SetTimes(0.5, 0.9);
+            Assert.Equal(1, SwearWordSubtitleEditor.Apply([previous, current], vm.Items));
+            Assert.Equal("heck", previous.Text);
+        }
+        finally
+        {
+            vm.StartEarlierMilliseconds = saved;
+        }
+    }
+
+    [AvaloniaFact]
     public void RequiresLoadedTextOptInAndExplicitOk()
     {
         using var vm = new RemoveSwearWordsViewModel(new StubWindowService(), new StubFileHelper());

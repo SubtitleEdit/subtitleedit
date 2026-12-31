@@ -37,8 +37,9 @@ internal static partial class SwearWordSubtitleEditor
             }
 
             // Prefer the cue with the greatest overlap when a word straddles a boundary.
+            var wordStart = item.IsMovedByHand ? item.StartSeconds : item.DetectedStartSeconds;
             double Overlap(SubtitleLineViewModel line) =>
-                Math.Min(line.EndTime.TotalSeconds, item.EndSeconds) - Math.Max(line.StartTime.TotalSeconds, item.StartSeconds);
+                Math.Min(line.EndTime.TotalSeconds, item.EndSeconds) - Math.Max(line.StartTime.TotalSeconds, wordStart);
 
             foreach (var line in lines.Where(p => Overlap(p) > 0).OrderByDescending(Overlap))
             {
