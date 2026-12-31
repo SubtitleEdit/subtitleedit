@@ -7,6 +7,28 @@ public class LrcTest
 {
     [Theory]
     [InlineData(typeof(Lrc))]
+    [InlineData(typeof(LrcNoEndTime))]
+    [InlineData(typeof(Lrc3DigitsMs))]
+    public void DetectsSingleCueWithExportedEditorTag(Type type)
+    {
+        var format = (SubtitleFormat)Activator.CreateInstance(type)!;
+        var source = new Subtitle();
+        source.Paragraphs.Add(new Paragraph("Doors open", 1250, 2500));
+
+        var text = format.ToText(source, "Demo");
+        var parsed = Subtitle.Parse(text.SplitToLines(), ".lrc");
+
+        Assert.NotNull(parsed);
+        Assert.Equal(type, parsed.OriginalFormat.GetType());
+        Assert.Contains("[re:", parsed.Header);
+        var cue = Assert.Single(parsed.Paragraphs);
+        Assert.Equal("Doors open", cue.Text);
+        Assert.Equal(1250, cue.StartTime.TotalMilliseconds);
+        Assert.Equal(text, format.ToText(parsed, "Demo"));
+    }
+
+    [Theory]
+    [InlineData(typeof(Lrc))]
     [InlineData(typeof(Lrc3DigitsMs))]
     [InlineData(typeof(LrcNoEndTime))]
     public void DetectsSingleCharacterLyrics(Type type)
