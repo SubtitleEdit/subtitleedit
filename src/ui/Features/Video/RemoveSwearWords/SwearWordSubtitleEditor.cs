@@ -44,7 +44,10 @@ internal static partial class SwearWordSubtitleEditor
                 visible[length++] = text[source++];
             }
 
-            if (text[tag.Index] == '\\') // ASS line break or hard space
+            // ASS line breaks, hard spaces and HTML breaks separate visible words.
+            var markup = text.AsSpan(tag.Index, tag.Length);
+            if (markup[0] == '\\' || markup.StartsWith("<br", StringComparison.OrdinalIgnoreCase) &&
+                (markup[3] is '>' or '/' || char.IsWhiteSpace(markup[3])))
             {
                 offsets[length] = tag.Index;
                 visible[length++] = ' ';
@@ -60,7 +63,6 @@ internal static partial class SwearWordSubtitleEditor
         }
 
         return WordRegex().Matches(new string(visible, 0, length))
-            .Where(m => offsets[m.Index + m.Length - 1] - offsets[m.Index] == m.Length - 1)
             .Select(m => new Token(offsets[m.Index], offsets[m.Index + m.Length - 1] + 1, SwearWordMatcher.Normalize(m.Value)))
             .ToArray();
     }
@@ -104,6 +106,13 @@ internal static partial class SwearWordSubtitleEditor
 
                 var start = cue.Words[index].Start;
                 var end = cue.Words[cue.NextWord - 1].End;
+                // A style change inside a word makes it unsafe to replace, but the
+                // occurrence still counts so we don't censor the next word instead.
+                if (MarkupRegex().IsMatch(line.Text.AsSpan(start, end - start)))
+                {
+                    break;
+                }
+
                 var replacement = item.IsReplace && !string.IsNullOrWhiteSpace(item.Replacement) ? item.Replacement.Trim() : "***";
                 if (line.Text[start..end] != replacement)
                 {

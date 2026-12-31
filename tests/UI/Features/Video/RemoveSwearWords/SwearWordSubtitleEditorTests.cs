@@ -24,12 +24,23 @@ public class SwearWordSubtitleEditorTests
     [InlineData("<i>hell</i>o, hell!", "<i>hell</i>o, heck!")]
     [InlineData(@"s{\i1}hell{\i0}, hell!", @"s{\i1}hell{\i0}, heck!")]
     [InlineData(@"hello\N<i>hell</i>!", @"hello\N<i>heck</i>!")]
+    [InlineData("hello<br />hell!", "hello<br />heck!")]
     [InlineData("hell<i>'s</i> hell", "hell<i>'s</i> heck")]
     public void FormattingDoesNotCreateWordBoundaries(string text, string expected)
     {
         var line = Line(text);
         Assert.Equal(1, SwearWordSubtitleEditor.Apply([line], [Item("hell", 0)]));
         Assert.Equal(expected, line.Text);
+    }
+
+    [AvaloniaFact]
+    public void StylingInsideTheFirstOccurrenceDoesNotRedirectItsEditToTheSecond()
+    {
+        var line = Line("he<i>ll</i>, hell!");
+        var second = Item("hell", 1);
+        second.IsSelected = false;
+        Assert.Equal(0, SwearWordSubtitleEditor.Apply([line], [Item("hell", 0), second]));
+        Assert.Equal("he<i>ll</i>, hell!", line.Text);
     }
 
     [AvaloniaTheory]
