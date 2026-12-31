@@ -248,9 +248,10 @@ public static partial class UiTheme
             Application.Current!.RequestedThemeVariant = ThemeVariant.Light;
         }
 
+        ApplyCustomAccent();
         // The editor palette follows the theme, the dark background color and the accent set above
         EditorChrome.InvalidatePalette();
-        ApplySystemSelectionBrushes();
+        ApplySelectionBrushes();
 
         ApplyFieldStyle();
         ApplyMenuScaleStyle(Se.Settings.Appearance.LayoutScale);
@@ -258,6 +259,41 @@ public static partial class UiTheme
         ApplyProgressBarContrastStyle();
         ApplyLayoutScaleToAllWindows();
         ApplyScaleToDenseMenus();
+    }
+
+    // Keep the user's exact color in Settings. A highlight must also stand out
+    // from the surface, even when both the accent and the surface are white.
+    internal static Color GetVisibleAccent(Color accent, Color background) =>
+        EditorChrome.EditorPalette.EnsureContrast(accent, background, 3.0);
+
+    private static void ApplyCustomAccent()
+    {
+        if (Se.Settings.Appearance.CustomAccentColor is not { } accent || Application.Current is not { } app)
+        {
+            return;
+        }
+
+        // Share the theme's lifetime so switching back to its default removes every shade.
+        if (_resourceOverrides == null)
+        {
+            _resourceOverrides = new ResourceDictionary();
+            app.Resources.MergedDictionaries.Add(_resourceOverrides);
+        }
+
+        var background = GetThemeBackgroundColor();
+        accent = GetVisibleAccent(accent, background);
+        _resourceOverrides["SystemAccentColor"] = accent;
+        for (var i = 1; i <= 3; i++)
+        {
+            // Fluent puts dark text on light shades and white text on dark shades.
+            _resourceOverrides["SystemAccentColorLight" + i] = EditorChrome.EditorPalette.EnsureContrast(
+                Blend(accent, Colors.White, i * 0.15), Colors.Black);
+            _resourceOverrides["SystemAccentColorDark" + i] = EditorChrome.EditorPalette.EnsureContrast(
+                Blend(accent, Colors.Black, i * 0.15), Colors.White);
+        }
+
+        _resourceOverrides["ButtonBorderBrushPointerOver"] = new SolidColorBrush(accent);
+        _resourceOverrides["ButtonBorderBrushPressed"] = new SolidColorBrush(accent);
     }
 
     public static Action? SystemThemeChangedCallback { get; set; }
@@ -281,8 +317,9 @@ public static partial class UiTheme
             ApplyLighterDark();
         }
 
+        ApplyCustomAccent();
         EditorChrome.InvalidatePalette();
-        ApplySystemSelectionBrushes();
+        ApplySelectionBrushes();
         ApplyFieldStyle();
         ApplyTextSelectionStyle();
         ApplyProgressBarContrastStyle();
@@ -659,7 +696,8 @@ public static partial class UiTheme
     /// Text box selection highlight opacity (#14744). Fluent paints the selection as a solid
     /// accent block with white text, which some find tiring to read. Below 100% the accent is
     /// made translucent and the selected text keeps its normal (or syntax) color instead of
-    /// turning white, which would vanish on a light highlight. Opaque system accents need a contrasting text color.
+    /// turning white, which would vanish on a light highlight. Opaque system and custom
+    /// accents need a contrasting text color.
     /// </summary>
     public static void ApplyTextSelectionStyle()
     {
@@ -675,7 +713,7 @@ public static partial class UiTheme
         }
 
         var opacity = Math.Clamp(Se.Settings.Appearance.TextSelectionOpacity, MinTextSelectionOpacity, 100);
-        var themeAccent = GetThemeAccentColor(ThemeName);
+        var themeAccent = Se.Settings.Appearance.CustomAccentColor == null ? GetThemeAccentColor(ThemeName) : null;
         if (opacity == 100 && themeAccent != null)
         {
             return;
@@ -689,6 +727,7 @@ public static partial class UiTheme
         }
         else if (GetContrastRatio(Blend(GetThemeBackgroundColor(), accent, opacity / 100.0), GetThemeForegroundColor()) < 4.5)
         {
+            // Preserve the requested opacity and the editor's syntax colors.
             accent = EditorChrome.EditorPalette.EnsureContrast(accent, GetThemeForegroundColor());
         }
 
@@ -926,9 +965,10 @@ public static partial class UiTheme
         }
     }
 
-    private static void ApplySystemSelectionBrushes()
+    private static void ApplySelectionBrushes()
     {
-        if (GetThemeAccentColor(ThemeName) != null || Application.Current is not { } app)
+        if (Application.Current is not { } app ||
+            (Se.Settings.Appearance.CustomAccentColor == null && GetThemeAccentColor(ThemeName) != null))
         {
             return;
         }
@@ -940,7 +980,7 @@ public static partial class UiTheme
         }
 
         // Limit the strongest fill first. Clamping each state separately can make
-        // selected, hovered and pressed rows identical with a bright OS accent.
+        // selected, hovered and pressed rows identical with a bright accent.
         var background = GetThemeBackgroundColor();
         var foreground = GetThemeForegroundColor();
         // Fluent's row text can be translucent even when the theme text is opaque.
@@ -2002,6 +2042,25 @@ public static partial class UiTheme
         ThemeNameSakura => SakuraAccentColor,
         _ => GetStudioPalette(themeName)?.Accent,
     };
+
+    internal static Color GetDefaultAccentColor(string themeName)
+    {
+        if (GetThemeAccentColor(themeName) is { } accent)
+        {
+            return accent;
+        }
+
+        // Look beneath the application resource overrides, which may still contain the saved custom accent.
+        var variant = themeName switch
+        {
+            ThemeNameDark => ThemeVariant.Dark,
+            ThemeNameSystem => Application.Current?.ActualThemeVariant,
+            _ => ThemeVariant.Light,
+        };
+        return Application.Current?.Styles.TryGetResource("SystemAccentColor", variant, out var value) == true && value is Color color
+            ? color
+            : EditorChrome.FallbackAccent;
+    }
 
     private static readonly Color ClassicBackgroundColor = Color.FromRgb(236, 233, 216);
     private static readonly Color PastelBackgroundColor = Color.FromRgb(240, 235, 255);

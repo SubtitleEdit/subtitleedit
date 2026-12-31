@@ -79,8 +79,9 @@ internal static partial class EditorChrome
         _paletteDirty = false;
         var studio = UiTheme.GetStudioPalette(appearance?.Theme);
         var background = studio?.Background ?? GetBaseColor(isDark, appearance);
-        var accent = UiTheme.GetThemeAccentColor(appearance?.Theme) ??
-                     EditorPalette.EnsureContrast(GetAccentColor(), background, 3.0);
+        var customAccent = appearance?.CustomAccentColor;
+        var themeAccent = customAccent == null ? UiTheme.GetThemeAccentColor(appearance?.Theme) : null;
+        var accent = themeAccent ?? UiTheme.GetVisibleAccent(customAccent ?? GetAccentColor(), background);
         _palette = EditorPalette.Derive(isDark, background, accent, studio);
     }
 

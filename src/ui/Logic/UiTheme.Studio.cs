@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace Nikse.SubtitleEdit.Logic;
 
@@ -61,7 +62,10 @@ public static partial class UiTheme
         var background = new SolidColorBrush(palette.Background);
         var foreground = new SolidColorBrush(palette.Foreground);
         var selection = new SolidColorBrush(palette.Selection);
-        var accent = new SolidColorBrush(palette.Accent);
+        var customAccent = Se.Settings.Appearance.CustomAccentColor;
+        var accent = new SolidColorBrush(customAccent is { } custom
+            ? GetVisibleAccent(custom, palette.Background)
+            : palette.Accent);
         var rule = new SolidColorBrush(palette.Border);
 
         // Accent buttons in Fluent use different shades for light and dark. Keep all shades
@@ -92,14 +96,18 @@ public static partial class UiTheme
         {
             Setters = { new Setter(Window.BackgroundProperty, background) },
         });
-        styles.Add(new Style(x => x.OfType<TextBox>())
+        // ApplyTextSelectionStyle handles custom accents and translucent selections.
+        if (customAccent == null && Se.Settings.Appearance.TextSelectionOpacity >= 100)
         {
-            Setters =
+            styles.Add(new Style(x => x.OfType<TextBox>())
             {
-                new Setter(TextBox.SelectionBrushProperty, accent),
-                new Setter(TextBox.SelectionForegroundBrushProperty, new SolidColorBrush(palette.OnAccent)),
-            },
-        });
+                Setters =
+                {
+                    new Setter(TextBox.SelectionBrushProperty, accent),
+                    new Setter(TextBox.SelectionForegroundBrushProperty, new SolidColorBrush(palette.OnAccent)),
+                },
+            });
+        }
         styles.Add(new Style(x => x.OfType<Menu>().Class(MainMenuClassName))
         {
             Setters = { new Setter(TemplatedControl.BackgroundProperty, new SolidColorBrush(palette.Menu)) },
@@ -128,7 +136,7 @@ public static partial class UiTheme
             {
                 new Setter(Border.BoxShadowProperty, new BoxShadows(new BoxShadow
                 {
-                    IsInset = true, OffsetY = -2, Color = palette.Accent,
+                    IsInset = true, OffsetY = -2, Color = accent.Color,
                 })),
             },
         });

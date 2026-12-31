@@ -497,6 +497,7 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private bool _waveformRightClickSelectsSubtitle;
     [ObservableProperty] private ObservableCollection<string> _themes;
+    [NotifyPropertyChangedFor(nameof(DisplayedAccentColor))]
     [ObservableProperty] private string _selectedTheme;
     [ObservableProperty] private ObservableCollection<string> _iconThemes;
     [ObservableProperty] private string _selectedIconTheme;
@@ -542,6 +543,17 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private Color _darkModeBackgroundColor;
     [ObservableProperty] private bool _useFocusedButtonBackgroundColor;
     [ObservableProperty] private Color _focusedButtonBackgroundColor;
+    [NotifyPropertyChangedFor(nameof(DisplayedAccentColor))]
+    [ObservableProperty] private bool _useCustomAccentColor;
+    [NotifyPropertyChangedFor(nameof(DisplayedAccentColor))]
+    [ObservableProperty] private Color _accentColor;
+
+    public Color DisplayedAccentColor
+    {
+        get => UseCustomAccentColor ? AccentColor : UiTheme.GetDefaultAccentColor(MapThemeFromTranslation(SelectedTheme));
+        set => AccentColor = value;
+    }
+
     [ObservableProperty] private Color _bookmarkColor;
     [ObservableProperty] private Color _bookmarkColor2;
     [ObservableProperty] private Color _bookmarkColor3;
@@ -1185,6 +1197,8 @@ public partial class SettingsViewModel : ObservableObject
         DarkModeForegroundColor = appearance.DarkModeForegroundColor.FromHexToColor();
         UseFocusedButtonBackgroundColor = appearance.UseFocusedButtonBackgroundColor;
         FocusedButtonBackgroundColor = appearance.FocusedButtonBackgroundColor.FromHexToColor();
+        UseCustomAccentColor = appearance.UseCustomAccentColor;
+        AccentColor = Color.TryParse(appearance.AccentColor, out var accent) ? accent : EditorChrome.FallbackAccent;
         BookmarkColor = appearance.BookmarkColor.FromHexToColor();
         BookmarkColor2 = appearance.BookmarkColor2.FromHexToColor();
         BookmarkColor3 = appearance.BookmarkColor3.FromHexToColor();
@@ -2143,6 +2157,8 @@ public partial class SettingsViewModel : ObservableObject
         appearance.DarkModeForegroundColor = DarkModeForegroundColor.FromColorToHex();
         appearance.UseFocusedButtonBackgroundColor = UseFocusedButtonBackgroundColor;
         appearance.FocusedButtonBackgroundColor = FocusedButtonBackgroundColor.FromColorToHex();
+        appearance.UseCustomAccentColor = UseCustomAccentColor;
+        appearance.AccentColor = AccentColor.FromColorToHex(includeAlpha: false);
         appearance.BookmarkColor = BookmarkColor.FromColorToHex();
         appearance.BookmarkColor2 = BookmarkColor2.FromColorToHex();
         appearance.BookmarkColor3 = BookmarkColor3.FromColorToHex();
