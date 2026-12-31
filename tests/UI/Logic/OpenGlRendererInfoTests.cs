@@ -28,6 +28,18 @@ public class OpenGlRendererInfoTests
         Assert.Equal(expected, OpenGlRendererInfo.IsSoftwareRenderer(renderer));
     }
 
+    [Theory]
+    [InlineData("llvmpipe (LLVM 19.1.7, 256 bits)", true, true)]
+    [InlineData("LLVMpipe", true, true)]
+    [InlineData("llvmpipe", false, false)]
+    [InlineData("softpipe", true, false)]
+    [InlineData("AMD Radeon 780M Graphics", true, false)]
+    [InlineData(null, true, false)]
+    public void UseMpvSinglePass_OnlyForLinuxLlvmpipe(string? renderer, bool isLinux, bool expected)
+    {
+        Assert.Equal(expected, OpenGlRendererInfo.UseMpvSinglePass(renderer, isLinux));
+    }
+
     [Fact]
     public void GetPlayerSubName_HardwareRendererStaysPlainOpenGl()
     {

@@ -1513,7 +1513,7 @@ public sealed class LibMpvDynamicPlayer : IDisposable, IVideoPlayer
 
         // Mesa llvmpipe can return black or discolored frames from mpv's multi-pass
         // renderer. Use mpv's single-pass path on this software rasterizer.
-        if (OperatingSystem.IsLinux() && renderer?.StartsWith("llvmpipe", StringComparison.OrdinalIgnoreCase) == true)
+        if (OpenGlRendererInfo.UseMpvSinglePass(renderer, OperatingSystem.IsLinux()))
         {
             SetOptionString("gpu-dumb-mode", "yes");
         }

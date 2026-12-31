@@ -39,12 +39,19 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
     {
         base.OnOpenGlInit(gl);
 
+        string? renderer = null;
+        string? vendor = null;
+        string? version = null;
+
         try
         {
+            renderer = gl.Renderer;
+            vendor = gl.Vendor;
+            version = gl.Version;
             var session = OperatingSystem.IsLinux()
                 ? Environment.GetEnvironmentVariable("XDG_SESSION_TYPE") ?? "unknown"
                 : null;
-            _rendererInfo = OpenGlRendererInfo.Describe(gl.Vendor, gl.Renderer, gl.Version, session);
+            _rendererInfo = OpenGlRendererInfo.Describe(vendor, renderer, version, session);
             if (_mpvPlayer != null)
             {
                 _mpvPlayer.OpenGlDiagnostics = _rendererInfo;
@@ -83,14 +90,14 @@ public class LibMpvDynamicOpenGlControl : OpenGlControlBase
                     {
                         return IntPtr.Zero;
                     }
-                }, gl.Renderer);
+                }, renderer);
 
                 // Subscribe to render requests
                 if (_mpvPlayer != null)
                 {
                     _mpvPlayer.RequestRender += OnMpvRequestRender;
-                    _mpvPlayer.PlayerSubName = OpenGlRendererInfo.GetPlayerSubName(gl.Renderer);
-                    OpenGlRendererInfo.LogIfSoftwareRenderer("libmpv", gl.Vendor, gl.Renderer, gl.Version);
+                    _mpvPlayer.PlayerSubName = OpenGlRendererInfo.GetPlayerSubName(renderer);
+                    OpenGlRendererInfo.LogIfSoftwareRenderer("libmpv", vendor, renderer, version);
                 }
 
                 _isInitialized = true;
