@@ -530,6 +530,13 @@ public class NikseBitmapImageSplitter2
 
     public static List<ImageSplitterItem2> SplitBitmapToLettersNew(NikseBitmap2 bmp, int xOrMorePixelsMakesSpace, bool rightToLeft, bool topToBottom, int minLineHeight, bool autoHeight, double averageLineHeight = -1)
     {
+        // A PGS clear frame can cover the entire screen. Avoid copying a
+        // progressively larger empty rectangle for each transparent row.
+        if (bmp.IsImageOnlyTransparent())
+        {
+            return [];
+        }
+
         // Split into separate lines
         var splitOld = SplitToLines(bmp, minLineHeight, averageLineHeight);
 
@@ -573,6 +580,7 @@ public class NikseBitmapImageSplitter2
                 // then shaved the tip off a parenthesis into a bogus second line, read as "*".
                 // A "line" of crumbs isn't one: keep the text whole then.
                 var split = SplitBetweenDisjointRows(lineBitmaps[0], content, minLineHeight) ??
+                            SplitOverlappingLines(lineBitmaps[0], content, minLineHeight) ??
                             SplitToLinesNew(lineBitmaps[0], minLineHeight, averageLineHeight);
                 if (split.Count > 1 && !(split.Count == 2 && SplitsOffOgonek(content, split[1].Y - lineBitmaps[0].Y)) &&
                     split.All(l => l.NikseBitmap is { } part &&
@@ -608,7 +616,8 @@ public class NikseBitmapImageSplitter2
             var b = lineBitmaps[index];
             if (index > 0)
             {
-                list.Add(new ImageSplitterItem2(Environment.NewLine));
+                var lower = topToBottom ? b : lineBitmaps[index - 1];
+                list.Add(new ImageSplitterItem2(Environment.NewLine) { OverlapsPreviousLine = lower.OverlapsPreviousLine });
             }
 
             var lineStart = list.Count;
@@ -682,6 +691,112 @@ public class NikseBitmapImageSplitter2
             body.Y = top;
             body.NikseBitmap = merged;
             lines.RemoveAt(i);
+        }
+    }
+
+    // A descender can extend below an accent on the next line. Find a sharp
+    // drop in ink at the first baseline and follow strokes across the overlap.
+    private static List<ImageSplitterItem2>? SplitOverlappingLines(ImageSplitterItem2 line, NikseBitmap2 content, int minLineHeight)
+    {
+        var height = content.GetNonTransparentHeight();
+        var overlap = height / 6;
+        if (overlap < 4 || content.Width < height * 2)
+        {
+            return null;
+        }
+
+        var cut = 0;
+        var strongest = 0;
+        var previous = 0;
+        for (var y = height / 3; y < height * 2 / 3; y++)
+        {
+            var ink = CountInk(content, y);
+            if (ink > 0 && previous >= 4 * ink && previous > strongest && previous >= height / 2 &&
+                y >= minLineHeight && height - y - overlap >= minLineHeight)
+            {
+                strongest = previous;
+                cut = y;
+            }
+
+            previous = ink;
+        }
+
+        if (cut == 0)
+        {
+            return null;
+        }
+
+        var lower = content.CopyRectangle(new NikseRectangle(0, cut, content.Width, content.Height - cut));
+        var pending = new Stack<NiksePoint>();
+        for (var x = 0; x < content.Width; x++)
+        {
+            if (content.GetAlpha(x, cut - 1) != 0)
+            {
+                pending.Push(new NiksePoint(x, -1));
+            }
+        }
+
+        var depth = 0;
+        while (pending.TryPop(out var point))
+        {
+            for (var y = Math.Max(0, point.Y - 1); y <= point.Y + 1; y++)
+            {
+                for (var x = Math.Max(0, point.X - 1); x <= Math.Min(content.Width - 1, point.X + 1); x++)
+                {
+                    if (lower.GetAlpha(x, y) == 0)
+                    {
+                        continue;
+                    }
+
+                    // A continuous stroke into the lower body is not a safe cut.
+                    if (y >= overlap)
+                    {
+                        return null;
+                    }
+
+                    depth = Math.Max(depth, y + 1);
+                    lower.SetPixel(x, y, SKColors.Transparent);
+                    pending.Push(new NiksePoint(x, y));
+                }
+            }
+        }
+
+        // Require two substantial lines with actual overlap. In particular,
+        // leave a single large glyph with a long thin tail intact.
+        if (depth == 0 || !Enumerable.Range(0, depth).Any(y => !lower.IsLineTransparent(y)) ||
+            lower.GetNonTransparentHeight() < minLineHeight ||
+            !Enumerable.Range(overlap, lower.Height - overlap).Any(y => CountInk(lower, y) >= height / 2))
+        {
+            return null;
+        }
+
+        var upper = content.CopyRectangle(new NikseRectangle(0, 0, content.Width, cut + depth));
+        for (var y = 0; y < depth; y++)
+        {
+            for (var x = 0; x < content.Width; x++)
+            {
+                if (lower.GetAlpha(x, y) != 0)
+                {
+                    upper.SetPixel(x, cut + y, SKColors.Transparent);
+                }
+            }
+        }
+
+        var offset = lower.CropTopTransparent(0);
+        return [new ImageSplitterItem2(line.X, line.Y, upper), new ImageSplitterItem2(line.X, line.Y + cut + offset, lower) { OverlapsPreviousLine = true }];
+
+        static int CountInk(NikseBitmap2 bitmap, int row)
+        {
+            var count = 0;
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                if (bitmap.GetAlpha(x, row) != 0)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
     }
 

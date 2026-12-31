@@ -9,6 +9,30 @@ namespace LibUiLogicTests.Ocr;
 /// </summary>
 public class SplitterMarkLineTests
 {
+    [Fact]
+    public void TransparentClearFrameHasNoGlyphsOrLineBreaks()
+    {
+        var bitmap = new NikseBitmap2(1920, 1080);
+        Assert.Empty(NikseBitmapImageSplitter2.SplitBitmapToLettersNew(bitmap, 1, false, true, 25, true));
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(130)]
+    public void DescenderOverlapsTheNextLineWithoutTouchingIt(int lowerX)
+    {
+        var letters = Split(62, 16, (canvas, paint) =>
+        {
+            canvas.DrawRect(20, 0, 40, 24, paint);
+            canvas.DrawRect(56, 24, 4, 6, paint);
+            canvas.DrawRect(lowerX, 26, 4, 8, paint);
+            canvas.DrawRect(lowerX, 34, 40, 28, paint);
+        });
+
+        Assert.Equal(2, GlyphLineCount(letters));
+        Assert.Equal(new[] { 30, 36 }, letters.Where(l => l.NikseBitmap != null).Select(l => l.NikseBitmap!.Height));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(8)]

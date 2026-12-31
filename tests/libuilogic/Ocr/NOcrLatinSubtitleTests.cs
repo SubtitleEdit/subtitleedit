@@ -18,6 +18,36 @@ public class NOcrLatinSubtitleTests
     }
 
     [Fact]
+    public void ItalicColonMatchesTwoOffsetDots()
+    {
+        var db = LoadLatin();
+        var dot = FromMask("""
+            .##
+            ###
+            ##.
+            """);
+        var parent = new NikseBitmap2(10, 21);
+        var bottom = new ImageSplitterItem2(1, 18, dot) { Top = 18, Baseline = 21 };
+        var top = new ImageSplitterItem2(4, 6, dot) { Top = 6, Baseline = 21 };
+        foreach (var item in new[] { bottom, top })
+        {
+            for (var y = 0; y < dot.Height; y++)
+            {
+                for (var x = 0; x < dot.Width; x++)
+                {
+                    parent.SetPixel(item.X + x, item.Y + y, dot.GetPixel(x, y));
+                }
+            }
+        }
+
+        var match = db.GetMatchExpanded(parent, bottom, 0, [bottom, top]);
+        Assert.NotNull(match);
+        Assert.Equal(":", match.Text);
+        Assert.True(match.Italic);
+        Assert.Equal(2, match.ExpandCount);
+    }
+
+    [Fact]
     public void MissingOpeningParenthesis_RequiresReflectedPartnerOnSameLine()
     {
         var db = LoadLatin();

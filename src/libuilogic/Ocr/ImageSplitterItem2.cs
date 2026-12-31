@@ -9,6 +9,7 @@ public class ImageSplitterItem2
     public int SpacePixels { get; set; }
     public NikseBitmap2? NikseBitmap { get; set; }
     public string? SpecialCharacter { get; set; }
+    internal bool OverlapsPreviousLine { get; init; }
     public bool CouldBeSpaceBefore { get; set; }
 
     /// <summary>

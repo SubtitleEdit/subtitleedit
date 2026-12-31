@@ -416,6 +416,24 @@ public class NOcrSpaceDetectorTests
     }
 
     [Fact]
+    public void OverlappingLinesDoNotShrinkTheThresholdForOrdinaryText()
+    {
+        var detector = new NOcrSpaceDetector();
+        detector.RemoveFalseSpaces(Line(25, 2, 8), out _);
+
+        var lineBreak = new ImageSplitterItem2(Environment.NewLine) { OverlapsPreviousLine = true };
+        for (var i = 0; i < 2; i++)
+        {
+            detector.RemoveFalseSpaces([.. Line(32, 2, 6), lineBreak, .. Line(32, 2, 6)], out _);
+        }
+
+        var normal = detector.RemoveFalseSpaces(Line(25, 4), out _);
+        var overlapping = detector.RemoveFalseSpaces([.. Line(32, 5), lineBreak, .. Line(32, 5)], out _);
+        Assert.Empty(SpacesKept(normal));
+        Assert.Equal(new[] { 5, 5 }, SpacesKept(overlapping));
+    }
+
+    [Fact]
     public void OneWordLine_UsesThresholdOfEarlierImages()
     {
         var detector = new NOcrSpaceDetector();
