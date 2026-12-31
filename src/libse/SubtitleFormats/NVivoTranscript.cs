@@ -11,6 +11,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         private const string TimePattern = @"^(?:[0-9]{1,2}:)?[0-9]{2}:[0-9]{2}";
         private static readonly Regex RegexTimeCode = new Regex(TimePattern + @"\t[A-Z\d]+:\t", RegexOptions.Compiled);
         private static readonly Regex RegexTimestampOnly = new Regex(TimePattern + "$", RegexOptions.Compiled);
+        private static readonly Regex RegexEndTime = new Regex(@"^[0-9]{1,2}:[0-5][0-9]:[0-5][0-9]$", RegexOptions.Compiled);
 
         public override string Extension => ".txt";
 
@@ -25,17 +26,35 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override bool IsMine(List<string> lines, string fileName)
         {
-            // Use the original detection rules for mixed transcripts and for rows
-            // that might have an explicit end time in the last column (Unknown 59).
             var length = GetTranscriptLength(lines);
-            var strict = lines.FindIndex(0, length, line =>
-            {
-                var s = line.Trim();
-                return s.Length > 0 && (!RegexTimeCode.IsMatch(s) || UnknownSubtitle59.RegexTimeCodes.IsMatch(s));
-            }) >= 0;
+            var strict = UseStrictDetection(lines, length);
             var subtitle = new Subtitle();
             LoadTranscript(subtitle, lines, strict ? lines.Count : length, strict);
             return subtitle.Paragraphs.Count > _errorCount;
+        }
+
+        private static bool UseStrictDetection(List<string> lines, int length)
+        {
+            var allUnknown59 = true;
+            for (var i = 0; i < length; i++)
+            {
+                var s = lines[i].Trim();
+                if (s.Length == 0)
+                {
+                    continue;
+                }
+
+                if (!RegexTimeCode.IsMatch(s))
+                {
+                    // Keep the original detection rules for mixed formats.
+                    return true;
+                }
+
+                allUnknown59 = allUnknown59 && UnknownSubtitle59.RegexTimeCodes.IsMatch(s);
+            }
+
+            // Defer to Unknown 59 only when every cue matches its two-timestamp layout.
+            return allUnknown59;
         }
 
         public override string ToText(Subtitle subtitle, string title)
@@ -81,8 +100,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     var fields = strict ? s.Split('\t') : s.Split('\t', 3);
                     if (fields.Length == 3)
                     {
-                        var time = fields[0].Length == 5 ? "00:" + fields[0] : fields[0];
-                        subtitle.Paragraphs.Add(GetParagraph(time + ":00", fields[1], fields[2].Trim()));
+                        subtitle.Paragraphs.Add(GetParagraph(fields[0], fields[1], fields[2].Trim()));
                     }
                 }
                 else if (s.Length > 0)
@@ -96,15 +114,18 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            var index = 1;
             var language = LanguageAutoDetect.AutoDetectGoogleLanguage(subtitle);
-            foreach (var paragraph in subtitle.Paragraphs)
+            for (var i = 0; i < subtitle.Paragraphs.Count; i++)
             {
+                var paragraph = subtitle.Paragraphs[i];
                 paragraph.Text = Utilities.RemoveUnneededSpaces(paragraph.Text, language);
                 paragraph.Text = Utilities.AutoBreakLine(paragraph.Text, language);
-                paragraph.EndTime.TotalMilliseconds = paragraph.StartTime.TotalMilliseconds + Utilities.GetOptimalDisplayMilliseconds(paragraph.Text);
+                if (paragraph.EndTime.TotalMilliseconds > 0)
+                {
+                    continue;
+                }
 
-                var next = subtitle.GetParagraphOrDefault(index);
+                var next = subtitle.GetParagraphOrDefault(i + 1);
                 if (next != null)
                 {
                     paragraph.EndTime.TotalMilliseconds = next.StartTime.TotalMilliseconds - 1;
@@ -118,8 +139,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     paragraph.EndTime.TotalMilliseconds = paragraph.StartTime.TotalMilliseconds + Utilities.GetOptimalDisplayMilliseconds(paragraph.Text);
                 }
-
-                index++;
             }
 
             subtitle.RemoveEmptyLines();
@@ -128,13 +147,25 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static Paragraph GetParagraph(string timeCode, string speaker, string text)
         {
-            var tc = DecodeTimeCodeFramesFourParts(timeCode.Split(':'));
-            return new Paragraph
+            var start = TimeCode.ParseHHMMSSToMilliseconds(timeCode.Length == 5 ? "00:" + timeCode : timeCode);
+            var paragraph = new Paragraph(text, start, 0) { Actor = speaker };
+            // Only a separate final column can be an end time. Keep other tabs in the dialogue.
+            var tab = text.LastIndexOf('\t');
+            if (tab > 0)
             {
-                StartTime = tc,
-                Text = text,
-                Actor = speaker,
-            };
+                var last = text.Substring(tab + 1).Trim();
+                if (RegexEndTime.IsMatch(last))
+                {
+                    var end = TimeCode.ParseHHMMSSToMilliseconds(last);
+                    if (end > start)
+                    {
+                        paragraph.EndTime.TotalMilliseconds = end;
+                        paragraph.Text = text.Substring(0, tab).TrimEnd();
+                    }
+                }
+            }
+
+            return paragraph;
         }
     }
 }
