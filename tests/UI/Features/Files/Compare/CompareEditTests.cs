@@ -306,6 +306,21 @@ public class CompareEditTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Gaps_CommentsNeitherCoverDialogueNorCreateGaps()
+    {
+        var left = MakeLines(("Visible", 0), ("Production note", 4000));
+        left[1].IsComment = true;
+        var right = MakeLines(("Hidden", 0));
+        right[0].IsComment = true;
+        var vm = Open(left, right);
+        vm.ShowGapsCommand.Execute(null);
+        Settle();
+
+        Assert.Equal(1, vm.GapCount);
+        Assert.Equal("Visible", Assert.Single(vm.Rows).Left.Text);
+    }
+
+    [AvaloniaFact]
     public void Gaps_DeletingLastCurrentLineLeavesReferenceAvailableToInsert()
     {
         var vm = Open(MakeLines(("Left", 0)), MakeLines(("Right", 8000)));
