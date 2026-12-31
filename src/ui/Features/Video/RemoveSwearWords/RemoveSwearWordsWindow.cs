@@ -567,18 +567,33 @@ public class RemoveSwearWordsWindow : Window
             Converter = Avalonia.Data.Converters.BoolConverters.And,
             Bindings = { new Binding(nameof(vm.IsIdle)) { Source = vm }, new Binding(nameof(vm.HasSelection)) { Source = vm } },
         });
+        var updateText = UiUtil.MakeCheckBox(l.UpdateSubtitleText, vm, nameof(vm.UpdateSubtitleText)).BindIsEnabled(vm, nameof(vm.IsIdle));
+        updateText.Bind(IsVisibleProperty, new Binding(nameof(vm.HasLoadedSubtitle)) { Source = vm });
+        if (Se.Settings.Appearance.ShowHints)
+        {
+            ToolTip.SetTip(updateText, l.UpdateSubtitleTextHint);
+        }
+
+        var buttonOk = UiUtil.MakeButtonOk(vm.OkCommand);
+        buttonOk.Bind(IsVisibleProperty, new Binding(nameof(vm.UpdateSubtitleText)) { Source = vm });
+        buttonOk.Bind(IsEnabledProperty, new MultiBinding
+        {
+            Converter = Avalonia.Data.Converters.BoolConverters.And,
+            Bindings = { new Binding(nameof(vm.IsIdle)) { Source = vm }, new Binding(nameof(vm.HasSelectedWords)) { Source = vm } },
+        });
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
 
         // The accent marks the next step: find the words, then save.
         void UpdateAccent()
         {
             buttonFind.Classes.Set("primary", !vm.HasItems);
-            buttonSave.Classes.Set("primary", vm.HasItems);
+            buttonSave.Classes.Set("primary", vm.HasItems && !vm.UpdateSubtitleText);
+            buttonOk.Classes.Set("primary", vm.HasItems && vm.UpdateSubtitleText);
         }
 
         vm.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(vm.HasItems))
+            if (e.PropertyName is nameof(vm.HasItems) or nameof(vm.UpdateSubtitleText))
             {
                 UpdateAccent();
             }
@@ -587,7 +602,7 @@ public class RemoveSwearWordsWindow : Window
 
         var status = EditorChrome.MakeStatusText(nameof(vm.StatusText), vm);
         status.Bind(IsVisibleProperty, new Binding(nameof(vm.IsIdle)) { Source = vm });
-        return EditorChrome.MakeButtonBar(status, buttonFind, buttonCancel, buttonSave);
+        return EditorChrome.MakeButtonBar(status, updateText, buttonFind, buttonCancel, buttonSave, buttonOk);
     }
 
     private Control BuildProgressStrip(RemoveSwearWordsViewModel vm)

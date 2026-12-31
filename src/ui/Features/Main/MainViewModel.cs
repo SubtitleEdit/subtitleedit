@@ -14361,8 +14361,28 @@ public partial class MainViewModel :
         }
 
         GetVideoPlayerControl()?.VideoPlayer.Pause();
-        await ShowDialogAsync<RemoveSwearWordsWindow, RemoveSwearWordsViewModel>(
-            vm => { vm.Initialize(_videoFileName, _audioTrack?.FfIndex ?? -1, AudioVisualizer); });
+        var result = await ShowDialogAsync<RemoveSwearWordsWindow, RemoveSwearWordsViewModel>(
+            vm => vm.Initialize(_videoFileName, _audioTrack?.FfIndex ?? -1, AudioVisualizer,
+                Subtitles.Any(line => !line.IsReferenceOnly && !line.IsComment && !string.IsNullOrWhiteSpace(line.Text))));
+        if (result.OkPressed)
+        {
+            ApplySwearWordSubtitleEdits(result.Items);
+        }
+    }
+
+    internal void ApplySwearWordSubtitleEdits(IEnumerable<SwearWordItem> items)
+    {
+        var count = SwearWordSubtitleEditor.Apply(Subtitles, items);
+        if (count == 0)
+        {
+            ShowStatus(Se.Language.General.FoundNoMatches);
+            return;
+        }
+
+        _undoRedoManager.Do(MakeUndoRedoObject(Se.Language.Video.RemoveSwearWords.UpdateSubtitleText));
+        _updateAudioVisualizer = true;
+        RefreshSubtitlePreview();
+        ShowStatus(string.Format(Se.Language.General.ReplacedXOccurrences, count));
     }
 
     /// <summary>
