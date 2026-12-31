@@ -270,12 +270,8 @@ public class MainTranslationOriginalTests
             SetPrivateField(vm, "_subtitleFileName", translationFileName);
             SetPrivateField(vm, "_converted", false);
 
-            var method = typeof(MainViewModel).GetMethod(
-                             "SaveSubtitleOriginalAs", BindingFlags.Instance | BindingFlags.NonPublic)
-                         ?? throw new InvalidOperationException("SaveSubtitleOriginalAs not found");
-            var saved = await (Task<bool>)method.Invoke(vm, null)!;
+            await vm.CommandFileSaveOriginalAsCommand.ExecuteAsync(null);
 
-            Assert.True(saved);
             Assert.Contains("Source line one", await File.ReadAllTextAsync(translationFileName));
             Assert.Equal(string.Empty, GetField("_subtitleFileName").GetValue(vm));
             Assert.Equal(translationFileName, GetField("_subtitleFileNameOriginal").GetValue(vm));
@@ -284,6 +280,34 @@ public class MainTranslationOriginalTests
         {
             CloseWindow(window, vm);
             File.Delete(translationFileName);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task SaveOriginalAs_WithNamedOriginal_RedirectsOnlyOriginalSaves()
+    {
+        var original = Path.GetTempFileName();
+        var copy = Path.ChangeExtension(original, ".srt");
+        var (window, vm) = CreateMainViewModel(new PickFileHelper(copy));
+
+        try
+        {
+            SetUpTranslationOf(vm, original);
+            await vm.CommandFileSaveOriginalAsCommand.ExecuteAsync(null);
+
+            Assert.Contains("Source line one", await File.ReadAllTextAsync(copy));
+            vm.Subtitles[0].OriginalText = "Updated source";
+            await vm.CommandFileSaveOriginalCommand.ExecuteAsync(null);
+
+            Assert.Contains("Updated source", await File.ReadAllTextAsync(copy));
+            Assert.Empty(await File.ReadAllTextAsync(original));
+            Assert.Equal(string.Empty, GetField("_subtitleFileName").GetValue(vm));
+        }
+        finally
+        {
+            CloseWindow(window, vm);
+            File.Delete(original);
+            File.Delete(copy);
         }
     }
 

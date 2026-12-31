@@ -24,6 +24,8 @@ public class LanguageMainMenu
     public string RestoreAutoBackup { get; set; }
     public string Save { get; set; }
     public string SaveAs { get; set; }
+    public string SaveOriginal { get; set; }
+    public string SaveOriginalAs { get; set; }
     public string OpenContainingFolder { get; set; }
     public string Compare { get; set; }
     public string Statistics { get; set; }
@@ -181,6 +183,8 @@ public class LanguageMainMenu
         RestoreAutoBackup = "Restore auto-_backup...";
         Save = "_Save";
         SaveAs = "Save _as...";
+        SaveOriginal = "Save original subtitle";
+        SaveOriginalAs = "Save original subtitle as...";
         Compare = "Com_pare...";
         OpenContainingFolder = "Open containing _folder";
         Statistics = "Stat_istics...";

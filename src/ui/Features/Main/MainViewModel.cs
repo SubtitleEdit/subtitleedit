@@ -5436,6 +5436,20 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
+    private async Task CommandFileSaveOriginalAs()
+    {
+        if (Window == null || !CanEditOriginal)
+        {
+            return;
+        }
+
+        if (await SaveSubtitleOriginalAs())
+        {
+            ShowStatus(string.Format(Se.Language.General.SavedChangesToX, _subtitleFileNameOriginal));
+        }
+    }
+
+    [RelayCommand]
     private async Task FilePropertiesShow()
     {
         if (Window == null)

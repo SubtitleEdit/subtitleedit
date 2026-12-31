@@ -37,6 +37,7 @@ public class Se4ShortcutsImporterMapTests
     /// wrong by importing them from an SE 4-shaped document.
     /// </summary>
     [Theory]
+    [InlineData("MainFileSaveOriginalAs", "CommandFileSaveOriginalAsCommand")]
     [InlineData("MoveStartOneFrameBackKeepGapPrev", "MoveStartOneFrameBackKeepGapPrevCommand")]
     [InlineData("MoveStartOneFrameForwardKeepGapPrev", "MoveStartOneFrameForwardKeepGapPrevCommand")]
     [InlineData("MoveEndOneFrameBackKeepGapNext", "MoveEndOneFrameBackKeepGapNextCommand")]

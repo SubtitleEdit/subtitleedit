@@ -63,6 +63,7 @@ public class LanguageSettingsShortcuts
     public string FileSave { get; set; }
     public string FileSaveAs { get; set; }
     public string FileSaveOriginal { get; set; }
+    public string FileSaveOriginalAs { get; set; }
     public string FileCompare { get; set; }
     public string FileStatistics { get; set; }
     public string FileImportPlainText { get; set; }
@@ -426,6 +427,7 @@ public class LanguageSettingsShortcuts
         FileSave = "Save";
         FileSaveAs = "Save as";
         FileSaveOriginal = "Save original";
+        FileSaveOriginalAs = "Save original as";
         FileStatistics = "Statistics";
         FileCompare = "Compare";
         FileImportPlainText = "Import plain text";

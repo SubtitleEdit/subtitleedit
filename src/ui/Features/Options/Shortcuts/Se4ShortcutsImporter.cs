@@ -67,6 +67,7 @@ public static class Se4ShortcutsImporter
         ["MainFileSaveAll"] = nameof(MainViewModel.CommandFileSaveCommand),
         ["MainFileSaveAs"] = nameof(MainViewModel.CommandFileSaveAsCommand),
         ["MainFileSaveOriginal"] = nameof(MainViewModel.CommandFileSaveOriginalCommand),
+        ["MainFileSaveOriginalAs"] = nameof(MainViewModel.CommandFileSaveOriginalAsCommand),
         ["MainFileOpenOriginal"] = nameof(MainViewModel.FileOpenOriginalCommand),
         ["MainFileCloseOriginal"] = nameof(MainViewModel.FileCloseOriginalCommand),
         ["MainFileCloseTranslation"] = nameof(MainViewModel.FileCloseTranslationCommand),
