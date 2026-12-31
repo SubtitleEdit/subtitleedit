@@ -21,6 +21,8 @@ public class LlamaCppOcr : IDisposable
     private readonly HttpClient _httpClient;
 
     public string Error { get; set; }
+    internal bool RequestTokenScores { get; init; }
+    internal double? TokenScore { get; private set; }
 
     public LlamaCppOcr(int timeoutMinutes = 5) : this(new HttpClient(), timeoutMinutes)
     {
@@ -80,6 +82,7 @@ public class LlamaCppOcr : IDisposable
         string? apiKey, CancellationToken cancellationToken)
     {
         Error = string.Empty;
+        TokenScore = null;
         try
         {
             // Square for GLM-OCR and unknown models, a thin border for models that read wide strips better
@@ -88,7 +91,7 @@ public class LlamaCppOcr : IDisposable
 
             var template = string.IsNullOrWhiteSpace(promptTemplate) ? SeOcrDefaults.LlamaCppOcrPrompt : promptTemplate;
             var prompt = template.Replace("{language}", language).Replace("\r", " ").Replace("\n", " ");
-            var input = JsonSerializer.Serialize(new
+            var body = new
             {
                 model = string.IsNullOrEmpty(model) ? "glmocr" : model,
                 temperature = 0,
@@ -104,7 +107,11 @@ public class LlamaCppOcr : IDisposable
                         },
                     },
                 },
-            });
+            };
+            // Only request log probabilities from the bundled llama.cpp in hybrid mode.
+            var input = RequestTokenScores
+                ? JsonSerializer.Serialize(new { body.model, body.temperature, body.messages, logprobs = true, top_logprobs = 1 })
+                : JsonSerializer.Serialize(body);
 
             using var request = new HttpRequestMessage(HttpMethod.Post, url)
             {
@@ -130,8 +137,12 @@ public class LlamaCppOcr : IDisposable
             }
 
             using var response = JsonDocument.Parse(json);
-            var resultText = ReadContent(response.RootElement.GetProperty("choices")[0].GetProperty("message")
-                .GetProperty("content"));
+            var choice = response.RootElement.GetProperty("choices")[0];
+            var resultText = ReadContent(choice.GetProperty("message").GetProperty("content"));
+            if (RequestTokenScores)
+            {
+                TokenScore = ReadTokenScore(choice);
+            }
 
             // sanitize
             resultText = resultText.Trim();
@@ -160,6 +171,31 @@ public class LlamaCppOcr : IDisposable
             SeLogger.Error(ex, "Error calling chat completions for OCR");
             return string.Empty;
         }
+    }
+
+    // Geometric mean so a longer subtitle isn't penalized just for having more tokens.
+    // This is a retry heuristic, not a calibrated probability of a correct transcription.
+    internal static double? ReadTokenScore(JsonElement choice)
+    {
+        if (!choice.TryGetProperty("logprobs", out var scores) || scores.ValueKind != JsonValueKind.Object ||
+            !scores.TryGetProperty("content", out var tokens) || tokens.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        double sum = 0;
+        var count = 0;
+        foreach (var token in tokens.EnumerateArray())
+        {
+            if (token.ValueKind == JsonValueKind.Object && token.TryGetProperty("logprob", out var value) &&
+                value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var score) && double.IsFinite(score) && score <= 0)
+            {
+                sum += score;
+                count++;
+            }
+        }
+
+        return count == 0 ? null : Math.Exp(sum / count);
     }
 
     // Some compatible servers answer with typed parts instead of one string; only the text

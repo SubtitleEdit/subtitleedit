@@ -65,7 +65,7 @@ public partial class VideoOcrEngineSettingsViewModel : ObservableObject
         switch (engine.EngineType)
         {
             case OcrEngineType.PaddleGlmHybrid:
-                BackendLabel = "PaddleOCR Small + " + VideoOcrPaddleBatch.GlmModel.DisplayName;
+                BackendLabel = engine.Name;
                 HasTimeout = true;
                 TimeoutMinutes = Math.Max(1, Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes);
                 break;

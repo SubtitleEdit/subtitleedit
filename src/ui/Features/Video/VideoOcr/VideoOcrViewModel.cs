@@ -548,7 +548,7 @@ public partial class VideoOcrViewModel : ObservableObject
             return;
         }
 
-        await EnsureLlamaCppReady(IsHybridEngine ? VideoOcrPaddleBatch.GlmModel : null);
+        await EnsureLlamaCppReady(IsHybridEngine ? VideoOcrPaddleBatch.PaddleModel : null);
         UpdateLlamaCppServerButtonText();
     }
 
@@ -1274,18 +1274,16 @@ public partial class VideoOcrViewModel : ObservableObject
     {
         _hybridWarning = string.Empty;
         var engineType = SelectedEngine.EngineType;
-        if (engineType is OcrEngineType.PaddleOcrStandalone or OcrEngineType.PaddleOcrPython or OcrEngineType.PaddleGlmHybrid)
+        if (engineType is OcrEngineType.PaddleOcrStandalone or OcrEngineType.PaddleOcrPython)
         {
-            var hybrid = engineType == OcrEngineType.PaddleGlmHybrid;
             var language = SelectedPaddleLanguage?.Code ?? "en";
-            var languageName = SelectedPaddleLanguage?.Name ?? "English";
-            var mode = hybrid ? "mobile" : Se.Settings.Ocr.PaddleOcrMode;
+            var mode = Se.Settings.Ocr.PaddleOcrMode;
             if (string.IsNullOrEmpty(mode))
             {
                 mode = "mobile";
             }
 
-            var progress = new VideoOcrPaddleBatch(ocrGroups, hybrid, reportProgress, addPreviewLine);
+            var progress = new StandalonePaddleProgress(ocrGroups, reportProgress, addPreviewLine);
 
             // Black out everything below the brightness minimum before recognition, like
             // VideOCR does: Paddle's detector otherwise picks up darker scene text (shirt
@@ -1321,45 +1319,10 @@ public partial class VideoOcrViewModel : ObservableObject
                 // Low-confidence regions in a video frame are nearly always background
                 // clutter (scene text, logos) rather than subtitle text - same cut VideOCR
                 // applies. Only for Video OCR; the subtitle-bitmap OCR window keeps everything.
-                // Hybrid keeps weak regions for the second pass to resolve.
-                MinConfidencePercent = hybrid ? 0 : 75,
+                MinConfidencePercent = 75,
             };
-            await paddleOcr.OcrBatch(hybrid ? VideoOcrPaddleBatch.PaddleEngine : engineType,
-                batch, language, mode, progress, cancellationToken);
+            await paddleOcr.OcrBatch(engineType, batch, language, mode, progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            if (progress.HasRetries)
-            {
-                // Start after Paddle exits so the two models need not share GPU memory.
-                var model = VideoOcrPaddleBatch.GlmModel;
-                var serverReady = false;
-                using var glm = new LlamaCppOcr(Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes);
-                var failure = await progress.RetryAsync(async group =>
-                {
-                    if (!serverReady)
-                    {
-                        await LlamaCppServerManager.EnsureServerRunningAsync(model, cancellationToken);
-                        UpdateLlamaCppServerButtonText();
-                        serverReady = true;
-                    }
-
-                    using var bitmap = SKBitmap.Decode(group.RepresentativeFileName)
-                        ?? throw new IOException($"Could not decode {group.RepresentativeFileName}");
-                    var text = await glm.Ocr(bitmap, LlamaCppServerManager.ApiUrl,
-                        Path.GetFileNameWithoutExtension(model.FileName), languageName, GlmVideoPrompt, cancellationToken);
-                    if (!string.IsNullOrEmpty(glm.Error))
-                    {
-                        throw new InvalidOperationException("GLM-OCR: " + glm.Error);
-                    }
-
-                    return CleanGlmVideoResponse(text);
-                }, cancellationToken);
-                if (failure != null)
-                {
-                    _hybridWarning = "GLM-OCR could not finish rechecking the frames. Paddle results were kept for the remaining frames." +
-                        Environment.NewLine + failure.Message;
-                }
-            }
-
             if (!string.IsNullOrEmpty(paddleOcr.Error))
             {
                 if (ocrGroups.All(p => string.IsNullOrEmpty(p.Text)))
@@ -1370,6 +1333,10 @@ public partial class VideoOcrViewModel : ObservableObject
                 // Stopped part-way: keep the lines read so far, warn once the scan is done
                 _ocrStoppedEarlyError = paddleOcr.Error;
             }
+        }
+        else if (engineType == OcrEngineType.PaddleGlmHybrid)
+        {
+            await OcrHybrid(ocrGroups, reportProgress, addPreviewLine, cancellationToken);
         }
         else if (engineType == OcrEngineType.Ollama)
         {
@@ -1435,6 +1402,76 @@ public partial class VideoOcrViewModel : ObservableObject
             await RunLlmOcr(ocrGroups,
                 group => Task.Run(() => OcrFrameWithAppleVision(group, languageCode, brightnessMinimum, cancellationToken), cancellationToken),
                 () => string.Empty, reportProgress, addPreviewLine, cancellationToken, CountUnknownWords);
+        }
+    }
+
+    // The poller reports serially. Store each result before OcrBatch returns so a
+    // final poll cannot race the single-frame preview or the subtitle merge.
+    internal sealed class StandalonePaddleProgress(IReadOnlyList<VideoOcrFrameGroup> groups,
+        Action reportProgress, Action<VideoOcrFrameGroup> addPreviewLine) : IProgress<PaddleOcrBatchProgress>
+    {
+        public void Report(PaddleOcrBatchProgress result)
+        {
+            var group = groups[result.Index];
+            group.Text = VideoOcrLineBuilder.CleanOcrResult(result.Text);
+            group.Confidence = result.Confidence;
+            reportProgress();
+            addPreviewLine(group);
+        }
+    }
+
+    private async Task OcrHybrid(List<VideoOcrFrameGroup> groups, Action reportProgress,
+        Action<VideoOcrFrameGroup> addPreviewLine, CancellationToken cancellationToken)
+    {
+        var language = SelectedPaddleLanguage?.Name ?? "English";
+        var timeout = Se.Settings.Ocr.LlamaCppOcrTimeoutMinutes;
+        var batch = new VideoOcrPaddleBatch(reportProgress, addPreviewLine);
+        LlamaCppModel? activeModel = null;
+
+        async Task<string> ReadFrame(LlamaCppOcr engine, LlamaCppModel model, VideoOcrFrameGroup group, string prompt)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (activeModel != model)
+            {
+                await LlamaCppServerManager.EnsureServerRunningAsync(model, cancellationToken);
+                activeModel = model;
+                UpdateLlamaCppServerButtonText();
+            }
+
+            using var bitmap = SKBitmap.Decode(group.RepresentativeFileName)
+                ?? throw new IOException($"Could not decode {group.RepresentativeFileName}");
+            var text = await engine.Ocr(bitmap, LlamaCppServerManager.ApiUrl,
+                Path.GetFileNameWithoutExtension(model.FileName), language, prompt, cancellationToken);
+            if (!string.IsNullOrEmpty(engine.Error))
+            {
+                throw new InvalidOperationException(model.DisplayName + ": " + engine.Error);
+            }
+
+            return text;
+        }
+
+        // Both models share one local server. Finish the first pass before switching
+        // models, and feed both the original crop without the standalone Paddle mask.
+        using var paddle = new LlamaCppOcr(timeout) { RequestTokenScores = true };
+        foreach (var group in groups)
+        {
+            var text = await ReadFrame(paddle, VideoOcrPaddleBatch.PaddleModel, group, SeOcrDefaults.LlamaCppOcrPrompt);
+            cancellationToken.ThrowIfCancellationRequested();
+            batch.Report(group, text, paddle.TokenScore);
+        }
+
+        if (!batch.HasRetries)
+        {
+            return;
+        }
+
+        using var glm = new LlamaCppOcr(timeout);
+        var failure = await batch.RetryAsync(async group =>
+            CleanGlmVideoResponse(await ReadFrame(glm, VideoOcrPaddleBatch.GlmModel, group, GlmVideoPrompt)), cancellationToken);
+        if (failure != null)
+        {
+            _hybridWarning = "GLM-OCR could not finish rechecking the frames. PaddleOCR-VL results were kept for the remaining frames." +
+                Environment.NewLine + failure.Message;
         }
     }
 
@@ -1698,16 +1735,8 @@ public partial class VideoOcrViewModel : ObservableObject
 
         if (engineType == OcrEngineType.PaddleGlmHybrid)
         {
-            if (OperatingSystem.IsMacOS() && !File.Exists(await Task.Run(PaddleOcr.GetPaddleOcrPythonPath)))
-            {
-                await MessageBox.Show(Window!, Se.Language.General.Error,
-                    "Install paddleocr 3.7 or newer and paddlepaddle in the same Python environment. " +
-                    "Make the paddleocr command available on PATH or in ~/.local/bin.",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
-            }
-
-            var ready = await PaddleOcrInstallHelper.EnsureInstalled(Window!, _windowService, VideoOcrPaddleBatch.PaddleEngine)
+            var ready = await LlamaCppDownloadHelper.EnsureReadyAsync(Window!, _windowService,
+                    VideoOcrPaddleBatch.PaddleModel.FileName, LlamaCppServerManager.OcrModels, persistAsTranslateModel: false)
                 && await LlamaCppDownloadHelper.EnsureReadyAsync(Window!, _windowService,
                     VideoOcrPaddleBatch.GlmModel.FileName, LlamaCppServerManager.OcrModels, persistAsTranslateModel: false);
             (Window as VideoOcrWindow)?.RefreshDownloadDots();
