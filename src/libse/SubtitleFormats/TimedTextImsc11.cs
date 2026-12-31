@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Xml;
-using System.Globalization;
 
 namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 {
@@ -204,7 +203,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:timeBase");
             CopyAttribute(original.DocumentElement, xml.DocumentElement, "ttp:frameRate");
             // An omitted multiplier means 1:1, even if the editor's template uses an NTSC rate.
-            if (original.DocumentElement.HasAttribute("ttp:frameRate") && !original.DocumentElement.HasAttribute("ttp:frameRateMultiplier"))
+            if (original.DocumentElement.HasAttribute("frameRate", TimedText10.TtmlParameterNamespace) &&
+                !original.DocumentElement.HasAttribute("frameRateMultiplier", TimedText10.TtmlParameterNamespace))
             {
                 xml.DocumentElement.RemoveAttribute("ttp:frameRateMultiplier");
             }
@@ -234,7 +234,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static void CopyAttribute(XmlNode source, XmlNode target, string attributeName)
         {
-            var sourceAttribute = source?.Attributes?[attributeName];
+            var sourceAttribute = attributeName.StartsWith("ttp:", StringComparison.Ordinal)
+                ? source?.Attributes?[attributeName.Substring(4), TimedText10.TtmlParameterNamespace]
+                : source?.Attributes?[attributeName];
             if (sourceAttribute == null)
             {
                 return;
@@ -597,49 +599,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            var frameRateAttr = xml.DocumentElement.Attributes["ttp:frameRate"];
-            if (frameRateAttr != null)
+            var frameRate = BatchSourceFrameRate ?? TimedText10.GetDeclaredFrameRate(xml);
+            if (frameRate.HasValue)
             {
-                if (double.TryParse(frameRateAttr.Value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var fr))
-                {
-                    if (fr > 20 && fr < 100)
-                    {
-                        SetLoadFrameRate(fr);
-                    }
-
-                    var frameRateMultiplier = xml.DocumentElement.Attributes["ttp:frameRateMultiplier"];
-                    if (frameRateMultiplier != null)
-                    {
-                        if ((frameRateMultiplier.InnerText == "999 1000" ||
-                             frameRateMultiplier.InnerText == "1000 1001") && Math.Abs(fr - 30) < 0.01)
-                        {
-                            SetLoadFrameRate(29.97);
-                        }
-                        else if ((frameRateMultiplier.InnerText == "999 1000" ||
-                                  frameRateMultiplier.InnerText == "1000 1001") && Math.Abs(fr - 24) < 0.01)
-                        {
-                            SetLoadFrameRate(23.976);
-                        }
-                        else
-                        {
-                            var arr = frameRateMultiplier.InnerText.Split();
-                            if (arr.Length == 2 && Utilities.IsInteger(arr[0]) && Utilities.IsInteger(arr[1]) && int.Parse(arr[1]) > 0)
-                            {
-                                // The multiplier scales ttp:frameRate (60 * 1000/1001 = 59.94); it is not a rate itself.
-                                fr = fr * double.Parse(arr[0], CultureInfo.InvariantCulture) / double.Parse(arr[1], CultureInfo.InvariantCulture);
-                                if (fr > 20 && fr < 100)
-                                {
-                                    SetLoadFrameRate(fr);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (BatchSourceFrameRate.HasValue)
-            {
-                SetLoadFrameRate(BatchSourceFrameRate.Value);
+                SetLoadFrameRate(frameRate.Value);
             }
 
             Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = null;

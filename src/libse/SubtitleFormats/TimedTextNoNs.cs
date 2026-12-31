@@ -327,9 +327,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            if (BatchSourceFrameRate.HasValue)
+            var frameRate = BatchSourceFrameRate ?? TimedText10.GetDeclaredFrameRate(xml);
+            if (frameRate.HasValue)
             {
-                SetLoadFrameRate(BatchSourceFrameRate.Value);
+                SetLoadFrameRate(frameRate.Value);
             }
 
             Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = null;

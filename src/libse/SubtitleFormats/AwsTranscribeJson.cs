@@ -68,6 +68,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             // adjacent word so that the number and timing of the cues stay unchanged.
             Paragraph previousWord = null;
             var punctuation = new StringBuilder();
+            var straightDoubleQuoteOpen = false;
             var lowDoubleQuoteOpen = false;
             var lowSingleQuoteOpen = false;
 
@@ -82,8 +83,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 previousWord = null;
             }
 
-            foreach (string json in items)
+            for (var index = 0; index < items.Count; index++)
             {
+                var json = items[index];
                 var start = parser.GetAllTagsByNameAsStrings(json, "start_time").FirstOrDefault();
                 var end = parser.GetAllTagsByNameAsStrings(json, "end_time").FirstOrDefault();
                 var content = parser.GetAllTagsByNameAsStrings(json, "content").FirstOrDefault();
@@ -108,8 +110,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         lowSingleQuoteOpen = mark == "‚";
                     }
 
+                    // Straight quotes use the same character at both ends, including
+                    // when the opening quote immediately follows a sentence ending.
+                    if (mark == "\"")
+                    {
+                        // A final mark cannot introduce another word (e.g. 12").
+                        straightDoubleQuoteOpen = !straightDoubleQuoteOpen && index + 1 < items.Count;
+                    }
+
                     var category = char.GetUnicodeCategory(mark, 0);
-                    if (mark[0] == '¿' || mark[0] == '¡' || category == UnicodeCategory.OpenPunctuation ||
+                    if ((mark == "\"" && straightDoubleQuoteOpen) ||
+                        mark[0] == '¿' || mark[0] == '¡' || category == UnicodeCategory.OpenPunctuation ||
                         (category == UnicodeCategory.InitialQuotePunctuation && !closesLowQuote))
                     {
                         // An opening mark starts the next word, even just after a sentence ending.
@@ -143,6 +154,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 if (previousWord == null)
                 {
+                    straightDoubleQuoteOpen = false;
                     lowDoubleQuoteOpen = false;
                     lowSingleQuoteOpen = false;
                 }

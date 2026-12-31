@@ -467,46 +467,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            var frameRateAttr = xml.DocumentElement.Attributes["ttp:frameRate"];
-            if (frameRateAttr != null)
+            var frameRate = BatchSourceFrameRate ?? TimedText10.GetDeclaredFrameRate(xml);
+            if (frameRate.HasValue)
             {
-                if (double.TryParse(frameRateAttr.Value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var fr))
-                {
-                    if (fr > 20 && fr < 100)
-                    {
-                        SetLoadFrameRate(fr);
-                    }
-
-                    var frameRateMultiplier = xml.DocumentElement.Attributes["ttp:frameRateMultiplier"];
-                    if (frameRateMultiplier != null)
-                    {
-                        if (frameRateMultiplier.InnerText == "999 1000" && Math.Abs(fr - 30) < 0.01)
-                        {
-                            SetLoadFrameRate(29.97);
-                        }
-                        else if (frameRateMultiplier.InnerText == "999 1000" && Math.Abs(fr - 24) < 0.01)
-                        {
-                            SetLoadFrameRate(23.976);
-                        }
-                        else
-                        {
-                            var arr = frameRateMultiplier.InnerText.Split();
-                            if (arr.Length == 2 && Utilities.IsInteger(arr[0]) && Utilities.IsInteger(arr[1]) && int.Parse(arr[1]) > 0)
-                            {
-                                fr = double.Parse(arr[0], CultureInfo.InvariantCulture) / double.Parse(arr[1], CultureInfo.InvariantCulture);
-                                if (fr > 20 && fr < 100)
-                                {
-                                    SetLoadFrameRate(fr);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (BatchSourceFrameRate.HasValue)
-            {
-                SetLoadFrameRate(BatchSourceFrameRate.Value);
+                SetLoadFrameRate(frameRate.Value);
             }
 
             Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = null;

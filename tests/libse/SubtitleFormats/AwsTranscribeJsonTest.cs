@@ -73,11 +73,27 @@ public class AwsTranscribeJsonTest
         Assert.Equal(1600, second.EndTime.TotalMilliseconds);
     }
 
+    [Fact]
+    public void TrailingStraightQuoteWithoutAnOpeningQuoteStaysOnTheLastWord()
+    {
+        const string json = """
+            {"results":{"items":[
+                {"start_time":"0","end_time":"1","alternatives":[{"content":"12"}]},
+                {"type":"punctuation","alternatives":[{"content":"\""}]}
+            ]}}
+            """;
+        var subtitle = new Subtitle();
+        new AwsTranscribeJson().LoadSubtitle(subtitle, new List<string> { json }, "speech.json");
+        Assert.Equal("12\"", Assert.Single(subtitle.Paragraphs).Text);
+    }
+
     [Theory]
     [InlineData(@"\u00bf", "?", "¿Vienes?")]
     [InlineData("¡", "!", "¡Vienes!")]
     [InlineData("(", ")", "(Vienes)")]
     [InlineData("“", "”", "“Vienes”")]
+    [InlineData(@"\u0022", @"\u0022", "\"Vienes\"")]
+    [InlineData("\\\"", "\\\"", "\"Vienes\"")]
     [InlineData("„", "“", "„Vienes“")]
     [InlineData("‚", "‘", "‚Vienes‘")]
     public void LoadKeepsOpeningPunctuationWithTheFollowingWord(string opening, string closing, string expected)
