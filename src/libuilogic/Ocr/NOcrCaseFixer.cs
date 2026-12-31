@@ -148,6 +148,18 @@ public class NOcrCaseFixer : INOcrCaseFixer
                 }
             }
 
+            // At the start of dialogue, two upright strokes before lowercase text
+            // often spell French or Italian Il. Keep standalone II and numerals
+            // following a name or title (Henry II, Part II).
+            if (end == start + 2 && end + 1 < matches.Count &&
+                matches[start].Text == "I" && matches[start + 1].Text == "I" &&
+                matches[end].Text == " " && matches[end + 1].Text is [var nextLetter] && char.IsLower(nextLetter) &&
+                matches[start + 1].ImageSplitterItem is { HeightAboveBaseline: >= 10 } secondBar &&
+                manualEntries?.Contains(secondBar) != true && IsDialogueStart(start))
+            {
+                matches[start + 1].Text = "l";
+            }
+
             // Revisit a leading stroke after the final word breaks are known.
             // A missing space during matching can turn "and I feel" into "and l feel".
             if (end > start && matches[start].Text == "l" &&
@@ -173,6 +185,24 @@ public class NOcrCaseFixer : INOcrCaseFixer
             }
 
             start = end + 1;
+        }
+
+        bool IsDialogueStart(int index)
+        {
+            // A wrapped title may end in a Roman numeral on the next line
+            // ("World War" / "II was"). A dialogue dash starts a new turn.
+            if (index >= 2 && matches[index - 1].Text is "\n" or "\r\n" &&
+                matches[index - 2].Text is [.., var previous] && char.IsLower(previous))
+            {
+                return false;
+            }
+
+            while (index > 0 && matches[index - 1].Text is " " or "-" or "–" or "—" or "“" or "«")
+            {
+                index--;
+            }
+
+            return index == 0 || matches[index - 1].Text is "\n" or "\r\n" or "." or "!" or "?";
         }
 
         bool IsInitialI(int first, int end)

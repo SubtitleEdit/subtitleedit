@@ -27,7 +27,7 @@ public class NOcrSpaceDetector
     private const int MaxHistory = 100;
 
     private readonly Lock _lock = new();
-    private readonly List<double> _history = new();
+    private readonly List<(double Threshold, bool Overlaps)> _history = new();
 
     /// <summary>
     /// Removes the space items of <paramref name="letters"/> that are only gaps between letters.
@@ -874,6 +874,7 @@ public class NOcrSpaceDetector
             }
         }
 
+        var overlaps = lines.Count == 2 && letters[lines[0].End].OverlapsPreviousLine;
         lock (_lock)
         {
             if (bestRatio >= MinJumpRatio)
@@ -883,13 +884,26 @@ public class NOcrSpaceDetector
                     _history.RemoveAt(0);
                 }
 
-                _history.Add(bestThreshold);
+                _history.Add((bestThreshold, overlaps));
                 return bestThreshold;
             }
 
             if (_history.Count > 0)
             {
-                var sorted = _history.OrderBy(p => p).ToList();
+                // Overlapping lines include long descenders and high accents.
+                // Their relative gaps can be smaller, so give ordinary lines
+                // twice the weight when estimating an ordinary line's spacing.
+                var sorted = new List<double>(_history.Count * 2);
+                foreach (var sample in _history)
+                {
+                    sorted.Add(sample.Threshold);
+                    if (!overlaps && !sample.Overlaps)
+                    {
+                        sorted.Add(sample.Threshold);
+                    }
+                }
+
+                sorted.Sort();
                 return sorted[sorted.Count / 2];
             }
         }
