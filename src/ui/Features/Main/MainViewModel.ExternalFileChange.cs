@@ -168,7 +168,8 @@ public partial class MainViewModel
         }
 
         var source = Subtitle.Parse(fileName);
-        if (source == null || source.Paragraphs.Count == 0)
+        // The editor may have written a new version while the prompt was open or during parsing.
+        if (source == null || source.Paragraphs.Count == 0 || current != SubtitleFileStamp.Read(fileName))
         {
             return;
         }

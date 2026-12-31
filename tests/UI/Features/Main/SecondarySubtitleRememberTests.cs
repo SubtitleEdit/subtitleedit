@@ -161,6 +161,22 @@ public class SecondarySubtitleRememberTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task ExternalEdit_PrimaryOnly_RefreshesPreviewWithoutReplacingOverlay()
+    {
+        var vm = await OpenPair();
+        var overlay = Secondary(vm);
+        var dirty = typeof(MainViewModel).GetField("_mpvPreviewDirty", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        dirty.SetValue(vm, false);
+        WriteSrt("main.srt", "Updated primary");
+
+        await vm.CheckSubtitleFileChangedOutside();
+
+        Assert.Equal("Updated primary", vm.Subtitles.Single().Text);
+        Assert.Same(overlay, Secondary(vm));
+        Assert.True((bool)dirty.GetValue(vm)!);
+    }
+
+    [AvaloniaFact]
     public async Task ExternalEdit_BothFilesReload_EvenWhenRememberingIsDisabled()
     {
         var vm = await OpenPair();

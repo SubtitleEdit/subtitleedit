@@ -3602,7 +3602,12 @@ public partial class MainViewModel :
     private void ResetSubtitle(SubtitleFormat? format = null, bool keepVideo = false, bool keepSecondary = false)
     {
         ResetPlaySelection();
-        if (!keepSecondary)
+        if (keepSecondary)
+        {
+            // A primary-only reload still needs to invalidate the combined preview.
+            RefreshSubtitlePreview();
+        }
+        else
         {
             ClearSecondarySubtitle();
         }
