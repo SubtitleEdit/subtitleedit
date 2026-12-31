@@ -289,6 +289,10 @@ public static class InitNativeMacMenu
         fileItems.Items.Add(new NativeMenuItemSeparator());
         fileItems.Items.Add(Item(Clean(l.Save), v => v.CommandFileSaveCommand));
         fileItems.Items.Add(Item(Clean(l.SaveAs), v => v.CommandFileSaveAsCommand));
+        fileItems.Items.Add(Conditional(Clean(l.SaveOriginal), v => v.CommandFileSaveOriginalCommand,
+            v => v.CanEditOriginal, nameof(MainViewModel.CanEditOriginal)));
+        fileItems.Items.Add(Conditional(Clean(l.SaveOriginalAs), v => v.CommandFileSaveOriginalAsCommand,
+            v => v.CanEditOriginal, nameof(MainViewModel.CanEditOriginal)));
         fileItems.Items.Add(new NativeMenuItemSeparator());
 
         var filePropsItem = new NativeMenuItem(string.Empty);

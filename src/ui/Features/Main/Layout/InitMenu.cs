@@ -139,6 +139,18 @@ public static class InitMenu
                     Header = l.SaveAs,
                     Command = vm.CommandFileSaveAsCommand,
                 },
+                new MenuItem
+                {
+                    Header = l.SaveOriginal,
+                    Command = vm.CommandFileSaveOriginalCommand,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.CanEditOriginal))
+                },
+                new MenuItem
+                {
+                    Header = l.SaveOriginalAs,
+                    Command = vm.CommandFileSaveOriginalAsCommand,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.CanEditOriginal))
+                },
                 new Separator(),
                 new MenuItem
                 {
