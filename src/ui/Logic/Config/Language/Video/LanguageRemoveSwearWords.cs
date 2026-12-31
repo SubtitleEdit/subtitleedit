@@ -53,6 +53,8 @@ public class LanguageRemoveSwearWords
     public string FoundXInLanguageY { get; set; }
     public string NoWordListForX { get; set; }
     public string NoSpeechHeard { get; set; }
+    public string UpdateSubtitleTextHint { get; set; }
+    public string UpdateSubtitleText { get; set; }
     public string SaveVideoDotDotDot { get; set; }
     public string NothingSelected { get; set; }
     public string ReadingAudio { get; set; }
@@ -121,6 +123,8 @@ public class LanguageRemoveSwearWords
         FoundXInLanguageY = "Found: {0} ({1})";
         NoWordListForX = "There is no swear word list for \"{0}\". Choose the spoken language, or add words to a list.";
         NoSpeechHeard = "No speech was heard in this audio track.";
+        UpdateSubtitleTextHint = "OK updates matching words in the open subtitle. Replace uses your text. Mute and Beep use ***. You can undo the changes.";
+        UpdateSubtitleText = "Update subtitle text on OK";
         SaveVideoDotDotDot = "Save video...";
         NothingSelected = "Select at least one word first.";
         ReadingAudio = "Reading audio...";

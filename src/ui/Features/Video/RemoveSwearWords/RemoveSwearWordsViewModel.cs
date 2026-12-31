@@ -78,6 +78,11 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _progressText = string.Empty;
     [ObservableProperty] private string _statusText;
 
+    [ObservableProperty] private bool _hasLoadedSubtitle;
+    [ObservableProperty] private bool _updateSubtitleText;
+    [ObservableProperty] private bool _hasSelectedWords;
+    public bool OkPressed { get; private set; }
+
     public Window? Window { get; set; }
     public VideoPlayerControl? VideoPlayer { get; set; }
     public AudioVisualizer? AudioVisualizer { get; set; }
@@ -133,8 +138,9 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         Enum.TryParse<SwearWordAction>(Se.Settings.Video.RemoveSwearWords.Action, out var action) ? action : SwearWordAction.Mute;
 
     /// <param name="audioStreamIndex">The ffmpeg stream index of the audio track in use, or -1 for the first one.</param>
-    public void Initialize(string videoFileName, int audioStreamIndex, AudioVisualizer? mainVisualizer)
+    public void Initialize(string videoFileName, int audioStreamIndex, AudioVisualizer? mainVisualizer, bool hasLoadedSubtitle = false)
     {
+        HasLoadedSubtitle = hasLoadedSubtitle;
         _videoFileName = videoFileName;
         _initialAudioStreamIndex = audioStreamIndex;
         var peaks = mainVisualizer?.WavePeaks is { IsPlaceholder: false } mainPeaks
@@ -506,7 +512,10 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
                 textBefore.Length == 0 ? string.Empty : textBefore + " ",
                 said[word.Length..] + (textAfter.Length == 0 ? string.Empty : " " + textAfter),
                 hit.FirstIndex, hit.LastIndex, GetStart(hit.FirstIndex), words[hit.LastIndex].EndSeconds,
-                DefaultAction, replacement, OnItemChanged));
+                DefaultAction, replacement, OnItemChanged)
+            {
+                DetectedStartSeconds = words[hit.FirstIndex].StartSeconds,
+            });
         }
 
         _isUpdating = true;
@@ -555,6 +564,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         var selected = Items.Count(p => p.IsSelected);
         HasItems = Items.Count > 0;
         HasSelection = selected > 0;
+        HasSelectedWords = Items.Any(p => p.IsSelected && p.FirstWordIndex >= 0);
         SelectionText = HasItems ? string.Format(Se.Language.Video.RemoveSwearWords.XOfYSelected, selected, Items.Count) : string.Empty;
     }
 
@@ -1035,6 +1045,18 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
         settings.StartEarlierMilliseconds = StartEarlierMilliseconds;
         settings.VoiceEngine = SelectedVoiceEngine?.Name ?? settings.VoiceEngine; // none until they are loaded
         settings.SpeakWholeSentence = SpeakWholeSentence;
+    }
+
+    [RelayCommand]
+    private void Ok()
+    {
+        if (IsBusy || !HasLoadedSubtitle || !UpdateSubtitleText || !HasSelectedWords)
+        {
+            return;
+        }
+
+        OkPressed = true;
+        Window?.Close();
     }
 
     /// <summary>Stops what is running; closes the window when nothing is.</summary>
