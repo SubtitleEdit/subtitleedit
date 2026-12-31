@@ -8,6 +8,55 @@ namespace LibSETests.SubtitleFormats;
 public class TimedTextImsc11Test
 {
     [Theory]
+    [InlineData(nameof(TimedText10), "params", 60)]
+    [InlineData(nameof(TimedTextImsc11), "params", 60)]
+    [InlineData(nameof(TimedTextImscRosetta), "ttp", 60)]
+    [InlineData(nameof(NetflixImsc11Japanese), "ttp", 24)]
+    [InlineData(nameof(TimedTextNoNs), "params", 30)]
+    public void FrameOffsetsUseDocumentParametersAcrossProfiles(string profile, string prefix, int rate)
+    {
+        SubtitleFormat format = profile switch
+        {
+            nameof(TimedText10) => new TimedText10(),
+            nameof(TimedTextImsc11) => new TimedTextImsc11(),
+            nameof(TimedTextImscRosetta) => new TimedTextImscRosetta(),
+            nameof(NetflixImsc11Japanese) => new NetflixImsc11Japanese(),
+            _ => new TimedTextNoNs(),
+        };
+        format.KeepDeclaredFrameRateLocal = true;
+        var ns = format is TimedTextNoNs ? "" : "xmlns=\"http://www.w3.org/ns/ttml\"";
+        var times = $"begin=\"{rate * 1000}f\" end=\"{rate * 1001}f\"";
+        var cue = format is TimedTextImscRosetta ? $"<div {times}><p>Test</p></div>" : $"<div><p {times}>Test</p></div>";
+        var input = $"""
+            <tt {ns} xmlns:{prefix}="http://www.w3.org/ns/ttml#parameter"
+                {prefix}:frameRate="{rate}" {prefix}:frameRateMultiplier="1000 1001">
+              <body>{cue}</body>
+            </tt>
+            """;
+        var general = Configuration.Settings.General;
+        var oldRate = general.CurrentFrameRate;
+        var oldSmpte = general.CurrentVideoIsSmpte;
+        var oldSource = Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource;
+        try
+        {
+            general.CurrentFrameRate = 25;
+            general.CurrentVideoIsSmpte = false;
+            var subtitle = new Subtitle();
+            format.LoadSubtitle(subtitle, input.SplitToLines(), "test.ttml");
+            var line = Assert.Single(subtitle.Paragraphs);
+            Assert.Equal(1001000, line.StartTime.TotalMilliseconds);
+            Assert.Equal(1002001, line.EndTime.TotalMilliseconds);
+            Assert.Equal(25, general.CurrentFrameRate);
+        }
+        finally
+        {
+            general.CurrentFrameRate = oldRate;
+            general.CurrentVideoIsSmpte = oldSmpte;
+            Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = oldSource;
+        }
+    }
+
+    [Theory]
     [InlineData(25, "Frames", 0, 600, "0f", "15f")]
     [InlineData(25, "Frames", 1000, 1600, "25f", "40f")]
     [InlineData(23.976, "Frames", 1001000, 1002001, "24000f", "24024f")]
@@ -59,12 +108,14 @@ public class TimedTextImsc11Test
         }
     }
 
-    [Fact]
-    public void SourceWithNoMultiplierKeepsItsIntegerFrameRate()
+    [Theory]
+    [InlineData("ttp")]
+    [InlineData("params")]
+    public void SourceWithNoMultiplierKeepsItsIntegerFrameRate(string prefix)
     {
-        const string input = """
-            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter"
-                ttp:frameRate="25" ttp:timeBase="media" ttp:profile="http://www.w3.org/ns/ttml/profile/imsc1.1/text">
+        var input = $"""
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:{prefix}="http://www.w3.org/ns/ttml#parameter"
+                {prefix}:frameRate="25" {prefix}:timeBase="media" {prefix}:profile="http://www.w3.org/ns/ttml/profile/imsc1.1/text">
               <body><div><p begin="1500f" end="1525f">Test</p></div></body>
             </tt>
             """;
@@ -77,6 +128,7 @@ public class TimedTextImsc11Test
         {
             var format = new TimedTextImsc11();
             var subtitle = new Subtitle();
+            general.CurrentFrameRate = 30;
             format.LoadSubtitle(subtitle, input.SplitToLines(), "test.ttml");
             Assert.Equal(60000, Assert.Single(subtitle.Paragraphs).StartTime.TotalMilliseconds);
             general.CurrentFrameRate = 29.97;

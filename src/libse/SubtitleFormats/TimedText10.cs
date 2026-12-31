@@ -141,7 +141,47 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
-            var multiplier = root.GetAttribute("frameRateMultiplier", TtmlParameterNamespace).Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            return ApplyFrameRateMultiplier(root, rate);
+        }
+
+        internal static double? GetDeclaredFrameRate(XmlDocument xml)
+        {
+            var root = xml.DocumentElement;
+            var attribute = root.Attributes["frameRate", TtmlParameterNamespace] ?? root.Attributes["ttp:frameRate"];
+            if (!double.TryParse(attribute?.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var rate))
+            {
+                return null;
+            }
+
+            var effective = ApplyFrameRateMultiplier(root, rate);
+            // Keep the familiar editor rates for NTSC. Frame conversions use the exact fractions.
+            if (Math.Abs(effective - 23.976) < 0.001)
+            {
+                return 23.976;
+            }
+
+            if (Math.Abs(effective - 29.97) < 0.001)
+            {
+                return 29.97;
+            }
+
+            if (effective > 20 && effective < 100)
+            {
+                return effective;
+            }
+
+            return rate > 20 && rate < 100 ? rate : (double?)null;
+        }
+
+        private static double ApplyFrameRateMultiplier(XmlElement root, double rate)
+        {
+            var attribute = root.Attributes["frameRateMultiplier", TtmlParameterNamespace] ?? root.Attributes["ttp:frameRateMultiplier"];
+            if (attribute == null)
+            {
+                return rate;
+            }
+
+            var multiplier = attribute.Value.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
             if (multiplier.Length == 2 &&
                 int.TryParse(multiplier[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var numerator) && numerator > 0 &&
                 int.TryParse(multiplier[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var denominator) && denominator > 0)
@@ -841,46 +881,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            var frameRateAttr = xml.DocumentElement.Attributes["ttp:frameRate"];
-            if (frameRateAttr != null)
+            var frameRate = BatchSourceFrameRate ?? GetDeclaredFrameRate(xml);
+            if (frameRate.HasValue)
             {
-                if (double.TryParse(frameRateAttr.Value, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var fr))
-                {
-                    if (fr > 20 && fr < 100)
-                    {
-                        SetLoadFrameRate(fr);
-                    }
-
-                    var frameRateMultiplier = xml.DocumentElement.Attributes["ttp:frameRateMultiplier"];
-                    if (frameRateMultiplier != null)
-                    {
-                        if ((frameRateMultiplier.InnerText == "999 1000" || frameRateMultiplier.InnerText == "1000 1001") && Math.Abs(fr - 30) < 0.01)
-                        {
-                            SetLoadFrameRate(29.97);
-                        }
-                        else if ((frameRateMultiplier.InnerText == "999 1000" || frameRateMultiplier.InnerText == "1000 1001") && Math.Abs(fr - 24) < 0.01)
-                        {
-                            SetLoadFrameRate(23.976);
-                        }
-                        else
-                        {
-                            var arr = frameRateMultiplier.InnerText.Split();
-                            if (arr.Length == 2 && Utilities.IsInteger(arr[0]) && Utilities.IsInteger(arr[1]) && int.Parse(arr[1]) > 0)
-                            {
-                                // The multiplier scales ttp:frameRate (60 * 1000/1001 = 59.94); it is not a rate itself.
-                                fr = fr * double.Parse(arr[0], CultureInfo.InvariantCulture) / double.Parse(arr[1], CultureInfo.InvariantCulture);
-                                if (fr > 20 && fr < 100)
-                                {
-                                    SetLoadFrameRate(fr);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if (BatchSourceFrameRate.HasValue)
-            {
-                SetLoadFrameRate(BatchSourceFrameRate.Value);
+                SetLoadFrameRate(frameRate.Value);
             }
 
             Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = null;
