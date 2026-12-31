@@ -147,7 +147,8 @@ https://github.com/SubtitleEdit/subtitleedit
 
     internal void Initialize(Subtitle subtitle, SubtitleFormat format, string fileName)
     {
-        _subtitle = subtitle;
+        // Some formats rewrite the header when calculating the serialized length.
+        _subtitle = new Subtitle(subtitle, generateNewId: false);
         _format = format;
         _fileName = fileName;
 
@@ -678,36 +679,10 @@ https://github.com/SubtitleEdit/subtitleedit
         return string.Join(", ", indices);
     }
 
-    private void MostUsedWordsAdd(Dictionary<string, int> hashtable, string input)
+    private static void MostUsedWordsAdd(Dictionary<string, int> hashtable, string input)
     {
-        var text = input;
-        if (text.Contains("< "))
-        {
-            text = HtmlUtil.FixInvalidItalicTags(text);
-        }
-
-        text = StripHtmlTags(text);
-
-        var idx = text.IndexOf("<font", StringComparison.OrdinalIgnoreCase);
-        var error = false;
-        while (idx >= 0)
-        {
-            var endIdx = text.IndexOf('>', idx + 5);
-            if (endIdx < idx)
-            {
-                error = true;
-                break;
-            }
-            endIdx++;
-            text = text.Remove(idx, endIdx - idx);
-            idx = text.IndexOf("<font", idx, StringComparison.OrdinalIgnoreCase);
-        }
-        if (!error)
-        {
-            text = text.Replace("</font>", ".");
-        }
-
-        foreach (var word in Utilities.RemoveSsaTags(text).Split(ExpectedChars, StringSplitOptions.RemoveEmptyEntries))
+        var text = FrequencyText(input);
+        foreach (var word in text.Split(ExpectedChars, StringSplitOptions.RemoveEmptyEntries))
         {
             var s = word.Trim();
             if (s.Length > 1 && hashtable.ContainsKey(s))
@@ -723,15 +698,13 @@ https://github.com/SubtitleEdit/subtitleedit
 
     private static void MostUsedLinesAdd(Dictionary<string, int> hashtable, string input)
     {
-        var text = StripHtmlTags(input)
+        var text = FrequencyText(input)
             .Replace('!', '.')
             .Replace('?', '.')
             .Replace("...", ".")
             .Replace("..", ".")
             .Replace('-', ' ')
             .FixExtraSpaces();
-
-        text = Utilities.RemoveSsaTags(text);
 
         foreach (string line in text.Split('.'))
         {
@@ -747,28 +720,10 @@ https://github.com/SubtitleEdit/subtitleedit
         }
     }
 
-    private static string StripHtmlTags(string input)
+    private static string FrequencyText(string input)
     {
-        var text = input.Trim('\'').Replace("\"", string.Empty);
-
-        if (text.Length < 8)
-        {
-            return text;
-        }
-
-        text = text.Replace("<i>", string.Empty);
-        text = text.Replace("</i>", ".");
-        text = text.Replace("<I>", string.Empty);
-        text = text.Replace("</I>", ".");
-        text = text.Replace("<b>", string.Empty);
-        text = text.Replace("</b>", ".");
-        text = text.Replace("<B>", string.Empty);
-        text = text.Replace("</B>", ".");
-        text = text.Replace("<u>", string.Empty);
-        text = text.Replace("</u>", ".");
-        text = text.Replace("<U>", string.Empty);
-        text = text.Replace("</U>", ".");
-        return text;
+        var text = HtmlUtil.RemoveHtmlTags(input, alsoSsaTags: true).Trim('\'').Replace("\"", string.Empty);
+        return string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
     private void CalculateWordStatistics()
@@ -791,7 +746,7 @@ https://github.com/SubtitleEdit/subtitleedit
 
         foreach (Paragraph p in _subtitle.Paragraphs)
         {
-            MostUsedLinesAdd(hashtable, p.Text.Replace(Environment.NewLine, " ").Replace("  ", " "));
+            MostUsedLinesAdd(hashtable, p.Text);
         }
 
         TextMostUsedLines = BuildFrequencyReport(hashtable, TopLines);

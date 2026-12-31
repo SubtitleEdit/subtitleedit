@@ -191,14 +191,14 @@ namespace Nikse.SubtitleEdit.Core.Forms
         private static AssaTag ResetOf(AssaTag tag) => new AssaTag(tag.Name, IsToggle(tag.Key) ? "0" : string.Empty);
 
         /// <summary>
-        /// ASSA tags for a subtitle cut in two: alignment and position go on both parts, and the
+        /// ASSA tags for a subtitle cut in two: static event tags go on both parts, and the
         /// second part starts with the overrides in effect at the cut. With "\move", "\org", "\t",
         /// karaoke or drawing those depend on where or when the subtitle starts, so none are carried.
         /// </summary>
         internal static (string First, string Second) CarryAssaTagsOverSplit(string first, string second)
         {
             static List<AssaTag> Tags(string s) => Tokenize(s).Where(t => t.Kind == TokenKind.Block).SelectMany(t => ParseBlock(t.Value)).ToList();
-            static string Slot(string key) => key == "a" ? "an" : key == "move" ? "pos" : key;
+            static string Slot(string key) => key == "a" ? "an" : key == "move" ? "pos" : key == "iclip" ? "clip" : key;
             // "\bord" also sets "\xbord" and "\ybord", "\shad" likewise, and "\alpha" sets "\1a" to "\4a"
             static string Head(string key) => key.EndsWith("bord", StringComparison.Ordinal) ? "bord" :
                 key.EndsWith("shad", StringComparison.Ordinal) ? "shad" : key.Length == 2 && char.IsDigit(key[0]) && key[1] == 'a' ? "alpha" : key;
@@ -207,10 +207,12 @@ namespace Nikse.SubtitleEdit.Core.Forms
             var all = tags1.Concat(tags2).ToList();
 
             // The first of each wins. Without its "\move", "\an" would put the part somewhere else.
-            var placement = all.Where(t => Slot(t.Key) == "an" || Slot(t.Key) == "pos").GroupBy(t => Slot(t.Key)).Select(g => g.First()).ToList();
-            if (placement.Any(t => t.Key == "move"))
+            var staticTags = all.GroupBy(t => Slot(t.Key))
+                .Where(g => g.Key == "an" || g.Key == "pos" || g.Key == "clip" || g.Key == "q")
+                .Select(g => g.First()).ToList();
+            if (staticTags.Any(t => t.Key == "move"))
             {
-                placement.Clear();
+                staticTags.RemoveAll(t => Slot(t.Key) == "an" || Slot(t.Key) == "pos");
             }
 
             var carry = !all.Any(t => t.Key == "move" || t.Key == "org" || WordLocalKeys.Contains(t.Key));
@@ -237,7 +239,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             carry &= state.All(t => t.Value.Length > 0);
 
             IEnumerable<AssaTag> Missing(List<AssaTag> tags) =>
-                placement.Where(p => tags.FirstOrDefault(t => Slot(t.Key) == Slot(p.Key))?.ToString() != p.ToString());
+                staticTags.Where(p => tags.FirstOrDefault(t => Slot(t.Key) == Slot(p.Key))?.ToString() != p.ToString());
 
             return (BuildBlock(Missing(tags1)) + first, BuildBlock(Missing(tags2).Concat(carry ? state : Enumerable.Empty<AssaTag>())) + second);
         }

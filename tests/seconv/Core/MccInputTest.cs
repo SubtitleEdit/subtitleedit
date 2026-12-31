@@ -28,6 +28,25 @@ public class MccInputTest : IDisposable
     }
 
     [Theory]
+    [InlineData("30DF", 1534)]
+    [InlineData("25", 1640)]
+    [InlineData("50", 1320)]
+    public async Task ConvertAsync_MccUsesDeclaredRateForFrameOffsets(string rate, int expectedStart)
+    {
+        var source = new Subtitle();
+        source.Paragraphs.Add(new Paragraph("Hello there.", 1500, 3500));
+        var mcc = new MacCaption10().ToText(source, "captions")
+            .Replace("Time Code Rate=30DF", "Time Code Rate=" + rate);
+        await WriteMcc("captions.mcc", mcc, false);
+
+        var result = await Convert("captions.mcc");
+
+        Assert.True(result.Success, string.Join("; ", result.Errors));
+        var output = Subtitle.Parse(Assert.Single(Directory.GetFiles(_tempRoot, "*.srt")));
+        Assert.Equal(expectedStart, Assert.Single(output.Paragraphs).StartTime.TotalMilliseconds);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ConvertAsync_Mcc_ProducesSrtOutput(bool byteOrderMark)

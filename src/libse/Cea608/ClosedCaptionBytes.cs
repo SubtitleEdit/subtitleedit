@@ -194,7 +194,7 @@ namespace Nikse.SubtitleEdit.Core.Cea608
             return null;
         }
 
-        private static double GetFrameMilliseconds(string timeCodeRate)
+        internal static double GetFrameMilliseconds(string timeCodeRate)
         {
             switch (timeCodeRate.ToUpperInvariant())
             {

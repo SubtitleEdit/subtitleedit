@@ -82,6 +82,9 @@ public class SplitLongLinesHelperTest
     }
 
     [Theory]
+    [InlineData(@"{\an8\pos(100,50)\clip(0,0,320,240)}ONE|TWO", @"{\an8\pos(100,50)\clip(0,0,320,240)}ONE", @"{\an8\pos(100,50)\clip(0,0,320,240)}TWO")]
+    [InlineData(@"{\iclip(0,0,320,240)\q2}ONE|TWO", @"{\iclip(0,0,320,240)\q2}ONE", @"{\iclip(0,0,320,240)\q2}TWO")]
+    [InlineData(@"ONE|{\clip(0,0,320,240)}TWO", @"{\clip(0,0,320,240)}ONE", @"{\clip(0,0,320,240)}TWO")]
     [InlineData(@"{\an8}ONE|TWO", @"{\an8}ONE", @"{\an8}TWO")]
     [InlineData(@"{\an8\pos(192,40)\fad(200,200)}ONE|TWO", @"{\an8\pos(192,40)\fad(200,200)}ONE", @"{\an8\pos(192,40)}TWO")]
     [InlineData(@"{\an2}ONE|TWO{\a6}", @"{\an2}ONE", @"{\an2}TWO{\a6}")]
