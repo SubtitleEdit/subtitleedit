@@ -3,6 +3,40 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta8 (1st of January 2027)
+
+* Replace speech directly from a waveform selection
+* Mute swear words when replacement speech cannot be verified
+* Add 54 Kokoro voices, including 13 male English voices - thx ahmedtarek635
+* Add Phonon 31M English text to speech via audio.cpp - thx ahmedtarek635
+* Preserve quiet speech with Cohere Transcribe 2 and allow turning off voice activity detection - thx lunamoth
+* Add local Video OCR using PaddleOCR-VL 1.8 and GLM-OCR - thx fraternl
+* Improve Latin nOCR for overlapping lines, thin DVD strokes, speaker initials and punctuation
+* Add 59 Cyrillic nOCR templates for Russian and Bulgarian subtitles
+* Recover compressed PGS images from damaged SUP files for OCR
+* Update llama.cpp to b13866
+* Choose a custom accent color in Settings > Appearance - thx OmrSi
+* Restore Save original subtitle and Save original subtitle as in the File menu - thx GentleRock
+* Reload the second subtitle independently after external edits - thx GentleRock
+* Align the source dialogue once before translating into multiple languages
+* Keep unselected and unfinished lines at their original times in Improve time codes
+* Ignore hidden comments when finding gaps and preserve comments when inserting missing dialogue
+* Improve whole-word matching across formatting tags and recognize hyphenated dictionary entries
+* Fix word counts in Statistics and keep subtitle metadata intact
+* Preserve comments when converting ASS/SSA subtitles - thx leocarboo
+* Keep ASS clipping and formatting when splitting lines
+* Preserve NVivo transcript headers, names, explicit end times and milliseconds - thx ByteGath
+* Optionally round NVivo timestamps to tenths of a second on export
+* Respect frame rates in TTML and MCC files
+* Preserve padding and line breaks in three-column frame-based CSV files
+* Keep quotation marks with the quoted words in Amazon Transcribe JSON
+* Fix whole-second and high-precision timestamps in Video Indexer JSON - thx AndrewCis
+* Recognize single-line LRC files and fix ABC iView and JSON Type 13 exports - thx ByteGath
+* Update Turkish translation - thx bilimiyorum
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta7 (31st of December 2026)
 
 * Improve time codes for selected lines and keep completed work after cancelling - thx kadrimarzouki
