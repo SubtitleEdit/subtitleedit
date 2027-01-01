@@ -266,6 +266,8 @@ public class TextToSpeechWindow : Window
                 return StatusDots.From(engine.IsInstalled(null).Result, BreezeTtsAudioCpp.GetEngineUpdateStatus());
             case KugelAudioAudioCpp:
                 return StatusDots.From(engine.IsInstalled(null).Result, KugelAudioAudioCpp.GetEngineUpdateStatus());
+            case PhononAudioCpp:
+                return PhononAudioCpp.Ready ? DownloadDotStatus.UpToDate : DownloadDotStatus.NotInstalled;
             case VoxtralTtsAudioCpp:
                 return StatusDots.From(engine.IsInstalled(null).Result, VoxtralTtsAudioCpp.GetEngineUpdateStatus());
             case CosyVoice3CrispAsr:

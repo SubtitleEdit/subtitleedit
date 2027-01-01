@@ -270,6 +270,30 @@ public static class TtsEngineInstaller
             return true;
         }
 
+        if (engine is PhononAudioCpp)
+        {
+            if (PhononAudioCpp.Ready)
+            {
+                return true;
+            }
+
+            var answer = await MessageBox.Show(
+                window,
+                string.Format(Se.Language.General.DownloadXQuestion, engine.Name),
+                Environment.NewLine + string.Format(Se.Language.Video.TextToSpeech.XRequiresModelSizeYDownload,
+                    engine.Name, $"~{PhononDownloadService.DownloadSizeMb} MB"),
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Question);
+            if (answer != MessageBoxResult.Yes)
+            {
+                return false;
+            }
+
+            var download = await windowService.ShowDialogAsync<DownloadTtsWindow, DownloadTtsViewModel>(
+                window, vm => vm.StartDownloadPhonon());
+            return download.OkPressed && PhononAudioCpp.Ready;
+        }
+
         if (engine is SupertonicCrispAsr)
         {
             if (!await TtsVoiceInstaller.EnsureCrispAsrForSupertonic(window, windowService, forceRedownload: false))
@@ -1123,6 +1147,7 @@ public static class TtsEngineInstaller
 
         return engine switch
         {
+            PhononAudioCpp => "~86 MB",
             Qwen3TtsCpp => Qwen3TtsCpp.ResolveModelKey(modelKey) switch
             {
                 Qwen3TtsCpp.ModelKey17BBase => "~2.7 GB",

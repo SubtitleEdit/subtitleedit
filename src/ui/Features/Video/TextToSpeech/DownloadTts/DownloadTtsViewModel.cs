@@ -112,8 +112,9 @@ public partial class DownloadTtsViewModel : ObservableObject
     private Task? _downloadTaskBreezeTtsAudioCppVoices;
     private readonly IKugelAudioAudioCppDownloadService _kugelAudioAudioCppDownloadService;
     private Task? _downloadTaskKugelAudioAudioCppModels;
+    private readonly IPhononDownloadService _phononDownloadService;
     private readonly IVoxtralTtsAudioCppDownloadService _voxtralTtsAudioCppDownloadService;
-    private Task? _downloadTaskVoxtralTtsAudioCppModels;
+    private Task? _downloadTaskPresetAudioCpp;
     private readonly ISidonAudioCppDownloadService _sidonAudioCppDownloadService;
     private Task? _downloadTaskSidonAudioCppModel;
     private readonly ICosyVoice3CrispAsrDownloadService _cosyVoice3CrispAsrDownloadService;
@@ -163,6 +164,7 @@ public partial class DownloadTtsViewModel : ObservableObject
         IFireRedTts3AudioCppDownloadService fireRedTts3AudioCppDownloadService,
         IBreezeTtsAudioCppDownloadService breezeTtsAudioCppDownloadService,
         IKugelAudioAudioCppDownloadService kugelAudioAudioCppDownloadService,
+        IPhononDownloadService phononDownloadService,
         IVoxtralTtsAudioCppDownloadService voxtralTtsAudioCppDownloadService,
         ISidonAudioCppDownloadService sidonAudioCppDownloadService,
         ICosyVoice3CrispAsrDownloadService cosyVoice3CrispAsrDownloadService,
@@ -197,6 +199,7 @@ public partial class DownloadTtsViewModel : ObservableObject
         _breezeTtsAudioCppDownloadService = breezeTtsAudioCppDownloadService;
         _downloadStreamBreezeTtsAudioCppVoices = new MemoryStream();
         _kugelAudioAudioCppDownloadService = kugelAudioAudioCppDownloadService;
+        _phononDownloadService = phononDownloadService;
         _voxtralTtsAudioCppDownloadService = voxtralTtsAudioCppDownloadService;
         _sidonAudioCppDownloadService = sidonAudioCppDownloadService;
         _cosyVoice3CrispAsrDownloadService = cosyVoice3CrispAsrDownloadService;
@@ -1766,23 +1769,22 @@ public partial class DownloadTtsViewModel : ObservableObject
                 return;
             }
 
-            if (_downloadTaskVoxtralTtsAudioCppModels is { IsCompletedSuccessfully: true })
+            if (_downloadTaskPresetAudioCpp is { IsCompletedSuccessfully: true })
             {
                 _timer.Stop();
-                _downloadTaskVoxtralTtsAudioCppModels = null;
+                _downloadTaskPresetAudioCpp = null;
 
-                // Model-only: the 20 preset voices are inside the GGUF and the engine does not
-                // clone, so there is no reference-voice pack to fetch afterwards.
+                // Fixed voices are installed with the model.
                 OkPressed = true;
                 Close();
                 return;
             }
 
-            if (_downloadTaskVoxtralTtsAudioCppModels is { IsFaulted: true })
+            if (_downloadTaskPresetAudioCpp is { IsFaulted: true } or { IsCanceled: true })
             {
                 _timer.Stop();
-                var ex = _downloadTaskVoxtralTtsAudioCppModels.Exception?.InnerException ?? _downloadTaskVoxtralTtsAudioCppModels.Exception;
-                if (ex is OperationCanceledException)
+                var ex = _downloadTaskPresetAudioCpp.Exception?.InnerException ?? _downloadTaskPresetAudioCpp.Exception;
+                if (_downloadTaskPresetAudioCpp.IsCanceled || ex is OperationCanceledException)
                 {
                     ProgressText = Se.Language.General.DownloadCanceled;
                     Close();
@@ -3018,6 +3020,20 @@ public partial class DownloadTtsViewModel : ObservableObject
             _kugelAudioAudioCppDownloadService.DownloadModels(resolved, downloadProgress, titleProgress, _cancellationTokenSource.Token);
     }
 
+    public void StartDownloadPhonon(bool forceModel = false)
+    {
+        TitleText = string.Format(Se.Language.General.DownloadingX, "Phonon 31M");
+        var progress = new Progress<float>(value =>
+        {
+            ProgressValue = (int)Math.Round(value * 100);
+            ProgressText = string.Format(Se.Language.General.DownloadingXPercent, ProgressValue);
+        });
+
+        _downloadTaskPresetAudioCpp = _phononDownloadService.Install(forceModel, progress,
+            name => Dispatcher.UIThread.Post(() => TitleText = string.Format(Se.Language.General.DownloadingX, name)),
+            _cancellationTokenSource.Token);
+    }
+
     public void StartDownloadVoxtralTtsAudioCppModels(string? modelKey = null)
     {
         var resolved = VoxtralTtsAudioCpp.ResolveModelKey(modelKey);
@@ -3037,7 +3053,7 @@ public partial class DownloadTtsViewModel : ObservableObject
             Dispatcher.UIThread.Post(() => TitleText = title);
         });
 
-        _downloadTaskVoxtralTtsAudioCppModels =
+        _downloadTaskPresetAudioCpp =
             _voxtralTtsAudioCppDownloadService.DownloadModels(resolved, downloadProgress, titleProgress, _cancellationTokenSource.Token);
     }
 

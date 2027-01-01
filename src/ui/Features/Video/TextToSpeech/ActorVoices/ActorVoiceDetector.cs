@@ -138,6 +138,7 @@ public static class ActorVoiceDetector
                         && !Qwen3TtsCpp.IsModelsInstalled(Qwen3TtsCpp.ModelKey17BBase)):
                     continue;
 
+                case PhononAudioCpp when !PhononAudioCpp.Ready:
                 case KokoroTtsCpp when !File.Exists(KokoroTtsCpp.GetExecutableFileName())
                     || !KokoroTtsCpp.AreModelsInstalled():
                     continue;
