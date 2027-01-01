@@ -860,7 +860,8 @@ public static class TtsEngineInstaller
 
         if (engine is KokoroTtsCpp)
         {
-            if (!await engine.IsInstalled(region))
+            // v0.1.2 always sends an integer speed, but v1.0 expects a float.
+            if (!KokoroTtsCpp.IsEngineCurrent())
             {
                 var answer = await MessageBox.Show(
                     window,
@@ -875,7 +876,7 @@ public static class TtsEngineInstaller
                 }
 
                 var dlResult = await windowService.ShowDialogAsync<DownloadTtsWindow, DownloadTtsViewModel>(window, vm => vm.StartDownloadKokoroTtsCpp());
-                if (!dlResult.OkPressed)
+                if (!dlResult.OkPressed || !KokoroTtsCpp.IsEngineCurrent())
                 {
                     return false;
                 }
@@ -891,7 +892,7 @@ public static class TtsEngineInstaller
                 var answer = await MessageBox.Show(
                     window,
                     string.Format(Se.Language.Video.TextToSpeech.DownloadXModelsQuestion, "Kokoro TTS"),
-                    Environment.NewLine + string.Format(Se.Language.Video.TextToSpeech.XRequiresModelsSizeYDownload, "Kokoro TTS", "~380 MB"),
+                    Environment.NewLine + string.Format(Se.Language.Video.TextToSpeech.XRequiresModelsSizeYDownload, "Kokoro TTS", KokoroTtsCpp.MissingDownloadSize),
                     MessageBoxButtons.YesNoCancel,
                     MessageBoxIcon.Question);
 

@@ -2680,7 +2680,7 @@ public partial class DownloadTtsViewModel : ObservableObject
 
     public void StartDownloadKokoroTtsModels()
     {
-        TitleText = string.Format(Se.Language.General.DownloadingX, "Kokoro TTS models (~380 MB)");
+        TitleText = string.Format(Se.Language.General.DownloadingX, $"Kokoro TTS models ({KokoroTtsCpp.MissingDownloadSize})");
 
         var downloadProgress = new Progress<float>(number =>
         {

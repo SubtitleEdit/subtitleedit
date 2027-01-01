@@ -139,7 +139,7 @@ public static class ActorVoiceDetector
                     continue;
 
                 case PhononAudioCpp when !PhononAudioCpp.Ready:
-                case KokoroTtsCpp when !File.Exists(KokoroTtsCpp.GetExecutableFileName())
+                case KokoroTtsCpp when !KokoroTtsCpp.IsEngineCurrent()
                     || !KokoroTtsCpp.AreModelsInstalled():
                     continue;
 

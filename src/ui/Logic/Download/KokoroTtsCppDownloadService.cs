@@ -28,11 +28,6 @@ public class KokoroTtsCppDownloadService : IKokoroTtsCppDownloadService
     private const string LinuxUrl    = ReleaseUrlBase + "kokoro-tts-server-" + ReleaseTag + "-linux-x64.zip";
     private const string LinuxArmUrl = ReleaseUrlBase + "kokoro-tts-server-" + ReleaseTag + "-linux-arm64.zip";
 
-    private const string TtsModelFileName    = "kokoro-v1.1-zh.onnx";
-    private const string VoicesModelFileName = "voices-v1.1-zh.bin";
-    private const string TtsModelUrl     = "https://github.com/koth/kokoro.cpp/releases/download/voices_model_files/kokoro-v1.1-zh.onnx";
-    private const string VoicesModelUrl  = "https://github.com/koth/kokoro.cpp/releases/download/voices_model_files/voices-v1.1-zh.bin";
-
     public KokoroTtsCppDownloadService(HttpClient httpClient)
     {
         _httpClient = httpClient;
@@ -73,24 +68,49 @@ public class KokoroTtsCppDownloadService : IKokoroTtsCppDownloadService
 
     public async Task DownloadModels(string modelsFolder, IProgress<float>? progress, Action<string>? titleProgress, CancellationToken cancellationToken)
     {
-        var ttsPath    = Path.Combine(modelsFolder, TtsModelFileName);
-        var voicesPath = Path.Combine(modelsFolder, VoicesModelFileName);
-        var needTts    = !File.Exists(ttsPath);
-        var needVoices = !File.Exists(voicesPath);
-        var total      = (needTts ? 1 : 0) + (needVoices ? 1 : 0);
-        var step       = 0;
-
-        if (needTts)
+        var missing = KokoroModels.Missing(modelsFolder);
+        for (var i = 0; i < missing.Length; i++)
         {
-            step++;
-            titleProgress?.Invoke($"Downloading Kokoro TTS models ({step}/{total}): {TtsModelFileName}");
-            await DownloadHelper.DownloadFileAsync(_httpClient, TtsModelUrl, ttsPath, progress, cancellationToken);
+            var asset = missing[i];
+            titleProgress?.Invoke($"Downloading Kokoro TTS models ({i + 1}/{missing.Length}): {asset.FileName}");
+            await DownloadAsset(asset, modelsFolder, progress, cancellationToken).ConfigureAwait(false);
         }
-        if (needVoices)
+    }
+
+    private async Task DownloadAsset(KokoroModels.Asset asset, string folder, IProgress<float>? progress, CancellationToken token)
+    {
+        var temp = Path.Combine(folder, Path.GetRandomFileName());
+        var converted = temp + ".converted";
+        try
         {
-            step++;
-            titleProgress?.Invoke($"Downloading Kokoro TTS models ({step}/{total}): {VoicesModelFileName}");
-            await DownloadHelper.DownloadFileAsync(_httpClient, VoicesModelUrl, voicesPath, progress, cancellationToken);
+            await DownloadHelper.DownloadFileAsync(_httpClient, asset.BaseUrl + asset.FileName, temp, progress, token).ConfigureAwait(false);
+            await using (var input = File.OpenRead(temp))
+            {
+                var hash = await Sha256Util.ComputeSha256Async(input, token).ConfigureAwait(false);
+                if (!string.Equals(hash, asset.Sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidDataException($"Kokoro TTS integrity check failed for {asset.FileName}.");
+                }
+
+                if (asset.ConvertedSize is long size)
+                {
+                    input.Position = 0;
+                    using var output = File.Create(converted);
+                    KokoroModels.ConvertVoices(input, output, token);
+                    if (output.Length != size)
+                    {
+                        throw new InvalidDataException($"Unexpected converted size for {asset.FileName}.");
+                    }
+                }
+            }
+
+            token.ThrowIfCancellationRequested();
+            File.Move(asset.ConvertedSize.HasValue ? converted : temp, Path.Combine(folder, asset.FileName), overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temp);
+            File.Delete(converted);
         }
     }
 
