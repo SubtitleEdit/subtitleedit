@@ -1350,6 +1350,7 @@ public class SettingsPage : UserControl
             MakeNumericSetting(Se.Language.Options.Settings.TextBoxFontSize, nameof(_vm.TextBoxFontSize)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxFontBold, nameof(_vm.TextBoxFontBold)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxColorTags, nameof(_vm.TextBoxColorTags)),
+            MakeCheckboxSetting(Se.Language.Options.Settings.ShowUnicodeControlCharacters, nameof(_vm.ShowUnicodeControlCharacters)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxLiveSpellCheck, nameof(_vm.TextBoxLiveSpellCheck)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxCenterText, nameof(_vm.TextBoxCenterText)),
 
@@ -1365,6 +1366,34 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRemoveFormatting, nameof(_vm.TextBoxButtonShowRemoveFormatting)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowAiAssistant, nameof(_vm.TextBoxButtonShowAiAssistant)),
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRecordSpeech, nameof(_vm.TextBoxButtonShowRecordSpeech)),
+            new SettingsItem(Se.Language.Options.Settings.TextBoxUnicodeButtons, () =>
+            {
+                var panel = new WrapPanel { MaxWidth = 320 };
+                foreach (var choice in BidiControlButton.Choices)
+                {
+                    var check = new CheckBox
+                    {
+                        Content = choice.Label,
+                        Width = 80,
+                        IsChecked = _vm.TextBoxUnicodeButtons.Contains(choice.Label),
+                    };
+                    ToolTip.SetTip(check, choice.Hint);
+                    check.IsCheckedChanged += (_, _) =>
+                    {
+                        if (check.IsChecked == true)
+                        {
+                            _vm.TextBoxUnicodeButtons.Add(choice.Label);
+                        }
+                        else
+                        {
+                            _vm.TextBoxUnicodeButtons.Remove(choice.Label);
+                        }
+                    };
+                    panel.Children.Add(check);
+                }
+
+                return panel;
+            }) { SearchTerms = BidiControlButton.Choices.Select(c => c.Label).ToArray() },
 
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowUpDownStartTime, nameof(_vm.ShowUpDownStartTime)),
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowUpDownEndTime, nameof(_vm.ShowUpDownEndTime)),

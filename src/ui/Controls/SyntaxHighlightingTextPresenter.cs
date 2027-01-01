@@ -5,7 +5,9 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -155,13 +157,28 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
     private static extern TextLayout CreateTextLayoutInternal(TextPresenter presenter, Size constraint, string? text, Typeface typeface,
         IReadOnlyList<ValueSpan<TextRunProperties>>? textStyleOverrides);
 
+    public static readonly AttachedProperty<bool> ShowBidiMarkersProperty =
+        AvaloniaProperty.RegisterAttached<SyntaxHighlightingTextPresenter, Control, bool>("ShowBidiMarkers", inherits: true);
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == ShowBidiMarkersProperty || change.Property == RightToLeftHelper.TextDirectionOverrideProperty)
+        {
+            InvalidateTextLayout();
+        }
+    }
+
     protected override TextLayout CreateTextLayout()
     {
         var highlight = TemplatedParent is SyntaxHighlightingTextBox;
-        var splitBreaks = FlowDirection == FlowDirection.RightToLeft &&
-                          TemplatedParent is TextBox editor && editor.Classes.Contains("subtitle-editor") &&
-                          Text != null && Text.AsSpan().ContainsAny('\r', '\n');
-        if (!highlight && !splitBreaks)
+        var splitBreaks = TemplatedParent is TextBox editor && editor.Classes.Contains("subtitle-editor") &&
+                          Text != null && Text.AsSpan().ContainsAny('\r', '\n') &&
+                          (FlowDirection == FlowDirection.RightToLeft ||
+                           (GetValue(RightToLeftHelper.TextDirectionOverrideProperty) == null &&
+                            LanguageAutoDetect.ContainsRightToLeftLetter(Text)));
+        var showMarkers = GetValue(ShowBidiMarkersProperty);
+        if (!highlight && !splitBreaks && !showMarkers)
         {
             return base.CreateTextLayout();
         }
@@ -211,9 +228,19 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
             return CreateTextLayoutInternal(this, constraint, new string(PasswordChar, text?.Length ?? 0), typeface, textStyleOverrides);
         }
 
-        if (splitBreaks && text != null)
+        if ((splitBreaks || showMarkers) && text != null)
         {
-            textStyleOverrides = SeparateLineBreaks(text, typeface, textStyleOverrides);
+            textStyleOverrides = StyleSpecialCharacters(text, typeface, textStyleOverrides, splitBreaks, showMarkers);
+        }
+
+        if (splitBreaks && text != null && GetValue(RightToLeftHelper.TextDirectionOverrideProperty) == null)
+        {
+            var defaults = GetDefaultProperties(typeface);
+            var source = new SubtitleEditorSource(text, defaults, textStyleOverrides!);
+            var paragraph = new SubtitleParagraph(source, defaults, TextAlignment, TextWrapping, LineHeight, LetterSpacing);
+            return new TextLayout(paragraph, paragraph,
+                maxWidth: constraint.Width == 0 ? double.PositiveInfinity : constraint.Width,
+                maxHeight: constraint.Height == 0 ? double.PositiveInfinity : constraint.Height);
         }
 
         return CreateTextLayoutInternal(this, constraint, text, typeface, textStyleOverrides);
@@ -222,8 +249,10 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
     // Avalonia can shape a final RTL letter and LF into one cluster (#18108).
     // A distinct brush keeps the break in its own span. Its baseline
     // prevents shaping it together with the preceding letter. It draws no ink.
-    private List<ValueSpan<TextRunProperties>> SeparateLineBreaks(string text, Typeface typeface, List<ValueSpan<TextRunProperties>>? spans)
+    private List<ValueSpan<TextRunProperties>> StyleSpecialCharacters(string text, Typeface typeface,
+        List<ValueSpan<TextRunProperties>>? spans, bool splitBreaks, bool showMarkers)
     {
+        var marker = showMarkers ? new Typeface(BidiMarkers.Font) : default;
         var separator = new GenericTextRunProperties(typeface, FontSize, foregroundBrush: Brushes.Transparent,
             fontFeatures: FontFeatures, baselineAlignment: BaselineAlignment.Center);
         var result = new List<ValueSpan<TextRunProperties>>();
@@ -236,7 +265,8 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
             end = Math.Min(end, text.Length);
             for (var i = start; i < end; i++)
             {
-                if (text[i] is not ('\r' or '\n'))
+                var isMarker = showMarkers && BidiMarkers.IsControl(text[i]);
+                if (!isMarker && (!splitBreaks || text[i] is not ('\r' or '\n')))
                 {
                     continue;
                 }
@@ -248,7 +278,9 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
 
                 // Keep CRLF together even if a selection ends between its characters.
                 var length = text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n' ? 2 : 1;
-                result.Add(new(i, length, separator));
+                result.Add(new(i, length, isMarker
+                    ? new GenericTextRunProperties(marker, FontSize, foregroundBrush: BidiMarkers.Brush)
+                    : separator));
                 start = i + length;
                 i = start - 1;
             }

@@ -507,6 +507,7 @@ public partial class MainViewModel :
     [ObservableProperty] private bool _selectCurrentSubtitleWhilePlaying;
     [ObservableProperty] private bool _waveformCenter;
     [ObservableProperty] private bool _isRightToLeftEnabled;
+    [ObservableProperty] private bool _showUnicodeControlCharacters = Se.Settings.Appearance.ShowUnicodeControlCharacters;
     [ObservableProperty] private bool _showAutoTranslateSelectedLines;
     [ObservableProperty] private bool _hasMultipleLinesSelected;
     [ObservableProperty] private bool _showShotChangesListMenuItem;
@@ -16928,6 +16929,8 @@ public partial class MainViewModel :
     // Restore the saved layout and waveform zoom on the apply following an import or reset (#16213).
     public void ApplySettings(bool useSavedLayoutAndZoom = false)
     {
+        ShowUnicodeControlCharacters = Se.Settings.Appearance.ShowUnicodeControlCharacters;
+
         // Restored at the very end, after the format list refresh below: SetLayout re-creates
         // the grid (which silently auto-selects row 0), and re-filling SubtitleFormats then
         // fires the format-combo handler, which read that row 0 back and scrolled to it. The
@@ -18264,6 +18267,14 @@ public partial class MainViewModel :
                 ShowColumnLayer = isVisible;
                 break;
         }
+    }
+
+    [RelayCommand]
+    private void ToggleUnicodeControlCharacters()
+    {
+        ShowUnicodeControlCharacters = !ShowUnicodeControlCharacters;
+        Se.Settings.Appearance.ShowUnicodeControlCharacters = ShowUnicodeControlCharacters;
+        Se.SaveSettings();
     }
 
     // Cycle the grid's Text/Original text formatting mode (issue #12321): "show formatting"
@@ -36489,7 +36500,7 @@ public partial class MainViewModel :
             }
 
             var caretNow = Math.Clamp(box.CaretIndex, 0, text.Length);
-            if (!IsRightToLeftAtCaret(text, caretNow))
+            if (!RightToLeftHelper.IsRightToLeftAtCaret(text, caretNow))
             {
                 return false; // left-to-right selection keeps native behaviour
             }
@@ -36532,7 +36543,7 @@ public partial class MainViewModel :
         var continuingSelection = shift && trackedMatchesSelection;
         var from = Math.Clamp(continuingSelection ? _rtlSelectionCaret : box.CaretIndex, 0, text.Length);
 
-        if (!IsRightToLeftAtCaret(text, from))
+        if (!RightToLeftHelper.IsRightToLeftAtCaret(text, from))
         {
             _rtlSelectionAnchor = -1;
             _rtlSelectionCaret = -1;
@@ -36604,44 +36615,6 @@ public partial class MainViewModel :
     // between key presses, so reading the position back from the control breaks growing the selection.
     private int _rtlSelectionAnchor = -1;
     private int _rtlSelectionCaret = -1;
-
-    // RTL by content: check the caret's line first (so a mixed multi-line box is handled per line),
-    // then fall back to the whole box when the line has no strong-directional letter.
-    private static bool IsRightToLeftAtCaret(string text, int caret)
-    {
-        var lineStart = CurrentLineStart(text, caret);
-        var lineEnd = CurrentLineEnd(text, caret);
-        for (var i = lineStart; i < lineEnd; i++)
-        {
-            if (IsRightToLeftLetter(text[i]))
-            {
-                return true;
-            }
-        }
-
-        foreach (var c in text)
-        {
-            if (IsRightToLeftLetter(c))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // Strong right-to-left scripts: Hebrew, Arabic (+ Supplement / Extended-A) and the Arabic
-    // presentation forms. Covers Arabic, Farsi and Urdu, which all use the Arabic block.
-    private static bool IsRightToLeftLetter(char c)
-    {
-        int u = c;
-        return (u >= 0x0590 && u <= 0x05FF) || // Hebrew
-               (u >= 0x0600 && u <= 0x06FF) || // Arabic
-               (u >= 0x0750 && u <= 0x077F) || // Arabic Supplement
-               (u >= 0x08A0 && u <= 0x08FF) || // Arabic Extended-A
-               (u >= 0xFB50 && u <= 0xFDFF) || // Arabic Presentation Forms-A
-               (u >= 0xFE70 && u <= 0xFEFF);   // Arabic Presentation Forms-B
-    }
 
     private static bool IsWordSeparator(char c) => char.IsWhiteSpace(c) || char.IsPunctuation(c) || char.IsSymbol(c);
 

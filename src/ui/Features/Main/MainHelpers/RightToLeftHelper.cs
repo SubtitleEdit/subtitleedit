@@ -400,8 +400,8 @@ internal static class RightToLeftHelper
             : FlowDirection.LeftToRight;
     }
 
-    private static readonly AttachedProperty<FlowDirection?> TextDirectionOverrideProperty =
-        AvaloniaProperty.RegisterAttached<TextBox, FlowDirection?>("TextDirectionOverride", typeof(RightToLeftHelper));
+    internal static readonly AttachedProperty<FlowDirection?> TextDirectionOverrideProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, FlowDirection?>("TextDirectionOverride", typeof(RightToLeftHelper), inherits: true);
 
     private static FlowDirection GetTextBoxDirection(TextBox box, FlowDirection requested)
     {
@@ -416,8 +416,40 @@ internal static class RightToLeftHelper
             box.ClearValue(TextDirectionOverrideProperty);
         }
 
-        return box.GetValue(TextDirectionOverrideProperty) ??
-               (IsFilePath(box.Text) ? FlowDirection.LeftToRight : GetContentDirection(box.Text, requested));
+        if (box.GetValue(TextDirectionOverrideProperty) is { } direction)
+        {
+            return direction;
+        }
+
+        if (string.IsNullOrWhiteSpace(box.Text))
+        {
+            return requested;
+        }
+
+        if (IsFilePath(box.Text))
+        {
+            return FlowDirection.LeftToRight;
+        }
+
+        // Avalonia uses the box direction for horizontal caret movement, even
+        // when individual paragraphs have their own layout direction.
+        if (box.Classes.Contains("subtitle-editor") && box.Text is { } text && text.AsSpan().ContainsAny('\r', '\n'))
+        {
+            return IsRightToLeftAtCaret(text, box.SelectionEnd) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        }
+
+        return GetContentDirection(box.Text, requested);
+    }
+
+    internal static bool IsRightToLeftAtCaret(string text, int caret)
+    {
+        caret = Math.Clamp(caret, 0, text.Length);
+        var start = text.AsSpan(0, caret).LastIndexOfAny('\r', '\n') + 1;
+        var end = text.AsSpan(caret).IndexOfAny('\r', '\n');
+        var line = text.AsSpan(start, (end < 0 ? text.Length : caret + end) - start);
+        return line.IsWhiteSpace()
+            ? LanguageAutoDetect.ContainsRightToLeftLetter(text)
+            : LanguageAutoDetect.ContainsRightToLeftLetter(line);
     }
 
     // Follow the subtitle until the user chooses a direction for this editor (#16424).
@@ -426,12 +458,10 @@ internal static class RightToLeftHelper
         textBox.Classes.Add("subtitle-editor");
         textBox.PropertyChanged += (_, e) =>
         {
-            if (e.Property == TextBox.TextProperty)
+            if (e.Property == TextBox.TextProperty ||
+                (e.Property == TextBox.SelectionEndProperty && textBox.Text.AsSpan().ContainsAny('\r', '\n')))
             {
-                var requested = Se.Settings.Appearance.RightToLeft
-                    ? FlowDirection.RightToLeft
-                    : FlowDirection.LeftToRight;
-                textBox.FlowDirection = GetTextBoxDirection(textBox, requested);
+                ApplyTextBoxDirection(textBox);
             }
         };
 

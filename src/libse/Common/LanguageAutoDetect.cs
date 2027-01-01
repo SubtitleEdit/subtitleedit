@@ -3780,7 +3780,9 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// Arabic, Syriac, Thaana, NKo, Samaritan, Mandaic and their supplements, plus
         /// the presentation forms); digits and punctuation in those blocks do not count.
         /// </summary>
-        public static bool ContainsRightToLeftLetter(string text)
+        public static bool ContainsRightToLeftLetter(string text) => ContainsRightToLeftLetter(text.AsSpan());
+
+        public static bool ContainsRightToLeftLetter(ReadOnlySpan<char> text)
         {
             foreach (var c in text)
             {

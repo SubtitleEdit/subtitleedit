@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
@@ -19,9 +20,12 @@ using Nikse.SubtitleEdit.Features.Edit.Find;
 using Nikse.SubtitleEdit.Features.Edit.MultipleReplace;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Main.MainHelpers;
+using Nikse.SubtitleEdit.Features.Main.Layout;
+using Nikse.SubtitleEdit.Features.Shared.TextBoxUtils;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.Logic.ValueConverters;
 
 namespace UITests.Features.Main;
 
@@ -277,9 +281,130 @@ public class RightToLeftEditorTests : IDisposable
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]
+    public void BidiMarkersPreserveTextSelectionAndDeletion(bool colorTags)
+    {
+        const string controls = "\u061C\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069";
+        var (window, box, presenter) = Show(colorTags, "a\u200Fb");
+        var hiddenWidth = presenter.TextLayout.Width;
+        box.SelectionStart = 1;
+        box.SelectionEnd = 2;
+        box.SetValue(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty, true);
+        Settle(window);
+        Assert.True(presenter.TextLayout.Width > hiddenWidth + box.FontSize);
+        Assert.Equal("\u200F", box.SelectedText);
+        window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, string.Empty);
+        Assert.Equal("ab", box.Text);
+
+        foreach (var control in controls)
+        {
+            box.Text = control.ToString();
+            Settle(window);
+            Assert.True(presenter.TextLayout.WidthIncludingTrailingWhitespace > box.FontSize,
+                $"No marker for U+{(int)control:X4}");
+            Assert.Equal(control.ToString(), box.Text);
+        }
+
+        box.Text = "a\u200Fb";
+        box.SetValue(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty, false);
+        Settle(window);
+        Assert.Equal(hiddenWidth, presenter.TextLayout.Width);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, "سلام\nHello!", 1)]
+    [InlineData(true, "Hello!\r\nسلام", 0)]
+    public void BilingualEditorUsesEachLinesDirection(bool colorTags, string text, int english)
+    {
+        var (window, box, presenter) = Show(colorTags, text);
+        var lines = presenter.TextLayout.TextLines;
+        Assert.Equal(2, lines.Count);
+        Assert.Equal(0, lines[english].Start);
+        Assert.True(lines[1 - english].Start > 100);
+        box.CaretIndex = text.IndexOf("Hello", StringComparison.Ordinal);
+        Settle(window);
+        Assert.True(presenter.CursorRectangle.X < 5);
+        window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, string.Empty);
+        Settle(window);
+        Assert.Equal(text.IndexOf("Hello", StringComparison.Ordinal) + 1, box.CaretIndex);
+        window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, string.Empty);
+        Settle(window);
+        Assert.Equal(text.IndexOf('!') + 1, box.CaretIndex);
+        Assert.Equal(text, box.Text);
+
+        var persianStart = text.IndexOf("سلام", StringComparison.Ordinal);
+        box.CaretIndex = persianStart;
+        Settle(window);
+        window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, string.Empty);
+        Settle(window);
+        Assert.Equal(persianStart + 1, box.CaretIndex);
+        Assert.Equal(0, presenter.TextLayout.TextLines[english].Start);
+
+        // A manual override must invalidate the layout even if the box is already RTL.
+        window.KeyPress(Key.RightShift, RawInputModifiers.Control | RawInputModifiers.Shift,
+            PhysicalKey.ShiftRight, string.Empty);
+        window.KeyRelease(Key.RightShift, RawInputModifiers.Control, PhysicalKey.ShiftRight, string.Empty);
+        Settle(window);
+        Assert.All(presenter.TextLayout.TextLines, line => Assert.True(line.Start > 100));
+    }
+
+    [AvaloniaFact]
+    public void GridKeepsControlsInvisibleWhenEditorMarkersAreEnabled()
+    {
+        using var settings = new SettingsScope("Appearance.SubtitleGridFormattingType", "Appearance.ShowUnicodeControlCharacters");
+        Se.Settings.Appearance.ShowUnicodeControlCharacters = true;
+        var converter = new TextWithSubtitleSyntaxHighlightingConverter();
+        const string text = "abc\u202Bسلام\u202C!";
+        foreach (var mode in Enum.GetValues<SubtitleGridFormattingTypes>())
+        {
+            Se.Settings.Appearance.SubtitleGridFormattingType = (int)mode;
+            var inlines = (InlineCollection)converter.Convert($"<i>{text}</i>", typeof(InlineCollection), null, CultureInfo.InvariantCulture);
+            var runs = inlines.OfType<Run>().ToList();
+            Assert.Contains(text, string.Concat(runs.Select(r => r.Text)));
+            Assert.DoesNotContain(runs, r => r.FontFamily == BidiMarkers.Font);
+            if (mode == SubtitleGridFormattingTypes.ShowFormatting)
+            {
+                Assert.Equal(FontStyle.Italic, runs.Single(r => r.Text!.Contains("سلام")).FontStyle);
+            }
+        }
+    }
+
+    [AvaloniaFact]
+    public void UnicodeButtonsAreOptInAndPreserveSelectedText()
+    {
+        Assert.Empty(new SeAppearance().TextBoxUnicodeButtons);
+        var (window, box, _) = Show(true, "abc");
+        var wrapper = new TextBoxWrapper(box);
+        foreach (var choice in BidiControlButton.Choices)
+        {
+            box.Text = "abc";
+            wrapper.Select(1, 0);
+            choice.Insert(wrapper);
+            Assert.Equal($"a{choice.Character}bc", box.Text);
+            Assert.Equal(2, box.CaretIndex);
+
+            box.Text = "abc";
+            box.SelectionStart = 2;
+            box.SelectionEnd = 1;
+            choice.Insert(wrapper);
+            Settle(window);
+            var expected = choice.Label switch
+            {
+                "LRE" or "RLE" => $"a{choice.Character}b\u202Cc",
+                "LRI" or "RLI" => $"a{choice.Character}b\u2069c",
+                "PDF" or "PDI" => $"ab{choice.Character}c",
+                _ => $"a{choice.Character}bc",
+            };
+            Assert.Equal(expected, box.Text);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
     public void MainWindowConfiguresBothSubtitleEditors(bool colorTags)
     {
-        using var settings = new SettingsScope("Appearance.SubtitleTextBoxColorTags", "General.LibMpvPath");
+        using var settings = new SettingsScope("Appearance.SubtitleTextBoxColorTags", "General.LibMpvPath", "Appearance.TextBoxUnicodeButtons");
+        Se.Settings.Appearance.TextBoxUnicodeButtons = ["LRI"];
         Se.Settings.Appearance.SubtitleTextBoxColorTags = colorTags;
         // No video is loaded; suppress the Windows startup download prompt so it
         // cannot disable keyboard input to the main window under test.
@@ -326,6 +451,12 @@ public class RightToLeftEditorTests : IDisposable
                 window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, string.Empty);
                 Settle(window);
                 Assert.Equal("שלום עולם".Length, box.CaretIndex);
+
+                var button = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content is "LRI");
+                wrapper.Select(0, 4);
+                TextBoxButtonTestHelper.Click(window, button);
+                Assert.StartsWith("\u2066שלום\u2069", wrapper.Text);
+                Assert.True(wrapper.IsFocused);
             }
         }
         finally

@@ -2510,6 +2510,30 @@ public static partial class InitListViewAndEditBox
             buttonPanel.Children.Add(recordSpeechButton);
         }
 
+        foreach (var choice in BidiControlButton.Choices)
+        {
+            if (!Se.Settings.Appearance.TextBoxUnicodeButtons.Contains(choice.Label))
+            {
+                continue;
+            }
+
+            var button = new Button
+            {
+                Content = choice.Label,
+                Focusable = false, // Keep the active editor and its selection.
+                Padding = new Thickness(5, 4),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+            };
+            AutomationProperties.SetName(button, choice.Hint);
+            if (Se.Settings.Appearance.ShowHints)
+            {
+                ToolTip.SetTip(button, choice.Hint);
+            }
+
+            button.Click += (_, _) => choice.Insert(vm.EditTextBoxOriginal.IsFocused ? vm.EditTextBoxOriginal : vm.EditTextBox);
+            buttonPanel.Children.Add(button);
+        }
+
         // The grid mirrors margins on its direct children in right-to-left mode.
         textEditGrid.Add(new Border { Child = buttonPanel, Margin = new Thickness(6, 3, 3, 3) }, 1, 2);
 
@@ -2899,6 +2923,8 @@ public static partial class InitListViewAndEditBox
         vm.EditTextBox.ContentControl.RemoveControlFromParent();
 
         var textBox = MakeSubtitleTextBox(vm.GetDetectedLanguageCode);
+        textBox.Bind(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty,
+            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm, Mode = BindingMode.OneWay });
         textBox[!TextBox.TextProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Text))
         {
             Mode = BindingMode.TwoWay
@@ -3300,6 +3326,8 @@ public static partial class InitListViewAndEditBox
     {
         // The original is in its own language - auto-break pasted text with that one (#17137).
         var textBox = MakeSubtitleTextBox(vm.GetOriginalLanguageCode);
+        textBox.Bind(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty,
+            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm, Mode = BindingMode.OneWay });
         textBox[!TextBox.TextProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.OriginalText))
         {
             Mode = BindingMode.TwoWay

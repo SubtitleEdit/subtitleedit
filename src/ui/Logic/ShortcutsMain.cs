@@ -322,6 +322,7 @@ public static class ShortcutsMain
         { nameof(MainViewModel.ShowGoToLineCommand), Se.Language.General.GoToLineNumber },
         { nameof(MainViewModel.ShowCommandPaletteCommand), Se.Language.Main.CommandPaletteTitle },
         { nameof(MainViewModel.RightToLeftToggleCommand), Se.Language.Options.Shortcuts.ToggleRightToLeft },
+        { nameof(MainViewModel.ToggleUnicodeControlCharactersCommand), Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters },
         { nameof(MainViewModel.ReverseRightToLeftStartEndCommand), Se.Language.General.ReverseRightToLeftStartEnd },
         { nameof(MainViewModel.ShowModifySelectionCommand), Se.Language.Options.Shortcuts.ModifySelection },
         { nameof(MainViewModel.SelectAllLinesCommand), Se.Language.General.SelectAll },
@@ -944,6 +945,7 @@ public static class ShortcutsMain
         AddShortcut(shortcuts, vm.ShowGoToLineCommand, nameof(vm.ShowGoToLineCommand), ShortcutCategory.General, ShortcutGroup.Search);
         AddShortcut(shortcuts, vm.ShowCommandPaletteCommand, nameof(vm.ShowCommandPaletteCommand), ShortcutCategory.General, ShortcutGroup.Search);
         AddShortcut(shortcuts, vm.RightToLeftToggleCommand, nameof(vm.RightToLeftToggleCommand), ShortcutCategory.General);
+        AddShortcut(shortcuts, vm.ToggleUnicodeControlCharactersCommand, nameof(vm.ToggleUnicodeControlCharactersCommand), ShortcutCategory.General);
         AddShortcut(shortcuts, vm.ReverseRightToLeftStartEndCommand, nameof(vm.ReverseRightToLeftStartEndCommand), ShortcutCategory.General);
         AddShortcut(shortcuts, vm.ShowModifySelectionCommand, nameof(vm.ShowModifySelectionCommand), ShortcutCategory.General);
 
