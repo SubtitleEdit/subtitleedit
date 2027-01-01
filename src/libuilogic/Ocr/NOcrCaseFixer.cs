@@ -290,10 +290,28 @@ public class NOcrCaseFixer : INOcrCaseFixer
                         suffix is "l" or "I" && matches[end + 2].Text is "l" or "I");
             }
 
-            // Keep the unit in "2 l milk".
-            return matches[end].Text == " " && matches[end + 1].Text is [var after] && char.IsLower(after) &&
-                   (first == 0 || matches[first - 1].Text.Contains('\n') ||
-                    first >= 2 && matches[first - 1].Text == " " && matches[first - 2].Text is [var before] && char.IsLetter(before));
+            // A joined glyph can end the preceding word ("sorry I was") or
+            // begin the next one. Accept a dialogue dash but keep units in "2 l milk".
+            if (matches[end].Text != " " || matches[end + 1].Text is not [var after, ..] || !char.IsLower(after))
+            {
+                return false;
+            }
+
+            if (first == 0 || matches[first - 1].Text.Contains('\n'))
+            {
+                return true;
+            }
+
+            if (first < 2 || matches[first - 1].Text != " ")
+            {
+                return false;
+            }
+
+            var previous = matches[first - 2].Text;
+            // In fragmented text, a split inside a word can look like a space.
+            return previous is "-" or "–" or "—" ||
+                   previous is [.., var before] && char.IsLetter(before) &&
+                   (previous.Length == 1 || end + 2 >= matches.Count || matches[end + 2].Text != "*");
 
             bool EndsAt(int index) => index == matches.Count || IsBoundary(matches[index].Text);
         }

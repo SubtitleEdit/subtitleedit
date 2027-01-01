@@ -5,6 +5,25 @@ namespace LibUiLogicTests.Ocr;
 
 public class NOcrContextTests
 {
+    [Fact]
+    public void FragmentedWordAfterJoinedGlyphKeepsLowercaseStroke()
+    {
+        var stroke = Letter('l', 10);
+        NOcrCaseFixer.FixUppercaseWords([new NOcrChar("at"), new NOcrChar(" "), stroke, new NOcrChar(" "), Letter('e', 7), new NOcrChar("*")]);
+        Assert.Equal("l", stroke.Text);
+    }
+
+    [Theory]
+    [InlineData("ry", "I")]
+    [InlineData("-", "I")]
+    [InlineData("12", "l")]
+    public void StandaloneStrokeChecksAdjacentGlyphEdges(string previous, string expected)
+    {
+        var stroke = Letter('l', 20);
+        NOcrCaseFixer.FixUppercaseWords([new NOcrChar(previous), new NOcrChar(" "), stroke, new NOcrChar(" "), new NOcrChar("wa"), Letter('s', 15)]);
+        Assert.Equal(expected, stroke.Text);
+    }
+
     [Theory]
     [InlineData(2, false, "[Woman Narrating]")]
     [InlineData(6, false, "[woman Narrating]")]
