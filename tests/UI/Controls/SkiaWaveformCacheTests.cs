@@ -150,10 +150,13 @@ public class SkiaWaveformCacheTests
     {
         // A canvas backed directly by a bitmap has no SKSurface, so it draws one path.
         const WaveformDrawStyle style = WaveformDrawStyle.Ribbon;
-        foreach (var start in new[] { 0.0, 10.051, 13.0, 698.0 })
+        var starts = new List<double>();
+        foreach (var start in new[] { 0.0, 10.051, 13.0, 694.0, 698.0 })
         {
             var reference = Render(style, SkiaWaveformCacheMode.None, scale, [start], colorType: colorType, useBitmap: true, width: 1600);
-            var raster = Render(style, SkiaWaveformCacheMode.None, scale, [start], colorType: colorType, width: 1600);
+            // Reuse the tiles across seeks, including a partial waveform with empty trailing tiles.
+            starts.Add(start);
+            var raster = Render(style, SkiaWaveformCacheMode.None, scale, starts.ToArray(), colorType: colorType, width: 1600);
             AssertSamePicture(reference, raster, style, $"Ribbon at {start}, scale {scale}");
         }
     }

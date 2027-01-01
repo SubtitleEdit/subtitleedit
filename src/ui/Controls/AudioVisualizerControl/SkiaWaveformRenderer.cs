@@ -131,11 +131,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             _wavePathValid = false;
             _layerPeaks = null;
             _layerFrame.Peaks = null;
-            foreach (var tile in _ribbonTiles)
-            {
-                tile?.Dispose();
-            }
-            Array.Clear(_ribbonTiles);
+            ReleaseRibbonTiles();
             _targetPixels?.Dispose();
             _targetPixels = null;
             _selectionImage?.Dispose();
@@ -307,6 +303,11 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         // Copy the extended view only when drawing the scenery, never on a cache hit.
         var f = _layerFrame;
         source.CopyViewStateTo(f);
+        if (f.DrawStyle != WaveformDrawStyle.Ribbon || f.Peaks == null || f.DisplayMode == WaveformDisplayMode.OnlySpectrogram)
+        {
+            ReleaseRibbonTiles();
+        }
+
         f.Width = _layerWidth;
         var devicePixelsPerSecond = f.PixelsPerSecond * _scale;
         f.StartSeconds = devicePixelsPerSecond > 0 ? anchorColumn / devicePixelsPerSecond : source.StartSeconds;
@@ -725,6 +726,15 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         canvas.DrawVertices(SKVertexMode.TriangleStrip, _lowerPoints, _lowerColors, _vertices);
     }
 
+    private void ReleaseRibbonTiles(int keep = 0)
+    {
+        for (var i = keep; i < _ribbonTiles.Length && _ribbonTiles[i] != null; i++)
+        {
+            _ribbonTiles[i]!.Dispose();
+            _ribbonTiles[i] = null;
+        }
+    }
+
     private void DrawRibbonWaveform(SKCanvas canvas, SkiaWaveformFrame f, double originColumn, ReadOnlySpan<WavePeak2> peaks)
     {
         if (f.PixelsPerSecond <= 0)
@@ -767,6 +777,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         _ribbonOutline.Color = AsSkiaColor(outline);
         if (!TryDrawRibbonTiles(canvas, count))
         {
+            ReleaseRibbonTiles();
             canvas.DrawPath(_wavePath, _roundFill);
             canvas.DrawPath(_wavePath, _ribbonOutline);
         }
@@ -796,11 +807,16 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         }
 
         var width = info.Width;
-        var tiles = Math.Min(Math.Min(_ribbonTiles.Length, Environment.ProcessorCount), width / (int)(256 * _scale * _scale));
+        // Narrow paths can change Skia's antialiasing at high DPI. Increase the
+        // minimum tile width in logical pixels as well as scaling it to device pixels.
+        var minWidth = (int)(256 * _scale * _scale);
+        var tiles = Math.Min(Math.Min(_ribbonTiles.Length, Environment.ProcessorCount), width / minWidth);
         if (tiles < 2)
         {
             return false;
         }
+
+        ReleaseRibbonTiles(tiles);
 
         // Clip outside the final tile so Skia's edge coverage at the seam is
         // computed with both neighboring segments present.
@@ -814,14 +830,18 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             var tile = _ribbonTiles[i];
             if (tile == null || tile.Info != tileInfo)
             {
-                tile?.Dispose();
-                _ribbonTiles[i] = tile = new SKBitmap(tileInfo);
+                tile = new SKBitmap(tileInfo);
+                _ribbonTiles[i]?.Dispose();
+                _ribbonTiles[i] = tile;
             }
 
             if (!surface.ReadPixels(tileInfo, tile.GetPixels(), tile.RowBytes, left, 0))
             {
                 return false;
             }
+
+            // Even a tile past the last peak gets a new background without a path draw.
+            tile.NotifyPixelsChanged();
         }
 
         Parallel.For(0, tiles, i =>
