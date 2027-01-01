@@ -39,7 +39,10 @@ public static class TtsEngineCatalog
         // fixed-voice engines rather than in the CrispASR cloning group below. 31 languages from
         // one 200 MB GGUF.
         engines.Add(new SupertonicCrispAsr());
-        engines.Add(new PhononAudioCpp());
+        if (PhononDownloadService.IsSupported)
+        {
+            engines.Add(new PhononAudioCpp());
+        }
 
         // Voxtral 4B TTS (audio.cpp) — 20 preset voices and no cloning, nine languages (English,
         // French, German, Spanish, Italian, Portuguese, Dutch, Hindi, Arabic). ~1.35x real time

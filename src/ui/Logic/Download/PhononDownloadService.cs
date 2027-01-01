@@ -22,21 +22,35 @@ public sealed class PhononDownloadService(HttpClient client) : IPhononDownloadSe
     private const string Version = PhononAudioCpp.RuntimeVersion;
     private const string Release = $"https://github.com/0xShug0/audio.cpp/releases/download/{Version}/audio-{Version}-bin-";
 
-    internal record Package(string Archive, string Backend, int SizeMb, string Hash);
-
-    internal static Package Platform => RuntimeInformation.ProcessArchitecture switch
+    internal record Package(string Archive, string Backend, int SizeMb, string Hash)
     {
-        Architecture.Arm64 when OperatingSystem.IsMacOS() => new("macos-arm64-metal.tar.gz", "metal", 48,
+        // A data folder can be shared by different architectures, e.g. Rosetta and native macOS.
+        internal string RuntimeDirectory => Version + "-" + Archive.Split('.')[0];
+    }
+
+    private static readonly Package? Current = FindPackage(
+        OperatingSystem.IsMacOS() ? OSPlatform.OSX :
+        OperatingSystem.IsWindows() ? OSPlatform.Windows :
+        OperatingSystem.IsLinux() ? OSPlatform.Linux : default,
+        RuntimeInformation.ProcessArchitecture);
+
+    internal static bool IsSupported => Current != null;
+    internal static Package Platform => Current ??
+        throw new PlatformNotSupportedException("No Phonon audio.cpp package for this platform.");
+
+    internal static Package? FindPackage(OSPlatform os, Architecture architecture) => architecture switch
+    {
+        Architecture.Arm64 when os == OSPlatform.OSX => new("macos-arm64-metal.tar.gz", "metal", 48,
             "090b762746f191343b185a98378f4c2c69d916f28d4a0cf5c943a90a6414fc9d"),
-        Architecture.X64 when OperatingSystem.IsMacOS() => new("macos-x64-cpu.tar.gz", "cpu", 51,
+        Architecture.X64 when os == OSPlatform.OSX => new("macos-x64-cpu.tar.gz", "cpu", 51,
             "6db4eb65a52fe9aa7cf38e826befdc16e6743e977214ca8319013cc4b323a4f4"),
-        Architecture.X64 when OperatingSystem.IsWindows() => new("windows-x64-cpu-portable.zip", "cpu", 43,
+        Architecture.X64 when os == OSPlatform.Windows => new("windows-x64-cpu-portable.zip", "cpu", 43,
             "31a4b8efeeaedd77214d04f3b8e41374ff15028bcae4367d7847befac25b8bf4"),
-        Architecture.X64 when OperatingSystem.IsLinux() => new("ubuntu-x64-cpu-portable.tar.gz", "cpu", 83,
+        Architecture.X64 when os == OSPlatform.Linux => new("ubuntu-x64-cpu-portable.tar.gz", "cpu", 83,
             "b1ab60359ab20bfd9e0f7cbc2950405fbcdd878c81b8765e07fff6bba340dbaf"),
-        Architecture.Arm64 when OperatingSystem.IsLinux() => new("ubuntu-arm64-cpu-portable.tar.gz", "cpu", 73,
+        Architecture.Arm64 when os == OSPlatform.Linux => new("ubuntu-arm64-cpu-portable.tar.gz", "cpu", 73,
             "3388a7813fa815331fa8990971f35399d0485384815afabf8d2c33f27b16ad22"),
-        _ => throw new PlatformNotSupportedException("No Phonon audio.cpp package for this platform."),
+        _ => null,
     };
 
     internal static int DownloadSizeMb =>

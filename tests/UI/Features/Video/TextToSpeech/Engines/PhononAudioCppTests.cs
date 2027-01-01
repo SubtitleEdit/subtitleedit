@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.Engines;
 using Nikse.SubtitleEdit.Features.Video.TextToSpeech.SpeakFromLine;
+using Nikse.SubtitleEdit.Logic.Download;
 
 namespace UITests.Features.Video.TextToSpeech.Engines;
 
@@ -9,7 +11,14 @@ public class PhononAudioCppTests
     [Fact]
     public async Task CatalogOffersOneFixedEnglishVoiceForSpeechAndPlayback()
     {
-        var engine = Assert.Single(TtsEngineCatalog.CreateAll(null!).OfType<PhononAudioCpp>());
+        var engines = TtsEngineCatalog.CreateAll(null!).OfType<PhononAudioCpp>();
+        if (!PhononDownloadService.IsSupported)
+        {
+            Assert.Empty(engines);
+            return;
+        }
+
+        var engine = Assert.Single(engines);
         Assert.True(SpeakFromLineViewModel.IsFastEngine(engine));
         Assert.False(engine.HasLanguageParameter);
         Assert.True(engine.HasModel);
@@ -20,6 +29,24 @@ public class PhononAudioCppTests
         var voice = Assert.Single(await engine.GetVoices(string.Empty));
         Assert.Equal("English - default", voice.Name);
         Assert.Empty(await engine.GetLanguages(voice, null));
+    }
+
+    [Fact]
+    public void RuntimePackagesDoNotCollideAcrossPlatforms()
+    {
+        var mac = PhononDownloadService.FindPackage(OSPlatform.OSX, Architecture.Arm64)!;
+        Assert.Equal("metal", mac.Backend);
+        var packages = new[]
+        {
+            PhononDownloadService.FindPackage(OSPlatform.OSX, Architecture.X64)!,
+            PhononDownloadService.FindPackage(OSPlatform.Windows, Architecture.X64)!,
+            PhononDownloadService.FindPackage(OSPlatform.Linux, Architecture.X64)!,
+            PhononDownloadService.FindPackage(OSPlatform.Linux, Architecture.Arm64)!,
+        };
+        Assert.All(packages, p => Assert.Equal("cpu", p.Backend));
+        Assert.Distinct(packages.Append(mac).Select(p => p.RuntimeDirectory));
+        Assert.Null(PhononDownloadService.FindPackage(OSPlatform.Windows, Architecture.X86));
+        Assert.Null(PhononDownloadService.FindPackage(OSPlatform.FreeBSD, Architecture.X64));
     }
 
     [Theory]

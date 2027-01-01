@@ -37,14 +37,14 @@ public sealed class PhononAudioCpp : ITtsEngine
     // Keep the upstream server isolated so it cannot replace the other engines' binaries.
     internal static string Folder => Path.Combine(Se.TextToSpeechFolder, "PhononAudioCpp");
     internal static string ModelFolder => Path.Combine(Folder, "phonon-31m-en");
-    internal static string RuntimeFolder => Path.Combine(Folder, RuntimeVersion);
+    internal static string RuntimeFolder => Path.Combine(Folder, PhononDownloadService.Platform.RuntimeDirectory);
     internal static string ServerFile => OperatingSystem.IsWindows() ? "audiocpp_server.exe" : "audiocpp_server";
     internal static string Executable => Path.Combine(RuntimeFolder, ServerFile);
     internal static bool HasModelFiles(string folder) =>
         AudioCppRuntime.IsValidModelFile(Path.Combine(folder, ModelFile), [85204768]) &&
         AudioCppRuntime.IsValidModelFile(Path.Combine(folder, VoiceFile), [256136]);
 
-    internal static bool Ready => File.Exists(Executable) && HasModelFiles(ModelFolder);
+    internal static bool Ready => PhononDownloadService.IsSupported && File.Exists(Executable) && HasModelFiles(ModelFolder);
     public Task<bool> IsInstalled(string? region) => Task.FromResult(Ready);
     public bool IsVoiceInstalled(Voice voice) => true;
     public bool ImportVoice(string fileName) => false;
