@@ -13,7 +13,7 @@ public class CrispAsrVadGateTests
         var option = SpeechToTextViewModel.ResolveCrispAsrVad(engine, defaults.CommandLineParameterCrispAsrCohere, false, defaults.CrispAsrVad);
 
         Assert.Null(option);
-        Assert.Empty(CrispAsrVadModel.BuildRunArguments(option, engine));
+        Assert.Equal((string.Empty, false), CrispAsrVadModel.BuildRunArguments(option, engine));
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public class CrispAsrVadGateTests
         {
             var option = SpeechToTextViewModel.ResolveCrispAsrVad(engine, null, false, "off");
             Assert.Equal(CrispAsrVadModel.Off, option?.Choice);
-            Assert.Equal(" --chunk-seconds 30", CrispAsrVadModel.BuildRunArguments(option, engine));
+            Assert.Equal((" --chunk-seconds 30", false), CrispAsrVadModel.BuildRunArguments(option, engine));
         }
     }
 
@@ -39,7 +39,7 @@ public class CrispAsrVadGateTests
     {
         var engine = new CrispAsrCohere();
         var option = SpeechToTextViewModel.ResolveCrispAsrVad(engine, null, false, CrispAsrVadModel.WebRtc);
-        Assert.Equal(" --vad --vad-model webrtc", CrispAsrVadModel.BuildRunArguments(option, engine));
+        Assert.Equal((" --vad --vad-model webrtc", true), CrispAsrVadModel.BuildRunArguments(option, engine));
     }
 
     [Fact]
@@ -119,6 +119,7 @@ public class CrispAsrVadGateTests
     [InlineData("--vad")]
     [InlineData("--vad-model foo.bin")]
     [InlineData("-vm foo.bin")]
+    [InlineData("--vad-import segments.json")]
     [InlineData("--max-len 50 --chunk-seconds 30")]
     public void UserVadOrChunkParametersSuppressOurs(string crispArgs)
     {
@@ -132,9 +133,12 @@ public class CrispAsrVadGateTests
     [Theory]
     [InlineData("--max-len 50 --split-on-punct")]
     [InlineData("--invalid-vad-ish")]
+    [InlineData("--vad-threshold 0.3")]
+    [InlineData("--vad-min-silence-duration-ms 200")]
     public void UnrelatedParametersDoNotSuppressOurs(string crispArgs)
     {
         Assert.NotNull(SpeechToTextViewModel.ResolveCrispAsrVad(new CrispAsrCohere(), crispArgs, vadSuppressed: false, CrispAsrVadModel.Silero));
+        Assert.Equal(CrispAsrVadModel.Off, SpeechToTextViewModel.ResolveCrispAsrVad(new CrispAsrMega(), crispArgs, false, CrispAsrVadModel.Off)?.Choice);
     }
 
     /// <summary>The retry (#13911): the second attempt at an empty job leaves VAD off.</summary>

@@ -26,14 +26,22 @@ public sealed class CrispAsrWordTranscriber
     private readonly string _executable;
     private readonly string _backend;
     private readonly string _model;
-    private readonly string? _vadModel;
+    internal (string Arguments, bool UsesVad) VadSettings { get; }
 
     public CrispAsrWordTranscriber(string executable, string backend, string model, string? vadModel)
     {
         _executable = executable;
         _backend = backend;
         _model = model;
-        _vadModel = vadModel;
+        VadSettings = vadModel != null && (vadModel == CrispAsrVadModel.WebRtc || File.Exists(vadModel))
+            ? (" " + CrispAsrVadModel.BuildArguments(vadModel), true)
+            : (string.Empty, false);
+    }
+
+    public CrispAsrWordTranscriber(ICrispAsrEngine engine, string model, string? vadChoice)
+        : this(engine.GetExecutable(), engine.BackendName, model, null)
+    {
+        VadSettings = CrispAsrVadModel.BuildRunArguments(CrispAsrVadModel.GetEffective(vadChoice, engine), engine);
     }
 
     /// <param name="languageCode">Two-letter code of the spoken language, or "auto".</param>
@@ -49,11 +57,8 @@ public sealed class CrispAsrWordTranscriber
             Path.GetFileNameWithoutExtension(audioFileName) + "-words");
         var outputFileName = outputBase + ".srt";
 
-        var vadPart = _vadModel != null && (_vadModel == CrispAsrVadModel.WebRtc || File.Exists(_vadModel))
-            ? " " + CrispAsrVadModel.BuildArguments(_vadModel)
-            : string.Empty;
         var arguments =
-            $"--backend {_backend} -l {languageCode} -m \"{_model}\"{vadPart} -f \"{audioFileName}\" " +
+            $"--backend {_backend} -l {languageCode} -m \"{_model}\"{VadSettings.Arguments} -f \"{audioFileName}\" " +
             $"--output-srt -of \"{outputBase}\" -ml 1 -sow --print-progress";
         await RunAsync(arguments, outputFileName, progress, cancellationToken).ConfigureAwait(false);
         var lines = await File.ReadAllLinesAsync(outputFileName, cancellationToken).ConfigureAwait(false);
@@ -63,15 +68,15 @@ public sealed class CrispAsrWordTranscriber
     internal async Task<IReadOnlyList<double>> FindSpeechRestartsAsync(
         string audioFileName, string languageCode, CancellationToken cancellationToken)
     {
-        if (_vadModel == null || (_vadModel != CrispAsrVadModel.WebRtc && !File.Exists(_vadModel)))
+        var (vad, usesVad) = VadSettings;
+        if (!usesVad)
         {
             return Array.Empty<double>();
         }
 
         // CrispASR's VAD export exits after detection, so run it separately from transcription.
         var output = Path.ChangeExtension(audioFileName, ".vad.json");
-        var vad = CrispAsrVadModel.BuildArguments(_vadModel);
-        var arguments = $"--backend {_backend} -l {languageCode} -m \"{_model}\" {vad} -f \"{audioFileName}\" --vad-export-raw \"{output}\"";
+        var arguments = $"--backend {_backend} -l {languageCode} -m \"{_model}\"{vad} -f \"{audioFileName}\" --vad-export-raw \"{output}\"";
         try
         {
             await RunAsync(arguments, output, null, cancellationToken).ConfigureAwait(false);
@@ -190,18 +195,6 @@ public sealed class CrispAsrWordTranscriber
     public static string? FindVadModel(string crispAsrFolder)
     {
         return CrispAsrVadModel.FindSilero(crispAsrFolder);
-    }
-
-    /// <summary>
-    /// The VAD chosen in speech-to-text (#15563) when its model is on disk, else Silero - no
-    /// download prompt in the middle of improving time codes.
-    /// </summary>
-    public static string? FindVadModel(ISpeechToTextEngine engine, string? vadChoice)
-    {
-        var option = CrispAsrVadModel.GetEffective(vadChoice, engine);
-        return option.Choice == CrispAsrVadModel.Off
-            ? null
-            : CrispAsrVadModel.GetModelPath(option, engine) ?? FindVadModel(engine.GetAndCreateWhisperFolder());
     }
 
     /// <summary>

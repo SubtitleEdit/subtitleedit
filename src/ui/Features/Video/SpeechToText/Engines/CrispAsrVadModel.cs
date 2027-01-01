@@ -111,7 +111,7 @@ public static class CrispAsrVadModel
 
         return engine switch
         {
-            CrispAsrCohere => Get(Off),
+            CrispAsrCohere => option,
             CrispAsrQwen3 => Get(FireRed),
             _ => Get(Silero),
         };
@@ -123,7 +123,7 @@ public static class CrispAsrVadModel
     /// </summary>
     public static string? GetModelPath(CrispAsrVadOption option, ISpeechToTextEngine engine)
     {
-        if (option.Choice == Off)
+        if (option.Choice is Automatic or Off)
         {
             return null;
         }
@@ -198,21 +198,22 @@ public static class CrispAsrVadModel
         return null;
     }
 
-    internal static string BuildRunArguments(CrispAsrVadOption? option, ISpeechToTextEngine engine)
+    /// <summary>Only a detector can be retried without VAD or used to export speech boundaries.</summary>
+    internal static (string Arguments, bool UsesVad) BuildRunArguments(CrispAsrVadOption? option, ISpeechToTextEngine engine)
     {
-        if (option == null)
+        if (option == null || option.Choice == Automatic)
         {
-            return string.Empty;
+            return (string.Empty, false);
         }
 
         if (option.Choice == Off)
         {
             // Explicit chunking also disables CrispASR's own automatic VAD on long audio.
-            return " --chunk-seconds 30";
+            return (" --chunk-seconds 30", false);
         }
 
         var path = GetModelPath(option, engine) ?? GetModelPath(Get(Silero), engine);
-        return path == null ? string.Empty : " " + BuildArguments(path);
+        return path == null ? (string.Empty, false) : (" " + BuildArguments(path), true);
     }
 
     public static string BuildArguments(string modelPath)

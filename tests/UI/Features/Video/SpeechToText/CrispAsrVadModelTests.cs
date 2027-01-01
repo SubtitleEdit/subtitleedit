@@ -12,9 +12,13 @@ public class CrispAsrVadModelTests
     [Fact]
     public void WordTranscriptionRespectsCohereAutoAndExplicitOff()
     {
-        Assert.Null(CrispAsrWordTranscriber.FindVadModel(new CrispAsrCohere(), CrispAsrVadModel.Automatic));
-        Assert.Null(CrispAsrWordTranscriber.FindVadModel(new CrispAsrQwen3(), CrispAsrVadModel.Off));
-        Assert.Equal("webrtc", CrispAsrWordTranscriber.FindVadModel(new CrispAsrCohere(), CrispAsrVadModel.WebRtc));
+        var native = new CrispAsrWordTranscriber(new CrispAsrCohere(), "model", CrispAsrVadModel.Automatic);
+        var off = new CrispAsrWordTranscriber(new CrispAsrParakeet(), "model", CrispAsrVadModel.Off);
+        var webRtc = new CrispAsrWordTranscriber(new CrispAsrCohere(), "model", CrispAsrVadModel.WebRtc);
+
+        Assert.Equal((string.Empty, false), native.VadSettings);
+        Assert.Equal((" --chunk-seconds 30", false), off.VadSettings);
+        Assert.Equal((" --vad --vad-model webrtc", true), webRtc.VadSettings);
     }
 
     [Fact]

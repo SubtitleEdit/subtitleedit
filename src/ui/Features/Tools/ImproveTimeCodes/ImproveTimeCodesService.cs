@@ -233,8 +233,7 @@ internal sealed class ImproveTimeCodesService(
         });
 
         var language = string.IsNullOrEmpty(languageCode) ? "auto" : languageCode;
-        var transcriber = new CrispAsrWordTranscriber(
-            engine.GetExecutable(), engine.BackendName, modelPath, CrispAsrWordTranscriber.FindVadModel(engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
+        var transcriber = new CrispAsrWordTranscriber(engine, modelPath, Se.Settings.Tools.AudioToText.CrispAsrVad);
         try
         {
             var words = await Task.Run(() => transcriber.TranscribeAsync(audioFileName, language, progress, cancellationToken), cancellationToken);

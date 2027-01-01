@@ -1100,7 +1100,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     internal static CrispAsrVadOption? ResolveCrispAsrVad(ISpeechToTextEngine engine, string? crispArgs, bool vadSuppressed, string? vadChoice = CrispAsrVadModel.Automatic)
     {
         if (vadSuppressed || engine is not ICrispAsrEngine ||
-            Regex.IsMatch(crispArgs ?? string.Empty, @"(^|\s)(--vad|-vm|--vad-model|--chunk-seconds|-ck)\b"))
+            Regex.IsMatch(crispArgs ?? string.Empty, @"(^|\s)(--vad|-vm|--vad-model|--vad-import|--chunk-seconds|-ck)(?=\s|$)"))
         {
             return null;
         }
@@ -4880,7 +4880,7 @@ public partial class SpeechToTextViewModel : ObservableObject
             }
 
             var vadOption = ResolveCrispAsrVad(crispAsrEngine, crispArgs, _crispAsrVadSuppressed, SelectedVadOption.Choice);
-            var vadPart = CrispAsrVadModel.BuildRunArguments(vadOption, crispAsrEngine);
+            var (vadPart, usesVad) = CrispAsrVadModel.BuildRunArguments(vadOption, crispAsrEngine);
 
             var diarizePart = string.Empty;
             if (ShouldDetectSpeakers(DoDetectSpeakers, crispAsrEngine))
@@ -4894,7 +4894,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             // Remembered so an empty result can be told apart from an empty result *because of*
             // VAD - only the latter is worth re-running without it (#13911).
-            _crispAsrVadWasUsed = vadPart.Length > 0 && vadOption?.Choice != CrispAsrVadModel.Off;
+            _crispAsrVadWasUsed = usesVad;
 
             // --print-progress: crispasr streams "crispasr: progress = NN% (i/n slices)" lines
             // in real time (parsed in OutputHandler), while the transcript segments only print
