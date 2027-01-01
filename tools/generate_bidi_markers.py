@@ -78,7 +78,10 @@ font.setupOS2(sTypoAscender=850, sTypoDescender=-150, usWinAscent=850, usWinDesc
 font.setupPost()
 # Substitution makes HarfBuzz retain otherwise default-ignorable glyphs.
 rules = " ".join(f"sub raw{n} by {n};" for n in labels.values())
-addOpenTypeFeaturesFromString(font.font, "feature rlig { " + rules + " } rlig;")
+# ALM has Arabic script. Avalonia prefers fonts declaring Arabic shaping
+# support over cmap-only coverage when a system fallback is available.
+languages = "languagesystem DFLT dflt; languagesystem arab dflt; "
+addOpenTypeFeaturesFromString(font.font, languages + "feature rlig { " + rules + " } rlig;")
 font.font.recalcTimestamp = False
 font.font["head"].created = font.font["head"].modified = 3800000000
-font.save(Path(__file__).with_name("BidiMarkers.ttf"))
+font.save(Path(__file__).resolve().parents[1] / "src/ui/Assets/Bidi/BidiMarkers.ttf")
