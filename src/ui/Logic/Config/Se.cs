@@ -139,7 +139,8 @@ public class Se
             IsUnder(ExePath, programFiles) ||
             IsUnder(ExePath, programFilesX86);
 
-        IsPortable = !IsInstalledInProgramFiles;
+        IsPortable = DetermineIsPortable(
+            OperatingSystem.IsWindows(), ExePath, programFiles, programFilesX86, IsDirectoryWritable);
 
         static bool IsUnder(string path, string root) =>
             !string.IsNullOrEmpty(root) && path.StartsWith(root, StringComparison.OrdinalIgnoreCase);
@@ -197,6 +198,62 @@ public class Se
         => isPortable || string.IsNullOrEmpty(appDataFolder)
             ? exePath
             : Path.Combine(appDataFolder, "Subtitle Edit");
+
+    /// <summary>
+    /// Portable mode keeps data next to the executable. On Windows that is the case
+    /// outside Program Files, and also inside it when the install folder is actually
+    /// writable - a portable zip unpacked into a custom subfolder of Program Files
+    /// with write permission granted should stay portable instead of being forced
+    /// into %AppData% by the path alone. The writability probe only runs for
+    /// Program Files installs, so a normal portable install touches nothing.
+    /// Off Windows installs are never portable (see the static constructor).
+    /// </summary>
+    internal static bool DetermineIsPortable(
+        bool isWindows,
+        string exePath,
+        string programFiles,
+        string programFilesX86,
+        Func<string, bool> isDirectoryWritable)
+    {
+        if (!isWindows)
+        {
+            return false;
+        }
+
+        static bool IsUnder(string path, string root) =>
+            !string.IsNullOrEmpty(root) && path.StartsWith(root, StringComparison.OrdinalIgnoreCase);
+
+        if (!IsUnder(exePath, programFiles) && !IsUnder(exePath, programFilesX86))
+        {
+            return true;
+        }
+
+        return isDirectoryWritable(exePath);
+    }
+
+    /// <summary>
+    /// Whether a file can be created in <paramref name="folder"/>, by creating and
+    /// deleting a uniquely named probe file. Checking ACLs instead would miss
+    /// read-only media, redirected folders and antivirus blocks; the probe is the
+    /// same operation portable mode needs for Settings.json.
+    /// </summary>
+    internal static bool IsDirectoryWritable(string folder)
+    {
+        var probe = Path.Combine(folder, ".se-write-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+            }
+
+            File.Delete(probe);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
 
     private static string? _dictionariesFolder;
     public static string DictionariesFolder
