@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
@@ -24,6 +25,18 @@ public class FormatRoundTripBugsTest
         var target = new Subtitle();
         format.LoadSubtitle(target, text.SplitToLines(), "test" + format.Extension);
         return target;
+    }
+
+    [Fact]
+    public void JsonType13_ExportIsValidJson()
+    {
+        var text = new JsonType13().ToText(MakeSubtitle(), "A \"quoted\" title");
+
+        using var doc = JsonDocument.Parse(text);
+        var job = doc.RootElement.GetProperty("job");
+        Assert.Equal("A \"quoted\" title", job.GetProperty("name").GetString());
+        Assert.Equal("0", job.GetProperty("id").GetString());
+        Assert.Equal(3, doc.RootElement.GetProperty("speakers").GetArrayLength());
     }
 
     [Fact]
