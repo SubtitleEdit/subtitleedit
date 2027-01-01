@@ -1368,13 +1368,11 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRecordSpeech, nameof(_vm.TextBoxButtonShowRecordSpeech)),
             new SettingsItem(Se.Language.Options.Settings.TextBoxUnicodeButtons, () =>
             {
-                var panel = new WrapPanel { MaxWidth = 320 };
-                void AddChoice(string key, string label, string hint, double width)
+                CheckBox MakeChoice(string key, object label, string hint)
                 {
                     var check = new CheckBox
                     {
                         Content = label,
-                        Width = width,
                         IsChecked = _vm.TextBoxUnicodeButtons.Contains(key),
                     };
                     ToolTip.SetTip(check, hint);
@@ -1389,21 +1387,31 @@ public class SettingsPage : UserControl
                             _vm.TextBoxUnicodeButtons.Remove(key);
                         }
                     };
-                    panel.Children.Add(check);
+                    return check;
                 }
 
+                var buttons = new WrapPanel();
                 foreach (var choice in BidiControlButton.Choices)
                 {
-                    AddChoice(choice.Label, choice.Label, choice.Hint, 80);
+                    var check = MakeChoice(choice.Label, choice.Label, choice.Hint);
+                    check.Width = 80;
+                    buttons.Children.Add(check);
                 }
 
                 var toggle = Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters;
-                AddChoice(BidiControlButton.VisibilityKey, $"{BidiControlButton.VisibilitySymbol} {toggle}", toggle, double.NaN);
-                return panel;
+                var label = new TextBlock
+                {
+                    Text = $"{BidiControlButton.VisibilitySymbol} {toggle}",
+                    TextWrapping = TextWrapping.Wrap,
+                };
+                var visibility = MakeChoice(BidiControlButton.VisibilityKey, label, toggle);
+                AutomationProperties.SetName(visibility, toggle);
+                return new StackPanel { MaxWidth = 320, Children = { buttons, visibility } };
             })
             {
                 SearchTerms = BidiControlButton.Choices.Select(c => c.Label)
-                    .Append(Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters).ToArray(),
+                    .Append(Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters)
+                    .Append(BidiControlButton.VisibilitySymbol).ToArray(),
             },
 
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowUpDownStartTime, nameof(_vm.ShowUpDownStartTime)),
