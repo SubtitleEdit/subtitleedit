@@ -82,6 +82,84 @@ public class DataFolderLocationTests
         }
     }
 
+    [Fact]
+    public void Portable_WindowsOutsideProgramFiles_DoesNotProbeWritability()
+    {
+        var portable = Se.DetermineIsPortable(
+            isWindows: true,
+            exePath: @"D:\Tools\SubtitleEdit\",
+            programFiles: @"C:\Program Files",
+            programFilesX86: @"C:\Program Files (x86)",
+            isDirectoryWritable: _ => throw new InvalidOperationException("must not probe"));
+
+        Assert.True(portable);
+    }
+
+    [Fact]
+    public void Portable_WindowsInWritableProgramFilesSubfolder_IsPortable()
+    {
+        // A portable zip under Program Files with write permission granted on
+        // its subfolder stays portable instead of falling back to %AppData%.
+        var portable = Se.DetermineIsPortable(
+            isWindows: true,
+            exePath: @"C:\Program Files\Ripping\Subtitles\SubtitleEdit\",
+            programFiles: @"C:\Program Files",
+            programFilesX86: @"C:\Program Files (x86)",
+            isDirectoryWritable: _ => true);
+
+        Assert.True(portable);
+    }
+
+    [Fact]
+    public void Portable_WindowsInReadOnlyProgramFiles_IsNotPortable()
+    {
+        var portable = Se.DetermineIsPortable(
+            isWindows: true,
+            exePath: @"C:\Program Files\Subtitle Edit\",
+            programFiles: @"C:\Program Files",
+            programFilesX86: @"C:\Program Files (x86)",
+            isDirectoryWritable: _ => false);
+
+        Assert.False(portable);
+    }
+
+    [Fact]
+    public void Portable_NonWindows_IsNeverPortable_EvenWhenWritable()
+    {
+        var portable = Se.DetermineIsPortable(
+            isWindows: false,
+            exePath: "/home/user/SubtitleEdit/",
+            programFiles: string.Empty,
+            programFilesX86: string.Empty,
+            isDirectoryWritable: _ => true);
+
+        Assert.False(portable);
+    }
+
+    [Fact]
+    public void IsDirectoryWritable_TempFolder_True_AndLeavesNoProbeFile()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "se-writable-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            Assert.True(Se.IsDirectoryWritable(folder));
+            Assert.Empty(Directory.GetFiles(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void IsDirectoryWritable_MissingFolder_False()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "se-missing-" + Guid.NewGuid().ToString("N"));
+
+        Assert.False(Se.IsDirectoryWritable(folder));
+    }
+
     /// <summary>
     /// Every runtime folder hangs off DataFolder, so pinning that pins the rest. Guards against
     /// a stray absolute or working-directory-relative path creeping back in.
