@@ -1368,32 +1368,51 @@ public class SettingsPage : UserControl
             MakeCheckboxSetting(Se.Language.Options.Settings.TextBoxButtonShowRecordSpeech, nameof(_vm.TextBoxButtonShowRecordSpeech)),
             new SettingsItem(Se.Language.Options.Settings.TextBoxUnicodeButtons, () =>
             {
-                var panel = new WrapPanel { MaxWidth = 320 };
-                foreach (var choice in BidiControlButton.Choices)
+                CheckBox MakeChoice(string key, object label, string hint)
                 {
                     var check = new CheckBox
                     {
-                        Content = choice.Label,
-                        Width = 80,
-                        IsChecked = _vm.TextBoxUnicodeButtons.Contains(choice.Label),
+                        Content = label,
+                        IsChecked = _vm.TextBoxUnicodeButtons.Contains(key),
                     };
-                    ToolTip.SetTip(check, choice.Hint);
+                    ToolTip.SetTip(check, hint);
                     check.IsCheckedChanged += (_, _) =>
                     {
                         if (check.IsChecked == true)
                         {
-                            _vm.TextBoxUnicodeButtons.Add(choice.Label);
+                            _vm.TextBoxUnicodeButtons.Add(key);
                         }
                         else
                         {
-                            _vm.TextBoxUnicodeButtons.Remove(choice.Label);
+                            _vm.TextBoxUnicodeButtons.Remove(key);
                         }
                     };
-                    panel.Children.Add(check);
+                    return check;
                 }
 
-                return panel;
-            }) { SearchTerms = BidiControlButton.Choices.Select(c => c.Label).ToArray() },
+                var buttons = new WrapPanel();
+                foreach (var choice in BidiControlButton.Choices)
+                {
+                    var check = MakeChoice(choice.Label, choice.Label, choice.Hint);
+                    check.Width = 80;
+                    buttons.Children.Add(check);
+                }
+
+                var toggle = Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters;
+                var label = new TextBlock
+                {
+                    Text = $"{BidiControlButton.VisibilitySymbol} {toggle}",
+                    TextWrapping = TextWrapping.Wrap,
+                };
+                var visibility = MakeChoice(BidiControlButton.VisibilityKey, label, toggle);
+                AutomationProperties.SetName(visibility, toggle);
+                return new StackPanel { MaxWidth = 320, Children = { buttons, visibility } };
+            })
+            {
+                SearchTerms = BidiControlButton.Choices.Select(c => c.Label)
+                    .Append(Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters)
+                    .Append(BidiControlButton.VisibilitySymbol).ToArray(),
+            },
 
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowUpDownStartTime, nameof(_vm.ShowUpDownStartTime)),
             MakeCheckboxSetting(Se.Language.Options.Settings.ShowUpDownEndTime, nameof(_vm.ShowUpDownEndTime)),
