@@ -67,10 +67,11 @@ internal static class RightToLeftHelper
     private static readonly AttachedProperty<bool> KeepLeftToRightProperty =
         AvaloniaProperty.RegisterAttached<Control, bool>("KeepLeftToRight", typeof(RightToLeftHelper));
 
-    internal static void KeepLeftToRight(Control control)
+    internal static T KeepLeftToRight<T>(this T control) where T : Control
     {
         control.SetValue(KeepLeftToRightProperty, true);
         control.FlowDirection = FlowDirection.LeftToRight;
+        return control;
     }
 
     private static bool IsFilePath(string? text)
@@ -81,28 +82,24 @@ internal static class RightToLeftHelper
         }
 
         var trimmed = text.Trim();
-        return trimmed.StartsWith('/') ||
-               trimmed.StartsWith('\\') ||
-               trimmed.StartsWith("~/", StringComparison.Ordinal) ||
-               trimmed.Contains("://", StringComparison.Ordinal) ||
-               (trimmed.Length > 2 && char.IsAsciiLetter(trimmed[0]) && trimmed[1] == ':' &&
-                (trimmed[2] == '\\' || trimmed[2] == '/'));
+        if (trimmed.StartsWith('/') ||
+            trimmed.StartsWith(@"\\", StringComparison.Ordinal) ||
+            trimmed.StartsWith("~/", StringComparison.Ordinal) ||
+            trimmed.StartsWith("./", StringComparison.Ordinal) ||
+            trimmed.StartsWith("../", StringComparison.Ordinal) ||
+            (trimmed.Length > 2 && char.IsAsciiLetter(trimmed[0]) && trimmed[1] == ':' &&
+             trimmed[2] is '\\' or '/'))
+        {
+            return true;
+        }
+
+        // A URL embedded in a subtitle must not set the direction of the whole line.
+        var separator = trimmed.IndexOf("://", StringComparison.Ordinal);
+        return separator > 0 && Uri.CheckSchemeName(trimmed[..separator]) && !trimmed.Any(char.IsWhiteSpace);
     }
 
     private static void ApplyTextBoxDirection(TextBox box)
     {
-        if (IsDirectionExcluded(box) || box.GetValue(KeepLeftToRightProperty) || IsFilePath(box.Text))
-        {
-            // Also undo a flip from before the box became excluded - an API key box
-            // gets its PasswordChar after its text binding is set up.
-            if (box.FlowDirection != FlowDirection.LeftToRight)
-            {
-                box.FlowDirection = FlowDirection.LeftToRight;
-            }
-
-            return;
-        }
-
         var direction = GetTextBoxDirection(box, ModeDirection);
         if (box.FlowDirection != direction)
         {
@@ -408,12 +405,19 @@ internal static class RightToLeftHelper
 
     private static FlowDirection GetTextBoxDirection(TextBox box, FlowDirection requested)
     {
+        // Apply the same exclusions on load, edits and window-wide direction refreshes.
+        if (IsDirectionExcluded(box) || box.GetValue(KeepLeftToRightProperty))
+        {
+            return FlowDirection.LeftToRight;
+        }
+
         if (!Se.Settings.General.AllowCtrlShiftToChangeTextDirection)
         {
             box.ClearValue(TextDirectionOverrideProperty);
         }
 
-        return box.GetValue(TextDirectionOverrideProperty) ?? GetContentDirection(box.Text, requested);
+        return box.GetValue(TextDirectionOverrideProperty) ??
+               (IsFilePath(box.Text) ? FlowDirection.LeftToRight : GetContentDirection(box.Text, requested));
     }
 
     // Follow the subtitle until the user chooses a direction for this editor (#16424).

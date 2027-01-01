@@ -589,11 +589,13 @@ public class RightToLeftEditorTests : IDisposable
         Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
     }
 
-    [AvaloniaFact]
-    public void MixedScriptFilePathKeepsLeftToRightVisualOrder()
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MixedScriptFilePathKeepsLeftToRightVisualOrder(bool rightToLeftMode)
     {
         using var settings = new SettingsScope("Appearance.RightToLeft");
-        Se.Settings.Appearance.RightToLeft = false;
+        Se.Settings.Appearance.RightToLeft = rightToLeftMode;
         RightToLeftHelper.RegisterTextDirectionHandlers();
 
         // Recent-file header configuration from InitMenu.PopulateRecentMenu.
@@ -617,6 +619,57 @@ public class RightToLeftEditorTests : IDisposable
         var slash = line.GetTextBounds(0, 1)[0].Rectangle;
         var fileName = line.GetTextBounds(path.IndexOf("movie", StringComparison.Ordinal), 5)[0].Rectangle;
         Assert.True(slash.X < fileName.X, $"slash at {slash.X}, file name at {fileName.X}");
+
+        var presenter = box.GetVisualDescendants().OfType<TextPresenter>().Single();
+        var editorLine = presenter.TextLayout.TextLines[0];
+        Assert.True(editorLine.GetTextBounds(0, 1)[0].Rectangle.X <
+                    editorLine.GetTextBounds(path.IndexOf("movie", StringComparison.Ordinal), 5)[0].Rectangle.X);
+
+        RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(@"C:\Users\فیلم\movie.srt")]
+    [InlineData(@"\\server\فیلم\movie.srt")]
+    [InlineData("~/فیلم/movie.srt")]
+    [InlineData("../فیلم/movie.srt")]
+    [InlineData("./فیلم/movie.srt")]
+    [InlineData("https://example.org/فیلم/movie.srt")]
+    public void EditingMixedScriptPathsKeepsComponentOrder(string path)
+    {
+        var box = new TextBox();
+        ShowContent(box);
+        box.Text = PersianWithZwnj;
+        Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+        box.Text = path;
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+        box.Text = PersianWithZwnj;
+        Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(PersianWithZwnj + " https://example.org")]
+    [InlineData("https://example.org " + PersianWithZwnj)]
+    [InlineData(@"\s+" + PersianWithZwnj)]
+    public void RtlTextWithUrlOrRegexEscapeIsNotAPath(string text)
+    {
+        var box = new TextBox { Text = text };
+        var block = new TextBlock { Text = text };
+        ShowContent(new StackPanel { Children = { block, box } });
+        Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void PathFieldKeepsRelativePathsLeftToRight()
+    {
+        var box = new TextBox().KeepLeftToRight();
+        var window = ShowContent(box);
+        box.Text = "videos/فیلم/movie.srt";
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+        RightToLeftHelper.SetRightToLeftForDataGridAndText(window);
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
     }
 
     [AvaloniaFact]
