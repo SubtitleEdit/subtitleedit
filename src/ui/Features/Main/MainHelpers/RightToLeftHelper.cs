@@ -1,6 +1,11 @@
-﻿using System.Linq;
+﻿using System;
+using System.Collections.Generic;
+using System.Collections.Specialized;
+using System.Linq;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -14,10 +19,365 @@ namespace Nikse.SubtitleEdit.Features.Main.MainHelpers;
 
 internal static class RightToLeftHelper
 {
+    private static bool _textDirectionHandlersRegistered;
+
+    /// <summary>
+    /// Makes every text box and every right-to-left text block in the app follow its
+    /// content, in either mode, for its whole lifetime. Idempotent - safe to call
+    /// again (e.g. from tests).
+    ///
+    /// The main subtitle editors and the bound grid cells already did this, but
+    /// dialog boxes did not: the window pass in
+    /// <see cref="SetRightToLeftForDataGridAndText"/> runs once, only in right-to-left
+    /// mode, and before the window is shown - when it has no visual children yet, so
+    /// the walk reaches nothing. Persian text with a zero-width non-joiner (for
+    /// example نیم‌فاصله) therefore rendered with its segments swapped in Find,
+    /// Multiple Replace and every other dialog, however the mode was set. A class
+    /// handler also covers controls that only exist later: the inner text box of an
+    /// AutoCompleteBox or an editable ComboBox, inline cell editors, menu and
+    /// drop-down items, and text whose script changes while typing.
+    /// </summary>
+    internal static void RegisterTextDirectionHandlers()
+    {
+        if (_textDirectionHandlersRegistered)
+        {
+            return;
+        }
+
+        _textDirectionHandlersRegistered = true;
+
+        TextBox.TextProperty.Changed.AddClassHandler<TextBox>((box, _) => ApplyTextBoxDirection(box));
+        Control.LoadedEvent.AddClassHandler<TextBox>((box, _) => ApplyTextBoxDirection(box));
+
+        TextBlock.TextProperty.Changed.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+        TextBlock.InlinesProperty.Changed.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+        Control.LoadedEvent.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+        Run.TextProperty.Changed.AddClassHandler<Run>((run, e) => OnRunTextChanged(run, e));
+        Span.InlinesProperty.Changed.AddClassHandler<Span>((span, e) => OnSpanInlinesChanged(span, e));
+    }
+
+    private static FlowDirection ModeDirection =>
+        Se.Settings.Appearance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+    // File paths keep left-to-right component order even when a folder name
+    // is right-to-left: one Persian folder must not move the file name to
+    // the far left and the root slash to the far right. Path controls opt
+    // out through KeepLeftToRight, and path-shaped content is also detected
+    // so editable path fields stay left-to-right without extra wiring.
+    private static readonly AttachedProperty<bool> KeepLeftToRightProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("KeepLeftToRight", typeof(RightToLeftHelper));
+
+    internal static T KeepLeftToRight<T>(this T control) where T : Control
+    {
+        control.SetValue(KeepLeftToRightProperty, true);
+        control.FlowDirection = FlowDirection.LeftToRight;
+        return control;
+    }
+
+    private static bool IsFilePath(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var trimmed = text.Trim();
+        if (trimmed.StartsWith('/') ||
+            trimmed.StartsWith(@"\\", StringComparison.Ordinal) ||
+            trimmed.StartsWith("~/", StringComparison.Ordinal) ||
+            trimmed.StartsWith("./", StringComparison.Ordinal) ||
+            trimmed.StartsWith("../", StringComparison.Ordinal) ||
+            (trimmed.Length > 2 && char.IsAsciiLetter(trimmed[0]) && trimmed[1] == ':' &&
+             trimmed[2] is '\\' or '/'))
+        {
+            return true;
+        }
+
+        // A URL embedded in a subtitle must not set the direction of the whole line.
+        var separator = trimmed.IndexOf("://", StringComparison.Ordinal);
+        return separator > 0 && Uri.CheckSchemeName(trimmed[..separator]) && !trimmed.Any(char.IsWhiteSpace);
+    }
+
+    private static void ApplyTextBoxDirection(TextBox box)
+    {
+        var direction = GetTextBoxDirection(box, ModeDirection);
+        if (box.FlowDirection != direction)
+        {
+            box.FlowDirection = direction;
+        }
+    }
+
+    // Marks a text block this helper has flipped once, so it keeps following its
+    // content when the text later becomes left-to-right or empty. Blocks that never
+    // held right-to-left text are left completely alone: English labels, time codes
+    // and other left-to-right display text keep whatever direction they were given.
+    private static readonly AttachedProperty<bool> DirectionFollowsContentProperty =
+        AvaloniaProperty.RegisterAttached<TextBlock, bool>("DirectionFollowsContent", typeof(RightToLeftHelper));
+
+    private static void ApplyTextBlockDirection(TextBlock block)
+    {
+        WatchInlines(block);
+
+        var state = GetState(block);
+        if (block.GetValue(KeepLeftToRightProperty) || IsFilePath(block.Text))
+        {
+            block.SetValue(DirectionFollowsContentProperty, true);
+            if (block.FlowDirection != FlowDirection.LeftToRight)
+            {
+                block.FlowDirection = FlowDirection.LeftToRight;
+            }
+
+            return;
+        }
+
+        var hasRightToLeftText = state.RightToLeftRuns > 0 ||
+            (!string.IsNullOrEmpty(block.Text) && LanguageAutoDetect.ContainsRightToLeftLetter(block.Text));
+        if (!hasRightToLeftText && !block.GetValue(DirectionFollowsContentProperty))
+        {
+            return;
+        }
+
+        block.SetValue(DirectionFollowsContentProperty, true);
+        var hasNonWhitespaceText = state.NonWhitespaceRuns > 0 || !string.IsNullOrWhiteSpace(block.Text);
+        var direction = hasRightToLeftText
+            ? FlowDirection.RightToLeft
+            : hasNonWhitespaceText
+                ? FlowDirection.LeftToRight
+                : ModeDirection;
+        if (block.FlowDirection != direction)
+        {
+            block.FlowDirection = direction;
+        }
+    }
+
+    // Inline content is tracked incrementally: previews such as
+    // RegexRulesWindow.RenderSegments add runs one by one, so rescanning every
+    // run on each addition is quadratic in the preview length. Only the runs
+    // that were added, removed or edited are examined; the counts below say
+    // whether the block holds right-to-left or any non-whitespace run text.
+    // Inline-only content leaves TextBlock.Text empty, so the runs themselves
+    // decide: Latin runs are left-to-right content, and only empty or
+    // whitespace-only content falls back to the mode.
+    private sealed class InlineState
+    {
+        public int RightToLeftRuns;
+        public int NonWhitespaceRuns;
+        public readonly HashSet<Run> Runs = new();
+        public InlineCollection? RootInlines;
+    }
+
+    private static readonly ConditionalWeakTable<TextBlock, InlineState> States = new();
+    private static readonly ConditionalWeakTable<InlineCollection, TextBlock> WatchedInlines = new();
+    private static readonly ConditionalWeakTable<Run, TextBlock> RunOwners = new();
+    private static readonly ConditionalWeakTable<Span, TextBlock> SpanOwners = new();
+
+    private static InlineState GetState(TextBlock block) => States.GetOrCreateValue(block);
+
+    private static void WatchInlines(TextBlock block)
+    {
+        var state = GetState(block);
+        if (!ReferenceEquals(state.RootInlines, block.Inlines))
+        {
+            // The whole collection was replaced: its runs no longer belong
+            // to the block, so stop counting them before watching the new one.
+            if (state.RootInlines != null)
+            {
+                foreach (var inline in state.RootInlines)
+                {
+                    RemoveInline(block, inline);
+                }
+
+                UnwatchInlines(state.RootInlines);
+            }
+
+            state.RootInlines = block.Inlines;
+        }
+
+        if (block.Inlines != null)
+        {
+            WatchInlines(block, block.Inlines);
+        }
+    }
+
+    private static void WatchInlines(TextBlock block, InlineCollection inlines)
+    {
+        if (!WatchedInlines.TryAdd(inlines, block))
+        {
+            return;
+        }
+
+        inlines.CollectionChanged += OnInlinesChanged;
+        foreach (var inline in inlines)
+        {
+            AddInline(block, inline);
+        }
+    }
+
+    private static void AddInline(TextBlock block, object? item)
+    {
+        if (item is Run run)
+        {
+            var state = GetState(block);
+            if (state.Runs.Add(run))
+            {
+                RunOwners.AddOrUpdate(run, block);
+                AddRunCounts(state, run.Text, 1);
+            }
+        }
+        else if (item is Span span)
+        {
+            SpanOwners.AddOrUpdate(span, block);
+            WatchInlines(block, span.Inlines);
+        }
+    }
+
+    // A removed collection must be unwatched, or re-adding the same span or
+    // collection later would find it already watched and never recount it.
+    private static void UnwatchInlines(InlineCollection inlines)
+    {
+        if (WatchedInlines.Remove(inlines))
+        {
+            inlines.CollectionChanged -= OnInlinesChanged;
+        }
+    }
+
+    private static void RemoveInline(TextBlock block, object? item)
+    {
+        if (item is Run run)
+        {
+            var state = GetState(block);
+            if (state.Runs.Remove(run))
+            {
+                RunOwners.Remove(run);
+                AddRunCounts(state, run.Text, -1);
+            }
+        }
+        else if (item is Span span)
+        {
+            SpanOwners.Remove(span);
+            foreach (var inline in span.Inlines)
+            {
+                RemoveInline(block, inline);
+            }
+
+            UnwatchInlines(span.Inlines);
+        }
+    }
+
+    private static void AddRunCounts(InlineState state, string? text, int delta)
+    {
+        if (!string.IsNullOrEmpty(text) && LanguageAutoDetect.ContainsRightToLeftLetter(text))
+        {
+            state.RightToLeftRuns += delta;
+        }
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            state.NonWhitespaceRuns += delta;
+        }
+    }
+
+    private static void OnInlinesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (sender is not InlineCollection inlines ||
+            !WatchedInlines.TryGetValue(inlines, out var block))
+        {
+            return;
+        }
+
+        // InlineCollection sets ResetBehavior.Remove, so Clear() arrives as
+        // a Remove carrying the old items; no Reset handling is needed.
+        if (e.OldItems != null)
+        {
+            foreach (var item in e.OldItems)
+            {
+                RemoveInline(block, item);
+            }
+        }
+
+        if (e.NewItems != null)
+        {
+            foreach (var item in e.NewItems)
+            {
+                AddInline(block, item);
+            }
+        }
+
+        ApplyTextBlockDirection(block);
+    }
+
+    private static void OnSpanInlinesChanged(Span span, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (!SpanOwners.TryGetValue(span, out var block))
+        {
+            return;
+        }
+
+        if (e.OldValue is InlineCollection oldInlines)
+        {
+            foreach (var inline in oldInlines)
+            {
+                RemoveInline(block, inline);
+            }
+
+            UnwatchInlines(oldInlines);
+        }
+
+        WatchInlines(block, span.Inlines);
+        ApplyTextBlockDirection(block);
+    }
+
+    // A run edited in place raises no collection change, so its text is
+    // watched directly and only its own contribution is recounted.
+    private static void OnRunTextChanged(Run run, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (!RunOwners.TryGetValue(run, out var block))
+        {
+            return;
+        }
+
+        var state = GetState(block);
+        AddRunCounts(state, e.OldValue as string, -1);
+        AddRunCounts(state, e.NewValue as string, 1);
+        ApplyTextBlockDirection(block);
+    }
+
+    /// <summary>
+    /// Password fields and the inner text boxes of the numeric and time controls keep
+    /// their left-to-right direction: their content is digits and mask literals, and
+    /// the caret and spinner logic is built around that order. The inner text box of
+    /// an AutoCompleteBox or an editable ComboBox is a plain text field and follows
+    /// its content like any other.
+    /// </summary>
+    private static bool IsDirectionExcluded(TextBox box)
+    {
+        if (box.PasswordChar != default)
+        {
+            return true;
+        }
+
+        if (IsExcludedOwner(box.TemplatedParent))
+        {
+            return true;
+        }
+
+        for (var visual = box.GetVisualParent(); visual != null; visual = visual.GetVisualParent())
+        {
+            if (IsExcludedOwner(visual) || IsExcludedOwner((visual as Control)?.TemplatedParent))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsExcludedOwner(object? owner) =>
+        owner is NumericUpDown or TimeCodeUpDown or SecondsUpDown;
+
     internal static void SetRightToLeftForDataGridAndText(Window window)
     {
-        var flowDirection = Se.Settings.Appearance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-        SetFlowDirectionRecursive(window, flowDirection);
+        SetFlowDirectionRecursive(window, ModeDirection);
     }
 
     /// <summary>
@@ -45,12 +405,19 @@ internal static class RightToLeftHelper
 
     private static FlowDirection GetTextBoxDirection(TextBox box, FlowDirection requested)
     {
+        // Apply the same exclusions on load, edits and window-wide direction refreshes.
+        if (IsDirectionExcluded(box) || box.GetValue(KeepLeftToRightProperty))
+        {
+            return FlowDirection.LeftToRight;
+        }
+
         if (!Se.Settings.General.AllowCtrlShiftToChangeTextDirection)
         {
             box.ClearValue(TextDirectionOverrideProperty);
         }
 
-        return box.GetValue(TextDirectionOverrideProperty) ?? GetContentDirection(box.Text, requested);
+        return box.GetValue(TextDirectionOverrideProperty) ??
+               (IsFilePath(box.Text) ? FlowDirection.LeftToRight : GetContentDirection(box.Text, requested));
     }
 
     // Follow the subtitle until the user chooses a direction for this editor (#16424).

@@ -10,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Nikse.SubtitleEdit.Controls;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Platform.Progress;
@@ -216,6 +217,7 @@ public class RemuxVideoWindow : Window
         var textBoxVideo = UiUtil.MakeTextBox(double.NaN, vm, nameof(vm.VideoFileName))
             .WithAccessibleName(l.RemuxVideoVideoFile); // the section header above is not a label of the box (#12087)
         textBoxVideo.HorizontalAlignment = HorizontalAlignment.Stretch;
+        textBoxVideo.KeepLeftToRight();
         textBoxVideo.Classes.Add("path");
         textBoxVideo.Bind(TextBox.IsEnabledProperty, NotRemuxing(vm));
         _buttonBrowseVideo = EditorChrome.CreateToolButton("fa-solid fa-ellipsis", Se.Language.General.OpenVideoFile, vm.BrowseVideoCommand, 28);
@@ -236,6 +238,7 @@ public class RemuxVideoWindow : Window
 
         var textBoxOutput = UiUtil.MakeTextBox(double.NaN, vm, nameof(vm.OutputFileName));
         textBoxOutput.HorizontalAlignment = HorizontalAlignment.Stretch;
+        textBoxOutput.KeepLeftToRight();
         textBoxOutput.Classes.Add("path");
         textBoxOutput.Bind(TextBox.IsEnabledProperty, NotRemuxing(vm));
         AutomationProperties.SetName(textBoxOutput, Caption(l.RemuxVideoOutputFile));

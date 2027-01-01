@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Layout;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -48,6 +49,7 @@ public class TransparentSettingsWindow : Window
             [!Control.IsEnabledProperty] = new Binding(nameof(vm.UseOutputFolder)) { Mode = BindingMode.OneWay },
             Width = 400,
         };
+        textBoxOutputFolder.KeepLeftToRight();
         textBoxOutputFolder.Classes.Add("text");
         Avalonia.Automation.AutomationProperties.SetName(textBoxOutputFolder, Se.Language.General.OutputFolder);
 

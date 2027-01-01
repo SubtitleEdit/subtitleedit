@@ -10,6 +10,7 @@ using Avalonia.Themes.Fluent2;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit.Features.Main;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Features.Tools.BatchConvert;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Compression;
@@ -574,6 +575,10 @@ namespace Nikse.SubtitleEdit
 
             // Double-click and Ctrl+Backspace/Delete keep combining marks inside the word (#16750).
             CombiningMarkWordSelection.Register();
+
+            // Every text box and right-to-left text block follows its content direction,
+            // in dialogs and menus as well as in the main editors.
+            RightToLeftHelper.RegisterTextDirectionHandlers();
 
             // Context menus kept their first, too small size (#15965).
             PointerPopupPlacement.Initialize();

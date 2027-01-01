@@ -7,6 +7,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using System.IO;
@@ -339,6 +340,7 @@ public class AdvancedTtsSettingsWindow : Window
             PlaceholderText = Path.GetTempPath(),
             [!TextBox.TextProperty] = new Binding(nameof(vm.GenerationFolder)) { Mode = BindingMode.TwoWay, UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged },
         });
+        textBoxFolder.KeepLeftToRight();
         AutomationProperties.SetName(textBoxFolder, l.GenerationFolder);
 
         var buttonBrowse = EditorChrome.CreateToolButton(IconNames.FolderOpen, l.GenerationFolder, vm.BrowseGenerationFolderCommand, 28);

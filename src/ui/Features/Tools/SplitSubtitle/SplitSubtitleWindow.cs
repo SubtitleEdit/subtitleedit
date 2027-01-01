@@ -9,6 +9,7 @@ using Avalonia.Media;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System.Collections;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
@@ -79,6 +80,7 @@ public class SplitSubtitleWindow : Window
 
         var textBoxOutputFolder = UiUtil.MakeTextBox(double.NaN, vm, nameof(vm.OutputFolder))
             .WithAccessibleName(Se.Language.General.OutputFolder);
+        textBoxOutputFolder.KeepLeftToRight();
         textBoxOutputFolder.Classes.Add("text");
         textBoxOutputFolder.HorizontalAlignment = HorizontalAlignment.Stretch;
         _textBoxOutputFolder = textBoxOutputFolder;
