@@ -554,6 +554,41 @@ public class RightToLeftEditorTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void TextBlockCountsReAddedInlinesAgain()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        var span = new Span { Inlines = new InlineCollection { new Run(PersianWithZwnj) } };
+        var persian = new InlineCollection { span };
+        var block = new TextBlock { Inlines = persian };
+        var window = ShowContent(block);
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+
+        // Removing and re-adding the same span instance must recount it.
+        block.Inlines!.Remove(span);
+        block.Inlines.Add(new Run("English"));
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+
+        block.Inlines.Clear();
+        block.Inlines.Add(span);
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+
+        // Switching the whole collection away and back must recount it too.
+        block.Inlines = new InlineCollection { new Run("English") };
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+
+        block.Inlines = persian;
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
     public void MenuItemWithRightToLeftHeaderFollowsContent()
     {
         using var settings = new SettingsScope("Appearance.RightToLeft");

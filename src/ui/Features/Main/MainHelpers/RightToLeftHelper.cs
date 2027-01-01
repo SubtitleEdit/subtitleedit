@@ -147,6 +147,8 @@ internal static class RightToLeftHelper
                 {
                     RemoveInline(block, inline);
                 }
+
+                UnwatchInlines(state.RootInlines);
             }
 
             state.RootInlines = block.Inlines;
@@ -190,6 +192,16 @@ internal static class RightToLeftHelper
         }
     }
 
+    // A removed collection must be unwatched, or re-adding the same span or
+    // collection later would find it already watched and never recount it.
+    private static void UnwatchInlines(InlineCollection inlines)
+    {
+        if (WatchedInlines.Remove(inlines))
+        {
+            inlines.CollectionChanged -= OnInlinesChanged;
+        }
+    }
+
     private static void RemoveInline(TextBlock block, object? item)
     {
         if (item is Run run)
@@ -208,6 +220,8 @@ internal static class RightToLeftHelper
             {
                 RemoveInline(block, inline);
             }
+
+            UnwatchInlines(span.Inlines);
         }
     }
 
@@ -232,40 +246,21 @@ internal static class RightToLeftHelper
             return;
         }
 
-        if (e.Action == NotifyCollectionChangedAction.Reset)
+        // InlineCollection sets ResetBehavior.Remove, so Clear() arrives as
+        // a Remove carrying the old items; no Reset handling is needed.
+        if (e.OldItems != null)
         {
-            // Clear() reports no removed items, so forget every tracked run
-            // and recount what the collection holds now.
-            var state = GetState(block);
-            foreach (var run in state.Runs)
+            foreach (var item in e.OldItems)
             {
-                RunOwners.Remove(run);
-            }
-
-            state.Runs.Clear();
-            state.RightToLeftRuns = 0;
-            state.NonWhitespaceRuns = 0;
-            foreach (var inline in inlines)
-            {
-                AddInline(block, inline);
+                RemoveInline(block, item);
             }
         }
-        else
-        {
-            if (e.OldItems != null)
-            {
-                foreach (var item in e.OldItems)
-                {
-                    RemoveInline(block, item);
-                }
-            }
 
-            if (e.NewItems != null)
+        if (e.NewItems != null)
+        {
+            foreach (var item in e.NewItems)
             {
-                foreach (var item in e.NewItems)
-                {
-                    AddInline(block, item);
-                }
+                AddInline(block, item);
             }
         }
 
@@ -285,6 +280,8 @@ internal static class RightToLeftHelper
             {
                 RemoveInline(block, inline);
             }
+
+            UnwatchInlines(oldInlines);
         }
 
         WatchInlines(block, span.Inlines);
@@ -306,6 +303,13 @@ internal static class RightToLeftHelper
         ApplyTextBlockDirection(block);
     }
 
+    /// <summary>
+    /// Password fields and the inner text boxes of the numeric and time controls keep
+    /// their left-to-right direction: their content is digits and mask literals, and
+    /// the caret and spinner logic is built around that order. The inner text box of
+    /// an AutoCompleteBox or an editable ComboBox is a plain text field and follows
+    /// its content like any other.
+    /// </summary>
     private static bool IsDirectionExcluded(TextBox box)
     {
         if (box.PasswordChar != default)
