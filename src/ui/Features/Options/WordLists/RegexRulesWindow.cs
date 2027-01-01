@@ -403,8 +403,10 @@ public class RegexRulesWindow : Window
 
         void RenderSegments(SelectableTextBlock target, IReadOnlyList<RegexTestSegment> segments)
         {
-            target.Inlines ??= new InlineCollection();
-            target.Inlines.Clear();
+            // Build detached and assign once: adding runs one by one to the
+            // live collection invalidates the text layout on every add,
+            // which is quadratic in the preview length.
+            var inlines = new InlineCollection();
             foreach (var segment in segments)
             {
                 var run = new Run(segment.Text);
@@ -414,8 +416,10 @@ public class RegexRulesWindow : Window
                     run.FontWeight = FontWeight.SemiBold;
                 }
 
-                target.Inlines.Add(run);
+                inlines.Add(run);
             }
+
+            target.Inlines = inlines;
 
             AutomationProperties.SetName(target, RegexRulesViewModel.Describe(segments));
         }
