@@ -60,19 +60,19 @@ public partial class SpeakFromLineViewModel : ObservableObject
         var settings = Se.Settings.Video.TextToSpeech;
         _lowerVideoVolume = settings.PlayWithSpeechLowerVideoVolume;
         _pauseVideoWhenLate = settings.PlayWithSpeechPauseVideoWhenLate;
-        // Supertonic by default: the fastest local engine, and one download covers 31 languages.
+        // Supertonic by default: one download covers 31 languages.
         SelectedEngine = Engines.FirstOrDefault(e => e.Name == settings.SpeakFromLineEngine)
                          ?? Engines.FirstOrDefault(e => e is SupertonicCrispAsr)
                          ?? Engines.FirstOrDefault();
     }
 
     /// <summary>
-    /// The engines fast enough to keep up with speech: Piper, Kokoro and Supertonic run locally
+    /// The engines fast enough to keep up with speech: Piper, Kokoro, Phonon and Supertonic run locally
     /// with a real-time factor far below one, and Edge TTS is a free cloud service that answers
     /// in about a second.
     /// </summary>
     public static bool IsFastEngine(ITtsEngine engine) =>
-        engine is Piper or EdgeTts or KokoroTtsCpp or SupertonicCrispAsr;
+        engine is Piper or EdgeTts or KokoroTtsCpp or SupertonicCrispAsr or PhononAudioCpp;
 
     /// <summary>Turns the dialog into the "Play with speech" prompt, which adds its playback options.</summary>
     public void InitializePlayWithSpeech()

@@ -71,7 +71,7 @@ Listen to the subtitle instead of generating an audio file: **Speak from current
 2. Choose **Speak from current line...**
 3. Pick an engine, a voice and (for Supertonic) a language, then click **OK** - a missing engine or voice is downloaded at this point
 
-Only the engines fast enough to keep up with speech are offered: **Supertonic** (the default here), **Kokoro TTS**, **Edge TTS** and **Piper**. The choice is remembered for next time. The first line can take a few seconds while a local engine starts; after that the next line is generated while the current one plays, so the lines follow each other without gaps.
+Only the engines fast enough to keep up with speech are offered: **Supertonic** (the default here), **Kokoro TTS**, **Phonon 31M**, **Edge TTS** and **Piper**. The choice is remembered for next time. The first line can take a few seconds while a local engine starts; after that the next line is generated while the current one plays, so the lines follow each other without gaps.
 
 While reading, the selected line, the video position and the waveform follow the line being spoken. Time codes are ignored - each line is simply read after the previous one. The video is paused when reading starts.
 
@@ -118,7 +118,7 @@ Measured in SE on an Apple M4: each cloning engine cloned four English reference
 | Pocket TTS (CrispASR) | 0.59 | few | 0.3 | CC BY 4.0 + Kyutai terms |
 | VibeVoice (CrispASR) | 0.31 | few | 0.9 | MIT |
 
-- **Best clone:** FireRedTTS3. **Best clone for its speed:** Qwen3 TTS, faster than real time. **Fastest:** Pocket TTS (cloning) and Supertonic (preset voices).
+- **Best clone:** FireRedTTS3. **Best clone for its speed:** Qwen3 TTS, faster than real time. For fast speech, try Pocket TTS for cloning, Phonon 31M for English or Supertonic for multilingual preset voices.
 - **Commercial work:** check the licence column. Higgs Audio v3, Fish Audio S2 Pro, Breeze TTS 2 and Voxtral TTS are research or non-commercial only, and SE shows a licence window before their download.
 - **VibeVoice** reads clearly but barely takes on the reference voice.
 - **Danish:** use **OmniVoice** or **Higgs Audio v3**. FireRedTTS3 has no Danish, and the other engines that list Danish (Chatterbox, Fish Audio S2 Pro, KugelAudio, MOSS-TTS, VoxCPM2) garbled too many words in a Danish test to be usable. Higgs is about three times faster than OmniVoice; for commercial work, OmniVoice is the one to use.
@@ -136,7 +136,8 @@ Measured in SE on an Apple M4: each cloning engine cloned four English reference
 - **OpenAI-compatible** — Choose OpenAI, OpenRouter or Custom under **Provider**. Subtitle Edit saves the API key and selected model separately for each provider. For **Custom**, enter the full URL of the server’s `/v1/audio/speech` endpoint and comma-separated lists of model and voice names in the engine settings. Enter an API key if the server requires one
 - **GoogleSpeech** — Google cloud TTS (requires key file)
 - **Kokoro TTS** — Local downloadable Kokoro TTS server and models
-- **Supertonic (CrispASR)** — Supertone Supertonic-3 via the CrispASR runtime: 31 languages and ten preset voices (five female, five male) from one 200 MB model, at 44.1 kHz. It does not clone, and it is by far the fastest local engine - a line takes a second or less
+- **Supertonic (CrispASR)** — Supertone Supertonic-3 via the CrispASR runtime: 31 languages and ten preset voices (five female, five male) from one 200 MB model, at 44.1 kHz. It uses preset voices only.
+- **Phonon 31M (audio.cpp)** — Gradium’s offline English model has one preset voice and produces 24 kHz audio. The first download includes the Q8 model and voice (about 86 MB) and a separate audio.cpp runtime (43–83 MB). It uses Metal on Apple Silicon and the CPU on Intel Macs, Windows x64 and Linux x64 or ARM64.
 - **Voxtral TTS (audio.cpp)** — Mistral Voxtral 4B on the audio.cpp runtime: 20 preset voices in 9 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Hindi and Arabic). It does not clone. Downloads about 4.7 GB and uses about 9.5 GB of memory. The weights are CC BY-NC 4.0 (non-commercial), so a licence window is shown first
 - **KugelAudio (audio.cpp)** — KugelAudio-0-Open on the audio.cpp runtime: 23 European languages (including Danish, Swedish, Norwegian, Finnish and Polish) at 24 kHz, read from the text with no language pick. Four preset voices: two German female and two British (female and male). It does not clone. The voices keep their accent in other languages; for Danish the two German voices and the British male are clear, but the British female is not. It is a 7B model, so it is slow (several times slower than real time even on a fast GPU) and needs about 9 GB of memory with the default Q4_K model
 - **OmniVoice TTS** — Local CPU TTS with voice cloning and many languages

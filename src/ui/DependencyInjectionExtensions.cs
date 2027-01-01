@@ -334,6 +334,7 @@ public static class DependencyInjectionExtensions
         collection.AddHttpClientWithProxy<IFishTtsAudioCppDownloadService, FishTtsAudioCppDownloadService>();
         collection.AddHttpClientWithProxy<IFireRedTts3AudioCppDownloadService, FireRedTts3AudioCppDownloadService>();
         collection.AddHttpClientWithProxy<IKugelAudioAudioCppDownloadService, KugelAudioAudioCppDownloadService>();
+        collection.AddHttpClientWithProxy<IPhononDownloadService, PhononDownloadService>();
         collection.AddHttpClientWithProxy<IVoxtralTtsAudioCppDownloadService, VoxtralTtsAudioCppDownloadService>();
         collection.AddHttpClientWithProxy<IBreezeTtsAudioCppDownloadService, BreezeTtsAudioCppDownloadService>();
         collection.AddHttpClientWithProxy<IAceStepAudioCppDownloadService, AceStepAudioCppDownloadService>();

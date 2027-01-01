@@ -62,14 +62,20 @@ internal sealed class AudioCppServer
     /// <param name="modelKey">The selected model; a different one restarts the server.</param>
     /// <param name="checkModel">Path of the model file and whether it is complete.</param>
     /// <param name="writeServerConfig">Writes the config for (port, backend) and returns its path.</param>
+    /// <param name="ct">Cancellation for startup and the health check.</param>
+    /// <param name="executable">Optional family-specific server, for models absent from the shared build.</param>
+    /// <param name="backendOverride">Backend supported by that server, independent of the shared install.</param>
     public async Task EnsureRunningAsync(
         string modelKey,
         Func<(string Path, bool IsValid)> checkModel,
         Func<int, string, string> writeServerConfig,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? executable = null,
+        string? backendOverride = null)
     {
-        var backend = AudioCppRuntime.GetBackend();
-        var exeStamp = AudioCppRuntime.GetServerExecutableStamp();
+        var exe = executable ?? AudioCppRuntime.GetServerExecutable();
+        var backend = backendOverride ?? AudioCppRuntime.GetBackend();
+        var exeStamp = AudioCppRuntime.GetServerExecutableStamp(exe);
 
         if (IsRunning(modelKey, backend, exeStamp))
         {
@@ -89,7 +95,6 @@ internal sealed class AudioCppServer
                 Stop();
             }
 
-            var exe = AudioCppRuntime.GetServerExecutable();
             if (!File.Exists(exe))
             {
                 throw new FileNotFoundException(
@@ -149,7 +154,7 @@ internal sealed class AudioCppServer
             _port = port;
             _modelKey = modelKey;
             _backend = backend;
-            _exeStamp = AudioCppRuntime.GetServerExecutableStamp();
+            _exeStamp = AudioCppRuntime.GetServerExecutableStamp(exe);
             HookProcessExitOnce();
 
             // The config uses lazy_load, so /health answers within a second or two — the multi-GB

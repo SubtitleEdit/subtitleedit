@@ -37,8 +37,12 @@ public static class TtsEngineCatalog
 
         // Supertonic-3 (CrispASR) — ten fixed preset voices and no cloning, so it sits with the
         // fixed-voice engines rather than in the CrispASR cloning group below. 31 languages from
-        // one 200 MB GGUF, and by far the fastest local engine here (RTF ~0.09 on an M4).
+        // one 200 MB GGUF.
         engines.Add(new SupertonicCrispAsr());
+        if (PhononDownloadService.IsSupported)
+        {
+            engines.Add(new PhononAudioCpp());
+        }
 
         // Voxtral 4B TTS (audio.cpp) — 20 preset voices and no cloning, nine languages (English,
         // French, German, Spanish, Italian, Portuguese, Dutch, Hindi, Arabic). ~1.35x real time

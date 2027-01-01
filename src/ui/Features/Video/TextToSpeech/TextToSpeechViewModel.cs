@@ -1639,6 +1639,11 @@ public partial class TextToSpeechViewModel : ObservableObject
         {
             KugelAudioAudioCpp.StopServer();
         }
+        if (keepAlive is not PhononAudioCpp)
+        {
+            PhononAudioCpp.StopServer();
+        }
+
         if (keepAlive is not VoxtralTtsAudioCpp)
         {
             VoxtralTtsAudioCpp.StopServer();
@@ -1982,6 +1987,10 @@ public partial class TextToSpeechViewModel : ObservableObject
             case KugelAudioAudioCpp:
                 await _windowService.ShowDialogAsync<DownloadTtsWindow, DownloadTtsViewModel>(Window!, vm => vm.StartDownloadKugelAudioAudioCppModels(KugelAudioAudioCpp.ResolveModelKey(SelectedModel)));
                 break;
+            case PhononAudioCpp:
+                PhononAudioCpp.StopServer();
+                await _windowService.ShowDialogAsync<DownloadTtsWindow, DownloadTtsViewModel>(Window!, vm => vm.StartDownloadPhonon(forceModel: true));
+                break;
             case VoxtralTtsAudioCpp:
                 await _windowService.ShowDialogAsync<DownloadTtsWindow, DownloadTtsViewModel>(Window!, vm => vm.StartDownloadVoxtralTtsAudioCppModels(VoxtralTtsAudioCpp.ResolveModelKey(SelectedModel)));
                 break;
@@ -2042,6 +2051,11 @@ public partial class TextToSpeechViewModel : ObservableObject
     // get a green/grey dot per model; cloud engines (ElevenLabs, Mistral) have nothing to install.
     public DownloadDotStatus GetModelDotStatus(ITtsEngine? engine, string? modelKey)
     {
+        if (engine is PhononAudioCpp)
+        {
+            return PhononAudioCpp.Ready ? DownloadDotStatus.UpToDate : DownloadDotStatus.NotInstalled;
+        }
+
         if (engine is IrodoriTtsCrispAsr)
         {
             return IrodoriTtsCrispAsr.AreModelsInstalled() ? DownloadDotStatus.UpToDate : DownloadDotStatus.NotInstalled;
@@ -5454,6 +5468,10 @@ public partial class TextToSpeechViewModel : ObservableObject
                 }
 
                 IsEngineSettingsVisible = true;
+                IsModelDownloadVisible = true;
+            }
+            else if (SelectedEngine is PhononAudioCpp)
+            {
                 IsModelDownloadVisible = true;
             }
             else if (SelectedEngine is SupertonicCrispAsr)

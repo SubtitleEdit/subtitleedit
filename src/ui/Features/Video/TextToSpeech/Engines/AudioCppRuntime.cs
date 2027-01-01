@@ -49,11 +49,11 @@ public static class AudioCppRuntime
     /// update extracts a new binary while the old process keeps running, and reusing that
     /// process means the new build (and any family it adds) is never actually used.
     /// </summary>
-    public static string GetServerExecutableStamp()
+    public static string GetServerExecutableStamp(string? executable = null)
     {
         try
         {
-            var fi = new FileInfo(GetServerExecutable());
+            var fi = new FileInfo(executable ?? GetServerExecutable());
             return fi.Exists ? $"{fi.Length}:{fi.LastWriteTimeUtc.Ticks}" : string.Empty;
         }
         catch
