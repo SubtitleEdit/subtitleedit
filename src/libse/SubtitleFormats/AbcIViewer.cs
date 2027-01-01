@@ -46,7 +46,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         private static string ToTimeCode(double totalMilliseconds)
         {
             var ts = TimeSpan.FromMilliseconds(totalMilliseconds);
-            return $"{ts.Hours:00}:{ts.Minutes:00}:{ts.Seconds:00}:{ts.Milliseconds:00}";
+            return $"{ts.Hours:00}:{ts.Minutes:00}:{ts.Seconds:00}:{ts.Milliseconds:000}";
         }
 
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
