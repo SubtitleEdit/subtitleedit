@@ -3163,7 +3163,7 @@
       "DetectSpeakersNeedsNewerCrispAsr": "\"Sprekers detecteren\" vereist Crisp ASR v{0} of nieuwer, maar v{1} is geïnstalleerd.\n\nWerk Crisp ASR bij (de tandwielknop naast de engine) of schakel \"Sprekers detecteren\" uit.",
       "XNeedsNewerCrispAsr": "{0} vereist Crisp ASR v{1} of nieuwer, maar v{2} is geïnstalleerd.\n\nDe update nu downloaden en installeren?",
       "Vad": "VAD",
-      "VadHint": "Spraakactiviteitsdetectie: alleen de spraak wordt getranscribeerd, geknipt waar de spreker pauzeert.\nAuto: Silero, en alleen voor de engines die het nodig hebben (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: altijd aan, voor elke Crisp ASR-engine. FireRedVAD is het nauwkeurigst, Whisper-VAD geeft de minste, schoonste knippen maar is het traagst.\nIndex-Echo gebruikt altijd Silero. --vad, --vad-model of --chunk-seconds in de geavanceerde instellingen hebben voorrang.",
+      "VadHint": "Spraakactiviteitsdetectie: alleen de spraak wordt getranscribeerd, geknipt waar de spreker pauzeert.\nAuto: Silero, en alleen voor de engines die het nodig hebben (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: altijd aan, voor elke Crisp ASR-engine. FireRedVAD is het nauwkeurigst, Whisper-VAD geeft de minste, schoonste knippen maar is het traagst.\nIndex-Echo gebruikt altijd Silero. --vad, --vad-model of --chunk-seconds in de geavanceerde instellingen hebben voorrang.",
       "InputLanguage": "Invoertaal",
       "AdvancedWhisperSettings": "Geavanceerde parameters voor spraak naar tekst",
       "DownloadingSpeechToTextEngine": "Spraak-naar-tekst-engine downloaden",

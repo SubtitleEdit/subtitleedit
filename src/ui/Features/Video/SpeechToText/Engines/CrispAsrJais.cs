@@ -19,7 +19,7 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 /// <c>-l</c> is only a hint: the model transcribes the language it hears, so Arabic is the
 /// default rather than "auto" (which would first run crispasr's external language ID for
 /// nothing). Without VAD the run is 26% WER and twice as slow, so
-/// <see cref="SpeechToTextViewModel.ShouldForceCrispAsrVad"/> forces it.
+/// <see cref="SpeechToTextViewModel.ResolveCrispAsrVad"/> forces it.
 ///
 /// The backend has no timestamps of its own; cue times come from the VAD slices, which put cue
 /// starts within 0.03 s (median) of the speech onsets. An <c>-am</c> aligner is ignored unless

@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Tunnista puhujat\" vaatii Crisp ASR v{0}:n tai uudemman, mutta asennettuna on v{1}.\n\nPäivitä Crisp ASR (rataspainike moottorin vieressä) tai poista \"Tunnista puhujat\" käytöstä.",
       "xNeedsNewerCrispAsr": "{0} vaatii Crisp ASR v{1}:n tai uudemman, mutta asennettuna on v{2}.\n\nLadataanko ja asennetaanko päivitys nyt?",
       "vad": "VAD",
-      "vadHint": "Puheaktiivisuuden tunnistus: vain puhe litteroidaan, ja se katkaistaan puhujan taukojen kohdalta.\nAuto: Silero, ja vain sitä tarvitseville moottoreille (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: aina päällä, kaikille Crisp ASR -moottoreille. FireRedVAD on tarkin, Whisper-VAD antaa vähiten ja siisteimmät katkaisut mutta on hitain.\nIndex-Echo käyttää aina Sileroa. Lisäasetusten --vad, --vad-model tai --chunk-seconds ovat etusijalla.",
+      "vadHint": "Puheaktiivisuuden tunnistus: vain puhe litteroidaan, ja se katkaistaan puhujan taukojen kohdalta.\nAuto: Silero, ja vain sitä tarvitseville moottoreille (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: aina päällä, kaikille Crisp ASR -moottoreille. FireRedVAD on tarkin, Whisper-VAD antaa vähiten ja siisteimmät katkaisut mutta on hitain.\nIndex-Echo käyttää aina Sileroa. Lisäasetusten --vad, --vad-model tai --chunk-seconds ovat etusijalla.",
       "inputLanguage": "Syöttökieli",
       "advancedWhisperSettings": "Whisperin lisäasetukset",
       "downloadingSpeechToTextEngine": "Lataa puheesta tekstiksi -moottoria",

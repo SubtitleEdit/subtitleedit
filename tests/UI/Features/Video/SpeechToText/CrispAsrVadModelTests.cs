@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Features.Tools.ImproveTimeCodes;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 
 namespace UITests.Features.Video.SpeechToText;
@@ -9,7 +10,19 @@ namespace UITests.Features.Video.SpeechToText;
 public class CrispAsrVadModelTests
 {
     [Fact]
-    public void AutoMeansSilero()
+    public void WordTranscriptionRespectsCohereAutoAndExplicitOff()
+    {
+        var native = new CrispAsrWordTranscriber(new CrispAsrCohere(), "model", CrispAsrVadModel.Automatic);
+        var off = new CrispAsrWordTranscriber(new CrispAsrParakeet(), "model", CrispAsrVadModel.Off);
+        var webRtc = new CrispAsrWordTranscriber(new CrispAsrCohere(), "model", CrispAsrVadModel.WebRtc);
+
+        Assert.Equal((string.Empty, false), native.VadSettings);
+        Assert.Equal((" --chunk-seconds 30", false), off.VadSettings);
+        Assert.Equal((" --vad --vad-model webrtc", true), webRtc.VadSettings);
+    }
+
+    [Fact]
+    public void AutoMeansSileroForParakeetWordTranscription()
     {
         Assert.Equal(CrispAsrVadModel.Silero, CrispAsrVadModel.GetEffective(CrispAsrVadModel.Automatic, new CrispAsrParakeet()).Choice);
     }

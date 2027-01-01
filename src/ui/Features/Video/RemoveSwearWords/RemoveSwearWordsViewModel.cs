@@ -969,8 +969,7 @@ public partial class RemoveSwearWordsViewModel : ObservableObject, IDisposable
     }
 
     private static CrispAsrWordTranscriber MakeTranscriber(CrispAsrEngineBase engine, WhisperModel model) =>
-        new(engine.GetExecutable(), engine.BackendName, engine.GetModelForCmdLine(model.Name),
-            CrispAsrWordTranscriber.FindVadModel(engine, Se.Settings.Tools.AudioToText.CrispAsrVad));
+        new(engine, engine.GetModelForCmdLine(model.Name), Se.Settings.Tools.AudioToText.CrispAsrVad);
 
     /// <summary>Everything the edits need, asked for before the work starts.</summary>
     private async Task<bool> EnsureReadyToEditAsync(IReadOnlyList<SwearWordEdit> edits)

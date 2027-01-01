@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Phát hiện người nói\" cần Crisp ASR v{0} trở lên, nhưng đã cài v{1}.\n\nCập nhật Crisp ASR (nút bánh răng cạnh công cụ) hoặc tắt \"Phát hiện người nói\".",
       "xNeedsNewerCrispAsr": "{0} cần Crisp ASR v{1} trở lên, nhưng đã cài v{2}.\n\nTải xuống và cài đặt bản cập nhật ngay?",
       "vad": "VAD",
-      "vadHint": "Phát hiện hoạt động giọng nói: chỉ phần giọng nói được phiên âm, cắt ở chỗ người nói ngừng.\nTự động: Silero, và chỉ cho các công cụ cần nó (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: luôn bật, cho mọi công cụ Crisp ASR. FireRedVAD chính xác nhất, Whisper-VAD cho ít đoạn cắt nhất và gọn nhất nhưng chậm nhất.\nIndex-Echo luôn dùng Silero. --vad, --vad-model hoặc --chunk-seconds trong cài đặt nâng cao được ưu tiên.",
+      "vadHint": "Phát hiện hoạt động giọng nói: chỉ phần giọng nói được phiên âm, cắt ở chỗ người nói ngừng.\nTự động: Silero, và chỉ cho các công cụ cần nó (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: luôn bật, cho mọi công cụ Crisp ASR. FireRedVAD chính xác nhất, Whisper-VAD cho ít đoạn cắt nhất và gọn nhất nhưng chậm nhất.\nIndex-Echo luôn dùng Silero. --vad, --vad-model hoặc --chunk-seconds trong cài đặt nâng cao được ưu tiên.",
       "inputLanguage": "Ngôn ngữ đầu vào",
       "advancedWhisperSettings": "Tham số chuyển giọng nói thành văn bản nâng cao",
       "downloadingSpeechToTextEngine": "Đang tải xuống công cụ chuyển giọng nói thành văn bản",

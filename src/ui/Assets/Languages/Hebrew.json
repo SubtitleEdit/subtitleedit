@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"זהה דוברים\" דורש Crisp ASR v{0} ומעלה, אך מותקנת גרסה v{1}.\n\nעדכן את Crisp ASR (לחצן גלגל השיניים ליד המנוע) או כבה את \"זהה דוברים\".",
       "xNeedsNewerCrispAsr": "{0} דורש Crisp ASR v{1} ומעלה, אך מותקנת גרסה v{2}.\n\nלהוריד ולהתקין את העדכון כעת?",
       "vad": "VAD",
-      "vadHint": "זיהוי פעילות קולית: רק הדיבור מתומלל, וחותכים היכן שהדובר עוצר.\nאוטומטי: Silero, ורק עבור המנועים שזקוקים לכך (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: תמיד פעיל, לכל מנוע Crisp ASR. FireRedVAD הוא המדויק ביותר, Whisper-VAD נותן את החיתוכים המעטים והנקיים ביותר אך הוא האיטי ביותר.\nIndex-Echo תמיד משתמש ב-Silero. ‏--vad, --vad-model או --chunk-seconds בהגדרות המתקדמות גוברים.",
+      "vadHint": "זיהוי פעילות קולית: רק הדיבור מתומלל, וחותכים היכן שהדובר עוצר.\nאוטומטי: Silero, ורק עבור המנועים שזקוקים לכך (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: תמיד פעיל, לכל מנוע Crisp ASR. FireRedVAD הוא המדויק ביותר, Whisper-VAD נותן את החיתוכים המעטים והנקיים ביותר אך הוא האיטי ביותר.\nIndex-Echo תמיד משתמש ב-Silero. ‏--vad, --vad-model או --chunk-seconds בהגדרות המתקדמות גוברים.",
       "inputLanguage": "שפת קלט",
       "advancedWhisperSettings": "הגדרות Whisper מתקדמות",
       "downloadingSpeechToTextEngine": "מוריד מנוע דיבור לטקסט",

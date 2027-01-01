@@ -2948,7 +2948,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Deteksi pembicara\" memerlukan Crisp ASR v{0} atau yang lebih baru, tetapi yang terpasang v{1}.\n\nPerbarui Crisp ASR (tombol roda gigi di samping mesin) atau nonaktifkan \"Deteksi pembicara\".",
       "xNeedsNewerCrispAsr": "{0} memerlukan Crisp ASR v{1} atau yang lebih baru, tetapi yang terpasang v{2}.\n\nUnduh dan pasang pembaruan sekarang?",
       "vad": "VAD",
-      "vadHint": "Deteksi aktivitas suara: hanya ucapan yang ditranskripsikan, dipotong saat pembicara berhenti sejenak.\nOtomatis: Silero, dan hanya untuk mesin yang memerlukannya (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: selalu aktif, untuk setiap mesin Crisp ASR. FireRedVAD paling akurat, Whisper-VAD memberi potongan paling sedikit dan paling bersih tetapi paling lambat.\nIndex-Echo selalu menggunakan Silero. --vad, --vad-model, atau --chunk-seconds di pengaturan lanjutan lebih diutamakan.",
+      "vadHint": "Deteksi aktivitas suara: hanya ucapan yang ditranskripsikan, dipotong saat pembicara berhenti sejenak.\nOtomatis: Silero, dan hanya untuk mesin yang memerlukannya (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: selalu aktif, untuk setiap mesin Crisp ASR. FireRedVAD paling akurat, Whisper-VAD memberi potongan paling sedikit dan paling bersih tetapi paling lambat.\nIndex-Echo selalu menggunakan Silero. --vad, --vad-model, atau --chunk-seconds di pengaturan lanjutan lebih diutamakan.",
       "inputLanguage": "Bahasa masukan",
       "advancedWhisperSettings": "Parameter ucapan-ke-teks lanjutan",
       "downloadingSpeechToTextEngine": "Mengunduh mesin ucapan-ke-teks",

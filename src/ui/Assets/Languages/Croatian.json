@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "Prepoznaj govornike zahtijeva Crisp ASR v{0} ili noviji, a instaliran je v{1}.\n\nAžurirajte Crisp ASR (gumb sa zupčanikom pored enginea) ili isključite \"Prepoznaj govornike\".",
       "xNeedsNewerCrispAsr": "{0} zahtijeva Crisp ASR v{1} ili noviji, a instaliran je v{2}.\n\nPreuzeti i instalirati ažuriranje sada?",
       "vad": "VAD",
-      "vadHint": "Prepoznavanje glasovne aktivnosti: transkribira se samo govor, a snimka se dijeli na mjestima gdje govornik zastane.\nAuto: Silero se koristi samo ako ga engine zahtijeva (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: uvijek uključeno, za svaki Crisp ASR engine. FireRedVAD je najtočniji. Whisper-VAD radi najmanje rezova i oni su najčišći, ali je najsporiji.\nIndex-Echo uvijek koristi Silero. --vad, --vad-model ili --chunk-seconds u naprednim postavkama imaju prednost.",
+      "vadHint": "Prepoznavanje glasovne aktivnosti: transkribira se samo govor, a snimka se dijeli na mjestima gdje govornik zastane.\nAuto: Silero se koristi samo ako ga engine zahtijeva (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: uvijek uključeno, za svaki Crisp ASR engine. FireRedVAD je najtočniji. Whisper-VAD radi najmanje rezova i oni su najčišći, ali je najsporiji.\nIndex-Echo uvijek koristi Silero. --vad, --vad-model ili --chunk-seconds u naprednim postavkama imaju prednost.",
       "inputLanguage": "Ulazni jezik",
       "advancedWhisperSettings": "Napredni parametri govora u tekst",
       "downloadingSpeechToTextEngine": "Preuzimanje enginea za govor u tekst",

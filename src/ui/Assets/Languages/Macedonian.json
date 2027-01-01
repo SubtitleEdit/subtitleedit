@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "„Откриј говорници“ бара Crisp ASR v{0} или понов, но инсталиран е v{1}.\n\nАжурирај го Crisp ASR (копчето со запченик до моторот) или исклучи „Откриј говорници“.",
       "xNeedsNewerCrispAsr": "{0} бара Crisp ASR v{1} или понов, но инсталиран е v{2}.\n\nДа се преземе и инсталира ажурирањето сега?",
       "vad": "VAD",
-      "vadHint": "Откривање гласовна активност: се транскрибира само говорот, сечен таму каде што говорникот паузира.\nАвтоматски: Silero, и само за моторите на кои им треба (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: секогаш вклучено, за секој Crisp ASR мотор. FireRedVAD е најпрецизен, Whisper-VAD дава најмалку и најчисти резови, но е најбавен.\nIndex-Echo секогаш користи Silero. --vad, --vad-model или --chunk-seconds во напредните поставки имаат предност.",
+      "vadHint": "Откривање гласовна активност: се транскрибира само говорот, сечен таму каде што говорникот паузира.\nАвтоматски: Silero, и само за моторите на кои им треба (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: секогаш вклучено, за секој Crisp ASR мотор. FireRedVAD е најпрецизен, Whisper-VAD дава најмалку и најчисти резови, но е најбавен.\nIndex-Echo секогаш користи Silero. --vad, --vad-model или --chunk-seconds во напредните поставки имаат предност.",
       "inputLanguage": "Влезен јазик",
       "advancedWhisperSettings": "Напредни поставки за Whisper",
       "downloadingSpeechToTextEngine": "Преземам енџин за говор-во-текст",

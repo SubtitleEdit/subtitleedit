@@ -2948,7 +2948,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "“检测说话人”需要 Crisp ASR v{0} 或更新版本，但当前安装的是 v{1}。\n\n请更新 Crisp ASR（引擎旁的齿轮按钮），或关闭“检测说话人”。",
       "xNeedsNewerCrispAsr": "{0} 需要 Crisp ASR v{1} 或更新版本，但当前安装的是 v{2}。\n\n是否立即下载并安装更新？",
       "vad": "VAD",
-      "vadHint": "语音活动检测：仅转写语音，在说话人停顿处切分。\n自动：Silero，且仅用于需要它的引擎（Cohere、Mega、Index-Echo, Granite）。\nSilero、FireRedVAD、WebRTC：始终对所有 Crisp ASR 引擎开启。FireRedVAD 最准确。\nIndex-Echo 始终使用 Silero。高级设置中的 --vad、--vad-model 或 --chunk-seconds 优先。",
+      "vadHint": "语音活动检测：仅转写语音，在说话人停顿处切分。\n自动：Silero，且仅用于需要它的引擎（Mega、Index-Echo, Granite）。\nSilero、FireRedVAD、WebRTC：始终对所有 Crisp ASR 引擎开启。FireRedVAD 最准确。\nIndex-Echo 始终使用 Silero。高级设置中的 --vad、--vad-model 或 --chunk-seconds 优先。",
       "inputLanguage": "输入语言",
       "advancedWhisperSettings": "高级 Whisper 设置",
       "downloadingSpeechToTextEngine": "正在下载语音转文字引擎",

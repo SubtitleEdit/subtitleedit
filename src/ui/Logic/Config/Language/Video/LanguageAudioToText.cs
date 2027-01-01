@@ -24,6 +24,7 @@ public class LanguageAudioToText
     public string DetectSpeakersNeedsNewerCrispAsr { get; set; }
     public string XNeedsNewerCrispAsr { get; set; }
     public string Vad { get; set; }
+    public string VadOff { get; set; }
     public string VadHint { get; set; }
     public string InputLanguage { get; set; }
     public string AdvancedWhisperSettings { get; set; }
@@ -202,7 +203,8 @@ public class LanguageAudioToText
         DetectSpeakersNeedsNewerCrispAsr = "\"Detect speakers\" needs Crisp ASR v{0} or newer, but v{1} is installed.\n\nUpdate Crisp ASR (the gear button next to the engine) or turn off \"Detect speakers\".";
         XNeedsNewerCrispAsr = "{0} needs Crisp ASR v{1} or newer, but v{2} is installed.\n\nDownload and install the update now?";
         Vad = "VAD";
-        VadHint = "Voice activity detection: only the speech is transcribed, cut where the speaker pauses.\nAuto: Silero, and only for the engines that need it (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: always on, for every Crisp ASR engine. FireRedVAD is the most accurate, Whisper-VAD gives the fewest, cleanest cuts but is the slowest.\nIndex-Echo always uses Silero. --vad, --vad-model or --chunk-seconds in the advanced settings take precedence.";
+        VadOff = "Off";
+        VadHint = "Auto lets Cohere Transcribe 2 split audio without filtering quiet speech. It uses FireRedVAD for Qwen3 and Silero for Mega, Granite, GigaAM, Jais and Index-Echo.\nOff requests 30-second chunks without voice activity detection.\nSelect a detector to cut at speech pauses. Advanced --vad, --vad-model and --chunk-seconds settings take precedence.";
         InputLanguage = "Input language";
         AdvancedWhisperSettings = "Advanced speech-to-text parameters";
         DownloadingSpeechToTextEngine = "Downloading speech-to-text engine";

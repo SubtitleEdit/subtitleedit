@@ -47,10 +47,12 @@ public class CrispAsrCohereTests
     }
 
     [AvaloniaFact]
-    public async Task GetHelpText_MentionsTranscribe2()
+    public async Task GetHelpText_DescribesTranscribe2Chunking()
     {
         var helpText = await new CrispAsrCohere().GetHelpText();
 
         Assert.Contains("Transcribe 2", helpText);
+        Assert.Contains("native chunking without VAD", helpText);
+        Assert.Contains("Off for 30-second chunks", helpText);
     }
 }

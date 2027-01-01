@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "«Detecta els parlants» necessita Crisp ASR v{0} o posterior, però hi ha instal·lada la v{1}.\n\nActualitzeu Crisp ASR (el botó d'engranatge al costat del motor) o desactiveu «Detecta els parlants».",
       "xNeedsNewerCrispAsr": "{0} necessita Crisp ASR v{1} o posterior, però hi ha instal·lada la v{2}.\n\nVoleu baixar i instal·lar l'actualització ara?",
       "vad": "VAD",
-      "vadHint": "Detecció d'activitat de veu: només es transcriu la veu, tallada on el parlant fa pauses.\nAuto: Silero, i només per als motors que ho necessiten (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: sempre activat, per a tots els motors Crisp ASR. FireRedVAD és el més precís; Whisper-VAD fa menys talls i més nets, però és el més lent.\nIndex-Echo sempre utilitza Silero. --vad, --vad-model o --chunk-seconds a la configuració avançada tenen prioritat.",
+      "vadHint": "Detecció d'activitat de veu: només es transcriu la veu, tallada on el parlant fa pauses.\nAuto: Silero, i només per als motors que ho necessiten (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: sempre activat, per a tots els motors Crisp ASR. FireRedVAD és el més precís; Whisper-VAD fa menys talls i més nets, però és el més lent.\nIndex-Echo sempre utilitza Silero. --vad, --vad-model o --chunk-seconds a la configuració avançada tenen prioritat.",
       "inputLanguage": "Llengua d'entrada",
       "advancedWhisperSettings": "Paràmetres avançats de veu a text",
       "downloadingSpeechToTextEngine": "S'està baixant el motor de veu a text",

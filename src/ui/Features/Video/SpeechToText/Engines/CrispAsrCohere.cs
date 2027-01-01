@@ -17,8 +17,7 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText.Engines;
 /// Transcribe 1 q4_k's 3.2 / 5.7 / 7.1 / 6.1 / 8.5 / 19.3, the Arabic fine-tune's 5.8 on ar and
 /// the Japanese fine-tune's 2.6 CER on ja. q4_k scored the same as q8_0 within noise at half the
 /// size; Nano q8_0 scored 4.1 / 3.4 / 4.0 / 5.7 / 6.5 / 6.0 / 3.2 at about twice the speed.
-/// Transcribe 2 also works without VAD (unlike Transcribe 1, #13911), but the scores were mixed
-/// either way, so <see cref="SpeechToTextViewModel.ShouldForceCrispAsrVad"/> still forces it.
+/// Auto uses Transcribe 2’s native chunking to avoid filtering out quiet dialogue (#18293).
 /// </summary>
 public class CrispAsrCohere : CrispAsrEngineBase
 {

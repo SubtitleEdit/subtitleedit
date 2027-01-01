@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Détecter les haut-parleurs\" nécessite Crisp ASR v{0} ou une version plus récente, mais v{1} est installé.\r\nMettez à jour Crisp ASR (le bouton d'engrenage à côté du moteur) ou désactivez \"Détecter les haut-parleurs\".",
       "xNeedsNewerCrispAsr": "{0} a besoin de Crisp ASR v{1} ou plus récent, mais v{2} est installé.\r\n\r\nTélécharger et installer la mise à jour maintenant ?",
       "vad": "VAD",
-      "vadHint": "Détection de l'activité vocale : seule la parole est retranscrite, coupée là où l'orateur fait une pause.\r\nAuto : Silero, et uniquement pour les moteurs qui en ont besoin (Cohere, Mega, Index-Echo, Granite).\r\nSilero, FireRedVAD, WebRTC : toujours activé, pour chaque moteur Crisp ASR. FireRedVAD est le plus précis.\r\nIndex-Echo utilise toujours Silero. --vad, --vad-model ou --chunk-seconds dans les paramètres avancés sont prioritaires.",
+      "vadHint": "Détection de l'activité vocale : seule la parole est retranscrite, coupée là où l'orateur fait une pause.\r\nAuto : Silero, et uniquement pour les moteurs qui en ont besoin (Mega, Index-Echo, Granite).\r\nSilero, FireRedVAD, WebRTC : toujours activé, pour chaque moteur Crisp ASR. FireRedVAD est le plus précis.\r\nIndex-Echo utilise toujours Silero. --vad, --vad-model ou --chunk-seconds dans les paramètres avancés sont prioritaires.",
       "inputLanguage": "Langue d’entrée",
       "advancedWhisperSettings": "Paramètres Whisper avancés",
       "downloadingSpeechToTextEngine": "Téléchargement du moteur de reconnaissance vocale",
