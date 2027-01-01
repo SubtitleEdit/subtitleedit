@@ -949,7 +949,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
             else if (languageId == LanguageIdHebrew)
             {
-                text = Utilities.ReverseNumbers(text);
                 if (!Configuration.Settings.General.RightToLeftMode)
                 {
                     text = Utilities.ReverseStartAndEndingForRightToLeft(text);
