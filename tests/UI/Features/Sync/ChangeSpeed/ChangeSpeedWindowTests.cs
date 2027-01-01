@@ -47,7 +47,7 @@ public class ChangeSpeedWindowTests : TestWithFreshSettings
             var apply = Assert.Single(buttons, b => b.IsDefault);
             Assert.Same(vm.ApplyCommand, apply.Command);
             Assert.Contains("primary", apply.Classes);
-            Assert.DoesNotContain("primary", buttons.Single(b => b.Command == vm.DoneCommand).Classes);
+            Assert.DoesNotContain("primary", buttons.Single(b => b.Command == vm.CloseCommand).Classes);
             Assert.True(vm.AdjustAll);
 
             var speed = window.GetVisualDescendants().OfType<NumericUpDown>().Single();

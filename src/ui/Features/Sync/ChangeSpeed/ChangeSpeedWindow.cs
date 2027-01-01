@@ -11,7 +11,7 @@ namespace Nikse.SubtitleEdit.Features.Sync.ChangeSpeed;
 
 /// <summary>
 /// Change speed, in the editor look (see <see cref="EditorChrome"/>): the speed (with the
-/// drop-frame presets) and which lines to adjust side by side, Apply and Done at the bottom.
+/// drop-frame presets) and which lines to adjust side by side, Close and Apply at the bottom.
 /// </summary>
 public class ChangeSpeedWindow : Window
 {
@@ -81,9 +81,9 @@ public class ChangeSpeedWindow : Window
         var buttonApply = UiUtil.MakeButton(Se.Language.General.Apply, vm.ApplyCommand);
         buttonApply.IsDefault = true;
         buttonApply.Classes.Add("primary");
-        var buttonDone = UiUtil.MakeButton(Se.Language.General.Done, vm.DoneCommand);
+        var buttonClose = UiUtil.MakeButton(Se.Language.General.Close, vm.CloseCommand);
 
-        Content = EditorChrome.MakeRoot(EditorChrome.MakeSideBySide(speedSection, linesSection), EditorChrome.MakeDockedButtonBar(null, buttonDone, buttonApply));
+        Content = EditorChrome.MakeRoot(EditorChrome.MakeSideBySide(speedSection, linesSection), EditorChrome.MakeDockedButtonBar(null, buttonClose, buttonApply));
 
         UiUtil.FocusOnFirstActivation(this, numericUpDownSpeed); // initial focus on an input, not an action button - a focused button clicks on bare Space
         Loaded += (_, _) => UiUtil.RestoreWindowPosition(this);

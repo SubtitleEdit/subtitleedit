@@ -16,7 +16,7 @@ If every line is off by the same amount, use [Adjust all times](adjust-all-times
 2. Open **Synchronization → Change speed...** and check which lines to adjust. **Adjust all** is the default each time, even when a row is selected in the grid.
 3. Enter a **Speed in %** above 100 to show subtitles **earlier**, or below 100 to show them **later**.
 4. Click **Apply** or press **Enter** in the speed field. Check the new times in the grid. To fine-tune the result, change the percentage and click **Apply** again. Each attempt uses the times from when you opened the window.
-5. Click **Done** to close the window. **Done** alone does not apply the value you entered.
+5. Click **Close** when you are finished. This keeps changes you already applied and ignores any percentage you typed since then.
 
 ## Examples
 

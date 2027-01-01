@@ -53,10 +53,9 @@ public partial class ChangeSpeedViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Done()
+    private void Close()
     {
-        // Changes are already applied via Apply; Done just closes. OkPressed signals the
-        // caller that timings may have changed so it can refresh (e.g. the audio visualizer).
+        // Signal the caller to refresh the audio visualizer without applying the speed again.
         OkPressed = true;
         Window?.Close();
     }
