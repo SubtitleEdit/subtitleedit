@@ -34,7 +34,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                           "    \"name\": \"" + Json.EncodeJsonText(title) + "\"," + Environment.NewLine +
                           "    \"duration\": \"" + duration + "\"," + Environment.NewLine +
                           "    \"created_at\": \"" + createdAt + "\"," + Environment.NewLine +
-                          "    \"id\": \"" + id + "\"," + Environment.NewLine +
+                          "    \"id\": \"" + id + "\"" + Environment.NewLine +
                           "  }," + Environment.NewLine +
                           "  \"speakers\": [");
 
