@@ -44,10 +44,10 @@ def marker(label):
         pen.lineTo((x + w, y))
         pen.closePath()
 
-    rect(50, -100, 1900, 60)
-    rect(50, 760, 1900, 60)
-    rect(50, -40, 60, 800)
-    rect(1890, -40, 60, 800)
+    rect(50, -100, 1900, 40)
+    rect(50, 760, 1900, 40)
+    rect(50, -60, 40, 820)
+    rect(1910, -60, 40, 820)
     for i, letter in enumerate(label):
         for row, bits in enumerate(letters[letter]):
             for col in range(5):
@@ -56,7 +56,7 @@ def marker(label):
     return pen.glyph()
 
 
-font = FontBuilder(1000, isTTF=True)
+font = FontBuilder(1120, isTTF=True)
 glyphs = {".notdef": TTGlyphPen(None).glyph(), "space": TTGlyphPen(None).glyph()}
 glyphs.update({name: marker(name) for name in labels.values()})
 glyphs.update({"raw" + name: TTGlyphPen(None).glyph() for name in labels.values()})

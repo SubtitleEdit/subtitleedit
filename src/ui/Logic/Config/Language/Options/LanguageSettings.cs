@@ -408,6 +408,7 @@ public class LanguageSettings
     public string TextBoxButtonShowRemoveFormatting { get; set; }
     public string TextBoxButtonShowAiAssistant { get; set; }
     public string TextBoxButtonShowRecordSpeech { get; set; }
+    public string TextBoxUnicodeButtons { get; set; }
     public string WaveformSingleClickAction { get; set; }
     public string WaveformJumpPosition { get; set; }
     public string WaveformJumpOffsetPercent { get; set; }
@@ -509,7 +510,7 @@ public class LanguageSettings
         OpenWindowsFileAssociations = "Open Windows Settings to set file associations manually?";
         TextBoxCenterText = "Center text in subtitle text box";
         TextBoxColorTags = "Color tags (HTML/ASSA) in subtitle text box";
-        ShowUnicodeControlCharacters = "Show Unicode control characters in subtitle text box and grid";
+        ShowUnicodeControlCharacters = "Show Unicode control characters in the subtitle text box";
         TextBoxLiveSpellCheck = "Live spell check in subtitle text box";    
         TextBoxFontBold = "Bold text in subtitle text box";
         TextBoxFontSize = "Font size in subtitle text box";
@@ -870,6 +871,7 @@ public class LanguageSettings
         TextBoxButtonShowRemoveFormatting = "Text box: show remove formatting button";
         TextBoxButtonShowAiAssistant = "Text box: show AI assistant button";
         TextBoxButtonShowRecordSpeech = "Text box: show record speech button (microphone to text)";
+        TextBoxUnicodeButtons = "Unicode control buttons beside the subtitle text box";
         WaveformSingleClickAction = "Waveform single-click action";
         WaveformJumpPosition = "Waveform position when jumping to a subtitle";
         WaveformJumpOffsetPercent = "Subtitle start offset from left edge (%)";

@@ -516,15 +516,7 @@ public static partial class InitListViewAndEditBox
                     // Lets the subtitle grid context menu find the word under the pointer (live spell check)
                     Tag = SubtitleGridColumnKeys.Text,
                     [!Visual.EffectProperty] = new Binding(nameof(vm.SubtitleTextEffect)) { Source = vm, Mode = BindingMode.OneWay },
-                    [!TextBlock.InlinesProperty] = new MultiBinding
-                    {
-                        Converter = syntaxHighlightingConverter,
-                        Bindings =
-                        {
-                            new Binding(nameof(SubtitleLineViewModel.Text)),
-                            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm },
-                        },
-                    },
+                    [!TextBlock.InlinesProperty] = new Binding(nameof(SubtitleLineViewModel.Text)) { Converter = syntaxHighlightingConverter, Mode = BindingMode.OneWay },
                     [!TextBlock.FlowDirectionProperty] = new Binding(nameof(SubtitleLineViewModel.Text)) { Converter = textToFlowDirectionConverter, Mode = BindingMode.OneWay },
                 };
                 SubtitleGridTextDisplayModeDisplay.ApplyTo(textBlock, gridTextDisplayMode);
@@ -564,15 +556,7 @@ public static partial class InitListViewAndEditBox
                     // Lets the subtitle grid context menu tell this cell from a Text cell
                     Tag = SubtitleGridColumnKeys.OriginalText,
                     [!Visual.EffectProperty] = new Binding(nameof(vm.SubtitleTextEffect)) { Source = vm, Mode = BindingMode.OneWay },
-                    [!TextBlock.InlinesProperty] = new MultiBinding
-                    {
-                        Converter = originalSyntaxHighlightingConverter,
-                        Bindings =
-                        {
-                            new Binding(nameof(SubtitleLineViewModel.OriginalText)),
-                            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm },
-                        },
-                    },
+                    [!TextBlock.InlinesProperty] = new Binding(nameof(SubtitleLineViewModel.OriginalText)) { Converter = originalSyntaxHighlightingConverter, Mode = BindingMode.OneWay },
                     [!TextBlock.FlowDirectionProperty] = new Binding(nameof(SubtitleLineViewModel.OriginalText)) { Converter = textToFlowDirectionConverter, Mode = BindingMode.OneWay },
                 };
                 SubtitleGridTextDisplayModeDisplay.ApplyTo(textBlock, gridTextDisplayMode);
@@ -2524,6 +2508,30 @@ public static partial class InitListViewAndEditBox
             vm.RecordSpeechToTextBoxButton = recordSpeechButton;
             vm.UpdateRecordSpeechButtonState();
             buttonPanel.Children.Add(recordSpeechButton);
+        }
+
+        foreach (var choice in BidiControlButton.Choices)
+        {
+            if (!Se.Settings.Appearance.TextBoxUnicodeButtons.Contains(choice.Label))
+            {
+                continue;
+            }
+
+            var button = new Button
+            {
+                Content = choice.Label,
+                Focusable = false, // Keep the active editor and its selection.
+                Padding = new Thickness(5, 4),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+            };
+            AutomationProperties.SetName(button, choice.Hint);
+            if (Se.Settings.Appearance.ShowHints)
+            {
+                ToolTip.SetTip(button, choice.Hint);
+            }
+
+            button.Click += (_, _) => choice.Insert(vm.EditTextBoxOriginal.IsFocused ? vm.EditTextBoxOriginal : vm.EditTextBox);
+            buttonPanel.Children.Add(button);
         }
 
         // The grid mirrors margins on its direct children in right-to-left mode.

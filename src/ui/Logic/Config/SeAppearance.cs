@@ -162,6 +162,7 @@ public class SeAppearance
     public bool TextBoxShowButtonRemoveFormatting { get; set; }
     public bool TextBoxShowButtonAiAssistant { get; set; }
     public bool TextBoxShowButtonRecordSpeech { get; set; }
+    public string[] TextBoxUnicodeButtons { get; set; } = [];
 
     public SeAppearance()
     {

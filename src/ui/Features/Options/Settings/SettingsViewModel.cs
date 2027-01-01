@@ -331,6 +331,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _textBoxButtonShowRemoveFormatting;
     [ObservableProperty] private bool _textBoxButtonShowAiAssistant;
     [ObservableProperty] private bool _textBoxButtonShowRecordSpeech;
+    internal HashSet<string> TextBoxUnicodeButtons { get; private set; } = [];
 
     [ObservableProperty] private bool _colorDurationTooShort;
     [ObservableProperty] private bool _colorDurationTooLong;
@@ -1186,6 +1187,7 @@ public partial class SettingsViewModel : ObservableObject
         TextBoxButtonShowRemoveFormatting = appearance.TextBoxShowButtonRemoveFormatting;
         TextBoxButtonShowAiAssistant = appearance.TextBoxShowButtonAiAssistant;
         TextBoxButtonShowRecordSpeech = appearance.TextBoxShowButtonRecordSpeech;
+        TextBoxUnicodeButtons = [.. appearance.TextBoxUnicodeButtons];
         ShowButtonHints = appearance.ShowHints;
         GridCompactMode = appearance.GridCompactMode;
         ShowErrorsAndBookmarksPanel = appearance.ShowErrorsAndBookmarksPanel;
@@ -2158,6 +2160,7 @@ public partial class SettingsViewModel : ObservableObject
         appearance.TextBoxShowButtonRemoveFormatting = TextBoxButtonShowRemoveFormatting;
         appearance.TextBoxShowButtonAiAssistant = TextBoxButtonShowAiAssistant;
         appearance.TextBoxShowButtonRecordSpeech = TextBoxButtonShowRecordSpeech;
+        appearance.TextBoxUnicodeButtons = [.. TextBoxUnicodeButtons];
         appearance.ShowHints = ShowButtonHints;
         appearance.DarkModeBackgroundColor = DarkModeBackgroundColor.FromColorToHex();
         appearance.DarkModeForegroundColor = DarkModeForegroundColor.FromColorToHex();

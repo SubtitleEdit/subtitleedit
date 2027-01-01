@@ -6,6 +6,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -161,7 +162,7 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == ShowBidiMarkersProperty)
+        if (change.Property == ShowBidiMarkersProperty || change.Property == RightToLeftHelper.TextDirectionOverrideProperty)
         {
             InvalidateTextLayout();
         }
@@ -229,6 +230,16 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
             textStyleOverrides = StyleSpecialCharacters(text, typeface, textStyleOverrides, splitBreaks, showMarkers);
         }
 
+        if (splitBreaks && text != null && GetValue(RightToLeftHelper.TextDirectionOverrideProperty) == null)
+        {
+            var defaults = GetDefaultProperties(typeface);
+            var source = new SubtitleEditorSource(text, defaults, textStyleOverrides!);
+            var paragraph = new SubtitleParagraph(source, defaults, TextAlignment, TextWrapping, LineHeight, LetterSpacing);
+            return new TextLayout(paragraph, paragraph,
+                maxWidth: constraint.Width == 0 ? double.PositiveInfinity : constraint.Width,
+                maxHeight: constraint.Height == 0 ? double.PositiveInfinity : constraint.Height);
+        }
+
         return CreateTextLayoutInternal(this, constraint, text, typeface, textStyleOverrides);
     }
 
@@ -265,7 +276,7 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
                 // Keep CRLF together even if a selection ends between its characters.
                 var length = text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n' ? 2 : 1;
                 result.Add(new(i, length, isMarker
-                    ? new GenericTextRunProperties(marker, FontSize, foregroundBrush: properties?.ForegroundBrush ?? Foreground)
+                    ? new GenericTextRunProperties(marker, FontSize, foregroundBrush: BidiMarkers.Brush)
                     : separator));
                 start = i + length;
                 i = start - 1;

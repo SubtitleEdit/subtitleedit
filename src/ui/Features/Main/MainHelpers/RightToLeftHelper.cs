@@ -400,8 +400,8 @@ internal static class RightToLeftHelper
             : FlowDirection.LeftToRight;
     }
 
-    private static readonly AttachedProperty<FlowDirection?> TextDirectionOverrideProperty =
-        AvaloniaProperty.RegisterAttached<TextBox, FlowDirection?>("TextDirectionOverride", typeof(RightToLeftHelper));
+    internal static readonly AttachedProperty<FlowDirection?> TextDirectionOverrideProperty =
+        AvaloniaProperty.RegisterAttached<TextBox, FlowDirection?>("TextDirectionOverride", typeof(RightToLeftHelper), inherits: true);
 
     private static FlowDirection GetTextBoxDirection(TextBox box, FlowDirection requested)
     {
