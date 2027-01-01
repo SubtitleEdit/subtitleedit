@@ -261,24 +261,27 @@ public class KokoroTtsCpp : ITtsEngine
                 var process = Process.Start(psi)
                     ?? throw new InvalidOperationException("Failed to start kokoro-tts-server");
 
+                _serverProcess = process;
+                HookProcessExitOnce();
                 Se.WriteToolsLog($"Kokoro TTS server starting - PID: {process.Id}, "
                     + $"Cmd: {exe} {string.Join(' ', psi.ArgumentList)}");
 
                 var stderrBuffer = new StringBuilder();
-                process.ErrorDataReceived += (_, e) =>
+                void CaptureStartupOutput(object sender, DataReceivedEventArgs e)
                 {
-                    if (e.Data != null) lock (stderrBuffer) stderrBuffer.AppendLine(e.Data);
-                };
-                process.OutputDataReceived += (_, e) =>
-                {
-                    if (e.Data != null) lock (stderrBuffer) stderrBuffer.AppendLine(e.Data);
-                };
+                    if (e.Data != null)
+                    {
+                        lock (stderrBuffer)
+                        {
+                            stderrBuffer.AppendLine(e.Data);
+                        }
+                    }
+                }
+
+                process.ErrorDataReceived += CaptureStartupOutput;
+                process.OutputDataReceived += CaptureStartupOutput;
                 process.BeginErrorReadLine();
                 process.BeginOutputReadLine();
-
-                _serverProcess = process;
-                _serverPort = port;
-                HookProcessExitOnce();
 
                 var deadline = DateTime.UtcNow.AddSeconds(60);
                 while (DateTime.UtcNow < deadline)
@@ -297,6 +300,10 @@ public class KokoroTtsCpp : ITtsEngine
                     }
                     if (await LocalServerHelper.ProbeHealthAsync(HttpClient, port, TimeSpan.FromSeconds(1), ct))
                     {
+                        // Continue draining both pipes without retaining every subtitle in memory.
+                        process.ErrorDataReceived -= CaptureStartupOutput;
+                        process.OutputDataReceived -= CaptureStartupOutput;
+                        _serverPort = port;
                         return $"http://127.0.0.1:{port}";
                     }
                     await Task.Delay(TimeSpan.FromMilliseconds(500), ct);

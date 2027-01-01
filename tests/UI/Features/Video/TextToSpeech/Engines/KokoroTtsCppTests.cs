@@ -63,6 +63,32 @@ public class KokoroTtsCppTests
     }
 
     [Fact]
+    public async Task DownloadModels_RejectsCorruptDataAndCleansUpTemporaryFiles()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            using var client = new HttpClient(new CorruptDownloadHandler());
+            var service = new KokoroTtsCppDownloadService(client);
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                service.DownloadModels(folder.FullName, null, null, CancellationToken.None));
+            Assert.Empty(folder.GetFiles());
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    private sealed class CorruptDownloadHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            return Task.FromResult(new HttpResponseMessage { Content = new ByteArrayContent([1, 2, 3]) });
+        }
+    }
+
+    [Fact]
     public void ConvertVoices_WritesNativeHeaderAndFloatData()
     {
         using var source = new MemoryStream();
