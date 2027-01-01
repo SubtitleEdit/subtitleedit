@@ -28303,7 +28303,8 @@ public partial class MainViewModel :
             }
 
             // by content too: a Blu-ray .sup saved as .sub fell through to the text formats
-            if ((ext == ".sup" && FileUtil.IsBluRaySup(fileName)) ||
+            var compressedPgs = ext == ".sup" && CompressedPgsRecovery.IsCandidate(fileName);
+            if ((ext == ".sup" && !compressedPgs && FileUtil.IsBluRaySup(fileName)) ||
                 (ext != ".sup" && fileSize > 13 && FileUtil.IsBluRaySupByContent(fileName)))
             {
                 var log = new StringBuilder();
@@ -28328,11 +28329,11 @@ public partial class MainViewModel :
             // timestamps live in the container and are gone, so offer OCR with placeholder
             // timings instead of letting megabytes of binary fall through to the generic text
             // importer (issue #12683).
-            if ((ext == ".sup" || ext == ".pgs") && FileUtil.IsRawPgsSegmentStream(fileName))
+            if (compressedPgs || ((ext == ".sup" || ext == ".pgs") && FileUtil.IsRawPgsSegmentStream(fileName)))
             {
                 var rawPgsAnswer = await MessageBox.Show(Window!,
                     Se.Language.General.Error,
-                    Se.Language.Main.ErrorLoadRawPgsPrompt,
+                    compressedPgs ? Se.Language.Main.ErrorLoadCompressedPgsPrompt : Se.Language.Main.ErrorLoadRawPgsPrompt,
                     MessageBoxButtons.YesNo,
                     MessageBoxIcon.Question);
                 if (rawPgsAnswer != MessageBoxResult.Yes)
@@ -28341,7 +28342,9 @@ public partial class MainViewModel :
                 }
 
                 var rawPgsLog = new StringBuilder();
-                var rawPgsSubtitles = BluRaySupParser.ParseRawPgsSegmentStream(fileName, rawPgsLog);
+                var rawPgsSubtitles = compressedPgs
+                    ? await Task.Run(() => CompressedPgsRecovery.Load(fileName, rawPgsLog))
+                    : BluRaySupParser.ParseRawPgsSegmentStream(fileName, rawPgsLog);
                 if (rawPgsSubtitles.Count == 0)
                 {
                     await MessageBox.Show(Window!,
