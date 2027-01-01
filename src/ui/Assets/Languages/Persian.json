@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"تشخیص گویندگان\" به Crisp ASR نسخه v{0} یا جدیدتر نیاز دارد، اما v{1} نصب شده است.\n\nCrisp ASR را به‌روزرسانی کنید (دکمه چرخ‌دنده کنار موتور) یا \"تشخیص گویندگان\" را خاموش کنید.",
       "xNeedsNewerCrispAsr": "{0} به Crisp ASR نسخه v{1} یا جدیدتر نیاز دارد، اما v{2} نصب شده است.\n\nبه‌روزرسانی اکنون دانلود و نصب شود؟",
       "vad": "VAD",
-      "vadHint": "تشخیص فعالیت صوتی: فقط گفتار رونویسی می‌شود و در جاهایی که گوینده مکث می‌کند بریده می‌شود.\nخودکار: Silero، و فقط برای موتورهایی که به آن نیاز دارند (Cohere، Mega، Index-Echo, Granite).\nSilero، FireRedVAD، Whisper-VAD، WebRTC: همیشه فعال، برای همه موتورهای Crisp ASR. FireRedVAD دقیق‌ترین است، Whisper-VAD کمترین و تمیزترین برش‌ها را می‌دهد اما کندترین است.\nIndex-Echo همیشه از Silero استفاده می‌کند. --vad، --vad-model یا --chunk-seconds در تنظیمات پیشرفته اولویت دارند.",
+      "vadHint": "تشخیص فعالیت صوتی: فقط گفتار رونویسی می‌شود و در جاهایی که گوینده مکث می‌کند بریده می‌شود.\nخودکار: Silero، و فقط برای موتورهایی که به آن نیاز دارند (Mega، Index-Echo, Granite).\nSilero، FireRedVAD، Whisper-VAD، WebRTC: همیشه فعال، برای همه موتورهای Crisp ASR. FireRedVAD دقیق‌ترین است، Whisper-VAD کمترین و تمیزترین برش‌ها را می‌دهد اما کندترین است.\nIndex-Echo همیشه از Silero استفاده می‌کند. --vad، --vad-model یا --chunk-seconds در تنظیمات پیشرفته اولویت دارند.",
       "inputLanguage": "زبان ورودی",
       "advancedWhisperSettings": "پارامترهای پیشرفته گفتار به متن",
       "downloadingSpeechToTextEngine": "در حال دانلود موتور گفتار به متن",

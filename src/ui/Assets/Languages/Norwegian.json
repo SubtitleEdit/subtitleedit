@@ -3163,7 +3163,7 @@
       "DetectSpeakersNeedsNewerCrispAsr": "\"Gjenkjenn talere\" krever Crisp ASR v{0} eller nyere, men v{1} er installert.\n\nOppdater Crisp ASR (tannhjulknappen ved siden av motoren) eller slå av \"Gjenkjenn talere\".",
       "XNeedsNewerCrispAsr": "{0} krever Crisp ASR v{1} eller nyere, men v{2} er installert.\n\nVil du laste ned og installere oppdateringen nå?",
       "Vad": "VAD",
-      "VadHint": "Stemmeaktivitetsgjenkjenning: bare talen transkriberes, delt opp der taleren tar pause.\nAuto: Silero, og bare for motorene som trenger det (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: alltid på, for alle Crisp ASR-motorer. FireRedVAD er mest nøyaktig, Whisper-VAD gir færrest og reneste kutt, men er tregest.\nIndex-Echo bruker alltid Silero. --vad, --vad-model eller --chunk-seconds i de avanserte innstillingene har forrang.",
+      "VadHint": "Stemmeaktivitetsgjenkjenning: bare talen transkriberes, delt opp der taleren tar pause.\nAuto: Silero, og bare for motorene som trenger det (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: alltid på, for alle Crisp ASR-motorer. FireRedVAD er mest nøyaktig, Whisper-VAD gir færrest og reneste kutt, men er tregest.\nIndex-Echo bruker alltid Silero. --vad, --vad-model eller --chunk-seconds i de avanserte innstillingene har forrang.",
       "InputLanguage": "Inndataspråk",
       "AdvancedWhisperSettings": "Avanserte Whisper-innstillinger",
       "DownloadingSpeechToTextEngine": "Laster ned tale-til-tekst-motor",

@@ -2915,7 +2915,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Визначати мовців\" потребує Crisp ASR v{0} або новішої, але встановлено v{1}.\n\nОновіть Crisp ASR (кнопка з шестернею поруч із двигуном) або вимкніть \"Визначати мовців\".",
       "xNeedsNewerCrispAsr": "{0} потребує Crisp ASR v{1} або новішої, але встановлено v{2}.\n\nЗавантажити та встановити оновлення зараз?",
       "vad": "VAD",
-      "vadHint": "Визначення голосової активності: транскрибується лише мовлення, розрізане там, де мовець робить паузу.\nАвто: Silero, і лише для двигунів, яким це потрібно (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: завжди увімкнено, для кожного двигуна Crisp ASR. FireRedVAD найточніший, Whisper-VAD дає найменше та найчистіших розрізів, але найповільніший.\nIndex-Echo завжди використовує Silero. --vad, --vad-model або --chunk-seconds у розширених налаштуваннях мають пріоритет.",
+      "vadHint": "Визначення голосової активності: транскрибується лише мовлення, розрізане там, де мовець робить паузу.\nАвто: Silero, і лише для двигунів, яким це потрібно (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: завжди увімкнено, для кожного двигуна Crisp ASR. FireRedVAD найточніший, Whisper-VAD дає найменше та найчистіших розрізів, але найповільніший.\nIndex-Echo завжди використовує Silero. --vad, --vad-model або --chunk-seconds у розширених налаштуваннях мають пріоритет.",
       "inputLanguage": "Мова вводу",
       "advancedWhisperSettings": "Розширені налаштування Whisper",
       "downloadingSpeechToTextEngine": "Завантаження двигуна розпізнавання мови",

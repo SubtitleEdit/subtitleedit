@@ -3163,7 +3163,7 @@
       "DetectSpeakersNeedsNewerCrispAsr": "\"Detectar hablantes\" necesita Crisp ASR v{0} o posterior, pero está instalada la v{1}.\n\nActualice Crisp ASR (el botón de engranaje junto al motor) o desactive \"Detectar hablantes\".",
       "XNeedsNewerCrispAsr": "{0} necesita Crisp ASR v{1} o posterior, pero está instalada la v{2}.\n\n¿Descargar e instalar la actualización ahora?",
       "Vad": "VAD",
-      "VadHint": "Detección de actividad de voz: solo se transcribe el habla, cortada donde el hablante hace pausas.\nAuto: Silero, y solo para los motores que lo necesitan (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: siempre activos, para todos los motores Crisp ASR. FireRedVAD es el más preciso; Whisper-VAD da los cortes más escasos y limpios, pero es el más lento.\nIndex-Echo siempre usa Silero. --vad, --vad-model o --chunk-seconds en los ajustes avanzados tienen prioridad.",
+      "VadHint": "Detección de actividad de voz: solo se transcribe el habla, cortada donde el hablante hace pausas.\nAuto: Silero, y solo para los motores que lo necesitan (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: siempre activos, para todos los motores Crisp ASR. FireRedVAD es el más preciso; Whisper-VAD da los cortes más escasos y limpios, pero es el más lento.\nIndex-Echo siempre usa Silero. --vad, --vad-model o --chunk-seconds en los ajustes avanzados tienen prioridad.",
       "InputLanguage": "Idioma de entrada",
       "AdvancedWhisperSettings": "Ajustes avanzados de Whisper",
       "DownloadingSpeechToTextEngine": "Descargando motor de voz a texto",

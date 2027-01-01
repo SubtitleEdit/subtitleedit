@@ -3162,7 +3162,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Registrer talere\" kræver Crisp ASR v{0} eller nyere, men v{1} er installeret.\n\nOpdater Crisp ASR (tandhjulsknappen ved siden af motoren), eller slå \"Registrer talere\" fra.",
       "xNeedsNewerCrispAsr": "{0} kræver Crisp ASR v{1} eller nyere, men v{2} er installeret.\n\nDownload og installer opdateringen nu?",
       "vad": "VAD",
-      "vadHint": "Stemmeaktivitetsregistrering: kun talen transskriberes, klippet hvor taleren holder pause.\nAuto: Silero, og kun for de motorer, der har brug for det (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: altid slået til, for alle Crisp ASR-motorer. FireRedVAD er den mest præcise, Whisper-VAD giver de færreste og reneste klip, men er den langsomste.\nIndex-Echo bruger altid Silero. --vad, --vad-model eller --chunk-seconds i de avancerede indstillinger har forrang.",
+      "vadHint": "Stemmeaktivitetsregistrering: kun talen transskriberes, klippet hvor taleren holder pause.\nAuto: Silero, og kun for de motorer, der har brug for det (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: altid slået til, for alle Crisp ASR-motorer. FireRedVAD er den mest præcise, Whisper-VAD giver de færreste og reneste klip, men er den langsomste.\nIndex-Echo bruger altid Silero. --vad, --vad-model eller --chunk-seconds i de avancerede indstillinger har forrang.",
       "inputLanguage": "Indtastningssprog",
       "advancedWhisperSettings": "Avancerede Whisper-indstillinger",
       "downloadingSpeechToTextEngine": "Downloader tale-til-tekst-motor",

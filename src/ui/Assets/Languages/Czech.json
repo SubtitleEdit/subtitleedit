@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "Funkce \"Detekce mluvčích\" vyžaduje Crisp ASR v{0} nebo novější, ale je nainstalována verze v{1}.\n\nAktualizujte Crisp ASR (tlačítko ozubeného kolečka vedle enginu) nebo vypněte funkci \"Detekce mluvčích\".",
       "xNeedsNewerCrispAsr": "{0} vyžaduje Crisp ASR v{1} nebo novější, ale je nainstalována verze v{2}.\n\nStáhnout a nainstalovat aktualizaci nyní?",
       "vad": "DHA",
-      "vadHint": "Detekce hlasové aktivity: přepisuje se pouze řeč, v místech, kde mluvčí udělá pauzu, se záznam ořízne.\nAuto: Silero, a to pouze pro moduly, které to vyžadují (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, WebRTC: vždy zapnuto, pro všechny moduly Crisp ASR. FireRedVAD je nejpřesnější.\nIndex-Echo vždy používá Silero. V pokročilém nastavení mají přednost parametry --vad, --vad-model nebo --chunk-seconds.",
+      "vadHint": "Detekce hlasové aktivity: přepisuje se pouze řeč, v místech, kde mluvčí udělá pauzu, se záznam ořízne.\nAuto: Silero, a to pouze pro moduly, které to vyžadují (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, WebRTC: vždy zapnuto, pro všechny moduly Crisp ASR. FireRedVAD je nejpřesnější.\nIndex-Echo vždy používá Silero. V pokročilém nastavení mají přednost parametry --vad, --vad-model nebo --chunk-seconds.",
       "inputLanguage": "Vstupní jazyk",
       "advancedWhisperSettings": "Pokročilé parametry převodu řeči na text",
       "downloadingSpeechToTextEngine": "Stahování modulu řeči na text",

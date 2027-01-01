@@ -2955,7 +2955,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "A \"Beszélők felismerése\" funkcióhoz Crisp ASR v{0} vagy újabb verzió szükséges, de a(z) v{1} van telepítve.\n\nFrissítse a Crisp ASR-t (a fogaskerék gomb a motor mellett), vagy kapcsolja ki a \"Beszélők felismerése\" lehetőséget.",
       "xNeedsNewerCrispAsr": "A(z) {0} funkcióhoz Crisp ASR v{1} vagy újabb verzió szükséges, de a v{2} van telepítve.\n\nLetölti és telepíti a frissítést most?",
       "vad": "VAD",
-      "vadHint": "Hangaktivitás-érzékelés: csak a beszéd kerül átírásra, vágás a beszélő szüneteinél.\nAuto: Silero, és csak azoknál a motoroknál, amelyeknek szükségük van rá (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: mindig bekapcsolva, minden Crisp ASR motorhoz. A FireRedVAD a legpontosabb, a Whisper-VAD adja a legkevesebb, legtisztább vágást, de ez a leglassabb.\nIndex-Echo mindig a Silerot használja. A speciális beállítások között szereplő --vad, --vad-model vagy --chunk-seconds élvez elsőbbséget.",
+      "vadHint": "Hangaktivitás-érzékelés: csak a beszéd kerül átírásra, vágás a beszélő szüneteinél.\nAuto: Silero, és csak azoknál a motoroknál, amelyeknek szükségük van rá (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: mindig bekapcsolva, minden Crisp ASR motorhoz. A FireRedVAD a legpontosabb, a Whisper-VAD adja a legkevesebb, legtisztább vágást, de ez a leglassabb.\nIndex-Echo mindig a Silerot használja. A speciális beállítások között szereplő --vad, --vad-model vagy --chunk-seconds élvez elsőbbséget.",
       "inputLanguage": "Bemeneti nyelv",
       "advancedWhisperSettings": "Speciális beszédfelismerési paraméterek",
       "downloadingSpeechToTextEngine": "Beszédfelismerő motor letöltése",

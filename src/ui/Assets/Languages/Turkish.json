@@ -2948,7 +2948,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Konuşmacıları algıla\" özelliği Crisp ASR v{0} veya üzerini gerektirir, ancak v{1} sürümü yüklü.\n\nCrisp ASR'yi güncelleyin (motorun yanındaki dişli çark düğmesi) veya \"Konuşmacıları algıla\" seçeneğini kapatın.",
 	  "xNeedsNewerCrispAsr": "{0}, Crisp ASR v{1} veya daha yeni bir sürümü gerektiriyor ancak v{2} yüklü.\n\nGüncelleme şimdi indirilip yüklensin mi?",
       "vad": "VAD",
-      "vadHint": "Ses etkinliği algılama (VAD): yalnızca konuşma deşifre edilir, konuşmacının durakladığı yerlerden kesilir.\nOtomatik (Auto): Silero, ve yalnızca buna ihtiyaç duyan motorlar (Cohere, Mega, Index-Echo, Granite) için.\nSilero, FireRedVAD, Whisper-VAD, WebRTC: her Crisp ASR motoru için her zaman açık. FireRedVAD en yüksek doğruluğu sunar, Whisper-VAD en az ve en temiz kesimleri yapar ancak en yavaş olanıdır.\nIndex-Echo her zaman Silero kullanır. Gelişmiş ayarlardaki --vad, --vad-model veya --chunk-seconds parametreleri önceliklidir.",
+      "vadHint": "Ses etkinliği algılama (VAD): yalnızca konuşma deşifre edilir, konuşmacının durakladığı yerlerden kesilir.\nOtomatik (Auto): Silero, ve yalnızca buna ihtiyaç duyan motorlar (Mega, Index-Echo, Granite) için.\nSilero, FireRedVAD, Whisper-VAD, WebRTC: her Crisp ASR motoru için her zaman açık. FireRedVAD en yüksek doğruluğu sunar, Whisper-VAD en az ve en temiz kesimleri yapar ancak en yavaş olanıdır.\nIndex-Echo her zaman Silero kullanır. Gelişmiş ayarlardaki --vad, --vad-model veya --chunk-seconds parametreleri önceliklidir.",
       "inputLanguage": "Giriş dili",
       "advancedWhisperSettings": "Gelişmiş sesten metne dönüştürme parametreleri",
       "downloadingSpeechToTextEngine": "Sesten metne dönüştürme motoru indiriliyor",

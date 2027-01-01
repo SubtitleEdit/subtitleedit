@@ -6,4 +6,5 @@ Focus: 🎯 Lowest WER (accuracy) - 14 languages: en, fr, de, it, es, pt, el, nl
       zh, ja, ko, vi, ar
 Strengths: the lowest error rate SE has measured for English, German, Dutch, Polish,
       Arabic and Japanese; Nano is about twice as fast with a little more errors
-Note: SE always runs it with VAD
+Auto uses native chunking without VAD to preserve quiet speech.
+Choose Off for 30-second chunks or select a detector to skip silence.

@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"Danışanları aşkarla\" üçün Crisp ASR v{0} və ya daha yeni versiya lazımdır, lakin v{1} quraşdırılıb.\n\nCrisp ASR-i yeniləyin (mühərrikin yanındakı dişli düyməsi) və ya \"Danışanları aşkarla\" seçimini söndürün.",
       "xNeedsNewerCrispAsr": "{0} üçün Crisp ASR v{1} və ya daha yeni versiya lazımdır, lakin v{2} quraşdırılıb.\n\nYeniləmə indi endirilib quraşdırılsın?",
       "vad": "VAD",
-      "vadHint": "Səs aktivliyinin aşkarlanması: yalnız nitq mətnə çevrilir, danışanın fasilə verdiyi yerlərdən kəsilir.\nAvtomatik: Silero, yalnız ona ehtiyacı olan mühərriklər üçün (Cohere, Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: hər Crisp ASR mühərriki üçün həmişə açıqdır. FireRedVAD ən dəqiqdir, Whisper-VAD ən az və ən təmiz kəsiklər verir, lakin ən yavaşdır.\nIndex-Echo həmişə Silero istifadə edir. Əlavə parametrlərdəki --vad, --vad-model və ya --chunk-seconds üstünlük təşkil edir.",
+      "vadHint": "Səs aktivliyinin aşkarlanması: yalnız nitq mətnə çevrilir, danışanın fasilə verdiyi yerlərdən kəsilir.\nAvtomatik: Silero, yalnız ona ehtiyacı olan mühərriklər üçün (Mega, Index-Echo, Granite).\nSilero, FireRedVAD, Whisper-VAD, WebRTC: hər Crisp ASR mühərriki üçün həmişə açıqdır. FireRedVAD ən dəqiqdir, Whisper-VAD ən az və ən təmiz kəsiklər verir, lakin ən yavaşdır.\nIndex-Echo həmişə Silero istifadə edir. Əlavə parametrlərdəki --vad, --vad-model və ya --chunk-seconds üstünlük təşkil edir.",
       "inputLanguage": "Giriş dili",
       "advancedWhisperSettings": "Nitqin mətnə çevrilməsi üçün genişləndirilmiş parametrlər",
       "downloadingSpeechToTextEngine": "Nitqi mətnə çevirən mühərrik endirilir",

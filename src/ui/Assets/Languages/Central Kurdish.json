@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"ناسینەوەی قسەکەران\" پێویستی بە Crisp ASR v{0} یان نوێترە، بەڵام v{1} دامەزراوە.\n\nCrisp ASR نوێ بکەرەوە (دوگمەی چەرخەکە لە تەنیشت بزوێنەرەکە) یان \"ناسینەوەی قسەکەران\" ناچالاک بکە.",
       "xNeedsNewerCrispAsr": "{0} پێویستی بە Crisp ASR v{1} یان نوێترە، بەڵام v{2} دامەزراوە.\n\nئێستا نوێکردنەوەکە دابگیرێت و دابمەزرێت؟",
       "vad": "VAD",
-      "vadHint": "ناسینەوەی چالاکی دەنگ: تەنها قسەکە دەقدەکرێتەوە، لەو شوێنانەدا دەبڕدرێت کە قسەکەر دەوەستێت.\nخۆکار: Silero، و تەنها بۆ ئەو بزوێنەرانەی پێویستیان پێیەتی (Cohere، Mega، Index-Echo, Granite).\nSilero، FireRedVAD، Whisper-VAD، WebRTC: هەمیشە چالاک، بۆ هەموو بزوێنەرێکی Crisp ASR. FireRedVAD وردترینە، Whisper-VAD کەمترین و پاکترین بڕین دەدات بەڵام هێواشترینە.\nIndex-Echo هەمیشە Silero بەکاردەهێنێت. --vad، --vad-model یان --chunk-seconds لە ڕێکخستنە پێشکەوتووەکاندا لە پێشترن.",
+      "vadHint": "ناسینەوەی چالاکی دەنگ: تەنها قسەکە دەقدەکرێتەوە، لەو شوێنانەدا دەبڕدرێت کە قسەکەر دەوەستێت.\nخۆکار: Silero، و تەنها بۆ ئەو بزوێنەرانەی پێویستیان پێیەتی (Mega، Index-Echo, Granite).\nSilero، FireRedVAD، Whisper-VAD، WebRTC: هەمیشە چالاک، بۆ هەموو بزوێنەرێکی Crisp ASR. FireRedVAD وردترینە، Whisper-VAD کەمترین و پاکترین بڕین دەدات بەڵام هێواشترینە.\nIndex-Echo هەمیشە Silero بەکاردەهێنێت. --vad، --vad-model یان --chunk-seconds لە ڕێکخستنە پێشکەوتووەکاندا لە پێشترن.",
       "inputLanguage": "زمانی داخڵ",
       "advancedWhisperSettings": "پارامێترە پێشکەوتووەکانی قسە بۆ دەق",
       "downloadingSpeechToTextEngine": "داگرتنی بزوێنەری قسە بۆ دەق",

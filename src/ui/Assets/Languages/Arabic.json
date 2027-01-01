@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "تتطلب ميزة \"اكتشاف المتحدثين\" Crisp ASR v{0} أو أحدث، لكن الإصدار v{1} هو المثبت.\n\nحدّث Crisp ASR (زر الترس بجوار المحرك) أو أوقف \"اكتشاف المتحدثين\".",
       "xNeedsNewerCrispAsr": "يتطلب {0} Crisp ASR v{1} أو أحدث، لكن الإصدار v{2} هو المثبت.\n\nهل تريد تنزيل التحديث وتثبيته الآن؟",
       "vad": "VAD",
-      "vadHint": "اكتشاف النشاط الصوتي: يُنسخ الكلام فقط، ويُقطع حيث يتوقف المتحدث.\nتلقائي: Silero، وفقط للمحركات التي تحتاجه (Cohere وMega وIndex-Echo, Granite).\nSilero وFireRedVAD وWhisper-VAD وWebRTC: مفعّل دائمًا، لكل محركات Crisp ASR. FireRedVAD هو الأدق، وWhisper-VAD يعطي أقل وأنظف التقطيعات لكنه الأبطأ.\nيستخدم Index-Echo دائمًا Silero. الخيارات --vad أو --vad-model أو --chunk-seconds في الإعدادات المتقدمة لها الأولوية.",
+      "vadHint": "اكتشاف النشاط الصوتي: يُنسخ الكلام فقط، ويُقطع حيث يتوقف المتحدث.\nتلقائي: Silero، وفقط للمحركات التي تحتاجه (Mega وIndex-Echo, Granite).\nSilero وFireRedVAD وWhisper-VAD وWebRTC: مفعّل دائمًا، لكل محركات Crisp ASR. FireRedVAD هو الأدق، وWhisper-VAD يعطي أقل وأنظف التقطيعات لكنه الأبطأ.\nيستخدم Index-Echo دائمًا Silero. الخيارات --vad أو --vad-model أو --chunk-seconds في الإعدادات المتقدمة لها الأولوية.",
       "inputLanguage": "لغة الإدخال",
       "advancedWhisperSettings": "معاملات متقدمة لتحويل الكلام إلى نص",
       "downloadingSpeechToTextEngine": "جارٍ تنزيل محرك تحويل الكلام إلى نص",

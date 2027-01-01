@@ -2912,7 +2912,7 @@
       "detectSpeakersNeedsNewerCrispAsr": "\"ตรวจจับผู้พูด\" ต้องใช้ Crisp ASR v{0} หรือใหม่กว่า แต่ติดตั้ง v{1} อยู่\n\nอัปเดต Crisp ASR (ปุ่มรูปเฟืองข้างเอนจิน) หรือปิด \"ตรวจจับผู้พูด\"",
       "xNeedsNewerCrispAsr": "{0} ต้องใช้ Crisp ASR v{1} หรือใหม่กว่า แต่ติดตั้ง v{2} อยู่\n\nดาวน์โหลดและติดตั้งอัปเดตตอนนี้หรือไม่?",
       "vad": "VAD",
-      "vadHint": "การตรวจจับเสียงพูด (Voice activity detection): ถอดเสียงเฉพาะเสียงพูด โดยตัดตรงที่ผู้พูดหยุด\nอัตโนมัติ: Silero และเฉพาะเอนจินที่ต้องใช้ (Cohere, Mega, Index-Echo, Granite)\nSilero, FireRedVAD, Whisper-VAD, WebRTC: เปิดเสมอสำหรับทุกเอนจิน Crisp ASR FireRedVAD แม่นยำที่สุด Whisper-VAD ให้การตัดน้อยที่สุดและสะอาดที่สุดแต่ช้าที่สุด\nIndex-Echo ใช้ Silero เสมอ --vad, --vad-model หรือ --chunk-seconds ในการตั้งค่าขั้นสูงมีลำดับความสำคัญสูงกว่า",
+      "vadHint": "การตรวจจับเสียงพูด (Voice activity detection): ถอดเสียงเฉพาะเสียงพูด โดยตัดตรงที่ผู้พูดหยุด\nอัตโนมัติ: Silero และเฉพาะเอนจินที่ต้องใช้ (Mega, Index-Echo, Granite)\nSilero, FireRedVAD, Whisper-VAD, WebRTC: เปิดเสมอสำหรับทุกเอนจิน Crisp ASR FireRedVAD แม่นยำที่สุด Whisper-VAD ให้การตัดน้อยที่สุดและสะอาดที่สุดแต่ช้าที่สุด\nIndex-Echo ใช้ Silero เสมอ --vad, --vad-model หรือ --chunk-seconds ในการตั้งค่าขั้นสูงมีลำดับความสำคัญสูงกว่า",
       "inputLanguage": "ภาษาต้นทาง",
       "advancedWhisperSettings": "พารามิเตอร์แปลงเสียงพูดเป็นข้อความขั้นสูง",
       "downloadingSpeechToTextEngine": "กำลังดาวน์โหลดเอนจินแปลงเสียงพูดเป็นข้อความ",
