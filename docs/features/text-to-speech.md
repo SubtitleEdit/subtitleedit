@@ -305,11 +305,9 @@ Chatterbox TTS runs through the CrispASR runtime (shared with the speech-to-text
 
 ### Kokoro TTS
 
-Kokoro TTS runs a local server with downloadable models.
+Kokoro runs locally without an API key. Choose any of the 157 voices in the voice list. Subtitle Edit selects the matching model automatically, even when different actors use different packs. For male English voices, try Michael (US) or George (UK).
 
-- Subtitle Edit downloads the engine and model files when needed.
-- Voice names are available immediately from the bundled voice list and can be refreshed from the running server.
-- It is a good choice when you want a local, multilingual TTS engine without an API key.
+On first use, Subtitle Edit offers to download the engine and both voice packs (about 751 MB of model files). If you already have the v1.1 Chinese pack, Subtitle Edit keeps it and downloads only the v1.0 multilingual pack (about 354 MB). Older engines need an update to use the new voices.
 
 ### OmniVoice TTS
 

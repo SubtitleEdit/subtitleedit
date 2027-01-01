@@ -4,9 +4,9 @@ using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Download;
 using Nikse.SubtitleEdit.UiLogic.Common;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -27,14 +27,23 @@ public class KokoroTtsCpp : ITtsEngine
     public bool SupportsVoiceCloning => false;
     public bool SupportsPerLineVoiceCloning => false;
 
-    public const string TtsModelFileName     = "kokoro-v1.1-zh.onnx";
-    public const string VoicesModelFileName  = "voices-v1.1-zh.bin";
-    public const string DefaultVoice         = "af_maple";
+    public const string DefaultVoice = "af_maple";
 
-    // The voices baked into voices-v1.1-zh.bin. Hard-coded so the dropdown is
-    // populated immediately without spinning up the server. RefreshVoices()
-    // syncs from /v1/speakers if the engine is installed.
-    private static readonly string[] BakedVoices =
+    // Both packs are pinned. A single server's /v1/speakers only lists its own pack.
+    private static readonly string[] MultilingualVoices =
+    {
+        "af_alloy", "af_aoede", "af_bella", "af_heart", "af_jessica", "af_kore",
+        "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky", "am_adam",
+        "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx",
+        "am_puck", "am_santa", "bf_alice", "bf_emma", "bf_isabella", "bf_lily",
+        "bm_daniel", "bm_fable", "bm_george", "bm_lewis", "ef_dora", "em_alex",
+        "em_santa", "ff_siwis", "hf_alpha", "hf_beta", "hm_omega", "hm_psi",
+        "if_sara", "im_nicola", "jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro",
+        "jm_kumo", "pf_dora", "pm_alex", "pm_santa", "zf_xiaobei", "zf_xiaoni",
+        "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi", "zm_yunxia", "zm_yunyang",
+    };
+
+    private static readonly string[] ChinesePackVoices =
     {
         "af_maple", "af_sol", "bf_vale",
         "zf_001", "zf_002", "zf_003", "zf_004", "zf_005", "zf_006", "zf_007", "zf_008",
@@ -56,61 +65,30 @@ public class KokoroTtsCpp : ITtsEngine
     {
         Timeout = TimeSpan.FromMinutes(5),
     };
-    private static readonly SemaphoreSlim ServerLock = new(1, 1);
-    private static Process? _serverProcess;
-    private static int _serverPort;
-    private static bool _processExitHooked;
+    // Keep each model warm once used, including when alternating actors between lines.
+    private static readonly KokoroServer ChineseServer = new(KokoroModels.Chinese, KokoroModels.ChineseVoices);
+    private static readonly KokoroServer MultilingualServer = new(KokoroModels.Multilingual, KokoroModels.MultilingualVoices);
 
-    private static List<string>? _cachedVoiceNames;
-
-    private static string ServerBaseUrl => $"http://127.0.0.1:{_serverPort}";
+    internal static bool UsesMultilingualModel(string voice) => MultilingualVoices.Contains(voice);
 
     public Task<bool> IsInstalled(string? region)
     {
         return Task.FromResult(File.Exists(GetExecutableFileName()));
     }
 
-    public static bool AreModelsInstalled()
-    {
-        var modelsFolder = GetSetModelsFolder();
-        return File.Exists(Path.Combine(modelsFolder, TtsModelFileName)) &&
-               File.Exists(Path.Combine(modelsFolder, VoicesModelFileName));
-    }
+    internal static bool IsEngineCurrent() => GetEngineUpdateStatus() == DownloadHashManager.UpdateStatus.UpToDate;
 
-    /// <summary>
-    /// Returns the update status of the installed Kokoro TTS engine relative to the release pinned
-    /// in <see cref="KokoroTtsCppDownloadService"/>. Reads the key from the <c>.installed.sha256</c>
-    /// sidecar written at install time. Returns <see cref="DownloadHashManager.UpdateStatus.Unknown"/>
-    /// when nothing is installed yet or the sidecar is missing (older installs predating hash
-    /// tracking) so callers do not false-positive an update prompt.
-    /// </summary>
+    public static bool AreModelsInstalled() => KokoroModels.MissingBytes(GetSetModelsFolder()) == 0;
+
+    public static string MissingDownloadSize => $"~{Math.Ceiling(KokoroModels.MissingBytes(GetSetModelsFolder()) / 1_000_000d)} MB";
+
     public static DownloadHashManager.UpdateStatus GetEngineUpdateStatus()
     {
-        var folder = GetSetFolder();
-        if (!File.Exists(GetExecutableFileName()))
-        {
-            return DownloadHashManager.UpdateStatus.Unknown;
-        }
-
-        var sidecar = Path.Combine(folder, ".installed.sha256");
-        if (!File.Exists(sidecar))
-        {
-            return DownloadHashManager.UpdateStatus.Unknown;
-        }
-
-        try
-        {
-            var lines = File.ReadAllLines(sidecar);
-            if (lines.Length < 2)
-            {
-                return DownloadHashManager.UpdateStatus.Unknown;
-            }
-            return DownloadHashManager.GetStatus(lines[0].Trim(), lines[1].Trim());
-        }
-        catch
-        {
-            return DownloadHashManager.UpdateStatus.Unknown;
-        }
+        var sidecar = DownloadHashManager.TryReadSidecar(GetSetFolder());
+        return File.Exists(GetExecutableFileName()) && sidecar is { } installed &&
+               installed.Key == DownloadHashManager.ResolveKokoroTtsCppKey()
+            ? DownloadHashManager.GetStatus(installed.Key, installed.Hash)
+            : DownloadHashManager.UpdateStatus.Unknown;
     }
 
     public override string ToString() => Name;
@@ -149,13 +127,8 @@ public class KokoroTtsCpp : ITtsEngine
 
     public Task<Voice[]> GetVoices(string language)
     {
-        var names = _cachedVoiceNames ?? new List<string>(BakedVoices);
-        var result = new List<Voice>(names.Count);
-        foreach (var name in names)
-        {
-            result.Add(new Voice(new KokoroVoice(name)));
-        }
-        return Task.FromResult(result.ToArray());
+        return Task.FromResult(ChinesePackVoices.Concat(MultilingualVoices)
+            .Select(name => new Voice(new KokoroVoice(name))).ToArray());
     }
 
     public bool IsVoiceInstalled(Voice voice)
@@ -178,46 +151,7 @@ public class KokoroTtsCpp : ITtsEngine
         return Task.FromResult(Array.Empty<TtsLanguage>());
     }
 
-    // Refresh the voice cache from the running server (if available). Falls back
-    // to GetVoices() with the baked list if the server can't be reached.
-    public async Task<Voice[]> RefreshVoices(string language, CancellationToken cancellationToken)
-    {
-        try
-        {
-            if (File.Exists(GetExecutableFileName()) && AreModelsInstalled())
-            {
-                await EnsureServerRunningAsync(cancellationToken);
-                using var resp = await HttpClient.GetAsync($"{ServerBaseUrl}/v1/speakers", cancellationToken);
-                if (resp.IsSuccessStatusCode)
-                {
-                    var json = await resp.Content.ReadAsStringAsync(cancellationToken);
-                    using var doc = JsonDocument.Parse(json);
-                    if (doc.RootElement.TryGetProperty("speakers", out var arr) && arr.ValueKind == JsonValueKind.Array)
-                    {
-                        var names = new List<string>(arr.GetArrayLength());
-                        foreach (var item in arr.EnumerateArray())
-                        {
-                            var s = item.GetString();
-                            if (!string.IsNullOrEmpty(s))
-                            {
-                                names.Add(s);
-                            }
-                        }
-                        if (names.Count > 0)
-                        {
-                            _cachedVoiceNames = names;
-                        }
-                    }
-                }
-            }
-        }
-        catch
-        {
-            // Refresh is best-effort; fall through to GetVoices() with whatever cache we have.
-        }
-
-        return await GetVoices(language);
-    }
+    public Task<Voice[]> RefreshVoices(string language, CancellationToken cancellationToken) => GetVoices(language);
 
     public async Task<TtsResult> Speak(
         string text,
@@ -233,16 +167,16 @@ public class KokoroTtsCpp : ITtsEngine
             throw new ArgumentException("Voice is not a KokoroVoice");
         }
 
-        await EnsureServerRunningAsync(cancellationToken);
-
         var outputFileName = Path.Combine(TtsOutputFolder.Resolve(outputFolder, GetSetFolder), Guid.NewGuid() + ".wav");
         var inputText = text;
         var voiceName = string.IsNullOrEmpty(kokoroVoice.Voice) ? DefaultVoice : kokoroVoice.Voice;
 
+        var server = UsesMultilingualModel(voiceName) ? MultilingualServer : ChineseServer;
+        var serverBaseUrl = await server.EnsureRunningAsync(cancellationToken);
         var body = JsonSerializer.Serialize(new { text = inputText, voice = voiceName });
         using var content = new StringContent(body, Encoding.UTF8, "application/json");
-        Se.WriteToolsLog($"Kokoro TTS: POST {ServerBaseUrl}/v1/synthesize (voice={voiceName}, textLen={text.Length})");
-        using var response = await HttpClient.PostAsync($"{ServerBaseUrl}/v1/synthesize", content, cancellationToken);
+        Se.WriteToolsLog($"Kokoro TTS: POST {serverBaseUrl}/v1/synthesize (voice={voiceName}, textLen={text.Length})");
+        using var response = await HttpClient.PostAsync($"{serverBaseUrl}/v1/synthesize", content, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {
@@ -264,162 +198,169 @@ public class KokoroTtsCpp : ITtsEngine
         return new TtsResult(outputFileName, text);
     }
 
-    private static async Task EnsureServerRunningAsync(CancellationToken ct)
+    private sealed class KokoroServer(KokoroModels.Asset model, KokoroModels.Asset voices)
     {
-        if (_serverProcess is { HasExited: false } && _serverPort != 0)
+        // Serialize startup so simultaneous requests for different packs cannot reserve the same port.
+        private static readonly SemaphoreSlim ServerLock = new(1, 1);
+        private Process? _serverProcess;
+        private int _serverPort;
+        private bool _processExitHooked;
+
+        public async Task<string> EnsureRunningAsync(CancellationToken ct)
         {
-            return;
+            await ServerLock.WaitAsync(ct);
+            try
+            {
+                if (_serverProcess is { HasExited: false } && _serverPort != 0)
+                {
+                    return $"http://127.0.0.1:{_serverPort}";
+                }
+
+                StopServerInternal();
+                var exe = GetExecutableFileName();
+                if (!File.Exists(exe))
+                {
+                    throw new FileNotFoundException("Kokoro TTS server executable not found.", exe);
+                }
+
+                var modelsFolder = GetSetModelsFolder();
+                var modelPath = Path.Combine(modelsFolder, model.FileName);
+                var voicesPath = Path.Combine(modelsFolder, voices.FileName);
+                if (!File.Exists(modelPath) || !File.Exists(voicesPath))
+                {
+                    throw new FileNotFoundException("Kokoro TTS model or voices file missing.",
+                        File.Exists(modelPath) ? voicesPath : modelPath);
+                }
+
+                var port = LocalServerHelper.FindFreeLoopbackPort();
+                var psi = new ProcessStartInfo
+                {
+                    // Working directory must be GetSetFolder() so the server can find dict/vocab.txt
+                    // (relative path baked into the binary's default --vocab arg).
+                    WorkingDirectory = GetSetFolder(),
+                    FileName = exe,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardError = true,
+                    RedirectStandardOutput = true,
+                    // The server writes UTF-8. Without these the reader decodes it in the OS default
+                    // codepage, and non-ASCII text in the captured log - the line being synthesised,
+                    // upstream's em dashes - reaches bug reports as mojibake (#13572).
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
+                };
+                psi.ArgumentList.Add("-m");
+                psi.ArgumentList.Add(modelPath);
+                psi.ArgumentList.Add("-V");
+                psi.ArgumentList.Add(voicesPath);
+                psi.ArgumentList.Add("--host");
+                psi.ArgumentList.Add("127.0.0.1");
+                psi.ArgumentList.Add("--port");
+                psi.ArgumentList.Add(port.ToString());
+
+                var process = Process.Start(psi)
+                    ?? throw new InvalidOperationException("Failed to start kokoro-tts-server");
+
+                Se.WriteToolsLog($"Kokoro TTS server starting - PID: {process.Id}, "
+                    + $"Cmd: {exe} {string.Join(' ', psi.ArgumentList)}");
+
+                var stderrBuffer = new StringBuilder();
+                process.ErrorDataReceived += (_, e) =>
+                {
+                    if (e.Data != null) lock (stderrBuffer) stderrBuffer.AppendLine(e.Data);
+                };
+                process.OutputDataReceived += (_, e) =>
+                {
+                    if (e.Data != null) lock (stderrBuffer) stderrBuffer.AppendLine(e.Data);
+                };
+                process.BeginErrorReadLine();
+                process.BeginOutputReadLine();
+
+                _serverProcess = process;
+                _serverPort = port;
+                HookProcessExitOnce();
+
+                var deadline = DateTime.UtcNow.AddSeconds(60);
+                while (DateTime.UtcNow < deadline)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (process.HasExited)
+                    {
+                        var tail = SnapshotStderr(stderrBuffer);
+                        // An empty tail plus a 0xC00000xx code means the loader killed it before main -
+                        // NativeExitCodeHelper explains those instead of just printing the raw number.
+                        var hint = NativeExitCodeHelper.GetHint(process.ExitCode, "Kokoro TTS", GetSetFolder());
+                        throw new InvalidOperationException(
+                            $"kokoro-tts-server exited during startup (code {NativeExitCodeHelper.Describe(process.ExitCode)})."
+                            + (hint == null ? string.Empty : " " + hint)
+                            + $" Output: {tail}");
+                    }
+                    if (await LocalServerHelper.ProbeHealthAsync(HttpClient, port, TimeSpan.FromSeconds(1), ct))
+                    {
+                        return $"http://127.0.0.1:{port}";
+                    }
+                    await Task.Delay(TimeSpan.FromMilliseconds(500), ct);
+                }
+
+                var lastOutput = SnapshotStderr(stderrBuffer);
+                throw new TimeoutException(
+                    $"kokoro-tts-server did not report healthy within 60s. Last output: {lastOutput}");
+            }
+            catch
+            {
+                StopServerInternal();
+                throw;
+            }
+            finally
+            {
+                ServerLock.Release();
+            }
         }
 
-        await ServerLock.WaitAsync(ct);
-        try
+        private static string SnapshotStderr(StringBuilder buffer)
         {
-            if (_serverProcess is { HasExited: false } && _serverPort != 0)
+            lock (buffer)
+            {
+                var s = buffer.ToString().TrimEnd();
+                return s.Length > 2000 ? s[^2000..] : s;
+            }
+        }
+
+        private void HookProcessExitOnce()
+        {
+            if (_processExitHooked)
             {
                 return;
             }
+            _processExitHooked = true;
+            AppDomain.CurrentDomain.ProcessExit += (_, _) => StopServerInternal();
+        }
 
-            var exe = GetExecutableFileName();
-            if (!File.Exists(exe))
+        private void StopServerInternal()
+        {
+            var p = _serverProcess;
+            _serverProcess = null;
+            _serverPort = 0;
+            if (p == null)
             {
-                throw new FileNotFoundException("Kokoro TTS server executable not found.", exe);
+                return;
             }
-
-            var modelsFolder = GetSetModelsFolder();
-            var modelPath  = Path.Combine(modelsFolder, TtsModelFileName);
-            var voicesPath = Path.Combine(modelsFolder, VoicesModelFileName);
-            if (!File.Exists(modelPath) || !File.Exists(voicesPath))
+            try
             {
-                throw new FileNotFoundException("Kokoro TTS model or voices file missing.",
-                    File.Exists(modelPath) ? voicesPath : modelPath);
-            }
-
-            var port = LocalServerHelper.FindFreeLoopbackPort();
-            var psi = new ProcessStartInfo
-            {
-                // Working directory must be GetSetFolder() so the server can find dict/vocab.txt
-                // (relative path baked into the binary's default --vocab arg).
-                WorkingDirectory = GetSetFolder(),
-                FileName = exe,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardError = true,
-                RedirectStandardOutput = true,
-                // The server writes UTF-8. Without these the reader decodes it in the OS default
-                // codepage, and non-ASCII text in the captured log - the line being synthesised,
-                // upstream's em dashes - reaches bug reports as mojibake (#13572).
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8,
-            };
-            psi.ArgumentList.Add("-m");
-            psi.ArgumentList.Add(modelPath);
-            psi.ArgumentList.Add("-V");
-            psi.ArgumentList.Add(voicesPath);
-            psi.ArgumentList.Add("--host");
-            psi.ArgumentList.Add("127.0.0.1");
-            psi.ArgumentList.Add("--port");
-            psi.ArgumentList.Add(port.ToString());
-
-            var process = Process.Start(psi)
-                ?? throw new InvalidOperationException("Failed to start kokoro-tts-server");
-
-            Se.WriteToolsLog($"Kokoro TTS server starting - PID: {process.Id}, "
-                + $"Cmd: {exe} {string.Join(' ', psi.ArgumentList)}");
-
-            var stderrBuffer = new StringBuilder();
-            process.ErrorDataReceived += (_, e) =>
-            {
-                if (e.Data != null) lock (stderrBuffer) stderrBuffer.AppendLine(e.Data);
-            };
-            process.OutputDataReceived += (_, e) =>
-            {
-                if (e.Data != null) lock (stderrBuffer) stderrBuffer.AppendLine(e.Data);
-            };
-            process.BeginErrorReadLine();
-            process.BeginOutputReadLine();
-
-            _serverProcess = process;
-            _serverPort = port;
-            HookProcessExitOnce();
-
-            var deadline = DateTime.UtcNow.AddSeconds(60);
-            while (DateTime.UtcNow < deadline)
-            {
-                ct.ThrowIfCancellationRequested();
-                if (process.HasExited)
+                if (!p.HasExited)
                 {
-                    var tail = SnapshotStderr(stderrBuffer);
-                    _serverProcess = null;
-                    _serverPort = 0;
-                    // An empty tail plus a 0xC00000xx code means the loader killed it before main -
-                    // NativeExitCodeHelper explains those instead of just printing the raw number.
-                    var hint = NativeExitCodeHelper.GetHint(process.ExitCode, "Kokoro TTS", GetSetFolder());
-                    throw new InvalidOperationException(
-                        $"kokoro-tts-server exited during startup (code {NativeExitCodeHelper.Describe(process.ExitCode)})."
-                        + (hint == null ? string.Empty : " " + hint)
-                        + $" Output: {tail}");
+                    p.Kill(entireProcessTree: true);
+                    p.WaitForExit(2000);
                 }
-                if (await LocalServerHelper.ProbeHealthAsync(HttpClient, port, TimeSpan.FromSeconds(1), ct))
-                {
-                    return;
-                }
-                await Task.Delay(TimeSpan.FromMilliseconds(500), ct);
             }
-
-            var lastOutput = SnapshotStderr(stderrBuffer);
-            StopServerInternal();
-            throw new TimeoutException(
-                $"kokoro-tts-server did not report healthy within 60s. Last output: {lastOutput}");
-        }
-        finally
-        {
-            ServerLock.Release();
-        }
-    }
-
-    private static string SnapshotStderr(StringBuilder buffer)
-    {
-        lock (buffer)
-        {
-            var s = buffer.ToString().TrimEnd();
-            return s.Length > 2000 ? s[^2000..] : s;
-        }
-    }
-
-    private static void HookProcessExitOnce()
-    {
-        if (_processExitHooked)
-        {
-            return;
-        }
-        _processExitHooked = true;
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => StopServerInternal();
-    }
-
-    private static void StopServerInternal()
-    {
-        var p = _serverProcess;
-        _serverProcess = null;
-        _serverPort = 0;
-        if (p == null)
-        {
-            return;
-        }
-        try
-        {
-            if (!p.HasExited)
+            catch
             {
-                p.Kill(entireProcessTree: true);
-                p.WaitForExit(2000);
+                // best effort
             }
-        }
-        catch
-        {
-            // best effort
-        }
-        finally
-        {
-            p.Dispose();
+            finally
+            {
+                p.Dispose();
+            }
         }
     }
 
