@@ -14,8 +14,7 @@ internal sealed partial class ComputeDeviceDetector
     // Match whole selection messages. A build banner, a loaded library, a device
     // inventory or a timestamped transcript can mention a GPU without using it.
     [GeneratedRegex(
-        @"^(?:(?:whisper_backend_init(?:_gpu)?:\s*)?using\s+(?:device:?\s+)?" +
-        @"|(?:[\w-]+:\s*)?backend:\s*|running on:\s*|device\s*[:=]\s*|falling back to\s+)" +
+        @"^(?:(?:[\w-]+:\s*)?(?:using\s+(?:(?:preferred\s+GPU\s+)?backend:\s*|device:\s+)?|backend:\s*)|running on:\s*|device\s*[:=]\s*|falling back to\s+)" +
         @"(?<name>CUDA|Vulkan|ROCm|Metal|cuBLAS|CPU)(?::?(?<index>[0-9]+))?" +
         @"(?:\s+backend|\s+\(CPU-only\))?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

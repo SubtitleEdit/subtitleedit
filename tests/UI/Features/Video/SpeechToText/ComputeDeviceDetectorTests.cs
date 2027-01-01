@@ -76,4 +76,12 @@ public class ComputeDeviceDetectorTests
         Assert.Equal("CPU", first.Device);
         Assert.Equal("Metal", next.Device);
     }
+
+    [Fact]
+    public void DetectsCrispAsrPreferredGpuBackend()
+    {
+        var detector = new ComputeDeviceDetector();
+        detector.Observe("crispasr_init_gpu_backend: using preferred GPU backend: CUDA0");
+        Assert.Equal("CUDA0", detector.Device);
+    }
 }
