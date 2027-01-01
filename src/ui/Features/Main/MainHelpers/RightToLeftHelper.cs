@@ -1,4 +1,5 @@
-﻿using System.Collections.Specialized;
+﻿using System.Collections.Generic;
+using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia;
@@ -50,6 +51,8 @@ internal static class RightToLeftHelper
         TextBlock.TextProperty.Changed.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
         TextBlock.InlinesProperty.Changed.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
         Control.LoadedEvent.AddClassHandler<TextBlock>((block, _) => ApplyTextBlockDirection(block));
+        Run.TextProperty.Changed.AddClassHandler<Run>((run, e) => OnRunTextChanged(run, e));
+        Span.InlinesProperty.Changed.AddClassHandler<Span>((span, e) => OnSpanInlinesChanged(span, e));
     }
 
     private static FlowDirection ModeDirection =>
@@ -87,16 +90,19 @@ internal static class RightToLeftHelper
     {
         WatchInlines(block);
 
-        var hasRightToLeftText = ContainsRightToLeftText(block);
+        var state = GetState(block);
+        var hasRightToLeftText = state.RightToLeftRuns > 0 ||
+            (!string.IsNullOrEmpty(block.Text) && LanguageAutoDetect.ContainsRightToLeftLetter(block.Text));
         if (!hasRightToLeftText && !block.GetValue(DirectionFollowsContentProperty))
         {
             return;
         }
 
         block.SetValue(DirectionFollowsContentProperty, true);
+        var hasNonWhitespaceText = state.NonWhitespaceRuns > 0 || !string.IsNullOrWhiteSpace(block.Text);
         var direction = hasRightToLeftText
             ? FlowDirection.RightToLeft
-            : HasNonWhitespaceText(block)
+            : hasNonWhitespaceText
                 ? FlowDirection.LeftToRight
                 : ModeDirection;
         if (block.FlowDirection != direction)
@@ -105,15 +111,47 @@ internal static class RightToLeftHelper
         }
     }
 
-    // Inline collections whose changes this helper is already listening to, and
-    // the block each belongs to. Previews such as RegexRulesWindow.RenderSegments
-    // clear and refill the same collection, which raises no InlinesProperty
-    // change, so the collection itself has to be watched for the block to keep
-    // following its content.
+    // Inline content is tracked incrementally: previews such as
+    // RegexRulesWindow.RenderSegments add runs one by one, so rescanning every
+    // run on each addition is quadratic in the preview length. Only the runs
+    // that were added, removed or edited are examined; the counts below say
+    // whether the block holds right-to-left or any non-whitespace run text.
+    // Inline-only content leaves TextBlock.Text empty, so the runs themselves
+    // decide: Latin runs are left-to-right content, and only empty or
+    // whitespace-only content falls back to the mode.
+    private sealed class InlineState
+    {
+        public int RightToLeftRuns;
+        public int NonWhitespaceRuns;
+        public readonly HashSet<Run> Runs = new();
+        public InlineCollection? RootInlines;
+    }
+
+    private static readonly ConditionalWeakTable<TextBlock, InlineState> States = new();
     private static readonly ConditionalWeakTable<InlineCollection, TextBlock> WatchedInlines = new();
+    private static readonly ConditionalWeakTable<Run, TextBlock> RunOwners = new();
+    private static readonly ConditionalWeakTable<Span, TextBlock> SpanOwners = new();
+
+    private static InlineState GetState(TextBlock block) => States.GetOrCreateValue(block);
 
     private static void WatchInlines(TextBlock block)
     {
+        var state = GetState(block);
+        if (!ReferenceEquals(state.RootInlines, block.Inlines))
+        {
+            // The whole collection was replaced: its runs no longer belong
+            // to the block, so stop counting them before watching the new one.
+            if (state.RootInlines != null)
+            {
+                foreach (var inline in state.RootInlines)
+                {
+                    RemoveInline(block, inline);
+                }
+            }
+
+            state.RootInlines = block.Inlines;
+        }
+
         if (block.Inlines != null)
         {
             WatchInlines(block, block.Inlines);
@@ -130,10 +168,59 @@ internal static class RightToLeftHelper
         inlines.CollectionChanged += OnInlinesChanged;
         foreach (var inline in inlines)
         {
-            if (inline is Span span)
+            AddInline(block, inline);
+        }
+    }
+
+    private static void AddInline(TextBlock block, object? item)
+    {
+        if (item is Run run)
+        {
+            var state = GetState(block);
+            if (state.Runs.Add(run))
             {
-                WatchInlines(block, span.Inlines);
+                RunOwners.AddOrUpdate(run, block);
+                AddRunCounts(state, run.Text, 1);
             }
+        }
+        else if (item is Span span)
+        {
+            SpanOwners.AddOrUpdate(span, block);
+            WatchInlines(block, span.Inlines);
+        }
+    }
+
+    private static void RemoveInline(TextBlock block, object? item)
+    {
+        if (item is Run run)
+        {
+            var state = GetState(block);
+            if (state.Runs.Remove(run))
+            {
+                RunOwners.Remove(run);
+                AddRunCounts(state, run.Text, -1);
+            }
+        }
+        else if (item is Span span)
+        {
+            SpanOwners.Remove(span);
+            foreach (var inline in span.Inlines)
+            {
+                RemoveInline(block, inline);
+            }
+        }
+    }
+
+    private static void AddRunCounts(InlineState state, string? text, int delta)
+    {
+        if (!string.IsNullOrEmpty(text) && LanguageAutoDetect.ContainsRightToLeftLetter(text))
+        {
+            state.RightToLeftRuns += delta;
+        }
+
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            state.NonWhitespaceRuns += delta;
         }
     }
 
@@ -145,13 +232,39 @@ internal static class RightToLeftHelper
             return;
         }
 
-        if (e.NewItems != null)
+        if (e.Action == NotifyCollectionChangedAction.Reset)
         {
-            foreach (var item in e.NewItems)
+            // Clear() reports no removed items, so forget every tracked run
+            // and recount what the collection holds now.
+            var state = GetState(block);
+            foreach (var run in state.Runs)
             {
-                if (item is Span span)
+                RunOwners.Remove(run);
+            }
+
+            state.Runs.Clear();
+            state.RightToLeftRuns = 0;
+            state.NonWhitespaceRuns = 0;
+            foreach (var inline in inlines)
+            {
+                AddInline(block, inline);
+            }
+        }
+        else
+        {
+            if (e.OldItems != null)
+            {
+                foreach (var item in e.OldItems)
                 {
-                    WatchInlines(block, span.Inlines);
+                    RemoveInline(block, item);
+                }
+            }
+
+            if (e.NewItems != null)
+            {
+                foreach (var item in e.NewItems)
+                {
+                    AddInline(block, item);
                 }
             }
         }
@@ -159,73 +272,40 @@ internal static class RightToLeftHelper
         ApplyTextBlockDirection(block);
     }
 
-    // Inline-only content leaves TextBlock.Text empty, so the runs themselves
-    // decide whether the block holds text at all: Latin runs are left-to-right
-    // content, and only empty or whitespace-only content falls back to the mode.
-    private static bool HasNonWhitespaceText(TextBlock block)
+    private static void OnSpanInlinesChanged(Span span, AvaloniaPropertyChangedEventArgs e)
     {
-        if (!string.IsNullOrWhiteSpace(block.Text))
+        if (!SpanOwners.TryGetValue(span, out var block))
         {
-            return true;
+            return;
         }
 
-        return block.Inlines != null && HasNonWhitespaceText(block.Inlines);
-    }
-
-    private static bool HasNonWhitespaceText(InlineCollection inlines)
-    {
-        foreach (var inline in inlines)
+        if (e.OldValue is InlineCollection oldInlines)
         {
-            if (inline is Run run && !string.IsNullOrWhiteSpace(run.Text))
+            foreach (var inline in oldInlines)
             {
-                return true;
-            }
-
-            if (inline is Span span && HasNonWhitespaceText(span.Inlines))
-            {
-                return true;
+                RemoveInline(block, inline);
             }
         }
 
-        return false;
+        WatchInlines(block, span.Inlines);
+        ApplyTextBlockDirection(block);
     }
 
-    private static bool ContainsRightToLeftText(TextBlock block)
+    // A run edited in place raises no collection change, so its text is
+    // watched directly and only its own contribution is recounted.
+    private static void OnRunTextChanged(Run run, AvaloniaPropertyChangedEventArgs e)
     {
-        if (!string.IsNullOrEmpty(block.Text) && LanguageAutoDetect.ContainsRightToLeftLetter(block.Text))
+        if (!RunOwners.TryGetValue(run, out var block))
         {
-            return true;
+            return;
         }
 
-        return block.Inlines != null && ContainsRightToLeftText(block.Inlines);
+        var state = GetState(block);
+        AddRunCounts(state, e.OldValue as string, -1);
+        AddRunCounts(state, e.NewValue as string, 1);
+        ApplyTextBlockDirection(block);
     }
 
-    private static bool ContainsRightToLeftText(InlineCollection inlines)
-    {
-        foreach (var inline in inlines)
-        {
-            if (inline is Run run && !string.IsNullOrEmpty(run.Text) &&
-                LanguageAutoDetect.ContainsRightToLeftLetter(run.Text))
-            {
-                return true;
-            }
-
-            if (inline is Span span && ContainsRightToLeftText(span.Inlines))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>
-    /// Password fields and the inner text boxes of the numeric and time controls keep
-    /// their left-to-right direction: their content is digits and mask literals, and
-    /// the caret and spinner logic is built around that order. The inner text box of
-    /// an AutoCompleteBox or an editable ComboBox is a plain text field and follows
-    /// its content like any other.
-    /// </summary>
     private static bool IsDirectionExcluded(TextBox box)
     {
         if (box.PasswordChar != default)

@@ -500,6 +500,60 @@ public class RightToLeftEditorTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void TextBlockFollowsRunTextEditedInPlace()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        var run = new Run("English");
+        var block = new TextBlock { Inlines = new InlineCollection { run } };
+        var window = ShowContent(block);
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+
+        // Editing a run in place raises no collection change.
+        run.Text = PersianWithZwnj;
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+
+        run.Text = "English";
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void TextBlockWithManyRunsAddedOneByOneFollowsContent()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        // Previews add runs one by one; direction tracking must stay
+        // incremental instead of rescanning every run on each addition.
+        var block = new SelectableTextBlock { Inlines = new InlineCollection() };
+        var window = ShowContent(block);
+        Settle(window);
+
+        for (var i = 0; i < 8000; i++)
+        {
+            block.Inlines!.Add(new Run("a"));
+        }
+
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+
+        block.Inlines.Add(new Run(PersianWithZwnj));
+        Settle(window);
+        Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+
+        block.Inlines.Clear();
+        block.Inlines.Add(new Run("English"));
+        Settle(window);
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
     public void MenuItemWithRightToLeftHeaderFollowsContent()
     {
         using var settings = new SettingsScope("Appearance.RightToLeft");
