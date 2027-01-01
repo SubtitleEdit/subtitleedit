@@ -8,8 +8,10 @@ namespace LibUiLogicTests.SubtitleLoading;
 
 public class CompressedPgsRecoveryTests
 {
-    [Fact]
-    public void RecoversSeparateImagesAcrossInjectedHeadersAndStopsAtTruncatedTail()
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 1)]
+    public void RecoveryStopsAtTruncatedMember(bool truncateChecksum, int expectedCount)
     {
         var path = Path.GetTempFileName();
         try
@@ -18,6 +20,7 @@ public class CompressedPgsRecoveryTests
             using var file = new MemoryStream();
             byte[] header = [0x50, 0x47, 0, 0, 0, 1, 0, 0, 0, 0];
             file.Write(header);
+            long secondImageEnd = 0;
             for (var i = 0; i < 2; i++)
             {
                 bitmap.Erase(i == 0 ? SKColors.White : SKColors.Yellow);
@@ -52,18 +55,30 @@ public class CompressedPgsRecoveryTests
                     file.Write(bytes, 0, 5);
                     file.Write(header);
                     file.Write(bytes, 5, bytes.Length - 5);
+                    if (i == 1 && secondImageEnd == 0)
+                    {
+                        secondImageEnd = file.Length;
+                    }
                 }
             }
 
-            file.Write([0x78, 0xda, 0x01]);
+            if (truncateChecksum)
+            {
+                file.SetLength(secondImageEnd - 2);
+            }
+            else
+            {
+                file.Write([0x78, 0xda, 0x01]);
+            }
+
             File.WriteAllBytes(path, file.ToArray());
             Assert.True(CompressedPgsRecovery.IsCandidate(path));
             var log = new StringBuilder();
             var images = CompressedPgsRecovery.Load(path, log);
-            Assert.Equal(2, images.Count);
+            Assert.Equal(expectedCount, images.Count);
             Assert.Contains("incomplete", log.ToString());
             BluRaySupParser.SetPlaceholderTimings(images);
-            Assert.True(images[1].StartTime > images[0].EndTime);
+            Assert.True(images[0].EndTime > images[0].StartTime);
             foreach (var image in images)
             {
                 using var decoded = image.GetBitmap();

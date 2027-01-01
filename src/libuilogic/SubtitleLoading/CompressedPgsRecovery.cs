@@ -18,7 +18,7 @@ public static class CompressedPgsRecovery
 
     public static bool IsCandidate(string path)
     {
-        using var file = File.OpenRead(path);
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         Span<byte> header = stackalloc byte[12];
         return file.Length is >= 12 and <= MaxInput && file.ReadAtLeast(header, header.Length) == header.Length &&
                IsHeader(header) && header[10] == 0x78 && header[11] == 0xda;
@@ -30,7 +30,7 @@ public static class CompressedPgsRecovery
 
     public static List<BluRaySupParser.PcsData> Load(string path, StringBuilder log)
     {
-        using var file = File.OpenRead(path);
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         if (file.Length is < 12 or > MaxInput)
         {
             return [];
@@ -131,9 +131,21 @@ public static class CompressedPgsRecovery
     // lengths are available here, so only expose one byte at a time.
     private sealed class MemberStream(byte[] bytes, int length) : MemoryStream(bytes, 0, length, false)
     {
-        public override int Read(byte[] buffer, int offset, int count) =>
-            base.Read(buffer, offset, Math.Min(count, 1));
+        // A normal EOF can make ZLibStream return the entire payload even
+        // when its checksum is missing. Require the inflater to finish first.
+        private int ReadSize(int count)
+        {
+            if (count > 0 && Position == Length)
+            {
+                throw new InvalidDataException("Incomplete compressed PGS member.");
+            }
 
-        public override int Read(Span<byte> buffer) => base.Read(buffer[..Math.Min(buffer.Length, 1)]);
+            return Math.Min(count, 1);
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) =>
+            base.Read(buffer, offset, ReadSize(count));
+
+        public override int Read(Span<byte> buffer) => base.Read(buffer[..ReadSize(buffer.Length)]);
     }
 }
