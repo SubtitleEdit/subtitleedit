@@ -3,6 +3,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -403,8 +404,10 @@ public class RightToLeftEditorTests : IDisposable
     [InlineData(true)]
     public void MainWindowConfiguresBothSubtitleEditors(bool colorTags)
     {
-        using var settings = new SettingsScope("Appearance.SubtitleTextBoxColorTags", "General.LibMpvPath", "Appearance.TextBoxUnicodeButtons");
-        Se.Settings.Appearance.TextBoxUnicodeButtons = ["LRI"];
+        using var settings = new SettingsScope("Appearance.SubtitleTextBoxColorTags", "General.LibMpvPath",
+            "Appearance.TextBoxUnicodeButtons", "Appearance.ShowUnicodeControlCharacters");
+        Se.Settings.Appearance.TextBoxUnicodeButtons = ["LRI", BidiControlButton.VisibilityKey];
+        Se.Settings.Appearance.ShowUnicodeControlCharacters = false;
         Se.Settings.Appearance.SubtitleTextBoxColorTags = colorTags;
         // No video is loaded; suppress the Windows startup download prompt so it
         // cannot disable keyboard input to the main window under test.
@@ -456,7 +459,19 @@ public class RightToLeftEditorTests : IDisposable
                 wrapper.Select(0, 4);
                 TextBoxButtonTestHelper.Click(window, button);
                 Assert.StartsWith("\u2066שלום\u2069", wrapper.Text);
+                var toggle = window.GetVisualDescendants().OfType<ToggleButton>()
+                    .Single(b => b.Content is BidiControlButton.VisibilitySymbol);
+                Assert.False(toggle.IsChecked);
+                TextBoxButtonTestHelper.Click(window, toggle);
+                Assert.True(toggle.IsChecked);
+                Assert.True(Se.Settings.Appearance.ShowUnicodeControlCharacters);
+                Assert.True(box.GetValue(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty));
                 Assert.True(wrapper.IsFocused);
+                Assert.Equal("שלום", wrapper.SelectedText);
+                vm.ToggleUnicodeControlCharactersCommand.Execute(null);
+                Settle(window);
+                Assert.False(toggle.IsChecked);
+                Assert.False(box.GetValue(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty));
             }
         }
         finally

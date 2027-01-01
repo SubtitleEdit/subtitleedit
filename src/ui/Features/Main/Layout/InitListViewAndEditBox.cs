@@ -23,6 +23,7 @@ using Nikse.SubtitleEdit.Logic.ValueConverters;
 using Optris.Icons.Avalonia;
 using ScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility;
 using MenuItem = Avalonia.Controls.MenuItem;
+using ToggleButton = Avalonia.Controls.Primitives.ToggleButton;
 
 namespace Nikse.SubtitleEdit.Features.Main.Layout;
 
@@ -2508,6 +2509,30 @@ public static partial class InitListViewAndEditBox
             vm.RecordSpeechToTextBoxButton = recordSpeechButton;
             vm.UpdateRecordSpeechButtonState();
             buttonPanel.Children.Add(recordSpeechButton);
+        }
+
+        if (Se.Settings.Appearance.TextBoxUnicodeButtons.Contains(BidiControlButton.VisibilityKey))
+        {
+            var hint = Se.Language.Options.Shortcuts.ToggleUnicodeControlCharacters;
+            var toggle = new ToggleButton
+            {
+                Content = BidiControlButton.VisibilitySymbol,
+                Focusable = false,
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                Command = vm.ToggleUnicodeControlCharactersCommand,
+                [!ToggleButton.IsCheckedProperty] = new Binding(nameof(vm.ShowUnicodeControlCharacters))
+                {
+                    Source = vm,
+                    Mode = BindingMode.OneWay,
+                },
+            };
+            AutomationProperties.SetName(toggle, hint);
+            if (Se.Settings.Appearance.ShowHints)
+            {
+                ToolTip.SetTip(toggle, hint);
+            }
+
+            buttonPanel.Children.Add(toggle);
         }
 
         foreach (var choice in BidiControlButton.Choices)

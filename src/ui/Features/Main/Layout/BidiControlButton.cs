@@ -4,6 +4,9 @@ namespace Nikse.SubtitleEdit.Features.Main.Layout;
 
 internal sealed record BidiControlButton(string Label, char Character, string Name, char? Closing = null)
 {
+    internal const string VisibilityKey = "ToggleVisibility";
+    internal const string VisibilitySymbol = "¶";
+
     internal static readonly BidiControlButton[] Choices =
     [
         new("LRM", '\u200E', "Left-to-right mark"),
