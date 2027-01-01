@@ -23,7 +23,7 @@ public class Se
     internal const int CurrentShortcutsMigrationVersion = 6;
     internal const int CurrentLayoutMigrationVersion = 3;
 
-    public static string Version { get; set; } = "v5.6.0-beta7";
+    public static string Version { get; set; } = "v5.6.0-beta8";
 
     public SeGeneral General { get; set; } = new();
     public List<SeShortCut> Shortcuts { get; set; } = new();
