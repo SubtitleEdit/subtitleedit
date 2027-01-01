@@ -17,6 +17,57 @@ public class NOcrCyrillicTests
 
     private static string TestFontName => SKTypeface.Default.FamilyName;
 
+    [Fact]
+    public void ShippedDatabase_ReadsBulgarianComma()
+    {
+        var bitmap = new NikseBitmap2(3, 10);
+        string[] rows = ["###", "###", "###", ".##", "..#", ".##", ".##", "###", "##.", "##."];
+        for (var y = 0; y < rows.Length; y++)
+        {
+            for (var x = 0; x < rows[y].Length; x++)
+            {
+                if (rows[y][x] == '#')
+                {
+                    bitmap.SetPixel(x, y, SKColors.White);
+                }
+            }
+        }
+
+        Assert.Equal(",", LoadCyrillic().GetMatchSingle(bitmap, 24, true, MaxWrongPixels)?.Text);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    public void ShippedDatabase_ReadsLowercaseTeWithAndWithoutCapitals(int top)
+    {
+        var bitmap = new NikseBitmap2(14, 23);
+        for (var y = 0; y < bitmap.Height; y++)
+        {
+            for (var x = 0; x < bitmap.Width; x++)
+            {
+                if (y < 3 || x is >= 5 and <= 8)
+                {
+                    bitmap.SetPixel(x, y, SKColors.White);
+                }
+            }
+        }
+
+        Assert.Equal("т", LoadCyrillic().GetMatchSingle(bitmap, top, true, MaxWrongPixels)?.Text);
+    }
+
+    private static NOcrDb LoadCyrillic()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "Ocr", "Cyrillic.nocr")))
+        {
+            dir = dir.Parent;
+        }
+
+        Assert.NotNull(dir);
+        return new NOcrDb(Path.Combine(dir.FullName, "Ocr", "Cyrillic.nocr"));
+    }
+
     private static NOcrDb Train(string characters)
     {
         var db = new NOcrDb(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".nocr"));
