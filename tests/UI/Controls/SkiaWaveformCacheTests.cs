@@ -143,6 +143,22 @@ public class SkiaWaveformCacheTests
     }
 
     [AvaloniaTheory]
+    [InlineData(1f, SKColorType.Bgra8888)]
+    [InlineData(1.25f, SKColorType.Rgba8888)]
+    [InlineData(2f, SKColorType.Bgra8888)]
+    public void RibbonTilesMatchSinglePath(float scale, SKColorType colorType)
+    {
+        // A canvas backed directly by a bitmap has no SKSurface, so it draws one path.
+        const WaveformDrawStyle style = WaveformDrawStyle.Ribbon;
+        foreach (var start in new[] { 0.0, 10.051, 13.0, 698.0 })
+        {
+            var reference = Render(style, SkiaWaveformCacheMode.None, scale, [start], colorType: colorType, useBitmap: true, width: 1600);
+            var raster = Render(style, SkiaWaveformCacheMode.None, scale, [start], colorType: colorType, width: 1600);
+            AssertSamePicture(reference, raster, style, $"Ribbon at {start}, scale {scale}");
+        }
+    }
+
+    [AvaloniaTheory]
     [InlineData(1f)]
     [InlineData(1.25f)]
     [InlineData(2f)]
@@ -267,7 +283,7 @@ public class SkiaWaveformCacheTests
 
     /// <summary>Renders each start position in order - so a cache sees a real scroll - and returns the last frame.</summary>
     private static byte[] Render(WaveformDrawStyle style, SkiaWaveformCacheMode mode, float scale, double[] starts,
-        bool changeSelection = false, SKColorType colorType = SKColorType.Bgra8888)
+        bool changeSelection = false, SKColorType colorType = SKColorType.Bgra8888, bool useBitmap = false, int width = Width)
     {
         var previousMode = SkiaWaveformRenderer.CacheMode;
         SkiaWaveformRenderer.CacheMode = mode;
@@ -283,13 +299,16 @@ public class SkiaWaveformCacheTests
                 WaveformBackgroundColor = Avalonia.Media.Color.FromArgb(90, 70, 70, 70),
                 WaveformFancyHighColor = Avalonia.Media.Colors.Orange,
             };
-            av.Measure(new Size(Width, Height));
-            av.Arrange(new Rect(0, 0, Width, Height));
+            av.Measure(new Size(width, Height));
+            av.Arrange(new Rect(0, 0, width, Height));
 
             var lines = MakeLines();
             var selection = new List<SubtitleLineViewModel> { lines[4] };
-            using var surface = SKSurface.Create(new SKImageInfo((int)(Width * scale), (int)(Height * scale), colorType, SKAlphaType.Premul));
-            var canvas = surface.Canvas;
+            var info = new SKImageInfo((int)(width * scale), (int)(Height * scale), colorType, SKAlphaType.Premul);
+            using var surface = useBitmap ? null : SKSurface.Create(info);
+            using var bitmap = useBitmap ? new SKBitmap(info) : null;
+            using var direct = bitmap == null ? null : new SKCanvas(bitmap);
+            var canvas = direct ?? surface!.Canvas;
             foreach (var start in starts)
             {
                 if (changeSelection && start != starts[0])
@@ -305,7 +324,12 @@ public class SkiaWaveformCacheTests
                 canvas.Restore();
             }
 
-            using var image = surface.Snapshot();
+            if (bitmap != null)
+            {
+                return bitmap.Bytes;
+            }
+
+            using var image = surface!.Snapshot();
             using var pixels = image.PeekPixels();
             return pixels.GetPixelSpan().ToArray();
         }
