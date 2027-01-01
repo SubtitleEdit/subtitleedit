@@ -22,6 +22,106 @@ namespace UITests.Features.Main;
 /// </summary>
 public class MainWaveformLoadTests
 {
+    [AvaloniaFact]
+    public void RemoveSelectedShotChanges_PreservesGapsAndText_AndPersistsUndoRedo()
+    {
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(video, Guid.NewGuid().ToByteArray().Concat(new byte[70_000]).ToArray());
+            typeof(MainViewModel).GetField("_videoFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(vm, video);
+            var request = vm.BeginWaveformLoad(video, -1);
+            foreach (var start in new[] { 4000, 2500, 1000, 1500 })
+            {
+                vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph("Text", start, start + 1000), null!)
+                {
+                    Number = vm.Subtitles.Count + 1,
+                });
+            }
+
+            Dispatcher.UIThread.RunJobs();
+            vm.SubtitleGrid.SelectedItems!.Clear();
+            vm.SubtitleGrid.SelectedItems.Add(vm.Subtitles[0]);
+            vm.SubtitleGrid.SelectedItems.Add(vm.Subtitles[2]);
+            vm.SubtitleGrid.SelectedItems.Add(vm.Subtitles[3]);
+            vm.Subtitles[0].Text = "Unsaved edit";
+            var subtitleHash = vm.GetFastHash();
+            double[] before = [0.999, 1, 1.75, 2.5, 2.501, 3, 4, 5, 5.001];
+            double[] after = [0.999, 2.501, 3, 5.001];
+            vm.AudioVisualizer!.ShotChanges = [.. before];
+
+            vm.RemoveShotChangesFromSelectedLinesCommand.Execute(null);
+            vm.SaveDetectedShotChanges(request, [9]);
+            Assert.Equal(after, vm.AudioVisualizer.ShotChanges);
+            Assert.Equal(after, ShotChangesHelper.FromDisk(video));
+            Assert.Equal(subtitleHash, vm.GetFastHash());
+
+            // Repeating the command without a matching cut must not add an undo step.
+            vm.RemoveShotChangesFromSelectedLinesCommand.Execute(null);
+            vm.UndoCommand.Execute(null);
+            Assert.Equal(before, vm.AudioVisualizer.ShotChanges);
+            Assert.Equal(before, ShotChangesHelper.FromDisk(video));
+            Assert.Equal("Unsaved edit", vm.Subtitles[0].Text);
+            vm.RedoCommand.Execute(null);
+            Assert.Equal(after, ShotChangesHelper.FromDisk(video));
+            Assert.Equal(subtitleHash, vm.GetFastHash());
+        }
+        finally
+        {
+            ShotChangesHelper.DeleteShotChanges(video, -1);
+            File.Delete(video);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RemoveLastShotChange_UndoRespectsLaterEditsAndNewLoads(bool reload)
+    {
+        var (window, vm) = CreateMainViewModel();
+        var video = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(video, Guid.NewGuid().ToByteArray().Concat(new byte[70_000]).ToArray());
+            typeof(MainViewModel).GetField("_videoFileName", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(vm, video);
+            vm.BeginWaveformLoad(video, -1);
+            vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph("Text", 1000, 2000), null!) { Number = 1 });
+            vm.SelectAndScrollToSubtitle(vm.Subtitles[0]);
+            vm.AudioVisualizer!.ShotChanges = [1.5];
+            ShotChangesHelper.SaveShotChanges(video, [1.5], -1);
+            vm.RemoveShotChangesFromSelectedLinesCommand.Execute(null);
+            Assert.Empty(ShotChangesHelper.FromDisk(video));
+            Assert.False(vm.ShowShotChangesListMenuItem);
+
+            if (reload)
+            {
+                vm.BeginWaveformLoad(video, -1);
+            }
+            else
+            {
+                vm.AudioVisualizer.CurrentVideoPositionSeconds = 3;
+                vm.ToggleShotChangesAtVideoPositionCommand.Execute(null);
+            }
+
+            double[] expected = reload ? [] : [3];
+            vm.UndoCommand.Execute(null);
+            Assert.Equal(expected, vm.AudioVisualizer.ShotChanges);
+            Assert.Equal(expected, ShotChangesHelper.FromDisk(video));
+        }
+        finally
+        {
+            ShotChangesHelper.DeleteShotChanges(video, -1);
+            File.Delete(video);
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(false)]
     [InlineData(true)]

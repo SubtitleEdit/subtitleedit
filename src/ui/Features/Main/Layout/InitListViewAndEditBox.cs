@@ -1513,6 +1513,13 @@ public static partial class InitListViewAndEditBox
                 },
                 new MenuItem
                 {
+                    Header = Se.Language.Main.Menu.RemoveShotChangesFromSelectedLines,
+                    Command = vm.RemoveShotChangesFromSelectedLinesCommand,
+                    DataContext = vm,
+                    [!MenuItem.IsVisibleProperty] = new Binding(nameof(vm.ShowShotChangesListMenuItem)),
+                },
+                new MenuItem
+                {
                     Header = Se.Language.Main.Menu.ShowSelectedLinesEarlierLater,
                     Command = vm.ShowSyncAdjustAllTimesSelectedLinesCommand,
                     DataContext = vm,

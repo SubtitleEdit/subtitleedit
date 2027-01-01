@@ -14838,6 +14838,78 @@ public partial class MainViewModel :
         ShowShotChangesListMenuItem = AudioVisualizer?.ShotChanges?.Count > 0;
     }
 
+    private ShotChangeEdit? _shotChangeEdit;
+
+    [RelayCommand]
+    private void RemoveShotChangesFromSelectedLines()
+    {
+        if (string.IsNullOrEmpty(_videoFileName) || AudioVisualizer?.ShotChanges is not { Count: > 0 } cuts)
+        {
+            return;
+        }
+
+        // Cuts are sorted. Walk the selected intervals once, including both endpoints (#18167).
+        var lines = SubtitleGridSelectedItems.OrderBy(p => p.StartTime).ToList();
+        var remaining = new List<double>();
+        var index = 0;
+        foreach (var cut in cuts)
+        {
+            while (index < lines.Count && lines[index].EndTime.TotalSeconds < cut)
+            {
+                index++;
+            }
+
+            if (index == lines.Count || lines[index].StartTime.TotalSeconds > cut)
+            {
+                remaining.Add(cut);
+            }
+        }
+
+        if (remaining.Count == cuts.Count)
+        {
+            return;
+        }
+
+        RunWithoutChangeDetection(() =>
+        {
+            // Keep a just-typed edit separate even before the next change detection tick.
+            if (_undoRedoManager.UndoList.LastOrDefault()?.Hash != GetUndoRedoHash())
+            {
+                _undoRedoManager.Do(MakeUndoRedoObject(Se.Language.General.Edit));
+            }
+
+            var source = new WaveformRequest(_videoFileName, _audioTrack?.FfIndex ?? -1, _waveformLoadSequence);
+            _shotChangeEdit = new ShotChangeEdit(source, cuts.ToArray(), remaining.ToArray());
+            ApplyShotChanges(remaining);
+            _undoRedoManager.Do(MakeUndoRedoObject(Se.Language.Main.Menu.RemoveShotChangesFromSelectedLines));
+        });
+    }
+
+    private void ApplyShotChanges(List<double> cuts)
+    {
+        AudioVisualizer!.ShotChanges = cuts;
+        SaveShotChangesToDisk(cuts);
+        UpdateShotChangesListMenuItem();
+        _updateAudioVisualizer = true;
+    }
+
+    private void RestoreShotChanges(ShotChangeEdit? target, bool redo)
+    {
+        if (ReferenceEquals(target, _shotChangeEdit))
+        {
+            return;
+        }
+
+        var edit = redo ? target : _shotChangeEdit;
+        _shotChangeEdit = target;
+        // Do not overwrite another video's cuts, a new load, or a later waveform edit.
+        if (edit != null && IsCurrent(edit.Source) && edit.Source.Track == (_audioTrack?.FfIndex ?? -1) &&
+            AudioVisualizer?.ShotChanges is { } cuts && cuts.SequenceEqual(redo ? edit.Before : edit.After))
+        {
+            ApplyShotChanges(new List<double>(redo ? edit.After : edit.Before));
+        }
+    }
+
     [RelayCommand]
     private void GoToPreviousShotChange()
     {
@@ -26975,7 +27047,7 @@ public partial class MainViewModel :
                 return;
             }
 
-            RestoreUndoRedoState(undoRedoObject, scrollToSelected: false);
+            RestoreUndoRedoState(undoRedoObject, scrollToSelected: false, redo: true);
             RestoreSelectionAfterUndoRedo(preRows, preIndex, preRowTop, restoreGridFocus: preFocus == UndoRedoFocus.Grid);
             RestoreUndoRedoFocus(preFocus);
             ShowRedoStatus();
@@ -27132,6 +27204,7 @@ public partial class MainViewModel :
             IsEditOriginalMode = IsEditOriginalMode,
             SubtitleOriginalFormat = _subtitleOriginal?.OriginalFormat,
             VideoOffsetInMs = Se.Settings.General.CurrentVideoOffsetInMs,
+            ShotChanges = _shotChangeEdit,
         };
     }
 
@@ -27140,13 +27213,14 @@ public partial class MainViewModel :
     /// restore the pre-command row at its old viewport height themselves; the history dialog
     /// (which restores several steps in a row) keeps the default.
     /// </param>
-    private void RestoreUndoRedoState(UndoRedoItem undoRedoObject, bool scrollToSelected = true)
+    private void RestoreUndoRedoState(UndoRedoItem undoRedoObject, bool scrollToSelected = true, bool redo = false)
     {
         // The rebuild below swaps the ItemsSource and refills the collection; the scroll anchor
         // must not try to "restore" the view in the middle of that (see SelectAndScrollToRow).
         using var anchorSuspended = SubtitleGrid is { } grid ? TableViewScrollAnchor.GetFor(grid)?.Suspend() : null;
 
         ReplaceSubtitles(undoRedoObject.Subtitles);
+        RestoreShotChanges(undoRedoObject.ShotChanges, redo);
 
         if (Se.Settings.General.CurrentVideoOffsetInMs != undoRedoObject.VideoOffsetInMs)
         {
@@ -34441,6 +34515,8 @@ public partial class MainViewModel :
             // "Keep existing time codes" moves every row and the offset together, so restoring the
             // rows alone would leave the grid shifted by the offset difference.
             hash = hash * 23 + Se.Settings.General.CurrentVideoOffsetInMs.GetHashCode();
+            // A shot edit is undoable but does not make the subtitle file dirty.
+            hash = hash * 23 + (_shotChangeEdit?.GetHashCode() ?? 0);
 
             var count = Subtitles.Count;
             for (var i = 0; i < count; i++)
