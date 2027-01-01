@@ -12,6 +12,12 @@ internal static partial class MacFullScreenMenuInterop
 {
     private const string LibObjC = "/usr/lib/libobjc.A.dylib";
 
+    [LibraryImport(LibObjC)]
+    private static partial IntPtr objc_autoreleasePoolPush();
+
+    [LibraryImport(LibObjC)]
+    private static partial void objc_autoreleasePoolPop(IntPtr pool);
+
     [LibraryImport(LibObjC, StringMarshalling = StringMarshalling.Utf8)]
     private static partial IntPtr objc_getClass(string name);
 
@@ -22,7 +28,7 @@ internal static partial class MacFullScreenMenuInterop
     private static partial IntPtr Send(IntPtr receiver, IntPtr sel);
 
     [LibraryImport(LibObjC, EntryPoint = "objc_msgSend")]
-    private static partial IntPtr SendPtr(IntPtr receiver, IntPtr sel, IntPtr arg);
+    private static partial void SendPtr(IntPtr receiver, IntPtr sel, IntPtr arg);
 
     [LibraryImport(LibObjC, EntryPoint = "objc_msgSend")]
     private static partial IntPtr SendPtrPtr(IntPtr receiver, IntPtr sel, IntPtr arg1, IntPtr arg2);
@@ -48,11 +54,20 @@ internal static partial class MacFullScreenMenuInterop
         {
             NativeLibrary.Load("/System/Library/Frameworks/Foundation.framework/Foundation");
 
-            var key = SendUtf8(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), "NSFullScreenMenuItemEverywhere");
-            var no = SendBool(objc_getClass("NSNumber"), sel_registerName("numberWithBool:"), 0);
-            var values = SendPtrPtr(objc_getClass("NSDictionary"), sel_registerName("dictionaryWithObject:forKey:"), no, key);
-            var defaults = Send(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
-            SendPtr(defaults, sel_registerName("registerDefaults:"), values);
+            // AppKit's event loop is not running yet, so provide our own autorelease pool.
+            var pool = objc_autoreleasePoolPush();
+            try
+            {
+                var key = SendUtf8(objc_getClass("NSString"), sel_registerName("stringWithUTF8String:"), "NSFullScreenMenuItemEverywhere");
+                var no = SendBool(objc_getClass("NSNumber"), sel_registerName("numberWithBool:"), 0);
+                var values = SendPtrPtr(objc_getClass("NSDictionary"), sel_registerName("dictionaryWithObject:forKey:"), no, key);
+                var defaults = Send(objc_getClass("NSUserDefaults"), sel_registerName("standardUserDefaults"));
+                SendPtr(defaults, sel_registerName("registerDefaults:"), values);
+            }
+            finally
+            {
+                objc_autoreleasePoolPop(pool);
+            }
         }
         catch
         {
