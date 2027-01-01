@@ -6,6 +6,25 @@ namespace LibUiLogicTests.Ocr;
 public class NOcrContextTests
 {
     [Theory]
+    [InlineData(2, false, "[Woman Narrating]")]
+    [InlineData(6, false, "[woman Narrating]")]
+    [InlineData(2, true, "[woman Narrating]")]
+    public void SpeakerInitialUsesLocalHeight(int top, bool manual, string expected)
+    {
+        var letters = "[woman Narrating]".Select(c => Letter(c, 19)).ToList();
+        for (var i = 1; i <= 3; i++)
+        {
+            var item = letters[i].ImageSplitterItem!;
+            item.Baseline = 21;
+            item.Top = i == 1 ? top : 6;
+        }
+
+        var initial = letters[1].ImageSplitterItem!;
+        NOcrCaseFixer.FixUppercaseWords(letters, manual ? new HashSet<ImageSplitterItem2> { initial } : null);
+        Assert.Equal(expected, string.Concat(letters.Select(c => c.Text)));
+    }
+
+    [Theory]
     [InlineData(5, 19, false, "y")]
     [InlineData(0, 19, false, "Y")]
     [InlineData(4, 15, false, "Y")]

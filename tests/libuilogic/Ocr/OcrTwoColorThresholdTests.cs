@@ -33,6 +33,23 @@ public class OcrTwoColorThresholdTests
     }
 
     [Theory]
+    [InlineData(128, 160, true)]
+    [InlineData(128, 180, false)]
+    [InlineData(90, 160, false)]
+    public void KeepSparseHalfBrightEdges(int grey, int edges, bool keep)
+    {
+        var bitmap = new NikseBitmap2(100, 10);
+        var edge = new SKColor((byte)grey, (byte)grey, (byte)grey);
+        for (var i = 0; i < 1000; i++)
+        {
+            bitmap.SetPixel(i % 100, i / 100, i < 320 ? SKColors.Black :
+                i < 320 + edges ? edge : SKColors.White);
+        }
+
+        Assert.Equal(keep ? OcrTwoColorThreshold.Default : grey * 3 + 1, OcrTwoColorThreshold.Get(bitmap));
+    }
+
+    [Theory]
     [InlineData(124, 253, 253, 253, 540, 450, true)]
     [InlineData(90, 192, 192, 11, 210, 170, true)]
     [InlineData(124, 253, 253, 253, 80, 450, false)]

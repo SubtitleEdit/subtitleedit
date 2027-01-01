@@ -160,6 +160,17 @@ public class NOcrCaseFixer : INOcrCaseFixer
                 matches[start + 1].Text = "l";
             }
 
+            // The first speaker label can precede reliable capital-height samples.
+            // Compare its initial with two adjacent lowercase bodies on the same line.
+            if (start > 0 && end >= start + 3 && matches[start - 1].Text == "[" &&
+                LowercaseLikeUppercase.Contains(matches[start].Text) &&
+                matches[start].ImageSplitterItem is { HeightAboveBaseline: >= 12 } initial &&
+                manualEntries?.Contains(initial) != true &&
+                IsShortBody(matches[start + 1], initial) && IsShortBody(matches[start + 2], initial))
+            {
+                matches[start].Text = matches[start].Text.ToUpperInvariant();
+            }
+
             // Revisit a leading stroke after the final word breaks are known.
             // A missing space during matching can turn "and I feel" into "and l feel".
             if (end > start && matches[start].Text == "l" &&
@@ -186,6 +197,12 @@ public class NOcrCaseFixer : INOcrCaseFixer
 
             start = end + 1;
         }
+
+        static bool IsShortBody(NOcrChar glyph, ImageSplitterItem2 initial) =>
+            glyph.Text is "a" or "e" or "m" or "n" or "o" or "r" or "s" or "u" &&
+            glyph.ImageSplitterItem is { HeightAboveBaseline: >= 8 } body &&
+            body.Baseline == initial.Baseline && body.Top >= initial.Top + 3 &&
+            body.HeightAboveBaseline <= initial.HeightAboveBaseline * 0.85;
 
         bool IsDialogueStart(int index)
         {

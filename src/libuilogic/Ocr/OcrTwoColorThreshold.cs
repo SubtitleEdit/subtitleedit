@@ -64,7 +64,7 @@ public static class OcrTwoColorThreshold
         var otsu = GetOtsuThreshold(histogram);
         if (otsu <= Default)
         {
-            return GetPaletteThreshold(histogram);
+            return GetPaletteThreshold(histogram, Default);
         }
 
         double kept = 0;
@@ -83,6 +83,13 @@ public static class OcrTwoColorThreshold
             return Default;
         }
 
+        // A sparse half-bright edge in a DVD palette can carry entire strokes.
+        // Keep it when it accounts for at most a quarter of the visible ink.
+        if (otsu > 350 && shadow <= kept / 4 && primaryPixels == 0)
+        {
+            return GetPaletteThreshold(histogram, otsu);
+        }
+
         // Otsu can mistake a colored speaker for a shadow beside white
         // text. Keep the colored line and its less intense edge pixels.
         return primaryPixels > brightPixels * ShadowShare ? Default / 2 : otsu;
@@ -91,7 +98,7 @@ public static class OcrTwoColorThreshold
     // A three-tone DVD palette can have more grey outline than ink.
     // Otsu may separate the black background alone, joining adjacent letters.
     // Only drop the middle tone when it dominates a distinct bright fill.
-    private static int GetPaletteThreshold(double[] histogram)
+    private static int GetPaletteThreshold(double[] histogram, int fallback)
     {
         Span<int> levels = stackalloc int[3];
         var count = 0;
@@ -101,7 +108,7 @@ public static class OcrTwoColorThreshold
             {
                 if (count == levels.Length)
                 {
-                    return Default;
+                    return fallback;
                 }
 
                 levels[count++] = i;
@@ -110,11 +117,16 @@ public static class OcrTwoColorThreshold
 
         if (count != 3 || levels[0] >= Default || levels[1] < Default)
         {
-            return Default;
+            return fallback;
         }
 
         var middle = levels[1];
         var fill = levels[2];
+        if (fallback > Default)
+        {
+            return fill >= 700 && middle * 2 >= fill ? Default : fallback;
+        }
+
         return fill - middle >= 100 && histogram[middle] > histogram[fill] * 1.1 ? middle + 1 : Default;
     }
 
