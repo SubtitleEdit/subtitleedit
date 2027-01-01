@@ -3,6 +3,19 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta9 (1st of January 2027)
+
+* Keep Persian words with zero-width non-joiners together in dialogs and menus - thx alikalhor77
+* Follow right-to-left text in search fields, suggestions and previews while keeping file paths in order
+* Speed up Ribbon waveform redraws and refresh the background after seeking
+* Apply Change speed to all lines by default and expand the help for correcting subtitle drift
+* Prevent duplicate Enter Full Screen items in the macOS Window menu - thx mjuhasz
+* Add missing keyboard shortcuts to Greek menus - thx SpiliosDimakopoulos
+* Update Polish translation - thx potplayer-fanpack
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta8 (1st of January 2027)
 
 * Replace speech directly from a waveform selection
