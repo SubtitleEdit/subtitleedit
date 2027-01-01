@@ -10,9 +10,7 @@ namespace Nikse.SubtitleEdit.Benchmarks;
 
 /// <summary>
 /// The Skia waveform envelope build and fill on its own: the scenery cache is turned off, so every
-/// frame re-runs the per-column peak scan and rasterizes the classic polygon or the fancy strips -
-/// the work a zoom, a seek or a 256 px scroll costs. Each column is a flat step one device pixel
-/// wide (two path points / vertex pairs per column), so one-column peaks keep their full height.
+/// frame re-runs the peak scan and rasterizes the chosen style, as on a zoom or seek.
 /// </summary>
 [MemoryDiagnoser]
 public class SkiaWaveformEnvelopeBenchmarks
@@ -32,7 +30,7 @@ public class SkiaWaveformEnvelopeBenchmarks
     [Params(1600, 3200)]
     public int WidthPx { get; set; }
 
-    [Params(WaveformDrawStyle.Classic, WaveformDrawStyle.Fancy)]
+    [Params(WaveformDrawStyle.Classic, WaveformDrawStyle.Fancy, WaveformDrawStyle.Pens, WaveformDrawStyle.Ribbon)]
     public WaveformDrawStyle Style { get; set; }
 
     [Params(0.1, 1.0)]

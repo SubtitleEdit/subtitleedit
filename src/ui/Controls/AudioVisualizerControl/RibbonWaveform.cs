@@ -8,7 +8,7 @@ namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 internal static class RibbonWaveform
 {
     internal const double OutlineWidth = 1.15;
-    private const int Pitch = 2;
+    internal const int Pitch = 2;
 
     internal readonly record struct Column(double X, double Top, double Bottom);
 

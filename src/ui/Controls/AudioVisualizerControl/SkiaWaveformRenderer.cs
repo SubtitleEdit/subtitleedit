@@ -4,6 +4,7 @@ using SkiaSharp.HarfBuzz;
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
 
@@ -66,6 +67,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         IsAntialias = true,
     };
     private readonly List<RibbonWaveform.Column> _ribbonColumns = new(2048);
+    private readonly SKBitmap?[] _ribbonTiles = new SKBitmap?[8];
     private readonly SKPath _wavePath = new();
     private readonly SKPathEffect _dashShotChange = SKPathEffect.CreateDash(new[] { 4f, 4f }, 0);
     private static readonly SKPathEffect DashCursor = SKPathEffect.CreateDash(new[] { 3f, 3f }, 1.5f);
@@ -129,6 +131,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             _wavePathValid = false;
             _layerPeaks = null;
             _layerFrame.Peaks = null;
+            ReleaseRibbonTiles();
             _targetPixels?.Dispose();
             _targetPixels = null;
             _selectionImage?.Dispose();
@@ -300,6 +303,11 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         // Copy the extended view only when drawing the scenery, never on a cache hit.
         var f = _layerFrame;
         source.CopyViewStateTo(f);
+        if (f.DrawStyle != WaveformDrawStyle.Ribbon || f.Peaks == null || f.DisplayMode == WaveformDisplayMode.OnlySpectrogram)
+        {
+            ReleaseRibbonTiles();
+        }
+
         f.Width = _layerWidth;
         var devicePixelsPerSecond = f.PixelsPerSecond * _scale;
         f.StartSeconds = devicePixelsPerSecond > 0 ? anchorColumn / devicePixelsPerSecond : source.StartSeconds;
@@ -718,6 +726,15 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         canvas.DrawVertices(SKVertexMode.TriangleStrip, _lowerPoints, _lowerColors, _vertices);
     }
 
+    private void ReleaseRibbonTiles(int keep = 0)
+    {
+        for (var i = keep; i < _ribbonTiles.Length && _ribbonTiles[i] != null; i++)
+        {
+            _ribbonTiles[i]!.Dispose();
+            _ribbonTiles[i] = null;
+        }
+    }
+
     private void DrawRibbonWaveform(SKCanvas canvas, SkiaWaveformFrame f, double originColumn, ReadOnlySpan<WavePeak2> peaks)
     {
         if (f.PixelsPerSecond <= 0)
@@ -734,20 +751,20 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         }
 
         _wavePath.Rewind();
-        _wavePath.MoveTo((float)columns[0].X, (float)columns[0].Top);
-        for (var i = 1; i < columns.Count; i++)
+        var count = columns.Count;
+        if (_upperPoints.Length < 2 * count)
         {
-            var column = columns[i];
-            _wavePath.LineTo((float)column.X, (float)column.Top);
+            _upperPoints = new SKPoint[2 * count];
         }
 
-        for (var i = columns.Count - 1; i >= 0; i--)
+        for (var i = 0; i < count; i++)
         {
             var column = columns[i];
-            _wavePath.LineTo((float)column.X, (float)column.Bottom);
+            _upperPoints[i] = new SKPoint((float)column.X, (float)column.Top);
+            _upperPoints[2 * count - 1 - i] = new SKPoint((float)column.X, (float)column.Bottom);
         }
 
-        _wavePath.Close();
+        _wavePath.AddPoly(_upperPoints.AsSpan(0, 2 * count), true);
         _wavePathValid = true;
 
         var color = AsAvaloniaColor(f.WaveformColor);
@@ -757,10 +774,116 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             [AsSkiaColor(edge), AsSkiaColor(center), AsSkiaColor(edge)], [0, 0.5f, 1], SKShaderTileMode.Clamp);
         _roundFill.Color = SKColors.White;
         _roundFill.Shader = gradient;
-        canvas.DrawPath(_wavePath, _roundFill);
-        _roundFill.Shader = null;
         _ribbonOutline.Color = AsSkiaColor(outline);
-        canvas.DrawPath(_wavePath, _ribbonOutline);
+        if (!TryDrawRibbonTiles(canvas, count))
+        {
+            ReleaseRibbonTiles();
+            canvas.DrawPath(_wavePath, _roundFill);
+            canvas.DrawPath(_wavePath, _ribbonOutline);
+        }
+        _roundFill.Shader = null;
+    }
+
+    // Rasterizing the antialiased fill and round stroke dominates a Ribbon rebuild.
+    // Give each worker a private copy of its background and grid. Only the render
+    // thread touches the destination canvas, and the full path stays available for selection.
+    private bool TryDrawRibbonTiles(SKCanvas canvas, int count)
+    {
+        var matrix = canvas.TotalMatrix;
+        if (count < 320 || Environment.ProcessorCount < 2 || _scale < 1 ||
+            matrix != SKMatrix.CreateScaleTranslation(_scale, _scale, matrix.TransX, 0) ||
+            matrix.TransX != MathF.Round(matrix.TransX) || canvas.Surface is not { } surface ||
+            !surface.PeekPixels(_targetPixels ??= new SKPixmap()))
+        {
+            return false;
+        }
+
+        var info = _targetPixels.Info;
+        _targetPixels.Reset();
+        if (info.ColorType is not (SKColorType.Bgra8888 or SKColorType.Rgba8888) ||
+            info.AlphaType != SKAlphaType.Premul || info.ColorSpace != null)
+        {
+            return false;
+        }
+
+        var width = info.Width;
+        // Narrow paths can change Skia's antialiasing at high DPI. Increase the
+        // minimum tile width in logical pixels as well as scaling it to device pixels.
+        var minWidth = (int)(256 * _scale * _scale);
+        var tiles = Math.Min(Math.Min(_ribbonTiles.Length, Environment.ProcessorCount), width / minWidth);
+        if (tiles < 2)
+        {
+            return false;
+        }
+
+        ReleaseRibbonTiles(tiles);
+
+        // Clip outside the final tile so Skia's edge coverage at the seam is
+        // computed with both neighboring segments present.
+        const int bleed = 8;
+        var step = (width + tiles - 1) / tiles;
+        for (var i = 0; i < tiles; i++)
+        {
+            var left = Math.Max(0, i * step - bleed);
+            var right = Math.Min(width, (i + 1) * step + bleed);
+            var tileInfo = info.WithSize(right - left, info.Height);
+            var tile = _ribbonTiles[i];
+            if (tile == null || tile.Info != tileInfo)
+            {
+                tile = new SKBitmap(tileInfo);
+                _ribbonTiles[i]?.Dispose();
+                _ribbonTiles[i] = tile;
+            }
+
+            if (!surface.ReadPixels(tileInfo, tile.GetPixels(), tile.RowBytes, left, 0))
+            {
+                return false;
+            }
+
+            // Even a tile past the last peak gets a new background without a path draw.
+            tile.NotifyPixelsChanged();
+        }
+
+        Parallel.For(0, tiles, i =>
+        {
+            var left = Math.Max(0, i * step - bleed);
+            var tile = _ribbonTiles[i]!;
+            var x = matrix.TransX - left;
+            var first = Math.Max(0, (int)Math.Floor((-x / _scale - _upperPoints[0].X) / RibbonWaveform.Pitch) - 2);
+            var end = Math.Min(count, (int)Math.Ceiling(((tile.Width - x) / _scale - _upperPoints[0].X) / RibbonWaveform.Pitch) + 3);
+            if (end <= first)
+            {
+                return;
+            }
+
+            using var path = new SKPath();
+            path.AddPoly(_upperPoints.AsSpan(first, end - first), false);
+            for (var j = 2 * count - end; j < 2 * count - first; j++)
+            {
+                path.LineTo(_upperPoints[j]);
+            }
+            path.Close();
+
+            using var local = new SKCanvas(tile);
+            local.Translate(x, 0);
+            local.Scale(_scale);
+            local.DrawPath(path, _roundFill);
+            local.DrawPath(path, _ribbonOutline);
+        });
+
+        canvas.Save();
+        canvas.ResetMatrix();
+        _layerPaint.BlendMode = SKBlendMode.Src;
+        for (var i = 0; i < tiles; i++)
+        {
+            var x = i * step;
+            var offset = i == 0 ? 0 : bleed;
+            var length = Math.Min(step, width - x);
+            canvas.DrawBitmap(_ribbonTiles[i], SKRect.Create(offset, 0, length, info.Height),
+                SKRect.Create(x, 0, length, info.Height), _layerPaint);
+        }
+        canvas.Restore();
+        return true;
     }
 
     private static Avalonia.Media.Color AsAvaloniaColor(SKColor color) =>
