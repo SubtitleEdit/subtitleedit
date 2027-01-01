@@ -1,6 +1,7 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace Nikse.SubtitleEdit.Core.SubtitleFormats
@@ -27,7 +28,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 sb.AppendLine("    {");
 
                 sb.Append("      \"id\":");
-                sb.Append(count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                sb.Append(count.ToString(CultureInfo.InvariantCulture));
                 sb.AppendLine(",");
 
                 sb.Append("      \"text\": \"");
@@ -74,51 +75,43 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var text = Json.ReadTag(s, "text");
 
                 var instances = parser.GetArrayElementsByName(s, "instances");
-                if (instances.Count > 0)
-                {
-                    var start = Json.ReadTag(s, "start");
-                    var end = Json.ReadTag(s, "end");
-
-                    if (!string.IsNullOrEmpty(start) && !string.IsNullOrEmpty(end))
-                    {
-                        var startArr = start.Split(':', '.');
-                        var endArr = end.Split(':', '.');
-
-                        if (startArr.Length == 4 && endArr.Length == 4)
-                        {
-                            try
-                            {
-                                startArr[3] = startArr[3].PadRight(3, '0');
-                                endArr[3] = endArr[3].PadRight(3, '0');
-
-                                var startTime = DecodeTimeCodeMsFourParts(startArr);
-                                var endTime = DecodeTimeCodeMsFourParts(endArr);
-
-                                subtitle.Paragraphs.Add(new Paragraph(startTime, endTime, Json.DecodeJsonText(text)));
-
-                            }
-                            catch
-                            {
-                                _errorCount++;
-                            }
-                        }
-                        else
-                        {
-                            _errorCount++;
-                        }
-                    }
-                    else
-                    {
-                        _errorCount++;
-                    }
-                }
-                else
+                if (text == null || instances.Count == 0 ||
+                    !TryReadTimestamp(Json.ReadTag(s, "start"), out var start) ||
+                    !TryReadTimestamp(Json.ReadTag(s, "end"), out var end))
                 {
                     _errorCount++;
+                    continue;
                 }
+
+                subtitle.Paragraphs.Add(new Paragraph(Json.DecodeJsonText(text), start, end));
             }
 
             subtitle.Renumber();
+        }
+
+        // Video Indexer omits the fraction at whole seconds. Also accept the colon
+        // separator supported by the previous reader.
+        private static readonly string[] MinuteSecondFormats = { @"m\:s", @"m\:s\.FFFFFFF", @"m\:s\:FFFFFFF" };
+
+        private static bool TryReadTimestamp(string value, out double milliseconds)
+        {
+            milliseconds = 0;
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
+            // The hours in an exported transcript can exceed TimeSpan's 23-hour field.
+            var colon = value.IndexOf(':');
+            if (colon < 1 ||
+                !int.TryParse(value.AsSpan(0, colon), NumberStyles.None, CultureInfo.InvariantCulture, out var hours) ||
+                !TimeSpan.TryParseExact(value.AsSpan(colon + 1), MinuteSecondFormats, CultureInfo.InvariantCulture, out var rest))
+            {
+                return false;
+            }
+
+            milliseconds = hours * 3600.0 * TimeCode.BaseUnit + rest.TotalMilliseconds;
+            return milliseconds <= TimeCode.MaxSupportedTotalMilliseconds;
         }
     }
 }
