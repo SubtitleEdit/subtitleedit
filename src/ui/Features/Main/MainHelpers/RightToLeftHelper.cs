@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -58,9 +59,39 @@ internal static class RightToLeftHelper
     private static FlowDirection ModeDirection =>
         Se.Settings.Appearance.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
+    // File paths keep left-to-right component order even when a folder name
+    // is right-to-left: one Persian folder must not move the file name to
+    // the far left and the root slash to the far right. Path controls opt
+    // out through KeepLeftToRight, and path-shaped content is also detected
+    // so editable path fields stay left-to-right without extra wiring.
+    private static readonly AttachedProperty<bool> KeepLeftToRightProperty =
+        AvaloniaProperty.RegisterAttached<Control, bool>("KeepLeftToRight", typeof(RightToLeftHelper));
+
+    internal static void KeepLeftToRight(Control control)
+    {
+        control.SetValue(KeepLeftToRightProperty, true);
+        control.FlowDirection = FlowDirection.LeftToRight;
+    }
+
+    private static bool IsFilePath(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var trimmed = text.Trim();
+        return trimmed.StartsWith('/') ||
+               trimmed.StartsWith('\\') ||
+               trimmed.StartsWith("~/", StringComparison.Ordinal) ||
+               trimmed.Contains("://", StringComparison.Ordinal) ||
+               (trimmed.Length > 2 && char.IsAsciiLetter(trimmed[0]) && trimmed[1] == ':' &&
+                (trimmed[2] == '\\' || trimmed[2] == '/'));
+    }
+
     private static void ApplyTextBoxDirection(TextBox box)
     {
-        if (IsDirectionExcluded(box))
+        if (IsDirectionExcluded(box) || box.GetValue(KeepLeftToRightProperty) || IsFilePath(box.Text))
         {
             // Also undo a flip from before the box became excluded - an API key box
             // gets its PasswordChar after its text binding is set up.
@@ -91,6 +122,17 @@ internal static class RightToLeftHelper
         WatchInlines(block);
 
         var state = GetState(block);
+        if (block.GetValue(KeepLeftToRightProperty) || IsFilePath(block.Text))
+        {
+            block.SetValue(DirectionFollowsContentProperty, true);
+            if (block.FlowDirection != FlowDirection.LeftToRight)
+            {
+                block.FlowDirection = FlowDirection.LeftToRight;
+            }
+
+            return;
+        }
+
         var hasRightToLeftText = state.RightToLeftRuns > 0 ||
             (!string.IsNullOrEmpty(block.Text) && LanguageAutoDetect.ContainsRightToLeftLetter(block.Text));
         if (!hasRightToLeftText && !block.GetValue(DirectionFollowsContentProperty))

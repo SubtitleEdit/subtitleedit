@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
+using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
@@ -1222,14 +1223,16 @@ public static class InitMenu
             foreach (var item in items)
             {
                 var (header, tooltip, command, parameter) = itemFactory(item);
+                var headerBlock = new TextBlock
+                {
+                    Text = header,
+                    TextTrimming = TextTrimming.PrefixCharacterEllipsis,
+                    MaxWidth = 600,
+                };
+                RightToLeftHelper.KeepLeftToRight(headerBlock);
                 var menuItem = new MenuItem
                 {
-                    Header = new TextBlock
-                    {
-                        Text = header,
-                        TextTrimming = TextTrimming.PrefixCharacterEllipsis,
-                        MaxWidth = 600,
-                    },
+                    Header = headerBlock,
                     Command = command,
                     CommandParameter = parameter,
                     [ToolTip.TipProperty] = tooltip,

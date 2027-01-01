@@ -1,3 +1,4 @@
+using System;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
@@ -586,6 +587,36 @@ public class RightToLeftEditorTests : IDisposable
         block.Inlines = persian;
         Settle(window);
         Assert.Equal(FlowDirection.RightToLeft, block.FlowDirection);
+    }
+
+    [AvaloniaFact]
+    public void MixedScriptFilePathKeepsLeftToRightVisualOrder()
+    {
+        using var settings = new SettingsScope("Appearance.RightToLeft");
+        Se.Settings.Appearance.RightToLeft = false;
+        RightToLeftHelper.RegisterTextDirectionHandlers();
+
+        // Recent-file header configuration from InitMenu.PopulateRecentMenu.
+        const string path = "/Users/me/فیلم/movie.srt";
+        var block = new TextBlock
+        {
+            Text = path,
+            TextTrimming = TextTrimming.PrefixCharacterEllipsis,
+            MaxWidth = 600,
+        };
+        RightToLeftHelper.KeepLeftToRight(block);
+        var box = new TextBox { Text = path };
+        var window = ShowContent(new StackPanel { Children = { block, box } });
+        Settle(window);
+
+        Assert.Equal(FlowDirection.LeftToRight, block.FlowDirection);
+        Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+
+        // Visual order: the root slash stays left of the file name.
+        var line = block.TextLayout.TextLines[0];
+        var slash = line.GetTextBounds(0, 1)[0].Rectangle;
+        var fileName = line.GetTextBounds(path.IndexOf("movie", StringComparison.Ordinal), 5)[0].Rectangle;
+        Assert.True(slash.X < fileName.X, $"slash at {slash.X}, file name at {fileName.X}");
     }
 
     [AvaloniaFact]
