@@ -64,6 +64,9 @@ namespace Nikse.SubtitleEdit
             // font without a family name - no window, no error log (Ubuntu 26.04 user report).
             FontconfigFamilyGuard.Apply();
 
+            // Must run before Avalonia starts NSApplication, which is when AppKit builds its menus.
+            Nikse.SubtitleEdit.Features.Main.Layout.MacFullScreenMenuInterop.DisableAutomaticFullScreenMenuItem();
+
             // Child processes inherit the error mode, so a crashing Whisper engine/ffmpeg exits
             // instead of hanging on a Windows "has stopped working" dialog (stalling batch jobs).
             if (OperatingSystem.IsWindows())
