@@ -24,9 +24,7 @@ public partial class ChangeSpeedViewModel : ObservableObject
     private IList<int>? _selectedIndices;
     private Action<double, bool, bool, bool>? _binaryApplyCallback;
 
-    // Snapshot of the subtitle times when the dialog opened. Both "Apply" and "Change" (OK)
-    // recompute from this snapshot (original x factor), so applying repeatedly - e.g. Apply
-    // then Change - is idempotent and never compounds the factor.
+    // Repeated applications use the opening times so the speed factor never compounds.
     private List<(double Start, double End)>? _originalTimes;
 
     public Window? Window { get; set; }
@@ -55,10 +53,9 @@ public partial class ChangeSpeedViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Done()
+    private void Close()
     {
-        // Changes are already applied via Apply; Done just closes. OkPressed signals the
-        // caller that timings may have changed so it can refresh (e.g. the audio visualizer).
+        // Signal the caller to refresh the audio visualizer without applying the speed again.
         OkPressed = true;
         Window?.Close();
     }
@@ -85,13 +82,6 @@ public partial class ChangeSpeedViewModel : ObservableObject
     private void SaveSettings()
     {
         Se.Settings.Synchronization.ChangeSpeedPercent = SpeedPercent;
-        if (IsSelectionAvailable)
-        {
-            Se.Settings.Synchronization.ChangeSpeedLineSelectionChoice =
-                AdjustSelectedLinesAndForward ? "SelectedAndForward" :
-                AdjustSelectedLines ? "Selected" : "All";
-        }
-
         Se.SaveSettings();
     }
 
@@ -133,44 +123,12 @@ public partial class ChangeSpeedViewModel : ObservableObject
             .Select(s => (s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds))
             .ToList();
         IsSelectionAvailable = selectedIndices.Count > 0;
-        SetDefaultScope(IsSelectionAvailable);
     }
 
     internal void Initialize(bool isSelectionAvailable, Action<double, bool, bool, bool> binaryApplyCallback)
     {
         IsSelectionAvailable = isSelectionAvailable;
-        SetDefaultScope(isSelectionAvailable);
         _binaryApplyCallback = binaryApplyCallback;
-    }
-
-    // Default to "selected lines" when a selection is available (mirrors the Adjust all times
-    // dialog), otherwise "all lines". With a selection, the last used scope is restored.
-    private void SetDefaultScope(bool isSelectionAvailable)
-    {
-        var choice = Se.Settings.Synchronization.ChangeSpeedLineSelectionChoice;
-        if (isSelectionAvailable && !string.IsNullOrEmpty(choice))
-        {
-            AdjustAll = choice == "All";
-            AdjustSelectedLines = choice == "Selected";
-            AdjustSelectedLinesAndForward = choice == "SelectedAndForward";
-            if (AdjustAll || AdjustSelectedLines || AdjustSelectedLinesAndForward)
-            {
-                return;
-            }
-        }
-
-        if (isSelectionAvailable)
-        {
-            AdjustSelectedLines = true;
-            AdjustAll = false;
-            AdjustSelectedLinesAndForward = false;
-        }
-        else
-        {
-            AdjustAll = true;
-            AdjustSelectedLines = false;
-            AdjustSelectedLinesAndForward = false;
-        }
     }
 
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/change-speed");

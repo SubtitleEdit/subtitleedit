@@ -2452,8 +2452,7 @@ public partial class BinaryEditViewModel : ObservableObject
             });
         }
 
-        // Snapshot the original times so Apply/Change recompute from them (idempotent) instead
-        // of compounding the factor when both Apply and Change (OK) are used.
+        // Recompute from the original times so repeated clicks on Apply never compound the factor.
         var originalTimes = Subtitles.ToDictionary(
             s => s,
             s => (s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds));
@@ -2490,7 +2489,7 @@ public partial class BinaryEditViewModel : ObservableObject
         }
 
         // The dialog applies via this callback (Apply), so there is nothing to re-apply here
-        // when it closes with Done - re-applying compounded the factor.
+        // when it closes - re-applying compounded the factor.
         await _windowService.ShowDialogAsync<ChangeSpeedWindow, ChangeSpeedViewModel>(Window, vm => { vm.Initialize(selectedIndices.Count > 0, ApplySpeed); });
     }
 

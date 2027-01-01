@@ -13,10 +13,10 @@ If every line is off by the same amount, use [Adjust all times](adjust-all-times
 ## How to correct drift
 
 1. Find a line near the end of the video. Compare its start time in the subtitle grid with the moment you hear the dialogue.
-2. Open **Synchronization → Change speed...** and choose **Adjust all** for the whole file. If a row is selected, the window may open with **Adjust selected lines** active.
+2. Open **Synchronization → Change speed...** and check which lines to adjust. **Adjust all** is the default each time, even when a row is selected in the grid.
 3. Enter a **Speed in %** above 100 to show subtitles **earlier**, or below 100 to show them **later**.
-4. Click **Apply** and check the new times in the grid. To fine-tune the result, change the percentage and click **Apply** again. Each attempt uses the times from when you opened the window.
-5. Click **Done** to close the window. **Done** alone does not apply the value you entered.
+4. Click **Apply** or press **Enter** in the speed field. Check the new times in the grid. To fine-tune the result, change the percentage and click **Apply** again. Each attempt uses the times from when you opened the window.
+5. Click **Close** when you are finished. This keeps changes you already applied and ignores any percentage you typed since then.
 
 ## Examples
 
@@ -42,7 +42,7 @@ All three options scale times from 00:00:00. Even the first selected line can mo
 
 ## Speed settings
 
-**Speed in %** accepts values from 1 to 1000. The initial value is 100. Subtitle Edit remembers the last percentage you applied and the scope you chose when lines were selected.
+**Speed in %** accepts values from 1 to 1000. The initial value is 100. Subtitle Edit remembers the last percentage you applied.
 
 **From drop-frame value** sets the speed to 100.1001%. **To drop-frame value** sets it to 99.9001%. Click **Apply** after choosing a preset.
 

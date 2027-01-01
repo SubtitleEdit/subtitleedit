@@ -15608,7 +15608,7 @@ public partial class MainViewModel :
             .ToList();
 
         // The dialog applies the change itself (idempotently, from a snapshot taken when it
-        // opened) via Apply, so we must not re-apply here. Done just signals via OkPressed
+        // opened) via Apply, so we must not re-apply here. Close signals via OkPressed
         // that timings may have changed so the audio visualizer can refresh.
         var result = await ShowDialogAsync<ChangeSpeedWindow, ChangeSpeedViewModel>(vm => { vm.Initialize(Subtitles, selectedIndices); });
         if (result.OkPressed)

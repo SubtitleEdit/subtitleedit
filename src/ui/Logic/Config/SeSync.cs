@@ -14,9 +14,7 @@ public class SeSync
     public int SyncToAudioMaxOffsetSeconds { get; set; } = 120;
     public bool SyncToAudioTryFrameRates { get; set; } = true;
 
-    // Last used Change speed values ("All", "Selected", "SelectedAndForward"; empty = default by selection).
     public double ChangeSpeedPercent { get; set; } = 100.0;
-    public string ChangeSpeedLineSelectionChoice { get; set; } = string.Empty;
 
     // Height of the drag-resizable waveform under the video in the sync dialogs (issue #14414).
     public double SetSyncPointWaveformHeight { get; set; } = 80;

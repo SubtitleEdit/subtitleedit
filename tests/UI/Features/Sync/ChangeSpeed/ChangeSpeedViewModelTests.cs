@@ -17,17 +17,15 @@ public class ChangeSpeedViewModelTests
         };
 
     [Fact]
-    public void ApplyThenDone_DoesNotCompoundTheFactor()
+    public void ApplyThenClose_DoesNotCompoundTheFactor()
     {
-        // The dialog is Apply + Done: Apply commits once (125% -> x0.8) and Done just closes
-        // without re-applying, so the factor is never applied twice.
         var subtitles = OneLine();
         var vm = new ChangeSpeedViewModel();
         vm.Initialize(subtitles, new List<int>());
         vm.SpeedPercent = 125.0;
 
         vm.ApplyCommand.Execute(null);
-        vm.DoneCommand.Execute(null);
+        vm.CloseCommand.Execute(null);
 
         Assert.Equal(800, subtitles[0].StartTime.TotalMilliseconds, 3);
         Assert.Equal(2400, subtitles[0].EndTime.TotalMilliseconds, 3);
@@ -51,15 +49,14 @@ public class ChangeSpeedViewModelTests
     }
 
     [Fact]
-    public void Done_WithoutApply_LeavesTimesUnchanged()
+    public void Close_WithoutApply_LeavesTimesUnchanged()
     {
-        // Done only closes; the change is committed by Apply, so closing without Apply is a no-op.
         var subtitles = OneLine();
         var vm = new ChangeSpeedViewModel();
         vm.Initialize(subtitles, new List<int>());
         vm.SpeedPercent = 125.0;
 
-        vm.DoneCommand.Execute(null);
+        vm.CloseCommand.Execute(null);
 
         Assert.Equal(1000, subtitles[0].StartTime.TotalMilliseconds, 3);
         Assert.Equal(3000, subtitles[0].EndTime.TotalMilliseconds, 3);
