@@ -1,7 +1,9 @@
 using System;
+using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Presenters;
+using Avalonia.Data.Converters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -22,6 +24,7 @@ using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.Logic.ValueConverters;
 
 namespace UITests.Features.Main;
 
@@ -272,6 +275,62 @@ public class RightToLeftEditorTests : IDisposable
         Assert.Equal(FlowDirection.RightToLeft, box.FlowDirection);
         box.Text = "English";
         Assert.Equal(FlowDirection.LeftToRight, box.FlowDirection);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BidiMarkersPreserveTextSelectionAndDeletion(bool colorTags)
+    {
+        const string controls = "\u061C\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069";
+        var (window, box, presenter) = Show(colorTags, "a\u200Fb");
+        var hiddenWidth = presenter.TextLayout.Width;
+        box.SelectionStart = 1;
+        box.SelectionEnd = 2;
+        box.SetValue(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty, true);
+        Settle(window);
+        Assert.True(presenter.TextLayout.Width > hiddenWidth + box.FontSize);
+        Assert.Equal("\u200F", box.SelectedText);
+        window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, string.Empty);
+        Assert.Equal("ab", box.Text);
+
+        foreach (var control in controls)
+        {
+            box.Text = control.ToString();
+            Settle(window);
+            Assert.True(presenter.TextLayout.WidthIncludingTrailingWhitespace > box.FontSize,
+                $"No marker for U+{(int)control:X4}");
+            Assert.Equal(control.ToString(), box.Text);
+        }
+
+        box.Text = "a\u200Fb";
+        box.SetValue(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty, false);
+        Settle(window);
+        Assert.Equal(hiddenWidth, presenter.TextLayout.Width);
+    }
+
+    [AvaloniaFact]
+    public void GridMarkersPreserveTextAndFormattingInEveryMode()
+    {
+        using var settings = new SettingsScope("Appearance.SubtitleGridFormattingType");
+        IMultiValueConverter converter = new TextWithSubtitleSyntaxHighlightingConverter();
+        InlineCollection Convert(bool show) => (InlineCollection)converter.Convert(
+            new object?[] { "<i>abc\u202Bسلام\u202C!</i>", show }, typeof(InlineCollection), null, CultureInfo.InvariantCulture)!;
+
+        foreach (var mode in Enum.GetValues<SubtitleGridFormattingTypes>())
+        {
+            Se.Settings.Appearance.SubtitleGridFormattingType = (int)mode;
+            var hidden = Convert(false).OfType<Run>().ToList();
+            var shown = Convert(true).OfType<Run>().ToList();
+            Assert.Equal(string.Concat(hidden.Select(r => r.Text)), string.Concat(shown.Select(r => r.Text)));
+            Assert.Equal(new[] { "\u202B", "\u202C" },
+                shown.Where(r => r.FontFamily == BidiMarkers.Font).Select(r => r.Text));
+            Assert.DoesNotContain(hidden, r => r.FontFamily == BidiMarkers.Font);
+            if (mode == SubtitleGridFormattingTypes.ShowFormatting)
+            {
+                Assert.Equal(FontStyle.Italic, shown.Single(r => r.Text == "سلام").FontStyle);
+            }
+        }
     }
 
     [AvaloniaTheory]

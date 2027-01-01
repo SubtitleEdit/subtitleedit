@@ -15,7 +15,7 @@ using Nikse.SubtitleEdit.UiLogic.SpellCheck;
 
 namespace Nikse.SubtitleEdit.Logic.ValueConverters;
 
-public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
+public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter, IMultiValueConverter
 {
     private ISpellCheckManager? _spellCheckManager;
 
@@ -121,6 +121,50 @@ public class TextWithSubtitleSyntaxHighlightingConverter : IValueConverter
 
     // The characters that end an HTML tag name - a literal array here would be allocated per tag.
     private static readonly char[] TagNameDelimiters = { ' ', '\t', '\r', '\n' };
+
+    object IMultiValueConverter.Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var lines = (InlineCollection)Convert(values[0], targetType, parameter, culture);
+        if (values[1] is true)
+        {
+            // Split after formatting and spell checking so both still see the source text.
+            for (var index = lines.Count - 1; index >= 0; index--)
+            {
+                if (lines[index] is not Run { Text: { } text } run)
+                {
+                    continue;
+                }
+
+                var end = text.Length;
+                for (var i = end - 1; i >= 0; i--)
+                {
+                    if (!BidiMarkers.IsControl(text[i]))
+                    {
+                        continue;
+                    }
+
+                    if (i + 1 < end)
+                    {
+                        lines.Insert(index + 1, CreateRunFromTemplate(run, text[(i + 1)..end]));
+                    }
+
+                    lines.Insert(index + 1, new Run(text[i].ToString()) { FontFamily = BidiMarkers.Font });
+                    end = i;
+                }
+
+                if (end == 0)
+                {
+                    lines.RemoveAt(index);
+                }
+                else if (end < text.Length)
+                {
+                    run.Text = text[..end];
+                }
+            }
+        }
+
+        return lines;
+    }
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

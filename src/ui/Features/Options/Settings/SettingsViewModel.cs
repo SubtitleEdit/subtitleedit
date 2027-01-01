@@ -520,6 +520,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private double _textBoxFontSize;
     [ObservableProperty] private bool _textBoxFontBold;
     [ObservableProperty] private bool _textBoxColorTags;
+    [ObservableProperty] private bool _showUnicodeControlCharacters;
     [ObservableProperty] private bool _textBoxLiveSpellCheck;
     [ObservableProperty] private bool _subtitleGridLiveSpellCheck;
     [ObservableProperty] private bool _subtitleGridFormattingIgnoreFontSize;
@@ -1170,6 +1171,7 @@ public partial class SettingsViewModel : ObservableObject
         TextBoxFontSize = appearance.SubtitleTextBoxFontSize;
         TextBoxFontBold = appearance.SubtitleTextBoxFontBold;
         TextBoxColorTags = appearance.SubtitleTextBoxColorTags;
+        ShowUnicodeControlCharacters = appearance.ShowUnicodeControlCharacters;
         TextBoxLiveSpellCheck = appearance.SubtitleTextBoxLiveSpellCheck;
         TextBoxCenterText = appearance.SubtitleTextBoxCenterText;
         TextBoxButtonShowAutoBreak = appearance.TextBoxShowButtonAutoBreak;
@@ -2141,6 +2143,7 @@ public partial class SettingsViewModel : ObservableObject
         appearance.SubtitleTextBoxFontSize = TextBoxFontSize;
         appearance.SubtitleTextBoxFontBold = TextBoxFontBold;
         appearance.SubtitleTextBoxColorTags = TextBoxColorTags;
+        appearance.ShowUnicodeControlCharacters = ShowUnicodeControlCharacters;
         appearance.SubtitleTextBoxLiveSpellCheck = TextBoxLiveSpellCheck;
         appearance.SubtitleTextBoxCenterText = TextBoxCenterText;
         appearance.TextBoxShowButtonAutoBreak = TextBoxButtonShowAutoBreak;

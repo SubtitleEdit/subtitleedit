@@ -82,6 +82,7 @@
 		  stray files such as the .DS_Store that macOS drops into these folders.
 		-->
 		<None Remove="Assets\**" />
+		<AvaloniaResource Include="Assets\Bidi\BidiMarkers.ttf" />
 		<AvaloniaResource Include="Assets\*.ico" />
 		<AvaloniaResource Include="Assets\*.json" />
 		<AvaloniaResource Include="Assets\*.png" />

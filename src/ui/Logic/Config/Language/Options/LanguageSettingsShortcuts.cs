@@ -174,6 +174,7 @@ public class LanguageSettingsShortcuts
     public string ExportCustomTextFormat { get; set; }
     public string ExportPlainText { get; set; }
     public string ToggleRightToLeft { get; set; }
+    public string ToggleUnicodeControlCharacters { get; set; }
     public string ModifySelection { get; set; }
     public string AdjustDurations { get; set; }
     public string ApplyDurationLimits { get; set; }
@@ -543,6 +544,7 @@ public class LanguageSettingsShortcuts
         ExportCustomTextFormat = "Export custom text format";
         ExportPlainText = "Export plain text";
         ToggleRightToLeft = "Toggle right-to-left";
+        ToggleUnicodeControlCharacters = "Toggle Unicode control character visibility";
         ModifySelection = "Modify selection";
         AdjustDurations = "Adjust durations";
         ApplyDurationLimits = "Apply duration limits";

@@ -507,6 +507,7 @@ public partial class MainViewModel :
     [ObservableProperty] private bool _selectCurrentSubtitleWhilePlaying;
     [ObservableProperty] private bool _waveformCenter;
     [ObservableProperty] private bool _isRightToLeftEnabled;
+    [ObservableProperty] private bool _showUnicodeControlCharacters = Se.Settings.Appearance.ShowUnicodeControlCharacters;
     [ObservableProperty] private bool _showAutoTranslateSelectedLines;
     [ObservableProperty] private bool _hasMultipleLinesSelected;
     [ObservableProperty] private bool _showShotChangesListMenuItem;
@@ -16928,6 +16929,8 @@ public partial class MainViewModel :
     // Restore the saved layout and waveform zoom on the apply following an import or reset (#16213).
     public void ApplySettings(bool useSavedLayoutAndZoom = false)
     {
+        ShowUnicodeControlCharacters = Se.Settings.Appearance.ShowUnicodeControlCharacters;
+
         // Restored at the very end, after the format list refresh below: SetLayout re-creates
         // the grid (which silently auto-selects row 0), and re-filling SubtitleFormats then
         // fires the format-combo handler, which read that row 0 back and scrolled to it. The
@@ -18264,6 +18267,14 @@ public partial class MainViewModel :
                 ShowColumnLayer = isVisible;
                 break;
         }
+    }
+
+    [RelayCommand]
+    private void ToggleUnicodeControlCharacters()
+    {
+        ShowUnicodeControlCharacters = !ShowUnicodeControlCharacters;
+        Se.Settings.Appearance.ShowUnicodeControlCharacters = ShowUnicodeControlCharacters;
+        Se.SaveSettings();
     }
 
     // Cycle the grid's Text/Original text formatting mode (issue #12321): "show formatting"

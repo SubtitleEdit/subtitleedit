@@ -49,6 +49,7 @@ public class SeAppearance
     public string SubtitleTextBoxAndGridFontName { get; set; }
     public bool SubtitleTextBoxFontBold { get; set; }
     public bool SubtitleTextBoxColorTags { get; set; }
+    public bool ShowUnicodeControlCharacters { get; set; }
     public int SubtitleGridFormattingType { get; set; }
     public bool SubtitleGridLiveSpellCheck { get; set; }
     public bool SubtitleGridFormattingIgnoreFontSize { get; set; }

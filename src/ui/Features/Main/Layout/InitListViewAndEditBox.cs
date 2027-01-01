@@ -516,7 +516,15 @@ public static partial class InitListViewAndEditBox
                     // Lets the subtitle grid context menu find the word under the pointer (live spell check)
                     Tag = SubtitleGridColumnKeys.Text,
                     [!Visual.EffectProperty] = new Binding(nameof(vm.SubtitleTextEffect)) { Source = vm, Mode = BindingMode.OneWay },
-                    [!TextBlock.InlinesProperty] = new Binding(nameof(SubtitleLineViewModel.Text)) { Converter = syntaxHighlightingConverter, Mode = BindingMode.OneWay },
+                    [!TextBlock.InlinesProperty] = new MultiBinding
+                    {
+                        Converter = syntaxHighlightingConverter,
+                        Bindings =
+                        {
+                            new Binding(nameof(SubtitleLineViewModel.Text)),
+                            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm },
+                        },
+                    },
                     [!TextBlock.FlowDirectionProperty] = new Binding(nameof(SubtitleLineViewModel.Text)) { Converter = textToFlowDirectionConverter, Mode = BindingMode.OneWay },
                 };
                 SubtitleGridTextDisplayModeDisplay.ApplyTo(textBlock, gridTextDisplayMode);
@@ -556,7 +564,15 @@ public static partial class InitListViewAndEditBox
                     // Lets the subtitle grid context menu tell this cell from a Text cell
                     Tag = SubtitleGridColumnKeys.OriginalText,
                     [!Visual.EffectProperty] = new Binding(nameof(vm.SubtitleTextEffect)) { Source = vm, Mode = BindingMode.OneWay },
-                    [!TextBlock.InlinesProperty] = new Binding(nameof(SubtitleLineViewModel.OriginalText)) { Converter = originalSyntaxHighlightingConverter, Mode = BindingMode.OneWay },
+                    [!TextBlock.InlinesProperty] = new MultiBinding
+                    {
+                        Converter = originalSyntaxHighlightingConverter,
+                        Bindings =
+                        {
+                            new Binding(nameof(SubtitleLineViewModel.OriginalText)),
+                            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm },
+                        },
+                    },
                     [!TextBlock.FlowDirectionProperty] = new Binding(nameof(SubtitleLineViewModel.OriginalText)) { Converter = textToFlowDirectionConverter, Mode = BindingMode.OneWay },
                 };
                 SubtitleGridTextDisplayModeDisplay.ApplyTo(textBlock, gridTextDisplayMode);
@@ -2899,6 +2915,8 @@ public static partial class InitListViewAndEditBox
         vm.EditTextBox.ContentControl.RemoveControlFromParent();
 
         var textBox = MakeSubtitleTextBox(vm.GetDetectedLanguageCode);
+        textBox.Bind(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty,
+            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm, Mode = BindingMode.OneWay });
         textBox[!TextBox.TextProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.Text))
         {
             Mode = BindingMode.TwoWay
@@ -3300,6 +3318,8 @@ public static partial class InitListViewAndEditBox
     {
         // The original is in its own language - auto-break pasted text with that one (#17137).
         var textBox = MakeSubtitleTextBox(vm.GetOriginalLanguageCode);
+        textBox.Bind(SyntaxHighlightingTextPresenter.ShowBidiMarkersProperty,
+            new Binding(nameof(vm.ShowUnicodeControlCharacters)) { Source = vm, Mode = BindingMode.OneWay });
         textBox[!TextBox.TextProperty] = new Binding(nameof(vm.SelectedSubtitle) + "." + nameof(SubtitleLineViewModel.OriginalText))
         {
             Mode = BindingMode.TwoWay

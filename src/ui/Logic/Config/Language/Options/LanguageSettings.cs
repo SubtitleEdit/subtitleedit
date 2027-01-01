@@ -45,6 +45,7 @@ public class LanguageSettings
     public string FileAssociationsPendingX { get; set; }
     public string OpenWindowsFileAssociations { get; set; }
     public string TextBoxColorTags { get; set; }
+    public string ShowUnicodeControlCharacters { get; set; }
     public string TextBoxLiveSpellCheck { get; set; }
     public string TextBoxCenterText { get; set; }
     public string TextBoxFontBold { get; set; }
@@ -508,6 +509,7 @@ public class LanguageSettings
         OpenWindowsFileAssociations = "Open Windows Settings to set file associations manually?";
         TextBoxCenterText = "Center text in subtitle text box";
         TextBoxColorTags = "Color tags (HTML/ASSA) in subtitle text box";
+        ShowUnicodeControlCharacters = "Show Unicode control characters in subtitle text box and grid";
         TextBoxLiveSpellCheck = "Live spell check in subtitle text box";    
         TextBoxFontBold = "Bold text in subtitle text box";
         TextBoxFontSize = "Font size in subtitle text box";
