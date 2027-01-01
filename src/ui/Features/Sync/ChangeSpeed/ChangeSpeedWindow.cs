@@ -79,10 +79,11 @@ public class ChangeSpeedWindow : Window
         var linesSection = EditorChrome.MakeEditorSection(Se.Language.General.ApplyTo, panelRadioButtons, first: true);
 
         var buttonApply = UiUtil.MakeButton(Se.Language.General.Apply, vm.ApplyCommand);
-        var buttonDone = UiUtil.MakeButtonDone(vm.DoneCommand);
-        buttonDone.Classes.Add("primary");
+        buttonApply.IsDefault = true;
+        buttonApply.Classes.Add("primary");
+        var buttonDone = UiUtil.MakeButton(Se.Language.General.Done, vm.DoneCommand);
 
-        Content = EditorChrome.MakeRoot(EditorChrome.MakeSideBySide(speedSection, linesSection), EditorChrome.MakeDockedButtonBar(null, buttonApply, buttonDone));
+        Content = EditorChrome.MakeRoot(EditorChrome.MakeSideBySide(speedSection, linesSection), EditorChrome.MakeDockedButtonBar(null, buttonDone, buttonApply));
 
         UiUtil.FocusOnFirstActivation(this, numericUpDownSpeed); // initial focus on an input, not an action button - a focused button clicks on bare Space
         Loaded += (_, _) => UiUtil.RestoreWindowPosition(this);
