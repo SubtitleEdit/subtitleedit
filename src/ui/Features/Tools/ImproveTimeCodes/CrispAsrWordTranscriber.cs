@@ -199,7 +199,9 @@ public sealed class CrispAsrWordTranscriber
     public static string? FindVadModel(ISpeechToTextEngine engine, string? vadChoice)
     {
         var option = CrispAsrVadModel.GetEffective(vadChoice, engine);
-        return CrispAsrVadModel.GetModelPath(option, engine) ?? FindVadModel(engine.GetAndCreateWhisperFolder());
+        return option.Choice == CrispAsrVadModel.Off
+            ? null
+            : CrispAsrVadModel.GetModelPath(option, engine) ?? FindVadModel(engine.GetAndCreateWhisperFolder());
     }
 
     /// <summary>

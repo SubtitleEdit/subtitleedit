@@ -64,7 +64,7 @@ Word error rate (WER) counts substitutions, deletions and insertions relative to
 
 "-" means the model does not support the language (or was not tested on it). Speed on an Apple M4 for 6 minutes of audio: very fast is under 10 seconds, fast 10-15 seconds, medium 20-30 seconds, slow over a minute. Speed and relative order can change with the hardware and runtime.
 
-How this was measured: 30 sentences per language (about 600 words, 5-6.5 minutes of read speech) from the FLEURS validation set, with Crisp ASR v0.8.56 (v0.8.57 for Cohere Transcribe 2) and each backend's Subtitle Edit defaults (including VAD where Subtitle Edit turns it on). Punctuation and case were ignored. Differences under about one percentage point are within the noise of a test this size.
+How this was measured: 30 sentences per language (about 600 words, 5-6.5 minutes of read speech) from the FLEURS validation set, with Crisp ASR v0.8.56 (v0.8.57 for Cohere Transcribe 2) and the Subtitle Edit defaults at the time of testing (including Silero VAD for Cohere). Punctuation and case were ignored. Differences under about one percentage point are within the noise of a test this size.
 
 Keep in mind:
 
@@ -149,9 +149,9 @@ The languages column counts what the backend dropdown offers (an *auto* entry is
 |---------|-----------|------------|------------------|----------|
 | **Parakeet** | 13 (European + zh, ja, ko) | Native timings | 75 MB - 2.14 GB | Fast, and covers European languages Cohere does not (Danish, Swedish, Finnish, Czech...). NVIDIA Parakeet TDT and RNN-T in 0.6B (v2 and v3) and 1.1B, plus the hybrid TDT+CTC models: `parakeet-tdt_ctc-110m` (the smallest Crisp ASR model of all) and `parakeet-tdt_ctc-1.1b` in q4_k, q8_0 and unquantized - same decoding and native timestamps as `parakeet-tdt-1.1b`, with a CTC head available to the runtime. Has a Japanese fine-tune |
 | **Canary** | 25 (European) | Native timings | 705 MB - 1.97 GB | NVIDIA Canary 1B v2. Broad European coverage with its own timings; also usable as a CTC forced aligner for other backends |
-| **Cohere** | 14 (en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar) | Native timings | 284 MB - 4.30 GB | The default. Cohere Transcribe 2 (2B) is a strong starting point for the languages it supports. It led the noisy English, French and German samples in the [M4 CPU comparison](#whisper-runtimes-compared-on-an-m4-cpu). Transcribe 2 Nano (0.45B) is about twice as fast with a few more errors. VAD is always on. Needs Crisp ASR v0.8.57 or newer |
-| **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 led the Russian results in the [validation-set comparison](#measured-word-error-rate) and is a fast alternative for French, German, Dutch and Polish. GigaAM-v4 is a small Russian + English model. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
-| **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. An option for Arabic dialects, but large and slower than the fast multilingual models. VAD is always on. Needs Crisp ASR v0.8.56 or newer |
+| **Cohere** | 14 (en, fr, de, it, es, pt, el, nl, pl, zh, ja, ko, vi, ar) | Native timings | 284 MB - 4.30 GB | The default. Cohere Transcribe 2 (2B) is a strong starting point for the languages it supports. It led the noisy English, French and German samples in the [M4 CPU comparison](#whisper-runtimes-compared-on-an-m4-cpu). Transcribe 2 Nano (0.45B) is about twice as fast with a few more errors. Auto uses native chunking without VAD. Needs Crisp ASR v0.8.57 or newer |
+| **GigaAM** | 21 (Russian, European and Central Asian) | Native timings, punctuation + casing | 256 MB - 1.6 GB | GigaAM-Multilingual-v2 led the Russian results in the [validation-set comparison](#measured-word-error-rate) and is a fast alternative for French, German, Dutch and Polish. GigaAM-v4 is a small Russian + English model. VAD is on by default. Needs Crisp ASR v0.8.56 or newer |
+| **Jais** | 5 (Arabic + en, fr, es, it) | Native timings (from the VAD) | 3.2 - 6.1 GB | Jais-ASR: Modern Standard Arabic and the Egyptian, Gulf, Levantine and Maghrebi dialects. An option for Arabic dialects, but large and slower than the fast multilingual models. VAD is on by default. Needs Crisp ASR v0.8.56 or newer |
 | **[VibeVoice ASR](https://huggingface.co/microsoft/VibeVoice-ASR-HF)** | 51 | Native timings + speaker labels | 4.81 - 16.66 GB | Transcribes dialogue and accepts names and other context. [See accuracy and limitations](#vibevoice-asr) |
 | **MOSS Diarize** | 2 (en, zh) | Native timings + speaker labels | 1.41 - 1.82 GB | Labels who is speaking. This is the backend preselected by the text-to-speech speaker-separation workflow |
 | **Qwen3** | 30 | Needs aligner | 631 MB - 4.7 GB | Strong all-rounder in 0.6B and 1.7B, with an anime / visual-novel Japanese fine-tune. Also supplies the Qwen3 forced-aligner model |
@@ -238,9 +238,11 @@ Advanced settings are stored per engine, so you can keep separate parameters for
 
 ### Voice activity detection with Crisp ASR
 
-For the **Cohere**, **Mega**, **Granite**, **Qwen3**, **Index-Echo**, **GigaAM** and **Jais** backends, Subtitle Edit always adds `--vad` and a VAD model to the command line (the bundled Silero model; FireRedVAD for Qwen3). Without VAD these backends cut long audio into fixed chunks and lose words at every cut - GigaAM-Multilingual-v2 went from 17-32% to 4-6% word error rate with VAD, Jais from 26% to 9%. For the other backends, VAD is used when you pick a model in the **VAD** dropdown.
+With **VAD** set to **Auto**, Cohere Transcribe 2 splits the audio itself. This helps preserve quiet dialogue that a voice activity detector might skip. Auto uses Silero for Mega, Granite, Index-Echo, GigaAM and Jais, and FireRedVAD for Qwen3. Those engines benefit from cuts at speech pauses. For example, VAD reduced the word error rate for Jais from 26% to 9% in our tests.
 
-VAD usually gives tighter timings, but on some material it drops quiet speech and clips the first word of a line. Crisp ASR has no `--no-vad` switch, so VAD is turned off by asking for fixed chunking instead: add `--chunk-seconds 30` (or `-ck 30`) to the advanced parameters, and Subtitle Edit leaves `--vad` out of the command line entirely. Expect the trade-off that comes with it - with VAD off, long stretches of silence or music can produce invented lines.
+Choose a detector if music or long silences produce invented lines. If quiet speech is missing, try **Off**. This requests 30-second chunks without VAD, which can split words at the boundaries. Index-Echo uses Silero and hides the dropdown.
+
+Advanced parameters take precedence over the dropdown. You can specify a different chunk size with `--chunk-seconds` (or `-ck`).
 
 To keep VAD and only change how it behaves, put `--vad` in the advanced parameters yourself (the **Enable VAD** button fills in the flag and the model path). An explicit `--vad` wins over `--chunk-seconds`, so the two can be combined.
 

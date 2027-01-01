@@ -49,8 +49,9 @@ public sealed class CrispAsrVadOption
 /// </remarks>
 public static class CrispAsrVadModel
 {
-    /// <summary>SE's old behaviour: Silero, and only for the backends that need VAD to work at all.</summary>
+    /// <summary>Use the default segmentation for the selected backend.</summary>
     public const string Automatic = "auto";
+    public const string Off = "off";
     public const string Silero = "silero";
     public const string FireRed = "firered";
     public const string WhisperVad = "whisper-vad";
@@ -59,6 +60,7 @@ public static class CrispAsrVadModel
     public static IReadOnlyList<CrispAsrVadOption> Options { get; } = new List<CrispAsrVadOption>
     {
         new() { Choice = Automatic, DisplayName = Se.Language.General.Auto },
+        new() { Choice = Off, DisplayName = Se.Language.Video.AudioToText.VadOff },
         new() { Choice = Silero, DisplayName = "Silero" },
         new()
         {
@@ -85,8 +87,8 @@ public static class CrispAsrVadModel
     }
 
     /// <summary>
-    /// The detector a run with this engine actually uses: "Auto" means Silero (FireRedVAD for
-    /// Qwen3), and Index-Echo can only read a Silero model.
+    /// Resolve the shared detector preference for transcription and word timing.
+    /// Index-Echo hides the dropdown and can only read a Silero model.
     /// </summary>
     /// <remarks>
     /// Qwen3 gets FireRedVAD because its timing comes from the forced aligner on each VAD piece:
@@ -107,7 +109,12 @@ public static class CrispAsrVadModel
             return option;
         }
 
-        return engine is CrispAsrQwen3 ? Get(FireRed) : Get(Silero);
+        return engine switch
+        {
+            CrispAsrCohere => Get(Off),
+            CrispAsrQwen3 => Get(FireRed),
+            _ => Get(Silero),
+        };
     }
 
     /// <summary>
@@ -116,6 +123,11 @@ public static class CrispAsrVadModel
     /// </summary>
     public static string? GetModelPath(CrispAsrVadOption option, ISpeechToTextEngine engine)
     {
+        if (option.Choice == Off)
+        {
+            return null;
+        }
+
         if (option.Choice == WebRtc)
         {
             return WebRtc;
@@ -184,6 +196,23 @@ public static class CrispAsrVadModel
         }
 
         return null;
+    }
+
+    internal static string BuildRunArguments(CrispAsrVadOption? option, ISpeechToTextEngine engine)
+    {
+        if (option == null)
+        {
+            return string.Empty;
+        }
+
+        if (option.Choice == Off)
+        {
+            // Explicit chunking also disables CrispASR's own automatic VAD on long audio.
+            return " --chunk-seconds 30";
+        }
+
+        var path = GetModelPath(option, engine) ?? GetModelPath(Get(Silero), engine);
+        return path == null ? string.Empty : " " + BuildArguments(path);
     }
 
     public static string BuildArguments(string modelPath)

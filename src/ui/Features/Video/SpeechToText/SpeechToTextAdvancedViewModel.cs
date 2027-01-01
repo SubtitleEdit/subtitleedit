@@ -255,7 +255,7 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
     private string GetVadCrispAsrArguments()
     {
         var option = CrispAsrVadModel.Get(VadChoice);
-        if (option.Choice == CrispAsrVadModel.Automatic)
+        if (option.Choice is CrispAsrVadModel.Automatic or CrispAsrVadModel.Off)
         {
             option = CrispAsrVadModel.Get(CrispAsrVadModel.Silero);
         }

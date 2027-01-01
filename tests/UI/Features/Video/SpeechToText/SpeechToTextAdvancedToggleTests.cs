@@ -157,6 +157,18 @@ public class SpeechToTextAdvancedToggleTests
         Assert.False(vm.IsVadCrispAsrActive);
     }
 
+    [Fact]
+    public void ExplicitlyEnablingVadFromOffNeverUsesOffAsAModel()
+    {
+        var vm = MakeViewModel(string.Empty);
+        vm.SelectedEngine = new CrispAsrCohere();
+        vm.VadChoice = CrispAsrVadModel.Off;
+        vm.EnableVadCrispAsrCommand.Execute(null);
+
+        Assert.True(vm.IsVadCrispAsrActive);
+        Assert.DoesNotContain("--vad-model off", vm.Parameters);
+    }
+
     /// <summary>The Crisp ASR VAD button puts in the VAD chosen in the main window (#15563).</summary>
     [Fact]
     public void CrispAsrVadUsesTheChosenVad()

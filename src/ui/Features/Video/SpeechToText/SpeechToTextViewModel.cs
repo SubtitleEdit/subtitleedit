@@ -1071,13 +1071,13 @@ public partial class SpeechToTextViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Whether SE adds its own "--vad --vad-model ..." to a Crisp ASR command line.
+    /// Resolve the VAD dropdown for download and command construction. Null leaves chunking
+    /// to the backend or advanced arguments. Off explicitly requests fixed chunks.
     ///
-    /// Mega-ASR (crispasr 0.6.10) silently writes a zero-byte SRT unless VAD chunking is enabled -
-    /// the transcription log says it succeeded but no segments are emitted. Cohere gets the same
-    /// treatment because crispasr auto-enables VAD for that backend on long audio anyway; passing
-    /// the bundled Silero model keeps it from downloading its own copy into ~/.cache/crispasr
-    /// mid-transcription. Index-Echo windows its audio on Silero speech boundaries when it has the
+    /// Cohere Transcribe 2 handles long audio internally. Filtering first can drop quiet
+    /// dialogue without triggering the empty-result retry (#18293).
+    /// Mega-ASR (crispasr 0.6.10) silently writes a zero-byte SRT unless VAD is enabled.
+    /// Index-Echo windows its audio on Silero speech boundaries when it has the
     /// model and falls back to fixed 60 s windows otherwise, which cut sentences in half and repeated
     /// a cue at the seam. Granite otherwise runs in crispasr's fixed 30 s auto-chunks, which drop
     /// words at the cuts: on FLEURS (30 en / 25 de clips, crispasr 0.8.48) Silero took Granite 4.1
@@ -1097,26 +1097,21 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// switch VAD off at all (--vad is a plain flag with no --no-vad). So it has to suppress our
     /// own --vad too, or the user has no opt-out (#13849).
     /// </summary>
-    /// <param name="vadSuppressed">
-    /// Set on the re-run of a job that came back empty with VAD on (#13911).
-    /// </param>
-    /// <param name="vadChoice">
-    /// The "VAD" combo box. Anything but "Auto" turns VAD on for every Crisp ASR backend (#15563).
-    /// </param>
-    internal static bool ShouldForceCrispAsrVad(ISpeechToTextEngine engine, string? crispArgs, bool vadSuppressed, string? vadChoice = CrispAsrVadModel.Automatic)
+    internal static CrispAsrVadOption? ResolveCrispAsrVad(ISpeechToTextEngine engine, string? crispArgs, bool vadSuppressed, string? vadChoice = CrispAsrVadModel.Automatic)
     {
-        if (vadSuppressed || engine is not ICrispAsrEngine)
+        if (vadSuppressed || engine is not ICrispAsrEngine ||
+            Regex.IsMatch(crispArgs ?? string.Empty, @"(^|\s)(--vad|-vm|--vad-model|--chunk-seconds|-ck)\b"))
         {
-            return false;
+            return null;
         }
 
-        var needsVad = engine is CrispAsrCohere or CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm or CrispAsrJais;
+        var needsVad = engine is CrispAsrMega or CrispAsrIndexEcho or CrispAsrGranite or CrispAsrQwen3 or CrispAsrGigaAm or CrispAsrJais;
         if (!needsVad && CrispAsrVadModel.Get(vadChoice).Choice == CrispAsrVadModel.Automatic)
         {
-            return false;
+            return null;
         }
 
-        return !Regex.IsMatch(crispArgs ?? string.Empty, @"(^|\s)(--vad|-vm|--vad-model|--chunk-seconds|-ck)\b");
+        return CrispAsrVadModel.GetEffective(vadChoice, engine);
     }
 
     /// <summary>
@@ -1220,8 +1215,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     /// <summary>
     /// Re-runs a Crisp ASR job that produced nothing, this time without the VAD pass.
     ///
-    /// SE forces --vad on for the Cohere and Mega backends because they otherwise write a
-    /// zero-byte SRT on long audio. On a short clip that trade goes the other way: Silero can
+    /// On a short clip Silero can
     /// reject the whole clip as non-speech and the run ends with no segments at all, which is
     /// how "transcribe selected lines" ended up quietly leaving clips unconverted (#13911).
     /// Nothing is lost by trying again without it - the alternative is the empty result we
@@ -3228,18 +3222,9 @@ public partial class SpeechToTextViewModel : ObservableObject
         }
 
         // The advanced "VAD" button names the model at its download path before it is there.
-        var vadOption = CrispAsrVadModel.FindMissingModelInArguments(engine.CommandLineParameter, engine);
-        if (vadOption == null)
-        {
-            if (!ShouldForceCrispAsrVad(engine, engine.CommandLineParameter, vadSuppressed: false, SelectedVadOption.Choice))
-            {
-                return true;
-            }
-
-            vadOption = CrispAsrVadModel.GetEffective(SelectedVadOption.Choice, engine);
-        }
-
-        if (!vadOption.NeedsDownload)
+        var vadOption = CrispAsrVadModel.FindMissingModelInArguments(engine.CommandLineParameter, engine)
+                        ?? ResolveCrispAsrVad(engine, engine.CommandLineParameter, vadSuppressed: false, SelectedVadOption.Choice);
+        if (vadOption == null || !vadOption.NeedsDownload)
         {
             return true;
         }
@@ -4447,8 +4432,7 @@ public partial class SpeechToTextViewModel : ObservableObject
     }
 
     /// <param name="retryWithoutCrispAsrVad">
-    /// Re-run of a Crisp ASR job that came back empty, this time without the VAD pass SE adds for
-    /// the Cohere/Mega backends - see RetryCrispAsrWithoutVad (#13911).
+    /// Re-run of a Crisp ASR job that came back empty, this time without the VAD pass SE adds - see RetryCrispAsrWithoutVad (#13911).
     /// </param>
     public bool TranscribeViaWhisper(string waveFileName, string videoFileName, bool retryWithoutCrispAsrVad = false)
     {
@@ -4895,18 +4879,8 @@ public partial class SpeechToTextViewModel : ObservableObject
                 }
             }
 
-            var vadPart = string.Empty;
-            if (ShouldForceCrispAsrVad(crispAsrEngine, crispArgs, _crispAsrVadSuppressed, SelectedVadOption.Choice))
-            {
-                var vadOption = CrispAsrVadModel.GetEffective(SelectedVadOption.Choice, crispAsrEngine);
-                // A model that is not on disk falls back to Silero - Cohere and Mega must not lose VAD.
-                var vadPath = CrispAsrVadModel.GetModelPath(vadOption, crispAsrEngine)
-                              ?? CrispAsrVadModel.GetModelPath(CrispAsrVadModel.Get(CrispAsrVadModel.Silero), crispAsrEngine);
-                if (vadPath != null)
-                {
-                    vadPart = " " + CrispAsrVadModel.BuildArguments(vadPath);
-                }
-            }
+            var vadOption = ResolveCrispAsrVad(crispAsrEngine, crispArgs, _crispAsrVadSuppressed, SelectedVadOption.Choice);
+            var vadPart = CrispAsrVadModel.BuildRunArguments(vadOption, crispAsrEngine);
 
             var diarizePart = string.Empty;
             if (ShouldDetectSpeakers(DoDetectSpeakers, crispAsrEngine))
@@ -4920,7 +4894,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
             // Remembered so an empty result can be told apart from an empty result *because of*
             // VAD - only the latter is worth re-running without it (#13911).
-            _crispAsrVadWasUsed = vadPart.Length > 0;
+            _crispAsrVadWasUsed = vadPart.Length > 0 && vadOption?.Choice != CrispAsrVadModel.Off;
 
             // --print-progress: crispasr streams "crispasr: progress = NN% (i/n slices)" lines
             // in real time (parsed in OutputHandler), while the transcript segments only print
