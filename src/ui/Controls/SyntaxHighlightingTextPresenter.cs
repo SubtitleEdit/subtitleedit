@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Utilities;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Features.Main.MainHelpers;
 using System;
@@ -171,9 +172,11 @@ public class SyntaxHighlightingTextPresenter : TextPresenter
     protected override TextLayout CreateTextLayout()
     {
         var highlight = TemplatedParent is SyntaxHighlightingTextBox;
-        var splitBreaks = FlowDirection == FlowDirection.RightToLeft &&
-                          TemplatedParent is TextBox editor && editor.Classes.Contains("subtitle-editor") &&
-                          Text != null && Text.AsSpan().ContainsAny('\r', '\n');
+        var splitBreaks = TemplatedParent is TextBox editor && editor.Classes.Contains("subtitle-editor") &&
+                          Text != null && Text.AsSpan().ContainsAny('\r', '\n') &&
+                          (FlowDirection == FlowDirection.RightToLeft ||
+                           (GetValue(RightToLeftHelper.TextDirectionOverrideProperty) == null &&
+                            LanguageAutoDetect.ContainsRightToLeftLetter(Text)));
         var showMarkers = GetValue(ShowBidiMarkersProperty);
         if (!highlight && !splitBreaks && !showMarkers)
         {

@@ -323,10 +323,21 @@ public class RightToLeftEditorTests : IDisposable
         box.CaretIndex = text.IndexOf("Hello", StringComparison.Ordinal);
         Settle(window);
         Assert.True(presenter.CursorRectangle.X < 5);
+        window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, string.Empty);
+        Settle(window);
+        Assert.Equal(text.IndexOf("Hello", StringComparison.Ordinal) + 1, box.CaretIndex);
         window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, string.Empty);
         Settle(window);
         Assert.Equal(text.IndexOf('!') + 1, box.CaretIndex);
         Assert.Equal(text, box.Text);
+
+        var persianStart = text.IndexOf("سلام", StringComparison.Ordinal);
+        box.CaretIndex = persianStart;
+        Settle(window);
+        window.KeyPress(Key.Left, RawInputModifiers.None, PhysicalKey.ArrowLeft, string.Empty);
+        Settle(window);
+        Assert.Equal(persianStart + 1, box.CaretIndex);
+        Assert.Equal(0, presenter.TextLayout.TextLines[english].Start);
 
         // A manual override must invalidate the layout even if the box is already RTL.
         window.KeyPress(Key.RightShift, RawInputModifiers.Control | RawInputModifiers.Shift,
