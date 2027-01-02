@@ -63,6 +63,7 @@ internal sealed class SkiaWaveformFrame(int bookmarkColorCount = 0)
     public bool DrawGridLines;
     public bool FrameMode;
     public double FrameRate;
+    public double FrameGridOffsetSeconds;
     public bool IsFocused;
     public readonly List<SkiaHintButton> HintButtons = new(2);
 
@@ -108,6 +109,7 @@ internal sealed class SkiaWaveformFrame(int bookmarkColorCount = 0)
         target.GridColor = GridColor;
         target.FrameMode = FrameMode;
         target.FrameRate = FrameRate;
+        target.FrameGridOffsetSeconds = FrameGridOffsetSeconds;
         target.SelectedRanges.Clear();
         if (DrawStyle == WaveformDrawStyle.Fancy)
         {

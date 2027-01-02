@@ -1,3 +1,5 @@
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System;
 
 namespace Nikse.SubtitleEdit.Logic.Media;
@@ -15,6 +17,26 @@ public static class FrameGrid
     /// </summary>
     public static double NormalizeOffset(double offsetSeconds) =>
         offsetSeconds > 0 && double.IsFinite(offsetSeconds) ? offsetSeconds : 0;
+
+    public static double DurationSeconds(double frameRate) => 1.0 / SubtitleFormat.GetTimeCodeFrameRate(frameRate);
+
+    /// <summary>
+    /// Step to the next boundary in the requested direction. A position read back in whole
+    /// milliseconds can be half a millisecond either side of the current frame. Count it as
+    /// that frame so a step never seeks back to the same picture.
+    /// </summary>
+    public static double Step(double seconds, int frames, double frameRate, double offsetSeconds)
+    {
+        var duration = DurationSeconds(frameRate);
+        var position = (seconds - offsetSeconds) / duration;
+        if (FrameGridSnap.IsOnFrame(seconds * TimeCode.BaseUnit, frameRate, offsetSeconds * TimeCode.BaseUnit))
+        {
+            position = Math.Round(position, MidpointRounding.AwayFromZero);
+        }
+
+        var from = frames > 0 ? Math.Floor(position) : Math.Ceiling(position);
+        return offsetSeconds + Math.Max(0, from + frames) * duration;
+    }
 
     /// <summary>
     /// Nearest frame time to <paramref name="seconds"/> on a grid starting at <paramref name="offsetSeconds"/>.

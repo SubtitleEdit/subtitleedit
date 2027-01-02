@@ -12535,7 +12535,7 @@ public partial class MainViewModel :
 
         // Park on the line's last visible frame. mpv hides the line at its end time (#13429).
         var fps = Se.Settings.General.CurrentFrameRate;
-        var frameSeconds = fps >= 10 ? 1.0 / fps : 0.04;
+        var frameSeconds = fps >= 1 ? FrameGrid.DurationSeconds(fps) : 0.04;
         var stopSeconds = Math.Max(startSeconds, endSeconds - frameSeconds);
         SeekVideoPlayer(vp, stopSeconds);
         PinPlayheadTo(stopSeconds);
@@ -15319,8 +15319,7 @@ public partial class MainViewModel :
             return;
         }
 
-        var milliseconds = 1000.0 / frameRate;
-        var seconds = milliseconds / 1000.0;
+        var seconds = FrameGrid.DurationSeconds(frameRate);
 
         var newShotChanges = new List<double>();
         foreach (var shotChange in AudioVisualizer.ShotChanges)
@@ -15360,8 +15359,7 @@ public partial class MainViewModel :
             return;
         }
 
-        var milliseconds = 1000.0 / frameRate;
-        var seconds = milliseconds / 1000.0;
+        var seconds = FrameGrid.DurationSeconds(frameRate);
 
         var newShotChanges = new List<double>();
         foreach (var shotChange in AudioVisualizer.ShotChanges)
@@ -19332,7 +19330,7 @@ public partial class MainViewModel :
             frameRate = 25; // safe fallback if frame rate hasn't been set
         }
 
-        return (int)Math.Round(frames * 1000.0 / frameRate, MidpointRounding.AwayFromZero);
+        return SubtitleFormat.FramesToMilliseconds(frames, frameRate);
     }
 
     /// <summary>
@@ -19353,7 +19351,7 @@ public partial class MainViewModel :
             return seconds;
         }
 
-        return FrameGrid.Snap(seconds, 1.0 / frameRate, FrameGridOffsetSeconds);
+        return FrameGrid.Snap(seconds, FrameGrid.DurationSeconds(frameRate), FrameGridOffsetSeconds);
     }
 
     [RelayCommand]
@@ -25309,14 +25307,8 @@ public partial class MainViewModel :
         }
 
         PauseBeforeFrameStep();
-        if (Se.Settings.General.CurrentFrameRate >= 10)
-        {
-            var frameInMs = (int)Math.Round(1000.0 / Se.Settings.General.CurrentFrameRate, MidpointRounding.AwayFromZero);
-            MoveVideoPositionMs(-frameInMs);
-            return;
-        }
-
-        MoveVideoPositionMs(-40);
+        var fps = Se.Settings.General.CurrentFrameRate;
+        MoveVideoPositionMs(-TimeCode.BaseUnit * (fps >= 1 ? FrameGrid.DurationSeconds(fps) : 0.04));
     }
 
     [RelayCommand]
@@ -25336,14 +25328,8 @@ public partial class MainViewModel :
         }
 
         PauseBeforeFrameStep();
-        if (Se.Settings.General.CurrentFrameRate >= 10)
-        {
-            var frameInMs = (int)Math.Round(1000.0 / Se.Settings.General.CurrentFrameRate, MidpointRounding.AwayFromZero);
-            MoveVideoPositionMs(frameInMs);
-            return;
-        }
-
-        MoveVideoPositionMs(40);
+        var fps = Se.Settings.General.CurrentFrameRate;
+        MoveVideoPositionMs(TimeCode.BaseUnit * (fps >= 1 ? FrameGrid.DurationSeconds(fps) : 0.04));
     }
 
     [RelayCommand]
@@ -25373,7 +25359,7 @@ public partial class MainViewModel :
         }
 
         var fps = Se.Settings.General.CurrentFrameRate;
-        var frameSeconds = fps >= 10 ? 1.0 / fps : 0.04;
+        var frameSeconds = fps >= 1 ? FrameGrid.DurationSeconds(fps) : 0.04;
 
         // Step from the frame the previous press stepped to, not from the player's reported
         // position: vp.Position is refreshed from mpv by a 50 ms timer and, right after a blip,
@@ -25386,7 +25372,9 @@ public partial class MainViewModel :
             ? anchor
             : vp.Position;
 
-        var target = Math.Max(0, from + (forward ? frameSeconds : -frameSeconds));
+        var target = Se.Settings.Waveform.SnapToFrames && fps >= 1
+            ? FrameGrid.Step(from, forward ? 1 : -1, fps, FrameGridOffsetSeconds)
+            : Math.Max(0, from + (forward ? frameSeconds : -frameSeconds));
         if (vp.Duration > 0 && target > vp.Duration)
         {
             target = vp.Duration;
@@ -25548,12 +25536,7 @@ public partial class MainViewModel :
         }
 
         PauseBeforeFrameStep();
-        var frameDur = 1.0 / fps;
-        var currentFrame = vp.Position / frameDur;
-        var targetFrame = forward
-            ? Math.Floor(currentFrame + 1e-6) + 1
-            : Math.Ceiling(currentFrame - 1e-6) - 1;
-        SetVideoPositionSeconds(targetFrame * frameDur);
+        SetVideoPositionSeconds(FrameGrid.Step(vp.Position, forward ? 1 : -1, fps, FrameGridOffsetSeconds));
         return true;
     }
 
@@ -26791,9 +26774,9 @@ public partial class MainViewModel :
     /// longer step, so quick presses came out uneven (#16469). Every other position change
     /// clears the tracker, so the wider guard only applies to chained relative steps.
     /// </summary>
-    internal static double RelativeSeekResyncSeconds(int ms) => 0.5 + Math.Abs(ms) / 1000.0;
+    internal static double RelativeSeekResyncSeconds(double ms) => 0.5 + Math.Abs(ms) / 1000.0;
 
-    private void MoveVideoPositionMs(int ms, bool pause = false)
+    private void MoveVideoPositionMs(double ms, bool pause = false)
     {
         // No waveform check: layouts without one (e.g. layout 7) still seek the video (#17340).
         var vp = GetVideoPlayerControl();

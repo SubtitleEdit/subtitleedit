@@ -23,7 +23,8 @@ namespace UITests.Features.Main;
 /// </summary>
 public class PlayheadFrameStepTests : IDisposable
 {
-    private const double FrameSeconds = 1.0 / 23.976;
+    private const double FrameSeconds = 1001.0 / 24000;
+    private readonly bool _originalSnap = Se.Settings.Waveform.SnapToFrames;
 
     // Tests that drive commands through GetVideoPlayerControl() must not leave their test-built
     // VideoPlayerControl assigned to the view model: an unparented control left reachable on the
@@ -41,6 +42,7 @@ public class PlayheadFrameStepTests : IDisposable
         }
 
         Se.Settings.General.CurrentFrameRate = _originalFrameRate;
+        Se.Settings.Waveform.SnapToFrames = _originalSnap;
     }
 
     private sealed class FakeVideoPlayer : IVideoPlayer
@@ -290,6 +292,7 @@ public class PlayheadFrameStepTests : IDisposable
         var vp = new VideoPlayerControl(player);
 
         Se.Settings.General.CurrentFrameRate = 23.976;
+        Se.Settings.Waveform.SnapToFrames = false;
         vm.VideoPlayerControl = vp;
         _vm = vm; // detached again in Dispose - see the cascade note on the field
         vp.SetPositionDisplayOnly(startSeconds);
@@ -330,4 +333,30 @@ public class PlayheadFrameStepTests : IDisposable
 
     private static T GetField<T>(object target, string name) =>
         (T)target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(target)!;
+
+    [AvaloniaFact]
+    public void SnappedStep_FromRoundedFrame_UsesContainerOffset()
+    {
+        var (vm, vp, player) = MakeViewModelWithPlayer(0.520);
+        vp.Duration = 60;
+        Se.Settings.Waveform.SnapToFrames = true;
+        SetField(vm, "<FrameGridOffsetSeconds>k__BackingField", 0.02);
+
+        vm.VideoOneFrameForwardCommand.Execute(null);
+
+        Assert.Equal(0.02 + 13 * FrameSeconds, player.Position, 9);
+    }
+
+    [AvaloniaFact]
+    public void FallbackStep_DoesNotAccumulateWholeMillisecondRounding()
+    {
+        var (vm, vp, player) = MakeViewModelWithPlayer(1);
+        vp.Duration = 60;
+        for (var i = 0; i < 24; i++)
+        {
+            vm.VideoOneFrameForwardCommand.Execute(null);
+        }
+
+        Assert.Equal(2.001, player.Position, 9);
+    }
 }

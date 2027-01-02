@@ -13,6 +13,7 @@ using Nikse.SubtitleEdit.Logic.Media;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -55,7 +56,8 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
     private FfmpegProgressTracker? _progressTracker;
     private readonly System.Timers.Timer _timerGenerate;
     private bool _doAbort;
-    private FfmpegMediaInfo2? _mediaInfo;
+    private Task _videoInfoReady = Task.CompletedTask;
+    private bool _closed;
     private Lock TimeCodesLock = new Lock();
     private TimeCode? _duration;
     private double _frameRate;
@@ -67,7 +69,8 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
         FfmpegLinesGrid = new TableView();
         ProgressText = string.Empty;
         TimeCodeSeconds = true;
-        _frameRate = 23.976;
+        var fps = Se.Settings.General.CurrentFrameRate;
+        _frameRate = fps >= 1 ? fps : 23.976;
         LoadSettings();
 
         _timerGenerate = new();
@@ -135,7 +138,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
         _timerGenerate.Stop();
         if (FfmpegLines.Count > 0)
         {
-            Ok();
+            Dispatcher.UIThread.Post(() => OkCommand.Execute(null));
             return;
         }
 
@@ -261,8 +264,20 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
     }
 
     [RelayCommand]
-    private void Ok()
+    private async Task Ok()
     {
+        // Only frame numbers are relative to the first video frame. Explicit timestamps
+        // already use the player timeline. A fast import can finish before ffmpeg probes it.
+        if (TimeCodeFrames && !string.IsNullOrWhiteSpace(ImportText))
+        {
+            await _videoInfoReady;
+        }
+
+        if (_closed)
+        {
+            return;
+        }
+
         if (!string.IsNullOrWhiteSpace(ImportText))
         {
             FfmpegLines.Clear();
@@ -287,7 +302,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
                 {
                     if (TimeCodeFrames)
                     {
-                        FfmpegLines.Add(new TimeItem(Math.Round(d / _frameRate, 3, MidpointRounding.AwayFromZero), FfmpegLines.Count));
+                        FfmpegLines.Add(new TimeItem(FrameToSeconds(d, _frameRate, _timelineOffsetSeconds), FfmpegLines.Count));
                     }
                     else if (TimeCodeSeconds)
                     {
@@ -301,12 +316,9 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
             }
         }
 
-        Dispatcher.UIThread.Invoke(() =>
-        {
-            SaveSettings();
-            OkPressed = true;
-            Window?.Close();
-        });
+        SaveSettings();
+        OkPressed = true;
+        Window?.Close();
     }
 
     [RelayCommand]
@@ -325,6 +337,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
 
     public void OnClosingCleanup()
     {
+        _closed = true;
         _timerGenerate.StopAndDispose(TimerGenerateElapsed);
         _sleepInhibitor.Dispose();
 
@@ -579,22 +592,36 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
 
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/shot-changes");
 
+    internal static double FrameToSeconds(double frame, double frameRate, double offsetSeconds)
+    {
+        // Keep milliseconds as a double. Long timelines can exceed Int32.MaxValue ms.
+        var frameMs = TimeCode.BaseUnit / SubtitleFormat.GetTimeCodeFrameRate(frameRate);
+        return Math.Round(frame * frameMs, MidpointRounding.AwayFromZero) / TimeCode.BaseUnit + offsetSeconds;
+    }
+
     internal void Initialize(string videoFileName)
     {
         _videoFileName = videoFileName;
+        _videoInfoReady = string.IsNullOrEmpty(videoFileName) ? Task.CompletedTask : LoadVideoInfoAsync(videoFileName);
+    }
 
-        _ = Task.Run(() =>
+    private async Task LoadVideoInfoAsync(string videoFileName)
+    {
+        try
         {
-            _mediaInfo = FfmpegMediaInfo2.Parse(videoFileName);
-            Dispatcher.UIThread.Post(() =>
+            var (info, offsetMs) = await Task.Run(() =>
+                (FfmpegMediaInfo2.Parse(videoFileName), WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName)));
+            _duration = info.Duration;
+            _timelineOffsetSeconds = offsetMs / TimeCode.BaseUnit;
+            if (info.FramesRate >= 1)
             {
-                _duration = _mediaInfo.Duration;
-                if (_mediaInfo.FramesRate > 1)
-                {
-                    _frameRate = FrameRateHelper.RoundToNearestCinematicFrameRate((double)_mediaInfo.FramesRate);
-                }
-            });
-        });
+                _frameRate = (double)info.FramesRate;
+            }
+        }
+        catch (Win32Exception)
+        {
+            // ffmpeg could not start. Frame lists can still use the project rate.
+        }
     }
 
     public async Task<string> PickOpenFile()

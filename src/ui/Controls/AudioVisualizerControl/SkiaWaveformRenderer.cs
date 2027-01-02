@@ -348,7 +348,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             _layerWidth, _layerHeight, f.WaveformHeight, _scale, anchorColumn, f.ZoomFactor,
             f.VerticalZoomFactor, f.SampleRate, f.HighestPeak, (int)f.DisplayMode, (int)f.DrawStyle,
             ColorKey(f.WaveformColor), ColorKey(f.FancyHighColor), ColorKey(f.SelectedColor),
-            ColorKey(f.BackgroundColor), f.DrawGridLines, ColorKey(f.GridColor), f.FrameMode, f.FrameRate, SelectionKey(f));
+            ColorKey(f.BackgroundColor), f.DrawGridLines, ColorKey(f.GridColor), f.FrameMode, f.FrameRate, f.FrameGridOffsetSeconds, SelectionKey(f));
 
         var cached = CacheMode == SkiaWaveformCacheMode.Picture ? _layerPicture != null : _layerImage != null;
         if (_layerValid && cached && ReferenceEquals(_layerPeaks, f.Peaks) && _layerKey.Equals(key))
@@ -429,7 +429,7 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
         float Width, float Height, float WaveformHeight, float Scale, double AnchorColumn,
         double ZoomFactor, double VerticalZoomFactor, int SampleRate, int HighestPeak,
         int DisplayMode, int DrawStyle, uint WaveformColor, uint FancyHighColor, uint SelectedColor,
-        uint BackgroundColor, bool DrawGridLines, uint GridColor, bool FrameMode, double FrameRate, long SelectionHash);
+        uint BackgroundColor, bool DrawGridLines, uint GridColor, bool FrameMode, double FrameRate, double FrameGridOffsetSeconds, long SelectionHash);
 
     private void DrawGridLines(SKCanvas canvas, SkiaWaveformFrame f)
     {
@@ -454,10 +454,10 @@ internal sealed class SkiaWaveformRenderer(SKTypeface? typeface = null, SKTypefa
             var pixelsPerFrame = pps / f.FrameRate;
             var framesPerStep = PickFramesPerStep(pixelsPerFrame, 8);
             stepPixels = framesPerStep * pixelsPerFrame;
-            var startFrame = Math.Max(0, (long)Math.Floor(f.StartSeconds * f.FrameRate + 1e-6));
+            var startFrame = Math.Max(0, (long)Math.Floor((f.StartSeconds - f.FrameGridOffsetSeconds) * f.FrameRate + 1e-6));
             for (var frame = startFrame - startFrame % framesPerStep; ; frame += framesPerStep)
             {
-                var x = X(f, frame / f.FrameRate);
+                var x = X(f, f.FrameGridOffsetSeconds + frame / f.FrameRate);
                 if (x >= f.Width)
                 {
                     break;
