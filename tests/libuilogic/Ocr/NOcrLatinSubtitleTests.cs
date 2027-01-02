@@ -17,6 +17,19 @@ public class NOcrLatinSubtitleTests
         return new NOcrDb(Path.Combine(dir.FullName, "Ocr", "Latin.nocr"));
     }
 
+    [Theory]
+    [InlineData("sup-spanish-tomamos", "¿Tomamos un café en el Paradiso?")]
+    [InlineData("sup-spanish-bien", "Bien.")]
+    [InlineData("sup-spanish-ordinal", "¿2º piso?")]
+    [InlineData("sup-spanish-italic-colon", "<i>muerte:</i>")]
+    public void SpanishSup_RecognizesSpacingAndPunctuation(string fixture, string expected)
+    {
+        foreach (var batch in new[] { false, true })
+        {
+            Assert.Equal(expected, RecognizeFormattedSubtitle(fixture, "es", 25, batch));
+        }
+    }
+
     [Fact]
     public void ItalicColonMatchesTwoOffsetDots()
     {
