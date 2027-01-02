@@ -14,17 +14,46 @@ namespace Nikse.SubtitleEdit.Logic;
 /// </summary>
 internal static class FrameGridSnap
 {
-    public static bool IsOnFrame(double milliseconds, double frameRate, double offsetMs = 0) =>
-        Snap(milliseconds, frameRate, offsetMs) == milliseconds;
+    public static bool IsOnFrame(double milliseconds, double frameRate, double offsetMs = 0)
+    {
+        var offset = NormalizeOffset(offsetMs);
+        var frame = FrameOf(milliseconds, frameRate, offset);
+        return SubtitleFormat.SnapToFrame(frame, frameRate, milliseconds, offset) == milliseconds;
+    }
 
     /// <summary>
-    /// <paramref name="milliseconds"/> unchanged when it is already on a frame, otherwise the
-    /// nearest frame's time in whole milliseconds.
+    /// Pick the frame from the precise pointer position, then choose its closest whole-ms
+    /// timestamp. Preserving a fractional value within 0.5 ms of the frame can round it off
+    /// the grid when stored (e.g. 41.25 ms near frame 1 at 23.976 fps would become 41).
     /// </summary>
     public static double Snap(double milliseconds, double frameRate, double offsetMs = 0)
     {
         var offset = NormalizeOffset(offsetMs);
-        return SubtitleFormat.SnapToFrame(FrameOf(milliseconds, frameRate, offset), frameRate, milliseconds, offset);
+        var frame = FrameOf(milliseconds, frameRate, offset);
+        return SubtitleFormat.SnapToFrame(frame, frameRate, Math.Round(milliseconds, MidpointRounding.AwayFromZero), offset);
+    }
+
+    /// <summary>
+    /// Clamp a waveform edit to a minimum or maximum time. Test the stored millisecond
+    /// against the bound before moving to another frame, including at half-ms frames.
+    /// </summary>
+    public static double SnapBound(double boundMs, double frameRate, double offsetMs, bool minimum)
+    {
+        var offset = NormalizeOffset(offsetMs);
+        var frame = FrameOf(boundMs, frameRate, offset);
+        var snapped = SubtitleFormat.SnapToFrame(frame, frameRate, boundMs, offset);
+        if (minimum ? snapped >= boundMs : snapped <= boundMs)
+        {
+            return snapped;
+        }
+
+        if (!minimum && frame == 0)
+        {
+            // No frame fits before the first one. Keep the neighbour's gap intact.
+            return Math.Max(0, boundMs);
+        }
+
+        return SubtitleFormat.SnapToFrame(frame + (minimum ? 1 : -1), frameRate, boundMs, offset);
     }
 
     /// <summary>

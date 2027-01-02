@@ -6,6 +6,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.Forms;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -439,7 +440,7 @@ public partial class AudioVisualizer : Control
     /// </summary>
     public Func<double>? GetFrameGridOffsetSeconds { get; set; }
 
-    private double FrameGridOffsetSeconds => FrameGrid.NormalizeOffset(GetFrameGridOffsetSeconds?.Invoke() ?? 0);
+    private protected double FrameGridOffsetSeconds => FrameGrid.NormalizeOffset(GetFrameGridOffsetSeconds?.Invoke() ?? 0);
 
     private Color _waveformFancyHighColor = Colors.Orange;
 
@@ -1381,8 +1382,7 @@ public partial class AudioVisualizer : Control
             if (stepMs <= 0 && fps >= 1)
             {
                 // Frame step: quantize to the frame grid and move whole frames.
-                var currentFrame = Math.Round(CurrentVideoPositionSeconds * fps);
-                newVideoPosition = (currentFrame + notches) / fps;
+                newVideoPosition = FrameGrid.Step(CurrentVideoPositionSeconds, (int)notches, fps, FrameGridOffsetSeconds);
             }
             else
             {
@@ -1661,7 +1661,7 @@ public partial class AudioVisualizer : Control
             return CurrentVideoPositionSeconds;
         }
 
-        return SnapToFrame(RelativeXPositionToSeconds(x));
+        return SnapPlayhead(RelativeXPositionToSeconds(x));
     }
 
     /// <summary>
@@ -2541,98 +2541,40 @@ public partial class AudioVisualizer : Control
         InvalidateVisual();
     }
 
+    // A seek needs the exact boundary. Only subtitle edits use whole milliseconds.
+    private double SnapPlayhead(double seconds)
+    {
+        var fps = Se.Settings.General.CurrentFrameRate;
+        return Se.Settings.Waveform.SnapToFrames && fps >= 1
+            ? FrameGrid.Snap(seconds, FrameGrid.DurationSeconds(fps), FrameGridOffsetSeconds)
+            : seconds;
+    }
+
     private double SnapToFrame(double seconds)
     {
-        if (!TryGetFrameDuration(out var frameDur))
-        {
-            return seconds;
-        }
-
-        return FrameGrid.Snap(seconds, frameDur, FrameGridOffsetSeconds);
-    }
-
-    /// <summary>
-    /// Earliest frame time at or after <paramref name="seconds"/>, compared in whole milliseconds -
-    /// the resolution subtitle times are stored at (<see cref="TimeSpanExtensions.FromSecondsWholeMilliseconds"/>).
-    /// <para>
-    /// The bounds fed in here are built from stored times (a neighbour's cue plus the minimum gap),
-    /// so at a non-integer frame rate they sit up to half a millisecond off the exact frame: at
-    /// 29.97 fps frame 101 is stored as 3370 ms, not 3370.03. A plain Math.Ceiling of 3370 / 33.37
-    /// would move such a bound to frame 102 and open the gap by a frame; comparing the candidate
-    /// frames' whole-ms times against the whole-ms bound keeps it on frame 101.
-    /// </para>
-    /// </summary>
-    private double SnapToFrameCeil(double seconds)
-    {
-        if (!TryGetFrameDuration(out var frameDur))
-        {
-            return seconds;
-        }
-
-        var offset = FrameGridOffsetSeconds;
-        var boundMs = Math.Round(seconds * TimeCode.BaseUnit, MidpointRounding.AwayFromZero);
-        var frame = Math.Max(0, Math.Ceiling((seconds - offset) / frameDur));
-        if (frame > 0 && FrameToWholeMs(frame - 1, frameDur, offset) >= boundMs)
-        {
-            frame--;
-        }
-        else if (FrameToWholeMs(frame, frameDur, offset) < boundMs)
-        {
-            frame++;
-        }
-
-        return frame * frameDur + offset;
-    }
-
-    /// <summary>
-    /// Latest frame time at or before <paramref name="seconds"/>, compared in whole milliseconds -
-    /// the mirror of <see cref="SnapToFrameCeil"/>.
-    /// </summary>
-    private double SnapToFrameFloor(double seconds)
-    {
-        if (!TryGetFrameDuration(out var frameDur))
-        {
-            return seconds;
-        }
-
-        var offset = FrameGridOffsetSeconds;
-        var boundMs = Math.Round(seconds * TimeCode.BaseUnit, MidpointRounding.AwayFromZero);
-        var frame = Math.Floor((seconds - offset) / frameDur);
-        if (FrameToWholeMs(frame + 1, frameDur, offset) <= boundMs)
-        {
-            frame++;
-        }
-        else if (FrameToWholeMs(frame, frameDur, offset) > boundMs)
-        {
-            frame--;
-        }
-
-        return Math.Max(0, frame * frameDur + offset);
-    }
-
-    /// <summary>The whole-millisecond time a frame is stored at (the same rounding as
-    /// <see cref="TimeSpanExtensions.FromSecondsWholeMilliseconds"/>).</summary>
-    private static double FrameToWholeMs(double frame, double frameDur, double offsetSeconds)
-    {
-        return Math.Round((frame * frameDur + offsetSeconds) * TimeCode.BaseUnit, MidpointRounding.AwayFromZero);
-    }
-
-    private static bool TryGetFrameDuration(out double frameDur)
-    {
-        frameDur = 0;
-        if (!Se.Settings.Waveform.SnapToFrames)
-        {
-            return false;
-        }
-
         var fps = Se.Settings.General.CurrentFrameRate;
-        if (fps < 1)
+        if (!Se.Settings.Waveform.SnapToFrames || fps < 1)
         {
-            return false;
+            return seconds;
         }
 
-        frameDur = 1.0 / fps;
-        return true;
+        return FrameGridSnap.Snap(seconds * TimeCode.BaseUnit, fps, FrameGridOffsetSeconds * TimeCode.BaseUnit) / TimeCode.BaseUnit;
+    }
+
+    private double SnapToFrameCeil(double seconds) => SnapToFrameBound(seconds, minimum: true);
+
+    private double SnapToFrameFloor(double seconds) => SnapToFrameBound(seconds, minimum: false);
+
+    private double SnapToFrameBound(double seconds, bool minimum)
+    {
+        var fps = Se.Settings.General.CurrentFrameRate;
+        if (!Se.Settings.Waveform.SnapToFrames || fps < 1)
+        {
+            return seconds;
+        }
+
+        var boundMs = Math.Round(seconds * TimeCode.BaseUnit, MidpointRounding.AwayFromZero);
+        return FrameGridSnap.SnapBound(boundMs, fps, FrameGridOffsetSeconds * TimeCode.BaseUnit, minimum) / TimeCode.BaseUnit;
     }
 
     /// <summary>
@@ -3430,7 +3372,8 @@ public partial class AudioVisualizer : Control
         double ZoomFactor,
         int SampleRate,
         bool FrameMode,
-        double FrameRate);
+        double FrameRate,
+        double OffsetSeconds);
 
     private void DrawAllGridLines(DrawingContext context, ref RenderContext renderCtx)
     {
@@ -3457,7 +3400,8 @@ public partial class AudioVisualizer : Control
             renderCtx.ZoomFactor,
             renderCtx.SampleRate,
             Se.Settings.General.UseFrameMode,
-            Se.Settings.General.CurrentFrameRate);
+            SubtitleFormat.GetTimeCodeFrameRate(Se.Settings.General.CurrentFrameRate),
+            FrameGridOffsetSeconds);
 
         if (_gridLinesGeometry != null && _gridLinesCacheKey.Equals(cacheKey))
         {
@@ -3494,9 +3438,9 @@ public partial class AudioVisualizer : Control
                 xPositions.Add(i);
             }
         }
-        else if (Se.Settings.General.UseFrameMode && Se.Settings.General.CurrentFrameRate >= 1)
+        else if (cacheKey.FrameMode && cacheKey.FrameRate >= 1)
         {
-            var fps = Se.Settings.General.CurrentFrameRate;
+            var fps = cacheKey.FrameRate;
             var pixelsPerFrame = renderCtx.SampleRate * renderCtx.ZoomFactor / fps;
             if (pixelsPerFrame <= 0)
             {
@@ -3510,7 +3454,7 @@ public partial class AudioVisualizer : Control
             // Compute the start frame in integer space — Math.Floor in double space can land
             // on the wrong side of a boundary when StartPositionSeconds * fps rounds to
             // 24.9999... instead of exactly 25.0, which would offset every gridline by a step.
-            var startFrame = FloorWithEpsilon(buildStartSeconds * fps);
+            var startFrame = FloorWithEpsilon((buildStartSeconds - cacheKey.OffsetSeconds) * fps);
             if (startFrame < 0)
             {
                 startFrame = 0;
@@ -3519,7 +3463,7 @@ public partial class AudioVisualizer : Control
             var firstAbsFrame = startFrame - startFrame % framesPerStep;
             for (var absFrame = firstAbsFrame; ; absFrame += framesPerStep)
             {
-                var relSeconds = absFrame / fps - buildStartSeconds;
+                var relSeconds = cacheKey.OffsetSeconds + absFrame / fps - buildStartSeconds;
                 var xPosition = SecondsToXPositionOptimized(relSeconds, renderCtx.SampleRate, renderCtx.ZoomFactor);
                 if (xPosition >= width)
                 {

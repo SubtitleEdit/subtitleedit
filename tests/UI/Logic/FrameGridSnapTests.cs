@@ -113,4 +113,31 @@ public class FrameGridSnapTests
         Assert.False(FrameGridSnap.IsOnFrame(3577365, Ntsc24, 42));
         Assert.Equal((10020d, 10060d), FrameGridSnap.SnapCue(10021, 10029, 25, 20));
     }
+
+    [Theory]
+    [InlineData(500, 500, 500)]
+    [InlineData(501, 501, 501)]
+    [InlineData(499, 459, 500)]
+    [InlineData(502, 501, 542)]
+    [InlineData(3577365, 3577365, 3577365)]
+    public void WaveformBounds_UseClosestStoredFrameOnEachSide(double ms, double floor, double ceiling)
+    {
+        const double offset = 42;
+        Assert.Equal(floor + offset, FrameGridSnap.SnapBound(ms + offset, Ntsc24, offset, minimum: false));
+        Assert.Equal(ceiling + offset, FrameGridSnap.SnapBound(ms + offset, Ntsc24, offset, minimum: true));
+    }
+
+    [Theory]
+    [InlineData(41.25, 42)]
+    [InlineData(83.75, 83)]
+    [InlineData(20.8, 0)] // Rounding before choosing a frame would pick frame 1.
+    [InlineData(500.25, 500)]
+    [InlineData(500.75, 501)]
+    public void WaveformPointer_SnapsToAStorableMillisecond(double pointerMs, double expectedMs)
+    {
+        var stored = FrameGridSnap.Snap(pointerMs, Ntsc24);
+
+        Assert.Equal(expectedMs, stored);
+        Assert.True(FrameGridSnap.IsOnFrame(stored, Ntsc24));
+    }
 }

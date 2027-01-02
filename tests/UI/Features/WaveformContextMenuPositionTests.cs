@@ -166,4 +166,20 @@ public class WaveformContextMenuPositionTests : IDisposable
         Assert.False(e.Handled);
         Assert.Empty(h.MenuPositions);
     }
+
+    [AvaloniaFact]
+    public void RightClick_SeeksToExactFractionalFrameOnOffsetGrid()
+    {
+        var h = WithSettings(true, () =>
+        {
+            Se.Settings.General.CurrentFrameRate = 23.976;
+            var harness = Build(2.0);
+            harness.Av.GetFrameGridOffsetSeconds = () => 0.02;
+            RightClick(harness, 53); // 530 ms, closest to frame 12 at 520.5 ms
+            return harness;
+        });
+
+        Assert.Equal(0.5205, Assert.Single(h.Seeks), 9);
+        Assert.Equal(0.5205, Assert.Single(h.MenuPositions), 9);
+    }
 }
