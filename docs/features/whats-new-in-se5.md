@@ -54,7 +54,7 @@ Subtitle Edit 5 is a rewrite of Subtitle Edit on Avalonia, so it runs on Windows
 - **Video → More** has new tools:
   - **Cut video**, with transitions and fade from/to black (see [Cut video](cut-video.md)).
   - **Re-encode video for better subtitling** (see [Re-encode video](re-encode-video.md)).
-  - **Remux video** - video, several audio tracks and subtitles into one container (see [Remux video](remux-video.md)).
+  - [**Remux video**](remux-video.md) combines video, audio tracks and subtitles in one file. It can also [create a single-title DVD](remux-video.md#create-a-dvd-video-folder-or-iso-image) as a `VIDEO_TS` folder, an ISO image or both, with optional Line 21 captions for NTSC.
   - **Chapters** editor for Matroska, MP4 and OGM (see [Chapters](chapters.md)).
   - **Generate background music** with local ACE-Step, looped to the video's length (see [Background music](background-music.md)).
   - **Remove swear words in speech** - mutes, beeps or replaces swear words in the video's audio, with the music kept (see [Remove swear words](remove-swear-words.md)).

@@ -65,6 +65,11 @@ Some functions in Subtitle Edit will prompt for downloading FFmpeg.
 
 You can also download FFmpeg in **Options → Settings**.
 
+### How do I create a DVD ISO image?
+Load a video and open **Video → More → Remux video**. Set **Output format** to **DVD-Video** and **Output type** to **ISO image**. Choose **VIDEO_TS + ISO** if you also want the folder. Check the ISO filename and output folder, then click **Create DVD**.
+
+FFmpeg is the only external tool you need. See [Create a DVD-Video folder or ISO image](features/remux-video.md#create-a-dvd-video-folder-or-iso-image) for disc capacity, chapters and NTSC Line 21 captions.
+
 ---
 
 ## Speech to Text
