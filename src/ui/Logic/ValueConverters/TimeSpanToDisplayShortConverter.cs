@@ -1,4 +1,6 @@
-﻿using Avalonia.Data.Converters;
+﻿using Avalonia.Data;
+using Avalonia.Data.Converters;
+using System.Collections.Generic;
 using System;
 using System.Globalization;
 using Nikse.SubtitleEdit.Core.Common;
@@ -10,6 +12,38 @@ namespace Nikse.SubtitleEdit.Logic.ValueConverters;
 public class TimeSpanToDisplayShortConverter : IValueConverter
 {
     public static readonly TimeSpanToDisplayShortConverter Instance = new();
+
+    // A VFR duration has no frame count without a start position. Bind both so moving
+    // a cue without changing its millisecond length also updates the displayed count.
+    internal static MultiBinding IntervalBinding(string start, string duration, IValueConverter fallback, Func<Media.VariableFrameGrid?> getGrid) => new()
+    {
+        Bindings = { new Binding(start), new Binding(duration) },
+        Converter = new IntervalConverter(fallback, getGrid),
+        Mode = BindingMode.OneWay,
+    };
+
+    private sealed class IntervalConverter(IValueConverter fallback, Func<Media.VariableFrameGrid?> getGrid) : IMultiValueConverter
+    {
+        public object? Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
+        {
+            if (Se.Settings.General.UseFrameNumbers && getGrid() is { } grid && values[0] is TimeSpan start)
+            {
+                // A duration starts at the cue's start. A gap starts at its end and
+                // can be negative for overlapping lines. Keep missing-gap sentinels.
+                if (values[1] is TimeSpan duration)
+                {
+                    return FrameNumbers.Count(start, start + duration, grid).ToString(CultureInfo.InvariantCulture);
+                }
+
+                if (values[1] is double ms && double.IsFinite(ms) && ms != double.MaxValue)
+                {
+                    return FrameNumbers.Count(start, start + TimeSpan.FromMilliseconds(ms), grid).ToString(CultureInfo.InvariantCulture);
+                }
+            }
+
+            return fallback.Convert(values[1], targetType, parameter, culture);
+        }
+    }
 
     // Reused to avoid per-call TimeCode allocations (expected to be used from the UI thread only).
     private readonly TimeCode _formattingTimeCode = new();

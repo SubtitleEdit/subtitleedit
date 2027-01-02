@@ -27,12 +27,13 @@ internal sealed class TimeCodeDisplayCache
     // Everything outside the time value itself that the formatters consult. Held as a snapshot
     // rather than folded into the key so a hit stays a single lookup; a change drops the cache,
     // which is what happens when the user flips the time format or sets a video offset.
+    private Media.VariableFrameGrid? _grid;
     private bool _frameMode;
     private bool _frameNumbers;
     private double _frameRate;
     private double _videoOffsetMs;
 
-    public bool TryGet(long ticks, out string value)
+    public bool TryGet(long ticks, out string value, Media.VariableFrameGrid? grid = null)
     {
         var general = Se.Settings.General;
         var frameMode = general.UseFrameMode;
@@ -40,8 +41,9 @@ internal sealed class TimeCodeDisplayCache
         var frameRate = Configuration.Settings.General.CurrentFrameRate;
         var videoOffsetMs = general.CurrentVideoOffsetInMs;
 
-        if (_frameMode != frameMode || _frameNumbers != frameNumbers || _frameRate != frameRate || _videoOffsetMs != videoOffsetMs)
+        if (_grid != grid || _frameMode != frameMode || _frameNumbers != frameNumbers || _frameRate != frameRate || _videoOffsetMs != videoOffsetMs)
         {
+            _grid = grid;
             _frameMode = frameMode;
             _frameNumbers = frameNumbers;
             _frameRate = frameRate;

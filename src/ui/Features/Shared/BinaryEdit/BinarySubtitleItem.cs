@@ -113,6 +113,12 @@ public partial class BinarySubtitleItem : ObservableObject
     public string Text { get; set; }
     public SKSizeI ScreenSize => new SKSizeI(ScreenWidth, ScreenHeight);
 
+    internal void RefreshTimeCodes()
+    {
+        OnPropertyChanged(nameof(StartTime));
+        OnPropertyChanged(nameof(Duration));
+    }
+
     // When StartTime changes, update EndTime to maintain Duration
     partial void OnStartTimeChanged(TimeSpan value)
     {

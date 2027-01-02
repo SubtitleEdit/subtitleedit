@@ -50,6 +50,8 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
 
     private string _videoFileName = string.Empty;
     private double _timelineOffsetSeconds;
+    private Func<VariableFrameGrid?>? _getGrid;
+    private bool _smpte;
     private Process? _ffmpegProcess;
     private FfmpegProgressTracker? _progressTracker;
     private readonly System.Timers.Timer _timerGenerate;
@@ -227,7 +229,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
             {
                 Dispatcher.UIThread.Invoke(() =>
                 {
-                    var item = new TimeItem(seconds + _timelineOffsetSeconds, FfmpegLines.Count);
+                    var item = MakeItem((seconds + _timelineOffsetSeconds) / (_smpte ? SmpteTiming.Factor : 1));
                     FfmpegLines.Add(item);
                     FfmpegLinesGrid.ScrollIntoView(item);
 
@@ -262,13 +264,18 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
     {
         // Only frame numbers are relative to the first video frame. Explicit timestamps
         // already use the player timeline. A fast import can finish before ffmpeg probes it.
-        List<double>? frameTimes = null;
+        var grid = _getGrid?.Invoke();
         if (TimeCodeFrames && !string.IsNullOrWhiteSpace(ImportText))
         {
             await _videoInfoReady;
-            if (!_closed && Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes && _duration is { TotalSeconds: > 0 })
+            grid = _getGrid?.Invoke();
+            if (!_closed && grid == null && Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes && _duration is { TotalSeconds: > 0 })
             {
-                frameTimes = await Task.Run(() => TimeCodesHelper.LoadUsable(_videoFileName, _duration.TotalSeconds));
+                var times = await Task.Run(() => TimeCodesHelper.LoadUsable(_videoFileName, _duration.TotalSeconds));
+                if (times.Count > 1)
+                {
+                    grid = new VariableFrameGrid(times, _timelineOffsetSeconds, _smpte, _duration.TotalSeconds);
+                }
             }
         }
 
@@ -289,7 +296,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
                     var seconds = GetSecondsFromHhMmSsMs(s);
                     if (seconds != null)
                     {
-                        FfmpegLines.Add(new TimeItem((double)seconds, FfmpegLines.Count));
+                        FfmpegLines.Add(MakeItem((double)seconds, grid));
                     }
                     continue;
                 }
@@ -301,15 +308,15 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
                 {
                     if (TimeCodeFrames)
                     {
-                        FfmpegLines.Add(new TimeItem(FrameToSeconds(d, _frameRate, _timelineOffsetSeconds, frameTimes), FfmpegLines.Count));
+                        FfmpegLines.Add(MakeItem(FrameToSeconds(d, _frameRate, _timelineOffsetSeconds, grid, _smpte), grid));
                     }
                     else if (TimeCodeSeconds)
                     {
-                        FfmpegLines.Add(new TimeItem(d, FfmpegLines.Count));
+                        FfmpegLines.Add(MakeItem(d, grid));
                     }
                     else if (TimeCodeMilliseconds)
                     {
-                        FfmpegLines.Add(new TimeItem(d / TimeCode.BaseUnit, FfmpegLines.Count));
+                        FfmpegLines.Add(MakeItem(d / TimeCode.BaseUnit, grid));
                     }
                 }
             }
@@ -591,20 +598,34 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
 
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/shot-changes");
 
-    internal static double FrameToSeconds(double frame, double frameRate, double offsetSeconds, IReadOnlyList<double>? frameTimes = null)
+    private TimeItem MakeItem(double seconds, VariableFrameGrid? grid = null)
     {
-        if (frameTimes != null && frame >= 0 && frame < frameTimes.Count && frame == Math.Truncate(frame))
+        var item = new TimeItem(seconds, FfmpegLines.Count);
+        if (Se.Settings.General.UseFrameNumbers)
         {
-            return frameTimes[(int)frame] + offsetSeconds;
+            item.TimeText = FrameNumbers.Format(seconds * 1000, grid ?? _getGrid?.Invoke());
+        }
+
+        return item;
+    }
+
+    internal static double FrameToSeconds(double frame, double frameRate, double offsetSeconds, VariableFrameGrid? grid = null, bool smpte = false)
+    {
+        if (grid != null && frame >= 0 && frame < grid.Count && frame == Math.Truncate(frame))
+        {
+            return grid.At((int)frame);
         }
 
         // Keep milliseconds as a double. Long timelines can exceed Int32.MaxValue ms.
-        var frameMs = TimeCode.BaseUnit / SubtitleFormat.GetTimeCodeFrameRate(frameRate);
-        return Math.Round(frame * frameMs, MidpointRounding.AwayFromZero) / TimeCode.BaseUnit + offsetSeconds;
+        var scale = smpte ? SmpteTiming.Factor : 1;
+        var frameMs = TimeCode.BaseUnit / (SubtitleFormat.GetFrameForCalculation(frameRate) * scale);
+        return Math.Round(frame * frameMs, MidpointRounding.AwayFromZero) / TimeCode.BaseUnit + offsetSeconds / scale;
     }
 
-    internal void Initialize(string videoFileName)
+    internal void Initialize(string videoFileName, Func<VariableFrameGrid?>? getGrid = null, bool smpte = false)
     {
+        _getGrid = getGrid;
+        _smpte = smpte;
         _videoFileName = videoFileName;
         _videoInfoReady = string.IsNullOrEmpty(videoFileName) ? Task.CompletedTask : LoadVideoInfoAsync(videoFileName);
     }

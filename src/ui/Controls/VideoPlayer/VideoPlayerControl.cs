@@ -778,8 +778,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
                     var x = e.GetPosition(sliderPosition).X - thumbWidth / 2;
                     var ratio = Math.Clamp(x / available, 0.0, 1.0);
                     var hovered = sliderPosition.Minimum + ratio * (sliderPosition.Maximum - sliderPosition.Minimum);
-                    var offsetSec = Se.Settings.General.CurrentVideoOffsetInMs / 1000.0;
-                    ToolTip.SetTip(sliderPosition, FormatPosition(hovered + offsetSec));
+                    ToolTip.SetTip(sliderPosition, FormatPosition(hovered));
                 });
             }
             sliderPosition.TemplateApplied += (s, e) =>
@@ -1856,26 +1855,34 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
                     SetPositionDisplayOnly(pos);
                 }
 
-                var fullDuration = FormatPosition(Duration + Se.Settings.General.CurrentVideoOffsetInMs / 1000.0);
+                var grid = Se.Settings.General.UseFrameNumbers ? GetExactFrameGrid?.Invoke() : null;
+                var fullDuration = grid != null
+                    ? (grid.Count + FrameNumbers.FromMilliseconds(Se.Settings.General.CurrentVideoOffsetInMs)).ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    : FormatPosition(Duration);
                 if (VideoPlayerDisplayTimeLeft)
                 {
                     var left = Duration - pos;
 
-                    if (left > 0.001)
+                    if (grid != null)
+                    {
+                        var remaining = left > 0.001 ? grid.Count - grid.Nearest(pos) : 0;
+                        ProgressText = $" -{remaining} / {fullDuration}{postFix}";
+                    }
+                    else if (left > 0.001)
                     {
                         ProgressText =
-                            $"-{FormatPosition(left)} / {fullDuration}{postFix}";
+                            $"-{FormatPosition(left, false)} / {fullDuration}{postFix}";
                     }
                     else
                     {
                         ProgressText =
-                            $"{FormatPosition(0)} / {fullDuration}{postFix}";
+                            $"{FormatPosition(0, false)} / {fullDuration}{postFix}";
                     }
                 }
                 else
                 {
                     ProgressText =
-                        $" {FormatPosition(pos + Se.Settings.General.CurrentVideoOffsetInMs / 1000.0)} / {fullDuration}{postFix}";
+                        $" {FormatPosition(pos)} / {fullDuration}{postFix}";
                 }
             };
             _positionTimer.Start();
@@ -1883,11 +1890,14 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
 
         // The video position in the current time code mode: a time code, or in frame numbers
         // mode the frame number, so it can be compared with a subtitle's start frame (#15603).
-        private static string FormatPosition(double seconds)
+        internal Func<VariableFrameGrid?>? GetExactFrameGrid { get; set; }
+
+        internal string FormatPosition(double seconds, bool useOffset = true)
         {
+            var offsetMs = useOffset ? Se.Settings.General.CurrentVideoOffsetInMs : 0;
             return Se.Settings.General.UseFrameNumbers
-                ? FrameNumbers.Format(seconds * 1000.0)
-                : TimeCode.FromSeconds(seconds).ToDisplayString();
+                ? FrameNumbers.Format(seconds * 1000.0, GetExactFrameGrid?.Invoke(), offsetMs)
+                : TimeCode.FromSeconds(seconds + offsetMs / 1000.0).ToDisplayString();
         }
 
         private void StartAutoHideControls()

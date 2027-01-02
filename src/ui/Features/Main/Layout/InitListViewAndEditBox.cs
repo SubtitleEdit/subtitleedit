@@ -174,8 +174,10 @@ public static partial class InitListViewAndEditBox
         vm.SubtitleGrid.Tapped += vm.OnSubtitleGridSingleTapped;
         dropHost.AddHandler(InputElement.DoubleTappedEvent, vm.SubtitleGridDropHost_DoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
 
-        var fullTimeConverter = new TimeSpanToDisplayFullConverter();
+        var fullTimeConverter = new TimeSpanToDisplayFullConverter { GetExactFrameGrid = () => vm.ExactFrameGrid };
         var shortTimeConverter = new TimeSpanToDisplayShortConverter();
+        MultiBinding DurationBinding() => TimeSpanToDisplayShortConverter.IntervalBinding(
+            nameof(SubtitleLineViewModel.StartTime), nameof(SubtitleLineViewModel.Duration), shortTimeConverter, () => vm.ExactFrameGrid);
         var doubleRoundedConverter = new DoubleToOneDecimalConverter();
         var cpsWmpConverter = new DoubleToOneDecimalHideMaxConverter();
         var notNullConverter = new NotNullConverter();
@@ -237,7 +239,7 @@ public static partial class InitListViewAndEditBox
                     new Binding(nameof(SubtitleLineViewModel.Text)),
                     new Binding(nameof(SubtitleLineViewModel.StartTime)) { Converter = fullTimeConverter, Mode = BindingMode.OneWay },
                     new Binding(nameof(SubtitleLineViewModel.EndTime)) { Converter = fullTimeConverter, Mode = BindingMode.OneWay },
-                    new Binding(nameof(SubtitleLineViewModel.Duration)) { Converter = shortTimeConverter, Mode = BindingMode.OneWay },
+                    DurationBinding(),
                     new Binding(nameof(SubtitleLineViewModel.AccessibleErrorText)),
                 },
             });
@@ -359,7 +361,7 @@ public static partial class InitListViewAndEditBox
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.Wrap,
-                    [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.Duration)) { Converter = shortTimeConverter, Mode = BindingMode.OneWay },
+                    [!TextBlock.TextProperty] = DurationBinding(),
                 };
 
                 border.Child = textBlock;
@@ -638,7 +640,8 @@ public static partial class InitListViewAndEditBox
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     TextWrapping = TextWrapping.Wrap,
-                    [!TextBlock.TextProperty] = new Binding(nameof(SubtitleLineViewModel.Gap)) { Converter = gapConverter, Mode = BindingMode.OneWay },
+                    [!TextBlock.TextProperty] = TimeSpanToDisplayShortConverter.IntervalBinding(
+                        nameof(SubtitleLineViewModel.EndTime), nameof(SubtitleLineViewModel.Gap), gapConverter, () => vm.ExactFrameGrid),
                 };
 
                 border.Child = textBlock;
@@ -1757,6 +1760,7 @@ public static partial class InitListViewAndEditBox
             Height = timeFieldHeight,
             DataContext = vm,
             UseVideoOffset = true,
+            GetExactFrameGrid = () => vm.ExactFrameGrid,
             [AutomationProperties.NameProperty] = Se.Language.General.StartTime,
         };
         // With a separate end-time editor, moving start should keep the end fixed
@@ -1802,6 +1806,7 @@ public static partial class InitListViewAndEditBox
             // Like the start time above: the row holds a video-relative time, the box shows
             // (and reads back) "time code + video offset", so it matches the grid's Hide column.
             UseVideoOffset = true,
+            GetExactFrameGrid = () => vm.ExactFrameGrid,
             [AutomationProperties.NameProperty] = Se.Language.General.EndTime,
             [!TimeCodeUpDown.ValueProperty] = new Binding($"{nameof(vm.SelectedSubtitle)}.{nameof(SubtitleLineViewModel.EndTime)}")
             {
@@ -1833,6 +1838,8 @@ public static partial class InitListViewAndEditBox
         durationPanel.Children.Add(durationLabel);
         var durationUpDown = new SecondsUpDown
         {
+            GetExactFrameGrid = () => vm.ExactFrameGrid,
+            [!SecondsUpDown.FrameStartProperty] = new Binding($"{nameof(vm.SelectedSubtitle)}.{nameof(SubtitleLineViewModel.StartTime)}"),
             IsCompact = true,
             Height = timeFieldHeight,
             DataContext = vm,

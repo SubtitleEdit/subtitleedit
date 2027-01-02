@@ -1021,6 +1021,8 @@ public class InitWaveform
         var timeCodePosition = new TimeCodeUpDown
         {
             UseVideoOffset = true,
+            GetExactFrameGrid = () => vm.ExactFrameGrid,
+            PreciseFramePosition = true,
             IsCompact = true,
             Height = Math.Max(26, UiUtil.ScaledFontSize(settingPositionText.FontSize) * 1.5 + 6),
             VerticalAlignment = VerticalAlignment.Center,
@@ -1032,6 +1034,7 @@ public class InitWaveform
 
         // Guards for the two-way loop below: "updating" is set while the refresh timer writes the
         // player's position into the box, so its ValueChanged is not mistaken for a user edit.
+        var positionGrid = vm.ExactFrameGrid;
         var positionTextUpdating = false;
         var positionTextEditedTicks = 0L;
 
@@ -1054,6 +1057,12 @@ public class InitWaveform
             }
 
             positionTextUpdating = true;
+            if (positionGrid != vm.ExactFrameGrid)
+            {
+                positionGrid = vm.ExactFrameGrid;
+                timeCodePosition.RefreshDisplayFormat();
+            }
+
             timeCodePosition.Value = TimeSpan.FromSeconds(Math.Max(0, vp.Position));
             positionTextUpdating = false;
         };

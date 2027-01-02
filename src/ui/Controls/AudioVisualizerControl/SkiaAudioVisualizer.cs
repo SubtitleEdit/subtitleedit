@@ -52,6 +52,7 @@ public class SkiaAudioVisualizer : AudioVisualizer
     private readonly Dictionary<long, string> _timeLabels = new(256);
     private double _timeLabelsVideoOffsetMs = double.NaN;
     private double _timeLabelsFrameNumbersFrameRate;
+    private VariableFrameGrid? _timeLabelsGrid;
 
     private string? _textColorSource;
     private SKColor _textColor = SKColors.White;
@@ -208,7 +209,7 @@ public class SkiaAudioVisualizer : AudioVisualizer
             f.NewSelectionStartSeconds = newSelection.StartTime.TotalSeconds;
             f.NewSelectionEndSeconds = newSelection.EndTime.TotalSeconds;
             var durationMs = (newSelection.EndTime - newSelection.StartTime).TotalMilliseconds;
-            f.NewSelectionLabel = durationMs >= 10 ? FormatDurationLabel(durationMs) : null;
+            f.NewSelectionLabel = durationMs >= 10 ? FormatSelectionDuration(newSelection.StartTime, newSelection.EndTime) : null;
         }
     }
 
@@ -217,11 +218,12 @@ public class SkiaAudioVisualizer : AudioVisualizer
         // Labels are formatted here (GetDisplayTime reads settings) and cached per whole second,
         // so a playing waveform does not allocate a string per label per frame.
         var frameNumbersFrameRate = TimeLabelFrameNumbersFrameRate;
-        if (!videoOffsetMs.Equals(_timeLabelsVideoOffsetMs) ||
+        if (f.ExactGrid != _timeLabelsGrid || !videoOffsetMs.Equals(_timeLabelsVideoOffsetMs) ||
             !frameNumbersFrameRate.Equals(_timeLabelsFrameNumbersFrameRate) ||
             _timeLabels.Count > 8000)
         {
             _timeLabels.Clear();
+            _timeLabelsGrid = f.ExactGrid;
             _timeLabelsVideoOffsetMs = videoOffsetMs;
             _timeLabelsFrameNumbersFrameRate = frameNumbersFrameRate;
         }

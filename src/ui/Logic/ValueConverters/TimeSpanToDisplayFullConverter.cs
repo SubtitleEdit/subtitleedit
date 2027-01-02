@@ -19,31 +19,29 @@ public class TimeSpanToDisplayFullConverter : IValueConverter
 
     // The start and end time of every visible row go through here twice per repaint - see
     // TimeCodeDisplayCache.
+    internal Func<Media.VariableFrameGrid?>? GetExactFrameGrid { get; init; }
     private readonly TimeCodeDisplayCache _cache = new();
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is TimeSpan ts)
         {
-            if (_cache.TryGet(ts.Ticks, out var cached))
+            var grid = GetExactFrameGrid?.Invoke();
+            if (_cache.TryGet(ts.Ticks, out var cached, grid))
             {
                 return cached;
             }
 
             var key = ts.Ticks;
-            if (Se.Settings.General.CurrentVideoOffsetInMs != 0)
-            {
-                ts = ts.Add(TimeSpan.FromMilliseconds(Se.Settings.General.CurrentVideoOffsetInMs));
-            }
-
+            var offsetMs = Se.Settings.General.CurrentVideoOffsetInMs;
             string formatted;
             if (Se.Settings.General.UseFrameNumbers)
             {
-                formatted = FrameNumbers.Format(ts);
+                formatted = FrameNumbers.Format(ts.TotalMilliseconds, grid, offsetMs);
             }
             else
             {
-                _formattingTimeCode.TimeSpan = ts;
+                _formattingTimeCode.TimeSpan = ts.Add(TimeSpan.FromMilliseconds(offsetMs));
                 formatted = Se.Settings.General.UseFrameMode
                     ? _formattingTimeCode.ToHHMMSSFF()
                     : _formattingTimeCode.ToString();
@@ -67,14 +65,8 @@ public class TimeSpanToDisplayFullConverter : IValueConverter
         {
             if (Se.Settings.General.UseFrameNumbers)
             {
-                if (!FrameNumbers.TryParse(s, out var frameTime))
-                {
-                    return TimeSpan.Zero;
-                }
-
-                return Se.Settings.General.CurrentVideoOffsetInMs != 0
-                    ? frameTime.Add(TimeSpan.FromMilliseconds(-Se.Settings.General.CurrentVideoOffsetInMs))
-                    : frameTime;
+                return FrameNumbers.TryParse(s, GetExactFrameGrid?.Invoke(), out var frameTime, offsetMs: Se.Settings.General.CurrentVideoOffsetInMs)
+                    ? frameTime : TimeSpan.Zero;
             }
 
             var span = s.AsSpan();

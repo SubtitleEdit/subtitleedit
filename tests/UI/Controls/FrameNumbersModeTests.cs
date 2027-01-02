@@ -6,6 +6,8 @@ using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Controls;
+using Nikse.SubtitleEdit.Controls.AudioVisualizerControl;
+using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -156,5 +158,81 @@ public class FrameNumbersModeTests : IDisposable
         window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
         Assert.Equal("63", textBox.Text);
         Assert.Equal(2520, control.Value.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void VariableFrameNumbers_RoundTripThroughAnHourWithOffsetsAndSmpte()
+    {
+        var times = Enumerable.Range(0, 100000).Select(i => (i / 2 * 3003L + i % 2 * 1001) / 24000.0).ToList();
+        var grid = new VariableFrameGrid(times, 0.02002, true);
+        foreach (var frame in new[] { 0, 1, 237, 85337, 99999 })
+        {
+            var text = frame.ToString(CultureInfo.InvariantCulture);
+            Assert.True(FrameNumbers.TryParse(text, grid, out var stored));
+            var expected = (times[frame] + 0.02002) / 1.001;
+            Assert.InRange(Math.Abs(stored.TotalMilliseconds - expected * 1000), 0, 0.500001);
+            Assert.Equal(text, FrameNumbers.Format(stored.TotalMilliseconds, grid));
+            Assert.True(FrameNumbers.TryParse(text, grid, out var seek, precise: true));
+            Assert.Equal(expected, seek.TotalSeconds, 6);
+        }
+
+        Assert.False(FrameNumbers.TryParse("100000", grid, out _));
+    }
+
+    [Fact]
+    public void DurationIncludesTheLastFrameWithoutAddingASeekTarget()
+    {
+        var grid = new VariableFrameGrid([0, 0.04, 0.1], durationSeconds: 0.24);
+        Assert.Equal(1, FrameNumbers.Count(TimeSpan.FromMilliseconds(100), TimeSpan.FromMilliseconds(240), grid));
+        Assert.True(FrameNumbers.TryParse("3", grid, out var end));
+        Assert.Equal(240, end.TotalMilliseconds);
+        Assert.Equal(0.1, grid.Step(0.1, 1));
+    }
+
+    [Fact]
+    public void GridConverter_ChangesVideosAndAppliesDisplayOffsetOnlyOnce()
+    {
+        Se.Settings.General.CurrentVideoOffsetInMs = 3600000;
+        VariableFrameGrid? grid = new([0, 0.0417, 0.125125, 0.2], 0.02);
+        var converter = new TimeSpanToDisplayFullConverter { GetExactFrameGrid = () => grid };
+        var value = TimeSpan.FromMilliseconds(145);
+        object Display() => converter.Convert(value, typeof(string), null, CultureInfo.InvariantCulture);
+        Assert.Equal("90002", Display());
+        Assert.Equal(value, converter.ConvertBack("90002", typeof(TimeSpan), null, CultureInfo.InvariantCulture));
+        grid = new([0, 0.125125, 0.2], 0.02);
+        Assert.Equal("90001", Display());
+        grid = null;
+        Assert.Equal("90004", Display());
+    }
+
+    [AvaloniaFact]
+    public void WaveformAndEditor_UseTheSameFrameForTypingAndStepping()
+    {
+        var grid = new VariableFrameGrid([0, 0.0417, 0.125125, 0.1665, 0.2], 0.02);
+        var waveform = new AudioVisualizer { GetExactFrameGrid = () => grid };
+        var control = new TimeCodeUpDown { GetExactFrameGrid = () => grid, Value = TimeSpan.FromMilliseconds(145) };
+        var (window, textBox) = Show(control);
+        Assert.Equal("2", waveform.GetDisplayTime(0.145125));
+        Assert.Equal("2", textBox.Text);
+        window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
+        Assert.Equal("3", textBox.Text);
+        Assert.Equal(187, control.Value.TotalMilliseconds);
+        textBox.SelectAll();
+        window.KeyTextInput("1");
+        Assert.Equal(62, control.Value.TotalMilliseconds);
+    }
+
+    [AvaloniaFact]
+    public void DurationCount_DependsOnBothEdges()
+    {
+        var grid = new VariableFrameGrid([0, 0.04, 0.1, 0.2, 0.24]);
+        var control = new SecondsUpDown { GetExactFrameGrid = () => grid, Value = TimeSpan.FromMilliseconds(100) };
+        var (window, textBox) = Show(control);
+        Assert.Equal("2", textBox.Text);
+        control.SetValue(SecondsUpDown.FrameStartProperty, TimeSpan.FromMilliseconds(100));
+        Assert.Equal("1", textBox.Text);
+        window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
+        Assert.Equal("2", textBox.Text);
+        Assert.Equal(140, control.Value.TotalMilliseconds);
     }
 }

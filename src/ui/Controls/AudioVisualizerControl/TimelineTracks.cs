@@ -1040,7 +1040,7 @@ public class TimelineTracks : Control, IDisposable
                 var x2 = (newSelection.EndTime.TotalSeconds - startSeconds) * pixelsPerSecond;
                 if (!(x2 < 0 || x1 > width))
                 {
-                    DrawNewSelectionBlock(context, durationMs, GetTrackRect(GetGroupTrackIndex(newSelection), width), x1, x2);
+                    DrawNewSelectionBlock(context, newSelection, GetTrackRect(GetGroupTrackIndex(newSelection), width), x1, x2);
                 }
             }
         }
@@ -1138,7 +1138,7 @@ public class TimelineTracks : Control, IDisposable
         }
     }
 
-    private void DrawNewSelectionBlock(DrawingContext context, double durationMs, Rect row, double x1, double x2)
+    private void DrawNewSelectionBlock(DrawingContext context, SubtitleLineViewModel selection, Rect row, double x1, double x2)
     {
         var block = BlockRect(row, x1, x2);
         context.DrawRectangle(_paragraphSelectedBrush, _newSelectionPen, block, 3, 3);
@@ -1148,7 +1148,7 @@ public class TimelineTracks : Control, IDisposable
             return;
         }
 
-        var label = AudioVisualizer.FormatDurationLabel(durationMs);
+        var label = _source!.FormatSelectionDuration(selection.StartTime, selection.EndTime);
         FormattedText text;
         if (_newSelectionDurationCache is { } cached && cached.Label == label)
         {

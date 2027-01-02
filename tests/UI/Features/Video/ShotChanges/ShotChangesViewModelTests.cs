@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Video.ShotChanges;
 using Nikse.SubtitleEdit.Logic.Config;
+using Nikse.SubtitleEdit.Logic.Media;
 using System.Diagnostics;
 
 namespace UITests.Features.Video.ShotChanges;
@@ -212,8 +213,44 @@ public class ShotChangesViewModelTests : IDisposable
     [Fact]
     public void FrameImport_UsesCachedPresentationTimesWithOneTimelineOffset()
     {
-        double[] times = [0, 0.0417, 0.125125, 0.167];
+        var times = new VariableFrameGrid([0, 0.0417, 0.125125, 0.167], 0.02);
         Assert.Equal(0.145125, ShotChangesViewModel.FrameToSeconds(2, 25, 0.02, times), 9);
         Assert.Equal(0.42, ShotChangesViewModel.FrameToSeconds(10, 25, 0.02, times), 9);
+    }
+
+    [AvaloniaFact]
+    public async Task FrameImport_UsesTheActiveTimelineAndDoesNotRescaleExplicitTimes()
+    {
+        var previousFormat = Se.Settings.Waveform.ShotChangesImportTimeCodeFormat;
+        try
+        {
+            var grid = new VariableFrameGrid([0, 0.0417, 0.125125, 0.1665], 0.02002, true);
+            var vm = ShowWindow();
+            vm.Initialize("", () => grid, smpte: true);
+            vm.TimeCodeFrames = true;
+            vm.ImportText = "0\n2";
+            await vm.OkCommand.ExecuteAsync(null);
+            Assert.Equal(0.02, vm.FfmpegLines[0].Seconds, 9);
+            Assert.Equal(0.145, vm.FfmpegLines[1].Seconds, 9);
+
+            var explicitTimes = ShowWindow();
+            explicitTimes.Initialize("", () => grid, smpte: true);
+            explicitTimes.TimeCodeSeconds = true;
+            explicitTimes.ImportText = "0.145125";
+            await explicitTimes.OkCommand.ExecuteAsync(null);
+            Assert.Equal(0.145125, Assert.Single(explicitTimes.FfmpegLines).Seconds, 9);
+        }
+        finally
+        {
+            Se.Settings.Waveform.ShotChangesImportTimeCodeFormat = previousFormat;
+        }
+    }
+
+    [Fact]
+    public void ShotOffsets_CountActualFramesAcrossAHeldPicture()
+    {
+        var grid = new VariableFrameGrid([0, 0.0417, 0.125125, 1.1665], 0.02);
+        Assert.True(ShotChangesHelper.TryGetOffsetFromCut(0.145125, 1187, 25, 2, out _, out var frames, grid));
+        Assert.Equal(1, frames);
     }
 }

@@ -16,15 +16,23 @@ internal sealed class VariableFrameGrid
     private readonly double _offset;
     private readonly double _scale;
 
-    public VariableFrameGrid(List<double> times, double offsetSeconds = 0, bool smpte = false)
+    public VariableFrameGrid(List<double> times, double offsetSeconds = 0, bool smpte = false, double durationSeconds = 0)
     {
         _times = times;
         _offset = offsetSeconds;
         _scale = smpte ? SmpteTiming.Factor : 1;
+        if (durationSeconds / _scale > At(Count - 1) + 0.001)
+        {
+            EndSeconds = durationSeconds / _scale;
+        }
     }
 
-    private double At(int index) => (_times[index] + _offset) / _scale;
-    private int Nearest(double seconds) => _times.ClosestIndexTo(seconds * _scale - _offset);
+    // A final cue may end one past the last frame. That boundary is not a
+    // presentation timestamp and must never become a step or shot-change target.
+    public double? EndSeconds { get; }
+    public int Count => _times.Count;
+    public double At(int index) => (_times[index] + _offset) / _scale;
+    public int Nearest(double seconds) => _times.ClosestIndexTo(seconds * _scale - _offset);
 
     public double Snap(double seconds) => At(Nearest(seconds));
 

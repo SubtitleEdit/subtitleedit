@@ -618,7 +618,28 @@ public partial class BinaryEditViewModel : ObservableObject
         MoveVideoPositionMs(100);
     }
 
-    private VariableFrameGrid? _frameGrid;
+    internal VariableFrameGrid? ExactFrameGrid { get; private set; }
+    internal event Action? FrameGridChanged;
+
+    private void SetFrameGrid(VariableFrameGrid? grid)
+    {
+        if (grid == ExactFrameGrid)
+        {
+            return;
+        }
+
+        ExactFrameGrid = grid;
+        if (Se.Settings.General.UseFrameNumbers)
+        {
+            foreach (var row in Subtitles)
+            {
+                row.RefreshTimeCodes();
+            }
+
+            FrameGridChanged?.Invoke();
+        }
+    }
+
     private int _videoVersion;
 
     [RelayCommand]
@@ -658,9 +679,9 @@ public partial class BinaryEditViewModel : ObservableObject
             return;
         }
 
-        if (vp != null && _frameGrid != null)
+        if (vp != null && ExactFrameGrid != null)
         {
-            MoveVideoPositionMs((_frameGrid.Step(vp.Position, direction) - vp.Position) * 1000);
+            MoveVideoPositionMs((ExactFrameGrid.Step(vp.Position, direction) - vp.Position) * 1000);
             return;
         }
 
@@ -2318,7 +2339,7 @@ public partial class BinaryEditViewModel : ObservableObject
         }
 
         var version = ++_videoVersion;
-        _frameGrid = null;
+        SetFrameGrid(null);
         await VideoPlayerControl.Open(videoFileName);
         if (Window == null || version != _videoVersion)
         {
@@ -2338,7 +2359,7 @@ public partial class BinaryEditViewModel : ObservableObject
                 return;
             }
 
-            _frameGrid = result.Grid;
+            SetFrameGrid(result.Grid);
             videoFrameRate = result.Rate;
         }
         catch
@@ -2539,7 +2560,7 @@ public partial class BinaryEditViewModel : ObservableObject
         if (!string.IsNullOrEmpty(currentVideoFileName))
         {
             _videoVersion++;
-            _frameGrid = null;
+            SetFrameGrid(null);
             VideoPlayerControl.VideoPlayer.CloseFile();
         }
 
@@ -2566,7 +2587,7 @@ public partial class BinaryEditViewModel : ObservableObject
     [RelayCommand]
     private void CloseVideo()
     {
-        _frameGrid = null;
+        SetFrameGrid(null);
         _videoVersion++;
         VideoPlayerControl?.Close();
     }
