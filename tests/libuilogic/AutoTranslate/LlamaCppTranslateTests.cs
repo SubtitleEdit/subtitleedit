@@ -1,9 +1,26 @@
-﻿using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
+﻿using Nikse.SubtitleEdit.UiLogic.AutoTranslate;
+using Nikse.SubtitleEdit.UiLogic.LlamaCpp;
 
 namespace LibUiLogicTests.AutoTranslate;
 
 public class LlamaCppTranslateTests
 {
+    [Fact]
+    public void Sunflower_UsesGreedyTranslationAndPreservesBreakMarkersInTheRequest()
+    {
+        var model = Assert.Single(LlamaCppServerManager.TranslateModels, m => m.FileName == "sunflower-qwen3.5-9b-q4_k_m.gguf");
+        Assert.EndsWith("/resolve/main/" + model.FileName, model.Url);
+        Assert.True(model.NoThinking);
+        Assert.Equal(0, model.Temperature);
+        Assert.NotNull(model.PromptTemplate);
+
+        var message = LlmTranslatePrompt.BuildEncodedUserMessage(
+            model.PromptTemplate, "English", "Ewe", "Wait!\nCome back.");
+        Assert.Contains("English to Ewe", message);
+        Assert.Contains("preserve every <br />", message);
+        Assert.EndsWith(@"\n\nWait!<br />Come back.", message);
+    }
+
     [Theory]
     [InlineData("Q4_K_M")]
     [InlineData("Q8_0")]
