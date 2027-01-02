@@ -350,7 +350,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return false;
             }
 
-            if ((EndsWithNothing(text, profile) || (applyIfComma && text.EndsWith(',')) || HasSuffix(text, profile)) && !text.EndsWith("--", StringComparison.Ordinal) && !text.EndsWith(':') && !text.EndsWith(';'))
+            if ((EndsWithNothing(text, profile) || (applyIfComma && EndsWithComma(text)) || HasSuffix(text, profile)) && !text.EndsWith("--", StringComparison.Ordinal) && !text.EndsWith(':') && !text.EndsWith(';') && !text.EndsWith('؛'))
             {
                 return true;
             }
@@ -368,7 +368,14 @@ namespace Nikse.SubtitleEdit.Core.Common
             return ShouldAddSuffix(input, profile, true);
         }
 
+        internal static bool EndsWithComma(string text) => text.EndsWith(',') || text.EndsWith('،');
+
         public static string AddSuffixIfNeeded(string originalText, ContinuationProfile profile, bool gap, bool addComma)
+        {
+            return AddSuffixIfNeeded(originalText, profile, gap, addComma, ",");
+        }
+
+        internal static string AddSuffixIfNeeded(string originalText, ContinuationProfile profile, bool gap, bool addComma, string comma)
         {
             var text = SanitizeString(originalText);
 
@@ -386,36 +393,25 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             // Get last word
             var lastWord = GetLastWord(text);
+            var useGap = gap && profile.UseDifferentStyleGap;
+            var addSpace = useGap ? profile.GapSuffixAddSpace : profile.SuffixAddSpace;
+            var replaceComma = useGap ? profile.GapSuffixReplaceComma : profile.SuffixReplaceComma;
+            var addEnd = (addSpace ? " " : string.Empty) + (useGap ? profile.GapSuffix : profile.Suffix);
+            var wordWithoutComma = lastWord.TrimEnd(',', '،');
             var newLastWord = lastWord;
-
-            if (gap && profile.UseDifferentStyleGap)
+            if (addEnd.Length == 0 || !lastWord.EndsWith(addEnd, StringComparison.Ordinal))
             {
-                // Make new last word
-                var gapAddEnd = (profile.GapSuffixAddSpace ? " " : string.Empty) + profile.GapSuffix;
-
-                if (gapAddEnd.Length == 0 || !newLastWord.EndsWith(gapAddEnd, StringComparison.Ordinal))
-                {
-                    newLastWord = newLastWord.TrimEnd(',') + ((lastWord.EndsWith(',') || addComma) && !profile.GapSuffixReplaceComma ? "," : string.Empty) + gapAddEnd;
-                }
-            }
-            else
-            {
-                // Make new last word
-                var addEnd = (profile.SuffixAddSpace ? " " : string.Empty) + profile.Suffix;
-
-                if (addEnd.Length == 0 || !newLastWord.EndsWith(addEnd, StringComparison.Ordinal))
-                {
-                    newLastWord = newLastWord.TrimEnd(',') + ((lastWord.EndsWith(',') || addComma) && !profile.SuffixReplaceComma ? "," : string.Empty) + addEnd;
-                }
+                var separator = EndsWithComma(lastWord) ? lastWord.Substring(lastWord.Length - 1) : addComma ? comma : string.Empty;
+                newLastWord = wordWithoutComma + (replaceComma ? string.Empty : separator) + addEnd;
             }
 
             // Check if it's not surrounded by HTML tags or quotes, then we'll place it outside the tags (remove comma if present)
             // Only if it's not a tag/quote across the whole subtitle.
-            var wordIndex = originalText.LastIndexOf(lastWord.TrimEnd(','), StringComparison.Ordinal);
+            var wordIndex = originalText.LastIndexOf(wordWithoutComma, StringComparison.Ordinal);
             if (wordIndex >= 0 && wordIndex < originalText.Length - 1)
             {
                 var needsInsertion = false;
-                var currentIndex = wordIndex + lastWord.TrimEnd(',').Length;
+                var currentIndex = wordIndex + wordWithoutComma.Length;
 
                 if (currentIndex < originalText.Length && ExplanationQuotes.Contains(originalText[currentIndex])
                                                        && !IsFullLineQuote(originalText, currentIndex, QuotePairs[originalText[currentIndex]], originalText[currentIndex]))
@@ -441,9 +437,9 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 if (needsInsertion)
                 {
-                    var suffix = newLastWord.Replace(lastWord.TrimEnd(','), string.Empty);
+                    var suffix = newLastWord.Replace(wordWithoutComma, string.Empty);
 
-                    if (currentIndex + 1 < originalText.Length && originalText[currentIndex + 1] == ',')
+                    if (currentIndex + 1 < originalText.Length && (originalText[currentIndex + 1] == ',' || originalText[currentIndex + 1] == '،'))
                     {
                         originalText = originalText.Remove(currentIndex + 1, 1);
                     }
@@ -598,6 +594,11 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public static string RemoveSuffix(string originalText, ContinuationProfile profile, List<string> additionalSuffixes, bool addComma)
         {
+            return RemoveSuffix(originalText, profile, additionalSuffixes, addComma, ",");
+        }
+
+        private static string RemoveSuffix(string originalText, ContinuationProfile profile, List<string> additionalSuffixes, bool addComma, string comma)
+        {
             var text = SanitizeString(originalText);
 
             // Return if empty string
@@ -618,9 +619,9 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
             newLastWord = newLastWord.Trim();
 
-            if (addComma && !newLastWord.EndsWith(','))
+            if (addComma && !EndsWithComma(newLastWord))
             {
-                newLastWord += ",";
+                newLastWord += comma;
             }
 
             string result;
@@ -848,7 +849,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             }
 
             return input.EndsWith('.') && !input.EndsWith("..", StringComparison.Ordinal) ||
-                   input.EndsWith('?') ||
+                   input.EndsWith('?') || input.EndsWith('؟') ||
                    input.EndsWith('!') ||
                    input.EndsWith(';') /* Greek question mark */ ||
                    input.EndsWith("--", StringComparison.Ordinal);
@@ -862,7 +863,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                 return true;
             }
 
-            return !HasSuffixUnsafe(input, profile) && !IsEndOfSentence(input) && !input.EndsWith(',') && !input.EndsWith(':') && !input.EndsWith(';') && !input.EndsWith('-');
+            return !HasSuffixUnsafe(input, profile) && !IsEndOfSentence(input) && !EndsWithComma(input) && !input.EndsWith(':') && !input.EndsWith(';') && !input.EndsWith('؛') && !input.EndsWith('-');
         }
 
         public static bool IsAllCaps(string input)
@@ -1282,13 +1283,6 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public static Tuple<string, string> MergeHelper(string input, string nextInput, ContinuationProfile profile, string language, bool? addComma = null)
         {
-            // Convert for Arabic
-            if (language == "ar")
-            {
-                input = ConvertToForArabic(input);
-                nextInput = ConvertToForArabic(nextInput);
-            }
-
             var thisText = SanitizeString(input);
             var nextText = SanitizeString(nextInput);
             var nextTextWithDash = SanitizeString(nextInput, false);
@@ -1302,17 +1296,10 @@ namespace Nikse.SubtitleEdit.Core.Common
             {
                 var newNextText = RemoveAllPrefixes(nextInput, profile);
                 var doAddComma = addComma ?? StartsWithConjunction(newNextText, language);
-                var newText = RemoveSuffix(input, profile, doAddComma);
+                var newText = RemoveSuffix(input, profile, new List<string>(), doAddComma, language == "ar" ? "،" : ",");
 
                 input = newText;
                 nextInput = newNextText;
-            }
-
-            // Convert back for Arabic
-            if (language == "ar")
-            {
-                input = ConvertBackForArabic(input);
-                nextInput = ConvertBackForArabic(nextInput);
             }
 
             return new Tuple<string, string>(input, nextInput);
@@ -1335,7 +1322,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             if (input.Length >= 2)
             {
-                if (Quotes.Contains(input[0]) && Quotes.Contains(input[input.Length - 1]) && !sanitizedInput.EndsWith(",") && !IsEndOfSentence(sanitizedInput))
+                if (Quotes.Contains(input[0]) && Quotes.Contains(input[input.Length - 1]) && !EndsWithComma(sanitizedInput) && !IsEndOfSentence(sanitizedInput))
                 {
                     return true;
                 }
