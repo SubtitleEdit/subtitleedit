@@ -21,6 +21,21 @@ public class RemoveTextForHITest
         Assert.Equal(expected, remover.RemoveTextFromHearImpaired(input.Replace("|", Environment.NewLine), "ja"));
     }
 
+    [Theory]
+    [InlineData("（太郎）：行こう", "行こう")]
+    [InlineData("（太郎: 大声）行こう", "行こう")]
+    [InlineData("行こう（次郎（小声））: おい", "行こう おい")]
+    [InlineData("行こう（次郎）: おい", "行こう おい")]
+    public void FullwidthParentheses_PreservesDialogueWithColonRemoval(string input, string expected)
+    {
+        var remover = MakeRemover();
+        remover.Settings.RemoveTextBetweenParentheses = true;
+        remover.Settings.RemoveTextBeforeColon = true;
+        remover.Settings.RemoveTextBeforeColonOnlyUppercase = false;
+
+        Assert.Equal(expected, remover.RemoveTextFromHearImpaired(input, "ja"));
+    }
+
     [Fact]
     public void FullwidthParentheses_RespectsRemovalOptions()
     {
