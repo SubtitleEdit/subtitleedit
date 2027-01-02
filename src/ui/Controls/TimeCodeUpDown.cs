@@ -771,11 +771,23 @@ namespace Nikse.SubtitleEdit.Controls
             if (Se.Settings.General.UseFrameNumbers)
             {
                 // One frame per step, wherever the caret is.
-                if (GetExactFrameGrid?.Invoke() is { } grid)
+                if (GetExactFrameGrid?.Invoke() is { } grid && newVal >= TimeSpan.Zero)
                 {
-                    var frame = FrameNumbers.FromMilliseconds(newVal.TotalMilliseconds, grid);
-                    var last = grid.EndSeconds.HasValue && !PreciseFramePosition ? grid.Count : grid.Count - 1;
-                    newVal = FrameNumbers.FrameTime(grid, Math.Clamp(frame + delta, 0, last), PreciseFramePosition);
+                    if (PreciseFramePosition)
+                    {
+                        newVal = TimeSpan.FromSeconds(grid.Step(newVal.TotalSeconds, delta));
+                    }
+                    else
+                    {
+                        var frame = FrameNumbers.FromMilliseconds(newVal.TotalMilliseconds, grid);
+                        var last = grid.EndSeconds.HasValue ? grid.Count : grid.Count - 1;
+                        if (frame + delta < 0 || frame + delta > last)
+                        {
+                            return;
+                        }
+
+                        newVal = FrameNumbers.FrameTime(grid, frame + delta);
+                    }
                 }
                 else
                 {
@@ -875,7 +887,10 @@ namespace Nikse.SubtitleEdit.Controls
         {
             if (Se.Settings.General.UseFrameNumbers)
             {
-                return FrameNumbers.Format(time.TotalMilliseconds, GetExactFrameGrid?.Invoke(), VideoOffsetMs);
+                var grid = GetExactFrameGrid?.Invoke();
+                return PreciseFramePosition
+                    ? FrameNumbers.FormatPosition(time.TotalSeconds, grid, VideoOffsetMs)
+                    : FrameNumbers.Format(time.TotalMilliseconds, grid, VideoOffsetMs);
             }
 
             if (VideoOffsetMs != 0)

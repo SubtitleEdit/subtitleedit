@@ -34,6 +34,14 @@ internal sealed class VariableFrameGrid
     public double At(int index) => (_times[index] + _offset) / _scale;
     public int Nearest(double seconds) => _times.ClosestIndexTo(seconds * _scale - _offset);
 
+    // A picture stays on screen until the next timestamp, even if the next
+    // boundary is closer. Allow for players reporting whole milliseconds.
+    public int Presented(double seconds)
+    {
+        var index = Nearest(seconds);
+        return index > 0 && At(index) - seconds > 0.000500001 ? index - 1 : index;
+    }
+
     public double Snap(double seconds) => At(Nearest(seconds));
 
     public double Step(double seconds, int frames)

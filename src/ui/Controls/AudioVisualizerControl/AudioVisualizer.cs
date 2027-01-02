@@ -604,7 +604,7 @@ public partial class AudioVisualizer : Control
     /// <summary>
     /// The peaks on the SMPTE drop frame time line (every 1001st peak dropped). For peaks that
     /// replace the ones on show while SMPTE timing is on - <see cref="UseSmpteDropFrameTime"/>
-    /// would compress the shot changes and the spectrogram a second time.
+    /// would compress the spectrogram a second time.
     /// </summary>
     public static WavePeakData2 ToSmpteDropFrameTime(WavePeakData2 wavePeaks)
     {
@@ -3330,7 +3330,7 @@ public partial class AudioVisualizer : Control
         var offsetMs = Se.Settings.General.CurrentVideoOffsetInMs;
         if (Se.Settings.General.UseFrameNumbers)
         {
-            return FrameNumbers.Format(seconds * 1000.0, ExactFrameGrid, offsetMs);
+            return FrameNumbers.FormatPosition(seconds, ExactFrameGrid, offsetMs);
         }
 
         seconds += offsetMs / 1000.0;

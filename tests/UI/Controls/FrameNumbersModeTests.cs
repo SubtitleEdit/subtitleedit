@@ -223,6 +223,29 @@ public class FrameNumbersModeTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void Playhead_ShowsTheHeldPictureAndCannotStepBeyondTheLastOne()
+    {
+        var grid = new VariableFrameGrid([0, 0.0417, 1.125125], durationSeconds: 1.5);
+        var control = new TimeCodeUpDown
+        {
+            GetExactFrameGrid = () => grid,
+            PreciseFramePosition = true,
+            Value = TimeSpan.FromSeconds(1),
+        };
+        var (window, textBox) = Show(control);
+        Assert.Equal("1", textBox.Text);
+        Assert.Equal("1", new AudioVisualizer { GetExactFrameGrid = () => grid }.GetDisplayTime(1));
+        window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
+        Assert.Equal("2", textBox.Text);
+        Assert.Equal(1.125125, control.Value.TotalSeconds, 6);
+        control.Value = TimeSpan.FromSeconds(1.5);
+        window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
+        Assert.Equal(1.5, control.Value.TotalSeconds);
+        Assert.Equal("2", textBox.Text);
+        Assert.False(FrameNumbers.TryParse("3", grid, out _, precise: true));
+    }
+
+    [AvaloniaFact]
     public void DurationCount_DependsOnBothEdges()
     {
         var grid = new VariableFrameGrid([0, 0.04, 0.1, 0.2, 0.24]);

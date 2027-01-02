@@ -610,7 +610,7 @@ public class ShotChangesHelper
         offsetFrames = 0;
         var shotChangeMs = cutSeconds * 1000.0;
         var frames = grid != null
-            ? grid.Nearest(cueMs / 1000) - grid.Nearest(cutSeconds)
+            ? FrameNumbers.FromMilliseconds(cueMs, grid) - grid.Nearest(cutSeconds)
             : SubtitleFormat.MillisecondsToFrames(cueMs, frameRate) - SubtitleFormat.MillisecondsToFrames(shotChangeMs, frameRate);
         if (Math.Abs(frames) > maxDistanceFrames)
         {

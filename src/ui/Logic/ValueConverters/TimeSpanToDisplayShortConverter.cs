@@ -1,7 +1,7 @@
 ﻿using Avalonia.Data;
 using Avalonia.Data.Converters;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;

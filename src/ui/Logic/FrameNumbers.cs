@@ -35,6 +35,11 @@ public static class FrameNumbers
         return number.ToString(CultureInfo.InvariantCulture);
     }
 
+    internal static string FormatPosition(double seconds, VariableFrameGrid? grid, double offsetMs) =>
+        grid == null || seconds < 0
+            ? Format(seconds * 1000, grid, offsetMs)
+            : (grid.Presented(seconds) + FromMilliseconds(offsetMs)).ToString(CultureInfo.InvariantCulture);
+
     internal static int Count(TimeSpan start, TimeSpan end, VariableFrameGrid grid) =>
         FromMilliseconds(end.TotalMilliseconds, grid) - FromMilliseconds(start.TotalMilliseconds, grid);
 
@@ -66,7 +71,7 @@ public static class FrameNumbers
         if (grid != null)
         {
             var index = (long)frames - FromMilliseconds(offsetMs);
-            if (index < int.MinValue || index > grid.Count || (index == grid.Count && grid.EndSeconds == null))
+            if (index < int.MinValue || index > grid.Count || (index == grid.Count && (precise || grid.EndSeconds == null)))
             {
                 return false;
             }

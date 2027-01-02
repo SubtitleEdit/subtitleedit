@@ -1865,8 +1865,8 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
 
                     if (grid != null)
                     {
-                        var remaining = left > 0.001 ? grid.Count - grid.Nearest(pos) : 0;
-                        ProgressText = $" -{remaining} / {fullDuration}{postFix}";
+                        var remaining = pos >= (grid.EndSeconds ?? Duration) ? 0 : grid.Count - grid.Presented(pos);
+                        ProgressText = $"{-remaining} / {fullDuration}{postFix}";
                     }
                     else if (left > 0.001)
                     {
@@ -1896,7 +1896,7 @@ namespace Nikse.SubtitleEdit.Controls.VideoPlayer
         {
             var offsetMs = useOffset ? Se.Settings.General.CurrentVideoOffsetInMs : 0;
             return Se.Settings.General.UseFrameNumbers
-                ? FrameNumbers.Format(seconds * 1000.0, GetExactFrameGrid?.Invoke(), offsetMs)
+                ? FrameNumbers.FormatPosition(seconds, GetExactFrameGrid?.Invoke(), offsetMs)
                 : TimeCode.FromSeconds(seconds + offsetMs / 1000.0).ToDisplayString();
         }
 
