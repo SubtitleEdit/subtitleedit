@@ -324,6 +324,13 @@ public static class LlamaCppServerManager
             "https://huggingface.co/qvac/TranslatePsy-AfriSLM-4B-Q8-GGUF/resolve/main/TranslatePsy-AfriSLM-4B-Q8_0-imat.gguf",
             NoThinking: true),
 
+        // Sunbird's Qwen3.5 fine-tune (Apache-2.0) extends coverage to languages such as Ewe
+        // and Luo. The model card recommends greedy decoding with thinking off for translation.
+        new LlamaCppModel("Sunflower Qwen3.5 9B (Q4_K_M) - African languages incl. Ewe and Luo", "sunflower-qwen3.5-9b-q4_k_m.gguf", "5.7 GB",
+            "https://huggingface.co/Sunbird/Sunflower-Qwen3.5-9B-GGUF/resolve/main/sunflower-qwen3.5-9b-q4_k_m.gguf",
+            PromptTemplate: "Translate from {0} to {1}, preserve every <br /> tag and all numbers exactly, output only the translation:",
+            Temperature: 0, NoThinking: true),
+
         Rikai,
     };
 
