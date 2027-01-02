@@ -265,7 +265,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         var b = _beautifiedSubtitles[idx];
 
         ChangeDetail = BuildChangeDetail(o, b);
-        ChangeNotes = BuildChangeNotes(o, b);
+        ChangeNotes = BuildChangeNotes(idx);
 
         // Center both visualizers on the *midpoint* of the (beautified) paragraph
         var midSeconds = (b.StartTime.TotalSeconds + b.EndTime.TotalSeconds) / 2.0;
@@ -330,14 +330,15 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         return sb.ToString();
     }
 
-    private string BuildChangeNotes(SubtitleLineViewModel original, SubtitleLineViewModel beautified)
+    private string BuildChangeNotes(int idx)
     {
         var lang = Se.Language.Tools.BeautifyTimeCodes;
-        var idx = _beautifiedSubtitles.IndexOf(beautified);
-        var prevB = idx > 0 ? _beautifiedSubtitles[idx - 1] : null;
-        var nextB = (idx >= 0 && idx < _beautifiedSubtitles.Count - 1) ? _beautifiedSubtitles[idx + 1] : null;
-        var prevO = idx > 0 && idx - 1 < _originalSubtitles.Count ? _originalSubtitles[idx - 1] : null;
-        var nextO = idx >= 0 && idx + 1 < _originalSubtitles.Count ? _originalSubtitles[idx + 1] : null;
+        var original = _originalSubtitles[idx];
+        var beautified = _beautifiedSubtitles[idx];
+        var prevO = _originalSubtitles.ElementAtOrDefault(idx - 1);
+        var prevB = _beautifiedSubtitles.ElementAtOrDefault(idx - 1);
+        var nextO = _originalSubtitles.ElementAtOrDefault(idx + 1);
+        var nextB = _beautifiedSubtitles.ElementAtOrDefault(idx + 1);
 
         var parts = new System.Collections.Generic.List<string>();
 
@@ -369,156 +370,124 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         SubtitleLineViewModel original,
         SubtitleLineViewModel beautified,
         SubtitleLineViewModel? originalPrev,
-        SubtitleLineViewModel? beautifiedPrev)
-    {
-        if (_frameRate <= 0)
-        {
-            return null;
-        }
-
-        var snap = DetectShotChangeSnap(original.StartTime, beautified.StartTime, isOutCue: false);
-        if (snap != null)
-        {
-            return snap;
-        }
-
-        if (IsMinGapEnforced(originalPrev, original, beautifiedPrev, beautified))
-        {
-            return Se.Language.Tools.BeautifyTimeCodes.MinGapEnforced;
-        }
-
-        return DetectFrameSnap(original.StartTime, beautified.StartTime);
-    }
+        SubtitleLineViewModel? beautifiedPrev) =>
+        DetectCueReason(original.StartTime, beautified.StartTime, originalPrev?.EndTime, beautifiedPrev?.EndTime, isOutCue: false);
 
     internal string? DetectEndReason(
         SubtitleLineViewModel original,
         SubtitleLineViewModel beautified,
         SubtitleLineViewModel? originalNext,
-        SubtitleLineViewModel? beautifiedNext)
+        SubtitleLineViewModel? beautifiedNext) =>
+        DetectCueReason(original.EndTime, beautified.EndTime, originalNext?.StartTime, beautifiedNext?.StartTime, isOutCue: true);
+
+    private string? DetectCueReason(TimeSpan original, TimeSpan result, TimeSpan? neighbor, TimeSpan? newNeighbor, bool isOutCue)
     {
         if (_frameRate <= 0)
         {
             return null;
         }
 
-        var snap = DetectShotChangeSnap(original.EndTime, beautified.EndTime, isOutCue: true);
-        if (snap != null)
+        var before = FrameOf(original.TotalMilliseconds);
+        var after = FrameOf(result.TotalMilliseconds);
+        var lang = Se.Language.Tools.BeautifyTimeCodes;
+        // A gap fix can move the other cue while this one only rounds to its own frame.
+        if (before == after)
         {
-            return snap;
+            return IsAligned(result) && !IsAligned(original) ? lang.SnappedToFrame : null;
         }
 
-        if (IsMinGapEnforced(original, originalNext, beautified, beautifiedNext))
+        var profile = Configuration.Settings.BeautifyTimeCodes.Profile;
+        var direction = isOutCue ? 1 : -1;
+        int? oldGap = neighbor.HasValue ? direction * (FrameOf(neighbor.Value.TotalMilliseconds) - before) : null;
+        int? newGap = newNeighbor.HasValue ? direction * (FrameOf(newNeighbor.Value.TotalMilliseconds) - after) : null;
+        foreach (var shot in _shotChanges)
         {
-            return Se.Language.Tools.BeautifyTimeCodes.MinGapEnforced;
+            var shotFrame = FrameOf(shot * TimeCode.BaseUnit);
+            if (IsShotChangeSnap(before - shotFrame, after - shotFrame, oldGap, newGap, isOutCue))
+            {
+                return lang.SnappedToShotChange;
+            }
         }
 
-        return DetectFrameSnap(original.EndTime, beautified.EndTime);
+        return oldGap < profile.Gap && newGap == profile.Gap ? lang.MinGapEnforced : null;
     }
 
-    /// <summary>
-    /// True when the gap between two cues was below the profile's gap and the beautifier widened it
-    /// to exactly that gap. Counted in frames, like the beautifier: an 83 ms gap at 23.976 is
-    /// already the 2-frame gap (83.4 ms in whole ms), so re-snapping such a pair is not a gap fix.
-    /// </summary>
-    private bool IsMinGapEnforced(
-        SubtitleLineViewModel? originalLeft,
-        SubtitleLineViewModel? originalRight,
-        SubtitleLineViewModel? beautifiedLeft,
-        SubtitleLineViewModel? beautifiedRight)
+    // Positions are signed frame offsets from the shot. A connected pair can be moved
+    // by either cue, with the other cue placed exactly one profile gap farther out.
+    private static bool IsShotChangeSnap(int before, int after, int? oldGap, int? newGap, bool isOutCue)
     {
-        if (originalLeft == null || originalRight == null || beautifiedLeft == null || beautifiedRight == null)
+        var p = Configuration.Settings.BeautifyTimeCodes.Profile;
+        if (oldGap.HasValue && newGap.HasValue)
         {
-            return false;
+            var oldEnd = isOutCue ? before : before - oldGap.Value;
+            var oldStart = isOutCue ? before + oldGap.Value : before;
+            var end = isOutCue ? after : after - newGap.Value;
+            var start = isOutCue ? after + newGap.Value : after;
+
+            if ((end == -p.ConnectedSubtitlesInCueClosestLeftGap && start == p.ConnectedSubtitlesInCueClosestRightGap) ||
+                (end == -p.ConnectedSubtitlesOutCueClosestLeftGap && start == p.ConnectedSubtitlesOutCueClosestRightGap))
+            {
+                return true;
+            }
+
+            bool InLeftZone(int frame) => frame > -p.ConnectedSubtitlesLeftGreenZone && frame < -p.ConnectedSubtitlesLeftRedZone;
+            bool InRightZone(int frame) => frame > p.ConnectedSubtitlesRightRedZone && frame < p.ConnectedSubtitlesRightGreenZone;
+            if (newGap == p.Gap &&
+                ((start == -p.ConnectedSubtitlesLeftGreenZone && (InLeftZone(oldStart) || InLeftZone(oldEnd))) ||
+                 (end == p.ConnectedSubtitlesRightGreenZone && (InRightZone(oldEnd) || InRightZone(oldStart)))))
+            {
+                return true;
+            }
         }
 
-        var gapFrames = Configuration.Settings.BeautifyTimeCodes.Profile.Gap;
-        return GapInFrames(originalLeft, originalRight) < gapFrames &&
-               GapInFrames(beautifiedLeft, beautifiedRight) == gapFrames;
+        var leftRed = isOutCue ? p.OutCuesLeftRedZone : p.InCuesLeftRedZone;
+        var rightRed = isOutCue ? p.OutCuesRightRedZone : p.InCuesRightRedZone;
+        var leftGreen = isOutCue ? p.OutCuesLeftGreenZone : p.InCuesLeftGreenZone;
+        var rightGreen = isOutCue ? p.OutCuesRightGreenZone : p.InCuesRightGreenZone;
+        return (after == (isOutCue ? -p.OutCuesGap : p.InCuesGap) && before >= -leftRed && before <= rightRed) ||
+               (after == -leftGreen && before > -leftGreen && before < -leftRed) ||
+               (after == rightGreen && before > rightRed && before < rightGreen);
     }
-
-    private int GapInFrames(SubtitleLineViewModel left, SubtitleLineViewModel right) =>
-        FrameOf(right.StartTime.TotalMilliseconds) - FrameOf(left.EndTime.TotalMilliseconds);
 
     /// <summary>Nearest frame, on the same grid the beautifier uses (exact time codes when active).</summary>
     private int FrameOf(double milliseconds)
     {
         var codes = ActiveTimeCodes();
         var videoMs = milliseconds - _timelineOffsetMs;
-        return codes.Count > 0
-            ? codes.ClosestIndexTo(videoMs / TimeCode.BaseUnit)
-            : Math.Max(0, SubtitleFormat.MillisecondsToFrames(videoMs, _frameRate));
+        if (codes.Count == 0)
+        {
+            return Math.Max(0, SubtitleFormat.MillisecondsToFrames(videoMs, _frameRate));
+        }
+
+        // Match TimeCodesBeautifier's millisecond distances and tie-breaking. Comparing
+        // in seconds instead can round an exact midpoint toward the earlier frame.
+        var index = codes.BinarySearch(videoMs / TimeCode.BaseUnit);
+        if (index >= 0)
+        {
+            return index;
+        }
+
+        var next = ~index;
+        if (next == 0 || next == codes.Count)
+        {
+            return next == 0 ? 0 : next - 1;
+        }
+
+        var previousMs = codes[next - 1] * TimeCode.BaseUnit + _timelineOffsetMs;
+        var nextMs = codes[next] * TimeCode.BaseUnit + _timelineOffsetMs;
+        return milliseconds - previousMs < nextMs - milliseconds ? next - 1 : next;
     }
 
-    private string? DetectShotChangeSnap(TimeSpan originalT, TimeSpan beautifiedT, bool isOutCue)
+    private bool IsAligned(TimeSpan time)
     {
-        if (_shotChanges.Count == 0 || _frameRate <= 0)
+        var codes = ActiveTimeCodes();
+        if (codes.Count == 0)
         {
-            return null;
+            return FrameGridSnap.IsOnFrame(time.TotalMilliseconds, _frameRate, _timelineOffsetMs);
         }
 
-        var oneFrame = 1.0 / TimingRate;
-        var refSec = isOutCue ? beautifiedT.TotalSeconds + oneFrame : beautifiedT.TotalSeconds;
-        foreach (var sc in _shotChanges)
-        {
-            if (Math.Abs(sc - refSec) <= oneFrame)
-            {
-                return Se.Language.Tools.BeautifyTimeCodes.SnappedToShotChange;
-            }
-        }
-
-        // A time that only moved onto its own frame is not a zone snap, however close to a zone edge it is.
-        if (DetectFrameSnap(originalT, beautifiedT) != null)
-        {
-            return null;
-        }
-
-        // The beautifier also puts a cue on the edge of a shot change's green zone (e.g. 12 frames before it);
-        // a connected pair then lands a gap away from that edge.
-        var profile = Configuration.Settings.BeautifyTimeCodes.Profile;
-        var leftZone = isOutCue ? profile.OutCuesLeftGreenZone : profile.InCuesLeftGreenZone;
-        var rightZone = isOutCue ? profile.OutCuesRightGreenZone : profile.InCuesRightGreenZone;
-        var tolerance = Math.Max(1, profile.Gap);
-        var cueFrame = FrameOf(beautifiedT.TotalMilliseconds);
-        foreach (var sc in _shotChanges)
-        {
-            var scFrame = FrameOf(sc * TimeCode.BaseUnit);
-            if (Math.Abs(cueFrame - (scFrame - leftZone)) <= tolerance ||
-                Math.Abs(cueFrame - (scFrame + rightZone)) <= tolerance)
-            {
-                return Se.Language.Tools.BeautifyTimeCodes.SnappedToShotChange;
-            }
-        }
-
-        return null;
-    }
-
-    private string? DetectFrameSnap(TimeSpan originalT, TimeSpan beautifiedT)
-    {
-        // Snapping to the grid keeps a time on its nearest frame; a move to another frame has another cause.
-        if (FrameOf(originalT.TotalMilliseconds) != FrameOf(beautifiedT.TotalMilliseconds))
-        {
-            return null;
-        }
-
-        bool Aligned(TimeSpan time)
-        {
-            var codes = ActiveTimeCodes();
-            if (codes.Count == 0)
-            {
-                return FrameGridSnap.IsOnFrame(time.TotalMilliseconds, _frameRate, _timelineOffsetMs);
-            }
-
-            var seconds = time.TotalSeconds - _timelineOffsetMs / TimeCode.BaseUnit;
-            return Math.Abs(codes[codes.ClosestIndexTo(seconds)] - seconds) <= 0.000500001;
-        }
-
-        var origAligned = Aligned(originalT);
-        var newAligned = Aligned(beautifiedT);
-        if (newAligned && !origAligned)
-        {
-            return Se.Language.Tools.BeautifyTimeCodes.SnappedToFrame;
-        }
-        return null;
+        var seconds = time.TotalSeconds - _timelineOffsetMs / TimeCode.BaseUnit;
+        return Math.Abs(codes[codes.ClosestIndexTo(seconds)] - seconds) <= 0.000500001;
     }
 
     private string? DetectDurationReason(SubtitleLineViewModel original, SubtitleLineViewModel beautified)
@@ -583,10 +552,11 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
     public void Initialize(List<SubtitleLineViewModel> subtitles, Controls.AudioVisualizerControl.AudioVisualizer? audioVisualizer, string videoFileName, int audioTrackNumber = -1)
     {
         _allSubtitles.Clear();
-        _allSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
+        // Preview rows and their original neighbors must share the beautifier's stable start order.
+        _allSubtitles.AddRange(subtitles.OrderBy(p => p.StartTime).Select(p => new SubtitleLineViewModel(p)));
 
         _originalSubtitles.Clear();
-        _originalSubtitles.AddRange(subtitles.Select(p => new SubtitleLineViewModel(p)));
+        _originalSubtitles.AddRange(_allSubtitles.Select(p => new SubtitleLineViewModel(p)));
 
         _shotChanges = audioVisualizer != null
             ? audioVisualizer.ShotChanges ?? new List<double>()
@@ -927,7 +897,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
     private Subtitle BuildSubtitleFromRows()
     {
         var subtitle = new Subtitle();
-        foreach (var p in _allSubtitles.Select(p => p.ToParagraph()).OrderBy(p => p.StartTime.TotalMilliseconds))
+        foreach (var p in _allSubtitles.Select(p => p.ToParagraph()))
         {
             subtitle.Paragraphs.Add(p);
         }

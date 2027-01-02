@@ -34,7 +34,7 @@ public class BeautifyTimeCodesReasonTests
             new BeautifyTimeCodesSettings.BeautifyTimeCodesProfile(BeautifyTimeCodesSettings.BeautifyTimeCodesProfile.Preset.Netflix);
         try
         {
-            var vm = new BeautifyTimeCodesViewModel(new StubWindowService());
+            using var vm = new BeautifyTimeCodesViewModel(new StubWindowService());
             var visualizer = new AudioVisualizer();
             if (shotChanges != null)
             {
@@ -148,10 +148,18 @@ public class BeautifyTimeCodesReasonTests
             var savedExtract = Configuration.Settings.BeautifyTimeCodes.ExtractExactTimeCodes;
             try
             {
+                var codes = Enumerable.Range(0, 100).Select(i => i * 0.08).ToList();
                 typeof(BeautifyTimeCodesViewModel)
                     .GetField("_timeCodes", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(vm, Enumerable.Range(0, 100).Select(i => i * 0.08).ToList());
+                    .SetValue(vm, codes);
                 vm.UseExactTimeCodes = true;
+
+                // At the midpoint the beautifier breaks ties toward the later frame in milliseconds.
+                var midpoint = Line(1, 1640, 4000);
+                var rows = new List<SubtitleLineViewModel> { new(midpoint) };
+                BeautifyTimeCodesViewModel.CommitBeautifiedTimes(rows, Fps, new List<double>(), codes);
+                Assert.Equal(1680, rows[0].StartTime.TotalMilliseconds);
+                Assert.Equal(Se.Language.Tools.BeautifyTimeCodes.SnappedToFrame, vm.DetectStartReason(midpoint, rows[0], null, null));
 
                 var originalLeft = Line(1, 1600, 4000);
                 var originalRight = Line(2, 4090, 6400);
@@ -166,6 +174,70 @@ public class BeautifyTimeCodesReasonTests
             {
                 Configuration.Settings.BeautifyTimeCodes.ExtractExactTimeCodes = savedExtract;
             }
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GapFixOutsideGreenZone_OnlyMovesEndToAnotherFrame(bool includeShot)
+    {
+        var shots = includeShot ? new List<double> { Frame(100) / 1000.0 } : new List<double>();
+        WithNetflixProfile(vm =>
+        {
+            var left = Line(1, Frame(50), Frame(114));
+            var right = Line(2, Frame(115) + 5, Frame(175));
+            var rows = new List<SubtitleLineViewModel>
+            {
+                new(left),
+                new(right),
+            };
+
+            BeautifyTimeCodesViewModel.CommitBeautifiedTimes(rows, Fps, shots);
+
+            Assert.Equal(113, SubtitleFormat.MillisecondsToFrames(rows[0].EndTime.TotalMilliseconds, Fps));
+            Assert.Equal(115, SubtitleFormat.MillisecondsToFrames(rows[1].StartTime.TotalMilliseconds, Fps));
+            var lang = Se.Language.Tools.BeautifyTimeCodes;
+            Assert.Equal(lang.MinGapEnforced, vm.DetectEndReason(left, rows[0], right, rows[1]));
+            Assert.Equal(lang.SnappedToFrame, vm.DetectStartReason(right, rows[1], left, rows[0]));
+        }, shots);
+    }
+
+    [Fact]
+    public void ConnectedPair_UsesConnectedZoneEvenWhenFreeCueZonesDiffer()
+    {
+        var shots = new List<double> { Frame(100) / 1000.0 };
+        WithNetflixProfile(vm =>
+        {
+            Configuration.Settings.BeautifyTimeCodes.Profile.ConnectedSubtitlesRightGreenZone = 16;
+            var left = Line(1, Frame(50), Frame(110));
+            var right = Line(2, Frame(112), Frame(175));
+            var rows = new List<SubtitleLineViewModel> { new(left), new(right) };
+            BeautifyTimeCodesViewModel.CommitBeautifiedTimes(rows, Fps, shots);
+
+            Assert.Equal(116, SubtitleFormat.MillisecondsToFrames(rows[0].EndTime.TotalMilliseconds, Fps));
+            Assert.Equal(118, SubtitleFormat.MillisecondsToFrames(rows[1].StartTime.TotalMilliseconds, Fps));
+            var snapped = Se.Language.Tools.BeautifyTimeCodes.SnappedToShotChange;
+            Assert.Equal(snapped, vm.DetectEndReason(left, rows[0], right, rows[1]));
+            Assert.Equal(snapped, vm.DetectStartReason(right, rows[1], left, rows[0]));
+        }, shots);
+    }
+
+    [Fact]
+    public void Preview_UsesStableStartOrderForUnsortedInput()
+    {
+        WithNetflixProfile(vm =>
+        {
+            var rows = new List<SubtitleLineViewModel>
+            {
+                Line(1, 2000, 3000),
+                Line(2, 1000, 1800),
+                Line(3, 1000, 1500),
+            };
+            vm.Initialize(rows, new AudioVisualizer(), string.Empty);
+
+            Assert.Equal(new[] { 2, 3, 1 }, vm.GetBeautifiedSubtitles().Select(row => row.Number));
+            Assert.Equal(new[] { 1, 2, 3 }, rows.Select(row => row.Number));
         });
     }
 }
