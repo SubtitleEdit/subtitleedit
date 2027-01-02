@@ -44,23 +44,23 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                             next = null; // seems to have valid quotes, so no spanning
                         }
                     }
-                    if (next != null && !HtmlUtil.RemoveHtmlTags(p.Text).EndsWith('"') && next.Text.TrimEnd('.', '!', '?').EndsWith('"'))
+                    if (next != null && !HtmlUtil.RemoveHtmlTags(p.Text).EndsWith('"') && next.Text.TrimEnd('.', '!', '?', '؟').EndsWith('"'))
                     {
                         skipTo = i + 2;
                         continue;
                     }
 
-                    if (next != null && next.StartTime.TotalMilliseconds - p.EndTime.TotalMilliseconds < 500 && !HtmlUtil.RemoveHtmlTags(p.Text).TrimEnd('.', '!', '?').EndsWith('"') && next.Text.IndexOf('"') < 0)
+                    if (next != null && next.StartTime.TotalMilliseconds - p.EndTime.TotalMilliseconds < 500 && !HtmlUtil.RemoveHtmlTags(p.Text).TrimEnd('.', '!', '?', '؟').EndsWith('"') && next.Text.IndexOf('"') < 0)
                     {
                         var next2 = subtitle.GetParagraphOrDefault(i + 2);
-                        if (next2 != null && next2.StartTime.TotalMilliseconds - next.EndTime.TotalMilliseconds < 500 && Utilities.CountTagInText(next2.Text, '"') == 1 && next2.Text.TrimEnd('.', '!', '?').EndsWith('"'))
+                        if (next2 != null && next2.StartTime.TotalMilliseconds - next.EndTime.TotalMilliseconds < 500 && Utilities.CountTagInText(next2.Text, '"') == 1 && next2.Text.TrimEnd('.', '!', '?', '؟').EndsWith('"'))
                         {
                             skipTo = i + 3;
                             continue;
                         }
                         var next3 = subtitle.GetParagraphOrDefault(i + 3);
                         if (next2 != null && next3 != null && next2.StartTime.TotalMilliseconds - next.EndTime.TotalMilliseconds < 500 && next3.StartTime.TotalMilliseconds - next2.EndTime.TotalMilliseconds < 500 &&
-                            next2.Text.IndexOf('"') < 0 && Utilities.CountTagInText(next3.Text, '"') == 1 && next3.Text.TrimEnd('.', '!', '?').EndsWith('"'))
+                            next2.Text.IndexOf('"') < 0 && Utilities.CountTagInText(next3.Text, '"') == 1 && next3.Text.TrimEnd('.', '!', '?', '؟').EndsWith('"'))
                         {
                             skipTo = i + 4;
                             continue;
@@ -88,7 +88,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                         lines = p.Text.SplitToLines();
                         string line = lines[0].Trim();
 
-                        if (line.Length > 5 && line.TrimStart().StartsWith("- \"", StringComparison.Ordinal) && (line.EndsWith('.') || line.EndsWith('!') || line.EndsWith('?')))
+                        if (line.Length > 5 && line.TrimStart().StartsWith("- \"", StringComparison.Ordinal) && (line.EndsWith('.') || line.EndsWith('!') || line.EndsWith('?') || line.EndsWith('؟')))
                         {
                             p.Text = p.Text.Trim().Replace(" " + Environment.NewLine, Environment.NewLine);
                             p.Text = p.Text.Replace(Environment.NewLine, "\"" + Environment.NewLine);
@@ -116,7 +116,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                         else if (lines[1].Contains('"'))
                         {
                             line = lines[1].Trim();
-                            if (line.Length > 5 && line.TrimStart().StartsWith("- \"", StringComparison.Ordinal) && (line.EndsWith('.') || line.EndsWith('!') || line.EndsWith('?')))
+                            if (line.Length > 5 && line.TrimStart().StartsWith("- \"", StringComparison.Ordinal) && (line.EndsWith('.') || line.EndsWith('!') || line.EndsWith('?') || line.EndsWith('؟')))
                             {
                                 p.Text = p.Text.Trim() + "\"";
                             }
@@ -202,7 +202,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                                 int index = text.IndexOf('"');
                                 if (text[index - 1] == ' ')
                                 {
-                                    if (p.Text.EndsWith(','))
+                                    if (p.Text.EndsWith(',') || p.Text.EndsWith('،'))
                                     {
                                         p.Text = p.Text.Insert(p.Text.Length - 1, "\"").Trim();
                                     }
