@@ -259,6 +259,23 @@ public class RemuxVideoWindow : Window
         var subtitlesAsRow = Row(Caption(l.RemuxVideoSubtitlesAs), comboBoxSubtitlesAs);
         subtitlesAsRow.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsSubtitlesAsVisible)));
 
+        var mpgCaptions = UiUtil.MakeComboBox(vm.MpgCaptionOptions, vm, nameof(vm.SelectedMpgCaption));
+        mpgCaptions.Width = double.NaN;
+        mpgCaptions.HorizontalAlignment = HorizontalAlignment.Stretch;
+        mpgCaptions.Bind(ComboBox.IsEnabledProperty, NotRemuxing(vm));
+        AutomationProperties.SetName(mpgCaptions, Caption(l.RemuxVideoSubtitlesAs));
+        var mpgRow = Row(Caption(l.RemuxVideoSubtitlesAs), mpgCaptions);
+        mpgRow.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsMpgCaptionVisible)));
+
+        var dvdHint = new TextBlock
+        {
+            Text = l.RemuxVideoDvdHint,
+            FontSize = EditorChrome.ScaledFont(11.5),
+            Foreground = EditorChrome.DimTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        dvdHint.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsDvdLine21)));
+
         var captionsHint = new TextBlock
         {
             Text = l.RemuxVideoMp4CaptionsHint,
@@ -298,6 +315,8 @@ public class RemuxVideoWindow : Window
         var outputRows = new StackPanel { Spacing = 8 };
         outputRows.Children.Add(Row(Caption(l.RemuxVideoOutputFormat), comboBoxFormat));
         outputRows.Children.Add(subtitlesAsRow);
+        outputRows.Children.Add(mpgRow);
+        outputRows.Children.Add(dvdHint);
         outputRows.Children.Add(captionsHint);
         outputRows.Children.Add(generateCea708);
         outputRows.Children.Add(captionOffsetRows);
@@ -383,6 +402,7 @@ public class RemuxVideoWindow : Window
                 new RowDefinition(new GridLength(1, GridUnitType.Star)),
             },
         };
+        panelAudio.Bind(IsEnabledProperty, new Binding(nameof(vm.IsM2v)) { Converter = InverseBooleanConverter.Instance });
         grid.Add(panelAudio, 0);
         grid.Add(panelSubtitle, 1);
         return grid;

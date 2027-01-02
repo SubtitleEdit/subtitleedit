@@ -109,6 +109,7 @@ All listed files exist on disk. Filenames are stable and may be linked from `../
 - `video-ocr.png` — Video OCR window
 - `chapters.png` — Chapters window
 - `remux-video.png` — Remux video window
+- `remux-video-dvd.png` — DVD Line 21 captions in MPEG-2 video
 - `background-music.png` — Generate background music window
 - `remove-swear-words.png` — Remove swear words in speech window
 
