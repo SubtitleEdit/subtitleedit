@@ -108,8 +108,38 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         // After a batch had to be cut, later batches start at the size that worked instead of
         // failing at the full size again every time; the governor grows back towards the setting.
         var batchSize = _batchSizeGovernor.Limit(Math.Clamp(Settings.BatchSize, 1, 50));
-        var count = Math.Min(batchSize, rows.Count - index);
+        var count = PreferredBatchCount(rows, index, batchSize);
         return await TranslateChunkAsync(rows, index, count, sourceLanguageCode, targetLanguageCode, applyRowUpdate, cancellationToken);
+    }
+
+    internal static int PreferredBatchCount(IReadOnlyList<TranslateRow> rows, int index, int batchSize)
+    {
+        var remaining = rows.Count - index;
+        if (remaining <= batchSize || batchSize < 4)
+        {
+            return Math.Min(remaining, batchSize);
+        }
+
+        // Keep at least three quarters of the batch. Only adjust the initial request so
+        // retries can still cut immediately before the line that failed.
+        var minimum = batchSize - batchSize / 4;
+        for (var count = batchSize; count >= minimum; count--)
+        {
+            var raw = rows[index + count - 1].Text;
+            var text = StrippedLine.StripForTranslation(raw).Text;
+            if (MergeAndSplitHelper.IsKeptUntranslated(raw) || MergeAndSplitHelper.HasNoDialogue(text))
+            {
+                // TranslateChunkAsync already stops before a skipped cue.
+                return batchSize;
+            }
+
+            if (text.HasSentenceEnding())
+            {
+                return count;
+            }
+        }
+
+        return batchSize;
     }
 
     private async Task<int> TranslateChunkAsync(ObservableCollection<TranslateRow> rows, int index, int count, string sourceLanguageCode, string targetLanguageCode, Action<Action> applyRowUpdate, CancellationToken cancellationToken)
