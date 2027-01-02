@@ -37,4 +37,85 @@ public class AdobeEncoreLineTabNewLineTest
             settings.MergeLinesShorterThan = oldMergeLength;
         }
     }
+
+    [Fact]
+    public void MultilineItalicsRoundTripAcrossCues()
+    {
+        var subtitle = new Subtitle();
+        var first = "<i>First" + Environment.NewLine + "Second</i>";
+        var last = "Third" + Environment.NewLine + "<i>Fourth</i>";
+        subtitle.Paragraphs.Add(new Paragraph(first, 1000, 3000));
+        subtitle.Paragraphs.Add(new Paragraph(last, 4000, 6000));
+        var format = new AdobeEncoreLineTabNewLine();
+
+        var output = format.ToText(subtitle, "test");
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, output.SplitToLines(), "test.txt");
+
+        Assert.Equal(new[] { first, last }, reloaded.Paragraphs.Select(p => p.Text));
+    }
+
+    [Fact]
+    public void ItalicMarkersDoNotConsumeTheContinuationLimit()
+    {
+        var text = new string('a', 188) + "<i>word</i>" + Environment.NewLine + "Second";
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000));
+        var format = new AdobeEncoreLineTabNewLine();
+
+        var output = format.ToText(subtitle, "test");
+        var reloaded = new Subtitle();
+        format.LoadSubtitle(reloaded, output.SplitToLines(), "test.txt");
+
+        Assert.Equal(text, Assert.Single(reloaded.Paragraphs).Text);
+    }
+
+    [Fact]
+    public void ContinuationLimitStillCountsMarkersOnLaterLines()
+    {
+        var first = new string('a', 182);
+        var lines = new List<string>
+        {
+            "0001 00:00:01:00 00:00:03:00\t" + first,
+            "\t\t\t\t@Italic@b@Italic@",
+            "\t\t\t\tBeyond the limit"
+        };
+        var subtitle = new Subtitle();
+
+        new AdobeEncoreLineTabNewLine().LoadSubtitle(subtitle, lines, "test.txt");
+
+        Assert.Equal(first + Environment.NewLine + "<i>b</i>", Assert.Single(subtitle.Paragraphs).Text);
+    }
+
+    [Fact]
+    public void MarkerOnlyFirstLineKeepsTheLastContinuation()
+    {
+        var lines = new List<string>
+        {
+            "0001 00:00:01:00 00:00:03:00\t@Italic@",
+            "\t\t\t\t" + new string('a', 191) + "@Italic@",
+            "\t\t\t\tTail"
+        };
+        var subtitle = new Subtitle();
+
+        new AdobeEncoreLineTabNewLine().LoadSubtitle(subtitle, lines, "test.txt");
+
+        var text = Assert.Single(subtitle.Paragraphs).Text;
+        Assert.Equal("<i>" + Environment.NewLine + new string('a', 191) + "</i>" + Environment.NewLine + "Tail", text);
+    }
+
+    [Fact]
+    public void BalancedSpansOnTheFirstLineStayIntact()
+    {
+        var lines = new List<string>
+        {
+            "0001 00:00:01:00 00:00:03:00\t@Italic@Note: one@Italic@ and @Italic@two@Italic@",
+            "\t\t\t\tplain"
+        };
+        var subtitle = new Subtitle();
+
+        new AdobeEncoreLineTabNewLine().LoadSubtitle(subtitle, lines, "test.txt");
+
+        Assert.Equal("<i>Note: one</i> and <i>two</i>" + Environment.NewLine + "plain", Assert.Single(subtitle.Paragraphs).Text);
+    }
 }
