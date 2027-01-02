@@ -83,13 +83,6 @@ public partial class RemuxVideoViewModel
         }
 
         var ffmpeg = FfmpegHelper.GetFfmpegLocation();
-        var author = DvdAuthoring.FindTool(ffmpeg);
-        if (author == null)
-        {
-            await MessageBox.Show(Window, DvdFormat, Se.Language.Video.DvdAuthorMissing, MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return;
-        }
-
         using var cancellation = new CancellationTokenSource();
         _dvdCancellation = cancellation;
         IsCompleted = false;
@@ -123,7 +116,7 @@ public partial class RemuxVideoViewModel
             await Task.Run(async () =>
             {
                 var captions = files.Count == 0 ? null : GetClosedCaptionBytes(files, offset);
-                await DvdAuthoring.CreateAsync(project with { Captions = captions }, ffmpeg, author, Progress, cancellation.Token);
+                await DvdAuthoring.CreateAsync(project with { Captions = captions }, ffmpeg, Progress, cancellation.Token);
             }, cancellation.Token);
             ProgressValue = 100;
             IsCompleted = true;

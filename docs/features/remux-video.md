@@ -76,7 +76,7 @@ Choose **DVD-Video** to create a single title that starts without a menu. Subtit
 
 ### Requirements
 
-Install FFmpeg and [dvdauthor](https://dvdauthor.sourceforge.net/). Put the dvdauthor executable on your PATH or beside FFmpeg, then restart Subtitle Edit. On macOS you can use `brew install dvdauthor`. On Debian or Ubuntu use `sudo apt install dvdauthor`. Allow temporary space for the video, multiplexed stream and finished DVD on the destination drive.
+FFmpeg is the only external tool required. Subtitle Edit creates the DVD navigation data, chapters and backup files itself. Titles larger than 1 GiB are split across sequential VOB files. Allow temporary space for the video, multiplexed stream and finished DVD on the destination drive.
 
 ### Authoring steps
 
