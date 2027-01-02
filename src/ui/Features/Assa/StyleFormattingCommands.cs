@@ -5,10 +5,11 @@ using System.Linq;
 
 namespace Nikse.SubtitleEdit.Features.Assa;
 
-/// <summary>One formatting snapshot per editor dialog, shared by its file and library lists.</summary>
-internal sealed partial class StyleFormattingCommands(Action<StyleDisplay> onFormatted)
+/// <summary>One formatting snapshot per editor dialog, shared by all its style lists.</summary>
+internal sealed partial class StyleFormattingCommands<T>(Action<T, T> copyFormatting, Action<T>? onFormatted = null)
+    where T : class, new()
 {
-    private StyleDisplay? _copiedFormatting;
+    private T? _copiedFormatting;
 
     internal void SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
@@ -21,13 +22,13 @@ internal sealed partial class StyleFormattingCommands(Action<StyleDisplay> onFor
     [RelayCommand(CanExecute = nameof(CanCopyFormatting))]
     private void CopyFormatting(TableView grid)
     {
-        if (grid.SelectedItems is not { Count: 1 } items || items[0] is not StyleDisplay source)
+        if (grid.SelectedItems is not { Count: 1 } items || items[0] is not T source)
         {
             return;
         }
 
-        _copiedFormatting = new StyleDisplay();
-        _copiedFormatting.CopyFormattingFrom(source);
+        _copiedFormatting = new T();
+        copyFormatting(_copiedFormatting, source);
         PasteFormattingCommand.NotifyCanExecuteChanged();
     }
 
@@ -41,10 +42,10 @@ internal sealed partial class StyleFormattingCommands(Action<StyleDisplay> onFor
             return;
         }
 
-        foreach (var target in grid.SelectedItems.Cast<StyleDisplay>())
+        foreach (var target in grid.SelectedItems.Cast<T>())
         {
-            target.CopyFormattingFrom(_copiedFormatting);
-            onFormatted(target);
+            copyFormatting(target, _copiedFormatting);
+            onFormatted?.Invoke(target);
         }
     }
 }

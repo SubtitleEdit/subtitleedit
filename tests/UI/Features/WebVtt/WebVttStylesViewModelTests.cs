@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -146,6 +149,87 @@ public class WebVttStylesViewModelTests : IDisposable
 
         Assert.Equal(4, vm.Styles.Count);
         Assert.Equal(vm.Styles.Count, vm.Styles.Select(p => p.Name).Distinct().Count());
+    }
+
+    private static MenuItem FindMenuItem(TableView grid, string header)
+    {
+        var menu = Assert.IsType<MenuFlyout>(grid.ContextFlyout);
+        return Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, header));
+    }
+
+    [AvaloniaFact]
+    public void PasteFormatting_UsesSnapshotAndKeepsSelectorsAndCueAssignments()
+    {
+        var subtitle = MakeSubtitle();
+        subtitle.Header += "::cue(b) { background-color:rgb(0,0,0); font-style:italic }\r\n";
+        var vm = ShowWindow(subtitle);
+        var grid = vm.StyleGrid;
+        var source = vm.Styles[0];
+        var target = vm.Styles[1];
+        var element = vm.Styles[2];
+        grid.SelectedItem = source;
+        var copy = FindMenuItem(grid, Se.Language.Assa.CopyFormatting);
+        var paste = FindMenuItem(grid, Se.Language.Assa.PasteFormatting);
+        Assert.False(paste.Command!.CanExecute(paste.CommandParameter));
+        Assert.True(copy.Command!.CanExecute(copy.CommandParameter));
+
+        source.Color = Color.FromArgb(128, 30, 60, 90);
+        source.UseShadow = true;
+        source.ShadowColor = Colors.Blue;
+        source.ShadowWidth = 2;
+        var css = source.Css;
+        copy.Command.Execute(copy.CommandParameter);
+        source.Color = Colors.Green;
+        grid.SelectedItem = target;
+        grid.SelectedItems!.Add(element);
+        Assert.False(copy.Command.CanExecute(copy.CommandParameter));
+        Assert.True(paste.Command.CanExecute(paste.CommandParameter));
+        paste.Command.Execute(paste.CommandParameter);
+
+        Assert.Equal(css, target.Css);
+        Assert.Equal(css, element.Css);
+        Assert.False(target.Bold);
+        Assert.False(element.UseBackgroundColor);
+        Assert.Equal(0, target.FontSize);
+        Assert.Equal(1, target.UsageCount);
+        Assert.Equal(Colors.Green, source.Color);
+        Assert.Contains("text-shadow", vm.CssAfter);
+        vm.OkCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+
+        var saved = WebVttHelper.GetStyles(vm.Header);
+        Assert.Equal(new[] { ".red", ".big", "b" }, saved.Select(style => style.Name));
+        Assert.Equal(128, saved[1].Color!.Value.Alpha);
+        Assert.Empty(vm.RenamedClasses);
+        Assert.Equal("<c.red.big>Both</c>", vm.ResultSubtitle.Paragraphs[1].Text);
+    }
+
+    [AvaloniaFact]
+    public void DuplicateShortcut_CopiesAllSelectedStylesAndSkipsExistingNames()
+    {
+        var subtitle = MakeSubtitle();
+        subtitle.Header += "::cue(.red-2) { font-style:italic }\r\n";
+        var vm = ShowWindow(subtitle);
+        var grid = vm.StyleGrid;
+        var duplicate = FindMenuItem(grid, Se.Language.General.Duplicate);
+        Assert.Same(vm.DuplicateCommand, duplicate.Command);
+        Assert.Equal(Key.D, duplicate.InputGesture?.Key);
+        var row = Assert.IsAssignableFrom<Visual>(grid.ContainerFromIndex(0));
+        var window = vm.Window!;
+        var point = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        grid.SelectedItems!.Add(vm.Styles[1]);
+        window.KeyPressQwerty(PhysicalKey.D, OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new[] { "red", "big", "red-2", "red-3", "big-2" }, vm.Styles.Select(style => style.Name));
+        Assert.Equal(vm.Styles[0].Css, vm.Styles[3].Css);
+        Assert.Equal(vm.Styles[1].Css, vm.Styles[4].Css);
+        Assert.All(vm.Styles.Skip(3), style => Assert.Equal(0, style.UsageCount));
+        Assert.Same(vm.Styles[4], vm.SelectedStyle);
+        Assert.False(vm.HasDuplicateStyleNames);
     }
 
     [AvaloniaFact]

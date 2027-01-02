@@ -135,19 +135,25 @@ public partial class WebVttStyleDisplay : ObservableObject
     public WebVttStyleDisplay(WebVttStyleDisplay style) : this()
     {
         _name = style.Name;
-        _fontName = style.FontName;
-        _fontSize = style.FontSize;
-        _bold = style.Bold;
-        _italic = style.Italic;
-        _underline = style.Underline;
-        _strikeout = style.Strikeout;
-        _useColor = style.UseColor;
-        _color = style.Color;
-        _useBackgroundColor = style.UseBackgroundColor;
-        _backgroundColor = style.BackgroundColor;
-        _useShadow = style.UseShadow;
-        _shadowColor = style.ShadowColor;
-        _shadowWidth = style.ShadowWidth;
+        CopyFormattingFrom(style);
+    }
+
+    // Keep the destination selector, name, selection and cue associations intact.
+    internal void CopyFormattingFrom(WebVttStyleDisplay style)
+    {
+        FontName = style.FontName;
+        FontSize = style.FontSize;
+        Bold = style.Bold;
+        Italic = style.Italic;
+        Underline = style.Underline;
+        Strikeout = style.Strikeout;
+        UseColor = style.UseColor;
+        Color = style.Color;
+        UseBackgroundColor = style.UseBackgroundColor;
+        BackgroundColor = style.BackgroundColor;
+        UseShadow = style.UseShadow;
+        ShadowColor = style.ShadowColor;
+        ShadowWidth = style.ShadowWidth;
     }
 
     public WebVttStyle ToWebVttStyle()
