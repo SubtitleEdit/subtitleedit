@@ -80,7 +80,11 @@ public class DvdAuthoringTests : IDisposable
             }
         }, cancel.Token));
         Assert.Single(Directory.GetFileSystemEntries(_folder));
-        await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
+        var result = await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
+        Assert.Equal(new FileInfo(Path.Combine(_folder, project.IsoFileName)).Length, result.IsoBytes);
+        Assert.Equal(result.IsoBytes, result.DiscBytes);
+        Assert.NotEmpty(result.TitleFiles);
+        Assert.Equal(0, result.AudioTracks);
         Assert.Empty(existing.GetFiles());
         Assert.True(File.Exists(Path.Combine(_folder, project.IsoFileName)));
     }
@@ -136,12 +140,19 @@ public class DvdAuthoringTests : IDisposable
             Output = primary && second ? DvdOutput.Both : DvdOutput.Folder,
             Wide = !pal, Pal = pal, Captions = pal ? null : captions, Chapters = true,
         };
-        await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
+        var result = await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
         var folder = Path.Combine(_folder, "VIDEO_TS");
         Assert.Equal(project.Output == DvdOutput.Both, File.Exists(Path.Combine(_folder, project.IsoFileName)));
         var manager = Path.Combine(folder, "VIDEO_TS.IFO");
         var title = Assert.Single(DvdTitle.Find(manager));
         Assert.True(title.IsComplete);
+        Assert.Equal(title.ProgramChain.Duration, result.Duration);
+        Assert.Equal(title.ProgramChain.ProgramCount, result.Chapters);
+        Assert.Equal(1, result.AudioTracks);
+        var files = new DirectoryInfo(folder).GetFiles().OrderBy(f => f.Name, StringComparer.Ordinal);
+        Assert.Equal(files.Select(f => new DvdFile(f.Name, f.Length)), result.TitleFiles);
+        var image = new FileInfo(Path.Combine(_folder, project.IsoFileName));
+        Assert.Equal(image.Exists ? image.Length : files.Sum(f => f.Length), result.DiscBytes);
         Assert.Equal(pal, title.Ifo.IsPal);
         Assert.Equal(!pal, title.Ifo.Video.IsWideScreen);
         Assert.Equal("AC3", Assert.Single(title.Ifo.AudioStreams).CodingMode);

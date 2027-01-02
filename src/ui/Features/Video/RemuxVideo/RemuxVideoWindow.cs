@@ -376,7 +376,10 @@ public class RemuxVideoWindow : Window
         AddChoice(l.DvdAspect, vm.DvdAspects, nameof(vm.DvdAspect));
         AddChoice(l.DvdSize, vm.DvdSizes, nameof(vm.DvdSize));
         panel.Children.Add(UiUtil.MakeCheckBox(l.DvdChapters, vm, nameof(vm.DvdChapters)));
-        panel.Children.Add(UiUtil.MakeCheckBox(l.DvdCopyVideo, vm, nameof(vm.DvdCopyVideo)));
+        var skipEncoding = UiUtil.MakeCheckBox(vm, nameof(vm.DvdCopyVideo));
+        skipEncoding.Content = new TextBlock { Text = l.DvdCopyVideo, TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(skipEncoding, l.DvdCopyVideo);
+        panel.Children.Add(skipEncoding);
         var help = EditorChrome.MakeBoundHint(nameof(vm.DvdHelp));
         help.TextWrapping = TextWrapping.Wrap;
         panel.Children.Add(help);

@@ -65,6 +65,10 @@ public class FfmpegMediaInfo2
         Tracks = new List<FfmpegTrackInfo>();
     }
 
+    // An input-only FFmpeg probe normally exits nonzero even when it reports all streams.
+    internal static FfmpegMediaInfo2 ParseOnce(string videoFileName) =>
+        ParseLog(RunFfmpegOnce(videoFileName, out _));
+
     public static FfmpegMediaInfo2 Parse(string videoFileName)
     {
         if (Configuration.IsRunningOnWindows)
@@ -322,7 +326,7 @@ public class FfmpegMediaInfo2
                     }
                 }
 
-                var arr = s.Replace(": ", "¤").Split('¤');
+                var arr = s.Split(": ", 3, StringSplitOptions.None);
                 if (arr.Length == 3)
                 {
                     // arr[0] is the "Stream #N:M(LANG)" prefix — unique per stream. Skip

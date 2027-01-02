@@ -20,6 +20,29 @@ public class RemuxVideoViewModelTests
             new WindowService(new NullServiceProvider()));
     }
 
+    [Fact]
+    public void DvdCopyAcceptsMpeg2Video()
+    {
+        RemuxVideoViewModel.ValidateDvdCopyVideo(FfmpegMediaInfo2.ParseLog("""
+            Stream #0:0: Audio: ac3, 48000 Hz
+            Stream #0:1[0x1e0]: Video: mpeg2video (Main), yuv420p, 720x480
+            Stream #0:2: Video: h264
+            """));
+    }
+
+    [Theory]
+    [InlineData("h264 (High), yuv420p", "h264")]
+    [InlineData("hevc (Main)", "hevc")]
+    [InlineData("mpeg1video, yuv420p", "mpeg1video")]
+    [InlineData(null, "Unknown")]
+    public void DvdCopyRejectsIncompatibleOrUnknownCodec(string? details, string codec)
+    {
+        var media = FfmpegMediaInfo2.ParseLog(details == null ? "" :
+            $"Stream #0:0: Video: {details}, metadata: test\nStream #0:1: Video: mpeg2video");
+        var error = Assert.Throws<InvalidOperationException>(() => RemuxVideoViewModel.ValidateDvdCopyVideo(media));
+        Assert.Contains(codec, error.Message);
+    }
+
     private static string WriteTempFile()
     {
         var fileName = Path.Combine(Path.GetTempPath(), $"remux-test-{Guid.NewGuid():N}.mkv");
