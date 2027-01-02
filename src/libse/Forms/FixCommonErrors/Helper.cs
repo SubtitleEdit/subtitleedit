@@ -387,9 +387,21 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             }
 
             prevText = prevText.Replace("♪", string.Empty).Replace("♫", string.Empty).Trim();
+            // Look past closing quotes and directional marks on an Arabic question.
+            var end = prevText.Length - 1;
+            while (end >= 0 && (prevText[end].IsClosingQuoteChar() || prevText[end] == '\u200E' || prevText[end] == '\u200F' || prevText[end] == '\u061C'))
+            {
+                end--;
+            }
+
+            if (end >= 0 && prevText[end] == '؟')
+            {
+                return true;
+            }
+
             var isPrevEndOfLine = prevText.Length > 1 &&
                                   !prevText.EndsWith("...", StringComparison.Ordinal) &&
-                                  (".!?؟—".Contains(prevText[prevText.Length - 1]) || // em dash, unicode character
+                                  (".!?—".Contains(prevText[prevText.Length - 1]) || // em dash, unicode character
                                    prevText.EndsWith("--", StringComparison.Ordinal));
 
             if (isPrevEndOfLine && prevText.Length > 5 && prevText.EndsWith('.') &&

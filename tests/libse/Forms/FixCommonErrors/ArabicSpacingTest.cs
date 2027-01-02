@@ -51,6 +51,8 @@ public class ArabicSpacingTest
     [InlineData("،")]
     [InlineData("؛")]
     [InlineData("؟»")]
+    [InlineData("؟\u200F")]
+    [InlineData("؟\u061C")]
     [InlineData("؟\"")]
     [InlineData("?")]
     public void NoExtraPeriodAfterMixedScriptPunctuation(string ending)
@@ -76,6 +78,21 @@ public class ArabicSpacingTest
     public void NoSpaceAfterConvertedDash(string mark)
     {
         Assert.Equal("من أنت..." + mark, Fix(new FixDoubleDash(), "من أنت--" + mark)[0]);
+    }
+
+    [Fact]
+    public void EmptyItalicSpeakerMarkerDoesNotThrow()
+    {
+        var text = "من أنت؟" + Environment.NewLine + "<i>- ";
+        Assert.Equal(text, Fix(new FixStartWithUppercaseLetterAfterParagraph(), text)[0]);
+    }
+
+    [Theory]
+    [InlineData("«من أنت؟»")]
+    [InlineData("من أنت؟\u200F")]
+    public void CapitalizeAfterWrappedQuestion(string question)
+    {
+        Assert.Equal("Hello", Fix(new FixStartWithUppercaseLetterAfterParagraph(), question, "hello")[1]);
     }
 
     [Fact]

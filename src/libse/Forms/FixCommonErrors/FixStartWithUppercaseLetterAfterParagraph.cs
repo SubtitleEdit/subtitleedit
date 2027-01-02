@@ -253,7 +253,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                     {
                         p.Text = arr[0] + Environment.NewLine + "- " + char.ToUpper(arr[1][2]) + arr[1].Remove(0, 3);
                     }
-                    else if (arr[0].Length > 1 && arr[1].Length > 2 &&
+                    else if (arr[0].Length > 1 && arr[1].Length > 5 &&
                                                ".!?؟".Contains(arr[0].Substring(arr[0].Length - 1, 1)) &&
                                                arr[1].StartsWith("<i>- ", StringComparison.Ordinal) &&
                                                !IsLowercaseBeforeUppercase(arr[1], 5))

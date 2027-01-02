@@ -76,6 +76,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 var tempNoHtml = HtmlUtil.RemoveHtmlTags(p.Text, true)
                     .Replace("\u200B", string.Empty) // Zero Width Space
                     .Replace("\uFEFF", string.Empty) // Zero Width No-Break Space
+                    .TrimEnd().TrimEnd('\u200E', '\u200F', '\u061C') // Direction marks after punctuation
                     .TrimEnd();
 
                 if (IsOneLineUrl(p.Text) || p.Text.Contains(ExpectedChars) || p.Text.EndsWith('\''))
