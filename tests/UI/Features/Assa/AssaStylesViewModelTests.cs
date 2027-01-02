@@ -545,6 +545,34 @@ public class AssaStylesViewModelTests
     }
 
     [AvaloniaFact]
+    public void DuplicateLibraryStyles_NumbersCopiesWithinEachCategory()
+    {
+        var vm = MakeInitializedVm(out _);
+        try
+        {
+            var copyName = "Title - " + Se.Language.General.Copy;
+            vm.StorageStyles.Clear();
+            vm.StorageStyles.Add(new StyleDisplay(new SsaStyle { Name = "Title" }) { Category = "A" });
+            vm.StorageStyles.Add(new StyleDisplay(new SsaStyle { Name = "Title" }) { Category = "B" });
+            vm.StorageStyles.Add(new StyleDisplay(new SsaStyle { Name = copyName }) { Category = "A" });
+            var library = vm.StorageStyleGrid = TableViewExtras.MakeTableView();
+            library.ItemsSource = vm.StorageStylesView;
+            library.SelectedIndex = 0;
+            library.SelectedItems!.Add(vm.StorageStyles[1]);
+
+            vm.StorageDuplicateCommand.Execute(null);
+
+            Assert.Equal(5, vm.StorageStyles.Count);
+            Assert.Contains(vm.StorageStyles, style => style.Category == "A" && style.Name == copyName + "2");
+            Assert.Contains(vm.StorageStyles, style => style.Category == "B" && style.Name == copyName);
+        }
+        finally
+        {
+            vm.OnClosingCleanup();
+        }
+    }
+
+    [AvaloniaFact]
     public void FormattingCommands_CopySnapshotAndPasteToSelectedStylesInEitherList()
     {
         var vm = MakeInitializedVm(out _);
@@ -559,21 +587,23 @@ public class AssaStylesViewModelTests
             library.ItemsSource = new[] { first, second, untouched };
             var source = vm.FileStyles[0];
             source.FontSize = 42;
+            source.ColorPrimary = Avalonia.Media.Color.FromArgb(128, 1, 2, 3);
             source.BorderStyle = vm.BorderTypes[1];
             file.SelectedItem = source;
             library.SelectedItem = first;
             library.SelectedItems!.Add(second);
             vm.CurrentStyle = first;
 
-            Assert.False(vm.PasteFormattingCommand.CanExecute(library));
-            Assert.True(vm.CopyFormattingCommand.CanExecute(file));
-            Assert.False(vm.CopyFormattingCommand.CanExecute(library));
-            vm.CopyFormattingCommand.Execute(file);
+            Assert.False(vm.Formatting.PasteFormattingCommand.CanExecute(library));
+            Assert.True(vm.Formatting.CopyFormattingCommand.CanExecute(file));
+            Assert.False(vm.Formatting.CopyFormattingCommand.CanExecute(library));
+            vm.Formatting.CopyFormattingCommand.Execute(file);
             source.FontSize = 24;
-            Assert.True(vm.PasteFormattingCommand.CanExecute(library));
-            vm.PasteFormattingCommand.Execute(library);
+            Assert.True(vm.Formatting.PasteFormattingCommand.CanExecute(library));
+            vm.Formatting.PasteFormattingCommand.Execute(library);
 
             Assert.Equal(42, first.FontSize);
+            Assert.Equal(128, first.ColorPrimary.A);
             Assert.Equal(42, second.FontSize);
             Assert.Equal(12, untouched.FontSize);
             Assert.Equal("Title", first.Name);
@@ -583,9 +613,9 @@ public class AssaStylesViewModelTests
 
             library.SelectedItems.Remove(second);
             first.FontSize = 30;
-            vm.CopyFormattingCommand.Execute(library);
+            vm.Formatting.CopyFormattingCommand.Execute(library);
             file.SelectedItems!.Add(vm.FileStyles[1]);
-            vm.PasteFormattingCommand.Execute(file);
+            vm.Formatting.PasteFormattingCommand.Execute(file);
             Assert.All(vm.FileStyles, style => Assert.Equal(30, style.FontSize));
             Assert.Equal(2, source.UsageCount);
             Assert.Equal("Top", vm.ResultSubtitle.Paragraphs[2].Extra);

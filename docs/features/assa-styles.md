@@ -1,6 +1,6 @@
-# ASSA Styles
+# ASSA and SSA Styles
 
-Manage Advanced SubStation Alpha (ASS/SSA) subtitle styles, including file styles and storage (template) styles.
+Manage styles in Advanced SubStation Alpha (ASS) and SubStation Alpha (SSA) files and their separate style libraries.
 
 **Menu** · `ASSA tools` → `Styles...` or `SSA tools` → `Styles...`
 
@@ -39,10 +39,17 @@ Manage Advanced SubStation Alpha (ASS/SSA) subtitle styles, including file style
 
 <a id="copy-formatting"></a>
 
-### Copy formatting and duplicate ASSA styles
+### Copy formatting and duplicate styles in ASSA and SSA
 
-- In the ASSA editor, right-click one style and choose **Copy formatting**. Select one or more styles in either list and choose **Paste formatting** from the right-click or **…** menu. This keeps their names, positions, categories, default status and line assignments. You can paste again until you close the editor.
-- To create new styles instead, select one or more rows in either list and choose **Duplicate** from the right-click menu or press **Ctrl+D** (**⌘D** on macOS). Each copy gets a unique name in the same list. Library copies stay in their original categories.
+In either editor, you can copy formatting within a list or between **Styles in file** and **Style library**.
+
+1. Select one style and choose **Copy formatting** from the right-click or **…** menu.
+2. Select one or more destination styles and choose **Paste formatting** from either menu. The styles keep their names, positions, default status, line assignments and any ASSA library categories.
+3. Choose **Apply** or **OK** to save your changes.
+
+You can paste the same formatting again until you copy another style or close the editor. Editing the source after copying leaves the copied formatting unchanged. SSA uses opaque colors.
+
+To create new styles, select one or more rows in either list and choose **Duplicate** from the right-click menu or press **Ctrl+D** (**⌘D** on macOS). Each copy gets a unique name in the same list. ASSA library copies stay in their original categories.
 
 ### Style Properties
 - **Font:** Name, size, bold, italic, underline, strikeout. The `...` button opens the font picker with two tabs — **Installed fonts** and **Collected fonts** (fonts gathered in Subtitle Edit's own `Fonts` folder inside the data folder) — the paperclip button picks a font from the subtitle's attachments, and the font button opens the **Font collector**, which shows the fonts the subtitle uses, whether they are available, and can copy them to a folder — including SE's `Fonts` folder. The font combo also lists the collected fonts.

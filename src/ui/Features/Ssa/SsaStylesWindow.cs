@@ -233,6 +233,7 @@ public class SsaStylesWindow : Window
         dataGrid.ContextFlyout = flyout;
         UiUtil.AttachMacContextFlyoutHandler(dataGrid);
         AddMenuItem(flyout, vm, Se.Language.Assa.CopyToStorageStyles, vm.FileCopyToStorageCommand, nameof(vm.IsFileStyleSelected));
+        StylesDialogHelper.AddStyleEditMenuItems(flyout, dataGrid, vm.Formatting, vm.FilesDuplicateCommand);
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.FileRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.FileRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.TakeUsagesFromDotDotDot, vm.FileTakeUsagesFromCommand, nameof(vm.IsTakeUsagesFromVisible));
@@ -246,6 +247,8 @@ public class SsaStylesWindow : Window
         actions.Children.Add(MakeMoreButton(() =>
         [
             MenuItem(Se.Language.Assa.CopyToStorageStyles, "fa-solid fa-arrow-down", vm.FileCopyToStorageCommand, vm.IsFileStyleSelected),
+            new Separator(),
+            .. StylesDialogHelper.FormattingMenuItems(vm.Formatting, dataGrid),
             new Separator(),
             MenuItem(Se.Language.General.Import, "fa-solid fa-file-import", vm.FileImportCommand),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.FileExportCommand),
@@ -304,6 +307,7 @@ public class SsaStylesWindow : Window
         dataGrid.ContextFlyout = flyout;
         UiUtil.AttachMacContextFlyoutHandler(dataGrid);
         AddMenuItem(flyout, vm, Se.Language.Assa.CopyToFileStyles, vm.StorageCopyToFilesCommand, nameof(vm.IsCopyToFileStylesVisible));
+        StylesDialogHelper.AddStyleEditMenuItems(flyout, dataGrid, vm.Formatting, vm.StorageDuplicateCommand);
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.StorageRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.StorageRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.SetStyleAsDefault, vm.StorageSetDefaultCommand, nameof(vm.IsSetStyleAsDefaultVisible));
@@ -318,6 +322,8 @@ public class SsaStylesWindow : Window
         [
             MenuItem(Se.Language.General.Duplicate, "fa-regular fa-clone", vm.StorageDuplicateCommand, vm.IsStorageStyleSelected),
             MenuItem(Se.Language.Assa.SetStyleAsDefault, "fa-solid fa-star", vm.StorageSetDefaultCommand, vm.IsStorageStyleSelected),
+            new Separator(),
+            .. StylesDialogHelper.FormattingMenuItems(vm.Formatting, dataGrid),
             new Separator(),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.StorageExportCommand),
         ]));

@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -33,6 +36,105 @@ public class SsaStylesViewModelTests
         subtitle.Paragraphs.Add(new Paragraph("a", 0, 1000) { Extra = "Default" });
         vm.Initialize(subtitle, new SubStationAlpha(), "test.ssa", "Default", null);
         return vm;
+    }
+
+    [AvaloniaFact]
+    public void FormattingMenus_PasteSnapshotToSelectedStylesAndKeepSsaColorsOpaque()
+    {
+        var vm = MakeInitializedVm();
+        vm.StorageStyles.Clear();
+        var source = new StyleDisplay(new SsaStyle { Name = "Library" }) { FontSize = 42, BorderStyle = vm.BorderTypes[1] };
+        vm.StorageStyles.Add(source);
+        var window = new SsaStylesWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var file = vm.FileStyleGrid;
+            var library = vm.StorageStyleGrid;
+            library.SelectedItem = source;
+            source.ColorPrimary = Color.FromArgb(42, 1, 2, 3);
+            file.SelectedIndex = 0;
+            file.SelectedItems!.Add(vm.FileStyles[1]);
+            vm.CurrentStyle = vm.FileStyles[0];
+
+            static MenuItem Find(TableView grid, string header)
+            {
+                var menu = Assert.IsType<MenuFlyout>(grid.ContextFlyout);
+                return Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, header));
+            }
+
+            var copy = Find(library, Se.Language.Assa.CopyFormatting);
+            var paste = Find(file, Se.Language.Assa.PasteFormatting);
+            Assert.False(paste.Command!.CanExecute(paste.CommandParameter));
+            Assert.False(Find(file, Se.Language.Assa.CopyFormatting).Command!.CanExecute(file));
+            copy.Command!.Execute(copy.CommandParameter);
+            source.FontSize = 24;
+            Assert.True(paste.Command.CanExecute(paste.CommandParameter));
+            paste.Command.Execute(paste.CommandParameter);
+
+            Assert.All(vm.FileStyles, style =>
+            {
+                Assert.Equal(42, style.FontSize);
+                Assert.Equal(Color.FromRgb(1, 2, 3), style.ColorPrimary);
+            });
+            Assert.Equal(new[] { "Default", "Top" }, vm.FileStyles.Select(style => style.Name));
+            Assert.Equal(1, vm.FileStyles[0].UsageCount);
+            Assert.Same(vm.BorderTypes[1], vm.SelectedBorderType);
+
+            var pasteBack = Find(library, Se.Language.Assa.PasteFormatting);
+            pasteBack.Command!.Execute(pasteBack.CommandParameter);
+            Assert.Equal(42, source.FontSize);
+            Assert.Equal("Library", source.Name);
+        }
+        finally
+        {
+            window.Close();
+            vm.OnClosingCleanup();
+        }
+    }
+
+    [AvaloniaFact]
+    public void DuplicateShortcut_CopiesSelectedSsaStylesInTheFocusedList()
+    {
+        var vm = MakeInitializedVm();
+        vm.StorageStyles.Clear();
+        vm.StorageStyles.Add(new StyleDisplay(new SsaStyle { Name = "Title" }));
+        var window = new SsaStylesWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var modifier = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+            foreach (var grid in new[] { vm.FileStyleGrid, vm.StorageStyleGrid })
+            {
+                var menu = Assert.IsType<MenuFlyout>(grid.ContextFlyout);
+                var duplicate = Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, Se.Language.General.Duplicate));
+                Assert.Equal(Key.D, duplicate.InputGesture?.Key);
+                var row = Assert.IsAssignableFrom<Visual>(grid.ContainerFromIndex(0));
+                var point = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(grid.IsKeyboardFocusWithin);
+                if (grid == vm.FileStyleGrid)
+                {
+                    grid.SelectedItems!.Add(vm.FileStyles[1]);
+                }
+
+                window.KeyPressQwerty(PhysicalKey.D, modifier);
+            }
+
+            Assert.Equal(4, vm.FileStyles.Count);
+            Assert.Equal(2, vm.StorageStyles.Count);
+            Assert.Equal("Title - " + Se.Language.General.Copy, vm.StorageStyles[1].Name);
+            Assert.Equal(vm.FileStyles[2].Name, vm.FileStyles[2].LastKnownName);
+        }
+        finally
+        {
+            window.Close();
+            vm.OnClosingCleanup();
+        }
     }
 
     [AvaloniaFact]
