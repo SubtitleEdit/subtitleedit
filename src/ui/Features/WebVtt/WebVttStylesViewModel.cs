@@ -63,6 +63,9 @@ public partial class WebVttStylesViewModel : ObservableObject, IClosingCleanup
     /// <summary>The dialog's copy of the subtitle, with renamed classes rewritten after OK or Apply.</summary>
     public Subtitle ResultSubtitle => _subtitle;
 
+    internal StyleFormattingCommands<WebVttStyleDisplay> Formatting { get; } =
+        new((target, source) => target.CopyFormattingFrom(source));
+
     public TableView StyleGrid { get; set; }
 
     private readonly IFileHelper _fileHelper;
@@ -289,17 +292,27 @@ public partial class WebVttStylesViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void Duplicate()
     {
-        if (SelectedStyle == null)
+        var selected = StyleGrid.SelectedItems?.Cast<WebVttStyleDisplay>().ToList() ?? [];
+        if (selected.Count == 0 && SelectedStyle != null)
         {
-            return;
+            selected.Add(SelectedStyle);
         }
 
-        var style = new WebVttStyleDisplay(SelectedStyle) { Name = MakeUniqueName(SelectedStyle.Name) };
-        style.PropertyChanged += StyleChanged;
-        Styles.Add(style);
-        SelectedStyle = style;
-        CheckDuplicateStyleNames();
-        TableViewExtras.EnsureRowFullyVisible(StyleGrid, style);
+        WebVttStyleDisplay? last = null;
+        foreach (var source in selected)
+        {
+            var copy = new WebVttStyleDisplay(source) { Name = MakeUniqueName(source.Name) };
+            copy.PropertyChanged += StyleChanged;
+            Styles.Add(copy);
+            last = copy;
+        }
+
+        if (last != null)
+        {
+            SelectedStyle = last;
+            CheckDuplicateStyleNames();
+            TableViewExtras.EnsureRowFullyVisible(StyleGrid, last);
+        }
     }
 
     private string MakeUniqueName(string baseName)

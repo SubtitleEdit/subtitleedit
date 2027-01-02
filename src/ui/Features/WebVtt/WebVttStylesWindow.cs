@@ -10,6 +10,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Features.Assa;
 using Nikse.SubtitleEdit.Features.Shared.ColorPicker;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
@@ -134,6 +135,7 @@ public class WebVttStylesWindow : Window
         ListInput.RunOnDeleteKey(dataGrid, vm.RemoveCommand);
 
         var flyout = new MenuFlyout();
+        StylesDialogHelper.AddStyleEditMenuItems(flyout, dataGrid, vm.Formatting, vm.DuplicateCommand);
         flyout.Items.Add(new MenuItem { Header = Se.Language.General.Delete, DataContext = vm, Command = vm.RemoveCommand });
         flyout.Items.Add(new MenuItem { Header = Se.Language.General.Clear, DataContext = vm, Command = vm.RemoveAllCommand });
         AddMoveMenuItems(flyout, vm);

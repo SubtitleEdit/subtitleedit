@@ -74,7 +74,7 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
     public Window? Window { get; set; }
     public bool OkPressed { get; private set; }
     public string Header { get; set; }
-    internal StyleFormattingCommands Formatting { get; }
+    internal StyleFormattingCommands<StyleDisplay> Formatting { get; }
     public TableView FileStyleGrid { get; set; }
     public TableView StorageStyleGrid { get; set; }
 
@@ -112,7 +112,7 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
         BorderTypes = new ObservableCollection<BorderStyleItem>(BorderStyleItem.List());
         SelectedBorderType = BorderTypes[0];
         CurrentTitle = string.Empty;
-        Formatting = new StyleFormattingCommands(OnStyleFormatted);
+        Formatting = new((target, source) => target.CopyFormattingFrom(source), OnStyleFormatted);
         FileStyleGrid = new TableView();
         StorageStyleGrid = new TableView();
 

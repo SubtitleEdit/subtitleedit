@@ -20,7 +20,7 @@ using System.Windows.Input;
 namespace Nikse.SubtitleEdit.Features.Assa;
 
 /// <summary>
-/// Logic shared by the ASSA and SSA styles windows (AssaStylesViewModel, SsaStylesViewModel).
+/// Shared style editor logic for ASSA and SSA, with formatting menus also used by WebVTT.
 /// The SSA window started as a copy of the ASSA one and kept missing its later fixes, so
 /// behavior both need lives here instead of in two copies.
 /// </summary>
@@ -29,7 +29,8 @@ public static class StylesDialogHelper
 
     internal static readonly IBrush SavedBrush = new SolidColorBrush(Color.FromRgb(240, 168, 48));
 
-    internal static void AddStyleEditMenuItems(MenuFlyout flyout, TableView grid, StyleFormattingCommands formatting, ICommand duplicate)
+    internal static void AddStyleEditMenuItems<T>(MenuFlyout flyout, TableView grid, StyleFormattingCommands<T> formatting, ICommand duplicate)
+        where T : class, new()
     {
         grid.SelectionChanged += formatting.SelectionChanged;
         foreach (var menuItem in FormattingMenuItems(formatting, grid))
@@ -48,7 +49,8 @@ public static class StylesDialogHelper
         flyout.Items.Add(item);
     }
 
-    internal static MenuItem[] FormattingMenuItems(StyleFormattingCommands formatting, TableView grid) =>
+    internal static MenuItem[] FormattingMenuItems<T>(StyleFormattingCommands<T> formatting, TableView grid)
+        where T : class, new() =>
     [
         new MenuItem { Header = Se.Language.Assa.CopyFormatting, CommandParameter = grid, Command = formatting.CopyFormattingCommand },
         new MenuItem { Header = Se.Language.Assa.PasteFormatting, CommandParameter = grid, Command = formatting.PasteFormattingCommand },

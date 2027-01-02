@@ -34,6 +34,18 @@ A line then references it with `<c.narrator>Text</c>`, and several classes can b
 4. Select a style to edit its properties on the right; the preview and the raw CSS update as you type.
 5. Click **OK** to write the styles back into the file header.
 
+<a id="copy-formatting"></a>
+
+### Copy formatting and duplicate styles
+
+1. Right-click one style and choose **Copy formatting**.
+2. Select one or more destination styles, right-click a selected row and choose **Paste formatting**.
+3. Check the CSS preview and click **OK** to save.
+
+Pasting replaces the editable CSS properties, including which colours and shadows are enabled. For example, pasting a colour-only style onto a bold style clears bold. The destination keeps its name, selector, list position and cue assignments. You can paste again until you copy another style or close the editor. Edits to the source after copying leave the snapshot unchanged.
+
+To create new classes, select one or more styles and choose **Duplicate** from the toolbar or right-click menu, or press **Ctrl+D** (**⌘D** on macOS) while the list has focus. Each copy gets a unique name such as `narrator-2`. Existing cues keep their original classes.
+
 ### Style Properties
 
 Every CSS property is optional. Each colour has its own check box — an unchecked colour is left out of the style rather than written as a default, so a style that only sets `color` stays that way after a visit to the editor.
