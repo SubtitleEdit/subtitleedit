@@ -423,14 +423,14 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             return false;
         }
 
-        var lastLine = HtmlUtil.RemoveHtmlTags(previousText, true).Trim('♪', '♫', ' ');
+        var lastLine = HtmlUtil.RemoveHtmlTags(previousText, true).Trim('♪', '♫', ' ', '\u200E', '\u200F', '\u061C');
         if (lastLine.Length < 2 || lastLine.EndsWith("...", StringComparison.Ordinal))
         {
             return false;
         }
 
         var last = lastLine[lastLine.Length - 1];
-        if (last != '.' && last != '!' && last != '?')
+        if (last != '.' && last != '!' && last != '?' && last != '؟')
         {
             return false;
         }
@@ -761,7 +761,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
     }
 
     // Sentence end, a space, then a closing quote followed by whitespace, a tag or the end.
-    [GeneratedRegex(@"([.!?…]) ([""'”’»])(?=\s|<|$)")]
+    [GeneratedRegex(@"([.!?؟…]) ([""'”’»])(?=\s|<|$)")]
     private static partial Regex SpaceBeforeClosingQuote();
 
     /// <summary>
@@ -882,7 +882,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 continue;
             }
 
-            return c is '.' or '!' or '?' or '…' or ':';
+            return c is '.' or '!' or '?' or '؟' or '…' or ':';
         }
 
         return atLineStart;
@@ -961,6 +961,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         {
             return result;
         }
+        var insideSingleQuotes = false;
         int i = 0;
         while (i < line.Length)
         {
@@ -1026,8 +1027,16 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 while (i < line.Length &&
                        (char.IsLetterOrDigit(line[i]) || line[i] == '\'' || line[i] == '’' || line[i] == '-'))
                 {
+                    // Leave a closing quote for the punctuation token, while keeping
+                    // internal apostrophes in contractions such as ‘didn’t’.
+                    if (insideSingleQuotes && line[i] == '’' && (i + 1 == line.Length || !char.IsLetterOrDigit(line[i + 1])))
+                    {
+                        break;
+                    }
+
                     i++;
                 }
+
                 var word = line.Substring(wordStart, i - wordStart);
                 result.Words.Add(new OcrFixLinePartResult
                 {
@@ -1049,6 +1058,12 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 i++;
             }
             var specialChars = line.Substring(specialCharStart, i - specialCharStart);
+            var quote = specialChars.AsSpan().LastIndexOfAny('‘', '’');
+            if (quote >= 0)
+            {
+                insideSingleQuotes = specialChars[quote] == '‘';
+            }
+
             result.Words.Add(new OcrFixLinePartResult
             {
                 LinePartType = OcrFixLinePartType.SpecialCharacters,
@@ -1927,7 +1942,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         return true;
     }
 
-    private static readonly SearchValues<char> StandaloneWordNeighbours = SearchValues.Create(".,!?:;\"'()[]-…♪♫¿¡“”„‘’«»—–");
+    private static readonly SearchValues<char> StandaloneWordNeighbours = SearchValues.Create(".,!?:;؟،؛\"'()[]-…♪♫¿¡“”„‘’«»—–");
 
     // True when the word part is surrounded only by white space, tags, the line ends or
     // ordinary punctuation.
@@ -2012,12 +2027,18 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
             var parts = s.Split(new[] { ' ', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
             foreach (var part in parts)
             {
-                if (!_spellCheckManager.IsWordCorrect(part.Trim('¡', '¿', ',', '.', '!', '?', ':', ';', '(', ')', '[', ']', '{', '}', '+', '-', '£', '\\', '"', '”', '„', '“', '«', '»', '#', '&', '%', '\r', '\n', '؟')))
+                if (!_spellCheckManager.IsWordCorrect(part.Trim('¡', '¿', ',', '.', '!', '?', ':', ';', '(', ')', '[', ']', '{', '}', '+', '-', '£', '\\', '"', '”', '„', '“', '«', '»', '#', '&', '%', '\r', '\n', '؟', '،', '؛')))
                 {
                     return false;
                 }
             }
 
+            return true;
+        }
+
+        // A single word bypasses the whitespace split above.
+        if (s.Length > 1 && s[^1] is '،' or '؛' or '؟' && _spellCheckManager.IsWordCorrect(s.TrimEnd('،', '؛', '؟')))
+        {
             return true;
         }
 
