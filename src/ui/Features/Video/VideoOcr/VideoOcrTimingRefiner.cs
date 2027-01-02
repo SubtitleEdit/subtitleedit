@@ -284,22 +284,22 @@ public static class VideoOcrTimingRefiner
                         $"-i \"{context.VideoFileName}\" " +
                         $"-t {(lengthMs / 1000.0).ToString("0.###", CultureInfo.InvariantCulture)} " +
                         $"-vf \"showinfo,{context.CropAndScaleFilter}\" " +
-                        $"-q:v 2 \"{Path.Combine(folder, "f%03d.jpg")}\"";
+                        $"-vsync 0 -q:v 2 \"{Path.Combine(folder, "f%03d.jpg")}\"";
 
         // showinfo logs one line per frame: "... n:  3 ... pts_time:0.125208 ..." - the
         // frame's timestamp relative to the seek point.
         var frameTimes = new Dictionary<int, double>();
+        var timestamps = new ShowInfoTimeParser();
         using var process = FfmpegGenerator.GetProcess(arguments, (_, e) =>
         {
-            if (e.Data == null || !e.Data.Contains("pts_time:"))
+            if (e.Data == null || !timestamps.TryRead(e.Data, out var ptsSeconds))
             {
                 return;
             }
 
             var match = ShowInfoRegex.Match(e.Data);
             if (match.Success &&
-                int.TryParse(match.Groups[1].Value, out var frameNumber) &&
-                double.TryParse(match.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var ptsSeconds))
+                int.TryParse(match.Groups[1].Value, out var frameNumber))
             {
                 lock (frameTimes)
                 {
@@ -372,7 +372,7 @@ public static class VideoOcrTimingRefiner
     }
 
     private static readonly System.Text.RegularExpressions.Regex ShowInfoRegex = new(
-        @" n:\s*(\d+).*?\spts_time:([0-9.]+)",
+        @" n:\s*(\d+)",
         System.Text.RegularExpressions.RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 

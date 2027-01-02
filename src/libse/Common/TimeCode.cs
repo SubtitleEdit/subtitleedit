@@ -76,6 +76,21 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public static double ParseHHMMSSFFToMilliseconds(string text, double frameRate)
         {
+            var nominal = DropFrameTimeCode.NominalRate(frameRate);
+            if (nominal != 0 && text?.Contains(';') == true)
+            {
+                try
+                {
+                    var negative = text.StartsWith("-", StringComparison.Ordinal);
+                    var ms = DropFrameTimeCode.ToMilliseconds(negative ? text.Substring(1) : text, nominal);
+                    return Math.Round(negative ? -ms : ms, MidpointRounding.AwayFromZero);
+                }
+                catch (Exception ex) when (ex is FormatException || ex is OverflowException)
+                {
+                    return 0;
+                }
+            }
+
             Span<int> starts = stackalloc int[MaxTimeParts];
             Span<int> lengths = stackalloc int[MaxTimeParts];
             var count = SplitTimeParts(text, starts, lengths);
@@ -384,7 +399,11 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public string ToHHMMSS() => ToFrameString(':', includeFrames: false);
 
-        public string ToHHMMSSFFDropFrame() => ToFrameString(';');
+        public string ToHHMMSSFFDropFrame()
+        {
+            var nominal = DropFrameTimeCode.NominalRate(Configuration.Settings.General.CurrentFrameRate);
+            return nominal == 0 ? ToFrameString(';') : PrefixSign(DropFrameTimeCode.Format(Math.Abs(TotalMilliseconds), nominal, ';'));
+        }
 
         public string ToSSFF() => ToFrameString(':', includeHoursAndMinutes: false);
 

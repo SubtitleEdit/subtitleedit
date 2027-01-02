@@ -54,7 +54,7 @@ public class FfmpegStartTimeCodeTests
         var tc = FfmpegMediaInfo2.ParseStartTimeCode(log, 25);
         Assert.NotNull(tc);
         Assert.Equal("01:00:00;15", tc.Text);
-        Assert.Equal(3_600_000 + 501, (long)tc.Offset.TotalMilliseconds); // 15 / 29.97 s
+        Assert.Equal(3_600_497, (long)tc.Offset.TotalMilliseconds); // frame 107907 at 30000/1001
     }
 
     [Fact]
@@ -78,5 +78,15 @@ public class FfmpegStartTimeCodeTests
     public void InvalidTimeCode_ReturnsNull(string log)
     {
         Assert.Null(FfmpegMediaInfo2.ParseStartTimeCode(log, 25));
+    }
+
+    [Theory]
+    [InlineData("00:01:00;02", 29.97, 60060)]
+    [InlineData("00:01:00;04", 59.94, 60060)]
+    [InlineData("10:00:00;00", 59.94, 35999964)]
+    public void DropFrame_ConvertsTheCompleteLabel(string label, double fps, int ms)
+    {
+        var tc = FfmpegMediaInfo2.ParseStartTimeCode($"timecode : {label}", fps);
+        Assert.Equal(ms, tc!.Offset.TotalMilliseconds);
     }
 }

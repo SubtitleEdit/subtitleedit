@@ -46,7 +46,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             var sb = new StringBuilder();
             var frameRate = Configuration.Settings.General.CurrentFrameRate;
-            if (Math.Abs(frameRate - 29.97) < 0.01 || Math.Abs(frameRate - 59.94) < 0.01)
+            var nominal = DropFrameTimeCode.NominalRate(frameRate);
+            string Encode(TimeCode time) => nominal == 0 ? time.ToHHMMSSFF() : DropFrameTimeCode.Format(time.TotalMilliseconds, nominal, ':');
+            if (nominal != 0)
             {
                 sb.AppendLine("*DropFrame");
             }
@@ -59,8 +61,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 number++;
                 sb.AppendLine("** Caption Number " + number);
                 sb.AppendLine("*PopOn");
-                sb.AppendLine("*T " + p.StartTime.ToHHMMSSFF());
-                sb.AppendLine("*E " + p.EndTime.ToHHMMSSFF());
+                sb.AppendLine("*T " + Encode(p.StartTime));
+                sb.AppendLine("*E " + Encode(p.EndTime));
                 sb.AppendLine("*BottomUp");
                 sb.AppendLine("*Cf16");
                 sb.AppendLine(HtmlUtil.RemoveHtmlTags(p.Text, true).TrimEnd() + EndOfCaption);
@@ -75,6 +77,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             _errorCount = 0;
             subtitle.Paragraphs.Clear();
             Paragraph p = null;
+            var nominal = lines.Exists(line => line.Trim().Equals("*DropFrame", StringComparison.OrdinalIgnoreCase))
+                ? DropFrameTimeCode.NominalRate(LoadFrameRate) : 0;
             var hasStart = false;
             var hasEnd = false;
             var text = new StringBuilder();
@@ -132,7 +136,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     try
                     {
-                        var timeCode = DecodeTimeCodeFrames(match.Groups[2].Value, TimeCodeSplitChars);
+                        var value = match.Groups[2].Value;
+                        var timeCode = nominal == 0 ? DecodeTimeCodeFrames(value, TimeCodeSplitChars)
+                            : new TimeCode(Math.Round(DropFrameTimeCode.ToMilliseconds(value, nominal), MidpointRounding.AwayFromZero));
                         if (match.Groups[1].Value == "T")
                         {
                             p.StartTime = timeCode;

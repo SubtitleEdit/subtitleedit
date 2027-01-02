@@ -1,6 +1,7 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Xml;
 
 namespace Nikse.SubtitleEdit.Core.SubtitleFormats
@@ -24,8 +25,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         </Description>
         <General Version='1'>
             <EditingMode>SDTV</EditingMode>
-            <Timebase>25.00 fps</Timebase>
-            <DropFrame>True</DropFrame>
+            <Timebase>[RATE] fps</Timebase>
+            <DropFrame>[DF]</DropFrame>
             <Horizontal>720</Horizontal>
             <Vertical>400</Vertical>
             <ScreenAspectRatio>720/400</ScreenAspectRatio>
@@ -51,7 +52,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             </ServerData>
         </Render>
         <TimecodeBase Version='1'>
-            <FramesPerSecTimesOneHundred>2500</FramesPerSecTimesOneHundred>
+            <FramesPerSecTimesOneHundred>[RATE100]</FramesPerSecTimesOneHundred>
             <UseTimecodeBaseOfFile>FALSE</UseTimecodeBaseOfFile>
             <TimecodeBaseOfFile>00:00:00:00</TimecodeBaseOfFile>
             <RepeatOfTimecodeBaseOfFile>1</RepeatOfTimecodeBaseOfFile>
@@ -61,7 +62,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
     </Settings>
     <Movie Version='1'>
         <Name>C:\Project\uknown.mpg</Name>
-        <Format>29.97DF</Format>
+        <Format>[FORMAT]</Format>
     </Movie>
     <Tracks Version='1'>
         <Count>1</Count>
@@ -150,7 +151,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 </Fields>";
 
             var xml = new XmlDocument();
-            xml.LoadXml(xmpTemplate.Replace("[COUNT]", subtitle.Paragraphs.Count.ToString()));
+            var rate = Configuration.Settings.General.CurrentFrameRate;
+            var nominal = DropFrameTimeCode.NominalRate(rate);
+            var rateText = rate.ToString("0.00#", CultureInfo.InvariantCulture);
+            xml.LoadXml(xmpTemplate.Replace("[COUNT]", subtitle.Paragraphs.Count.ToString(CultureInfo.InvariantCulture))
+                .Replace("[RATE]", rateText)
+                .Replace("[RATE100]", Math.Round(rate * 100).ToString(CultureInfo.InvariantCulture))
+                .Replace("[DF]", nominal == 0 ? "False" : "True")
+                .Replace("[FORMAT]", nominal == 0 ? rateText : rateText + "DF"));
+            string Encode(TimeCode time) => nominal == 0 ? time.ToHHMMSSFF() : DropFrameTimeCode.Format(time.TotalMilliseconds, nominal, ':');
+
             var paragraphInsertNode = xml.DocumentElement.SelectSingleNode("Tracks/Track1/Data");
             int count = 1;
             foreach (Paragraph p in subtitle.Paragraphs)
@@ -158,8 +168,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 string nodeName = "Data" + count++;
                 XmlNode paragraph = xml.CreateElement(nodeName);
                 paragraph.InnerXml = paragraphTemplate;
-                paragraph.SelectSingleNode("In").InnerText = p.StartTime.ToHHMMSSFF();
-                paragraph.SelectSingleNode("Out").InnerText = p.EndTime.ToHHMMSSFF();
+                paragraph.SelectSingleNode("In").InnerText = Encode(p.StartTime);
+                paragraph.SelectSingleNode("Out").InnerText = Encode(p.EndTime);
                 paragraph.SelectSingleNode("Fields/Field1/Data").InnerText = string.Join("|", p.Text.SplitToLines());
                 paragraphInsertNode.AppendChild(paragraph);
             }
@@ -169,6 +179,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         public override void LoadSubtitle(Subtitle subtitle, List<string> lines, string fileName)
         {
             _errorCount = 0;
+            ResetLoadFrameRate();
             var xmlAsText = JoinLinesTrimmed(lines);
             if (!xmlAsText.Contains("<Type>Text</Type>") || !xmlAsText.Contains("</MediaTransData>"))
             {
@@ -179,6 +190,19 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             {
                 var xml = new XmlDocument { XmlResolver = null };
                 xml.LoadXml(xmlAsText);
+                var general = xml.DocumentElement.SelectSingleNode("Settings/General");
+                var timebase = general?.SelectSingleNode("Timebase")?.InnerText.Trim().Split(' ')[0];
+                if (double.TryParse(timebase, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate) && rate > 0)
+                {
+                    SetLoadFrameRate(rate);
+                }
+
+                var drop = string.Equals(general?.SelectSingleNode("DropFrame")?.InnerText.Trim(), "True", StringComparison.OrdinalIgnoreCase);
+                var nominal = drop ? DropFrameTimeCode.NominalRate(LoadFrameRate) : 0;
+                TimeCode Decode(string value) => nominal == 0
+                    ? DecodeTimeCodeFrames(value, SplitCharColon, LoadFrameRate)
+                    : new TimeCode(Math.Round(DropFrameTimeCode.ToMilliseconds(value, nominal), MidpointRounding.AwayFromZero));
+
                 foreach (XmlNode node in xml.DocumentElement.SelectNodes("//Fields/Field1"))
                 {
                     try
@@ -186,8 +210,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         var nodeType = node.SelectSingleNode("Type");
                         if (nodeType?.InnerText == "Text")
                         {
-                            var timeCodeIn = DecodeTimeCodeFrames(node.ParentNode.ParentNode.SelectSingleNode("In").InnerText, SplitCharColon);
-                            var timeCodeOut = DecodeTimeCodeFrames(node.ParentNode.ParentNode.SelectSingleNode("Out").InnerText, SplitCharColon);
+                            var timeCodeIn = Decode(node.ParentNode.ParentNode.SelectSingleNode("In").InnerText);
+                            var timeCodeOut = Decode(node.ParentNode.ParentNode.SelectSingleNode("Out").InnerText);
                             var text = node.SelectSingleNode("Data").InnerText.Replace("|", Environment.NewLine);
                             var p = new Paragraph(timeCodeIn, timeCodeOut, text);
                             subtitle.Paragraphs.Add(p);

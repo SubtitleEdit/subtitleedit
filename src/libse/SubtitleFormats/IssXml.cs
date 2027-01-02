@@ -82,7 +82,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 XmlNodeList list = stItem.SelectNodes("StTextList/StText");
                 list[0].InnerText = p.Text;
-                list[2].InnerText = p.StartTime.ToHHMMSSFF();
+                list[2].InnerText = use2997DropFrame == "1"
+                    ? DropFrameTimeCode.Format(p.StartTime.TotalMilliseconds, 30, ':')
+                    : p.StartTime.ToHHMMSSFF();
                 trackNode.AppendChild(stItem);
                 number++;
 
@@ -145,7 +147,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                         if (list.Count == 3 && RegexTimeCodes.IsMatch(list[2].InnerText))
                         {
-                            p.StartTime.TotalMilliseconds = TimeCode.ParseHHMMSSFFToMilliseconds(list[2].InnerText, LoadFrameRate);
+                            var label = list[2].InnerText;
+                            if (!DeclaredFrameRate.HasValue)
+                            {
+                                p.StartTime.TotalMilliseconds = TimeCode.ParseHHMMSSFFToMilliseconds(label, LoadFrameRate);
+                            }
+                            else if (DropFrameTimeCode.Format(p.StartTime.TotalMilliseconds, 30, ':') != label)
+                            {
+                                // Keep the precise TC attribute when it already identifies this frame.
+                                p.StartTime.TotalMilliseconds = Math.Round(DropFrameTimeCode.ToMilliseconds(label, 30), MidpointRounding.AwayFromZero);
+                            }
                         }
 
                         if (list.Count > 1)

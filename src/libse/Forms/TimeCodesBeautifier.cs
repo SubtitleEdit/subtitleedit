@@ -1109,9 +1109,16 @@ namespace Nikse.SubtitleEdit.Core.Forms
         private void AlignAndSetCue(Paragraph paragraph, bool isInCue, int newFrame)
         {
             var current = isInCue ? paragraph.StartTime.TotalMilliseconds : paragraph.EndTime.TotalMilliseconds;
+            // The final timestamp is the start of the last frame. Do not shorten a cue
+            // ending at the end of the video to that frame's start.
+            if (_timeCodes.Count > 0 && newFrame >= _timeCodes.Count - 1 && current > _timeCodes[_timeCodes.Count - 1])
+            {
+                return;
+            }
+
             var newTime = _timeCodes.Count == 0
                 ? SubtitleFormat.SnapToFrame(newFrame, _frameRate, current, _timelineOffsetMs)
-                : FramesToMilliseconds(newFrame);
+                : SubtitleFormat.SnapToFrameTime(FramesToMilliseconds(newFrame), current);
 
             // Finally, update time
             if (isInCue)
@@ -1153,10 +1160,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
         {
             if (_timeCodes.Count > 0)
             {
-                if (frames >= 0 && frames < _timeCodes.Count)
-                {
-                    return _timeCodes[frames];
-                }
+                // Never fall back to an unrelated nominal grid for a gap outside the list.
+                return _timeCodes[Math.Max(0, Math.Min(frames, _timeCodes.Count - 1))];
             }
 
             return SubtitleFormat.FramesToMilliseconds(frames, _frameRate) + _timelineOffsetMs;
