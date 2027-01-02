@@ -130,7 +130,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string ToText(Subtitle subtitle, string title)
         {
-            var smpte = IsSmpteTimeCodeClock(Configuration.Settings.General.CurrentFrameRate);
+            var smpte = !BatchMode && IsSmpteTimeCodeClock(Configuration.Settings.General.CurrentFrameRate);
             const string paragraphWriteFormat = "{0} --> {1}{2}{5}{3}{4}{5}";
 
             var sb = new StringBuilder();

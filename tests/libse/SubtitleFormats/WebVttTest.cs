@@ -32,6 +32,9 @@ public class WebVttTest
                 Assert.Equal(text, format.ToText(subtitle, string.Empty));
                 Assert.Equal(3600000, cue.StartTime.TotalMilliseconds);
                 Assert.Equal(3602000, cue.EndTime.TotalMilliseconds);
+
+                format.BatchMode = true;
+                Assert.Contains("01:00:00.000 --> 01:00:02.000", format.ToText(subtitle, string.Empty));
             }
         }
         finally

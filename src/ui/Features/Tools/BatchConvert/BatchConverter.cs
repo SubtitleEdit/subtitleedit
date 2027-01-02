@@ -2274,6 +2274,15 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
                 }
             }
 
+            // Batch inputs are independent of the editor's SMPTE clock. The format list
+            // shares instances with the editor, so only set BatchMode on fresh writers.
+            targetFormat = targetFormat switch
+            {
+                WebVTT => new WebVTT { BatchMode = true },
+                WebVTTFileWithLineNumber => new WebVTTFileWithLineNumber { BatchMode = true },
+                _ => targetFormat,
+            };
+
             var converted = ToTextWithFreshDCinemaIdentity(targetFormat, s, Path.GetFileNameWithoutExtension(item.FileName));
             if (_config.ForceCrLf)
             {
