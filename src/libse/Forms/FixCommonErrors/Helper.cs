@@ -278,8 +278,8 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return pre + text;
         }
 
-        private static readonly string[] EndPlusDashList = { ". -", "! -", "? -", "— -", "-- -", ") -", "] -", "> -", ".\" -", "!\" -", "?\" -", ")\" -", "]\" -" };
-        private static readonly string[] EndPlusDashListShort = { ". -", "! -", "? -", "— -" };
+        private static readonly string[] EndPlusDashList = { ". -", "! -", "? -", "؟ -", "— -", "-- -", ") -", "] -", "> -", ".\" -", "!\" -", "?\" -", "؟\" -", ")\" -", "]\" -" };
+        private static readonly string[] EndPlusDashListShort = { ". -", "! -", "? -", "؟ -", "— -" };
         // EndPlusDashList with "<i>" before the dash (". <i>-"); was rebuilt with LINQ per call.
         private static readonly string[] EndPlusDashItalicList = EndPlusDashList.Select(p => p.Insert(p.Length - 1, "<i>")).ToArray();
 
@@ -292,8 +292,8 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 {
                     string part0 = noTagLines[0];
                     string part1 = noTagLines[1];
-                    if (part0.Length > 1 && "-—!?.…\")]♫♪".Contains(part0[part0.Length - 1]) &&
-                        part1.Length > 1 && (char.IsUpper(part1[0]) || "\"'♫♪{[(".Contains(part1[0])))
+                    if (part0.Length > 1 && "-—!?؟.…\")]♫♪".Contains(part0[part0.Length - 1]) &&
+                        part1.Length > 1 && (char.IsUpper(part1[0]) || language == "ar" && char.IsLetter(part1[0]) && !char.IsLower(part1[0]) || "\"'♫♪{[(".Contains(part1[0])))
                     {
                         text = text.Replace(" - ", Environment.NewLine + "- ");
                         if (char.IsLetter(part0[0]) || CharUtils.IsAsciiDigit(part0[0]))

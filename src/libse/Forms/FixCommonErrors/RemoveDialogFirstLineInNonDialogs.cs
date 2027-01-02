@@ -139,7 +139,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             for (var i = 2; i < text.Length; i++)
             {
                 if (text[i - 1] == ' ' && IsDash(text[i]) &&
-                    (text[i - 2] == '.' || text[i - 2] == '!' || text[i - 2] == '?' || text[i - 2] == ']' || text[i - 2] == ')'))
+                    (text[i - 2] == '.' || text[i - 2] == '!' || text[i - 2] == '?' || text[i - 2] == '؟' || text[i - 2] == ']' || text[i - 2] == ')'))
                 {
                     return true;
                 }

@@ -18,7 +18,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             for (var i = 0; i < subtitle.Paragraphs.Count; i++)
             {
                 var p = subtitle.Paragraphs[i];
-                if (Helper.IsOneSentence(p.Text) && !IsDialogInOneLine(p.Text) && callbacks.AllowFix(p, Language.RemoveHyphensSingleLine))
+                if (Helper.IsOneSentence(p.Text) && !IsDialogInOneLine(p.Text, callbacks.Language) && callbacks.AllowFix(p, Language.RemoveHyphensSingleLine))
                 {
                     var oldText = p.Text;
                     var text = Helper.FixHyphensRemoveForSingleLine(subtitle, p.Text, i, noSpace);
@@ -36,11 +36,18 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
         private static readonly Regex DialogDashRegex = new Regex("-.*[/?/.!]-[A-Z]", RegexOptions.Compiled);
         private static readonly Regex DialogDashItalicRegex = new Regex("-.*[/?/.!]<i>-[A-Z]", RegexOptions.Compiled);
 
-        private static bool IsDialogInOneLine(string text)
+        private static readonly Regex ArabicDialogDashRegex = new Regex(@"-.*[?؟.!]-\p{L}", RegexOptions.Compiled);
+
+        private static bool IsDialogInOneLine(string text, string language)
         {
             if (Utilities.CountTagInText(text, '-') == 1)
             {
                 return false;
+            }
+
+            if (language == "ar")
+            {
+                return ArabicDialogDashRegex.IsMatch(HtmlUtil.RemoveHtmlTags(text, true).RemoveChar(' '));
             }
 
             var textNoSpace = text.RemoveChar(' ');
