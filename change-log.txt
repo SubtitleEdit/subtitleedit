@@ -3,6 +3,30 @@ Subtitle Edit Changelog
 
 -----------------------------------------------------------------------------------------------------
 
+v5.6.0-beta10 (2nd of January 2027)
+
+* Create single-title DVD-Video folders and ISO images with optional NTSC Line 21 captions
+* Embed Line 21 captions in MPEG-2 streams and optionally generate CEA-708 service 1 from SCC when remuxing MP4
+* Copy and paste formatting and duplicate multiple styles in ASS, SSA, WebVTT and YouTube Timed Text
+* Show hidden Unicode direction marks and add optional controls for editing bidirectional text
+* Add Sunflower Qwen3.5 9B for local translation and prefer sentence endings when splitting translation batches
+* Keep SMPTE timing in sync when exporting WebVTT, SRT and other media-time formats or burning subtitles into video
+* Preserve RGB and RGBA text colors when converting iTunes Timed Text to WebVTT
+* Improve frame snapping, waveform stepping and drop-frame timing, including variable frame rate video - thx mjuhasz
+* Preserve the start of long speech recognition cues and split unspaced text at timed punctuation
+* Fix WhisperX library conflicts on Linux
+* Improve Arabic punctuation, dialogue and diacritic handling in Fix common errors and OCR
+* Improve Spanish Blu-ray subtitle recognition and spacing in nOCR
+* Recognize fullwidth parentheses and speaker labels in Remove text for hearing impaired
+* Allow subtitle removal rectangles to cover the entire video
+* Respect compact grid mode in rows with checkboxes
+* Fix Hebrew number order in Cavena 890 subtitles - thx Noamcelermajer
+* Fix Adobe Encore multiline italics, ATS ISS frame rate flags and JSON Type 7 end times - thx ByteGath
+* Update German, Greek, Hungarian and Japanese translations - thx FunkyKnilch, SpiliosDimakopoulos, Zityi and hisui3393
+
+
+-----------------------------------------------------------------------------------------------------
+
 v5.6.0-beta9 (1st of January 2027)
 
 * Keep Persian words with zero-width non-joiners together in dialogs and menus - thx alikalhor77
