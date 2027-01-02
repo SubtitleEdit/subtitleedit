@@ -49,6 +49,42 @@ public class DvdAuthoringTests : IDisposable
         Assert.Equal("keep", File.ReadAllText(existing));
     }
 
+    [Fact]
+    public async Task RejectsUnsafeNamesAndProtectsExistingImages()
+    {
+        var p = new DvdProject("movie", _folder, []) { Output = DvdOutput.Both };
+        Task Run(string name) => DvdAuthoring.CreateAsync(p with { IsoFileName = name }, "missing", _ => { }, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<InvalidDataException>(() => Run("../test.iso"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Run("test.mpg"));
+        var image = Path.Combine(_folder, "movie.iso");
+        File.WriteAllText(image, "keep");
+        await Assert.ThrowsAsync<IOException>(() => Run("movie.iso"));
+        Assert.Equal("keep", File.ReadAllText(image));
+        Assert.Single(Directory.GetFileSystemEntries(_folder));
+    }
+
+    [Fact]
+    public async Task IsoOnlyLeavesExistingFolderUntouchedAndCancelsCleanly()
+    {
+        var ffmpeg = Environment.GetEnvironmentVariable("SE_DVD_FFMPEG");
+        Assert.SkipWhen(string.IsNullOrEmpty(ffmpeg), "Set SE_DVD_FFMPEG for integration testing.");
+        var source = Path.GetFullPath("../../../../libse/Files/sample_mp4_h264_no_captions.mp4", AppContext.BaseDirectory);
+        var project = new DvdProject(source, _folder, []) { Output = DvdOutput.Iso, IsoFileName = "My movie.iso" };
+        var existing = Directory.CreateDirectory(Path.Combine(_folder, "VIDEO_TS"));
+        using var cancel = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DvdAuthoring.CreateAsync(project, ffmpeg, p =>
+        {
+            if (p >= 94)
+            {
+                cancel.Cancel();
+            }
+        }, cancel.Token));
+        Assert.Single(Directory.GetFileSystemEntries(_folder));
+        await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
+        Assert.Empty(existing.GetFiles());
+        Assert.True(File.Exists(Path.Combine(_folder, project.IsoFileName)));
+    }
+
     // Set SE_DVD_FFMPEG to the FFmpeg executable to exercise the complete workflow locally.
     [Theory]
     [InlineData(false, true, false)]
@@ -76,10 +112,12 @@ public class DvdAuthoringTests : IDisposable
 
         var project = new DvdProject(source, _folder, [new(source, 0)])
         {
+            Output = primary && second ? DvdOutput.Both : DvdOutput.Folder,
             Wide = !pal, Pal = pal, Captions = pal ? null : captions, Chapters = true,
         };
         await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
         var folder = Path.Combine(_folder, "VIDEO_TS");
+        Assert.Equal(project.Output == DvdOutput.Both, File.Exists(Path.Combine(_folder, project.IsoFileName)));
         var manager = Path.Combine(folder, "VIDEO_TS.IFO");
         var title = Assert.Single(DvdTitle.Find(manager));
         Assert.True(title.IsComplete);

@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nikse.SubtitleEdit.Core.VobSub;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
@@ -21,6 +22,12 @@ public partial class RemuxVideoViewModel
     public ObservableCollection<string> DvdAspects { get; } = ["16:9", "4:3"];
     public ObservableCollection<string> DvdSizes { get; } = ["DVD-5 (4.7 GB)", "DVD-9 (8.5 GB)"];
 
+    public ObservableCollection<string> DvdOutputs { get; } = ["VIDEO_TS", Se.Language.Video.DvdIsoImage, Se.Language.Video.DvdBoth];
+
+    [ObservableProperty] private string _dvdOutputType = "VIDEO_TS";
+    [ObservableProperty] private string _dvdIsoFileName = string.Empty;
+    [ObservableProperty] private string _dvdVolumeLabel = string.Empty;
+    [ObservableProperty] private bool _showDvdIso;
     [ObservableProperty] private bool _isAuthoringDvd;
     [ObservableProperty] private string _dvdFolder = string.Empty;
     [ObservableProperty] private string _dvdStandard = "NTSC (29.97 fps)";
@@ -32,6 +39,23 @@ public partial class RemuxVideoViewModel
     private CancellationTokenSource? _dvdCancellation;
 
     private bool DvdPal => DvdStandard == DvdStandards[1];
+
+    partial void OnDvdOutputTypeChanged(string value)
+    {
+        ShowDvdIso = value != DvdOutputs[0];
+        IsCompleted = false;
+        UpdateCanRemux();
+    }
+
+    partial void OnDvdIsoFileNameChanged(string value)
+    {
+        IsCompleted = false;
+        UpdateCanRemux();
+    }
+
+    partial void OnDvdVolumeLabelChanged(string value) => IsCompleted = false;
+
+    private bool DvdIsoValid => !ShowDvdIso || DvdAuthoring.IsIsoFileName(DvdIsoFileName);
 
     partial void OnDvdFolderChanged(string value)
     {
@@ -51,13 +75,32 @@ public partial class RemuxVideoViewModel
     partial void OnDvdChaptersChanged(bool value) => IsCompleted = false;
 
     private string? _suggestedDvdFolder;
+    private string? _suggestedIsoName;
+    private string? _suggestedLabel;
 
     private void SuggestDvdFolder()
     {
-        if (!string.IsNullOrWhiteSpace(VideoFileName) &&
-            (string.IsNullOrWhiteSpace(DvdFolder) || DvdFolder == _suggestedDvdFolder))
+        if (string.IsNullOrWhiteSpace(VideoFileName))
         {
-            _suggestedDvdFolder = Path.Combine(Path.GetDirectoryName(VideoFileName) ?? "", Path.GetFileNameWithoutExtension(VideoFileName) + "_DVD");
+            return;
+        }
+
+        var stem = Path.GetFileNameWithoutExtension(VideoFileName);
+        if (string.IsNullOrWhiteSpace(DvdIsoFileName) || DvdIsoFileName == _suggestedIsoName)
+        {
+            _suggestedIsoName = stem + ".iso";
+            DvdIsoFileName = _suggestedIsoName;
+        }
+
+        if (string.IsNullOrWhiteSpace(DvdVolumeLabel) || DvdVolumeLabel == _suggestedLabel)
+        {
+            _suggestedLabel = DvdIsoWriter.VolumeLabel(stem);
+            DvdVolumeLabel = _suggestedLabel;
+        }
+
+        if (string.IsNullOrWhiteSpace(DvdFolder) || DvdFolder == _suggestedDvdFolder)
+        {
+            _suggestedDvdFolder = Path.Combine(Path.GetDirectoryName(VideoFileName) ?? "", stem + "_DVD");
             DvdFolder = _suggestedDvdFolder;
         }
     }
@@ -94,6 +137,9 @@ public partial class RemuxVideoViewModel
             var audio = AudioFiles.Select(f => new DvdAudio(f.FileName, f.SelectedTrack?.Index ?? 0, f.VolumePercent)).ToArray();
             var project = new DvdProject(VideoFileName, DvdFolder, audio)
             {
+                Output = DvdOutputType == DvdOutputs[2] ? DvdOutput.Both : ShowDvdIso ? DvdOutput.Iso : DvdOutput.Folder,
+                IsoFileName = DvdIsoFileName,
+                VolumeLabel = DvdVolumeLabel,
                 Pal = DvdPal,
                 Wide = DvdAspect == DvdAspects[0],
                 DualLayer = DvdSize == DvdSizes[1],
