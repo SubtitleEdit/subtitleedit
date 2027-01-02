@@ -118,8 +118,10 @@ public partial class RemuxVideoViewModel
         }
     }
 
-    internal static void ValidateDvdCopyVideo(string? trackDetails)
+    internal static void ValidateDvdCopyVideo(FfmpegMediaInfo2 mediaInfo)
     {
+        // Match the DVD writer's -map 0:v:0 even when other video tracks are present.
+        var trackDetails = mediaInfo.Tracks.FirstOrDefault(t => t.TrackType == FfmpegTrackType.Video)?.TrackInfo;
         var codec = GetCodecName(trackDetails);
         if (codec != "mpeg2video")
         {
@@ -175,8 +177,7 @@ public partial class RemuxVideoViewModel
             {
                 if (project.CopyVideo)
                 {
-                    var mediaInfo = FfmpegMediaInfo2.Parse(project.Video);
-                    ValidateDvdCopyVideo(mediaInfo.Tracks.FirstOrDefault(t => t.TrackType == FfmpegTrackType.Video)?.TrackInfo);
+                    ValidateDvdCopyVideo(FfmpegMediaInfo2.ParseOnce(project.Video));
                 }
 
                 var captions = files.Count == 0 ? null : GetClosedCaptionBytes(files, offset);

@@ -23,7 +23,11 @@ public class RemuxVideoViewModelTests
     [Fact]
     public void DvdCopyAcceptsMpeg2Video()
     {
-        RemuxVideoViewModel.ValidateDvdCopyVideo("mpeg2video (Main), yuv420p, 720x480");
+        RemuxVideoViewModel.ValidateDvdCopyVideo(FfmpegMediaInfo2.ParseLog("""
+            Stream #0:0: Audio: ac3, 48000 Hz
+            Stream #0:1[0x1e0]: Video: mpeg2video (Main), yuv420p, 720x480
+            Stream #0:2: Video: h264
+            """));
     }
 
     [Theory]
@@ -33,7 +37,9 @@ public class RemuxVideoViewModelTests
     [InlineData(null, "Unknown")]
     public void DvdCopyRejectsIncompatibleOrUnknownCodec(string? details, string codec)
     {
-        var error = Assert.Throws<InvalidOperationException>(() => RemuxVideoViewModel.ValidateDvdCopyVideo(details));
+        var media = FfmpegMediaInfo2.ParseLog(details == null ? "" :
+            $"Stream #0:0: Video: {details}, metadata: test\nStream #0:1: Video: mpeg2video");
+        var error = Assert.Throws<InvalidOperationException>(() => RemuxVideoViewModel.ValidateDvdCopyVideo(media));
         Assert.Contains(codec, error.Message);
     }
 
