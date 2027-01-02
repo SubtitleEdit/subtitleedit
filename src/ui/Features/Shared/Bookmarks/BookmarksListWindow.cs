@@ -3,7 +3,6 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
-using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -117,11 +116,7 @@ public class BookmarksListWindow : Window
                         Padding = new Thickness(2),
                         CornerRadius = new CornerRadius(3),
                         VerticalAlignment = VerticalAlignment.Center,
-                        [!Border.BackgroundProperty] = new Binding(nameof(SubtitleLineViewModel.BookmarkColor))
-                        {
-                            Converter = new FuncValueConverter<int, IBrush>(index =>
-                                UiTheme.GetContrastRatio(BookmarkColors.Get(index), Colors.Black) >= 3 ? Brushes.Black : Brushes.White),
-                        },
+                        Background = Brushes.Transparent,
                         Child = new Optris.Icons.Avalonia.Icon
                         {
                             Value = IconNames.Bookmark,
