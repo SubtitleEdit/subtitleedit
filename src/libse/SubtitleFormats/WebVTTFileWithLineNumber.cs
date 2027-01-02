@@ -25,7 +25,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string ToText(Subtitle subtitle, string title)
         {
-            const string timeCodeFormatHours = "{0:00}:{1:00}:{2:00}.{3:000}"; // hh:mm:ss.mmm
+            var smpte = IsSmpteTimeCodeClock(Configuration.Settings.General.CurrentFrameRate);
             const string paragraphWriteFormat = "{0} --> {1}{2}{4}{3}{4}";
 
             var sb = new StringBuilder();
@@ -44,8 +44,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             var count = 1;
             foreach (var p in subtitle.Paragraphs)
             {
-                var start = string.Format(timeCodeFormatHours, p.StartTime.Hours, p.StartTime.Minutes, p.StartTime.Seconds, p.StartTime.Milliseconds);
-                var end = string.Format(timeCodeFormatHours, p.EndTime.Hours, p.EndTime.Minutes, p.EndTime.Seconds, p.EndTime.Milliseconds);
+                var start = WebVTT.FormatCueTime(p.StartTime, smpte);
+                var end = WebVTT.FormatCueTime(p.EndTime, smpte);
                 var positionInfo = WebVTT.GetPositionInfoFromAssTag(p);
 
                 if (!string.IsNullOrEmpty(p.Region) && subtitle.Header?.StartsWith("WEBVTT", StringComparison.Ordinal) == true)

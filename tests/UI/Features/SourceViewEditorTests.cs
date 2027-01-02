@@ -235,6 +235,36 @@ public class SourceViewEditorTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task EditingWebVttSourceInSmpteModePreservesCueTimes()
+    {
+        var settings = Configuration.Settings.General;
+        var oldRate = settings.CurrentFrameRate;
+        var oldSmpte = settings.CurrentVideoIsSmpte;
+        try
+        {
+            settings.CurrentFrameRate = 29.97;
+            settings.CurrentVideoIsSmpte = true;
+            var subtitle = new Subtitle();
+            subtitle.Paragraphs.Add(new Paragraph("Before", 3600000, 3602000));
+            var format = new WebVTT();
+            var source = subtitle.ToText(format);
+            var vm = new SourceViewViewModel(new NoWindowService());
+            vm.Initialize("Source view", source, format, subtitle, 0);
+            ShowInWindow(vm);
+            ViewOf(vm).ReplaceAllText(source.Replace("Before", "After"));
+            await vm.OkCommand.ExecuteAsync(null);
+
+            Assert.True(vm.OkPressed);
+            Assert.Equal(source.Replace("Before", "After"), vm.Subtitle.ToText(format));
+        }
+        finally
+        {
+            settings.CurrentFrameRate = oldRate;
+            settings.CurrentVideoIsSmpte = oldSmpte;
+        }
+    }
+
+    [AvaloniaFact]
     public async Task DeletingTheHeaderIsReportedSoTheCallerCanClearIt()
     {
         var vm = MakeLrcSourceView(out var text);

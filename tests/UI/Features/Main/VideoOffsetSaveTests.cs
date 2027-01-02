@@ -312,6 +312,38 @@ public class VideoOffsetSaveTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task ReopeningWebVttWithSmpteTiming_DoesNotStretchAgainOnSave()
+    {
+        var (_, vm) = ShowEmptyMainWindow();
+        var fileName = Path.Combine(_tempDirectory, "media.vtt");
+        const string timing = "01:00:03.600 --> 01:00:05.602";
+        File.WriteAllText(fileName, $"WEBVTT\n\n{timing}\nTest\n");
+        await vm.SubtitleOpen(fileName, skipLoadVideo: true);
+        var settings = Configuration.Settings.General;
+        var oldRate = settings.CurrentFrameRate;
+        try
+        {
+            settings.CurrentFrameRate = 29.97;
+            vm.IsSmpteTimingEnabled = true;
+            Invoke(vm, "SetRecentFileProperties", new RecentFile
+            {
+                SubtitleFileName = fileName,
+                VideoIsSmpte = true,
+                VideoOffsetInMs = 1000,
+            });
+
+            Assert.Equal(OneHour - OneSecond, FirstRowStart(vm));
+            Assert.Contains(timing, vm.GetSaveSubtitle().ToText(vm.SelectedSubtitleFormat));
+            Assert.False(vm.HasChanges());
+        }
+        finally
+        {
+            vm.IsSmpteTimingEnabled = false;
+            settings.CurrentFrameRate = oldRate;
+        }
+    }
+
+    [AvaloniaFact]
     public async Task ReopeningWithARememberedOffset_TakesItOffTheRowsAndStaysClean()
     {
         // The file on disk carries the offset (it was saved with it); the remembered offset
