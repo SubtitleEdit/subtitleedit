@@ -468,6 +468,65 @@ public class RemuxVideoViewModelTests
         Assert.Equal(".mpg", vm.SelectedOutputFormat);
     }
 
+    [AvaloniaFact]
+    public void GenerateCea708_OnlyAvailableForOneSccInMp4CaptionMode()
+    {
+        var saved = Nikse.SubtitleEdit.Logic.Config.Se.Settings.Video.RemuxMp4SubtitlesAsCaptions;
+        try
+        {
+            var vm = BuildViewModel();
+            vm.SelectedOutputFormat = ".mp4";
+            vm.SelectedSubtitlesAs = vm.SubtitlesAsOptions[1];
+            Assert.False(vm.IsGenerateCea708Visible);
+            var scc = new RemuxFileItem("captions.SCC");
+            vm.SubtitleFiles.Add(scc);
+            Assert.True(vm.IsGenerateCea708Visible);
+            Assert.False(vm.GenerateCea708);
+            vm.GenerateCea708 = true;
+            vm.SubtitleFiles.Add(new RemuxFileItem("second.scc"));
+            Assert.False(vm.IsGenerateCea708Visible);
+            Assert.False(vm.GenerateCea708);
+            vm.SubtitleFiles.RemoveAt(1);
+            Assert.True(vm.IsGenerateCea708Visible);
+            vm.SubtitleFiles.Clear();
+            vm.SubtitleFiles.Add(new RemuxFileItem("captions.mcc"));
+            Assert.False(vm.IsGenerateCea708Visible);
+            vm.SubtitleFiles.Clear();
+            vm.SubtitleFiles.Add(scc);
+            vm.SelectedSubtitlesAs = vm.SubtitlesAsOptions[0];
+            Assert.False(vm.IsGenerateCea708Visible);
+            vm.SelectedOutputFormat = ".mpg";
+            Assert.False(vm.IsGenerateCea708Visible);
+        }
+        finally
+        {
+            Nikse.SubtitleEdit.Logic.Config.Se.Settings.Video.RemuxMp4SubtitlesAsCaptions = saved;
+        }
+    }
+
+    [Fact]
+    public void GenerateCea708_OptInUsesOffsetAndKeepsOriginalPairs()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"remux-{Guid.NewGuid():N}.scc");
+        try
+        {
+            File.WriteAllText(path, "Scenarist_SCC V1.0\n\n01:00:01;00\t9420 94ae 13f4 c8e9 942f\n\n01:00:03;00\t942c\n");
+            var file = new RemuxFileItem(path);
+            var offset = TimeSpan.FromHours(1);
+            var original = RemuxVideoViewModel.GetClosedCaptionBytes([file], offset);
+            Assert.False(original.HasCea708);
+            var both = RemuxVideoViewModel.GetClosedCaptionBytes([file], offset, true);
+            Assert.Equal(original.Field1, both.Field1);
+            Assert.True(both.HasCea708);
+            Assert.InRange(both.Dtvcc[0].Milliseconds, 1000, 1200);
+            Assert.False(RemuxVideoViewModel.GetClosedCaptionBytes([file, file], offset, true).HasCea708);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     /// <summary>
     /// The first file's caption data, with the second file's field 1 as field 2 (CC3).
     /// </summary>

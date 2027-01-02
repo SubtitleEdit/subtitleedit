@@ -268,6 +268,10 @@ public class RemuxVideoWindow : Window
         };
         captionsHint.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsMp4CaptionsHintVisible)));
 
+        var generateCea708 = UiUtil.MakeCheckBox(l.RemuxVideoGenerateCea708, vm, nameof(vm.GenerateCea708));
+        generateCea708.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsGenerateCea708Visible)));
+        generateCea708.Bind(CheckBox.IsEnabledProperty, NotRemuxing(vm));
+
         // Broadcast .scc/.mcc files start at the time of day (01:00:00:00); the offset is taken
         // off the caption times so they land in the video (#16220)
         var captionOffset = new TimeCodeUpDown
@@ -295,6 +299,7 @@ public class RemuxVideoWindow : Window
         outputRows.Children.Add(Row(Caption(l.RemuxVideoOutputFormat), comboBoxFormat));
         outputRows.Children.Add(subtitlesAsRow);
         outputRows.Children.Add(captionsHint);
+        outputRows.Children.Add(generateCea708);
         outputRows.Children.Add(captionOffsetRows);
         outputRows.Children.Add(PathRow(textBoxOutput, buttonBrowseOutput));
         outputRows.Children.Add(fastStartRow);

@@ -68,6 +68,7 @@ public class LanguageVideo
     public string RemuxVideoSubtitlesAs { get; set; }
     public string RemuxVideoSubtitlesAsTracks { get; set; }
     public string RemuxVideoSubtitlesAsCaptions { get; set; }
+    public string RemuxVideoGenerateCea708 { get; set; }
     public string RemuxVideoMp4CaptionsHint { get; set; }
     public string RemuxVideoMp4MaxTwoCaptionTracks { get; set; }
     public string RemuxVideoMp4CaptionsNeedH264X { get; set; }
@@ -271,10 +272,10 @@ public class LanguageVideo
         RemuxVideoFailed = "Failed to remux video.";
         RemuxVideoPleaseSelectBoth = "Please select both video and audio files.";
         RemuxVideoAssRequiresMkv = "ASS/SSA subtitles require the MKV container to preserve all formatting and styles.";
-        RemuxVideoSccRequiresMov = "Scenarist (.scc) subtitles are embedded as CEA-608 closed captions, which require the MOV or MPG container. Output format has been automatically switched to .mov.";
+        RemuxVideoSccRequiresMov = "Output switched to .mov for a QuickTime CEA-608 track. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the SCC file.";
         RemuxVideoSccNotWithWebM = "Scenarist (.scc) closed captions need the MOV container, which cannot hold the VP9/AV1 video of a .webm file. Remove the .scc file or convert it to another subtitle format.";
         RemuxVideoMpgMaxTwoCaptionTracks = "An .mpg file holds at most two closed caption tracks (CC1 and CC3) - remove subtitle files so that one or two are left.";
-        RemuxVideoMccRequiresMpg = "MacCaption (.mcc) subtitles are embedded as CEA-608/708 closed captions in the MPEG-2 video, which requires the MPG container. Output format has been automatically switched to .mpg.";
+        RemuxVideoMccRequiresMpg = "Output switched to .mpg for MPEG-2 closed captions. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the MCC file.";
         RemuxVideoFileHasNoAudioX = "\"{0}\" has no audio track, so it cannot be used as an audio source.";
         RemuxVideoMpgReencodeVideoX = "Closed captions in an .mpg file need MPEG-2 video, and the video is {0}. Re-encode the video to MPEG-2? This takes longer and lowers the quality a little.";
         RemuxVideoAddingClosedCaptions = "Adding closed captions...";
@@ -284,7 +285,7 @@ public class LanguageVideo
         RemuxVideoVideoFile = "video";
         RemuxVideoAudioFile = "audio";
         RemuxVideoAudioFiles = "Audio files:";
-        RemuxVideoSubtitleFiles = "Subtitle files (optional, soft subtitles):";
+        RemuxVideoSubtitleFiles = "Subtitle files (optional):";
         RemuxVideoSelectAudioTrackDotDotDot = "Select audio track...";
         RemuxVideoFilesX = "{0} files";
         RemuxVideoMixAudio = "Mix audio into one track";
@@ -294,7 +295,8 @@ public class LanguageVideo
         RemuxVideoSubtitlesAs = "Subtitles as:";
         RemuxVideoSubtitlesAsTracks = "Subtitle tracks (mov_text)";
         RemuxVideoSubtitlesAsCaptions = "CEA-608 in video (SEI)";
-        RemuxVideoMp4CaptionsHint = "Captions are written into the H.264/H.265 video as ATSC A/53 SEI user data - the first subtitle file is CC1, a second one CC3. Video and audio are copied, not re-encoded.";
+        RemuxVideoGenerateCea708 = "Generate CEA-708 from CEA-608";
+        RemuxVideoMp4CaptionsHint = "Captions replace existing captions in the H.264/H.265 video. The first file supplies CC1 and an optional second file supplies CC3. MCC files can also include CEA-708.";
         RemuxVideoMp4MaxTwoCaptionTracks = "Closed captions in the video hold at most two tracks (CC1 and CC3) - remove subtitle files so that one or two are left.";
         RemuxVideoMp4CaptionsNeedH264X = "Closed captions in an .mp4 file need H.264 or H.265 video, and the video is {0}. Choose subtitle tracks instead, or the .mpg output.";
         RemuxVideoCaptionOffset = "Caption offset:";

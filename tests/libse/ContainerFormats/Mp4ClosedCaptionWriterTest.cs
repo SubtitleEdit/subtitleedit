@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Core.Cea608;
+using Nikse.SubtitleEdit.Core.Cea708;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.ContainerFormats.Mp4;
 
@@ -260,6 +261,35 @@ public class Mp4ClosedCaptionWriterTest
     /// <summary>
     /// An MCC file goes in with its CEA-608 and CEA-708 data, and both read back.
     /// </summary>
+    [Theory]
+    [InlineData(H264File)]
+    [InlineData(HevcFile)]
+    public void SccUpconversionKeepsCc1AndAddsServiceOne(string fileName)
+    {
+        var captions = ClosedCaptionBytes.FromFile(FilePath("scc_16038_pop_on.scc"), TimeSpan.FromHours(1));
+        var original = captions.Field1.ToArray();
+        captions.Dtvcc = DtvccServiceWriter.FromField1(captions.Field1);
+        Assert.Equal(original, captions.Field1);
+        var output = Embed(FilePath(fileName), captions);
+        try
+        {
+            var tracks = ReadCaptions(output);
+            var cc1 = tracks[1];
+            var service = tracks[ClosedCaptionDecoder.Cea708TrackKeyOffset + 1];
+            Assert.True(cc1.Count >= 3);
+            Assert.Equal(cc1.Select(p => p.Text), service.Select(p => p.Text));
+            for (var i = 0; i < cc1.Count; i++)
+            {
+                Assert.InRange(Math.Abs(cc1[i].StartTime.TotalMilliseconds - service[i].StartTime.TotalMilliseconds), 0, 45);
+                Assert.InRange(Math.Abs(cc1[i].EndTime.TotalMilliseconds - service[i].EndTime.TotalMilliseconds), 0, 45);
+            }
+        }
+        finally
+        {
+            File.Delete(output);
+        }
+    }
+
     [Fact]
     public void EmbedsMccCea608AndCea708()
     {
