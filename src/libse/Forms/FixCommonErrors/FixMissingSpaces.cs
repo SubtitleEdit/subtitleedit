@@ -19,7 +19,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
         // FixSpaceAfter asks "is this character in that little set?" for every occurrence of the
         // fix character in the file. Both sets used to be probed with
         // `"...".Contains(text[i].ToString())`, which allocates a one-character string per probe.
-        private const string SpaceAfterSkipChars = " \r\n\":;()[]<>.؟!\u060C»”’";
+        private const string SpaceAfterSkipChars = " \r\n\":;()[]<>.؟!\u060C»”’؛…";
 #if NET8_0_OR_GREATER
         private static readonly SearchValues<char> SpaceAfterSkipSearch = SearchValues.Create(SpaceAfterSkipChars);
 #endif
@@ -54,10 +54,12 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 {
                     if (!p.Text.Contains("www.", StringComparison.OrdinalIgnoreCase) &&
                         !p.Text.Contains("http://", StringComparison.OrdinalIgnoreCase) &&
+                        !p.Text.Contains("https://", StringComparison.OrdinalIgnoreCase) &&
                         !Url.IsMatch(p.Text)) // Skip urls.
                     {
                         var newText = FixSpaceAfter(p.Text, '؟');
                         newText = FixSpaceAfter(newText, '\u060C'); // Arabic comma
+                        newText = FixSpaceAfter(newText, '؛');
                         newText = FixSpaceAfter(newText, '.');
                         newText = FixSpaceAfter(newText, '!');
                         if (newText != p.Text && callbacks.AllowFix(p, fixAction))
@@ -465,7 +467,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 index = end + 1;
             }
 
-            if (index == text.Length || IsSpaceAfterSkipChar(text[index]))
+            if (index == text.Length || IsSpaceAfterSkipChar(text[index]) || char.IsWhiteSpace(text[index]) ||
+                char.GetUnicodeCategory(text[index]) == System.Globalization.UnicodeCategory.Format)
+            {
+                return false;
+            }
+
+            // ASS line breaks and hard spaces already separate the words.
+            if (text[index] == '\\' && index + 1 < text.Length && "Nnh".Contains(text[index + 1]))
             {
                 return false;
             }

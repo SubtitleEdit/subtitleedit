@@ -40,6 +40,9 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                         {
                             text = text.Replace("... ?", "...?");
                             text = text.Replace("... !", "...!");
+                            text = text.Replace("... ؟", "...؟");
+                            text = text.Replace("... ،", "...،");
+                            text = text.Replace("... ؛", "...؛");
                         }
 
                         if (text.IndexOf(Environment.NewLine, StringComparison.Ordinal) > 1)

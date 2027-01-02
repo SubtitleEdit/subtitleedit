@@ -389,7 +389,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             prevText = prevText.Replace("♪", string.Empty).Replace("♫", string.Empty).Trim();
             var isPrevEndOfLine = prevText.Length > 1 &&
                                   !prevText.EndsWith("...", StringComparison.Ordinal) &&
-                                  (".!?—".Contains(prevText[prevText.Length - 1]) || // em dash, unicode character
+                                  (".!?؟—".Contains(prevText[prevText.Length - 1]) || // em dash, unicode character
                                    prevText.EndsWith("--", StringComparison.Ordinal));
 
             if (isPrevEndOfLine && prevText.Length > 5 && prevText.EndsWith('.') &&

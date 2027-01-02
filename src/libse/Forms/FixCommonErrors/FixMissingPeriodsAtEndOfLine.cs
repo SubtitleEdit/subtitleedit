@@ -20,7 +20,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return end < 0 ? text : text.Substring(0, end);
         }
 
-        private static readonly char[] WordSplitChars = { ' ', '.', ',', '-', '?', '!', ':', ';', '"', '(', ')', '[', ']', '{', '}', '|', '<', '>', '/', '+', '\r', '\n' };
+        private static readonly char[] WordSplitChars = { ' ', '.', ',', '،', '؛', '؟', '-', '?', '!', ':', ';', '"', '(', ')', '[', ']', '{', '}', '|', '<', '>', '/', '+', '\r', '\n' };
 
         private static bool IsOneLineUrl(string s)
         {
@@ -55,8 +55,8 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
         // Cached variables
         private static readonly char[] ExpectedChars = { '♪', '♫' };
-        private const string DoNotAddPeriodAfterChars = ",.!?:;>-])♪♫…、。";
-        private const string ExpectedString2 = ")]*#¶.!?";
+        private const string DoNotAddPeriodAfterChars = ",.!?:;،؟؛>-])♪♫…、。";
+        private const string ExpectedString2 = ")]*#¶.!?،؟؛";
 
         public void Fix(Subtitle subtitle, IFixCallbacks callbacks)
         {
@@ -88,7 +88,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                     tempNoHtml.Length > 0 &&
                     !DoNotAddPeriodAfterChars.Contains(tempNoHtml[tempNoHtml.Length - 1]))
                 {
-                    var tempTrimmed = tempNoHtml.TrimEnd().TrimEnd('\'', '"', '“', '”').TrimEnd();
+                    var tempTrimmed = tempNoHtml.TrimEnd().TrimEnd('\'', '"', '“', '”', '»', '’').TrimEnd();
                     if (tempTrimmed.Length > 0 && !ExpectedString2.Contains(tempTrimmed[tempTrimmed.Length - 1]) && p.Text != p.Text.ToUpperInvariant())
                     {
                         //don't end the sentence if the next word is an I word as they're always capped.
@@ -136,7 +136,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                             if (callbacks.AllowFix(p, fixAction))
                             {
                                 int j = p.Text.Length - 1;
-                                while (j >= 0 && !@".!?¿¡".Contains(p.Text[j]))
+                                while (j >= 0 && !@".!?؟¿¡".Contains(p.Text[j]))
                                 {
                                     j--;
                                 }

@@ -11,7 +11,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             public static string StartWithUppercaseLetterAfterPeriodInsideParagraph { get; set; } = "Start with uppercase letter after period inside paragraph";
         }
 
-        private static readonly char[] ExpectedChars = { '.', '!', '?' };
+        private static readonly char[] ExpectedChars = { '.', '!', '?', '؟' };
 
         // Bulgarian have "г." after years but the sentence continues with lowercase.
         // Static so the pattern is not re-parsed for every fixed paragraph.
