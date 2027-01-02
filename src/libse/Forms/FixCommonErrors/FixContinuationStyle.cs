@@ -57,21 +57,12 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 var oldTextNext = pNext.Text;
                 var text = carriedText ?? ContinuationUtilities.SanitizeString(p.Text);
                 var textNext = ContinuationUtilities.SanitizeString(pNext.Text);
-                carriedText = textNext; // captured before the Arabic conversion below, which the next iteration reapplies
+                carriedText = textNext;
                 var isChecked = true;
                 var shouldProcess = true;
 
                 // Detect gap
                 var gap = pNext.StartTime.TotalMilliseconds - p.EndTime.TotalMilliseconds >= minGapMs;
-
-                // Convert for Arabic
-                if (callbacks.Language == "ar")
-                {
-                    oldText = ContinuationUtilities.ConvertToForArabic(oldText);
-                    oldTextNext = ContinuationUtilities.ConvertToForArabic(oldTextNext);
-                    text = ContinuationUtilities.ConvertToForArabic(text);
-                    textNext = ContinuationUtilities.ConvertToForArabic(textNext);
-                }
 
                 // Check if we should fix this paragraph
                 if (ShouldFixParagraph(text, gap))
@@ -129,7 +120,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                     }
 
                     // Remove any suffixes and prefixes
-                    var oldTextWithoutSuffix = ContinuationUtilities.RemoveSuffix(oldText, _continuationProfile, new List<string> { "," }, false).Trim();
+                    var oldTextWithoutSuffix = ContinuationUtilities.RemoveSuffix(oldText, _continuationProfile, new List<string> { ",", "،" }, false).Trim();
                     var oldTextNextWithoutPrefix = ContinuationUtilities.RemovePrefix(oldTextNext, _continuationProfile, true, gap);
                     var textNextWithoutPrefix = ContinuationUtilities.SanitizeString(oldTextNextWithoutPrefix, true);
 
@@ -167,7 +158,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                         // and profile states to NOT replace comma,
                         // and next sentence starts with conjunction,
                         // try to re-add comma
-                        var addComma = lastWord.EndsWith(',') || HasSuffix(text)
+                        var addComma = ContinuationUtilities.EndsWithComma(lastWord) || HasSuffix(text)
                                         && (gap ? !_continuationProfile.GapSuffixReplaceComma : !_continuationProfile.SuffixReplaceComma)
                                         && ContinuationUtilities.StartsWithConjunction(textNextWithoutPrefix, callbacks.Language);
                         if (addComma && (_continuationProfile.Suffix == "..." || _continuationProfile.Suffix == "…"))
@@ -177,17 +168,11 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
 
                         // Make new last word
-                        var newText = ContinuationUtilities.AddSuffixIfNeeded(oldTextWithoutSuffix, _continuationProfile, gap, addComma);
+                        var newText = ContinuationUtilities.AddSuffixIfNeeded(oldTextWithoutSuffix, _continuationProfile, gap, addComma, callbacks.Language == "ar" ? "،" : ",");
 
                         // Commit if changed
                         if (oldText != newText && callbacks.AllowFix(p, suffixActionKey))
                         {
-                            // Convert back for Arabic
-                            if (callbacks.Language == "ar")
-                            {
-                                newText = ContinuationUtilities.ConvertBackForArabic(newText);
-                            }
-
                             // Don't apply fix when it's checked in step 1
                             if (IsPreviewStep(callbacks) && isChecked || !IsPreviewStep(callbacks))
                             {
@@ -207,12 +192,6 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                         // Commit if changed
                         if (oldTextNext != newTextNext && callbacks.AllowFix(pNext, prefixActionKey))
                         {
-                            // Convert back for Arabic
-                            if (callbacks.Language == "ar")
-                            {
-                                newTextNext = ContinuationUtilities.ConvertBackForArabic(newTextNext);
-                            }
-
                             // Don't apply fix when it's checked in step 1
                             if (IsPreviewStep(callbacks) && isChecked || !IsPreviewStep(callbacks))
                             {
