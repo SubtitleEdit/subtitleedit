@@ -783,7 +783,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 pre += "<i>";
                 newText = newText.Remove(0, 3);
             }
-            while (newText.Length > 1 && @" -""['¶(".Contains(newText[0]))
+            while (newText.Length > 1 && @" -""['¶(«“‘".Contains(newText[0]))
             {
                 pre += newText[0];
                 newText = newText.Substring(1);
@@ -820,6 +820,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                         s = s.Replace(". " + from, ". " + with);
                         s = s.Replace("! " + from, "! " + with);
                         s = s.Replace("? " + from, "? " + with);
+                        s = s.Replace("؟ " + from, "؟ " + with);
                         if (s.StartsWith("\"" + from, StringComparison.Ordinal) && !from.StartsWith('"'))
                         {
                             s = s.Replace("\"" + from, "\"" + with);
@@ -1253,7 +1254,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 post = "</i>" + post;
                 word = word.Remove(word.Length - 4, 4);
             }
-            while (word.Length > 1 && "\".,!?)]:;".Contains(word[word.Length - 1]))
+            while (word.Length > 1 && "\".,!?؟،؛)]:;".Contains(word[word.Length - 1]))
             {
                 post = word[word.Length - 1] + post;
                 word = word.Substring(0, word.Length - 1);
