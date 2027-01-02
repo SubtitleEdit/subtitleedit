@@ -72,7 +72,7 @@ To finish a disc, use **DVD-Video** below with **Copy DVD-ready MPEG-2 video** s
 
 ## Create a DVD-Video folder or ISO image
 
-Choose **DVD-Video** to create a single title that starts without a menu. Choose a `VIDEO_TS` folder, an ISO disc image or both. Each contains the video files (VOB), navigation information (IFO) and backups (BUP). You can start from an ordinary video and an SCC file in one operation.
+Select **DVD-Video** to create a single title that plays automatically without a menu. You can save the DVD as a `VIDEO_TS` folder, an ISO image or both. Each contains the video files (VOB), navigation information (IFO) and backups (BUP).
 
 ![Creating an NTSC DVD folder and ISO image with Line 21 captions](../screenshots/remux-video-author-dvd.png)
 
@@ -97,7 +97,8 @@ The ISO uses UDF 1.02 and ISO 9660 and preserves the same chapters, audio tracks
 ## Caption files and timing in MP4, MPG, M2V and DVD-Video
 
 - Adding captions replaces any existing closed captions in the video.
-- The first file supplies field 1 (CC1). An MCC file can also supply field 2 and CEA-708. An optional second file replaces field 2 (CC3). You can add at most two files.
+- The first file supplies field 1 (CC1). An MCC file can also supply field 2. An optional second file replaces field 2 (CC3). You can add at most two files.
+- DVD Line 21 uses only CEA-608 data. To retain CEA-708 from an MCC file, choose MP4 with **CEA-608 in video (SEI)** or MPG with **ATSC A/53 (608/708)**.
 - SCC retains its original caption data. Other formats apart from MCC are converted to CEA-608 pop-on captions.
 - **Caption offset** is subtracted from caption times. For example, use `01:00:00.000` if the broadcast timecode starts at one hour and the video starts at zero. Subtitle Edit suggests a whole-hour offset when the first caption falls beyond the video duration. Earlier caption data is dropped.
 
