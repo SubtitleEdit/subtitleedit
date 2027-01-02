@@ -341,7 +341,7 @@ public class NOcrSpaceDetector
         // Single-letter words, including accented prepositions like À,
         // must keep the following space.
         if (initial is >= 'B' and <= 'Z' and not ('O' or 'Y' or 'E') &&
-            (index == 0 || string.IsNullOrWhiteSpace(matches[index - 1].Text) || matches[index - 1].Text == "-") &&
+            (index == 0 || string.IsNullOrWhiteSpace(matches[index - 1].Text) || matches[index - 1].Text is "-" or "¿" or "¡") &&
             (initial != 'I' || next is 'n' or 'k' && index + 3 < matches.Count && matches[index + 3].Text == right.Text))
         {
             return gap >= 0 && gap <= a.Height * 0.24;
@@ -581,7 +581,7 @@ public class NOcrSpaceDetector
                 // The gap before an ellipsis can match the tracking
                 // between its dots, even after a short lowercase letter.
                 (_, ".") when IsAlphanumeric(left) && FollowedBy(i + 1, ".", 2) => Math.Max(b.Height * 1.8, a.Height * 0.25),
-                (_, ".") when IsAlphanumeric(left) => Math.Max(b.Height * 1.2, a.Height * 0.25),
+                (_, ".") when IsAlphanumeric(left) => Math.Max(Math.Ceiling(b.Height * 1.2), a.Height * 0.25),
                 // The hollow hook can inflate the measured gap. Require the
                 // opening ¿ so French question spacing is left alone.
                 (_, "?") when IsAlphanumeric(left) && matches.FindLastIndex(i - 1, m => m.Text is "¿" or "?") is >= 0 and var mark &&

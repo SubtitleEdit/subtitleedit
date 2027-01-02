@@ -161,6 +161,16 @@ public class NOcrSpaceDetectorTests
     }
 
     [Theory]
+    [InlineData("¿", "T", 2, "¿To")]
+    [InlineData("¡", "T", 2, "¡To")]
+    [InlineData("¿", "T", 12, "¿T o")]
+    [InlineData("¿", "Y", 2, "¿Y o")]
+    public void InvertedPunctuation_AllowsTightInitialsButPreservesWordGaps(string mark, string initial, int gap, string expected)
+    {
+        Assert.Equal(expected, Fix(Mark(mark, 0, 36), Mark(initial, 11, 35), new(" "), Mark("o", 20 + gap, 27)));
+    }
+
+    [Theory]
     [InlineData(12, "f y")]
     [InlineData(4, "fy")]
     public void UprightOverhang_RequiresClearanceAcrossRows(int gap, string expected)
@@ -271,6 +281,8 @@ public class NOcrSpaceDetectorTests
     {
         Assert.Equal("d.", Fix(Mark("d", 0, 40), new(" "), Mark(".", 18, 6)));
         Assert.Equal("d .", Fix(Mark("d", 0, 40), new(" "), Mark(".", 25, 6)));
+        Assert.Equal("n.", Fix(Mark("n", 0, 26), new(" "), Mark(".", 17, 6)));
+        Assert.Equal("n .", Fix(Mark("n", 0, 26), new(" "), Mark(".", 18, 6)));
     }
 
     [Theory]
