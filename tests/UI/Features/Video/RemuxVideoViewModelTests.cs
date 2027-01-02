@@ -375,6 +375,31 @@ public class RemuxVideoViewModelTests
     }
 
     [AvaloniaFact]
+    public async Task InvalidDvdVideoLeavesExistingOutputIntact()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var vm = BuildViewModel();
+            vm.SelectedOutputFormat = ".m2v";
+            vm.OutputFileName = Path.Combine(folder.FullName, "previous.m2v");
+            var video = Path.Combine(folder.FullName, "input.m2v");
+            var scc = Path.Combine(folder.FullName, "input.scc");
+            File.WriteAllText(vm.OutputFileName, "keep");
+            File.WriteAllText(video, "not MPEG-2");
+            File.WriteAllText(scc, "Scenarist_SCC V1.0\n\n00:00:00:00\t9420");
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                vm.AddClosedCaptions(video, [new RemuxFileItem(scc)], new System.Diagnostics.Stopwatch()));
+            Assert.Equal("keep", File.ReadAllText(vm.OutputFileName));
+            Assert.Empty(folder.GetFiles("se-*"));
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [AvaloniaFact]
     public void M2v_DefaultsToDvdAndOmitsAudioAndSubtitleInputs()
     {
         var input = Path.Combine(Path.GetTempPath(), $"remux-{Guid.NewGuid():N}.m2v");

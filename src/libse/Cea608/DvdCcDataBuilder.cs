@@ -9,6 +9,7 @@ namespace Nikse.SubtitleEdit.Core.Cea608
         private readonly Dictionary<long, SccBytePairs.TimedPair> _field1 = new Dictionary<long, SccBytePairs.TimedPair>();
         private readonly Dictionary<long, SccBytePairs.TimedPair> _field2 = new Dictionary<long, SccBytePairs.TimedPair>();
         private long _slot;
+        public bool HasWrittenCaptions { get; private set; }
 
         public DvdCcDataBuilder(ClosedCaptionBytes captions)
         {
@@ -45,6 +46,7 @@ namespace Nikse.SubtitleEdit.Core.Cea608
             {
                 var hasFirst = _field1.TryGetValue(_slot, out var first);
                 var hasSecond = _field2.TryGetValue(_slot, out var second);
+                HasWrittenCaptions |= hasFirst || hasSecond;
                 data[i] = 0xFF;
                 data[i + 1] = hasFirst ? first.Data1 : (byte)0x80;
                 data[i + 2] = hasFirst ? first.Data2 : (byte)0x80;

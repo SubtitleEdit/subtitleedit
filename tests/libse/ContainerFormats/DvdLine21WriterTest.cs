@@ -98,6 +98,38 @@ public class DvdLine21WriterTest
     }
 
     [Fact]
+    public void BroadcastOffsetBringsSccIntoRange()
+    {
+        var video = ElementaryVideo(30, false);
+        var path = Path.Combine("Files", "scc_16038_pop_on.scc");
+        Assert.Throws<InvalidDataException>(() => Write(video, true, ClosedCaptionBytes.FromFile(path)));
+        var output = Write(video, true, ClosedCaptionBytes.FromFile(path, TimeSpan.FromHours(1)));
+        var tracks = ProgramStreamClosedCaptionReader.ReadElementaryStream(new MemoryStream(output), 60000, null);
+        Assert.Equal("Behind me is", tracks[1][0].Text);
+        Assert.InRange(tracks[1][0].StartTime.TotalMilliseconds, 430, 440);
+    }
+
+    [Fact]
+    public void KeepsRawRollUpPaintOnAndItalicCommandsAcrossGops()
+    {
+        var pairs = SccBytePairs.FromSccLines(["00:00:00:00\t9425 946e c8e9 94ad 9429 9470 796f 942c 942c"]);
+        var output = Write(ElementaryVideo(3, false), true, new ClosedCaptionBytes { Field1 = pairs });
+        var offset = 0;
+        foreach (var pair in pairs)
+        {
+            if (pair.Slot % 3 == 0)
+            {
+                offset += output.AsSpan(offset).IndexOf(DvdHeader) + 9;
+            }
+
+            Assert.Equal(0xFF, output[offset]);
+            Assert.Equal(pair.Data1, output[offset + 1]);
+            Assert.Equal(pair.Data2, output[offset + 2]);
+            offset += 6;
+        }
+    }
+
+    [Fact]
     public void RejectsPalMissingGopAndEmptyCaptions()
     {
         var video = ElementaryVideo(1, false);

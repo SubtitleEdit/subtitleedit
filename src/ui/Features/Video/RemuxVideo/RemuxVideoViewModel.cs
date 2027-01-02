@@ -125,6 +125,7 @@ public partial class RemuxVideoViewModel : ObservableObject
     private FfmpegProgressTracker? _progressTracker;
     private bool _isCancelled;
     private bool _isAddingCaptions;
+    private bool _stagingCaptions;
 
     public RemuxVideoViewModel(IFileHelper fileHelper, IFolderHelper folderHelper, IWindowService windowService)
     {
@@ -1239,7 +1240,7 @@ public partial class RemuxVideoViewModel : ObservableObject
             return;
         }
 
-        // .mpg: the subtitles become CEA-608 captions in the video - field 1 (CC1) and field 2 (CC3)
+        // .mpg/.m2v: the subtitles become CEA-608 captions in the video - field 1 (CC1) and field 2 (CC3)
         if ((isMpg || IsM2v) && subFiles.Count > 2)
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.Video.RemuxVideoMpgMaxTwoCaptionTracks, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -1282,7 +1283,8 @@ public partial class RemuxVideoViewModel : ObservableObject
         }
 
         var captionFiles = IsCaptionOutput ? subFiles : new List<RemuxFileItem>();
-        var ffmpegOutputFileName = captionFiles.Count > 0
+        _stagingCaptions = captionFiles.Count > 0;
+        var ffmpegOutputFileName = _stagingCaptions
             ? MediaOutputPath.Staging(fullOutput, SelectedOutputFormat)
             : OutputFileName;
         DispatcherTimer? elapsedTimer = null;
@@ -1306,9 +1308,10 @@ public partial class RemuxVideoViewModel : ObservableObject
                 // Fallback if media info parsing fails
             }
 
-            // A/53 captions only exist in MPEG-2 video, and an MPEG program stream holds MPEG video
+            // MPEG-1 can be copied to MPG only when no captions are requested.
             ReencodeVideoToMpeg2 = false;
-            if ((isMpg || IsM2v) && videoCodec.Length > 0 && videoCodec != "mpeg2video" && (IsM2v || videoCodec != "mpeg1video" || captionFiles.Count > 0))
+            var canCopyMpeg1 = isMpg && videoCodec == "mpeg1video" && captionFiles.Count == 0;
+            if ((isMpg || IsM2v) && videoCodec.Length > 0 && videoCodec != "mpeg2video" && !canCopyMpeg1)
             {
                 var answer = await MessageBox.Show(Window, Se.Language.Video.RemuxVideoTitle, string.Format(Se.Language.Video.RemuxVideoMpgReencodeVideoX, videoCodec), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != MessageBoxResult.Yes)
@@ -1429,7 +1432,7 @@ public partial class RemuxVideoViewModel : ObservableObject
             }
 
             var exitCode = _ffmpegProcess.ExitCode;
-            if (exitCode == 0 && captionFiles.Count > 0 && File.Exists(ffmpegOutputFileName))
+            if (exitCode == 0 && _stagingCaptions)
             {
                 elapsedTimer.Start();
                 stopwatch.Start();
@@ -1507,27 +1510,26 @@ public partial class RemuxVideoViewModel : ObservableObject
             IsRemuxing = false;
             IsFinalizing = false;
             _isAddingCaptions = false;
-            if (captionFiles.Count > 0)
+            if (_stagingCaptions)
             {
+                _stagingCaptions = false;
                 DeleteFile(ffmpegOutputFileName);
             }
         }
     }
 
     /// <summary>
-    /// Writes the output .mpg/.mp4 from ffmpeg's <paramref name="remuxedFileName"/> with the
-    /// subtitle files as ATSC A/53 closed captions in the video - MPEG-2 picture user data in an
-    /// .mpg, H.264/H.265 SEI in an .mp4. The first file is field 1
-    /// (CC1) - an .mcc brings all its caption data, CEA-608 field 2 and CEA-708 too; a second file
-    /// replaces field 2 (CC3). A .scc/.mcc goes in as it is, other formats are converted to
-    /// CEA-608 pop-on captions first.
+    /// Add DVD GOP data (M2V/MPG), A/53 picture data (MPG) or caption SEI (MP4).
+    /// Stage the result beside the destination so even a late validation failure or
+    /// cancellation cannot truncate a previously saved file.
     /// </summary>
-    private async Task AddClosedCaptions(string remuxedFileName, List<RemuxFileItem> captionFiles, Stopwatch stopwatch)
+    internal async Task AddClosedCaptions(string remuxedFileName, List<RemuxFileItem> captionFiles, Stopwatch stopwatch)
     {
         _isAddingCaptions = true;
         ProgressValue = 0;
         UpdateProgressText(stopwatch.Elapsed);
-        var outputFileName = OutputFileName;
+        var destination = OutputFileName;
+        var outputFileName = MediaOutputPath.Staging(destination, SelectedOutputFormat);
         var isMpg = IsMpg(SelectedOutputFormat);
         var dvd = IsDvdLine21;
         var elementary = IsM2v;
@@ -1567,18 +1569,15 @@ public partial class RemuxVideoViewModel : ObservableObject
                     Mp4ClosedCaptionWriter.Write(remuxedFileName, outputFileName, captions, progress);
                 }
             });
-        }
-        catch (OperationCanceledException) when (_isCancelled)
-        {
-            // Cancel was pressed - the caller deletes the partial output
-        }
-        catch
-        {
-            DeleteFile(outputFileName); // e.g. not MPEG-2 video - no half-written file is left
-            throw;
+
+            if (!_isCancelled)
+            {
+                File.Move(outputFileName, destination, overwrite: true);
+            }
         }
         finally
         {
+            DeleteFile(outputFileName);
             _isAddingCaptions = false;
         }
     }
@@ -1906,7 +1905,11 @@ public partial class RemuxVideoViewModel : ObservableObject
 
     private void DeletePartialOutputFile()
     {
-        DeleteFile(OutputFileName);
+        // Caption jobs own only their staging files until the final rename.
+        if (!_stagingCaptions)
+        {
+            DeleteFile(OutputFileName);
+        }
     }
 
     private static void DeleteFile(string fileName)

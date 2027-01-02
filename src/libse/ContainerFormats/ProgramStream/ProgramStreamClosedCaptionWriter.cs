@@ -6,7 +6,7 @@ using System.IO;
 namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
 {
     /// <summary>
-    /// Embeds closed captions in the MPEG-2 video of an MPEG program stream (.mpg) as ATSC A/53
+    /// Writes DVD Line 21 GOP data (.m2v/.mpg) or ATSC A/53 picture data (.mpg). A/53 uses
     /// "GA94" picture user data - CEA-608 (what ffmpeg, VLC, MediaInfo and broadcast decoders read
     /// as "EIA-608") and CEA-708. Only the video packets change: the caption data goes in front of
     /// each picture's first slice, and the packets keep their timestamps, so audio and video are
@@ -114,7 +114,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             analyzer.Finish();
             if (videoStreamId < 0 || !analyzer.IsMpeg2 || analyzer.Pictures.Count == 0)
             {
-                throw new InvalidDataException("No MPEG-2 video found in the program stream - Closed captions need MPEG-2 video.");
+                throw new InvalidDataException("No MPEG-2 video found in the program stream.");
             }
 
             var edits = BuildEdits(analyzer, captions, dvd);
@@ -198,7 +198,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
 
         private static void AddDvdCaptions(VideoAnalyzer analyzer, ClosedCaptionBytes captions, List<Edit> edits)
         {
-            if (!analyzer.IsMpeg2 || !analyzer.IsNtsc || analyzer.Gops.Count == 0 || analyzer.Gops[0].Index != 0)
+            if (!analyzer.IsMpeg2 || !analyzer.HasSequenceHeader || !analyzer.IsNtsc || analyzer.Gops.Count == 0 || analyzer.Gops[0].Index != 0)
             {
                 throw new InvalidDataException("DVD Line 21 requires NTSC MPEG-2 video at 29.97 fps with GOP headers.");
             }
@@ -215,6 +215,11 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                 for (var i = gop.Index; i < end; i++)
                 {
                     var picture = analyzer.Pictures[i];
+                    if (picture.InsertOffset < 0)
+                    {
+                        throw new InvalidDataException("Incomplete MPEG-2 picture in the DVD video.");
+                    }
+
                     if (!picture.IsSecondField)
                     {
                         periods += picture.Periods;
@@ -225,6 +230,11 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                 var data = builder.NextGop((int)(next - slot));
                 edits.Add(new Edit { Offset = gop.Offset, Insert = MakeUserData(data) });
                 slot = next;
+            }
+
+            if (!builder.HasWrittenCaptions)
+            {
+                throw new InvalidDataException("No CEA-608 captions fall within the video. Check the caption offset.");
             }
         }
 
@@ -511,6 +521,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             private long? _deletionStart;
             private bool _awaitGopPicture;
             public List<(int Index, long Offset)> Gops { get; } = new List<(int, long)>();
+            public bool HasSequenceHeader { get; private set; }
             public bool IsNtsc { get; private set; } = true;
             private long _gopBase;
             private long _gopFrames;
@@ -690,6 +701,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                         break;
                     case 0xB3 when head.Length >= 4: // sequence header
                         _frameRateCode = head[3] & 0x0F;
+                        HasSequenceHeader = true;
                         IsNtsc &= _frameRateCode == 4;
                         break;
                     case 0xB5 when head.Length >= 2 && head[0] >> 4 == 1: // sequence extension
