@@ -218,6 +218,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 var indexOfColon = line.IndexOf(':');
                 var isLastColon = count == lines.Count - 1 && !HtmlUtil.RemoveHtmlTags(line).TrimEnd(':').Contains(':');
                 if (indexOfColon <= 0 || IsInsideBrackets(line, indexOfColon) ||
+                    (Settings.RemoveTextBetweenParentheses && IsFullwidthCueColon(line, indexOfColon)) ||
                     (isLastColon && Utilities.CountTagInText(HtmlUtil.RemoveHtmlTags(line), ' ') > 1 && !IsSpeakerNameLine(lines, count)))
                 {
                     newText = (newText + Environment.NewLine + line).Trim();
@@ -972,6 +973,30 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return i < text.Length && text[i] == '-';
         }
 
+        // Let cue removal handle colons inside or immediately after a fullwidth
+        // speaker label. Removing everything before the colon can discard dialogue.
+        private static bool IsFullwidthCueColon(string line, int colon)
+        {
+            var start = line.IndexOf('（');
+            while (start >= 0 && start < colon)
+            {
+                var end = FindMatchingEndTag(line, start, "（", "）");
+                if (end < 0)
+                {
+                    break;
+                }
+
+                if (end >= colon - 1)
+                {
+                    return true;
+                }
+
+                start = line.IndexOf('（', end + 1);
+            }
+
+            return false;
+        }
+
         private static bool IsInsideBrackets(string text, int targetIndex)
         {
             // <i>♪ (THE CAPITOLS: "COOL JERK") ♪</i>
@@ -1104,6 +1129,14 @@ namespace Nikse.SubtitleEdit.Core.Forms
                         stripped = new StrippableText(value.Substring(end + 1), pre, post);
                         stripped.Pre = value.Substring(0, end + 1) + stripped.Pre;
                     }
+                }
+
+                // Keep a trailing speaker separator with its cue so the second
+                // RemoveColon pass cannot mistake the remaining dialogue for a name.
+                if (Settings.RemoveTextBetweenParentheses && stripped.Post.StartsWith(':') && stripped.StrippedText.EndsWith('）'))
+                {
+                    stripped.StrippedText += ":";
+                    stripped.Post = stripped.Post.Substring(1);
                 }
 
                 return stripped;
@@ -1380,6 +1413,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 (input.Contains(':') && !text.Contains(':') ||
                  input.Contains('[') && !text.Contains('[') ||
                  input.Contains('(') && !text.Contains('(') ||
+                 input.Contains('（') && !text.Contains('（') ||
                  input.Contains('{') && !text.Contains('{')) &&
                 (input.Contains(Environment.NewLine + "- ") ||
                  input.Contains(Environment.NewLine + " - ") ||
@@ -1992,6 +2026,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             if (Settings.RemoveTextBetweenParentheses)
             {
                 MarkWrappedCues(original, joinNext, '(', ')', marker);
+                MarkWrappedCues(original, joinNext, '（', '）', marker);
             }
 
             var visible = new List<string>(original.Count);
@@ -2256,9 +2291,10 @@ namespace Nikse.SubtitleEdit.Core.Forms
             if (Settings.RemoveTextBetweenSquares && s.StartsWith('[') && (index = s.IndexOf(']', 1)) > 0 ||
                 Settings.RemoveTextBetweenBrackets && s.StartsWith('{') && (index = s.IndexOf('}', 1)) > 0 ||
                 Settings.RemoveTextBetweenParentheses && s.StartsWith('(') && (index = s.IndexOf(')', 1)) > 0 ||
+                Settings.RemoveTextBetweenParentheses && s.StartsWith('（') && (index = FindMatchingEndTag(s, 0, "（", "）")) > 0 ||
                 Settings.RemoveTextBetweenQuestionMarks && s.StartsWith('?') && (index = s.IndexOf('?', 1)) > 0)
             {
-                if (++index < s.Length && s[index] == ':')
+                if (++index < s.Length && (s[index] == ':' || (s[0] == '（' && s[index] == '：')))
                 {
                     index++;
                 }
@@ -2316,6 +2352,10 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
             if (Settings.RemoveTextBetweenParentheses)
             {
+                if (text.Contains('（'))
+                {
+                    text = RemoveTextBetweenTags("（", "）", text, includeColon: true);
+                }
                 text = RemoveTextBetweenTags("(", "):", text);
                 text = RemoveTextBetweenTags("(", ")", text);
             }
@@ -2358,7 +2398,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 return true;
             }
 
-            if (Settings.RemoveTextBetweenParentheses && StartsAndEndsWithHearImpairedTags(text, '(', ')'))
+            if (Settings.RemoveTextBetweenParentheses &&
+                (StartsAndEndsWithHearImpairedTags(text, '(', ')') || StartsAndEndsWithHearImpairedTags(text, '（', '）')))
             {
                 return true;
             }
@@ -2404,7 +2445,9 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private static bool StartsAndEndsWithHearImpairedTags(string text, char startTag, char endTag)
         {
-            if (text.Length > 1 && text.StartsWith(startTag) && (text.EndsWith(endTag) || text.EndsWith(endTag + ":")))
+            if (text.Length > 1 && text.StartsWith(startTag) &&
+                (text.EndsWith(endTag) || text.EndsWith(endTag + ":") ||
+                 (endTag == '）' && text.EndsWith("）：", StringComparison.Ordinal))))
             {
                 var lastIndex = text.LastIndexOf(endTag);
                 if (lastIndex <= 0) // A lone '?' in "?:" cannot also close the cue.
@@ -2471,7 +2514,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             return count;
         }
 
-        private static string RemoveTextBetweenTags(string startTag, string endTag, string text)
+        private static string RemoveTextBetweenTags(string startTag, string endTag, string text, bool includeColon = false)
         {
             text = text.Trim();
             if (startTag == "?" || endTag == "?")
@@ -2501,7 +2544,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 // 'end' is the start index of endTag; remove through the whole end tag, not
                 // just its first character, so multi-character custom tags (e.g. "<<"/">>",
                 // "<i>"/"</i>") are fully stripped instead of leaving the trailing characters.
-                text = RemoveCueKeepingCrossingTags(text, start, end, startTag, endTag, out start);
+                var after = end + endTag.Length;
+                var closing = includeColon && after < text.Length && (text[after] == ':' || text[after] == '：')
+                    ? endTag + text[after]
+                    : endTag;
+                text = RemoveCueKeepingCrossingTags(text, start, end, startTag, closing, out start);
                 if (start > 3 && text.Length - start > 1 &&
                     text[start] == ':' && text[start - 1] == ' ' && ".?!".Contains(text[start - 2]))
                 {
