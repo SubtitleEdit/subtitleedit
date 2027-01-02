@@ -575,6 +575,7 @@ public class OpenAiSttService : ISttTranscriber
             {
                 text.Clear();
                 var end = first;
+                (int End, int Length)? fallback = null;
                 (int End, int Length)? sentence = null;
                 (int End, int Length)? clause = null;
                 while (end < limit)
@@ -584,7 +585,7 @@ public class OpenAiSttService : ISttTranscriber
                     // Keep a single oversized token intact. It has no internal timings.
                     if (end > first && text.Length + word.Length + (cjk && space ? 1 : 0) > maxChars)
                     {
-                        if ((sentence ?? clause) is { } cut)
+                        if ((sentence ?? clause ?? fallback) is { } cut)
                         {
                             end = cut.End;
                             text.Length = cut.Length;
@@ -600,11 +601,19 @@ public class OpenAiSttService : ISttTranscriber
 
                     text.Append(word);
                     end++;
-                    if (cjk && "。！？".Contains(word[^1]))
+                    // Azure can time punctuation separately. Avoid starting the
+                    // next cue with it when the preceding word can move with it.
+                    if (!cjk || end == limit || "。！？，、；：」』）".Contains(tokens[end].EffectiveText[0]))
+                    {
+                        continue;
+                    }
+
+                    fallback = (end, text.Length);
+                    if ("。！？".Contains(word[^1]))
                     {
                         sentence = (end, text.Length);
                     }
-                    else if (cjk && "，、；：".Contains(word[^1]))
+                    else if ("，、；：".Contains(word[^1]))
                     {
                         clause = (end, text.Length);
                     }

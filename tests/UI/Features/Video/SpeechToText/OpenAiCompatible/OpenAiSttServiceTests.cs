@@ -181,6 +181,7 @@ public class OpenAiSttServiceTests
     [InlineData("今天？|明天，|後天|再見", "今天？", "明天，後天再見")]
     [InlineData("あ|、|いう|、|えお|かき", "あ、いう、", "えおかき")]
     [InlineData("一二三|四五六|七八九", "一二三四五六", "七八九")]
+    [InlineData("一二三四五六七|八|。|九", "一二三四五六七", "八。九")]
     [InlineData("中|ABC|DEFG|文", "中ABC", "DEFG文")]
     [InlineData("一二三四五六七八九|十", "一二三四五六七八九", "十")]
     [InlineData("hello|world", "hello world", null)]

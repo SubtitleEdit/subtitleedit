@@ -481,38 +481,36 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
                         MergeNextIntoP(language, p, next);
                         lastMerged = true;
                     }
-                    else if (IsNextCloseAndAlone(p, next, nextNext, maxMillisecondsBetweenLines, onlyContinuousLines, language))
+                    else if (!IsNonStandardLineTerminationLanguage(language) &&
+                             IsNextCloseAndAlone(p, next, nextNext, maxMillisecondsBetweenLines, onlyContinuousLines))
                     {
                         var splitDone = false;
-                        if (!IsNonStandardLineTerminationLanguage(language))
+                        var pNew = new Paragraph(p);
+                        MergeNextIntoP(language, pNew, next);
+                        var textNoHtml = HtmlUtil.RemoveHtmlTags(pNew.Text, true);
+                        var arr = textNoHtml.SplitToLines();
+                        var tooManyLines = arr.Count > Math.Max(1, Configuration.Settings.General.MaxNumberOfLines);
+                        foreach (var line in arr)
                         {
-                            var pNew = new Paragraph(p);
-                            MergeNextIntoP(language, pNew, next);
-                            var textNoHtml = HtmlUtil.RemoveHtmlTags(pNew.Text, true);
-                            var arr = textNoHtml.SplitToLines();
-                            var tooManyLines = arr.Count > Math.Max(1, Configuration.Settings.General.MaxNumberOfLines);
-                            foreach (var line in arr)
+                            if (tooManyLines || line.Length > Configuration.Settings.General.SubtitleLineMaximumLength)
                             {
-                                if (tooManyLines || line.Length > Configuration.Settings.General.SubtitleLineMaximumLength)
+                                var text = Utilities.AutoBreakLine(pNew.Text, language);
+                                arr = text.SplitToLines();
+                                if (arr.Count == 2)
                                 {
-                                    var text = Utilities.AutoBreakLine(pNew.Text, language);
-                                    arr = text.SplitToLines();
-                                    if (arr.Count == 2)
-                                    {
-                                        var oldP = new Paragraph(p);
+                                    var oldP = new Paragraph(p);
 
-                                        p.Text = Utilities.AutoBreakLine(arr[0], language);
-                                        next.Text = Utilities.AutoBreakLine(arr[1], language);
+                                    p.Text = Utilities.AutoBreakLine(arr[0], language);
+                                    next.Text = Utilities.AutoBreakLine(arr[1], language);
 
-                                        var durationToMove = TextSplit.CalcDurationToMove(oldP, p, next);
-                                        p.EndTime.TotalMilliseconds += durationToMove;
-                                        next.StartTime.TotalMilliseconds += durationToMove;
+                                    var durationToMove = TextSplit.CalcDurationToMove(oldP, p, next);
+                                    p.EndTime.TotalMilliseconds += durationToMove;
+                                    next.StartTime.TotalMilliseconds += durationToMove;
 
-                                        splitDone = true;
-                                    }
-
-                                    break;
+                                    splitDone = true;
                                 }
+
+                                break;
                             }
                         }
 
@@ -621,16 +619,14 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
             return s;
         }
 
-        private bool IsNextCloseAndAlone(Paragraph p, Paragraph next, Paragraph nextNext, int maxMillisecondsBetweenLines, bool onlyContinuousLines, string language)
+        private bool IsNextCloseAndAlone(Paragraph p, Paragraph next, Paragraph nextNext, int maxMillisecondsBetweenLines, bool onlyContinuousLines)
         {
             if (nextNext == null || next.Text.Length > 12)
             {
                 return false;
             }
 
-            // Only allow extra characters when the merged text can be rebalanced.
-            var maxChars = ParagraphMaxChars + (IsNonStandardLineTerminationLanguage(language) ? 0 : 5);
-            if (!Utilities.QualifiesForMerge(p, next, maxMillisecondsBetweenLines, maxChars, onlyContinuousLines))
+            if (!Utilities.QualifiesForMerge(p, next, maxMillisecondsBetweenLines, ParagraphMaxChars + 5, onlyContinuousLines))
             {
                 return false;
             }
