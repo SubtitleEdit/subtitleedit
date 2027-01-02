@@ -140,4 +140,27 @@ public class FrameGridSnapTests
         Assert.Equal(expectedMs, stored);
         Assert.True(FrameGridSnap.IsOnFrame(stored, Ntsc24));
     }
+
+    [Theory]
+    [InlineData(23.976, 24)]
+    [InlineData(29.97, 30)]
+    [InlineData(59.94, 60)]
+    public void RepeatedRelativeSteps_AdvanceExactly1001MsAndReturn(double rate, int frames)
+    {
+        const double offset = 20;
+        var time = 3603600 + offset;
+        for (var i = 0; i < frames; i++)
+        {
+            time += FrameGridSnap.StepMilliseconds(time, 1, rate, offset);
+            Assert.True(FrameGridSnap.IsOnFrame(time, rate, offset));
+        }
+
+        Assert.Equal(3604601 + offset, time);
+        for (var i = 0; i < frames; i++)
+        {
+            time += FrameGridSnap.StepMilliseconds(time, -1, rate, offset);
+        }
+
+        Assert.Equal(3603600 + offset, time);
+    }
 }

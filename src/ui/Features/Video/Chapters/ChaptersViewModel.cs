@@ -395,7 +395,7 @@ public partial class ChaptersViewModel : ObservableObject
             return;
         }
 
-        var factor = SelectedFromFrameRate / SelectedToFrameRate;
+        var factor = SubtitleFormat.GetFrameRateRatio(SelectedFromFrameRate, SelectedToFrameRate);
         foreach (var chapter in Chapters)
         {
             chapter.StartMilliseconds = Math.Max(0, chapter.StartMilliseconds * factor);

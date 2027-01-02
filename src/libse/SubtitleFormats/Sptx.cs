@@ -151,13 +151,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             int second = int.Parse(timeCode.Substring(4, 2));
             int frames = int.Parse(timeCode.Substring(6, 2));
 
-            int milliseconds = (int)Math.Round(1000.0 / Configuration.Settings.General.CurrentFrameRate * frames);
-            if (milliseconds > 999)
-            {
-                milliseconds = 999;
-            }
-
-            return new TimeCode(hour, minute, second, milliseconds);
+            return new TimeCode(hour, minute, second, FramesToMillisecondsMax999(frames));
         }
 
     }

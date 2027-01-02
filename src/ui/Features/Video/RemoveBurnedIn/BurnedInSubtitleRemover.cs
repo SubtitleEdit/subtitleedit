@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Features.Ocr.Engines;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Media;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,9 @@ public sealed class BurnedInRemovalOptions
     public string OutputFileName { get; init; } = string.Empty;
     public int VideoWidth { get; init; }
     public int VideoHeight { get; init; }
-    public double FrameRate { get; init; }
+    private readonly (string Expression, double Value) _rate;
+    public double FrameRate { get => _rate.Value; init => _rate = FrameRateHelper.ForFfmpeg(value); }
+    internal string FrameRateExpression => _rate.Expression;
     public double DurationSeconds { get; init; }
     public int RegionX { get; init; }
     public int RegionY { get; init; }
@@ -155,6 +158,9 @@ public sealed class BurnedInSubtitleRemover
     /// </summary>
     public static List<(long StartFrame, long EndFrame, int X, int Y, int Width, int Height)> GetRectangleBoxes(BurnedInRemovalOptions o)
     {
+        // A rectangle boundary stored in whole milliseconds can be just after its frame.
+        long FirstFrame(TimeSpan time) => (long)Math.Ceiling((time.TotalSeconds - 0.000500001) * o.FrameRate);
+
         var boxes = new List<(long, long, int, int, int, int)>();
         foreach (var r in o.Rectangles)
         {
@@ -162,8 +168,8 @@ public sealed class BurnedInSubtitleRemover
             var y0 = Math.Clamp(r.Y, 0, o.VideoHeight);
             var x1 = Math.Clamp(r.X + r.Width, 0, o.VideoWidth);
             var y1 = Math.Clamp(r.Y + r.Height, 0, o.VideoHeight);
-            var startFrame = Math.Max(0, (long)Math.Ceiling(r.Start.TotalSeconds * o.FrameRate - 0.001));
-            var endFrame = (long)Math.Ceiling(r.End.TotalSeconds * o.FrameRate - 0.001) - 1;
+            var startFrame = Math.Max(0, FirstFrame(r.Start));
+            var endFrame = FirstFrame(r.End) - 1;
             if (x1 - x0 > 0 && y1 - y0 > 0 && endFrame >= startFrame)
             {
                 boxes.Add((startFrame, endFrame, x0, y0, x1 - x0, y1 - y0));
@@ -337,7 +343,7 @@ public sealed class BurnedInSubtitleRemover
                 }
 
                 sb.Append(FormattableString.Invariant(
-                    $",delogo=x={x}:y={y}:w={w}:h={h}:enable='between(t,{startFrame / o.FrameRate:0.###},{(endFrame + 1) / o.FrameRate:0.###})'"));
+                    $",delogo=x={x}:y={y}:w={w}:h={h}:enable='between(n,{startFrame},{endFrame})'"));
             }
 
             sb.Append(",format=yuv420p[v]");
@@ -362,7 +368,7 @@ public sealed class BurnedInSubtitleRemover
         var crop = $"crop={cw}:{ch}:{x0}:{y0}";
         sb.Append($",split[base][src];[src]{crop},boxblur={radius}:2,format=yuva420p[blur];");
         sb.Append(FormattableString.Invariant(
-            $"color=c=black:s={o.VideoWidth}x{o.VideoHeight}:r={o.FrameRate:0.######}:d={o.DurationSeconds + 5:0.###},format=yuv420p,"));
+            $"color=c=black:s={o.VideoWidth}x{o.VideoHeight}:r={o.FrameRateExpression}:d={o.DurationSeconds + 5:0.###},format=yuv420p,"));
         sb.Append($"ass={matteAssName},{crop},format=gray,lut=c0='255*gt(val,128)',boxblur={feather}:1[matte];");
         sb.Append($"[blur][matte]alphamerge[soft];[base][soft]overlay={x0}:{y0}:eof_action=pass,format=yuv420p[v]");
         return sb.ToString();
@@ -523,7 +529,7 @@ public sealed class BurnedInSubtitleRemover
             ? $"--stream {w}x{h}"
             : CrispEmbedEngine.GetInpaintArguments(o.ModelFileName) + $" --inpaint-stream {w}x{h}" +
                 (o.Temporal ? " --inpaint-temporal 15" : string.Empty);
-        var rate = o.FrameRate.ToString("0.######", CultureInfo.InvariantCulture);
+        var rate = o.FrameRateExpression;
         var encoderArgs = $"-nostdin -v error -y -f rawvideo -pix_fmt rgb24 -s {w}x{h} -framerate {rate} -i - -i \"{o.VideoFileName}\" " +
                           "-map 0:v:0 -map 1:a? -c:a copy " +
                           $"-vf \"scale=out_color_matrix={matrix}:out_range=tv,format=yuv420p\" {ColorTags(matrix)} " +

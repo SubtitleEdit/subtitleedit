@@ -205,12 +205,12 @@ public partial class AdjustAllTimesViewModel : ObservableObject
         else if ((e.Key == Key.Right || e.Key == Key.FnRightArrow) && e.KeyModifiers == KeyModifiers.Shift)
         {
             e.Handled = true;
-            ShowLaterTimeSpan(GetSmallStep());
+            ShowLaterTimeSpan(GetStep(1, 10));
         }
         else if ((e.Key == Key.Right || e.Key == Key.FnRightArrow) && e.KeyModifiers == KeyModifiers.Control)
         {
             e.Handled = true;
-            ShowLaterTimeSpan(GetMediumStep());
+            ShowLaterTimeSpan(GetStep(10, 100));
         }
         else if ((e.Key == Key.Right || e.Key == Key.FnRightArrow) && e.KeyModifiers == KeyModifiers.Alt)
         {
@@ -220,12 +220,12 @@ public partial class AdjustAllTimesViewModel : ObservableObject
         else if ((e.Key == Key.Left || e.Key == Key.FnLeftArrow) && e.KeyModifiers == KeyModifiers.Shift)
         {
             e.Handled = true;
-            ShowEarlierTimeSpan(GetSmallStep());
+            ShowEarlierTimeSpan(GetStep(-1, 10));
         }
         else if ((e.Key == Key.Left || e.Key == Key.FnLeftArrow) && e.KeyModifiers == KeyModifiers.Control)
         {
             e.Handled = true;
-            ShowEarlierTimeSpan(GetMediumStep());
+            ShowEarlierTimeSpan(GetStep(-10, 100));
         }
         else if ((e.Key == Key.Left || e.Key == Key.FnLeftArrow) && e.KeyModifiers == KeyModifiers.Alt)
         {
@@ -241,23 +241,22 @@ public partial class AdjustAllTimesViewModel : ObservableObject
 
     // The shortcut steps follow the time code display mode: frames when the time codes are
     // shown as frames, plain milliseconds otherwise.
-    private static TimeSpan GetSmallStep() => Se.Settings.General.UseFrameMode ? GetFrameDuration(1) : TimeSpan.FromMilliseconds(10);
-    private static TimeSpan GetMediumStep() => Se.Settings.General.UseFrameMode ? GetFrameDuration(10) : TimeSpan.FromMilliseconds(100);
     private static TimeSpan GetLargeStep() => Se.Settings.General.UseFrameMode ? TimeSpan.FromSeconds(1) : TimeSpan.FromMilliseconds(500);
 
     internal static string GetShortcutsText() => Se.Settings.General.UseFrameMode
         ? Se.Language.Sync.AdjustAllShortcutsFrames
         : Se.Language.Sync.AdjustAllShortcuts;
 
-    private static TimeSpan GetFrameDuration(int frames)
+    private TimeSpan GetStep(int frames, int milliseconds)
     {
-        var frameRate = Se.Settings.General.CurrentFrameRate;
-        if (frameRate < 10 || frameRate > 500)
+        if (!Se.Settings.General.UseFrameMode)
         {
-            frameRate = 25.0;
+            return TimeSpan.FromMilliseconds(milliseconds);
         }
 
-        return TimeSpan.FromMilliseconds(Math.Round(frames * 1000.0 / frameRate, MidpointRounding.AwayFromZero));
+        var rate = Se.Settings.General.CurrentFrameRate;
+        var step = FrameGridSnap.StepMilliseconds(_totalAdjustment.TotalMilliseconds, frames, rate >= 1 ? rate : 25);
+        return TimeSpan.FromMilliseconds(Math.Abs(step));
     }
 
     internal void OnClosing(WindowClosingEventArgs e)

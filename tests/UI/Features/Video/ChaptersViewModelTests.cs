@@ -170,4 +170,16 @@ public class ChaptersViewModelTests : IDisposable
         Assert.Equal(ChapterExportKind.MatroskaXml, vm.SelectedExportFormat?.Kind);
         Assert.Equal(".xml", vm.SelectedExportFormat?.Extension);
     }
+
+    [AvaloniaFact]
+    public void FrameRateScale_MatchesSubtitleConversionAfterAnHour()
+    {
+        var vm = ShowWindow();
+        vm.Chapters[2].StartMilliseconds = 3600000;
+        vm.SelectedFromFrameRate = 24;
+        vm.SelectedToFrameRate = 23.976;
+        vm.ApplyFrameRateScaleCommand.Execute(null);
+
+        Assert.Equal(3603600, vm.Chapters[2].StartMilliseconds, 6);
+    }
 }

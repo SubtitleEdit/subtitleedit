@@ -1,6 +1,7 @@
 using Nikse.SubtitleEdit.Core.Common;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Xml;
 
@@ -19,6 +20,34 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public static double ToMediaMilliseconds(double milliseconds) =>
             Math.Round(milliseconds * 1001 / 1000, MidpointRounding.AwayFromZero);
+
+        /// <summary>
+        /// BDN and DOST count frames continuously. Round the absolute frame number first
+        /// so a label near the end of a second can carry into the next second.
+        /// </summary>
+        public static string ToNonDropTimeCode(double milliseconds, double frameRate)
+        {
+            var nominal = Math.Max(1, (int)Math.Round(frameRate));
+            var rate = SubtitleFormat.GetTimeCodeFrameRate(frameRate);
+            var frame = (long)Math.Round(Math.Max(0, milliseconds) * rate / TimeCode.BaseUnit, MidpointRounding.AwayFromZero);
+            var seconds = frame / nominal;
+            return FormattableString.Invariant($"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00}:{frame % nominal:00}");
+        }
+
+        internal static double FromNonDropTimeCode(string value, double frameRate)
+        {
+            var parts = value.Split(':', ';');
+            if (parts.Length != 4 || frameRate <= 0)
+            {
+                throw new FormatException("Invalid non-drop time code: " + value);
+            }
+
+            var seconds = int.Parse(parts[0], CultureInfo.InvariantCulture) * 3600L +
+                          int.Parse(parts[1], CultureInfo.InvariantCulture) * 60L +
+                          int.Parse(parts[2], CultureInfo.InvariantCulture);
+            var frames = seconds * Math.Round(frameRate) + int.Parse(parts[3], CultureInfo.InvariantCulture);
+            return Math.Round(frames * TimeCode.BaseUnit / SubtitleFormat.GetTimeCodeFrameRate(frameRate), MidpointRounding.AwayFromZero);
+        }
 
         public static Subtitle ForSave(Subtitle rows, SubtitleFormat destination)
         {

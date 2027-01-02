@@ -703,15 +703,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return IsSmpteTimeCodeClock(frameRate) ? Math.Round(frameRate) : GetFrameForCalculation(frameRate);
         }
 
-        /// <summary>
-        /// For formats that count frames with their own math (FCP 7 XML): the whole-number rate in
-        /// SMPTE timing (see <see cref="IsSmpteTimeCodeClock"/>), otherwise <paramref name="frameRate"/>
-        /// unchanged.
-        /// </summary>
-        public static double ToTimeCodeFrameRate(double frameRate)
-        {
-            return IsSmpteTimeCodeClock(frameRate) ? Math.Round(frameRate) : frameRate;
-        }
+        /// <summary>Scale elapsed times between two media rates, independent of the editor clock.</summary>
+        public static double GetFrameRateRatio(double from, double to) =>
+            GetFrameForCalculation(from) / GetFrameForCalculation(to);
+
+        /// <summary>Frame conversion rate for formats that count frames directly, including Final Cut XML.</summary>
+        public static double ToTimeCodeFrameRate(double frameRate) => GetTimeCodeFrameRate(frameRate);
 
         /// <summary>
         /// Final Cut Pro X stores real media time (a 23.976 frame is 1001/24000 s), but in SMPTE
@@ -775,6 +772,15 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             if (Math.Abs(frameRate - 59.94) < 0.001)
             {
                 return 60000.0 / 1001.0;
+            }
+
+            if (Math.Abs(frameRate - 47.952) < 0.001)
+            {
+                return 48000.0 / 1001.0;
+            }
+            if (Math.Abs(frameRate - 119.88) < 0.001)
+            {
+                return 120000.0 / 1001.0;
             }
 
             return frameRate;

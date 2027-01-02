@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Files.ImportPlainText;
 using System;
 using System.Collections.Generic;
@@ -1039,6 +1040,7 @@ public sealed partial class SubtitleRetimer
             return;
         }
 
+        framesPerSecond = SubtitleFormat.GetTimeCodeFrameRate(framesPerSecond);
         var frame = 1.0 / framesPerSecond;
         var offset = Math.Max(0, frameOffsetSeconds);
         double ToFrames(double seconds) => (seconds - offset) * framesPerSecond;
@@ -1094,7 +1096,9 @@ public sealed partial class SubtitleRetimer
 
         // Rounding each side on its own can take a frame off the gap: the moved earlier line
         // ends a frame sooner, never the later one starts a frame later.
-        var gapFrames = Math.Ceiling((minGapSeconds * framesPerSecond) - 0.01);
+        // A whole-ms setting can be up to half a millisecond above its exact frame
+        // count (e.g. 83.417 ms stored as 83 ms, or 66.733 ms stored as 67 ms).
+        var gapFrames = Math.Max(0, Math.Ceiling((minGapSeconds - 0.000500001) * framesPerSecond));
         for (var i = 1; i < placements.Length; i++)
         {
             if (!moved[i - 1] || OverlapsOnPurpose(original[i - 1], original[i]))

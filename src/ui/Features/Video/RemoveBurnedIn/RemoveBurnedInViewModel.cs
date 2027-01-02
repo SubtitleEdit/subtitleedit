@@ -253,7 +253,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
             {
                 var info = FfmpegMediaInfo2.Parse(_videoFileName);
                 var rate = (double)(info.FramesRateNonNormalized > 0 ? info.FramesRateNonNormalized : info.FramesRate);
-                _frameRate = rate > 0 ? rate : 25;
+                _frameRate = rate > 0 ? FrameRateHelper.ForFfmpeg(rate).Value : 25;
             }
             catch (Exception exception)
             {
@@ -657,7 +657,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
                         seconds >= l.Line.StartTime.TotalSeconds - margin &&
                         seconds <= l.Line.EndTime.TotalSeconds + margin)
             .ToList();
-        var frameIndex = (long)Math.Floor(ffmpegSeconds * options.FrameRate + 0.001);
+        var frameIndex = (long)Math.Floor((ffmpegSeconds + 0.000500001) * options.FrameRate);
         var rectangleBoxes = BurnedInSubtitleRemover.GetRectangleBoxes(options)
             .Where(b => frameIndex >= b.StartFrame && frameIndex <= b.EndFrame)
             .ToList();

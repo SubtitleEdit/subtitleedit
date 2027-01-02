@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 
 namespace Nikse.SubtitleEdit.Logic.Media;
@@ -82,7 +81,7 @@ public class CutVideoTransitionPlan
 
     public static CutVideoTransitionPlan Create(IReadOnlyList<(double? Start, double? End)> ranges, CutVideoTransitionOptions options)
     {
-        var (frameRateExpression, frameRate) = GetFrameRate(options.FrameRate);
+        var (frameRateExpression, frameRate) = FrameRateHelper.ForFfmpeg(options.FrameRate);
         var duration = options.InputDurationSeconds > 0 ? options.InputDurationSeconds : (double?)null;
         var minimumLength = frameRate > 0 ? 1.0 / frameRate : 0.04;
 
@@ -156,29 +155,5 @@ public class CutVideoTransitionPlan
         }
 
         return new CutVideoTransitionPlan(resolved, options.Transition, transitionSeconds, fadeInSeconds, fadeOutSeconds, frameRateExpression, frameRate, outputSeconds);
-    }
-
-    /// <summary>
-    /// The NTSC rates are given as exact fractions - "fps=29.97" is not 30000/1001, and the joins
-    /// would slowly walk off the frames of the input.
-    /// </summary>
-    private static (string Expression, double Value) GetFrameRate(double frameRate)
-    {
-        if (frameRate <= 0 || double.IsNaN(frameRate) || double.IsInfinity(frameRate))
-        {
-            return (string.Empty, 0);
-        }
-
-        foreach (var numerator in new[] { 24000, 30000, 48000, 60000, 120000 })
-        {
-            var ntsc = numerator / 1001.0;
-            if (Math.Abs(frameRate - ntsc) < 0.01)
-            {
-                return ($"{numerator}/1001", ntsc);
-            }
-        }
-
-        var expression = frameRate.ToString("0.###", CultureInfo.InvariantCulture);
-        return (expression, double.Parse(expression, CultureInfo.InvariantCulture));
     }
 }

@@ -18867,22 +18867,22 @@ public partial class MainViewModel :
 
     // #9367: the same moves by exactly one frame of the current frame rate.
     [RelayCommand]
-    private void MoveSelectedLinesOneFrameBack() => MoveLinesByMs(FramesToMilliseconds(-1), MoveLinesScope.Selected);
+    private void MoveSelectedLinesOneFrameBack() => MoveLinesByFrames(-1, MoveLinesScope.Selected);
 
     [RelayCommand]
-    private void MoveSelectedLinesOneFrameForward() => MoveLinesByMs(FramesToMilliseconds(1), MoveLinesScope.Selected);
+    private void MoveSelectedLinesOneFrameForward() => MoveLinesByFrames(1, MoveLinesScope.Selected);
 
     [RelayCommand]
-    private void MoveSelectedLinesAndForwardOneFrameBack() => MoveLinesByMs(FramesToMilliseconds(-1), MoveLinesScope.SelectedAndForward);
+    private void MoveSelectedLinesAndForwardOneFrameBack() => MoveLinesByFrames(-1, MoveLinesScope.SelectedAndForward);
 
     [RelayCommand]
-    private void MoveSelectedLinesAndForwardOneFrameForward() => MoveLinesByMs(FramesToMilliseconds(1), MoveLinesScope.SelectedAndForward);
+    private void MoveSelectedLinesAndForwardOneFrameForward() => MoveLinesByFrames(1, MoveLinesScope.SelectedAndForward);
 
     [RelayCommand]
-    private void MoveAllLinesOneFrameBack() => MoveLinesByMs(FramesToMilliseconds(-1), MoveLinesScope.All);
+    private void MoveAllLinesOneFrameBack() => MoveLinesByFrames(-1, MoveLinesScope.All);
 
     [RelayCommand]
-    private void MoveAllLinesOneFrameForward() => MoveLinesByMs(FramesToMilliseconds(1), MoveLinesScope.All);
+    private void MoveAllLinesOneFrameForward() => MoveLinesByFrames(1, MoveLinesScope.All);
 
     // Per-shortcut steps, configured with the gear button in Options > Shortcuts (like the custom
     // video seek amounts). A slot's value is shared by its back and forward commands.
@@ -18935,6 +18935,23 @@ public partial class MainViewModel :
     private void MoveLinesByCustomSlot(int direction, MoveLinesScope scope, int slotNumber)
     {
         MoveLinesByMs(direction * ShortcutsMain.GetMoveLinesCustomMs(scope, slotNumber), scope);
+    }
+
+    private void MoveLinesByFrames(int frames, MoveLinesScope scope)
+    {
+        // Move the entire group by one common delta to preserve durations and gaps.
+        var first = GetAffectedLines(scope).FirstOrDefault();
+        if (first != null)
+        {
+            MoveLinesByMs(FrameStepMilliseconds(first.StartTime, frames), scope);
+        }
+    }
+
+    private int FrameStepMilliseconds(TimeSpan time, int frames)
+    {
+        var rate = Se.Settings.General.CurrentFrameRate;
+        return FrameGridSnap.StepMilliseconds(time.TotalMilliseconds, frames, rate >= 1 ? rate : 25,
+            Math.Round(FrameGridOffsetSeconds * TimeCode.BaseUnit));
     }
 
     internal void MoveLinesByMs(int ms, MoveLinesScope scope)
@@ -19109,7 +19126,7 @@ public partial class MainViewModel :
         gapToNeighbourMs < minGapMs + FramesToMilliseconds(1) - 0.5;
 
     private void MoveStartByFrames(int frames, bool keepGapPrevIfClose) =>
-        MoveStartByMs(FramesToMilliseconds(frames), keepGapPrevIfClose);
+        MoveStartByMs(FrameStepMilliseconds(SelectedSubtitle?.StartTime ?? TimeSpan.Zero, frames), keepGapPrevIfClose);
 
     private void MoveStartByMs(int deltaMs, bool keepGapPrevIfClose, bool pushPrevOnCollision = false)
     {
@@ -19229,7 +19246,7 @@ public partial class MainViewModel :
     }
 
     private void MoveEndByFrames(int frames, bool keepGapNextIfClose) =>
-        MoveEndByMs(FramesToMilliseconds(frames), keepGapNextIfClose);
+        MoveEndByMs(FrameStepMilliseconds(SelectedSubtitle?.EndTime ?? TimeSpan.Zero, frames), keepGapNextIfClose);
 
     private void MoveEndByMs(int deltaMs, bool keepGapNextIfClose, bool pushNextOnCollision = false)
     {
@@ -19325,7 +19342,7 @@ public partial class MainViewModel :
     private static int FramesToMilliseconds(int frames)
     {
         var frameRate = Se.Settings.General.CurrentFrameRate;
-        if (frameRate < 10)
+        if (frameRate < 1)
         {
             frameRate = 25; // safe fallback if frame rate hasn't been set
         }

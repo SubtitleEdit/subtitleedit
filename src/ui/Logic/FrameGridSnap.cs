@@ -34,6 +34,26 @@ internal static class FrameGridSnap
     }
 
     /// <summary>
+    /// A relative step preserves an off-grid cue's displacement. Subtract the two rounded
+    /// boundaries so repeated steps alternate between 41 and 42 ms at 23.976 fps.
+    /// </summary>
+    internal static int StepMilliseconds(double milliseconds, int frames, double frameRate, double offsetMs = 0)
+    {
+        var duration = 1000.0 / SubtitleFormat.GetTimeCodeFrameRate(frameRate);
+        var position = milliseconds - NormalizeOffset(offsetMs);
+        var frame = Math.Round(position / duration, MidpointRounding.AwayFromZero);
+        var from = Math.Round(frame * duration, MidpointRounding.AwayFromZero);
+        var to = Math.Round((frame + frames) * duration, MidpointRounding.AwayFromZero);
+        // Both whole-ms representations at a half millisecond belong to the same frame.
+        if (IsOnFrame(milliseconds, frameRate, offsetMs))
+        {
+            from = Math.Round(position, MidpointRounding.AwayFromZero);
+        }
+
+        return (int)(to - from);
+    }
+
+    /// <summary>
     /// Clamp a waveform edit to a minimum or maximum time. Test the stored millisecond
     /// against the bound before moving to another frame, including at half-ms frames.
     /// </summary>

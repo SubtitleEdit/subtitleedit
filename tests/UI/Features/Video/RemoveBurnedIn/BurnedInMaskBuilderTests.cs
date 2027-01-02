@@ -374,8 +374,8 @@ public class BurnedInMaskBuilderTests
         var o = new BurnedInRemovalOptions { VideoWidth = 1280, VideoHeight = 720, FrameRate = 25, Method = BurnedInMethod.Delogo };
         var graph = BurnedInSubtitleRemover.MakeFilterGraph(o, new[] { (50L, 99L, 200, 600, 880, 80), (0L, 24L, 0, 0, 100, 800) }, "m.ass");
         Assert.StartsWith("[0:v]setpts=PTS-STARTPTS,", graph);
-        Assert.Contains("delogo=x=200:y=600:w=880:h=80:enable='between(t,2,4)'", graph);
-        Assert.Contains("delogo=x=1:y=1:w=99:h=718:enable='between(t,0,1)'", graph); // kept 1 px inside
+        Assert.Contains("delogo=x=200:y=600:w=880:h=80:enable='between(n,50,99)'", graph);
+        Assert.Contains("delogo=x=1:y=1:w=99:h=718:enable='between(n,0,24)'", graph); // kept 1 px inside
         Assert.EndsWith(",format=yuv420p[v]", graph);
     }
 

@@ -120,7 +120,7 @@ public static class FrameModeTimeSnapper
             var end = Snap(line.EndTime + offset) - offset;
             if (end <= start && line.EndTime > line.StartTime)
             {
-                end = Snap(start + offset + TimeSpan.FromMilliseconds(1000.0 / frameRate)) - offset;
+                end = Snap(start + offset + TimeSpan.FromSeconds(Media.FrameGrid.DurationSeconds(frameRate))) - offset;
             }
 
             if (start != line.StartTime || end != line.EndTime)

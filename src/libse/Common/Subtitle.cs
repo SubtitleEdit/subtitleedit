@@ -538,7 +538,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 
         public void ChangeFrameRate(double oldFrameRate, double newFrameRate)
         {
-            var factor = SubtitleFormat.GetFrameForCalculation(oldFrameRate) / SubtitleFormat.GetFrameForCalculation(newFrameRate);
+            var factor = SubtitleFormat.GetFrameRateRatio(oldFrameRate, newFrameRate);
             foreach (var p in Paragraphs)
             {
                 p.StartTime.TotalMilliseconds *= factor;
@@ -555,7 +555,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// </summary>
         public void ChangeFrameRateWholeMilliseconds(double oldFrameRate, double newFrameRate)
         {
-            var factor = SubtitleFormat.GetFrameForCalculation(oldFrameRate) / SubtitleFormat.GetFrameForCalculation(newFrameRate);
+            var factor = SubtitleFormat.GetFrameRateRatio(oldFrameRate, newFrameRate);
             Paragraph previous = null;
             var previousOriginalEndMs = 0d;
             foreach (var p in Paragraphs)

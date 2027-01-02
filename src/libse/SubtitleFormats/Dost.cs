@@ -60,7 +60,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         string text = temp[5];
                         try
                         {
-                            p = new Paragraph(DecodeTimeCodeFramesFourParts(start.Split(':'), LoadFrameRate), DecodeTimeCodeFramesFourParts(end.Split(':'), LoadFrameRate), text);
+                            p = DeclaredFrameRate.HasValue
+                                ? new Paragraph(text, SmpteTiming.FromNonDropTimeCode(start, LoadFrameRate), SmpteTiming.FromNonDropTimeCode(end, LoadFrameRate))
+                                : new Paragraph(DecodeTimeCodeFramesFourParts(start.Split(':'), LoadFrameRate), DecodeTimeCodeFramesFourParts(end.Split(':'), LoadFrameRate), text);
                             subtitle.Paragraphs.Add(p);
                         }
                         catch (Exception exception)

@@ -1227,7 +1227,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
     {
         public static double GetFrameDurationMs(double? frameRate = null)
         {
-            return TimeCode.BaseUnit / (frameRate ?? Configuration.Settings.General.CurrentFrameRate);
+            return TimeCode.BaseUnit / SubtitleFormat.GetTimeCodeFrameRate(frameRate ?? Configuration.Settings.General.CurrentFrameRate);
         }
 
         public static double GetInCuesGapMs(double? frameRate = null)

@@ -15,75 +15,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string Name => "Final Cut Pro Test Xml";
 
-        public static string GetFrameRateAsString()
-        {
-            if (Configuration.Settings.General.CurrentFrameRate < 24)
-            {
-                return "24"; // ntsc 23.976
-            }
+        public static string GetFrameRateAsString() => FinalCutProXml.GetFrameRateAsString();
 
-            if (Configuration.Settings.General.CurrentFrameRate < 25)
-            {
-                return "24";
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 29)
-            {
-                return "25";
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 30)
-            {
-                return "30"; // ntsc 29.97
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 40)
-            {
-                return "30";
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 60)
-            {
-                return "60"; // ntsc 59.94
-            }
-
-            return "60";
-        }
-
-        public static string GetNtsc()
-        {
-            if (Configuration.Settings.General.CurrentFrameRate < 24)
-            {
-                return "TRUE"; // ntsc 23.976
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 25)
-            {
-                return "FALSE";
-            }
-
-            return "TRUE";
-            //if (Configuration.Settings.General.CurrentFrameRate < 29)
-            //    return "FALSE";
-            //if (Configuration.Settings.General.CurrentFrameRate < 29)
-            //    return "FALSE";
-            //if (Configuration.Settings.General.CurrentFrameRate < 30)
-            //    return "TRUE"; // ntsc 29.97
-            //if (Configuration.Settings.General.CurrentFrameRate < 40)
-            //    return "TRUE";
-            //if (Configuration.Settings.General.CurrentFrameRate < 40)
-            //    return "TRUE";
-            //if (Configuration.Settings.General.CurrentFrameRate < 60)
-            //    return "TRUE"; // ntsc 59.94
-            //return "FALSE";
-        }
+        public static string GetNtsc() => FinalCutProXml.GetNtsc();
 
         public override string ToText(Subtitle subtitle, string title)
         {
             int duration = 0;
             if (subtitle.Paragraphs.Count > 0)
             {
-                duration = (int)Math.Round(subtitle.Paragraphs[subtitle.Paragraphs.Count - 1].EndTime.TotalSeconds * ToTimeCodeFrameRate(Configuration.Settings.General.CurrentFrameRate));
+                duration = MillisecondsToFrames(subtitle.Paragraphs[subtitle.Paragraphs.Count - 1].EndTime.TotalMilliseconds);
             }
 
             string xmlStructure =
@@ -218,12 +159,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 generatorItem.InnerXml = xmlTrackStructure.Replace("[NUMBER]", number.ToString()).Replace("[FONTSTYLE]", fontStyle);
 
-                double frameRate = ToTimeCodeFrameRate(Configuration.Settings.General.CurrentFrameRate);
                 XmlNode start = generatorItem.SelectSingleNode("generatoritem/start");
-                start.InnerText = ((int)Math.Round(p.StartTime.TotalSeconds * frameRate)).ToString();
+                start.InnerText = MillisecondsToFrames(p.StartTime.TotalMilliseconds).ToString(CultureInfo.InvariantCulture);
 
                 XmlNode end = generatorItem.SelectSingleNode("generatoritem/end");
-                end.InnerText = ((int)Math.Round(p.EndTime.TotalSeconds * frameRate)).ToString();
+                end.InnerText = MillisecondsToFrames(p.EndTime.TotalMilliseconds).ToString(CultureInfo.InvariantCulture);
 
                 XmlNode text = generatorItem.SelectSingleNode("generatoritem/effect/parameter[parameterid='str']/value");
                 text.InnerText = HtmlUtil.RemoveHtmlTags(p.Text);
@@ -254,7 +194,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             _errorCount = 0;
             ResetLoadFrameRate();
-            var frameRate = LoadFrameRate;
+            double? declaredRate = null;
 
             var xml = new XmlDocument { XmlResolver = null };
             try
@@ -270,17 +210,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 subtitle.Header = header.OuterXml;
 
-                if (xml.DocumentElement.SelectSingleNode("sequence/rate") != null && xml.DocumentElement.SelectSingleNode("sequence/rate/timebase") != null)
-                {
-                    try
-                    {
-                        frameRate = double.Parse(xml.DocumentElement.SelectSingleNode("sequence/rate/timebase").InnerText, CultureInfo.InvariantCulture);
-                    }
-                    catch
-                    {
-                        frameRate = LoadFrameRate;
-                    }
-                }
+                var sequenceRate = FinalCutProXml.ReadRate(xml.DocumentElement.SelectSingleNode("sequence/rate"));
+                declaredRate = sequenceRate;
 
                 foreach (XmlNode node in xml.SelectNodes("//media/video/track"))
                 {
@@ -288,15 +219,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     {
                         foreach (XmlNode generatorItemNode in node.SelectNodes("generatoritem"))
                         {
-                            XmlNode rate = generatorItemNode.SelectSingleNode("rate");
-                            if (rate != null)
-                            {
-                                XmlNode timebase = rate.SelectSingleNode("timebase");
-                                if (timebase != null)
-                                {
-                                    frameRate = double.Parse(timebase.InnerText, CultureInfo.InvariantCulture);
-                                }
-                            }
+                            var itemRate = FinalCutProXml.ReadRate(generatorItemNode.SelectSingleNode("rate"));
+                            declaredRate ??= itemRate;
+                            var frameRate = itemRate ?? sequenceRate ?? LoadFrameRate;
 
                             double startFrame = 0;
                             double endFrame = 0;
@@ -407,7 +332,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 _errorCount = 1;
                 return;
             }
-            SetLoadFrameRate(frameRate);
+            if (declaredRate.HasValue)
+            {
+                SetLoadFrameRate(declaredRate.Value);
+            }
         }
 
     }

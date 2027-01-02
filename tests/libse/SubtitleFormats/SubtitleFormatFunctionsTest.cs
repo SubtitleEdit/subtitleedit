@@ -97,6 +97,90 @@ public class SubtitleFormatFunctionsTest
         }
     }
 
+    [Theory]
+    [InlineData(23.976, 24, "TRUE", 3603600, 86400)]
+    [InlineData(25, 25, "FALSE", 3600000, 90000)]
+    [InlineData(29.97, 30, "TRUE", 3603600, 108000)]
+    [InlineData(30, 30, "FALSE", 3600000, 108000)]
+    [InlineData(50, 50, "FALSE", 3600000, 180000)]
+    [InlineData(59.94, 60, "TRUE", 3603600, 216000)]
+    [InlineData(47.952, 48, "TRUE", 3603600, 172800)]
+    [InlineData(119.88, 120, "TRUE", 3603600, 432000)]
+    public void FinalCut7_RateAndFrameNumbersAgree(double fps, int timebase, string ntsc, int ms, int frame)
+    {
+        var general = Configuration.Settings.General;
+        var oldRate = general.CurrentFrameRate;
+        var oldSmpte = general.CurrentVideoIsSmpte;
+        try
+        {
+            general.CurrentVideoIsSmpte = false;
+            general.CurrentFrameRate = fps;
+            var subtitle = new Subtitle();
+            subtitle.Paragraphs.Add(new Paragraph("Hi", ms, ms + 1001));
+            foreach (var format in new SubtitleFormat[] { new FinalCutProXml(), new FinalCutProTestXml(), new FinalCutProTest2Xml() })
+            {
+                var xml = format.ToText(subtitle, "test");
+                Assert.Contains($"<ntsc>{ntsc}</ntsc>", xml);
+                Assert.Contains($"<timebase>{timebase}</timebase>", xml);
+                Assert.Contains($"<start>{frame}</start>", xml);
+                var loaded = new Subtitle();
+                format.LoadSubtitle(loaded, xml.SplitToLines(), null);
+                Assert.Equal(ms, Assert.Single(loaded.Paragraphs).StartTime.TotalMilliseconds, 0.001);
+            }
+        }
+        finally
+        {
+            general.CurrentFrameRate = oldRate;
+            general.CurrentVideoIsSmpte = oldSmpte;
+        }
+    }
+
+    [Fact]
+    public void FinalCut7_ItemRateDoesNotOverrideSequenceOrSiblingRate()
+    {
+        const string xml = """
+            <xmeml><sequence><rate><timebase>25</timebase></rate><media><video><track>
+            <generatoritem><rate><timebase>24</timebase></rate><start>240</start><end>264</end>
+            <effect><parameter><parameterid>str</parameterid><value>One</value></parameter></effect></generatoritem>
+            <generatoritem><start>500</start><end>525</end>
+            <effect><parameter><parameterid>str</parameterid><value>Two</value></parameter></effect></generatoritem>
+            </track></video></media></sequence></xmeml>
+            """;
+        foreach (var format in new SubtitleFormat[] { new FinalCutProXml(), new FinalCutProTestXml(), new FinalCutProTest2Xml() })
+        {
+            format.KeepDeclaredFrameRateLocal = true;
+            var loaded = new Subtitle();
+            format.LoadSubtitle(loaded, xml.SplitToLines(), null);
+            Assert.Equal(25.0, format.DeclaredFrameRate);
+            Assert.Equal(2, loaded.Paragraphs.Count);
+            Assert.Equal(10000, loaded.Paragraphs[0].StartTime.TotalMilliseconds);
+            Assert.Equal(20000, loaded.Paragraphs[1].StartTime.TotalMilliseconds);
+        }
+    }
+
+    [Fact]
+    public void FinalCut7_LongNtscSequence_UsesExactFrameRate()
+    {
+        var general = Configuration.Settings.General;
+        var oldRate = general.CurrentFrameRate;
+        var oldSmpte = general.CurrentVideoIsSmpte;
+        try
+        {
+            general.CurrentVideoIsSmpte = false;
+            general.CurrentFrameRate = 23.976;
+            var subtitle = new Subtitle();
+            subtitle.Paragraphs.Add(new Paragraph("Hi", 25025000, 25026001));
+            var xml = new FinalCutProXml().ToText(subtitle, "test");
+            Assert.Contains("<start>600000</start>", xml);
+            Assert.Contains("<duration>600024</duration>", xml);
+        }
+        finally
+        {
+            general.CurrentFrameRate = oldRate;
+            general.CurrentVideoIsSmpte = oldSmpte;
+        }
+    }
+
     [Fact]
     public void SmpteTimingFinalCutPro7XmlCountsTimeCodeFrames()
     {

@@ -53,6 +53,29 @@ public class BurnedInRectangleTests
             Rectangles = new[] { new BurnedInRectangle(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), 1100, 40, 120, 60) },
         };
         var graph = BurnedInSubtitleRemover.MakeFilterGraph(o, BurnedInSubtitleRemover.GetRectangleBoxes(o), "m.ass");
-        Assert.Contains("delogo=x=1100:y=40:w=120:h=60:enable='between(t,2,4)'", graph);
+        Assert.Contains("delogo=x=1100:y=40:w=120:h=60:enable='between(n,50,99)'", graph);
+    }
+
+    [Theory]
+    [InlineData(23.98, "24000/1001")]
+    [InlineData(23.97, "23.97")]
+    public void EncoderRate_PreservesDistinctCustomRates(double rate, string expression)
+    {
+        Assert.Equal(expression, new BurnedInRemovalOptions { FrameRate = rate }.FrameRateExpression);
+    }
+
+    [Fact]
+    public void RectangleBoxes_UseTheEncoderGridAndRoundedFrameBoundaries()
+    {
+        var options = new BurnedInRemovalOptions
+        {
+            VideoWidth = 100, VideoHeight = 50, FrameRate = 23.976,
+            Rectangles = [new BurnedInRectangle(TimeSpan.FromMilliseconds(501), TimeSpan.FromMilliseconds(3603601), 0, 0, 10, 10)],
+        };
+
+        Assert.Equal("24000/1001", options.FrameRateExpression);
+        var box = Assert.Single(BurnedInSubtitleRemover.GetRectangleBoxes(options));
+        Assert.Equal(12, box.StartFrame);
+        Assert.Equal(86400, box.EndFrame);
     }
 }

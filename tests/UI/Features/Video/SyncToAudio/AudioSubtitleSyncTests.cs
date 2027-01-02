@@ -87,7 +87,7 @@ public class AudioSubtitleSyncTests
         // Timed for 25 fps, shown on 23.976 fps video: every time code is too small by 23.976/25,
         // plus a 2 s offset on top.
         var truth = Truth(seed: 4);
-        var k = 23.976 / 25;
+        var k = (24000.0 / 1001) / 25;
         var wrong = Transform(truth, k, 2);
 
         var result = AudioSubtitleSync.Find(Speech(truth), wrong, new AudioSubtitleSync.Options(VideoFrameRate: 23.976), cancellationToken: TestContext.Current.CancellationToken);
@@ -96,7 +96,7 @@ public class AudioSubtitleSyncTests
         Assert.True(result.IsFrameRateChanged);
         Assert.Equal(25, result.FromFrameRate);
         Assert.Equal(23.976, result.ToFrameRate);
-        Assert.Equal(1 / k, result.Ratio, 0.0005);
+        Assert.Equal(1 / k, result.Ratio, 12);
         Assert.Equal(-2 / k, result.OffsetSeconds, 0.05);
     }
 

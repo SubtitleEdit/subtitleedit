@@ -1,4 +1,6 @@
 using Nikse.SubtitleEdit.UiLogic.Export;
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using SkiaSharp;
 
 namespace LibUiLogicTests.Export;
@@ -92,5 +94,46 @@ public class ExportHandlerBdnXmlTests : IDisposable
         Assert.Equal(thirtyTwoBit, eightBit);
         Assert.Contains("<Graphic Width=\"300\" Height=\"80\"", eightBit);
         Assert.Contains("NumberofEvents=\"2\"", eightBit);
+    }
+
+    [Fact]
+    public void Dost_DeclaresTheSelected48FpsRate()
+    {
+        var handler = new ExportHandlerDost();
+        var cue = Cue(0, "Hi", 500, 1000);
+        cue.FramesPerSecond = 48;
+        handler.WriteHeader(_dir, cue);
+        handler.WriteParagraph(cue);
+        handler.WriteFooter();
+
+        var text = File.ReadAllText(Path.Combine(_dir, "index.dost"));
+        Assert.Contains("$DROP=48000", text);
+        Assert.Contains("00:00:00:24", text);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void NonDropImages_CarryIntoTheNextSecondAndRoundTripAtNtscRate(bool bdn)
+    {
+        IExportHandler handler = bdn ? new ExportHandlerBdnXml() : new ExportHandlerDost();
+        var cue = Cue(0, "Hi", 3603599, 3604101);
+        cue.FramesPerSecond = 23.976;
+        handler.WriteHeader(_dir, cue);
+        handler.WriteParagraph(cue);
+        handler.WriteFooter();
+
+        var path = Path.Combine(_dir, bdn ? "index.xml" : "index.dost");
+        var text = File.ReadAllText(path);
+        Assert.Contains("01:00:00:00", text);
+        Assert.Contains("01:00:00:12", text);
+        SubtitleFormat format = bdn ? new BdnXml() : new Dost();
+        format.BatchMode = true;
+        format.KeepDeclaredFrameRateLocal = true;
+        var subtitle = new Subtitle();
+        format.LoadSubtitle(subtitle, text.SplitToLines(), path);
+        var line = Assert.Single(subtitle.Paragraphs);
+        Assert.Equal(3603600, line.StartTime.TotalMilliseconds);
+        Assert.InRange(line.EndTime.TotalMilliseconds, 3604100, 3604101);
     }
 }

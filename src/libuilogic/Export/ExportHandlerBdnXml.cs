@@ -1,4 +1,5 @@
 ﻿using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System.Globalization;
 using System.Text;
 using System.Xml;
@@ -201,26 +202,6 @@ public class ExportHandlerBdnXml : IExportHandler
         return sb.ToString().Replace(" encoding=\"utf-16\"", " encoding=\"utf-8\"").Trim(); // "replace hack" due to missing encoding (encoding only works if it's the only parameter...)
     }
 
-    private string ToHHMMSSFF(TimeCode timeCode)
-    {
-        var ms = timeCode.TotalMilliseconds;
-        if (!Configuration.Settings.General.CurrentVideoIsSmpte && ((decimal)_frameRate) % 1 != 0)
-        {
-            ms /= 1.001;
-        }
-
-        var tc = new TimeCode(ms);
-        return $"{tc.Hours:00}:{tc.Minutes:00}:{tc.Seconds:00}:{MillisecondsToFramesMaxFrameRate(tc.Milliseconds):00}";
-    }
-
-    private int MillisecondsToFramesMaxFrameRate(double milliseconds)
-    {
-        int frames = (int)Math.Round(milliseconds / (TimeCode.BaseUnit / _frameRate));
-        if (frames >= _frameRate)
-        {
-            frames = (int)(_frameRate - 0.01);
-        }
-
-        return frames;
-    }
+    private string ToHHMMSSFF(TimeCode timeCode) =>
+        SmpteTiming.ToNonDropTimeCode(timeCode.TotalMilliseconds, _frameRate);
 }
