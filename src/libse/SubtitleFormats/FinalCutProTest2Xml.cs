@@ -15,62 +15,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string Name => "Final Cut Pro Test2 Xml";
 
-        public static string GetFrameRateAsString()
-        {
-            if (Configuration.Settings.General.CurrentFrameRate < 24)
-            {
-                return "24"; // ntsc 23.976
-            }
+        public static string GetFrameRateAsString() => FinalCutProXml.GetFrameRateAsString();
 
-            if (Configuration.Settings.General.CurrentFrameRate < 25)
-            {
-                return "24";
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 29)
-            {
-                return "25";
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 30)
-            {
-                return "30"; // ntsc 29.97
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 40)
-            {
-                return "30";
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 60)
-            {
-                return "60"; // ntsc 59.94
-            }
-
-            return "60";
-        }
-
-        public static string GetNtsc()
-        {
-            if (Configuration.Settings.General.CurrentFrameRate < 24)
-            {
-                return "TRUE"; // ntsc 23.976
-            }
-
-            if (Configuration.Settings.General.CurrentFrameRate < 25)
-            {
-                return "FALSE";
-            }
-
-            return "TRUE";
-        }
+        public static string GetNtsc() => FinalCutProXml.GetNtsc();
 
         public override string ToText(Subtitle subtitle, string title)
         {
             int duration = 0;
             if (subtitle.Paragraphs.Count > 0)
             {
-                duration = (int)Math.Round(subtitle.Paragraphs[subtitle.Paragraphs.Count - 1].EndTime.TotalSeconds * ToTimeCodeFrameRate(Configuration.Settings.General.CurrentFrameRate));
+                duration = MillisecondsToFrames(subtitle.Paragraphs[subtitle.Paragraphs.Count - 1].EndTime.TotalMilliseconds);
             }
 
             string seString = "Subtitle Edit at " + DateTime.Now.ToShortDateString() + " " + DateTime.Now.ToShortTimeString();
@@ -78,7 +32,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 "<?xml version=\"1.0\" encoding=\"utf-8\" ?>" + Environment.NewLine +
                 "<xmeml version=\"5\">" + Environment.NewLine +
                 "   <sequence id=\"" + seString + "\">" + Environment.NewLine +
-                "       <uuid>EC466A7D-8B45-4682-9978-D15D630C882E</uuid><updatebehavior>add</updatebehavior><name>" + seString + "</name><duration>" + duration + "</duration><rate><ntsc>" + GetNtsc() + @"</ntsc><timebase>" + GetFrameRateAsString() + @"</timebase></rate><timecode><rate><ntsc>" + GetNtsc() + @"</ntsc><timebase>" + GetFrameRateAsString() + @"</timebase></rate><string>01:00:00:00</string><frame>90000</frame><source>source</source><displayformat>NDF</displayformat></timecode><in>-1</in><out>-1</out><media><video><format><samplecharacteristics><width>1920</width><height>1080</height><anamorphic>FALSE</anamorphic><pixelaspectratio>Square</pixelaspectratio><fielddominance>none</fielddominance><rate><ntsc>FALSE</ntsc><timebase>25</timebase></rate><colordepth>24</colordepth><codec><name>Apple ProRes 422</name><appspecificdata><appname>Final Cut Pro</appname><appmanufacturer>Apple Inc.</appmanufacturer><appversion>7.0</appversion><data><qtcodec><codecname>Apple ProRes 422</codecname><codectypename>Apple ProRes 422 (HQ)</codectypename><codectypecode>apch</codectypecode><codecvendorcode>appl</codecvendorcode><spatialquality>1024</spatialquality><temporalquality>0</temporalquality><keyframerate>0</keyframerate><datarate>0</datarate></qtcodec></data></appspecificdata></codec></samplecharacteristics><appspecificdata><appname>Final Cut Pro</appname><appmanufacturer>Apple Inc.</appmanufacturer><appversion>7.0</appversion><data><fcpimageprocessing><useyuv>TRUE</useyuv><usesuperwhite>FALSE</usesuperwhite><rendermode>Float10BPP</rendermode></fcpimageprocessing></data></appspecificdata></format><track><enabled>TRUE</enabled><locked>FALSE</locked></track>" + Environment.NewLine +
+                "       <uuid>EC466A7D-8B45-4682-9978-D15D630C882E</uuid><updatebehavior>add</updatebehavior><name>" + seString + "</name><duration>" + duration + "</duration><rate><ntsc>" + GetNtsc() + @"</ntsc><timebase>" + GetFrameRateAsString() + @"</timebase></rate><timecode><rate><ntsc>" + GetNtsc() + @"</ntsc><timebase>" + GetFrameRateAsString() + @"</timebase></rate><string>01:00:00:00</string><frame>90000</frame><source>source</source><displayformat>NDF</displayformat></timecode><in>-1</in><out>-1</out><media><video><format><samplecharacteristics><width>1920</width><height>1080</height><anamorphic>FALSE</anamorphic><pixelaspectratio>Square</pixelaspectratio><fielddominance>none</fielddominance><rate><ntsc>" + GetNtsc() + @"</ntsc><timebase>" + GetFrameRateAsString() + @"</timebase></rate><colordepth>24</colordepth><codec><name>Apple ProRes 422</name><appspecificdata><appname>Final Cut Pro</appname><appmanufacturer>Apple Inc.</appmanufacturer><appversion>7.0</appversion><data><qtcodec><codecname>Apple ProRes 422</codecname><codectypename>Apple ProRes 422 (HQ)</codectypename><codectypecode>apch</codectypecode><codecvendorcode>appl</codecvendorcode><spatialquality>1024</spatialquality><temporalquality>0</temporalquality><keyframerate>0</keyframerate><datarate>0</datarate></qtcodec></data></appspecificdata></codec></samplecharacteristics><appspecificdata><appname>Final Cut Pro</appname><appmanufacturer>Apple Inc.</appmanufacturer><appversion>7.0</appversion><data><fcpimageprocessing><useyuv>TRUE</useyuv><usesuperwhite>FALSE</usesuperwhite><rendermode>Float10BPP</rendermode></fcpimageprocessing></data></appspecificdata></format><track><enabled>TRUE</enabled><locked>FALSE</locked></track>" + Environment.NewLine +
                 "       <track></track>" +
                 "</video><audio><format><samplecharacteristics><depth>16</depth><samplerate>48000</samplerate></samplecharacteristics></format><outputs><group><index>1</index><numchannels>2</numchannels><downmix>0</downmix><channel><index>1</index></channel><channel><index>2</index></channel></group></outputs><in>-1</in><out>-1</out><track><enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>1</outputchannelindex></track><track><enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>2</outputchannelindex></track><track><enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>1</outputchannelindex></track><track><enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>2</outputchannelindex></track><filter><effect><name>Audio Levels</name><effectid>audiolevels</effectid><effectcategory>audiolevels</effectcategory><effecttype>audiolevels</effecttype><mediatype>audio</mediatype><parameter><name>Level</name><parameterid>level</parameterid><valuemin>0</valuemin><valuemax>3.98109</valuemax><value>1</value></parameter></effect></filter></audio></media></sequence></xmeml>";
 
@@ -131,12 +85,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 generatorItem.InnerXml = xmlTrackStructure.Replace("[NUMBER]", number.ToString()).Replace("[FONTSTYLE]", fontStyle).Replace("[FONTSIZE]", Configuration.Settings.SubtitleSettings.FcpFontSize.ToString(CultureInfo.InvariantCulture));
 
-                double frameRate = ToTimeCodeFrameRate(Configuration.Settings.General.CurrentFrameRate);
                 XmlNode start = generatorItem.SelectSingleNode("generatoritem/start");
-                start.InnerText = ((int)Math.Round(p.StartTime.TotalSeconds * frameRate)).ToString();
+                start.InnerText = MillisecondsToFrames(p.StartTime.TotalMilliseconds).ToString(CultureInfo.InvariantCulture);
 
                 XmlNode end = generatorItem.SelectSingleNode("generatoritem/end");
-                end.InnerText = ((int)Math.Round(p.EndTime.TotalSeconds * frameRate)).ToString();
+                end.InnerText = MillisecondsToFrames(p.EndTime.TotalMilliseconds).ToString(CultureInfo.InvariantCulture);
 
                 XmlNode text = generatorItem.SelectSingleNode("generatoritem/effect/parameter[parameterid='str']/value");
                 text.InnerText = HtmlUtil.RemoveHtmlTags(p.Text);
@@ -150,22 +103,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             xmlAsText = xmlAsText.Replace("xmeml[]", "xmeml");
             xmlAsText = xmlAsText.Replace(newLine, "&#13;");
             return xmlAsText;
-        }
-
-        /// <summary>
-        /// A Final Cut rate is a whole "timebase" plus an "ntsc" flag: timebase 24 with ntsc
-        /// TRUE means 23.976. Ignoring the flag read every NTSC file 0.1% too fast and flipped
-        /// the flag to FALSE on the next save.
-        /// </summary>
-        private static double ApplyNtsc(double timebase, XmlNode rateNode)
-        {
-            var ntsc = rateNode?.SelectSingleNode("ntsc")?.InnerText;
-            if (!string.IsNullOrEmpty(ntsc) && ntsc.Trim().Equals("TRUE", StringComparison.OrdinalIgnoreCase))
-            {
-                return timebase * 1000.0 / 1001.0;
-            }
-
-            return timebase;
         }
 
         public override bool IsMine(List<string> lines, string fileName)
@@ -183,7 +120,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             _errorCount = 0;
             ResetLoadFrameRate();
-            var frameRate = LoadFrameRate;
+            double? declaredRate = null;
 
             var xml = new XmlDocument { XmlResolver = null };
             try
@@ -199,19 +136,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 subtitle.Header = header.OuterXml;
 
-                if (xml.DocumentElement.SelectSingleNode("sequence/rate") != null && xml.DocumentElement.SelectSingleNode("sequence/rate/timebase") != null)
-                {
-                    try
-                    {
-                        frameRate = ApplyNtsc(
-                            double.Parse(xml.DocumentElement.SelectSingleNode("sequence/rate/timebase").InnerText, CultureInfo.InvariantCulture),
-                            xml.DocumentElement.SelectSingleNode("sequence/rate"));
-                    }
-                    catch
-                    {
-                        frameRate = LoadFrameRate;
-                    }
-                }
+                var sequenceRate = FinalCutProXml.ReadRate(xml.DocumentElement.SelectSingleNode("sequence/rate"));
+                declaredRate = sequenceRate;
 
                 foreach (XmlNode node in xml.SelectNodes("//video/track"))
                 {
@@ -219,12 +145,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     {
                         foreach (XmlNode generatorItemNode in node.SelectNodes("generatoritem"))
                         {
-                            XmlNode rate = generatorItemNode.SelectSingleNode("rate");
-                            XmlNode timebase = rate?.SelectSingleNode("timebase");
-                            if (timebase != null)
-                            {
-                                frameRate = ApplyNtsc(double.Parse(timebase.InnerText, CultureInfo.InvariantCulture), rate);
-                            }
+                            var itemRate = FinalCutProXml.ReadRate(generatorItemNode.SelectSingleNode("rate"));
+                            declaredRate ??= itemRate;
+                            var frameRate = itemRate ?? sequenceRate ?? LoadFrameRate;
 
                             double startFrame = 0;
                             double endFrame = 0;
@@ -335,7 +258,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 _errorCount = 1;
                 return;
             }
-            SetLoadFrameRate(frameRate);
+            if (declaredRate.HasValue)
+            {
+                SetLoadFrameRate(declaredRate.Value);
+            }
         }
 
     }

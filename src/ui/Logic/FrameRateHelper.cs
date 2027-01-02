@@ -97,4 +97,28 @@ public static class FrameRateHelper
 
         return text;
     }
+
+    /// <summary>
+    /// The NTSC rates are given as exact fractions - "fps=29.97" is not 30000/1001, and the joins
+    /// would slowly walk off the frames of the input.
+    /// </summary>
+    internal static (string Expression, double Value) ForFfmpeg(double frameRate)
+    {
+        if (frameRate <= 0 || double.IsNaN(frameRate) || double.IsInfinity(frameRate))
+        {
+            return (string.Empty, 0);
+        }
+
+        foreach (var numerator in new[] { 24000, 30000, 48000, 60000, 120000 })
+        {
+            var ntsc = numerator / 1001.0;
+            if (Math.Abs(frameRate - ntsc) < 0.001 || frameRate == Math.Round(ntsc, 2))
+            {
+                return ($"{numerator}/1001", ntsc);
+            }
+        }
+
+        var expression = frameRate.ToString("0.######", CultureInfo.InvariantCulture);
+        return (expression, double.Parse(expression, CultureInfo.InvariantCulture));
+    }
 }

@@ -26,7 +26,7 @@ public class NetflixCheckBridgeGaps : INetflixQualityChecker
             return;
         }
 
-        double twoFramesGap = 1000.0 / controller.FrameRate * 2.0;
+        double twoFramesGap = 1000.0 / SubtitleFormat.GetTimeCodeFrameRate(controller.FrameRate) * 2.0;
         int halfSecGap = (int)Math.Round(controller.FrameRate / 2, MidpointRounding.AwayFromZero);
 
         for (int index = 0; index < subtitle.Paragraphs.Count; index++)

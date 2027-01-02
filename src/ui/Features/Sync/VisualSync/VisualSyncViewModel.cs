@@ -818,7 +818,7 @@ public partial class VisualSyncViewModel : ObservableObject
     /// <summary>The main window's video seek commands with their default keys and step in seconds.</summary>
     private static IEnumerable<(string ActionName, string[] DefaultKeys, double Seconds)> GetVideoSeekShortcuts()
     {
-        var frameSeconds = Se.Settings.General.CurrentFrameRate >= 10 ? 1.0 / Se.Settings.General.CurrentFrameRate : 0.04;
+        var frameSeconds = Se.Settings.General.CurrentFrameRate >= 1 ? FrameGrid.DurationSeconds(Se.Settings.General.CurrentFrameRate) : 0.04;
         var video = Se.Settings.Video;
         yield return (nameof(MainViewModel.VideoOneSecondBackCommand), [nameof(Key.Left)], -1.0);
         yield return (nameof(MainViewModel.VideoOneSecondForwardCommand), [nameof(Key.Right)], 1.0);

@@ -220,7 +220,7 @@ public partial class ChangeFrameRateViewModel : ObservableObject
     /// </summary>
     internal static double GetFrameRateRatio(double fromFrameRate, double toFrameRate)
     {
-        return SubtitleFormat.GetFrameForCalculation(fromFrameRate) / SubtitleFormat.GetFrameForCalculation(toFrameRate);
+        return SubtitleFormat.GetFrameRateRatio(fromFrameRate, toFrameRate);
     }
 
     internal static void ChangeFrameRate(ObservableCollection<SubtitleLineViewModel> subtitles, double fromFrameRate, double toFrameRate)

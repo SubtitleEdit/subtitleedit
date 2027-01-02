@@ -627,14 +627,8 @@ public partial class BinaryEditViewModel : ObservableObject
             return;
         }
 
-        if (Se.Settings.General.CurrentFrameRate >= 10)
-        {
-            var frameInMs = (int)Math.Round(1000.0 / Se.Settings.General.CurrentFrameRate, MidpointRounding.AwayFromZero);
-            MoveVideoPositionMs(-frameInMs);
-            return;
-        }
-
-        MoveVideoPositionMs(-40);
+        var fps = Se.Settings.General.CurrentFrameRate;
+        MoveVideoPositionMs(-1000.0 * FrameGrid.DurationSeconds(fps >= 1 ? fps : 25));
     }
 
     [RelayCommand]
@@ -647,14 +641,8 @@ public partial class BinaryEditViewModel : ObservableObject
             return;
         }
 
-        if (Se.Settings.General.CurrentFrameRate >= 10)
-        {
-            var frameInMs = (int)Math.Round(1000.0 / Se.Settings.General.CurrentFrameRate, MidpointRounding.AwayFromZero);
-            MoveVideoPositionMs(frameInMs);
-            return;
-        }
-
-        MoveVideoPositionMs(40);
+        var fps = Se.Settings.General.CurrentFrameRate;
+        MoveVideoPositionMs(1000.0 * FrameGrid.DurationSeconds(fps >= 1 ? fps : 25));
     }
 
     private VideoPlayerControl? GetVideoPlayerControl()
@@ -711,7 +699,7 @@ public partial class BinaryEditViewModel : ObservableObject
     }
 
 
-    private void MoveVideoPositionMs(int ms)
+    private void MoveVideoPositionMs(double ms)
     {
         var vp = GetVideoPlayerControl();
         if (vp == null || string.IsNullOrEmpty(vp.VideoPlayer.FileName))

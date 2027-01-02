@@ -36,6 +36,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
     /// <summary>Shared "none" list - the beautifier only reads it, and the preview re-runs often.</summary>
     private static readonly List<double> NoTimeCodes = new List<double>();
     private double _frameRate = 25.0;
+    private double TimingRate => SubtitleFormat.GetTimeCodeFrameRate(_frameRate);
     private double _videoDurationSeconds;
     private double _timelineOffsetMs;
     private string _videoFileName = string.Empty;
@@ -377,7 +378,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         {
             var minGapMs = Configuration.Settings.General.MinimumMillisecondsBetweenLines;
             var expected = prev.EndTime.TotalMilliseconds + minGapMs;
-            var halfFrame = (1.0 / _frameRate) * 500.0;
+            var halfFrame = (1.0 / TimingRate) * 500.0;
             if (Math.Abs(beautified.StartTime.TotalMilliseconds - expected) <= halfFrame)
             {
                 return Se.Language.Tools.BeautifyTimeCodes.MinGapEnforced;
@@ -404,7 +405,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         {
             var minGapMs = Configuration.Settings.General.MinimumMillisecondsBetweenLines;
             var expected = next.StartTime.TotalMilliseconds - minGapMs;
-            var halfFrame = (1.0 / _frameRate) * 500.0;
+            var halfFrame = (1.0 / TimingRate) * 500.0;
             if (Math.Abs(beautified.EndTime.TotalMilliseconds - expected) <= halfFrame)
             {
                 return Se.Language.Tools.BeautifyTimeCodes.MinGapEnforced;
@@ -421,7 +422,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
             return null;
         }
 
-        var oneFrame = 1.0 / _frameRate;
+        var oneFrame = 1.0 / TimingRate;
         var refSec = isOutCue ? beautifiedT.TotalSeconds + oneFrame : beautifiedT.TotalSeconds;
         foreach (var sc in _shotChanges)
         {
@@ -435,10 +436,20 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
 
     private string? DetectFrameSnap(TimeSpan originalT, TimeSpan beautifiedT)
     {
-        var origFrames = originalT.TotalSeconds * _frameRate;
-        var newFrames = beautifiedT.TotalSeconds * _frameRate;
-        var origAligned = Math.Abs(origFrames - Math.Round(origFrames)) < 0.05;
-        var newAligned = Math.Abs(newFrames - Math.Round(newFrames)) < 0.05;
+        bool Aligned(TimeSpan time)
+        {
+            var codes = ActiveTimeCodes();
+            if (codes.Count == 0)
+            {
+                return FrameGridSnap.IsOnFrame(time.TotalMilliseconds, _frameRate, _timelineOffsetMs);
+            }
+
+            var seconds = time.TotalSeconds - _timelineOffsetMs / TimeCode.BaseUnit;
+            return Math.Abs(codes[codes.ClosestIndexTo(seconds)] - seconds) <= 0.000500001;
+        }
+
+        var origAligned = Aligned(originalT);
+        var newAligned = Aligned(beautifiedT);
         if (newAligned && !origAligned)
         {
             return Se.Language.Tools.BeautifyTimeCodes.SnappedToFrame;
@@ -457,7 +468,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
 
         var minMs = Configuration.Settings.General.SubtitleMinimumDisplayMilliseconds;
         var maxMs = Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds;
-        var tol = _frameRate > 0 ? 1000.0 / _frameRate * 0.5 : 5.0; // half-frame tolerance
+        var tol = _frameRate > 0 ? 1000.0 / TimingRate * 0.5 : 5.0; // half-frame tolerance
 
         if (oldDuration < minMs && Math.Abs(newDuration - minMs) <= tol)
         {
@@ -480,7 +491,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         var absMs = Math.Abs(ms);
         if (_frameRate > 0)
         {
-            var frames = absMs * _frameRate / 1000.0;
+            var frames = absMs * TimingRate / 1000.0;
             return $"({sign}{absMs:0} ms / {sign}{frames:0.#} f)";
         }
         return $"({sign}{absMs:0} ms)";

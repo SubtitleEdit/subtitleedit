@@ -467,4 +467,27 @@ public class FrameNudgeGapTests : IDisposable
         Se.Settings.General.UseFrameMode = true;
         return result;
     }
+
+    [AvaloniaFact]
+    public void RepeatedFrameNudges_PreserveRelativeTimingAt23976()
+    {
+        var (window, vm) = TwoLines(2000, fps: 23.976);
+        vm.SelectedSubtitle = vm.Subtitles[0];
+        Dispatcher.UIThread.RunJobs();
+        for (var i = 0; i < 24; i++)
+        {
+            vm.MoveEndOneFrameForwardCommand.Execute(null);
+        }
+
+        Assert.Equal(4001, vm.Subtitles[0].EndTime.TotalMilliseconds);
+        for (var i = 0; i < 24; i++)
+        {
+            vm.MoveAllLinesOneFrameForwardCommand.Execute(null);
+        }
+
+        Assert.Equal(2001, vm.Subtitles[0].StartTime.TotalMilliseconds);
+        Assert.Equal(5002, vm.Subtitles[0].EndTime.TotalMilliseconds);
+        Assert.Equal(6001, vm.Subtitles[1].StartTime.TotalMilliseconds);
+        window.Close();
+    }
 }

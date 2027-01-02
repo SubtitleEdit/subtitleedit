@@ -3,6 +3,7 @@ using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic;
 using System;
@@ -36,7 +37,7 @@ public partial class MinGapCalculateViewModel : ObservableObject
     public bool OkPressed { get; private set; }
 
     /// <summary>Result of the calculation - the value the caller should adopt when OK was pressed.</summary>
-    public int MinGapMs => (int)Math.Round(1000.0 / GetFrameRate() * (Frames ?? 0));
+    public int MinGapMs => SubtitleFormat.FramesToMilliseconds(Frames ?? 0, GetFrameRate());
 
     public string CalculationText => string.Format(
         Se.Language.Options.Settings.MinGapCalculateXFramesAtYGivesZMs,

@@ -216,7 +216,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.MaterialExchangeFormat
                 return;
             }
 
-            var frameRate = _editRate > 0 ? _editRate : Configuration.Settings.General.CurrentFrameRate;
+            var frameRate = _editRate > 0 ? _editRate : SubtitleFormats.SubtitleFormat.GetFrameForCalculation(Configuration.Settings.General.CurrentFrameRate);
             var timeMs = (long)Math.Round(_ancFrameIndex * 1000.0 / frameRate);
             _ancFrameIndex++;
 

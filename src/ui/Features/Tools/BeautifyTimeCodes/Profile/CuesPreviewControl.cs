@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Config;
 using System;
 using System.Globalization;
@@ -74,7 +75,7 @@ public sealed class CuesPreviewControl : Control
         // Background (gap area) — lighter than the dark-mode window background so paragraph blocks stand out
         context.FillRectangle(BackgroundBrush, rect);
 
-        var pxPerFrame = w / (_frameRate * WindowSeconds);
+        var pxPerFrame = w / (SubtitleFormat.GetTimeCodeFrameRate(_frameRate) * WindowSeconds);
         var center = w / 2.0;
 
         // Green zones
@@ -125,8 +126,8 @@ public sealed class CuesPreviewControl : Control
         context.FillRectangle(ShotChangeBrush, new Rect(center - 1.5, 0, 3, h));
     }
 
-    private double GetLeftOutCueMs() => 3000 - _leftGap * (1000.0 / _frameRate);
-    private double GetRightInCueMs() => 3000 + _rightGap * (1000.0 / _frameRate);
+    private double GetLeftOutCueMs() => 3000 - _leftGap * (1000.0 / SubtitleFormat.GetTimeCodeFrameRate(_frameRate));
+    private double GetRightInCueMs() => 3000 + _rightGap * (1000.0 / SubtitleFormat.GetTimeCodeFrameRate(_frameRate));
 
     private void DrawLabel(DrawingContext context, Typeface typeface, IBrush brush,
         double x, double y, double maxW, double maxH, double startMs, double endMs)

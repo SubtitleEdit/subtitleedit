@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic.Media;
 using Nikse.SubtitleEdit.UiLogic.Common;
 using System;
@@ -266,7 +267,7 @@ public static class AudioSubtitleSync
             {
                 foreach (var to in StandardFrameRates)
                 {
-                    var ratio = from / to;
+                    var ratio = SubtitleFormat.GetFrameRateRatio(from, to);
                     if (Math.Abs(ratio - 1) < 1e-6 || ratios.Any(c => Math.Abs(c.Ratio - ratio) < 1e-4))
                     {
                         continue;
@@ -288,7 +289,7 @@ public static class AudioSubtitleSync
                     {
                         foreach (var to in StandardFrameRates)
                         {
-                            if (Math.Abs(from / to - ratio) < 1e-4 && Math.Abs(to - options.VideoFrameRate) < Math.Abs(named.To - options.VideoFrameRate))
+                            if (Math.Abs(SubtitleFormat.GetFrameRateRatio(from, to) - ratio) < 1e-4 && Math.Abs(to - options.VideoFrameRate) < Math.Abs(named.To - options.VideoFrameRate))
                             {
                                 named = (ratio, from, to);
                             }

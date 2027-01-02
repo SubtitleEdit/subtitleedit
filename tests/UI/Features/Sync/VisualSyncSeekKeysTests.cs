@@ -109,4 +109,14 @@ public class VisualSyncSeekKeysTests : IDisposable
                 nameof(MainViewModel.VideoMoveCustom3BackCommand) or nameof(MainViewModel.VideoMoveCustom3ForwardCommand) or
                 nameof(MainViewModel.VideoMoveCustom4BackCommand) or nameof(MainViewModel.VideoMoveCustom4ForwardCommand));
     }
+
+    [Fact]
+    public void FrameShortcut_UsesExactDuration()
+    {
+        RemoveXMsBindings();
+        Se.Settings.General.CurrentFrameRate = 23.976;
+        Se.Settings.Shortcuts.Add(new SeShortCut(nameof(MainViewModel.VideoOneFrameForwardCommand), ["Ctrl", "Right"]));
+        var step = VisualSyncViewModel.GetSeekSeconds(Press(Key.Right, KeyModifiers.Control));
+        Assert.Equal(1.001, step!.Value * 24, 9);
+    }
 }

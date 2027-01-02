@@ -23,7 +23,7 @@ public class NetflixCheckTwoFramesGap : INetflixQualityChecker
             return;
         }
 
-        double twoFramesGap = 1000.0 / controller.FrameRate * 2.0;
+        double twoFramesGap = 1000.0 / SubtitleFormat.GetTimeCodeFrameRate(controller.FrameRate) * 2.0;
 
         for (int index = 0; index < subtitle.Paragraphs.Count; index++)
         {

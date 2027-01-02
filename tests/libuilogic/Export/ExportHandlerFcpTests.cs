@@ -147,4 +147,18 @@ public class ExportHandlerFcpTests : IDisposable
         Assert.Equal(SKColors.White, bitmap.GetPixel(1280 / 2, 720 - 50 - 1));
         Assert.Equal(0, bitmap.GetPixel(0, 0).Alpha);
     }
+
+    [Fact]
+    public void SequenceDuration_UsesTheSameExactRateAsTheLastImage()
+    {
+        var handler = new ExportHandlerFcp();
+        var cue = Cue(0, 25025000, 25026001, 23.976);
+        handler.WriteHeader(_dir, cue);
+        handler.WriteParagraph(cue);
+        handler.WriteFooter();
+
+        var xml = File.ReadAllText(Path.Combine(_dir, "fcpxml_export.xml"));
+        Assert.Contains("<duration>600024</duration>", xml);
+        Assert.Contains("<end>600024</end>", xml);
+    }
 }

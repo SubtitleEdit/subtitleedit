@@ -59,7 +59,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         {
             _errorCount = 0;
 
-
             var xmlString = JoinLines(lines);
             if (!xmlString.Contains("<BDN"))
             {
@@ -77,25 +76,39 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return;
             }
 
-            char[] splitChars = { ':', ';' };
-
-            var convertToSmpte = false;
+            var frameRate = 0.0;
             var dropFrameBase = 0;
             var frameRateElement = xml.DocumentElement.SelectSingleNode("Description/Format");
             if (frameRateElement?.Attributes["FrameRate"] != null)
             {
                 if (decimal.TryParse(frameRateElement.Attributes["FrameRate"].InnerText, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var fr))
                 {
-                    convertToSmpte = fr % 1 != 0;
+                    if (fr > 0)
+                    {
+                        frameRate = (double)fr;
+                    }
 
                     // Drop-frame time codes only exist for 29.97 and 59.94
                     var nominal = (int)Math.Round(fr);
-                    if (convertToSmpte && (nominal == 30 || nominal == 60) &&
+                    if (fr % 1 != 0 && (nominal == 30 || nominal == 60) &&
                         string.Equals(frameRateElement.Attributes["DropFrame"]?.InnerText, "true", StringComparison.OrdinalIgnoreCase))
                     {
                         dropFrameBase = nominal;
                     }
                 }
+            }
+
+            double Decode(string value)
+            {
+                if (dropFrameBase > 0)
+                {
+                    return DecodeDropFrameTimeCode(value, dropFrameBase);
+                }
+
+                // Without a declared rate, keep the legacy project-clock interpretation.
+                return frameRate > 0
+                    ? SmpteTiming.FromNonDropTimeCode(value, frameRate)
+                    : DecodeTimeCodeFramesFourParts(value.Split(':', ';')).TotalMilliseconds;
             }
 
             var textBuilder = new StringBuilder();
@@ -117,9 +130,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         textBuilder.AppendLine(graphic.InnerText);
                     }
 
-                    var p = dropFrameBase > 0
-                        ? new Paragraph(textBuilder.ToString().Trim(), DecodeDropFrameTimeCode(start, dropFrameBase), DecodeDropFrameTimeCode(end, dropFrameBase))
-                        : new Paragraph(textBuilder.ToString().Trim(), DecodeTimeCodeFrames(start, splitChars).TotalMilliseconds, DecodeTimeCodeFrames(end, splitChars).TotalMilliseconds);
+                    var p = new Paragraph(textBuilder.ToString().Trim(), Decode(start), Decode(end));
                     if (node.Attributes["Forced"] != null && node.Attributes["Forced"].Value.Equals("true", StringComparison.OrdinalIgnoreCase))
                     {
                         p.Forced = true;
@@ -136,15 +147,6 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 {
                     System.Diagnostics.Debug.WriteLine(ex.Message);
                     _errorCount++;
-                }
-            }
-
-            if (convertToSmpte && dropFrameBase == 0)
-            {
-                foreach (var p in subtitle.Paragraphs)
-                {
-                    p.StartTime.TotalMilliseconds *= 1.001;
-                    p.EndTime.TotalMilliseconds *= 1.001;
                 }
             }
 

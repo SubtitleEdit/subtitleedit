@@ -128,11 +128,10 @@ public class ExportHandlerFcp : IExportHandler
 
         var (timeBase, ntsc) = GetTimeBaseAndNtsc();
 
-        var duration = SubtitleFormat.MillisecondsToFrames(param.EndTime.TotalMilliseconds - param.StartTime.TotalMilliseconds, FrameRate);
         var start = SubtitleFormat.MillisecondsToFrames(param.StartTime.TotalMilliseconds, FrameRate);
         var end = SubtitleFormat.MillisecondsToFrames(param.EndTime.TotalMilliseconds, FrameRate);
 
-        template = template.Replace("[DURATION]", duration.ToString(CultureInfo.InvariantCulture));
+        template = template.Replace("[DURATION]", (end - start).ToString(CultureInfo.InvariantCulture));
         template = template.Replace("[IN]", start.ToString(CultureInfo.InvariantCulture));
         template = template.Replace("[OUT]", end.ToString(CultureInfo.InvariantCulture));
         template = template.Replace("[START]", start.ToString(CultureInfo.InvariantCulture));
@@ -147,7 +146,7 @@ public class ExportHandlerFcp : IExportHandler
         var duration = 0;
         if (_imagesSavedCount > 0)
         {
-            duration = (int)Math.Round(_endTime.TotalSeconds * FrameRate);
+            duration = SubtitleFormat.MillisecondsToFrames(_endTime.TotalMilliseconds, FrameRate);
         }
 
         var s = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" + Environment.NewLine +
@@ -230,7 +229,7 @@ public class ExportHandlerFcp : IExportHandler
         var (timeBase, ntsc) = GetTimeBaseAndNtsc();
         s = s.Replace("[TIMEBASE]", timeBase.ToString(CultureInfo.InvariantCulture));
         s = s.Replace("[NTSC]", ntsc);
-        s = s.Replace("[DISPLAYFORMAT]", ntsc == "TRUE" ? "DF" : "NDF"); //Non Drop Frame or Drop Frame
+        s = s.Replace("[DISPLAYFORMAT]", ntsc == "TRUE" && timeBase % 30 == 0 ? "DF" : "NDF"); //Non Drop Frame or Drop Frame
 
         // The sequence was hardcoded to 1920x1080 no matter which resolution was exported.
         s = s.Replace("[WIDTH]", _width.ToString(CultureInfo.InvariantCulture));
@@ -262,23 +261,6 @@ public class ExportHandlerFcp : IExportHandler
     /// The xmeml time base (a whole number of frames per second) and NTSC flag for
     /// <see cref="FrameRate"/> - 29.97 is the 30 time base with NTSC pull-down, and so on.
     /// </summary>
-    private (int TimeBase, string Ntsc) GetTimeBaseAndNtsc()
-    {
-        if (Math.Abs(FrameRate - 29.97) < 0.01)
-        {
-            return (30, "TRUE");
-        }
-
-        if (Math.Abs(FrameRate - 23.976) < 0.01)
-        {
-            return (24, "TRUE");
-        }
-
-        if (Math.Abs(FrameRate - 59.94) < 0.01)
-        {
-            return (60, "TRUE");
-        }
-
-        return ((int)Math.Round(FrameRate, MidpointRounding.AwayFromZero), "FALSE");
-    }
+    private (int TimeBase, string Ntsc) GetTimeBaseAndNtsc() =>
+        ((int)Math.Round(FrameRate, MidpointRounding.AwayFromZero), FinalCutProXml.GetNtsc(FrameRate));
 }

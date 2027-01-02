@@ -45,7 +45,7 @@ public class NetflixCheckShotChange : INetflixQualityChecker
         // against, and the error grew with the time code (at ten minutes, 25 vs 23.976 is a
         // difference of about 600 frames).
         int halfSecGapInFrames = (int)Math.Round(controller.FrameRate / 2, MidpointRounding.AwayFromZero);
-        double twoFramesGap = 1000.0 / controller.FrameRate * 2.0;
+        double twoFramesGap = 1000.0 / SubtitleFormat.GetTimeCodeFrameRate(controller.FrameRate) * 2.0;
 
         // Frame conversion is monotonic, so sorted shot changes have non-decreasing frames: the
         // shot changes before a frame are a prefix and those after it a suffix. The nearest one
@@ -103,7 +103,7 @@ public class NetflixCheckShotChange : INetflixQualityChecker
                     }
                     else
                     {
-                        fixedParagraph.StartTime.TotalMilliseconds = nearestStartNextShotChange * 1000 - (1000.0 / controller.FrameRate * halfSecGapInFrames);
+                        fixedParagraph.StartTime.TotalMilliseconds = nearestStartNextShotChange * 1000 - (1000.0 / SubtitleFormat.GetTimeCodeFrameRate(controller.FrameRate) * halfSecGapInFrames);
                         comment = string.Format(Se.Language.Tools.NetflixCheckAndFix.ShotChangeInCueXToYFramesBeforePull, threshold, halfSecGapInFrames - 1, halfSecGapInFrames);
                     }
 

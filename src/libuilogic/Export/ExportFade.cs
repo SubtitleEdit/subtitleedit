@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Core.BluRaySup;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -92,7 +93,7 @@ public static class ExportFade
             return steps;
         }
 
-        var frameMs = fps > 1 ? 1000.0 / fps : 40.0;
+        var frameMs = fps > 1 ? 1000.0 / SubtitleFormat.GetFrameForCalculation(fps) : 40.0;
         var durationMs = endMs - startMs;
         for (var intervalMs = frameMs; ; intervalMs *= 2)
         {

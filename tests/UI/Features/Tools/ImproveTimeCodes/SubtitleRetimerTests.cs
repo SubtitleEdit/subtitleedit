@@ -983,4 +983,24 @@ public class SubtitleRetimerTests : IDisposable
         Assert.Equal(1, exception.ExitCode);
         Assert.Equal("The forced aligner failed (exit code 1).", exception.Message);
     }
+
+    [Fact]
+    public void SnapToFrames_LateNtscLine_UsesExactOffsetGrid()
+    {
+        SubtitleRetimer.Line[] original = [new("a", 3603, 3604)];
+        SubtitleRetimer.Placement[] placements = [new(3603.63, 3604.63, true)];
+        SubtitleRetimer.SnapToFrames(original, placements, 23.976, 0, 0.02);
+        Assert.Equal(3603.62, placements[0].StartSeconds, 9);
+        Assert.Equal(3604.621, placements[0].EndSeconds, 9);
+    }
+
+    [Fact]
+    public void SnapToFrames_SevenFramesRoundedTo117Ms_DoNotBecomeEight()
+    {
+        const double frame = 1.001 / 60;
+        SubtitleRetimer.Line[] original = [new("a", 0, 1), new("b", 1.5, 3)];
+        SubtitleRetimer.Placement[] placements = [new(0, 60 * frame, true), new(67 * frame, 180 * frame, true)];
+        SubtitleRetimer.SnapToFrames(original, placements, 59.94, 0.117);
+        Assert.Equal(7 * frame, placements[1].StartSeconds - placements[0].EndSeconds, 9);
+    }
 }
