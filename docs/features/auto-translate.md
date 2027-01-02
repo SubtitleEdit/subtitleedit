@@ -126,9 +126,11 @@ To translate English subtitles into Spanish, German, Danish or another language 
 | **TranslateGemma 12B (Q4_K_M)** | 7.3 GB | Close to the 9B in quality, but it can return English lines untranslated when lines are merged into one request. Subtitle Edit detects this and retries, so it can take longer |
 | **Hy-MT3 30B-A3B (IQ3_XXS)** | 11.6 GB | Best with idioms ("That ship has sailed" becomes the matching local expression, not a literal ship) and faster than the 9B. Covers 102 languages and was the best we tested into German and Swedish and as good as the best into French, Spanish and Japanese, but it makes more mistakes in Danish than Index-Translate 9B |
 | **TranslatePsy-AfriSLM 4B** | 3.1 GB | Smaller, faster choice for English ↔ 19 African languages, including Swahili, Yoruba, Zulu and Luganda |
-| **Sunflower Qwen3.5 9B (Q4_K_M)** | 5.7 GB | For English ↔ [67 African languages](https://huggingface.co/Sunbird/Sunflower-Qwen3.5-9B-GGUF), including Ewe and Luo. Quality varies by language |
+| **Sunflower Qwen3.5 9B (Q4_K_M)** | 5.7 GB | For English ↔ Ewe, Luo and other African languages. Subtitle Edit offers a subset of the [67 languages listed by Sunbird](https://huggingface.co/Sunbird/Sunflower-Qwen3.5-9B-GGUF) |
 
-These recommendations come from small tests of about 24 lines of English dialogue, mostly into Danish, German and Japanese, with Index-Translate 9B also tested into Spanish, French, Russian and Chinese, and Hy-MT3 into Spanish, French and Swedish. Results for other languages can differ, so try a few lines before translating a whole file.
+We compared Sunflower and TranslatePsy on 16 short sentences in each direction and 10 English dialogue cues per language. TranslatePsy was faster on the four shared languages. Sunflower also handled Ewe and Luo, which TranslatePsy does not cover.
+
+The other recommendations come from small tests of about 24 lines of English dialogue, mostly into Danish, German and Japanese, with Index-Translate 9B also tested into Spanish, French, Russian and Chinese, and Hy-MT3 into Spanish, French and Swedish. Results for other languages can differ, so try a few lines before translating a whole file.
 
 **CrispASR MADLAD** made more meaning errors than Index-Translate 9B in the same tests (5 against 1 of 24 lines into German). Its strength is its long language list.
 
