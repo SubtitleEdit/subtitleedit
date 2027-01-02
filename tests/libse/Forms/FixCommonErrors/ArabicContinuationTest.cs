@@ -33,6 +33,16 @@ public class ArabicContinuationTest
         }
     }
 
+    [Theory]
+    [InlineData("أنا هنا،", "أنا هنا، -")]
+    [InlineData("أنا هنا,", "أنا هنا, -")]
+    public void KeepCommaStyle_PreservesExistingSeparator(string input, string expected)
+    {
+        var profile = ContinuationUtilities.GetContinuationProfile(ContinuationStyle.LeadingTrailingDash);
+        profile.SuffixReplaceComma = false;
+        Assert.Equal(expected, ContinuationUtilities.AddSuffixIfNeeded(input, profile, false));
+    }
+
     [Fact]
     public void Merge_PreservesEmbeddedPunctuationAndInsertsArabicComma()
     {

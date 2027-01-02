@@ -168,7 +168,10 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
 
                         // Make new last word
-                        var newText = ContinuationUtilities.AddSuffixIfNeeded(oldTextWithoutSuffix, _continuationProfile, gap, addComma, callbacks.Language == "ar" ? "،" : ",");
+                        var comma = ContinuationUtilities.EndsWithComma(lastWord)
+                            ? lastWord.Substring(lastWord.Length - 1)
+                            : callbacks.Language == "ar" ? "،" : ",";
+                        var newText = ContinuationUtilities.AddSuffixIfNeeded(oldTextWithoutSuffix, _continuationProfile, gap, addComma, comma);
 
                         // Commit if changed
                         if (oldText != newText && callbacks.AllowFix(p, suffixActionKey))
