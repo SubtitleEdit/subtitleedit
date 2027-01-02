@@ -20,7 +20,7 @@ using System.Windows.Input;
 namespace Nikse.SubtitleEdit.Features.Assa;
 
 /// <summary>
-/// Shared style editor logic for ASSA and SSA, with formatting menus also used by WebVTT.
+/// Shared style editor logic for ASSA and SSA, with formatting menus also used by WebVTT and YTT.
 /// The SSA window started as a copy of the ASSA one and kept missing its later fixes, so
 /// behavior both need lives here instead of in two copies.
 /// </summary>
@@ -56,17 +56,31 @@ public static class StylesDialogHelper
         new MenuItem { Header = Se.Language.Assa.PasteFormatting, CommandParameter = grid, Command = formatting.PasteFormattingCommand },
     ];
 
+    // Adding a library style can rebuild the view. Snapshot the selection before adding any rows.
+    internal static T? DuplicateSelected<T>(TableView? grid, T? current, Func<T, T> clone, Action<T> add) where T : class
+    {
+        var selected = grid?.SelectedItems?.Cast<T>().ToList() ?? [];
+        if (selected.Count == 0 && current != null)
+        {
+            selected.Add(current);
+        }
+
+        T? last = null;
+        foreach (var source in selected)
+        {
+            last = clone(source);
+            add(last);
+        }
+
+        return last;
+    }
+
     internal static void DuplicateSelected(TableView grid, ObservableCollection<StyleDisplay> target,
         Func<StyleDisplay, StyleDisplay>? normalize = null, Func<string, IEnumerable<StyleDisplay>>? stylesInCategory = null)
     {
-        // Adding a library style can rebuild the filtered view and change its selection.
-        var selected = grid.SelectedItems?.Cast<StyleDisplay>().ToList();
-        if (selected == null)
-        {
-            return;
-        }
+        DuplicateSelected<StyleDisplay>(grid, null, Clone, target.Add);
 
-        foreach (var source in selected)
+        StyleDisplay Clone(StyleDisplay source)
         {
             var category = source.Category ?? string.Empty;
             var scope = stylesInCategory?.Invoke(category) ?? target;
@@ -86,7 +100,7 @@ public static class StylesDialogHelper
                 copy.Category = category;
             }
 
-            target.Add(normalize?.Invoke(copy) ?? copy);
+            return normalize?.Invoke(copy) ?? copy;
         }
     }
 

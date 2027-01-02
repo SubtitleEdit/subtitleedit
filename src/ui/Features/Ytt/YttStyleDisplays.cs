@@ -36,7 +36,11 @@ public partial class YttPenDisplay : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Description))] private int _offsetIndex;
     [ObservableProperty] private int _usageCount;
 
-    private readonly YttPen _original;
+    private YttPen _original;
+
+    public YttPenDisplay() : this(new YttPen())
+    {
+    }
 
     public YttPenDisplay(YttPen pen)
     {
@@ -58,6 +62,28 @@ public partial class YttPenDisplay : ObservableObject
         _fontStyleIndex = pen.FontStyle is >= 0 and <= 7 ? pen.FontStyle.Value : 0;
         _size = pen.Size ?? 100;
         _offsetIndex = pen.Offset is >= 0 and <= 2 ? pen.Offset.Value : 1;
+    }
+
+    internal void CopyFormattingFrom(YttPenDisplay source)
+    {
+        // Preserve explicit defaults and attributes without editor controls.
+        _original = source._original.Clone();
+        _original.Id = Id;
+        Bold = source.Bold;
+        Italic = source.Italic;
+        Underline = source.Underline;
+        UseForeColor = source.UseForeColor;
+        ForeColor = source.ForeColor;
+        ForeOpacity = source.ForeOpacity;
+        UseBackColor = source.UseBackColor;
+        BackColor = source.BackColor;
+        BackOpacity = source.BackOpacity;
+        EdgeTypeIndex = source.EdgeTypeIndex;
+        UseEdgeColor = source.UseEdgeColor;
+        EdgeColor = source.EdgeColor;
+        FontStyleIndex = source.FontStyleIndex;
+        Size = source.Size;
+        OffsetIndex = source.OffsetIndex;
     }
 
     public string IdText => Id.ToString(CultureInfo.InvariantCulture);
@@ -202,7 +228,11 @@ public partial class YttPositionDisplay : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(Description), nameof(RealPositionText))] private decimal _vertical;
     [ObservableProperty] private int _usageCount;
 
-    private readonly YttWindowPosition _original;
+    private YttWindowPosition _original;
+
+    public YttPositionDisplay() : this(new YttWindowPosition())
+    {
+    }
 
     public YttPositionDisplay(YttWindowPosition wp)
     {
@@ -211,6 +241,16 @@ public partial class YttPositionDisplay : ObservableObject
         _anchorPointIndex = wp.AnchorPoint is >= 0 and <= 8 ? wp.AnchorPoint.Value : YttWindowPosition.DefaultAnchorPoint;
         _horizontal = wp.Horizontal ?? YttWindowPosition.DefaultHorizontal;
         _vertical = wp.Vertical ?? YttWindowPosition.DefaultVertical;
+    }
+
+    internal void CopyFormattingFrom(YttPositionDisplay source)
+    {
+        // Preserve explicit defaults and attributes without editor controls.
+        _original = source._original.Clone();
+        _original.Id = Id;
+        AnchorPointIndex = source.AnchorPointIndex;
+        Horizontal = source.Horizontal;
+        Vertical = source.Vertical;
     }
 
     public string IdText => Id.ToString(CultureInfo.InvariantCulture);
@@ -253,7 +293,11 @@ public partial class YttWindowStyleDisplay : ObservableObject
     [ObservableProperty] private decimal _windowOpacity;
     [ObservableProperty] private int _usageCount;
 
-    private readonly YttWindowStyle _original;
+    private YttWindowStyle _original;
+
+    public YttWindowStyleDisplay() : this(new YttWindowStyle())
+    {
+    }
 
     public YttWindowStyleDisplay(YttWindowStyle ws)
     {
@@ -264,6 +308,18 @@ public partial class YttWindowStyleDisplay : ObservableObject
         _reverseColumns = ws.ScrollDirection == 1;
         _useWindowOpacity = ws.WindowOpacity != null;
         _windowOpacity = ws.WindowOpacity ?? 0;
+    }
+
+    internal void CopyFormattingFrom(YttWindowStyleDisplay source)
+    {
+        // Preserve explicit defaults and attributes without editor controls.
+        _original = source._original.Clone();
+        _original.Id = Id;
+        JustifyIndex = source.JustifyIndex;
+        PrintDirectionIndex = source.PrintDirectionIndex;
+        ReverseColumns = source.ReverseColumns;
+        UseWindowOpacity = source.UseWindowOpacity;
+        WindowOpacity = source.WindowOpacity;
     }
 
     public string IdText => Id.ToString(CultureInfo.InvariantCulture);

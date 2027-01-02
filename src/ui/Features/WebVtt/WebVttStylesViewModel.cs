@@ -292,20 +292,13 @@ public partial class WebVttStylesViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void Duplicate()
     {
-        var selected = StyleGrid.SelectedItems?.Cast<WebVttStyleDisplay>().ToList() ?? [];
-        if (selected.Count == 0 && SelectedStyle != null)
-        {
-            selected.Add(SelectedStyle);
-        }
-
-        WebVttStyleDisplay? last = null;
-        foreach (var source in selected)
-        {
-            var copy = new WebVttStyleDisplay(source) { Name = MakeUniqueName(source.Name) };
-            copy.PropertyChanged += StyleChanged;
-            Styles.Add(copy);
-            last = copy;
-        }
+        var last = StylesDialogHelper.DuplicateSelected(StyleGrid, SelectedStyle,
+            source => new WebVttStyleDisplay(source) { Name = MakeUniqueName(source.Name) },
+            copy =>
+            {
+                copy.PropertyChanged += StyleChanged;
+                Styles.Add(copy);
+            });
 
         if (last != null)
         {
