@@ -66,7 +66,7 @@ Use this option to prepare captioned video for an NTSC DVD authoring application
 
 Subtitle Edit writes the CEA-608 pairs into each MPEG-2 group of pictures (GOP). SCC positioning, italics and caption modes are preserved. DVD Line 21 uses only the 608 data from an MCC file. Choose ATSC A/53 to keep 708 data.
 
-To finish a disc, use **DVD-Video** below with **Copy DVD-ready MPEG-2 video** selected, or import the stream into an external authoring program that preserves GOP captions and sets the Line 21 flags. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
+To finish a disc, use **DVD-Video** below with **Skip video encoding (requires DVD-compatible MPEG-2)** selected, or import the stream into an external authoring program that preserves GOP captions and sets the Line 21 flags. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
 
 <a id="create-a-dvd-video-folder"></a>
 
@@ -85,12 +85,14 @@ FFmpeg is the only external tool required. Subtitle Edit creates the DVD navigat
 1. Open **Video → More → Remux video** and set **Output format** to **DVD-Video**.
 2. Select **NTSC** (720×480 at 29.97 fps) or **PAL** (720×576 at 25 fps), and choose **16:9** or **4:3**. The default conversion fits the picture inside that frame with padding as needed.
 3. Choose **DVD-5** or **DVD-9**. The encoder estimates the video bitrate from the running time and audio tracks. The finished title must fit the selected capacity. Keep **Add chapters every 5 minutes** enabled for chapter navigation, or turn it off for one continuous chapter.
-4. Select **Copy DVD-ready MPEG-2 video** only for a compliant source matching the selected resolution, standard and aspect ratio. This skips video encoding and preserves existing DVD Line 21 data. If converting other video, add captions as a separate file.
+4. Select **Skip video encoding (requires DVD-compatible MPEG-2)** only for a compliant source matching the selected resolution, standard and aspect ratio. Subtitle Edit checks the video codec before copying. Copying preserves existing DVD Line 21 data. If converting other video, add captions as a separate file.
 5. For **NTSC**, add one SCC file for CC1 and an optional second for CC3. Check **Caption offset** for broadcast timecodes. Added captions replace existing caption packets. Subtitle Edit sets the corresponding Line 21 flags in the DVD navigation files. For **PAL**, remove subtitle files. This mode does not create graphical subtitle tracks.
 6. Choose the audio tracks to include. Each is converted to 48 kHz stereo AC-3. Use **Mix audio into one track** to combine them, or clear the audio list for a silent title.
 7. Select **Output type**. **VIDEO_TS** (default) saves the folder. **ISO image** saves a single disc image. **VIDEO_TS + ISO** saves both side by side.
 8. For an image, enter an **ISO filename** ending in `.iso` without a folder path. The **Volume label** is the disc name shown when mounted. Subtitle Edit suggests both from the video filename. The label uses up to 30 uppercase letters A–Z, digits and underscores. Other characters become underscores, leading and trailing underscores are removed, and an empty label defaults to `DVD_VIDEO`.
 9. Choose the **Output folder** and click **Create DVD**. For example, with both outputs selected, the folder will contain `Island.iso` and `VIDEO_TS`. Existing outputs are never overwritten.
+
+After creation, the **DVD created** window shows the title duration, chapters, audio tracks, disc usage and file sizes. If you save both outputs, disc usage reflects the ISO size. Select **Open output folder** to find the finished DVD.
 
 The ISO uses UDF 1.02 and ISO 9660 and preserves the same chapters, audio tracks and Line 21 captions. Open the image in a DVD player application or mount it to inspect the files. To make a physical disc, use the **Burn disc image** option in your burning software. Subtitle Edit does not burn discs or create menus.
 

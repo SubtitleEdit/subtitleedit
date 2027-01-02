@@ -118,6 +118,16 @@ public partial class RemuxVideoViewModel
         }
     }
 
+    internal static void ValidateDvdCopyVideo(string? trackDetails)
+    {
+        var codec = GetCodecName(trackDetails);
+        if (codec != "mpeg2video")
+        {
+            throw new InvalidOperationException(string.Format(Se.Language.Video.DvdCopyVideoErrorX,
+                codec.Length == 0 ? Se.Language.General.Unknown : codec));
+        }
+    }
+
     private async Task AuthorDvd()
     {
         if (Window == null || !CanRemux)
@@ -132,10 +142,12 @@ public partial class RemuxVideoViewModel
         IsRemuxing = true;
         ProgressValue = 0;
         ProgressText = Se.Language.Video.CreateDvd;
+        DvdResult result;
+        DvdProject project;
         try
         {
             var audio = AudioFiles.Select(f => new DvdAudio(f.FileName, f.SelectedTrack?.Index ?? 0, f.VolumePercent)).ToArray();
-            var project = new DvdProject(VideoFileName, DvdFolder, audio)
+            project = new DvdProject(VideoFileName, DvdFolder, audio)
             {
                 Output = DvdOutputType == DvdOutputs[2] ? DvdOutput.Both : ShowDvdIso ? DvdOutput.Iso : DvdOutput.Folder,
                 IsoFileName = DvdIsoFileName,
@@ -159,10 +171,16 @@ public partial class RemuxVideoViewModel
                 }
             });
 
-            await Task.Run(async () =>
+            result = await Task.Run(async () =>
             {
+                if (project.CopyVideo)
+                {
+                    var mediaInfo = FfmpegMediaInfo2.Parse(project.Video);
+                    ValidateDvdCopyVideo(mediaInfo.Tracks.FirstOrDefault(t => t.TrackType == FfmpegTrackType.Video)?.TrackInfo);
+                }
+
                 var captions = files.Count == 0 ? null : GetClosedCaptionBytes(files, offset);
-                await DvdAuthoring.CreateAsync(project with { Captions = captions }, ffmpeg, Progress, cancellation.Token);
+                return await DvdAuthoring.CreateAsync(project with { Captions = captions }, ffmpeg, Progress, cancellation.Token);
             }, cancellation.Token);
             ProgressValue = 100;
             IsCompleted = true;
@@ -171,16 +189,23 @@ public partial class RemuxVideoViewModel
         catch (Exception) when (cancellation.IsCancellationRequested)
         {
             ProgressText = Se.Language.General.Cancelled;
+            return;
         }
         catch (Exception ex)
         {
             ProgressText = Se.Language.Video.RemuxVideoFailed;
             await MessageBox.Show(Window, DvdFormat, ex.Message, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
         }
         finally
         {
             _dvdCancellation = null;
             IsRemuxing = false;
+        }
+
+        if (Window.IsVisible)
+        {
+            await new DvdCreatedWindow(project, result, _folderHelper).ShowDialog(Window);
         }
     }
 }

@@ -31,6 +31,15 @@ public sealed record DvdProject(string Video, string Folder, IReadOnlyList<DvdAu
     public long Capacity => DualLayer ? 8_500_000_000L : 4_700_000_000L;
 }
 
+public sealed record DvdFile(string Name, long Bytes);
+
+public sealed record DvdResult(TimeSpan Duration, int Chapters, int AudioTracks,
+    IReadOnlyList<DvdFile> TitleFiles, long? IsoBytes)
+{
+    public long TitleBytes => TitleFiles.Sum(f => f.Bytes);
+    public long DiscBytes => IsoBytes ?? TitleBytes;
+}
+
 /// <summary>One auto-playing title. Stage the requested outputs before publishing them.</summary>
 public static class DvdAuthoring
 {
@@ -109,7 +118,7 @@ public static class DvdAuthoring
         return args;
     }
 
-    public static async Task CreateAsync(DvdProject project, string ffmpeg, Action<int> progress, CancellationToken token)
+    public static async Task<DvdResult> CreateAsync(DvdProject project, string ffmpeg, Action<int> progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (project.Pal && project.Captions != null)
@@ -188,15 +197,20 @@ public static class DvdAuthoring
                 throw new InvalidDataException("The generated DVD title is incomplete.");
             }
 
-            if (new DirectoryInfo(videoTs).GetFiles().Sum(f => f.Length) > project.Capacity)
+            var files = new DirectoryInfo(videoTs).GetFiles()
+                .OrderBy(f => f.Name, StringComparer.Ordinal)
+                .Select(f => new DvdFile(f.Name, f.Length)).ToArray();
+            if (files.Sum(f => f.Bytes) > project.Capacity)
             {
                 throw new InvalidDataException("The authored title exceeds the selected disc capacity.");
             }
 
+            long? isoBytes = null;
             var stagedIso = Path.Combine(work, "disc.iso");
             if (saveIso)
             {
                 var image = new DvdIsoWriter(videoTs, project.VolumeLabel);
+                isoBytes = image.ImageSize;
                 if (image.ImageSize > project.Capacity)
                 {
                     throw new InvalidDataException("The DVD image exceeds the selected disc capacity.");
@@ -227,6 +241,8 @@ public static class DvdAuthoring
             }
 
             progress(100);
+            var title = titles[0].ProgramChain;
+            return new DvdResult(title.Duration, title.ProgramCount, tracks, files, isoBytes);
         }
         finally
         {
