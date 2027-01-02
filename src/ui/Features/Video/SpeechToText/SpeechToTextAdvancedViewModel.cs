@@ -18,6 +18,8 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
 {
     [ObservableProperty] private string _parameters;
     [ObservableProperty] private string _helpText;
+    [ObservableProperty] private string _parameterWarning = string.Empty;
+    [ObservableProperty] private bool _hasParameterWarning;
     [ObservableProperty] private bool _isWhisperCppVisible;
     [ObservableProperty] private bool _isWhisperXxlVisible;
     [ObservableProperty] private bool _isWhisperCTranslate2Visible;
@@ -63,6 +65,7 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
         RefreshVadCpp(engine);
         SelectedEngine = Engines.FirstOrDefault(p => p.Name == engine.Name);
         Parameters = engine.CommandLineParameter;
+        UpdateParameterWarning();
     }
 
     [RelayCommand]
@@ -164,6 +167,7 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
     // hand or switching engine leaves the buttons showing what is actually set.
     partial void OnParametersChanged(string value)
     {
+        UpdateParameterWarning();
         var text = value ?? string.Empty;
         IsWordLevelCppActive = WordLevelCppDetectRegex.IsMatch(text);
         IsVadCppActive = VadDetectRegex.IsMatch(text);
@@ -373,4 +377,69 @@ public partial class SpeechToTextAdvancedViewModel : ObservableObject
     }
 
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/speech-to-text", "advanced-settings");
+
+
+    partial void OnHelpTextChanged(string value) => UpdateParameterWarning();
+
+    private void UpdateParameterWarning()
+    {
+        ParameterWarning = ValidateParametersAgainstHelp(Parameters, HelpText);
+        HasParameterWarning = !string.IsNullOrEmpty(ParameterWarning);
+    }
+
+    public static string ValidateParametersAgainstHelp(string? parameters, string? helpText)
+    {
+        if (string.IsNullOrWhiteSpace(parameters) || string.IsNullOrWhiteSpace(helpText))
+        {
+            return string.Empty;
+        }
+
+        var known = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase)
+        {
+            [CrispAsrHighlightWords.SingleWordsSwitch] = false,
+        };
+        foreach (Match m in Regex.Matches(helpText, @"(?:^|\s|,)(--[A-Za-z0-9][A-Za-z0-9_-]*|-[A-Za-z0-9])((?:[ \t]?[=\t ])[^\r\n]*|)"))
+        {
+            var flag = m.Groups[1].Value;
+            var rest = m.Groups[2].Value;
+            var takes = Regex.IsMatch(
+                rest,
+                @"^(?:[ \t]*=[ \t]*|[ \t]+)(?:<[^>]+>|\{[^}\s,]+,[^}\s]+\}|\b[A-Z][A-Z0-9_]{1,}\b)",
+                RegexOptions.CultureInvariant);
+            known[flag] = known.TryGetValue(flag, out var ex) ? (ex || takes) : takes;
+        }
+
+        if (known.Count <= 1)
+        {
+            return string.Empty;
+        }
+
+        var toks = Regex.Matches(parameters, @"\x22[^\x22]*\x22|\x27[^\x27]*\x27|\S+").Select(m => m.Value).ToList();
+        var w = new List<string>();
+        for (var i = 0; i < toks.Count; i++)
+        {
+            var tok = toks[i];
+            if (!tok.StartsWith("--", StringComparison.Ordinal) || tok.Length <= 2)
+            {
+                continue;
+            }
+
+            var eq = tok.IndexOf('=');
+            var f = eq > 0 ? tok[..eq] : tok;
+            if (!known.TryGetValue(f, out var tv))
+            {
+                w.Add(string.Format(Se.Language.General.UncommonUnknownOptionX, f));
+                continue;
+            }
+
+            if (!tv && eq < 0 && i + 1 < toks.Count &&
+                (toks[i + 1].Equals("true", StringComparison.OrdinalIgnoreCase) ||
+                 toks[i + 1].Equals("false", StringComparison.OrdinalIgnoreCase)))
+            {
+                w.Add(string.Format(Se.Language.General.SwitchDoesNotTakeValueXY, f, toks[i + 1]));
+            }
+        }
+
+        return string.Join(" | ", w.Distinct(StringComparer.Ordinal));
+    }
 }

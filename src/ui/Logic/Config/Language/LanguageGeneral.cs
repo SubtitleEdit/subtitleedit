@@ -446,6 +446,8 @@ public class LanguageGeneral
     public string OverwriteQuestion { get; set; }
     public string Padding { get; set; }
     public string Parameters { get; set; }
+    public string UncommonUnknownOptionX { get; set; } = "Unknown option: {0}";
+    public string SwitchDoesNotTakeValueXY { get; set; } = "{0} is a switch and does not take '{1}'";
     public string ParsingXDotDotDot { get; set; }
     public string Paste { get; set; }
     public string PasteNewSelection { get; set; }
