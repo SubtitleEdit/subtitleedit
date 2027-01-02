@@ -292,7 +292,7 @@ public partial class WebVttStylesViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void Duplicate()
     {
-        var last = StylesDialogHelper.DuplicateSelection(StyleGrid, SelectedStyle,
+        var last = StylesDialogHelper.DuplicateSelected(StyleGrid, SelectedStyle,
             source => new WebVttStyleDisplay(source) { Name = MakeUniqueName(source.Name) },
             copy =>
             {

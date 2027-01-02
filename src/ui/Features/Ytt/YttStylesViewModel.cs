@@ -224,15 +224,15 @@ public partial class YttStylesViewModel : ObservableObject, IClosingCleanup
         switch (SelectedTabIndex)
         {
             case TabPositions:
-                SelectedPosition = StylesDialogHelper.DuplicateSelection(PositionGrid, SelectedPosition,
+                SelectedPosition = StylesDialogHelper.DuplicateSelected(PositionGrid, SelectedPosition,
                     source => source.CloneWithId(NextPositionId()), AddPosition);
                 break;
             case TabWindowStyles:
-                SelectedWindowStyle = StylesDialogHelper.DuplicateSelection(WindowStyleGrid, SelectedWindowStyle,
+                SelectedWindowStyle = StylesDialogHelper.DuplicateSelected(WindowStyleGrid, SelectedWindowStyle,
                     source => source.CloneWithId(NextWindowStyleId()), AddWindowStyle);
                 break;
             case TabPens:
-                SelectedPen = StylesDialogHelper.DuplicateSelection(PenGrid, SelectedPen,
+                SelectedPen = StylesDialogHelper.DuplicateSelected(PenGrid, SelectedPen,
                     source => source.CloneWithId(NextPenId(), Pens.Select(p => p.Name)), AddPen);
                 break;
         }

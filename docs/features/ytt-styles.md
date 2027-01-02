@@ -25,13 +25,13 @@ The text box colors the pen number in the pen's text color, and the grid's "show
 
 ## Copy formatting and duplicate entries
 
-The **Pens**, **Window positions** and **Window styles** tabs each keep their own copy of the settings you last copied. You can paste those settings within the same tab until you close the editor.
+You can copy settings between entries on the same tab. **Pens**, **Window positions** and **Window styles** each remember their last copied settings until you close the editor.
 
 1. Right-click one entry and choose **Copy formatting**.
 2. Select one or more destinations in that tab, right-click a selected row and choose **Paste formatting**.
 3. Click **OK** to save. Each destination keeps its ID, pen name if present, and position in the list. Lines and spans keep their existing references.
 
-For example, copy a pen before editing it to reuse its original colors, opacity, font and edge settings on other pens. Pasting also replaces settings that were switched off in the source.
+Editing the source after copying leaves the copied settings unchanged. Paste also copies which settings are enabled. For example, if the source pen has its background turned off, pasting turns off the background on every selected pen.
 
 To create new entries, select one or more rows and choose **Duplicate** from the toolbar or right-click menu, or press **Ctrl+D** (**⌘D** on macOS) with the list focused. Each copy gets a new ID. Named pens get a unique copy name, and unnamed pens stay unnamed. Existing subtitles keep using the originals.
 
