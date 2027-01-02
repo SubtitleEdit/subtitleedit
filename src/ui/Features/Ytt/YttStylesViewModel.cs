@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Features.Assa;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
@@ -84,6 +85,10 @@ public partial class YttStylesViewModel : ObservableObject, IClosingCleanup
     [ObservableProperty] private YttWindowStyleDisplay? _selectedWindowStyle;
     [ObservableProperty] private int _selectedTabIndex;
     [ObservableProperty] private Bitmap? _imagePreview;
+
+    internal TableView? PenGrid { get; set; }
+    internal TableView? PositionGrid { get; set; }
+    internal TableView? WindowStyleGrid { get; set; }
 
     public Window? Window { get; set; }
     public bool OkPressed { get; private set; }
@@ -218,20 +223,17 @@ public partial class YttStylesViewModel : ObservableObject, IClosingCleanup
     {
         switch (SelectedTabIndex)
         {
-            case TabPositions when SelectedPosition != null:
-                var position = SelectedPosition.CloneWithId(NextPositionId());
-                AddPosition(position);
-                SelectedPosition = position;
+            case TabPositions:
+                SelectedPosition = StylesDialogHelper.DuplicateSelection(PositionGrid, SelectedPosition,
+                    source => source.CloneWithId(NextPositionId()), AddPosition);
                 break;
-            case TabWindowStyles when SelectedWindowStyle != null:
-                var windowStyle = SelectedWindowStyle.CloneWithId(NextWindowStyleId());
-                AddWindowStyle(windowStyle);
-                SelectedWindowStyle = windowStyle;
+            case TabWindowStyles:
+                SelectedWindowStyle = StylesDialogHelper.DuplicateSelection(WindowStyleGrid, SelectedWindowStyle,
+                    source => source.CloneWithId(NextWindowStyleId()), AddWindowStyle);
                 break;
-            case TabPens when SelectedPen != null:
-                var pen = SelectedPen.CloneWithId(NextPenId(), Pens.Select(p => p.Name));
-                AddPen(pen);
-                SelectedPen = pen;
+            case TabPens:
+                SelectedPen = StylesDialogHelper.DuplicateSelection(PenGrid, SelectedPen,
+                    source => source.CloneWithId(NextPenId(), Pens.Select(p => p.Name)), AddPen);
                 break;
         }
     }

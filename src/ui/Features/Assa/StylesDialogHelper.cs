@@ -20,7 +20,7 @@ using System.Windows.Input;
 namespace Nikse.SubtitleEdit.Features.Assa;
 
 /// <summary>
-/// Shared style editor logic for ASSA and SSA, with formatting menus also used by WebVTT.
+/// Shared style editor logic for ASSA and SSA, with formatting menus also used by WebVTT and YTT.
 /// The SSA window started as a copy of the ASSA one and kept missing its later fixes, so
 /// behavior both need lives here instead of in two copies.
 /// </summary>
@@ -55,6 +55,25 @@ public static class StylesDialogHelper
         new MenuItem { Header = Se.Language.Assa.CopyFormatting, CommandParameter = grid, Command = formatting.CopyFormattingCommand },
         new MenuItem { Header = Se.Language.Assa.PasteFormatting, CommandParameter = grid, Command = formatting.PasteFormattingCommand },
     ];
+
+    // Snapshot the selection before adding rows and let the caller select the last copy.
+    internal static T? DuplicateSelection<T>(TableView? grid, T? current, Func<T, T> clone, Action<T> add) where T : class
+    {
+        var selected = grid?.SelectedItems?.Cast<T>().ToList() ?? [];
+        if (selected.Count == 0 && current != null)
+        {
+            selected.Add(current);
+        }
+
+        T? last = null;
+        foreach (var source in selected)
+        {
+            last = clone(source);
+            add(last);
+        }
+
+        return last;
+    }
 
     internal static void DuplicateSelected(TableView grid, ObservableCollection<StyleDisplay> target,
         Func<StyleDisplay, StyleDisplay>? normalize = null, Func<string, IEnumerable<StyleDisplay>>? stylesInCategory = null)

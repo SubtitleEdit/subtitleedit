@@ -1,4 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -7,6 +10,7 @@ using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Ytt;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Ytt;
 
@@ -54,6 +58,119 @@ public class YttStylesWindowTests : IDisposable
         vm.Initialize(subtitle, "test.ytt", null);
         Dispatcher.UIThread.RunJobs();
         return vm;
+    }
+
+    private static MenuItem Find(TableView grid, string header)
+    {
+        var menu = Assert.IsType<MenuFlyout>(grid.ContextFlyout);
+        return Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, header));
+    }
+
+    private static Subtitle MakeThreeEntriesPerTab()
+    {
+        var subtitle = MakeSubtitle();
+        var head = YttHead.Parse(subtitle.Header);
+        head.GetPen(2)!.Name = "Destination";
+        head.Pens.Add(new YttPen { Id = 3, Name = "Source", Bold = false, Underline = true, Size = 100,
+            ForeColor = "#123456", ForeOpacity = 90, BackColor = "#654321", BackOpacity = 110,
+            EdgeType = 3, EdgeColor = "#ABCDEF", FontStyle = 4, Offset = 1, Ruby = 2 });
+        head.WindowPositions.Add(new YttWindowPosition { Id = 2 });
+        head.WindowPositions.Add(new YttWindowPosition { Id = 3, AnchorPoint = 8, Horizontal = 65, Vertical = 81 });
+        head.WindowStyles.Add(new YttWindowStyle { Id = 2 });
+        head.WindowStyles.Add(new YttWindowStyle { Id = 3, Justify = 1, PrintDirection = 3, ScrollDirection = 1, WindowOpacity = 94 });
+        subtitle.Header = head.ToHeader();
+        return subtitle;
+    }
+
+    [AvaloniaFact]
+    public void FormattingMenus_PasteSnapshotsWithinEachTabAndKeepReferencesOnSave()
+    {
+        var subtitle = MakeThreeEntriesPerTab();
+        var original = YttHead.Parse(subtitle.Header);
+        var vm = ShowWindow(subtitle);
+        var grids = new[] { vm.PenGrid!, vm.PositionGrid!, vm.WindowStyleGrid! };
+        for (var tab = 0; tab < grids.Length; tab++)
+        {
+            vm.SelectedTabIndex = tab;
+            Dispatcher.UIThread.RunJobs();
+            var grid = grids[tab];
+            grid.SelectedIndex = 2;
+            var copy = Find(grid, Se.Language.Assa.CopyFormatting);
+            var paste = Find(grid, Se.Language.Assa.PasteFormatting);
+            Assert.False(paste.Command!.CanExecute(paste.CommandParameter));
+            Assert.True(copy.Command!.CanExecute(copy.CommandParameter));
+            copy.Command.Execute(copy.CommandParameter);
+        }
+
+        vm.Pens[2].ForeOpacity = 42;
+        vm.Positions[2].Vertical = 42;
+        vm.WindowStyles[2].WindowOpacity = 42;
+        for (var tab = 0; tab < grids.Length; tab++)
+        {
+            vm.SelectedTabIndex = tab;
+            Dispatcher.UIThread.RunJobs();
+            var grid = grids[tab];
+            grid.SelectedIndex = 0;
+            grid.SelectedItems!.Add(grid.Items[1]);
+            var copy = Find(grid, Se.Language.Assa.CopyFormatting);
+            var paste = Find(grid, Se.Language.Assa.PasteFormatting);
+            Assert.False(copy.Command!.CanExecute(copy.CommandParameter));
+            Assert.True(paste.Command!.CanExecute(paste.CommandParameter));
+            paste.Command.Execute(paste.CommandParameter);
+        }
+
+        Assert.Equal(1, vm.Pens[0].UsageCount);
+        Assert.Equal(1, vm.Positions[0].UsageCount);
+        Assert.Equal(1, vm.WindowStyles[0].UsageCount);
+        vm.OkCommand.Execute(null);
+        var saved = YttHead.Parse(vm.Header);
+        foreach (var id in new[] { 1, 2 })
+        {
+            Assert.True(original.GetPen(3)!.HasSameFormatting(saved.GetPen(id), compareName: false));
+            Assert.True(original.GetWindowPosition(3)!.HasSamePosition(saved.GetWindowPosition(id)));
+            Assert.True(original.GetWindowStyle(3)!.HasSameStyle(saved.GetWindowStyle(id)));
+        }
+
+        Assert.Equal("Destination", saved.GetPen(2)!.Name);
+        Assert.Null(saved.GetPen(1)!.Name);
+        Assert.Equal("Hi <s p=\"1\">there</s>", subtitle.Paragraphs[0].Text);
+        Assert.Equal("1", subtitle.Paragraphs[0].Region);
+        Assert.Equal("2", subtitle.Paragraphs[1].Style);
+        Assert.Equal("1", subtitle.Paragraphs[1].Effect);
+    }
+
+    [AvaloniaFact]
+    public void DuplicateShortcut_CopiesMultipleRowsOnlyInTheFocusedTab()
+    {
+        var vm = ShowWindow(MakeThreeEntriesPerTab());
+        var window = vm.Window!;
+        var grids = new[] { vm.PenGrid!, vm.PositionGrid!, vm.WindowStyleGrid! };
+        for (var tab = 0; tab < grids.Length; tab++)
+        {
+            vm.SelectedTabIndex = tab;
+            Dispatcher.UIThread.RunJobs();
+            var grid = grids[tab];
+            var duplicate = Find(grid, Se.Language.General.Duplicate);
+            Assert.Same(vm.DuplicateCommand, duplicate.Command);
+            Assert.Equal(Key.D, duplicate.InputGesture?.Key);
+            var row = Assert.IsAssignableFrom<Visual>(grid.ContainerFromIndex(0));
+            var point = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            grid.SelectedItems!.Add(grid.Items[1]);
+            window.KeyPressQwerty(PhysicalKey.D, OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(5, grid.Items.Count);
+        }
+
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, vm.Pens.Select(p => p.Id));
+        Assert.Equal("Destination (" + Se.Language.General.Copy + ")", vm.Pens[4].Name);
+        Assert.Equal(0, vm.Pens[4].UsageCount);
+        Assert.Equal(5, vm.SelectedPosition!.Id);
+        Assert.Equal(5, vm.SelectedWindowStyle!.Id);
+        Assert.True(vm.Positions[0].ToWindowPosition().HasSamePosition(vm.Positions[3].ToWindowPosition()));
+        Assert.True(vm.WindowStyles[0].ToWindowStyle().HasSameStyle(vm.WindowStyles[3].ToWindowStyle()));
     }
 
     [AvaloniaFact]

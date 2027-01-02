@@ -21,6 +21,20 @@ Plain text <s p="3">in pen 3</s> and <s t="1500">appears 1.5 s into the line</s>
 
 The text box colors the pen number in the pen's text color, and the grid's "show formatting" mode shows pens as they look (bold, italic, color).
 
+<a id="copy-formatting"></a>
+
+## Copy formatting and duplicate entries
+
+The **Pens**, **Window positions** and **Window styles** tabs each keep their own copy of the settings you last copied. You can paste those settings within the same tab until you close the editor.
+
+1. Right-click one entry and choose **Copy formatting**.
+2. Select one or more destinations in that tab, right-click a selected row and choose **Paste formatting**.
+3. Click **OK** to save. Each destination keeps its ID, pen name if present, and position in the list. Lines and spans keep their existing references.
+
+For example, copy a pen before editing it to reuse its original colors, opacity, font and edge settings on other pens. Pasting also replaces settings that were switched off in the source.
+
+To create new entries, select one or more rows and choose **Duplicate** from the toolbar or right-click menu, or press **Ctrl+D** (**⌘D** on macOS) with the list focused. Each copy gets a new ID. Named pens get a unique copy name, and unnamed pens stay unnamed. Existing subtitles keep using the originals.
+
 ## Pens
 
 | Setting | Attribute | Notes |

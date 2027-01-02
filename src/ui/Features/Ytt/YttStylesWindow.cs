@@ -8,10 +8,12 @@ using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Nikse.SubtitleEdit.Features.Assa;
 using Nikse.SubtitleEdit.Features.Shared.ColorPicker;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
-using System.Collections;
+using System;
+using System.Collections.Generic;
 
 namespace Nikse.SubtitleEdit.Features.Ytt;
 
@@ -106,14 +108,21 @@ public class YttStylesWindow : Window
 
     private static Border MakeListPanel(YttStylesViewModel vm)
     {
+        vm.PenGrid = MakeList(vm, vm.Pens, nameof(vm.SelectedPen), Se.Language.File.Ytt.Pens,
+            (target, source) => target.CopyFormattingFrom(source));
+        vm.PositionGrid = MakeList(vm, vm.Positions, nameof(vm.SelectedPosition), Se.Language.File.Ytt.WindowPositions,
+            (target, source) => target.CopyFormattingFrom(source));
+        vm.WindowStyleGrid = MakeList(vm, vm.WindowStyles, nameof(vm.SelectedWindowStyle), Se.Language.File.Ytt.WindowStyles,
+            (target, source) => target.CopyFormattingFrom(source));
+
         var tabs = new TabControl
         {
             Margin = new Thickness(8, 0, 8, 8),
             Items =
             {
-                new TabItem { Header = Se.Language.File.Ytt.Pens, Content = MakeList(vm, vm.Pens, nameof(vm.SelectedPen), Se.Language.File.Ytt.Pens) },
-                new TabItem { Header = Se.Language.File.Ytt.WindowPositions, Content = MakeList(vm, vm.Positions, nameof(vm.SelectedPosition), Se.Language.File.Ytt.WindowPositions) },
-                new TabItem { Header = Se.Language.File.Ytt.WindowStyles, Content = MakeList(vm, vm.WindowStyles, nameof(vm.SelectedWindowStyle), Se.Language.File.Ytt.WindowStyles) },
+                new TabItem { Header = Se.Language.File.Ytt.Pens, Content = vm.PenGrid },
+                new TabItem { Header = Se.Language.File.Ytt.WindowPositions, Content = vm.PositionGrid },
+                new TabItem { Header = Se.Language.File.Ytt.WindowStyles, Content = vm.WindowStyleGrid },
             },
             [!SelectingItemsControl.SelectedIndexProperty] = new Binding(nameof(vm.SelectedTabIndex)) { Mode = BindingMode.TwoWay },
         };
@@ -146,7 +155,8 @@ public class YttStylesWindow : Window
         };
     }
 
-    private static Control MakeList(YttStylesViewModel vm, IEnumerable items, string selectedProperty, string name)
+    private static TableView MakeList<T>(YttStylesViewModel vm, IEnumerable<T> items, string selectedProperty, string name, Action<T, T> copyFormatting)
+        where T : class, new()
     {
         var table = TableViewExtras.MakeTableView();
         AutomationProperties.SetName(table, name);
@@ -158,6 +168,10 @@ public class YttStylesWindow : Window
         table.Bind(TableView.SelectedItemProperty, new Binding(selectedProperty) { Source = vm, Mode = BindingMode.TwoWay });
         TableViewExtras.AttachListNavigation(table);
         ListInput.RunOnDeleteKey(table, vm.DeleteCommand);
+        var flyout = new MenuFlyout();
+        StylesDialogHelper.AddStyleEditMenuItems(flyout, table, new StyleFormattingCommands<T>(copyFormatting), vm.DuplicateCommand);
+        table.ContextFlyout = flyout;
+        UiUtil.AttachMacContextFlyoutHandler(table);
         return table;
     }
 
