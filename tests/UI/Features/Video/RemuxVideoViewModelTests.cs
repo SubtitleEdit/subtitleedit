@@ -374,6 +374,53 @@ public class RemuxVideoViewModelTests
         Assert.Contains("-c:a copy", args);
     }
 
+    [AvaloniaFact]
+    public void M2v_DefaultsToDvdAndOmitsAudioAndSubtitleInputs()
+    {
+        var input = Path.Combine(Path.GetTempPath(), $"remux-{Guid.NewGuid():N}.m2v");
+        var scc = Path.ChangeExtension(input, ".scc");
+        try
+        {
+            File.WriteAllBytes(input, [0, 0, 1, 0xB3]);
+            File.WriteAllText(scc, "Scenarist_SCC V1.0\n\n00:00:00:00\t9420");
+            var vm = BuildViewModel();
+            vm.Initialize(input);
+            vm.SubtitleFiles.Add(new RemuxFileItem(scc));
+            Assert.Equal(".m2v", vm.SelectedOutputFormat);
+            Assert.True(vm.CanRemux);
+            Assert.True(vm.IsDvdLine21);
+            Assert.True(vm.IsCaptionOffsetVisible);
+            Assert.Equal("CC1", vm.SubtitleFiles[0].CaptionChannel);
+            Assert.EndsWith(".m2v", vm.OutputFileName);
+            vm.AudioFiles.Add(new RemuxFileItem("unused.wav"));
+            var args = vm.BuildFfmpegArguments([.. vm.AudioFiles], [.. vm.SubtitleFiles], "stage.m2v");
+            Assert.EndsWith("-map 0:v:0 -c:v copy -an -f mpeg2video \"stage.m2v\"", args);
+            Assert.DoesNotContain("unused.wav", args);
+            Assert.DoesNotContain(scc, args);
+
+            vm.AudioFiles.Clear();
+            vm.SelectedOutputFormat = ".mpg";
+            Assert.True(vm.IsMpgCaptionVisible);
+            Assert.False(vm.IsDvdLine21);
+            Assert.False(vm.CanRemux);
+            vm.SelectedMpgCaption = vm.MpgCaptionOptions[1];
+            Assert.True(vm.IsDvdLine21);
+            Assert.True(vm.CanRemux);
+            var mpg = vm.BuildFfmpegArguments([], [.. vm.SubtitleFiles], "stage.mpg");
+            Assert.DoesNotContain(scc, mpg);
+            Assert.EndsWith("-f vob \"stage.mpg\"", mpg);
+            vm.SelectedOutputFormat = ".mov";
+            Assert.False(vm.IsDvdLine21);
+            Assert.False(vm.IsMpgCaptionVisible);
+            Assert.False(vm.CanRemux);
+        }
+        finally
+        {
+            File.Delete(input);
+            File.Delete(scc);
+        }
+    }
+
     /// <summary>
     /// An .mpg gets every subtitle as A/53 closed captions in the video afterwards (#15405), so
     /// neither .scc (MOV) nor .ass (MKV) switches the container, and ffmpeg gets no subtitle

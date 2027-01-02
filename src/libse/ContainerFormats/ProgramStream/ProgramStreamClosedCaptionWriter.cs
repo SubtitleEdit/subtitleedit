@@ -50,16 +50,74 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
         /// <exception cref="InvalidDataException">No MPEG-2 video in a program stream</exception>
         public static void Write(Stream input, Stream output, ClosedCaptionBytes captions, Action<double> progress)
         {
+            WriteProgramStream(input, output, captions, progress, false);
+        }
+
+        /// <summary>Write DVD Line 21 GOP packets to either raw MPEG-2 (.m2v) or a program stream (.mpg).</summary>
+        public static void WriteDvd(Stream input, Stream output, ClosedCaptionBytes captions, bool elementaryStream, Action<double> progress)
+        {
+            if (!elementaryStream)
+            {
+                WriteProgramStream(input, output, captions, progress, true);
+                return;
+            }
+
+            var analyzer = new VideoAnalyzer();
+            var buffer = new byte[65536];
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                analyzer.Feed(buffer.AsSpan(0, read));
+                progress?.Invoke(0.5 * input.Position / input.Length);
+            }
+
+            analyzer.Finish();
+            var edits = BuildEdits(analyzer, captions, true);
+            input.Position = 0;
+            foreach (var edit in edits)
+            {
+                CopyToOffset(edit.Offset);
+                if (edit.Insert != null)
+                {
+                    output.Write(edit.Insert, 0, edit.Insert.Length);
+                }
+                else
+                {
+                    input.Position += edit.DeleteLength;
+                }
+            }
+
+            CopyToOffset(input.Length);
+            progress?.Invoke(1);
+
+            void CopyToOffset(long end)
+            {
+                while (input.Position < end)
+                {
+                    var count = input.Read(buffer, 0, (int)Math.Min(end - input.Position, buffer.Length));
+                    if (count == 0)
+                    {
+                        throw new EndOfStreamException();
+                    }
+
+                    output.Write(buffer, 0, count);
+                    progress?.Invoke(0.5 + 0.5 * input.Position / input.Length);
+                }
+            }
+        }
+
+        private static void WriteProgramStream(Stream input, Stream output, ClosedCaptionBytes captions, Action<double> progress, bool dvd)
+        {
             var length = Math.Max(1, input.Length);
             var analyzer = new VideoAnalyzer();
             var videoStreamId = ReadVideo(input, analyzer, p => progress?.Invoke(0.5 * p / length));
             analyzer.Finish();
             if (videoStreamId < 0 || !analyzer.IsMpeg2 || analyzer.Pictures.Count == 0)
             {
-                throw new InvalidDataException("No MPEG-2 video found in the program stream - A/53 closed captions need MPEG-2 video.");
+                throw new InvalidDataException("No MPEG-2 video found in the program stream - Closed captions need MPEG-2 video.");
             }
 
-            var edits = BuildEdits(analyzer, captions);
+            var edits = BuildEdits(analyzer, captions, dvd);
             input.Seek(0, SeekOrigin.Begin);
             Rewrite(input, output, videoStreamId, edits, p => progress?.Invoke(0.5 + 0.5 * p / length));
             progress?.Invoke(1.0);
@@ -116,11 +174,61 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             public byte[] Insert;
         }
 
-        /// <summary>
-        /// One caption user data block per frame, in front of its first slice (see
-        /// <see cref="A53CcDataBuilder"/>). Frames are filled in display order.
-        /// </summary>
-        private static List<Edit> BuildEdits(VideoAnalyzer analyzer, ClosedCaptionBytes captions)
+        private static List<Edit> BuildEdits(VideoAnalyzer analyzer, ClosedCaptionBytes captions, bool dvd)
+        {
+            var edits = new List<Edit>((dvd ? analyzer.Gops.Count : analyzer.Pictures.Count) + analyzer.Deletions.Count);
+            foreach (var deletion in analyzer.Deletions)
+            {
+                edits.Add(new Edit { Offset = deletion.Start, DeleteLength = deletion.End - deletion.Start });
+            }
+
+            if (dvd)
+            {
+                AddDvdCaptions(analyzer, captions, edits);
+            }
+            else
+            {
+                AddA53Captions(analyzer, captions, edits);
+            }
+
+            // deletions before insertions at the same offset
+            edits.Sort((a, b) => a.Offset != b.Offset ? a.Offset.CompareTo(b.Offset) : (a.Insert == null ? 0 : 1).CompareTo(b.Insert == null ? 0 : 1));
+            return edits;
+        }
+
+        private static void AddDvdCaptions(VideoAnalyzer analyzer, ClosedCaptionBytes captions, List<Edit> edits)
+        {
+            if (!analyzer.IsMpeg2 || !analyzer.IsNtsc || analyzer.Gops.Count == 0 || analyzer.Gops[0].Index != 0)
+            {
+                throw new InvalidDataException("DVD Line 21 requires NTSC MPEG-2 video at 29.97 fps with GOP headers.");
+            }
+
+            var builder = new DvdCcDataBuilder(captions);
+            // Count displayed fields across GOP boundaries. A repeated field can leave half
+            // a frame at the end of one GOP, which must not round up again in the next.
+            double periods = 0;
+            long slot = 0;
+            for (var g = 0; g < analyzer.Gops.Count; g++)
+            {
+                var gop = analyzer.Gops[g];
+                var end = g + 1 < analyzer.Gops.Count ? analyzer.Gops[g + 1].Index : analyzer.Pictures.Count;
+                for (var i = gop.Index; i < end; i++)
+                {
+                    var picture = analyzer.Pictures[i];
+                    if (!picture.IsSecondField)
+                    {
+                        periods += picture.Periods;
+                    }
+                }
+
+                var next = (long)Math.Ceiling(periods);
+                var data = builder.NextGop((int)(next - slot));
+                edits.Add(new Edit { Offset = gop.Offset, Insert = MakeUserData(data) });
+                slot = next;
+            }
+        }
+
+        private static void AddA53Captions(VideoAnalyzer analyzer, ClosedCaptionBytes captions, List<Edit> edits)
         {
             var builder = new A53CcDataBuilder(captions);
             var frameMs = analyzer.FrameMilliseconds;
@@ -130,12 +238,6 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             var displayOrder = new List<Picture>(frames);
             displayOrder.Sort((a, b) => a.DisplayIndex != b.DisplayIndex ? a.DisplayIndex.CompareTo(b.DisplayIndex) : a.CodedIndex.CompareTo(b.CodedIndex));
 
-            var edits = new List<Edit>(frames.Count + analyzer.Deletions.Count);
-            foreach (var deletion in analyzer.Deletions)
-            {
-                edits.Add(new Edit { Offset = deletion.Start, DeleteLength = deletion.End - deletion.Start });
-            }
-
             double periods = 0;
             foreach (var picture in displayOrder)
             {
@@ -144,14 +246,10 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                 var endMs = periods * frameMs;
                 edits.Add(new Edit { Offset = picture.InsertOffset, Insert = MakeUserData(builder.NextFrame(startMs, endMs)) });
             }
-
-            // deletions before insertions at the same offset - both only touch the picture's user data
-            edits.Sort((a, b) => a.Offset != b.Offset ? a.Offset.CompareTo(b.Offset) : (a.Insert == null ? 0 : 1).CompareTo(b.Insert == null ? 0 : 1));
-            return edits;
         }
 
         /// <summary>
-        /// ATSC A/53 picture user data: user_data_start_code and the caption data.
+        /// MPEG-2 user data: user_data_start_code and the caption data.
         /// </summary>
         private static byte[] MakeUserData(byte[] ccData)
         {
@@ -411,6 +509,9 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             private bool _awaitSlice;
             private Picture _firstField;
             private long? _deletionStart;
+            private bool _awaitGopPicture;
+            public List<(int Index, long Offset)> Gops { get; } = new List<(int, long)>();
+            public bool IsNtsc { get; private set; } = true;
             private long _gopBase;
             private long _gopFrames;
             private int _frameRateCode = 4;
@@ -540,6 +641,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                 }
                 else if (code == 0xB8) // GOP: temporal_reference starts over
                 {
+                    _awaitGopPicture = true;
                     _gopBase += _gopFrames;
                     _gopFrames = 0;
                     _awaitSlice = false;
@@ -570,6 +672,12 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                 switch (code)
                 {
                     case 0x00 when head.Length >= 2: // picture header
+                        if (_awaitGopPicture)
+                        {
+                            Gops.Add((Pictures.Count, _codeOffset));
+                            _awaitGopPicture = false;
+                        }
+
                         _picture = new Picture
                         {
                             CodedIndex = Pictures.Count,
@@ -582,6 +690,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                         break;
                     case 0xB3 when head.Length >= 4: // sequence header
                         _frameRateCode = head[3] & 0x0F;
+                        IsNtsc &= _frameRateCode == 4;
                         break;
                     case 0xB5 when head.Length >= 2 && head[0] >> 4 == 1: // sequence extension
                         IsMpeg2 = true;
@@ -590,6 +699,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                     case 0xB5 when head.Length >= 4 && head[0] >> 4 == 8 && _awaitSlice: // picture coding extension
                         PictureCodingExtension(head);
                         break;
+                    case 0xB2 when head.Length >= 4 && head[0] == 'C' && head[1] == 'C' && head[2] == 1 && head[3] == 0xF8:
                     case 0xB2 when _awaitSlice && head.Length >= 5 && head[0] == 'G' && head[1] == 'A' && head[2] == '9' && head[3] == '4' && head[4] == 0x03:
                         _deletionStart = _codeOffset; // caption data already there - ours replaces it
                         break;

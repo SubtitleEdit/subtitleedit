@@ -1,13 +1,13 @@
 # Remux Video
 
-Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file.
+Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare a video-only M2V file with DVD Line 21 captions.
 
 - **Menu:** Video → More → Remux video...
 - **Shortcut:** None (menu only)
 
 ![Remux Video](../screenshots/remux-video.png)
 
-Remuxing normally copies the video without re-encoding it. MPG output can require video conversion. Use it to attach a dubbed or translated audio track (for example from [Text to Speech](text-to-speech.md)), to add subtitle tracks that can be switched on and off in the player, to embed CEA-608 and CEA-708 closed captions, or to convert between MP4, MKV, MOV and MPG. To draw the subtitle into the picture instead, see [Burn-In Subtitles](burn-in.md).
+Remuxing normally copies the video without re-encoding it. MPG and M2V output can require video conversion. Use it to attach a dubbed or translated audio track (for example from [Text to Speech](text-to-speech.md)), to add subtitle tracks that can be switched on and off in the player, to embed CEA-608 and CEA-708 closed captions, or to convert between MP4, MKV, MOV and MPG. To draw the subtitle into the picture instead, see [Burn-In Subtitles](burn-in.md).
 
 The **More** submenu is shown while a video is loaded, and ffmpeg is required (you are offered to download it when it is missing).
 
@@ -24,13 +24,13 @@ The **More** submenu is shown while a video is loaded, and ffmpeg is required (y
 
 ## Input Video
 
-Accepted formats: `.mp4`, `.mkv`, `.mov`, `.avi`, `.webm`, `.ts`, `.mpg`, `.mpeg`, `.vob`. The first video stream is copied as-is (for an MPG output it may have to be re-encoded, see below).
+Accepted formats: `.mp4`, `.mkv`, `.mov`, `.avi`, `.webm`, `.ts`, `.mpg`, `.mpeg`, `.vob`, `.m2v`. The first video stream is used.
 
 When the video can't be stored in the chosen output format without re-encoding - for example VP8 video from an older `.webm`, which MP4 cannot hold - the output format switches to `.mkv` (unless a subtitle file needs MOV or MPG).
 
 ## Audio Files
 
-Accepted formats: `.mp3`, `.aac`, `.ac3`, `.m4a`, `.wav`, `.mka`, and every video format accepted as input video (its audio track is used). At least one audio file is required. A file that has no audio track is refused with a message.
+Accepted formats: `.mp3`, `.aac`, `.ac3`, `.m4a`, `.wav`, `.mka`, and the video containers listed above except `.m2v`. Audio is optional for MPG with DVD Line 21 selected. M2V omits audio and disables the audio list. All other modes require at least one audio source. A file that has no audio track is refused with a message.
 
 - With **Mix audio into one track** off, each file becomes one audio track, in list order - use **Move up** / **Move down** (Ctrl+Up / Ctrl+Down) to change the order, **Remove** (Delete) or **Clear** to drop entries
 - A file with several audio tracks asks which track to use when it is added; **Select audio track...** in the list's right-click menu changes it later
@@ -53,7 +53,22 @@ The checkbox appears only for one SCC file in MP4 caption mode. Subtitle Edit us
 
 If your `.mcc` file already contains CEA-708, add it as the first subtitle file. Subtitle Edit embeds its existing 608 and 708 data automatically. To verify the result, open the output in Subtitle Edit and inspect the embedded caption tracks. Playback requires a player that supports SEI captions.
 
-### Caption files and timing in MP4 and MPG
+### DVD Line 21 captions in M2V and MPG
+
+Use this option to prepare captioned video for an NTSC DVD authoring application.
+
+1. Open **Video → More → Remux video** and choose your input video. For best results, start with DVD-ready MPEG-2 at 29.97 fps, including film encoded with 3:2 pulldown at that display rate. PAL and bare 23.976 fps streams are unsupported.
+2. Select **.m2v** for a video-only elementary stream. DVD Line 21 is automatic. To include audio, choose **.mpg** and change **Subtitles as** from **ATSC A/53 (608/708)** to **DVD Line 21 (608)**.
+3. Add the `.scc` file. For a second language, add another SCC file for CC3. Check **Caption offset**, especially if your SCC starts at one hour.
+4. Click **Remux video**. To verify the captions, open the resulting file in Subtitle Edit and check the embedded CC1 or CC3 cues.
+
+![DVD Line 21 selected in Remux video with a one-hour caption offset](../screenshots/remux-video-dvd.png)
+
+Subtitle Edit writes the CEA-608 pairs into each MPEG-2 group of pictures (GOP). SCC positioning, italics and caption modes are preserved. DVD Line 21 uses only the 608 data from an MCC file. Choose ATSC A/53 to keep 708 data.
+
+**Finishing the DVD** requires a DVD authoring application. Import the captioned stream without re-encoding it, preserve the GOP caption data and enable Line 21 for field 1 (and field 2 for CC3). Subtitle Edit does not create a VIDEO_TS folder, set IFO flags or check every DVD compliance rule. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
+
+### Caption files and timing in MP4, MPG and M2V
 
 - Adding captions replaces any existing closed captions in the video.
 - The first file supplies field 1 (CC1). An MCC file can also supply field 2 and CEA-708. An optional second file replaces field 2 (CC3). You can add at most two files.
@@ -62,7 +77,7 @@ If your `.mcc` file already contains CEA-708, add it as the first subtitle file.
 
 ### Closed captions in MPG (ATSC A/53)
 
-With **Output format** set to **.mpg**, Subtitle Edit embeds the captions in the MPEG-2 video as ATSC A/53 picture user data.
+With **Output format** set to **.mpg** and the default **ATSC A/53 (608/708)** selected, Subtitle Edit embeds the captions in the MPEG-2 video as ATSC A/53 picture user data.
 
 - The video must be MPEG-2. Any other video (H.264, HEVC, ...) is re-encoded to MPEG-2 after asking, which takes longer and lowers the quality a little
 - The audio is copied when it is MP2, MP3 or AC-3, and converted to AC-3 (192 kb/s) otherwise
@@ -71,10 +86,10 @@ ffmpeg first writes the MPEG program stream, then Subtitle Edit adds the caption
 
 ## Output Format and File
 
-- **Output format** is `.mp4`, `.mkv`, `.mov` or `.mpg`; the default follows the input video (MKV in, MKV out; MOV in, MOV out; MPG/MPEG/VOB in, MPG out; anything else MP4)
-- Outside MP4 caption mode and MPG output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
+- **Output format** defaults to the input extension for MP4, MKV, MOV, MPG and M2V. MPEG and VOB default to MPG. Other inputs default to MP4.
+- Outside MP4 caption mode, MPG and M2V output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
 - Multiple separate audio tracks require MKV, MOV or MPG. For MP4, use **Mix audio into one track** to combine them.
-- Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4 or MPG.
+- Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4, MPG or M2V.
 - **Output file** defaults to the video name with `_remuxed` appended, next to the video; a number is added if that file exists. It cannot be one of the input files
 
 The window remembers its size and position.

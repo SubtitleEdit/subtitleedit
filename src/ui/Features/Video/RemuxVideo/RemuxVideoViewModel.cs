@@ -33,7 +33,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 {
     private static readonly HashSet<string> AllowedVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp4", ".mkv", ".mov", ".avi", ".webm", ".ts", ".mpg", ".mpeg", ".vob"
+        ".mp4", ".mkv", ".mov", ".avi", ".webm", ".ts", ".mpg", ".mpeg", ".vob", ".m2v"
     };
 
     // The input video is added as the default audio source, so every video container is an audio source too
@@ -87,6 +87,15 @@ public partial class RemuxVideoViewModel : ObservableObject
     [ObservableProperty] private string _selectedSubtitlesAs = string.Empty;
     [ObservableProperty] private bool _isSubtitlesAsVisible = true;
     [ObservableProperty] private bool _isMp4CaptionsHintVisible;
+    public ObservableCollection<string> MpgCaptionOptions { get; } = new()
+    {
+        "ATSC A/53 (608/708)",
+        "DVD Line 21 (608)",
+    };
+    [ObservableProperty] private string _selectedMpgCaption = string.Empty;
+    [ObservableProperty] private bool _isMpgCaptionVisible;
+    [ObservableProperty] private bool _isM2v;
+    [ObservableProperty] private bool _isDvdLine21;
 
     /// <summary>
     /// Taken off the caption times when the subtitle files become captions in the video (#16220):
@@ -122,8 +131,9 @@ public partial class RemuxVideoViewModel : ObservableObject
         _fileHelper = fileHelper;
         _folderHelper = folderHelper;
         _windowService = windowService;
-        OutputFormats = new ObservableCollection<string> { ".mp4", ".mkv", ".mov", ".mpg" };
+        OutputFormats = new ObservableCollection<string> { ".mp4", ".mkv", ".mov", ".mpg", ".m2v" };
         SelectedOutputFormat = OutputFormats[0];
+        SelectedMpgCaption = MpgCaptionOptions[0];
         FastStart = Se.Settings.Video.RemuxFastStart;
         SubtitlesAsOptions = new ObservableCollection<string>
         {
@@ -210,7 +220,7 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// </summary>
     private string? RequiredOutputFormat(out string reason)
     {
-        if (IsMpg(SelectedOutputFormat))
+        if (IsMpg(SelectedOutputFormat) || IsM2v)
         {
             reason = string.Empty;
             return null;
@@ -308,7 +318,7 @@ public partial class RemuxVideoViewModel : ObservableObject
                          File.Exists(VideoFileName) &&
                          AllowedVideoExtensions.Contains(Path.GetExtension(VideoFileName));
 
-        var audioValid = AudioFiles.Count > 0 &&
+        var audioValid = IsM2v || (AudioFiles.Count > 0 || IsDvdLine21) &&
                          AudioFiles.All(f => File.Exists(f.FileName) && AllowedAudioExtensions.Contains(Path.GetExtension(f.FileName)));
 
         var subValid = SubtitleFiles.All(f => File.Exists(f.FileName) && AllowedSubtitleExtensions.Contains(Path.GetExtension(f.FileName)));
@@ -623,7 +633,13 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// <summary>
     /// True when the subtitle files become closed captions in the video - CC1 and CC3.
     /// </summary>
-    private bool IsCaptionOutput => IsMpg(SelectedOutputFormat) || IsMp4WithCaptions;
+    private bool IsCaptionOutput => IsM2v || IsMpg(SelectedOutputFormat) || IsMp4WithCaptions;
+
+    partial void OnSelectedMpgCaptionChanged(string value)
+    {
+        IsCompleted = false;
+        UpdateSubtitlesAsState();
+    }
 
     partial void OnSelectedSubtitlesAsChanged(string value)
     {
@@ -640,6 +656,10 @@ public partial class RemuxVideoViewModel : ObservableObject
 
     private void UpdateSubtitlesAsState()
     {
+        IsM2v = string.Equals(SelectedOutputFormat, ".m2v", StringComparison.OrdinalIgnoreCase);
+        IsMpgCaptionVisible = IsMpg(SelectedOutputFormat);
+        IsDvdLine21 = IsM2v || IsMpgCaptionVisible && SelectedMpgCaption == MpgCaptionOptions[1];
+        UpdateCanRemux();
         IsSubtitlesAsVisible = IsMp4(SelectedOutputFormat);
         IsMp4CaptionsHintVisible = IsMp4WithCaptions;
         UpdateCaptionChannels();
@@ -763,14 +783,19 @@ public partial class RemuxVideoViewModel : ObservableObject
         var selectedFile = await _fileHelper.PickOpenFile(
             Window,
             Se.Language.General.VideoFiles,
-            "Video files (*.mp4, *.mkv, *.mov, *.avi, *.webm, *.ts)",
-            ".mp4;.mkv;.mov;.avi;.webm;.ts",
+            "Video files (*.mp4, *.mkv, *.mov, *.avi, *.webm, *.ts, *.mpg, *.mpeg, *.vob, *.m2v)",
+            ".mp4;.mkv;.mov;.avi;.webm;.ts;.mpg;.mpeg;.vob;.m2v",
             Se.Language.General.AllFiles,
             "*.*",
             folderKey: LastOpenFolders.Videos);
 
         if (!string.IsNullOrWhiteSpace(selectedFile) && File.Exists(selectedFile))
         {
+            if (string.Equals(Path.GetExtension(selectedFile), ".m2v", StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedOutputFormat = ".m2v";
+            }
+
             VideoFileName = selectedFile;
             OutputFileName = MakeOutputFileName(VideoFileName, SelectedOutputFormat);
             IsCompleted = false;
@@ -1161,12 +1186,12 @@ public partial class RemuxVideoViewModel : ObservableObject
         var videoExt = Path.GetExtension(VideoFileName);
         if (!AllowedVideoExtensions.Contains(videoExt))
         {
-            await MessageBox.Show(Window, Se.Language.General.Error, $"Video format '{videoExt}' is not supported (allowed: mp4, mkv, mov, avi, webm, ts, mpg, mpeg, vob).", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            await MessageBox.Show(Window, Se.Language.General.Error, $"Video format '{videoExt}' is not supported (allowed: mp4, mkv, mov, avi, webm, ts, mpg, mpeg, vob, m2v).", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
-        var audioFiles = AudioFiles.ToList();
-        if (audioFiles.Count == 0)
+        var audioFiles = IsM2v ? new List<RemuxFileItem>() : AudioFiles.ToList();
+        if (audioFiles.Count == 0 && !IsDvdLine21)
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.Video.RemuxVideoPleaseSelectBoth, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
@@ -1208,14 +1233,14 @@ public partial class RemuxVideoViewModel : ObservableObject
         // SCC forces .mov, and ffmpeg's mov muxer refuses the VP9/AV1 video of a .webm
         // ("vp9 only supported in MP4"), so the remux could only fail.
         var isMpg = IsMpg(SelectedOutputFormat);
-        if (!isMpg && !IsMp4WithCaptions && subFiles.Any(IsScc) && string.Equals(videoExt, ".webm", StringComparison.OrdinalIgnoreCase))
+        if (!IsCaptionOutput && subFiles.Any(IsScc) && string.Equals(videoExt, ".webm", StringComparison.OrdinalIgnoreCase))
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.Video.RemuxVideoSccNotWithWebM, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
 
         // .mpg: the subtitles become CEA-608 captions in the video - field 1 (CC1) and field 2 (CC3)
-        if (isMpg && subFiles.Count > 2)
+        if ((isMpg || IsM2v) && subFiles.Count > 2)
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.Video.RemuxVideoMpgMaxTwoCaptionTracks, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
@@ -1242,7 +1267,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
         var fullOutput = Path.GetFullPath(OutputFileName);
         if (string.Equals(fullOutput, Path.GetFullPath(VideoFileName), StringComparison.OrdinalIgnoreCase) ||
-            audioFiles.Any(a => string.Equals(fullOutput, Path.GetFullPath(a.FileName), StringComparison.OrdinalIgnoreCase)) ||
+            AudioFiles.Any(a => string.Equals(fullOutput, Path.GetFullPath(a.FileName), StringComparison.OrdinalIgnoreCase)) ||
             subFiles.Any(s => string.Equals(fullOutput, Path.GetFullPath(s.FileName), StringComparison.OrdinalIgnoreCase)))
         {
             await MessageBox.Show(Window, Se.Language.General.Error, Se.Language.General.OutputFileCannotBeTheInputFile, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -1256,7 +1281,7 @@ public partial class RemuxVideoViewModel : ObservableObject
             return;
         }
 
-        var captionFiles = isMpg || isMp4WithCaptions ? subFiles : new List<RemuxFileItem>();
+        var captionFiles = IsCaptionOutput ? subFiles : new List<RemuxFileItem>();
         var ffmpegOutputFileName = captionFiles.Count > 0
             ? MediaOutputPath.Staging(fullOutput, SelectedOutputFormat)
             : OutputFileName;
@@ -1283,7 +1308,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
             // A/53 captions only exist in MPEG-2 video, and an MPEG program stream holds MPEG video
             ReencodeVideoToMpeg2 = false;
-            if (isMpg && videoCodec.Length > 0 && videoCodec != "mpeg2video" && (videoCodec != "mpeg1video" || captionFiles.Count > 0))
+            if ((isMpg || IsM2v) && videoCodec.Length > 0 && videoCodec != "mpeg2video" && (IsM2v || videoCodec != "mpeg1video" || captionFiles.Count > 0))
             {
                 var answer = await MessageBox.Show(Window, Se.Language.Video.RemuxVideoTitle, string.Format(Se.Language.Video.RemuxVideoMpgReencodeVideoX, videoCodec), MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (answer != MessageBoxResult.Yes)
@@ -1504,6 +1529,8 @@ public partial class RemuxVideoViewModel : ObservableObject
         UpdateProgressText(stopwatch.Elapsed);
         var outputFileName = OutputFileName;
         var isMpg = IsMpg(SelectedOutputFormat);
+        var dvd = IsDvdLine21;
+        var elementary = IsM2v;
         var captionOffset = CaptionOffset;
         var generateCea708 = IsGenerateCea708Visible && GenerateCea708;
         try
@@ -1525,7 +1552,13 @@ public partial class RemuxVideoViewModel : ObservableObject
                     });
                 };
 
-                if (isMpg)
+                if (dvd)
+                {
+                    using var input = File.OpenRead(remuxedFileName);
+                    using var output = File.Create(outputFileName);
+                    ProgramStreamClosedCaptionWriter.WriteDvd(input, output, captions, elementary, progress);
+                }
+                else if (isMpg)
                 {
                     ProgramStreamClosedCaptionWriter.Write(remuxedFileName, outputFileName, captions, progress);
                 }
@@ -1561,6 +1594,12 @@ public partial class RemuxVideoViewModel : ObservableObject
     {
         var isMkv = string.Equals(SelectedOutputFormat, ".mkv", StringComparison.OrdinalIgnoreCase);
         var isMpg = IsMpg(SelectedOutputFormat);
+        if (IsM2v)
+        {
+            var codec = ReencodeVideoToMpeg2 ? "mpeg2video -q:v 2" : "copy";
+            return $"-y -fflags +genpts -i \"{VideoFileName}\" -map 0:v:0 -c:v {codec} -an -f mpeg2video \"{outputFileName ?? OutputFileName}\"";
+        }
+
         if (isMpg || IsMp4WithCaptions)
         {
             subFiles = new List<RemuxFileItem>();

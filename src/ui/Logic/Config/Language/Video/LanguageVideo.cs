@@ -47,6 +47,7 @@ public class LanguageVideo
     public string RemuxVideoAssRequiresMkv { get; set; }
     public string RemuxVideoSccRequiresMov { get; set; }
     public string RemuxVideoSccNotWithWebM { get; set; }
+    public string RemuxVideoDvdHint { get; set; }
     public string RemuxVideoMpgMaxTwoCaptionTracks { get; set; }
     public string RemuxVideoMccRequiresMpg { get; set; }
     public string RemuxVideoMpgReencodeVideoX { get; set; }
@@ -274,10 +275,11 @@ public class LanguageVideo
         RemuxVideoAssRequiresMkv = "ASS/SSA subtitles require the MKV container to preserve all formatting and styles.";
         RemuxVideoSccRequiresMov = "Output switched to .mov for a QuickTime CEA-608 track. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the SCC file.";
         RemuxVideoSccNotWithWebM = "Scenarist (.scc) closed captions need the MOV container, which cannot hold the VP9/AV1 video of a .webm file. Remove the .scc file or convert it to another subtitle format.";
-        RemuxVideoMpgMaxTwoCaptionTracks = "An .mpg file holds at most two closed caption tracks (CC1 and CC3) - remove subtitle files so that one or two are left.";
+        RemuxVideoDvdHint = "DVD Line 21 embeds CEA-608 in NTSC MPEG-2 video (29.97 fps). M2V is video only. Enable the caption fields when authoring the DVD.";
+        RemuxVideoMpgMaxTwoCaptionTracks = "MPEG-2 video holds at most two closed caption tracks (CC1 and CC3) - remove subtitle files so that one or two are left.";
         RemuxVideoMccRequiresMpg = "Output switched to .mpg for MPEG-2 closed captions. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the MCC file.";
         RemuxVideoFileHasNoAudioX = "\"{0}\" has no audio track, so it cannot be used as an audio source.";
-        RemuxVideoMpgReencodeVideoX = "Closed captions in an .mpg file need MPEG-2 video, and the video is {0}. Re-encode the video to MPEG-2? This takes longer and lowers the quality a little.";
+        RemuxVideoMpgReencodeVideoX = "This output needs MPEG-2 video, and the video is {0}. Re-encode the video to MPEG-2? This takes longer and lowers the quality a little.";
         RemuxVideoAddingClosedCaptions = "Adding closed captions...";
         RemuxVideoSelectAudioTrack = "Select audio track";
         RemuxVideoSelectAudioTrackFor = "Select audio track for {0}";
