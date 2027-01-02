@@ -2601,8 +2601,7 @@ public partial class SpeechToTextViewModel : ObservableObject
 
         if (DoAdjustTimings && wavePeaks != null)
         {
-            transcript = SpeechToTextTimingFixer.ShortenLongDuration(transcript);
-            transcript = SpeechToTextTimingFixer.ShortenViaWavePeaks(transcript, wavePeaks);
+            transcript = SpeechToTextTimingFixer.AdjustTimings(transcript, wavePeaks);
         }
 
         var settings = Se.Settings.Tools.AudioToText;

@@ -40,7 +40,8 @@ public static class SpeechToTextTimingFixer
         return (pctAvg + pctMax + pctMax) / 3.0;
     }
 
-    public static Subtitle ShortenViaWavePeaks(Subtitle subtitle, WavePeakData2 wavePeaks)
+    // Scan from the original start. Capping duration first can skip real speech (#18352).
+    public static Subtitle AdjustTimings(Subtitle subtitle, WavePeakData2 wavePeaks)
     {
         var minDurationMs = 600;
 
@@ -283,20 +284,4 @@ public static class SpeechToTextTimingFixer
 
         return s;
     }
-
-    public static Subtitle ShortenLongDuration(Subtitle subtitle)
-    {
-        var s = new Subtitle(subtitle);
-
-        foreach (var p in s.Paragraphs)
-        {
-            if (p.DurationTotalMilliseconds > Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds)
-            {
-                p.StartTime.TotalMilliseconds = p.EndTime.TotalMilliseconds - Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds;
-            }
-        }
-
-        return s;
-    }
 }
-

@@ -1,5 +1,6 @@
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText;
+using Nikse.SubtitleEdit.Logic.Media;
 
 namespace UITests.Features.Video.SpeechToText;
 
@@ -14,6 +15,37 @@ public class SpeechToTextTimingFixerTests
         }
 
         return subtitle;
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3300)]
+    [InlineData(8700)]
+    public void AdjustTimings_ContinuousSpeech_PreservesFullCue(int extraMs)
+    {
+        var endMs = 1000 + Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds + extraMs;
+        var subtitle = MakeSubtitle(("這段語音從字幕開始一直持續到結束。", 1000, endMs));
+        var peaks = new WavePeakData2(100, Enumerable.Repeat(new WavePeak2(1000, -1000), endMs / 10 + 100).ToArray());
+
+        var cue = Assert.Single(SpeechToTextTimingFixer.AdjustTimings(subtitle, peaks).Paragraphs);
+
+        Assert.Equal(1000, cue.StartTime.TotalMilliseconds);
+        Assert.Equal(endMs, cue.EndTime.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void AdjustTimings_LongCueWithLeadingSilence_TrimsOnlySilence()
+    {
+        var endMs = Configuration.Settings.General.SubtitleMaximumDisplayMilliseconds + 5000;
+        var subtitle = MakeSubtitle(("Speech starts at three seconds.", 1000, endMs));
+        var samples = new WavePeak2[endMs / 10 + 100];
+        Array.Fill(samples, new WavePeak2(1000, -1000), 300, samples.Length - 300);
+        var peaks = new WavePeakData2(100, samples);
+
+        var cue = Assert.Single(SpeechToTextTimingFixer.AdjustTimings(subtitle, peaks).Paragraphs);
+
+        Assert.InRange(cue.StartTime.TotalMilliseconds, 2900, 3000);
+        Assert.Equal(endMs, cue.EndTime.TotalMilliseconds);
     }
 
     [Fact]
