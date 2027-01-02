@@ -96,7 +96,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             for (var i = input.Length - 1; i > 0; i--)
             {
                 // Expecting pre characters: [?!]
-                if (input[i] == '.' && (input[i - 1] == '?' || input[i - 1] == '!'))
+                if (input[i] == '.' && (input[i - 1] == '?' || input[i - 1] == '؟' || input[i - 1] == '!'))
                 {
                     var j = i;
                     // Fix recursive dot after ?/!

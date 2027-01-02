@@ -2246,6 +2246,7 @@ namespace Nikse.SubtitleEdit.Core.Common
                     text = text.Replace(" \u060C", "\u060C");
                 }
 
+                text = text.Replace(" ؛", "؛");
                 text = RegexArabicWawSpace.Replace(text, "و");
 
                 while (text.Contains("ـ "))
