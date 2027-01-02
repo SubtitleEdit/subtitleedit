@@ -119,4 +119,14 @@ public class VisualSyncSeekKeysTests : IDisposable
         var step = VisualSyncViewModel.GetSeekSeconds(Press(Key.Right, KeyModifiers.Control));
         Assert.Equal(1.001, step!.Value * 24, 9);
     }
+
+    [Fact]
+    public void FrameShortcut_UsesTheFocusedPlayersPresentationTime()
+    {
+        RemoveXMsBindings();
+        Se.Settings.Shortcuts.Add(new SeShortCut(nameof(MainViewModel.VideoOneFrameForwardCommand), ["Ctrl", "Right"]));
+        var grid = new Nikse.SubtitleEdit.Logic.Media.VariableFrameGrid([0, 0.0417, 0.125125, 0.167]);
+        var delta = VisualSyncViewModel.GetSeekSeconds(Press(Key.Right, KeyModifiers.Control), grid, 0.042);
+        Assert.Equal(0.125125, 0.042 + delta!.Value, 9);
+    }
 }

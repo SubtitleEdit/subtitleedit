@@ -168,7 +168,8 @@ public class FrameGridSnapTests
     public void SnapCue_UsesPresentationTimesAndKeepsTheEndOfTheLastFrame()
     {
         List<double> times = [0, 0.067, 0.167, 0.233, 0.333];
-        Assert.Equal((87d, 187d), FrameGridSnap.SnapCue(84, 89, 25, 20, times));
-        Assert.Equal((253d, 420d), FrameGridSnap.SnapCue(255, 420, 25, 20, times));
+        var grid = new Nikse.SubtitleEdit.Logic.Media.VariableFrameGrid(times, 0.02);
+        Assert.Equal((87d, 187d), grid.SnapCue(84, 89));
+        Assert.Equal((253d, 420d), grid.SnapCue(255, 420));
     }
 }

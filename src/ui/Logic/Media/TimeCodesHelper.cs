@@ -22,6 +22,19 @@ public static class TimeCodesHelper
     private const string CountPrefix = "# frames=";
     private const string Extension = ".timecodes";
 
+    internal static VariableFrameGrid? LoadGrid(string videoFileName, double durationSeconds)
+    {
+        if (!Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes)
+        {
+            return null;
+        }
+
+        var times = LoadUsable(videoFileName, durationSeconds);
+        return times.Count > 1
+            ? new VariableFrameGrid(times, WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName) / 1000.0)
+            : null;
+    }
+
     internal static List<double> LoadUsable(string? videoFileName, double durationSeconds)
     {
         if (durationSeconds > 0 && !string.IsNullOrEmpty(videoFileName) && File.Exists(videoFileName))

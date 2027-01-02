@@ -175,6 +175,7 @@ public class SkiaAudioVisualizer : AudioVisualizer
         f.FrameMode = settings.General.UseFrameMode;
         f.FrameRate = SubtitleFormat.GetTimeCodeFrameRate(settings.General.CurrentFrameRate);
         f.FrameGridOffsetSeconds = FrameGridOffsetSeconds;
+        f.ExactGrid = ExactFrameGrid;
 
         f.IsFocused = IsFocused;
         f.HintButtons.Clear();

@@ -33,6 +33,9 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
     private List<double> _shotChanges;
     private List<double> _timeCodes;
 
+    internal List<double>? FrameTimesFor(string? videoFileName) =>
+        _videoFileName == videoFileName && _timeCodes.Count > 1 ? _timeCodes : null;
+
     /// <summary>Shared "none" list - the beautifier only reads it, and the preview re-runs often.</summary>
     private static readonly List<double> NoTimeCodes = new List<double>();
     private double _frameRate = 25.0;

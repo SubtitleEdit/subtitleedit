@@ -809,4 +809,22 @@ public class AudioVisualizerDragTests : IDisposable
         window.MouseUp(new Point(384, 100), MouseButton.Left, RawInputModifiers.None);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void DragEnd_ClampsToLastRealFrameBeforeNeighbourGap()
+    {
+        Se.Settings.Waveform.SnapToFrames = true;
+        Se.Settings.Waveform.SnapToShotChanges = false;
+        Se.Settings.General.CurrentFrameRate = 25;
+        var (window, av, _) = Open(Line(1, 3), Line(4, 6));
+        var grid = new VariableFrameGrid([0, 1, 3, 3.85, 3.9015, 3.965, 4, 6]);
+        av.GetExactFrameGrid = () => grid;
+        av.MinGapSeconds = 0.08;
+        var line = av.SelectedParagraph!;
+        window.MouseDown(new Point(378, 100), MouseButton.Left, RawInputModifiers.None);
+        window.MouseMove(new Point(500, 100), RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(3902, line.EndTime.TotalMilliseconds);
+        window.MouseUp(new Point(500, 100), MouseButton.Left, RawInputModifiers.None);
+    }
 }
