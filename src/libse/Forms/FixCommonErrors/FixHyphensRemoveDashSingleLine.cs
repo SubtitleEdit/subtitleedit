@@ -47,7 +47,9 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
 
             if (language == "ar")
             {
-                return ArabicDialogDashRegex.IsMatch(HtmlUtil.RemoveHtmlTags(text, true).RemoveChar(' '));
+                var plain = HtmlUtil.RemoveHtmlTags(text, true);
+                return RemoveDialogFirstLineInNonDialogs.StartsSentenceWithDash(plain) ||
+                       ArabicDialogDashRegex.IsMatch(plain.RemoveChar(' '));
             }
 
             var textNoSpace = text.RemoveChar(' ');

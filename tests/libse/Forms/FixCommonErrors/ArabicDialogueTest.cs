@@ -26,6 +26,9 @@ public class ArabicDialogueTest
     [InlineData("- من أنت؟ -أنا هنا")]
     [InlineData("- من أنت؟ - <i>أنا هنا</i>")]
     [InlineData("- من أنت? - أنا هنا")]
+    [InlineData("- «من أنت؟» - أنا هنا")]
+    [InlineData("- من أنت؟ - «أنا هنا»")]
+    [InlineData("- كم العدد؟ - ١٠")]
     public void KeepBothSpeakerDashes(string text)
     {
         Assert.Equal(text, Fix(new RemoveDialogFirstLineInNonDialogs(), text)[0]);
@@ -44,6 +47,20 @@ public class ArabicDialogueTest
         Assert.Equal("من أنت؟", lines[0].TrimStart('-', ' '));
         Assert.StartsWith("-", lines[1]);
         Assert.Equal(text.Split('-').Last().Trim(), lines[1].TrimStart('-', ' '));
+    }
+
+    [Theory]
+    [InlineData("ما الحرارة؟ -10 درجات")]
+    [InlineData("ما الحرارة؟ -١٠ درجات")]
+    public void PreserveMinusSign(string text)
+    {
+        Assert.Equal(text, Fix(new FixDialogsOnOneLine(), text)[0]);
+    }
+
+    [Fact]
+    public void SplitAfterQuotedQuestion()
+    {
+        Assert.Equal(2, Fix(new FixDialogsOnOneLine(), "- «من أنت؟» - أنا هنا")[0].SplitToLines().Count);
     }
 
     [Fact]
