@@ -192,6 +192,19 @@ public class AssaStylesWindow : Window
         return item;
     }
 
+    private static void AddDuplicateMenuItem(MenuFlyout flyout, TableView grid, System.Windows.Input.ICommand command)
+    {
+        var gesture = new KeyGesture(Key.D, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
+        grid.KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = command });
+        var item = new MenuItem { Header = Se.Language.General.Duplicate, Command = command, InputGesture = gesture };
+        item.Bind(Visual.IsVisibleProperty, new Binding(nameof(TableView.SelectedItem))
+        {
+            Source = grid,
+            Converter = ObjectConverters.IsNotNull,
+        });
+        flyout.Items.Add(item);
+    }
+
     private static MenuItem[] FormattingMenuItems(AssaStylesViewModel vm, TableView grid) =>
     [
         new MenuItem { Header = Se.Language.Assa.CopyFormatting, CommandParameter = grid, Command = vm.CopyFormattingCommand },
@@ -251,6 +264,7 @@ public class AssaStylesWindow : Window
         {
             flyout.Items.Add(item);
         }
+        AddDuplicateMenuItem(flyout, dataGrid, vm.FilesDuplicateCommand);
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.FileRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.FileRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.TakeUsagesFromDotDotDot, vm.FileTakeUsagesFromCommand, nameof(vm.IsTakeUsagesFromVisible));
@@ -392,6 +406,7 @@ public class AssaStylesWindow : Window
         {
             flyout.Items.Add(item);
         }
+        AddDuplicateMenuItem(flyout, dataGrid, vm.StorageDuplicateCommand);
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.StorageRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.StorageRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.SetStyleAsDefault, vm.StorageSetDefaultCommand, nameof(vm.IsSetStyleAsDefaultVisible));

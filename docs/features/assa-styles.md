@@ -33,10 +33,16 @@ Manage Advanced SubStation Alpha (ASS/SSA) subtitle styles, including file style
 - To reuse styles across subtitles, click the **Import styles** icon beside **Style library**, open your styles file, select the styles, and click **OK** in the styles manager. Subtitle Edit saves them in your settings.
 - To use a library style in the current subtitle, select it, click **Copy to file styles** (↑), then assign it to the relevant lines. Editing a library style alone leaves the current subtitle unchanged.
 - To save a style from the current file, select it under **Styles in file** and choose **… → Copy to style library**.
-- In the ASSA editor, right-click one style and choose **Copy formatting**. Select one or more styles in either list and choose **Paste formatting** from the right-click or **…** menu. This keeps their names, positions, categories, default status and line assignments. You can paste again until you close the editor.
 - In the ASSA library, pick a category from the **Category** dropdown, use the **New category...**, **Rename category...** and **Delete category** buttons next to it, and right-click a style for **Move to category...**.
 - Set a style as the default for new subtitles (this only affects newly created/converted subtitles, not the current one).
 - **Default template:** when a new subtitle is created as ASSA, or an existing subtitle is converted to ASSA (via the format dropdown or *Save as*), the whole category of the default style is copied into the file — so a multi-style template (e.g. dialogue + signs) survives the conversion — and the lines start out on the default style. If no style is marked as default, the styles in the *Default* category are used. SSA has a separate library without categories.
+
+<a id="copy-formatting"></a>
+
+### Copy formatting and duplicate ASSA styles
+
+- In the ASSA editor, right-click one style and choose **Copy formatting**. Select one or more styles in either list and choose **Paste formatting** from the right-click or **…** menu. This keeps their names, positions, categories, default status and line assignments. You can paste again until you close the editor.
+- To create new styles instead, select one or more rows in either list and choose **Duplicate** from the right-click menu or press **Ctrl+D** (**⌘D** on macOS). Each copy gets a unique name in the same list. Library copies stay in their original categories.
 
 ### Style Properties
 - **Font:** Name, size, bold, italic, underline, strikeout. The `...` button opens the font picker with two tabs — **Installed fonts** and **Collected fonts** (fonts gathered in Subtitle Edit's own `Fonts` folder inside the data folder) — the paperclip button picks a font from the subtitle's attachments, and the font button opens the **Font collector**, which shows the fonts the subtitle uses, whether they are available, and can copy them to a folder — including SE's `Fonts` folder. The font combo also lists the collected fonts.
