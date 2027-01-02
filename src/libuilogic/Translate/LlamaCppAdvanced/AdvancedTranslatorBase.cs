@@ -115,9 +115,9 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
     internal static int PreferredBatchCount(IReadOnlyList<TranslateRow> rows, int index, int batchSize)
     {
         var remaining = rows.Count - index;
-        if (remaining <= batchSize)
+        if (remaining <= batchSize || batchSize < 4)
         {
-            return remaining;
+            return Math.Min(remaining, batchSize);
         }
 
         // Keep at least three quarters of the batch. Only adjust the initial request so
@@ -125,7 +125,15 @@ public abstract class AdvancedTranslatorBase : IAutoTranslator, IBatchContextTra
         var minimum = batchSize - batchSize / 4;
         for (var count = batchSize; count >= minimum; count--)
         {
-            if (rows[index + count - 1].Text.TrimEnd().HasSentenceEnding())
+            var raw = rows[index + count - 1].Text;
+            var text = StrippedLine.StripForTranslation(raw).Text;
+            if (MergeAndSplitHelper.IsKeptUntranslated(raw) || MergeAndSplitHelper.HasNoDialogue(text))
+            {
+                // TranslateChunkAsync already stops before a skipped cue.
+                return batchSize;
+            }
+
+            if (text.HasSentenceEnding())
             {
                 return count;
             }

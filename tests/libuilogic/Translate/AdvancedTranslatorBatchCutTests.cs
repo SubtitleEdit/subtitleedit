@@ -22,6 +22,8 @@ public class AdvancedTranslatorBatchCutTests
     [Theory]
     [InlineData("Done.", "and then", "unselected", 8)]
     [InlineData("Done.", "<i>Really?</i> ", "unselected", 9)]
+    [InlineData("Done.", "<i>“Really?”</i>", "unselected", 9)]
+    [InlineData("Done.", "unfinished", "***", 10)]
     [InlineData("Done.", "Really?", "Yes!", 10)]
     [InlineData("and", "then", "unselected", 10)]
     public void PreferredBatchCount_UsesLatestSentenceEndWithinLastQuarter(string eighth, string ninth, string tenth, int expected)
