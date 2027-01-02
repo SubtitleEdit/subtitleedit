@@ -97,6 +97,35 @@ public class DvdLine21WriterTest
         Assert.InRange(tracks[1][0].EndTime.TotalMilliseconds, 980, 1020);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void InspectionUsesPacketsActuallyPresentOnDisc(bool first, bool second)
+    {
+        var captions = Captions();
+        if (!first)
+        {
+            captions.Field1.Clear();
+        }
+
+        if (!second)
+        {
+            captions.Field2 = SccBytePairs.FromSccLines(["00:01:00:00\t9420"]);
+        }
+
+        var bytes = Write(ElementaryVideo(12, true), true, captions);
+        using var input = new MemoryStream(bytes);
+        var info = ProgramStreamClosedCaptionWriter.InspectDvdTitle(input, false, true, null);
+        Assert.Equal(first, info.Field1);
+        Assert.Equal(second, info.Field2);
+        Assert.Equal(54 * 1001.0 / 30, info.Duration.TotalMilliseconds, 2);
+        Assert.Throws<InvalidDataException>(() =>
+            ProgramStreamClosedCaptionWriter.InspectDvdTitle(new MemoryStream(bytes), true, true, null));
+        Assert.Throws<InvalidDataException>(() =>
+            ProgramStreamClosedCaptionWriter.InspectDvdTitle(new MemoryStream(bytes), false, false, null));
+    }
+
     [Fact]
     public void BroadcastOffsetBringsSccIntoRange()
     {

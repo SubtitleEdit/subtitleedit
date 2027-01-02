@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Core.Cea608;
+using Nikse.SubtitleEdit.Core.Common;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -62,16 +63,8 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                 return;
             }
 
-            var analyzer = new VideoAnalyzer();
             var buffer = new byte[65536];
-            int read;
-            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
-            {
-                analyzer.Feed(buffer.AsSpan(0, read));
-                progress?.Invoke(0.5 * input.Position / input.Length);
-            }
-
-            analyzer.Finish();
+            var analyzer = AnalyzeElementary(input, buffer, fraction => progress?.Invoke(0.5 * fraction));
             var edits = BuildEdits(analyzer, captions, true);
             input.Position = 0;
             foreach (var edit in edits)
@@ -104,6 +97,85 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                     progress?.Invoke(0.5 + 0.5 * input.Position / input.Length);
                 }
             }
+        }
+
+        private static VideoAnalyzer AnalyzeElementary(Stream input, byte[] buffer, Action<double> progress)
+        {
+            var analyzer = new VideoAnalyzer();
+            int read;
+            while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                analyzer.Feed(buffer.AsSpan(0, read));
+                progress?.Invoke((double)input.Position / input.Length);
+            }
+
+            analyzer.Finish();
+            return analyzer;
+        }
+
+        /// <summary>
+        /// Check a full-resolution DVD title before multiplexing. Read actual GOP packets so
+        /// the IFO flags also work for already-captioned M2V files and for clipped SCC input.
+        /// </summary>
+        public static (TimeSpan Duration, bool Field1, bool Field2) InspectDvdTitle(Stream input, bool pal, bool wide, Action<double> progress)
+        {
+            var buffer = new byte[65536];
+            var video = AnalyzeElementary(input, buffer, progress);
+            if (!video.IsMpeg2 || video.Width != 720 || video.Height != (pal ? 576 : 480) ||
+                video.AspectCode != (wide ? 3 : 2) || video.FrameRateCode != (pal ? 3 : 4) ||
+                video.Gops.Count == 0 || video.Gops[0].Index != 0 || video.SequenceChanged)
+            {
+                throw new InvalidDataException("MPEG-2 video does not match the selected DVD standard or aspect ratio. Disable video copying to convert it.");
+            }
+
+            double periods = 0;
+            for (var g = 0; g < video.Gops.Count; g++)
+            {
+                var end = g + 1 < video.Gops.Count ? video.Gops[g + 1].Index : video.Pictures.Count;
+                var frames = 0;
+                for (var i = video.Gops[g].Index; i < end; i++)
+                {
+                    if (!video.Pictures[i].IsSecondField)
+                    {
+                        periods += video.Pictures[i].Periods;
+                        frames++;
+                    }
+                }
+
+                if (frames > (pal ? 15 : 18))
+                {
+                    throw new InvalidDataException("MPEG-2 GOP is too long for DVD. Disable video copying to convert it.");
+                }
+            }
+
+            var field1 = false;
+            var field2 = false;
+            foreach (var unit in video.Deletions)
+            {
+                input.Position = unit.Start + 4; // skip user_data_start_code
+                var count = (int)Math.Min(unit.End - input.Position, 5 + 63 * 6);
+                if (count < 11)
+                {
+                    continue;
+                }
+
+                var length = input.ReadFully(buffer, 0, count);
+                foreach (var frame in GetCcDataHelper.ParseDvdCaptionUserData(buffer.AsSpan(0, length)))
+                {
+                    foreach (var pair in frame)
+                    {
+                        field1 |= pair.Type == 0;
+                        field2 |= pair.Type == 1;
+                    }
+                }
+
+                if (field1 && field2)
+                {
+                    break;
+                }
+            }
+
+            return (TimeSpan.FromMilliseconds(periods * video.FrameMilliseconds), field1, field2);
         }
 
         private static void WriteProgramStream(Stream input, Stream output, ClosedCaptionBytes captions, Action<double> progress, bool dvd)
@@ -525,7 +597,11 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             public bool IsNtsc { get; private set; } = true;
             private long _gopBase;
             private long _gopFrames;
-            private int _frameRateCode = 4;
+            public int Width { get; private set; }
+            public int Height { get; private set; }
+            public int AspectCode { get; private set; }
+            public int FrameRateCode { get; private set; } = 4;
+            public bool SequenceChanged { get; private set; }
             private bool _progressiveSequence;
 
             public bool IsMpeg2 { get; private set; }
@@ -536,7 +612,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
             {
                 get
                 {
-                    switch (_frameRateCode)
+                    switch (FrameRateCode)
                     {
                         case 1: return 1001.0 / 24;
                         case 2: return 1000.0 / 24;
@@ -700,9 +776,16 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream
                         _gopFrames = Math.Max(_gopFrames, _picture.TemporalReference + 1);
                         break;
                     case 0xB3 when head.Length >= 4: // sequence header
-                        _frameRateCode = head[3] & 0x0F;
+                        var width = (head[0] << 4) | (head[1] >> 4);
+                        var height = ((head[1] & 15) << 8) | head[2];
+                        SequenceChanged |= HasSequenceHeader && (Width != width || Height != height ||
+                            AspectCode != head[3] >> 4 || FrameRateCode != (head[3] & 15));
+                        Width = width;
+                        Height = height;
+                        AspectCode = head[3] >> 4;
+                        FrameRateCode = head[3] & 0x0F;
                         HasSequenceHeader = true;
-                        IsNtsc &= _frameRateCode == 4;
+                        IsNtsc &= FrameRateCode == 4;
                         break;
                     case 0xB5 when head.Length >= 2 && head[0] >> 4 == 1: // sequence extension
                         IsMpeg2 = true;

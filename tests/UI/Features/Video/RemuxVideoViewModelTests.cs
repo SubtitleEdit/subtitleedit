@@ -400,6 +400,49 @@ public class RemuxVideoViewModelTests
     }
 
     [AvaloniaFact]
+    public void DvdUsesSeparateFolderAndOnlyAllowsLine21WithNtsc()
+    {
+        var video = WriteTempFile();
+        var caption = Path.ChangeExtension(video, ".scc");
+        try
+        {
+            File.WriteAllText(caption, "Scenarist_SCC V1.0\n\n00:00:00:00\t9420");
+            var vm = BuildViewModel();
+            vm.Initialize(video);
+            var original = vm.OutputFileName;
+            vm.SelectedOutputFormat = RemuxVideoViewModel.DvdFormat;
+            Assert.True(vm.IsAuthoringDvd);
+            Assert.EndsWith("_DVD", vm.DvdFolder);
+            Assert.Equal(original, vm.OutputFileName);
+            Assert.True(vm.CanRemux);
+            vm.SubtitleFiles.Add(new RemuxFileItem(caption));
+            Assert.True(vm.IsCaptionOffsetVisible);
+            Assert.Equal("CC1", vm.SubtitleFiles[0].CaptionChannel);
+            vm.SubtitleFiles.Add(new RemuxFileItem(caption));
+            Assert.Equal("CC3", vm.SubtitleFiles[1].CaptionChannel);
+            Assert.True(vm.CanRemux);
+            vm.SubtitleFiles.Add(new RemuxFileItem(caption));
+            Assert.False(vm.CanRemux);
+            vm.SubtitleFiles.RemoveAt(2);
+            vm.DvdStandard = vm.DvdStandards[1];
+            Assert.False(vm.IsCaptionOffsetVisible);
+            Assert.False(vm.CanRemux);
+            vm.SubtitleFiles.Clear();
+            Assert.True(vm.CanRemux);
+            vm.DvdFolder = "";
+            Assert.False(vm.CanRemux);
+            vm.SelectedOutputFormat = ".mkv";
+            Assert.False(vm.IsAuthoringDvd);
+            Assert.Equal(original, vm.OutputFileName);
+        }
+        finally
+        {
+            File.Delete(video);
+            File.Delete(caption);
+        }
+    }
+
+    [AvaloniaFact]
     public void M2v_DefaultsToDvdAndOmitsAudioAndSubtitleInputs()
     {
         var input = Path.Combine(Path.GetTempPath(), $"remux-{Guid.NewGuid():N}.m2v");
