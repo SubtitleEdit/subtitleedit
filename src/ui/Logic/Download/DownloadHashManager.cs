@@ -3809,7 +3809,8 @@ public static class DownloadHashManager
             },
             [WhisperX.LinuxX64] = new[]
             {
-                "1ef965a48910a6e0a921cf1a442c04914eb73e9dc34b771ce90b262959a5f5a9", // whisperx-standalone-103 / v1.0.1 + prelude + migrated VAD checkpoint, #15170 (current download URL)
+                "c1606bf40acc058ec0b63f1e044e1a43b7a7b3ecb6f1f82634cce96340454a04", // whisperx-standalone-104 / restore FFmpeg library path, #18360 (current download URL)
+                "1ef965a48910a6e0a921cf1a442c04914eb73e9dc34b771ce90b262959a5f5a9", // whisperx-standalone-103 / v1.0.1 + prelude + migrated VAD checkpoint, #15170
                 "31d90c9ca7c465eea831507d8aa675a8a412fc209c96c1f95fb3284e271b38fe", // whisperx-standalone-102 / v1.0.1 + output prelude, #15096
                 "46070b23bfa7c152c259264ac2a135406b4462b2b979ea126510a9c6f44f80e2", // whisperx-standalone-101 / v1.0.1
             },

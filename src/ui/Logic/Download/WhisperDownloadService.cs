@@ -62,7 +62,8 @@ public class WhisperDownloadService : IWhisperDownloadService
     // migration of whisperx's bundled pyannote VAD checkpoint, so Lightning no longer tells
     // every user to run an upgrade command a frozen build cannot run - see #15170.
     private const string MacArmWhisperX = "https://github.com/SubtitleEdit/support-files/releases/download/whisperx-standalone-103/whisperx-standalone-macos-arm64.7z";
-    private const string LinuxWhisperX = "https://github.com/SubtitleEdit/support-files/releases/download/whisperx-standalone-103/whisperx-standalone-linux-x64.7z";
+    // Linux build 104 restores the original library path for external FFmpeg in Flatpak (#18360).
+    private const string LinuxWhisperX = "https://github.com/SubtitleEdit/support-files/releases/download/whisperx-standalone-104/whisperx-standalone-linux-x64.7z";
     private const string WindowsWhisperX = "https://github.com/SubtitleEdit/support-files/releases/download/whisperx-standalone-103/whisperx-standalone-windows-x64.7z";
 
     public WhisperDownloadService(HttpClient httpClient)

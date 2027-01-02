@@ -23,7 +23,7 @@ public class SpeechToTextInstallRecordTests
     private const string ConstMeWindows = "baa9b70c824e50fe91f1858006a24b870b7637135659f17fc42beb1af57bd447";
     private const string WhisperXWindows = "ec1d0e9eff0c2abfbb7331ee321618823b247190323d38aa577f228262c9254d";
     private const string WhisperXMacArm64 = "02b413559216fff54c810f971badc42f9891be18587ebb6ab70687ba0e391ca1";
-    private const string WhisperXLinuxX64 = "1ef965a48910a6e0a921cf1a442c04914eb73e9dc34b771ce90b262959a5f5a9";
+    private const string WhisperXLinuxX64 = "c1606bf40acc058ec0b63f1e044e1a43b7a7b3ecb6f1f82634cce96340454a04";
 
     [Theory]
     [InlineData(DownloadHashManager.PurfviewFasterWhisperXxl.Windows, PurfviewWindows)]
@@ -49,6 +49,7 @@ public class SpeechToTextInstallRecordTests
     [InlineData(DownloadHashManager.WhisperX.Windows, "43c83f731389f1d84fd1f03e311c9a1a7ed8f08b1fa295a1264570ef41db2ccd")]
     [InlineData(DownloadHashManager.WhisperX.MacArm64, "bd8b18786896f1cd0e3bff3cce9ca55017eced8a4e3b540ec38e73d340fb3b9c")]
     [InlineData(DownloadHashManager.WhisperX.LinuxX64, "31d90c9ca7c465eea831507d8aa675a8a412fc209c96c1f95fb3284e271b38fe")]
+    [InlineData(DownloadHashManager.WhisperX.LinuxX64, "1ef965a48910a6e0a921cf1a442c04914eb73e9dc34b771ce90b262959a5f5a9")] // 103, Flatpak FFmpeg conflict (#18360)
     public void GetStatus_OlderWhisperXArchive_IsUpdateAvailable(string key, string hash)
     {
         // whisperx-standalone-101 ignored SE's PYTHON* variables, so its output only arrived
