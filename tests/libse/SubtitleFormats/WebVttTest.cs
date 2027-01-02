@@ -34,6 +34,16 @@ public class WebVttTest
         Assert.EndsWith($"{openingTag}One</c> <c.blue>Two</c> plain", new WebVTT().ToText(subtitle, string.Empty));
     }
 
+    [Fact]
+    public void ExportNestedFontColorsWithOtherAttributes()
+    {
+        var subtitle = new Subtitle();
+        const string text = """<font face="A>B" color="rgba(205,205,205,255)">Gray <font size="12" color='red'>Red</font> gray</font> plain""";
+        subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000));
+
+        Assert.EndsWith("<c.colorCDCDCD>Gray <c.red>Red</c> gray</c> plain", new WebVTT().ToText(subtitle, string.Empty));
+    }
+
     private static Subtitle LoadWebVttSubtitle(string vttContent, bool numbered = false)
     {
         var subtitle = new Subtitle();

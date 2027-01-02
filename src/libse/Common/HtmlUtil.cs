@@ -1433,6 +1433,34 @@ namespace Nikse.SubtitleEdit.Core.Common
             @"\s+(?<name>[^\s=<>""']+)\s*=\s*(?:""[^""]*""|'[^']*'|[a-zA-Z]+\([^()<>""']*\)(?=\s|$)|[^\s<>""']+)",
             RegexOptions.Compiled);
 
+        internal static string ConvertFontColors(string input, Func<string, string> openingTag, string closingTag)
+        {
+            if (!input.Contains("<font", StringComparison.OrdinalIgnoreCase))
+            {
+                return input;
+            }
+
+            return FontTagRegex.Replace(input, tag =>
+            {
+                var attributes = tag.Groups["attributes"];
+                if (!attributes.Success)
+                {
+                    return closingTag;
+                }
+
+                foreach (Match attribute in FontAttributeRegex.Matches(attributes.Value))
+                {
+                    if (attribute.Groups["name"].Value.Equals("color", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var value = attribute.Value;
+                        return openingTag(value.Substring(value.IndexOf('=') + 1).Trim().Trim('"', '\''));
+                    }
+                }
+
+                return openingTag(string.Empty);
+            });
+        }
+
         public static string RemoveEmptyFontTags(string input)
         {
             return RemoveFontAttributes(input, RemoveFormattingType.None);

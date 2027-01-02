@@ -1220,52 +1220,39 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return res;
         }
 
-        private const string FontTagPattern = @"</font>|<font(?:\s+color\s*=\s*[""']?(?<color>#[a-f0-9]+|rgba?\([^()<>]*\)|[a-z]+)[""']?)?(?:\s[^<>]*)?>";
-
-#if NET7_0_OR_GREATER
-        [GeneratedRegex(FontTagPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-        private static partial Regex RegexFontTagGen();
-        private static readonly Regex RegexFontTag = RegexFontTagGen();
-#else
-        private static readonly Regex RegexFontTag = new Regex(FontTagPattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-#endif
-
         private static string ColorHtmlToWebVtt(string text)
         {
-            if (text.IndexOf("<font", StringComparison.OrdinalIgnoreCase) < 0)
+            return HtmlUtil.ConvertFontColors(text, WebVttColorTag, "</c>");
+        }
+
+        private static string WebVttColorTag(string value)
+        {
+            // iTT can supply rgba(r,g,b,255). Use the same classes as for explicit hex colors.
+            var color = ToFontColor(value.RemoveChar(' '));
+            if (string.IsNullOrEmpty(color))
             {
-                return text;
+                // Keep the span balanced even when the color is transparent or unsupported.
+                return "<c>";
             }
 
-            return RegexFontTag.Replace(text, match =>
+            if (color[0] == '#')
             {
-                if (match.Value[1] == '/')
-                {
-                    return "</c>";
-                }
+                var hex = color.Substring(1);
+                return hex.Length > 0 && Utilities.IsHex(hex) ? "<c." + (GetCloseColor(hex) ?? "color" + hex) + ">" : "<c>";
+            }
 
-                // iTT can supply rgba(r,g,b,255). Use the same classes as for explicit hex colors.
-                var color = ToFontColor(match.Groups["color"].Value.RemoveChar(' '));
-                if (string.IsNullOrEmpty(color))
-                {
-                    // Keep the span balanced even when the color is transparent or unsupported.
-                    return "<c>";
-                }
+            if (!color.All(CharUtils.IsAsciiLetter))
+            {
+                return "<c>";
+            }
 
-                if (color[0] == '#')
-                {
-                    var hex = color.Substring(1);
-                    return "<c." + (GetCloseColor(hex) ?? "color" + hex) + ">";
-                }
+            if (color == color.ToLowerInvariant())
+            {
+                return "<c." + color + ">";
+            }
 
-                if (color == color.ToLowerInvariant())
-                {
-                    return "<c." + color + ">";
-                }
-
-                var tag = Utilities.ColorToHexWithTransparency(HtmlUtil.GetColorFromString(color)).TrimStart('#');
-                return "<c." + (GetCloseColor(tag) ?? tag) + ">";
-            });
+            var tag = Utilities.ColorToHexWithTransparency(HtmlUtil.GetColorFromString(color)).TrimStart('#');
+            return "<c." + (GetCloseColor(tag) ?? tag) + ">";
         }
 
         private static string GetCloseColor(string tag)
