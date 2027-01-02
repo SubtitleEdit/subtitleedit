@@ -78,6 +78,7 @@ public class SmpteTimingTest : IDisposable
     {
         var settings = Configuration.Settings.SubtitleSettings;
         var old = settings.TimedText10TimeCodeFormat;
+        var oldSource = settings.TimedText10TimeCodeFormatSource;
         try
         {
             var format = new TimedText10();
@@ -88,11 +89,24 @@ public class SmpteTimingTest : IDisposable
             _rows.Header = null;
             Assert.Contains("01:00:03.600", SmpteTiming.ForSave(_rows, format).ToText(format));
             settings.TimedText10TimeCodeFormat = "frames";
-            Assert.Contains("108000f", SmpteTiming.ForSave(_rows, format).ToText(format));
+            var text = SmpteTiming.ForSave(_rows, format).ToText(format);
+            Assert.Contains("108000f", text);
+            foreach (var activeWhenRead in new[] { false, true })
+            {
+                // A recent file is read before restoring SMPTE, Source View while it is active.
+                Configuration.Settings.General.CurrentVideoIsSmpte = activeWhenRead;
+                var loaded = new Subtitle();
+                format.LoadSubtitle(loaded, text.SplitToLines(), "sample.ttml");
+                Assert.Equal(3603600, Assert.Single(loaded.Paragraphs).StartTime.TotalMilliseconds);
+                Configuration.Settings.General.CurrentVideoIsSmpte = true;
+                Assert.True(SmpteTiming.NeedsMediaTime(format, loaded.Header));
+                Assert.Contains("108000f", loaded.ToText(format));
+            }
         }
         finally
         {
             settings.TimedText10TimeCodeFormat = old;
+            settings.TimedText10TimeCodeFormatSource = oldSource;
         }
     }
 }

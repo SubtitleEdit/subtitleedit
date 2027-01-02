@@ -76,28 +76,17 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return false;
             }
 
-            // TTML may retain the source clock. An offset like 108000f already counts
-            // nominal frames via MillisecondsToFrames. A clock with a frame field on
-            // the media time base, however, still counts elapsed hours/minutes/seconds.
+            // The same TTML writer can retain a SMPTE header or emit elapsed media
+            // time. iTT defaults to SMPTE, while the other TTML writers default to media.
             if (format is ItunesTimedText)
             {
-                return false;
+                return ReadTimeBase(header) == "media";
             }
 
-            if (format is TimedTextImsc11 || format is TimedTextImscRosetta ||
-                format is TimedTextNoNs || format.GetType() == typeof(TimedText10))
+            if (format is TimedTextImsc11 || format is TimedTextNoNs || format.GetType() == typeof(TimedText10))
             {
-                var settings = Configuration.Settings.SubtitleSettings;
-                var timeFormat = format is TimedTextImsc11 || format is TimedTextImscRosetta
-                    ? settings.TimedTextImsc11TimeCodeFormat
-                    : settings.TimedText10TimeCodeFormat;
-                if (string.Equals(timeFormat, "source", StringComparison.OrdinalIgnoreCase))
-                {
-                    timeFormat = settings.TimedText10TimeCodeFormatSource;
-                }
-
-                return !string.Equals(timeFormat, "frames", StringComparison.OrdinalIgnoreCase) &&
-                       (format is TimedTextImscRosetta || !HasNonMediaTimeBase(header));
+                var timeBase = ReadTimeBase(header);
+                return timeBase != "smpte" && timeBase != "clock";
             }
 
             return MediaTimeFormats.Contains(format.GetType());
@@ -111,7 +100,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             typeof(SubStationAlpha), typeof(YouTubeTimedText), typeof(YouTubeSbv), typeof(YouTubeTranscript),
             typeof(YouTubeTranscriptOneLine), typeof(YouTubeAnnotations), typeof(YouTubeChapters), typeof(OgmChapters),
             typeof(MatroskaChaptersXml), typeof(FfmpegMetadataChapters), typeof(NetflixTimedText),
-            typeof(NetflixImsc11Japanese), typeof(DfxpBasic), typeof(EbuTt), typeof(EbuTtD), typeof(SmpteTt2052),
+            typeof(NetflixImsc11Japanese), typeof(TimedTextImscRosetta), typeof(DfxpBasic), typeof(EbuTt), typeof(EbuTtD), typeof(SmpteTt2052),
             typeof(TimedText), typeof(TimedText200604), typeof(TimedText200604Ooyala), typeof(Sami),
             typeof(SamiAvDicPlayer), typeof(SubViewer10), typeof(SubViewer20), typeof(DvdSubtitle), typeof(MPlayer2),
             typeof(TMPlayer), typeof(Lrc), typeof(Lrc3DigitsMs), typeof(LrcNoEndTime), typeof(Csv), typeof(CsvExcel),
@@ -152,11 +141,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             typeof(UnknownSubtitle106),
         };
 
-        private static bool HasNonMediaTimeBase(string header)
+        private static string ReadTimeBase(string header)
         {
             if (string.IsNullOrEmpty(header) || !header.Contains("timeBase"))
             {
-                return false;
+                return null;
             }
 
             try
@@ -164,13 +153,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 using (var reader = XmlReader.Create(new StringReader(header), new XmlReaderSettings { XmlResolver = null }))
                 {
                     reader.MoveToContent();
-                    var timeBase = reader.GetAttribute("timeBase", TimedText10.TtmlParameterNamespace);
-                    return timeBase == "smpte" || timeBase == "clock";
+                    return reader.GetAttribute("timeBase", TimedText10.TtmlParameterNamespace);
                 }
             }
             catch (XmlException)
             {
-                return false;
+                return null;
             }
         }
     }
