@@ -75,6 +75,7 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             Directory.CreateDirectory(videoTs);
             input.Position = 0;
             WriteVobs(input, videoTs, title, progress, token);
+            token.ThrowIfCancellationRequested();
             WriteInformation(videoTs, title);
         }
 
@@ -85,7 +86,7 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         private Title Index(Stream input, TimeSpan duration, Action<double> progress, CancellationToken token)
         {
             if (input.Length == 0 || input.Length % SectorSize != 0 || input.Length > 9L * 1024 * 1024 * 1024 ||
-                duration <= TimeSpan.Zero || duration.TotalHours >= 12)
+                duration <= TimeSpan.Zero || duration.TotalSeconds * Clock > uint.MaxValue)
             {
                 throw new InvalidDataException("Invalid DVD stream size or duration.");
             }
@@ -126,7 +127,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                         throw new InvalidDataException("Missing DVD navigation placeholders.");
                     }
 
-                    pictures.Finish(sector - 1);
+                    if (sector > 0)
+                    {
+                        pictures.Finish();
+                    }
+
                     title.Units.Add(new Unit { Sector = sector });
                     continue;
                 }
@@ -175,7 +180,7 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 }
             }
 
-            pictures.Finish(count - 1);
+            pictures.Finish();
             var ticks = (long)Math.Round(duration.TotalSeconds * Clock);
             if (title.Start < 0 || title.Start > uint.MaxValue - ticks ||
                 Math.Abs(lastPts - title.Start - ticks) > Clock)
@@ -189,7 +194,7 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                 var next = i + 1 < title.Units.Count ? title.Units[i + 1] : null;
                 unit.End = next?.Start ?? title.Start + ticks;
                 unit.LastSector = (next?.Sector ?? count) - 1;
-                if (unit.Start >= unit.End || unit.End - unit.Start > Clock * 2 || unit.References[0] == 0)
+                if (unit.Start >= unit.End || unit.End - unit.Start > Clock * 2)
                 {
                     throw new InvalidDataException("Invalid DVD video unit. Try converting the video instead of copying it.");
                 }
@@ -235,12 +240,19 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             private Unit _unit;
             private int _references;
             private bool _reference;
-            private uint _window;
+            private uint _window = uint.MaxValue;
             private int _remaining;
+            private int _lastVideoSector;
 
-            public void Finish(int sector)
+            public void Finish()
             {
-                EndPicture(sector);
+                EndPicture(_lastVideoSector);
+                if (_unit == null || _unit.References[0] == 0)
+                {
+                    throw new InvalidDataException("DVD navigation pack has no reference picture.");
+                }
+
+                _unit = null;
                 _references = 0;
                 _remaining = 0;
                 _window = uint.MaxValue;
@@ -258,8 +270,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             public void Add(Unit unit, ReadOnlySpan<byte> data, int sector)
             {
                 _unit = unit;
-                foreach (var b in data)
+                var previousVideoSector = _lastVideoSector;
+                _lastVideoSector = sector;
+                for (var i = 0; i < data.Length; i++)
                 {
+                    var b = data[i];
                     if (_references == 3)
                     {
                         return;
@@ -276,7 +291,9 @@ namespace Nikse.SubtitleEdit.Core.VobSub
                     }
                     else if (_window == 0x100)
                     {
-                        EndPicture(sector);
+                        // The previous picture ends before the four-byte start code.
+                        // Some packs begin at a picture boundary or in the start code.
+                        EndPicture(i >= 4 ? sector : previousVideoSector);
                         _remaining = 2;
                     }
                 }

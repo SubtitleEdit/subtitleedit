@@ -77,6 +77,9 @@ public sealed class DvdVideoWriterTest : IDisposable
         Assert.Equal(2u, Read(vob, 4096 + 1031 + 4));
         const int next = 1031 + 234 + 20 * 4;
         Assert.Equal(0x80000002u, Read(vob, next));
+        Assert.Equal(0x80000002u, Read(vob, next - 4));
+        Assert.Equal(0xc0000028u, Read(vob, next - 16 * 4)); // 10 seconds ahead
+        Assert.Equal(0xc0000028u, Read(vob, 20 * 4096 + next + 17 * 4)); // 10 seconds back
         Assert.Equal(0x3fffffffu, Read(vob, next + 4));
         Assert.Equal(0x3fffffffu, Read(vob, (count - 1) * 4096 + next));
         if (cells > 1)
@@ -87,6 +90,21 @@ public sealed class DvdVideoWriterTest : IDisposable
             Assert.Equal(2, vob[600 * 4096 + 1031 + 27]);
             Assert.Equal(0xc0u, Read(vob, 600 * 4096 + 45 + 24));
         }
+    }
+
+    [Fact]
+    public void ReferenceEndsBeforePictureStartingInNextPack()
+    {
+        MakeStream(1);
+        var bytes = File.ReadAllBytes(Source);
+        var second = bytes[2048..];
+        Array.Clear(bytes, 2048 + 34, 6);
+        File.WriteAllBytes(Source, bytes.Concat(second).ToArray());
+        var writer = new DvdVideoWriter(true, false, 0, false, false, false);
+        writer.Write(Source, Output, TimeSpan.FromSeconds(0.5), null, TestContext.Current.CancellationToken);
+        var vob = File.ReadAllBytes(Path.Combine(Output, "VTS_01_1.VOB"));
+        Assert.Equal(1u, Read(vob, 1031 + 12));
+        Assert.Equal(2u, Read(vob, 1031 + 16));
     }
 
     [Fact]

@@ -89,13 +89,15 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             Put32(data, offset + Search + 20 * 4, next);
             Put32(data, offset + Search + 21 * 4, prev);
             Put32(data, offset + Search + 41 * 4, prev | HasVideo);
+            var forward = index;
+            var backward = index;
             for (var i = 0; i < 19; i++)
             {
                 // Half-second intervals through 7.5s, then 10, 30, 60 and 120s.
                 var halfSeconds = i switch { 15 => 20, 16 => 60, 17 => 120, 18 => 240, _ => i + 1 };
                 var distance = halfSeconds * Clock / 2;
-                Put32(data, offset + Search + (19 - i) * 4, Seek(title, unit, unit.Start + distance));
-                Put32(data, offset + Search + (22 + i) * 4, Seek(title, unit, unit.Start - distance));
+                Put32(data, offset + Search + (19 - i) * 4, Seek(title, unit, unit.Start + distance, ref forward));
+                Put32(data, offset + Search + (22 + i) * 4, Seek(title, unit, unit.Start - distance, ref backward));
             }
 
             for (var i = 0; i < _audioCount; i++)
@@ -114,14 +116,23 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             return HasVideo | (uint)Math.Abs(title.Units[index].Sector - unit.Sector);
         }
 
-        private static uint Seek(Title title, Unit unit, long time)
+        private static uint Seek(Title title, Unit unit, long time, ref int closer)
         {
             if (time < title.Start || time >= title.End)
             {
                 return EndOfCell;
             }
 
-            return Link(title, unit, UnitAt(title, time));
+            var target = UnitAt(title, time);
+            var link = Link(title, unit, target);
+            // SRI bit 30 signals intervening VOBUs between successive search entries.
+            if (link != EndOfCell && Math.Abs(target - closer) > 1)
+            {
+                link |= 0x40000000;
+            }
+
+            closer = target;
+            return link;
         }
 
         private static int UnitAt(Title title, long time)
