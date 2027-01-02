@@ -1,4 +1,5 @@
 ﻿using System.Buffers;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Nikse.SubtitleEdit.Core.Common;
@@ -1023,8 +1024,11 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 var wordStart = i;
                 // U+2019 is the apostrophe Tesseract emits for "didn’t"; without it the word split
                 // into "didn" + "’" + "t" and "didn" was flagged as unknown.
+                // Combining marks continue a word but cannot start one. Splitting at a
+                // vowel mark would expose fragments to whole-word replacements.
                 while (i < line.Length &&
-                       (char.IsLetterOrDigit(line[i]) || line[i] == '\'' || line[i] == '’' || line[i] == '-'))
+                       (char.IsLetterOrDigit(line[i]) || line[i] == '\'' || line[i] == '’' || line[i] == '-' ||
+                        char.GetUnicodeCategory(line[i]) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark))
                 {
                     i++;
                 }
