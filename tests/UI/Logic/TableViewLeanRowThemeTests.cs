@@ -9,6 +9,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Logic;
+using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Logic;
 
@@ -31,7 +32,10 @@ public class TableViewLeanRowThemeTests : IDisposable
         }
     }
 
-    private sealed record Item(string Text);
+    private sealed record Item(string Text)
+    {
+        public bool Apply { get; set; }
+    }
 
     private (Window Window, TableView Grid) ShowGrid()
     {
@@ -58,6 +62,30 @@ public class TableViewLeanRowThemeTests : IDisposable
 
     private static Border RootBorder(TableViewRow row) =>
         row.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "RootBorder");
+
+    [AvaloniaTheory]
+    [InlineData(true, 22)]
+    [InlineData(false, 40)]
+    public void CheckBoxColumn_RespectsGridDensityAndAllowsMultilineRows(bool compact, double expectedHeight)
+    {
+        using var settings = new SettingsScope("Appearance.GridCompactMode", "Appearance.GridLinesAppearance");
+        Se.Settings.Appearance.GridCompactMode = compact;
+        Se.Settings.Appearance.GridLinesAppearance = nameof(SeGridLinesVisibility.None);
+        var (window, grid) = ShowGrid();
+        grid.FontSize = 12;
+        grid.Columns.Add(new TableViewColumn
+        {
+            CellTheme = UiUtil.TableViewNoPaddingCellTheme,
+            CellTemplate = TableViewExtras.MakeCheckBoxCellTemplate<Item>(nameof(Item.Apply)),
+        });
+        grid.ItemsSource = new[] { new Item("One"), new Item("One\nTwo\nThree") };
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var rows = Rows(grid);
+        Assert.Equal(expectedHeight, rows[0].Bounds.Height);
+        Assert.True(rows[1].Bounds.Height > rows[0].Bounds.Height);
+    }
 
     [AvaloniaFact]
     public void ColumnHeader_FitsItsContentAndGrowsWithTheFont()

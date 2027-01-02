@@ -475,6 +475,7 @@ public static class TableViewExtras
         bool focusable = false,
         Action<CheckBox>? configure = null)
     {
+        var compact = Se.Settings.Appearance.GridCompactMode;
         return new FuncDataTemplate<T>((_, _) =>
         {
             var checkBox = new CheckBox
@@ -483,6 +484,13 @@ public static class TableViewExtras
                 HorizontalAlignment = HorizontalAlignment.Center,
                 [!ToggleButton.IsCheckedProperty] = new Binding(isCheckedProperty) { Mode = BindingMode.TwoWay },
             };
+            if (compact)
+            {
+                // Fluent 2 also uses this resource for the inner grid's height.
+                // Leave one unit above and below the 20-unit check mark box.
+                checkBox.Resources["CheckBoxMinHeight"] = 22d;
+            }
+
             if (accessibleNameProperty != null)
             {
                 checkBox[!AutomationProperties.NameProperty] = new Binding(accessibleNameProperty);
@@ -493,7 +501,7 @@ public static class TableViewExtras
             return new Border
             {
                 Background = Brushes.Transparent,
-                Padding = new Thickness(4),
+                Padding = new Thickness(4, compact ? 0 : 4),
                 Child = checkBox,
             };
         });
