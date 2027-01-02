@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.UiLogic.Translate;
 using Nikse.SubtitleEdit.UiLogic.Translate.LlamaCppAdvanced;
 
 namespace LibUiLogicTests.Translate;
@@ -17,6 +18,31 @@ public class AdvancedTranslatorBatchCutTests
     };
 
     private static readonly List<LlamaCppAdvancedProtocol.HistoryPair> NoHistory = new();
+
+    [Theory]
+    [InlineData("Done.", "and then", "unselected", 8)]
+    [InlineData("Done.", "<i>Really?</i> ", "unselected", 9)]
+    [InlineData("Done.", "Really?", "Yes!", 10)]
+    [InlineData("and", "then", "unselected", 10)]
+    public void PreferredBatchCount_UsesLatestSentenceEndWithinLastQuarter(string eighth, string ninth, string tenth, int expected)
+    {
+        var rows = Enumerable.Repeat("Earlier.", 8)
+            .Concat(new[] { eighth, ninth, tenth, "faces in edit mode" })
+            .Select(text => new TranslateRow { Text = text }).ToList();
+
+        Assert.Equal(expected, AdvancedTranslatorBase.PreferredBatchCount(rows, 1, 10));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void PreferredBatchCount_KeepsFinalBatchTogether(int limit)
+    {
+        var rows = new[] { "One.", "Two.", "Three.", "unfinished" }
+            .Select(text => new TranslateRow { Text = text }).ToList();
+
+        Assert.Equal(4, AdvancedTranslatorBase.PreferredBatchCount(rows, 0, limit));
+    }
 
     [Fact]
     public void EchoNearEndOfBatch_CutsRightBeforeIt()
