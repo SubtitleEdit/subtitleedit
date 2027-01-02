@@ -783,7 +783,7 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                 pre += "<i>";
                 newText = newText.Remove(0, 3);
             }
-            while (newText.Length > 1 && @" -""['¶(«“‘".Contains(newText[0]))
+            while (newText.Length > 1 && @" -""['¶(".Contains(newText[0]))
             {
                 pre += newText[0];
                 newText = newText.Substring(1);
@@ -817,6 +817,11 @@ namespace Nikse.SubtitleEdit.UiLogic.Ocr.FixEngine
                         {
                             s = s.Remove(0, from.Length).Insert(0, with);
                         }
+                        else if (s.Length > 1 && s[0] is '«' or '“' or '‘' && s.AsSpan(1).StartsWith(from, StringComparison.Ordinal))
+                        {
+                            s = s.Remove(1, from.Length).Insert(1, with);
+                        }
+
                         s = s.Replace(". " + from, ". " + with);
                         s = s.Replace("! " + from, "! " + with);
                         s = s.Replace("? " + from, "? " + with);

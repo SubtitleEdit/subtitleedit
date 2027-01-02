@@ -18,7 +18,10 @@ public class ArabicOcrPunctuationTests : IDisposable
         File.WriteAllText(Path.Combine(path, "ara_WordSplitList.txt"), "كيف\nحالك\n");
         File.WriteAllText(Path.Combine(path, "ara_OCRFixReplaceList.xml"), """
             <OCRFixReplaceList>
-              <BeginLines><Beginning from="نعع" to="نعم" /></BeginLines>
+              <BeginLines>
+                <Beginning from="نعع" to="نعم" />
+                <Beginning from="«هناا" to="«هنا" />
+              </BeginLines>
               <RegularExpressionsIfSpelledCorrectly>
                 <RegEx find="نعم[،؛]" spellCheck="هنا" replaceWith="هنا" />
               </RegularExpressionsIfSpelledCorrectly>
@@ -47,10 +50,16 @@ public class ArabicOcrPunctuationTests : IDisposable
     [InlineData("كيفحالك*", "كيفحالك*")]
     [InlineData("قال: ‘نعم’، ثم ذهب", "قال: ‘نعم’، ثم ذهب")]
     [InlineData("‘نعم’ و‘نعم’", "‘نعم’ و‘نعم’")]
+    [InlineData("‘نعم’- قال", "‘نعم’- قال")]
+    [InlineData("‘نعم’ then goin’", "‘نعم’ then goin'")]
+    [InlineData("‘didn’t’", "‘didn't’")]
+    [InlineData("نعم،", "نعم،")]
+    [InlineData("نعم؛", "نعم؛")]
     [InlineData("it didn’t", "it didn't")]
     [InlineData("من أنت؟ نعع", "من أنت؟ نعم")]
     [InlineData("من أنت? نعع", "من أنت? نعم")]
     [InlineData("هنا؛ نعع", "هنا؛ نعع")]
+    [InlineData("«هناا»", "«هنا»")]
     [InlineData("«نعع»", "«نعم»")]
     [InlineData("“نعع”", "“نعم”")]
     [InlineData("نعم، هنا", "نعم، هنا")]

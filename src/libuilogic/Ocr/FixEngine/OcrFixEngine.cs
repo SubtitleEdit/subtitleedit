@@ -961,6 +961,7 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
         {
             return result;
         }
+        var insideSingleQuotes = false;
         int i = 0;
         while (i < line.Length)
         {
@@ -1026,13 +1027,14 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 while (i < line.Length &&
                        (char.IsLetterOrDigit(line[i]) || line[i] == '\'' || line[i] == '’' || line[i] == '-'))
                 {
+                    // Leave a closing quote for the punctuation token, while keeping
+                    // internal apostrophes in contractions such as ‘didn’t’.
+                    if (insideSingleQuotes && line[i] == '’' && (i + 1 == line.Length || !char.IsLetterOrDigit(line[i + 1])))
+                    {
+                        break;
+                    }
+
                     i++;
-                }
-                // Keep a closing quotation mark out of per-word apostrophe normalization.
-                // An internal apostrophe in a contraction still belongs to the word.
-                if (line[i - 1] == '’' && line.AsSpan(0, wordStart).Contains('‘'))
-                {
-                    i--;
                 }
 
                 var word = line.Substring(wordStart, i - wordStart);
@@ -1056,6 +1058,12 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 i++;
             }
             var specialChars = line.Substring(specialCharStart, i - specialCharStart);
+            var quote = specialChars.AsSpan().LastIndexOfAny('‘', '’');
+            if (quote >= 0)
+            {
+                insideSingleQuotes = specialChars[quote] == '‘';
+            }
+
             result.Words.Add(new OcrFixLinePartResult
             {
                 LinePartType = OcrFixLinePartType.SpecialCharacters,
@@ -2025,6 +2033,12 @@ public partial class OcrFixEngine : IOcrFixEngine, IDoSpell
                 }
             }
 
+            return true;
+        }
+
+        // A single word bypasses the whitespace split above.
+        if (s.Length > 1 && s[^1] is '،' or '؛' or '؟' && _spellCheckManager.IsWordCorrect(s.TrimEnd('،', '؛', '؟')))
+        {
             return true;
         }
 
