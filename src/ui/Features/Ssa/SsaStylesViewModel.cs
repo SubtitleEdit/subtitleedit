@@ -52,6 +52,7 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
     public Window? Window { get; set; }
     public bool OkPressed { get; private set; }
     public string Header { get; set; }
+    internal StyleFormattingCommands Formatting { get; }
     public TableView FileStyleGrid { get; set; }
     public TableView StorageStyleGrid { get; set; }
     public Subtitle ResultSubtitle => _subtitle;
@@ -84,6 +85,7 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
         BorderTypes = new ObservableCollection<BorderStyleItem>(BorderStyleItem.List());
         SelectedBorderType = BorderTypes[0];
         CurrentTitle = string.Empty;
+        Formatting = new StyleFormattingCommands(OnStyleFormatted);
         FileStyleGrid = new TableView();
         StorageStyleGrid = new TableView();
 
@@ -351,14 +353,16 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
             _ => true,
             alreadyExistsFormat,
             style => StripAlpha(new StyleDisplay(style)),
-            existing =>
-            {
-                StripAlpha(existing);
-                if (ReferenceEquals(existing, CurrentStyle))
-                {
-                    SelectedBorderType = existing.BorderStyle;
-                }
-            });
+            OnStyleFormatted);
+    }
+
+    private void OnStyleFormatted(StyleDisplay style)
+    {
+        StripAlpha(style);
+        if (ReferenceEquals(style, CurrentStyle))
+        {
+            SelectedBorderType = style.BorderStyle;
+        }
     }
 
     [RelayCommand]
@@ -467,32 +471,7 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void FilesDuplicate()
     {
-        var selectedItems = FileStyleGrid.SelectedItems?.Cast<StyleDisplay>().ToList() ?? new List<StyleDisplay>();
-        if (Window == null || selectedItems.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var selectedStyle in selectedItems)
-        {
-            var name = selectedStyle.Name + " - " + Se.Language.General.Copy;
-            if (FileStyles.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            {
-                var count = 2;
-                var doRepeat = true;
-                while (doRepeat)
-                {
-                    name = selectedStyle.Name + " - " + Se.Language.General.Copy + count;
-                    doRepeat = FileStyles.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-                    count++;
-                }
-            }
-
-            var style = selectedStyle.ToSsaStyle();
-            style.Name = name;
-            FileStyles.Add(StripAlpha(new StyleDisplay(style)));
-        }
-
+        StylesDialogHelper.DuplicateSelected(FileStyleGrid, FileStyles, StripAlpha);
         UpdateUsages();
     }
 
@@ -759,31 +738,7 @@ public partial class SsaStylesViewModel : ObservableObject, IClosingCleanup
     [RelayCommand]
     private void StorageDuplicate()
     {
-        var selectedItems = StorageStyleGrid.SelectedItems?.Cast<StyleDisplay>().ToList() ?? new List<StyleDisplay>();
-        if (Window == null || selectedItems.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var selectedStyle in selectedItems)
-        {
-            var name = selectedStyle.Name + " - " + Se.Language.General.Copy;
-            if (StorageStyles.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            {
-                var count = 2;
-                var doRepeat = true;
-                while (doRepeat)
-                {
-                    name = selectedStyle.Name + " - " + Se.Language.General.Copy + count;
-                    doRepeat = StorageStyles.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-                    count++;
-                }
-            }
-
-            var style = selectedStyle.ToSsaStyle();
-            style.Name = name;
-            StorageStyles.Add(StripAlpha(new StyleDisplay(style)));
-        }
+        StylesDialogHelper.DuplicateSelected(StorageStyleGrid, StorageStyles, StripAlpha);
     }
 
     [RelayCommand]

@@ -29,6 +29,65 @@ public static class StylesDialogHelper
 
     internal static readonly IBrush SavedBrush = new SolidColorBrush(Color.FromRgb(240, 168, 48));
 
+    internal static void AddStyleEditMenuItems(MenuFlyout flyout, TableView grid, StyleFormattingCommands formatting, ICommand duplicate)
+    {
+        grid.SelectionChanged += formatting.SelectionChanged;
+        foreach (var menuItem in FormattingMenuItems(formatting, grid))
+        {
+            flyout.Items.Add(menuItem);
+        }
+
+        var gesture = new KeyGesture(Key.D, OperatingSystem.IsMacOS() ? KeyModifiers.Meta : KeyModifiers.Control);
+        grid.KeyBindings.Add(new KeyBinding { Gesture = gesture, Command = duplicate });
+        var item = new MenuItem { Header = Se.Language.General.Duplicate, Command = duplicate, InputGesture = gesture };
+        item.Bind(Visual.IsVisibleProperty, new Binding(nameof(TableView.SelectedItem))
+        {
+            Source = grid,
+            Converter = ObjectConverters.IsNotNull,
+        });
+        flyout.Items.Add(item);
+    }
+
+    internal static MenuItem[] FormattingMenuItems(StyleFormattingCommands formatting, TableView grid) =>
+    [
+        new MenuItem { Header = Se.Language.Assa.CopyFormatting, CommandParameter = grid, Command = formatting.CopyFormattingCommand },
+        new MenuItem { Header = Se.Language.Assa.PasteFormatting, CommandParameter = grid, Command = formatting.PasteFormattingCommand },
+    ];
+
+    internal static void DuplicateSelected(TableView grid, ObservableCollection<StyleDisplay> target,
+        Func<StyleDisplay, StyleDisplay>? normalize = null, Func<string, IEnumerable<StyleDisplay>>? stylesInCategory = null)
+    {
+        // Adding a library style can rebuild the filtered view and change its selection.
+        var selected = grid.SelectedItems?.Cast<StyleDisplay>().ToList();
+        if (selected == null)
+        {
+            return;
+        }
+
+        foreach (var source in selected)
+        {
+            var category = source.Category ?? string.Empty;
+            var scope = stylesInCategory?.Invoke(category) ?? target;
+            var baseName = source.Name + " - " + Se.Language.General.Copy;
+            var name = baseName;
+            var count = 2;
+            while (scope.Any(style => style.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            {
+                name = baseName + count++;
+            }
+
+            var style = source.ToSsaStyle();
+            style.Name = name;
+            var copy = new StyleDisplay(style);
+            if (stylesInCategory != null)
+            {
+                copy.Category = category;
+            }
+
+            target.Add(normalize?.Invoke(copy) ?? copy);
+        }
+    }
+
     internal static Button MakeLibraryImportButton(ICommand command)
     {
         var button = EditorChrome.CreateToolButton("fa-solid fa-file-import", Se.Language.Assa.ImportStyles, command, 24);
