@@ -96,6 +96,7 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
     private readonly List<string> _extraCategories = new();
     private readonly FileStyleRenameTracker _renameTracker;
     private bool _isSyncingStorageOrder;
+    private StyleDisplay? _copiedFormatting;
 
     public AssaStylesViewModel(IFileHelper fileHelper, IWindowService windowService)
     {
@@ -607,6 +608,46 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
         }
     }
 
+    private static bool CanCopyFormatting(TableView? grid) => grid?.SelectedItems?.Count == 1;
+
+    [RelayCommand(CanExecute = nameof(CanCopyFormatting))]
+    private void CopyFormatting(TableView grid)
+    {
+        if (grid.SelectedItems is not { Count: 1 } items || items[0] is not StyleDisplay source)
+        {
+            return;
+        }
+
+        _copiedFormatting = new StyleDisplay();
+        _copiedFormatting.CopyFormattingFrom(source);
+        PasteFormattingCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanPasteFormatting(TableView? grid) => _copiedFormatting != null && grid?.SelectedItems?.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanPasteFormatting))]
+    private void PasteFormatting(TableView grid)
+    {
+        if (_copiedFormatting == null || grid.SelectedItems == null)
+        {
+            return;
+        }
+
+        foreach (var target in grid.SelectedItems.Cast<StyleDisplay>())
+        {
+            target.CopyFormattingFrom(_copiedFormatting);
+            RefreshBorderType(target);
+        }
+    }
+
+    private void RefreshBorderType(StyleDisplay style)
+    {
+        if (ReferenceEquals(style, CurrentStyle))
+        {
+            SelectedBorderType = style.BorderStyle;
+        }
+    }
+
     [RelayCommand]
     private async Task FileCopyToStorage()
     {
@@ -635,13 +676,7 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
         string alreadyExistsFormat,
         Func<SsaStyle, StyleDisplay> makeNew)
     {
-        return StylesDialogHelper.CopyStyles(Window!, sourceStyles, target, isInConflictScope, alreadyExistsFormat, makeNew, existing =>
-        {
-            if (ReferenceEquals(existing, CurrentStyle))
-            {
-                SelectedBorderType = existing.BorderStyle;
-            }
-        });
+        return StylesDialogHelper.CopyStyles(Window!, sourceStyles, target, isInConflictScope, alreadyExistsFormat, makeNew, RefreshBorderType);
     }
 
     [RelayCommand]
@@ -1709,11 +1744,15 @@ public partial class AssaStylesViewModel : ObservableObject, IClosingCleanup
     internal void FileStylesChanged(object? sender, SelectionChangedEventArgs e)
     {
         SwitchToFileStyle();
+        CopyFormattingCommand.NotifyCanExecuteChanged();
+        PasteFormattingCommand.NotifyCanExecuteChanged();
     }
 
     internal void StorageStylesChanged(object? sender, SelectionChangedEventArgs e)
     {
         SwitchToStorageStyle();
+        CopyFormattingCommand.NotifyCanExecuteChanged();
+        PasteFormattingCommand.NotifyCanExecuteChanged();
     }
 
     // Also switch context when a grid merely gains focus (e.g. clicking the row that is already

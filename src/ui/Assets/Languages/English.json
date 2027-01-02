@@ -5600,6 +5600,8 @@
     "timer": "Timer",
     "originalScript": "Original script",
     "graphics": "Graphics",
+    "copyFormatting": "Copy formatting",
+    "pasteFormatting": "Paste formatting",
     "copyToStorageStyles": "Copy to style library",
     "copyToFileStyles": "Copy to file styles",
     "styleXAlreadyExistsInStorage": "A style named \"{0}\" already exists in storage.\n\nOverwrite it, or keep both (the copy gets a new name)?",

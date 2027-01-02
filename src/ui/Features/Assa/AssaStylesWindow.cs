@@ -192,6 +192,12 @@ public class AssaStylesWindow : Window
         return item;
     }
 
+    private static MenuItem[] FormattingMenuItems(AssaStylesViewModel vm, TableView grid) =>
+    [
+        new MenuItem { Header = Se.Language.Assa.CopyFormatting, CommandParameter = grid, Command = vm.CopyFormattingCommand },
+        new MenuItem { Header = Se.Language.Assa.PasteFormatting, CommandParameter = grid, Command = vm.PasteFormattingCommand },
+    ];
+
     private static Grid MakeFileStyles(AssaStylesViewModel vm)
     {
         // No header sorting: ASSA styles are written to the file header in list
@@ -241,6 +247,10 @@ public class AssaStylesWindow : Window
         dataGrid.ContextFlyout = flyout;
         UiUtil.AttachMacContextFlyoutHandler(dataGrid);
         AddMenuItem(flyout, vm, Se.Language.Assa.CopyToStorageStyles, vm.FileCopyToStorageCommand, nameof(vm.IsFileStyleSelected));
+        foreach (var item in FormattingMenuItems(vm, dataGrid))
+        {
+            flyout.Items.Add(item);
+        }
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.FileRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.FileRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.TakeUsagesFromDotDotDot, vm.FileTakeUsagesFromCommand, nameof(vm.IsTakeUsagesFromVisible));
@@ -254,6 +264,8 @@ public class AssaStylesWindow : Window
         actions.Children.Add(MakeMoreButton(() =>
         [
             MenuItem(Se.Language.Assa.CopyToStorageStyles, "fa-solid fa-arrow-down", vm.FileCopyToStorageCommand, vm.IsFileStyleSelected),
+            new Separator(),
+            .. FormattingMenuItems(vm, dataGrid),
             new Separator(),
             MenuItem(Se.Language.General.Import, "fa-solid fa-file-import", vm.FileImportCommand),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.FileExportCommand),
@@ -376,6 +388,10 @@ public class AssaStylesWindow : Window
         dataGrid.ContextFlyout = flyout;
         UiUtil.AttachMacContextFlyoutHandler(dataGrid);
         AddMenuItem(flyout, vm, Se.Language.Assa.CopyToFileStyles, vm.StorageCopyToFilesCommand, nameof(vm.IsCopyToFileStylesVisible));
+        foreach (var item in FormattingMenuItems(vm, dataGrid))
+        {
+            flyout.Items.Add(item);
+        }
         AddMenuItem(flyout, vm, Se.Language.General.Delete, vm.StorageRemoveCommand, nameof(vm.IsDeleteVisible));
         AddMenuItem(flyout, vm, Se.Language.General.Clear, vm.StorageRemoveAllCommand, nameof(vm.IsDeleteAllVisible));
         AddMenuItem(flyout, vm, Se.Language.Assa.SetStyleAsDefault, vm.StorageSetDefaultCommand, nameof(vm.IsSetStyleAsDefaultVisible));
@@ -392,6 +408,8 @@ public class AssaStylesWindow : Window
             MenuItem(Se.Language.General.Duplicate, "fa-regular fa-clone", vm.StorageDuplicateCommand, vm.IsStorageStyleSelected),
             MenuItem(Se.Language.Assa.SetStyleAsDefault, "fa-solid fa-star", vm.StorageSetDefaultCommand, vm.IsStorageStyleSelected),
             MenuItem(Se.Language.Assa.MoveToCategoryDotDotDot, null, vm.MoveToCategoryCommand, vm.IsStorageStyleSelected),
+            new Separator(),
+            .. FormattingMenuItems(vm, dataGrid),
             new Separator(),
             MenuItem(Se.Language.General.Export, "fa-solid fa-file-export", vm.StorageExportCommand),
         ]));
