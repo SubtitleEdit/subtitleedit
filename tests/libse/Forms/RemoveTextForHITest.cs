@@ -6,6 +6,34 @@ namespace LibSETests.Forms;
 public class RemoveTextForHITest
 {
     [Theory]
+    [InlineData("（足音）", "")]
+    [InlineData("（太郎）行こう", "行こう")]
+    [InlineData("（足音）|（太郎）行こう", "行こう")]
+    [InlineData("（太郎(たろう)）行こう（拍手）", "行こう")]
+    [InlineData("（太郎）: 行こう", "行こう")]
+    [InlineData("（足音)行こう", "（足音)行こう")]
+    [InlineData("(足音）行こう", "(足音）行こう")]
+    public void Parentheses_RecognizesMatchingFullwidthPairs(string input, string expected)
+    {
+        var remover = MakeRemover();
+        remover.Settings.RemoveTextBetweenParentheses = true;
+
+        Assert.Equal(expected, remover.RemoveTextFromHearImpaired(input.Replace("|", Environment.NewLine), "ja"));
+    }
+
+    [Fact]
+    public void FullwidthParentheses_RespectsRemovalOptions()
+    {
+        var remover = MakeRemover();
+        var input = "（足音）" + Environment.NewLine + "（太郎）行こう";
+        Assert.Equal(input, remover.RemoveTextFromHearImpaired(input, "ja"));
+
+        remover.Settings.RemoveTextBetweenParentheses = true;
+        remover.Settings.OnlyIfInSeparateLine = true;
+        Assert.Equal("（太郎）行こう", remover.RemoveTextFromHearImpaired(input, "ja"));
+    }
+
+    [Theory]
     [InlineData("?:")]
     [InlineData("<i>?:</i>")]
     [InlineData("Who?:")]

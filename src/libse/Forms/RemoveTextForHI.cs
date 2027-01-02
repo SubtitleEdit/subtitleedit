@@ -1380,6 +1380,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 (input.Contains(':') && !text.Contains(':') ||
                  input.Contains('[') && !text.Contains('[') ||
                  input.Contains('(') && !text.Contains('(') ||
+                 input.Contains('（') && !text.Contains('（') ||
                  input.Contains('{') && !text.Contains('{')) &&
                 (input.Contains(Environment.NewLine + "- ") ||
                  input.Contains(Environment.NewLine + " - ") ||
@@ -1992,6 +1993,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             if (Settings.RemoveTextBetweenParentheses)
             {
                 MarkWrappedCues(original, joinNext, '(', ')', marker);
+                MarkWrappedCues(original, joinNext, '（', '）', marker);
             }
 
             var visible = new List<string>(original.Count);
@@ -2256,6 +2258,7 @@ namespace Nikse.SubtitleEdit.Core.Forms
             if (Settings.RemoveTextBetweenSquares && s.StartsWith('[') && (index = s.IndexOf(']', 1)) > 0 ||
                 Settings.RemoveTextBetweenBrackets && s.StartsWith('{') && (index = s.IndexOf('}', 1)) > 0 ||
                 Settings.RemoveTextBetweenParentheses && s.StartsWith('(') && (index = s.IndexOf(')', 1)) > 0 ||
+                Settings.RemoveTextBetweenParentheses && s.StartsWith('（') && (index = FindMatchingEndTag(s, 0, "（", "）")) > 0 ||
                 Settings.RemoveTextBetweenQuestionMarks && s.StartsWith('?') && (index = s.IndexOf('?', 1)) > 0)
             {
                 if (++index < s.Length && s[index] == ':')
@@ -2316,6 +2319,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
             }
             if (Settings.RemoveTextBetweenParentheses)
             {
+                if (text.Contains('（'))
+                {
+                    text = RemoveTextBetweenTags("（", "）:", text);
+                    text = RemoveTextBetweenTags("（", "）", text);
+                }
                 text = RemoveTextBetweenTags("(", "):", text);
                 text = RemoveTextBetweenTags("(", ")", text);
             }
@@ -2358,7 +2366,8 @@ namespace Nikse.SubtitleEdit.Core.Forms
                 return true;
             }
 
-            if (Settings.RemoveTextBetweenParentheses && StartsAndEndsWithHearImpairedTags(text, '(', ')'))
+            if (Settings.RemoveTextBetweenParentheses &&
+                (StartsAndEndsWithHearImpairedTags(text, '(', ')') || StartsAndEndsWithHearImpairedTags(text, '（', '）')))
             {
                 return true;
             }
