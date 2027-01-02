@@ -8,8 +8,18 @@ namespace Nikse.SubtitleEdit.UiLogic.Media;
 
 public sealed record DvdAudio(string FileName, int Index, int VolumePercent = 100);
 
+public enum DvdOutput
+{
+    Folder,
+    Iso,
+    Both
+}
+
 public sealed record DvdProject(string Video, string Folder, IReadOnlyList<DvdAudio> Audio)
 {
+    public DvdOutput Output { get; init; }
+    public string IsoFileName { get; init; } = "DVD.iso";
+    public string VolumeLabel { get; init; } = "DVD_VIDEO";
     public bool Pal { get; init; }
     public bool Wide { get; init; }
     public bool DualLayer { get; init; }
@@ -21,9 +31,14 @@ public sealed record DvdProject(string Video, string Folder, IReadOnlyList<DvdAu
     public long Capacity => DualLayer ? 8_500_000_000L : 4_700_000_000L;
 }
 
-/// <summary>One auto-playing title. Only publish VIDEO_TS after both authoring passes succeed.</summary>
+/// <summary>One auto-playing title. Stage the requested outputs before publishing them.</summary>
 public static class DvdAuthoring
 {
+    public static bool IsIsoFileName(string name) =>
+        !string.IsNullOrWhiteSpace(name) && name.EndsWith(".iso", StringComparison.OrdinalIgnoreCase) &&
+        !string.IsNullOrWhiteSpace(name[..^4]) && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 &&
+        !name.Contains('/') && !name.Contains('\\');
+
     internal static int VideoRate(DvdProject project)
     {
         var tracks = project.MixAudio ? 1 : project.Audio.Count;
@@ -107,8 +122,22 @@ public static class DvdAuthoring
             throw new InvalidDataException("DVD-Video supports at most eight audio tracks.");
         }
 
-        var target = Path.Combine(Path.GetFullPath(project.Folder), "VIDEO_TS");
-        if (Path.Exists(target))
+        var folder = Path.GetFullPath(project.Folder);
+        var target = Path.Combine(folder, "VIDEO_TS");
+        var saveFolder = project.Output != DvdOutput.Iso;
+        var saveIso = project.Output != DvdOutput.Folder;
+        if (saveIso && !IsIsoFileName(project.IsoFileName))
+        {
+            throw new InvalidDataException("Enter an ISO filename ending in .iso without a folder path.");
+        }
+
+        var isoTarget = saveIso ? Path.Combine(folder, project.IsoFileName) : null;
+        if (saveIso && Path.Exists(isoTarget))
+        {
+            throw new IOException($"Choose another ISO filename. {isoTarget} already exists.");
+        }
+
+        if (saveFolder && Path.Exists(target))
         {
             throw new IOException($"Choose another output folder. {target} already exists.");
         }
@@ -148,7 +177,9 @@ public static class DvdAuthoring
             var videoTs = Path.Combine(work, "VIDEO_TS");
             var tracks = project.MixAudio && project.Audio.Count > 0 ? 1 : project.Audio.Count;
             var writer = new DvdVideoWriter(project.Pal, project.Wide, tracks, info.Field1, info.Field2, project.Chapters);
-            writer.Write(Path.Combine(work, "title.vob"), videoTs, info.Duration, fraction => Report(85 + (int)(14 * fraction)), token);
+            var muxed = Path.Combine(work, "title.vob");
+            writer.Write(muxed, videoTs, info.Duration, fraction => Report(85 + (int)((saveIso ? 8 : 14) * fraction)), token);
+            File.Delete(muxed);
             var titles = DvdTitle.Find(Path.Combine(videoTs, "VIDEO_TS.IFO"));
             if (titles.Count != 1 || !titles[0].IsComplete ||
                 Math.Abs((titles[0].ProgramChain.Duration - info.Duration).TotalSeconds) > 1 ||
@@ -162,8 +193,39 @@ public static class DvdAuthoring
                 throw new InvalidDataException("The authored title exceeds the selected disc capacity.");
             }
 
+            var stagedIso = Path.Combine(work, "disc.iso");
+            if (saveIso)
+            {
+                var image = new DvdIsoWriter(videoTs, project.VolumeLabel);
+                if (image.ImageSize > project.Capacity)
+                {
+                    throw new InvalidDataException("The DVD image exceeds the selected disc capacity.");
+                }
+
+                using var output = new FileStream(stagedIso, FileMode.CreateNew, FileAccess.Write);
+                image.Write(output, fraction => Report(93 + (int)(6 * fraction)), token);
+            }
+
             token.ThrowIfCancellationRequested();
-            Directory.Move(videoTs, target);
+            if (saveIso)
+            {
+                File.Move(stagedIso, isoTarget!);
+            }
+
+            if (saveFolder)
+            {
+                try
+                {
+                    Directory.Move(videoTs, target);
+                }
+                catch when (saveIso)
+                {
+                    // Roll back only our image if VIDEO_TS appeared while encoding.
+                    File.Move(isoTarget!, stagedIso);
+                    throw;
+                }
+            }
+
             progress(100);
         }
         finally

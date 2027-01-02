@@ -324,7 +324,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
         var subValid = SubtitleFiles.All(f => File.Exists(f.FileName) && AllowedSubtitleExtensions.Contains(Path.GetExtension(f.FileName)));
 
-        var dvdValid = !IsAuthoringDvd || (!string.IsNullOrWhiteSpace(DvdFolder) &&
+        var dvdValid = !IsAuthoringDvd || (!string.IsNullOrWhiteSpace(DvdFolder) && DvdIsoValid &&
             SubtitleFiles.Count <= (DvdPal ? 0 : 2) && (AudioFiles.Count <= 8 || IsMixing));
         CanRemux = videoValid && audioValid && subValid && dvdValid && !IsRemuxing;
     }

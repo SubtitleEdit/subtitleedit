@@ -360,6 +360,18 @@ public class RemuxVideoWindow : Window
             panel.Children.Add(Row(label, choice));
         }
 
+        AddChoice(l.DvdOutputType, vm.DvdOutputs, nameof(vm.DvdOutputType));
+        var iso = new StackPanel { Spacing = 6 };
+        iso.Bind(IsVisibleProperty, new Binding(nameof(vm.ShowDvdIso)));
+        var file = UiUtil.MakeTextBox(double.NaN, vm, nameof(vm.DvdIsoFileName)).WithAccessibleName(l.DvdIsoFileName);
+        file.KeepLeftToRight();
+        file.HorizontalAlignment = HorizontalAlignment.Stretch;
+        iso.Children.Add(Row(l.DvdIsoFileName, file));
+        var label = UiUtil.MakeTextBox(double.NaN, vm, nameof(vm.DvdVolumeLabel)).WithAccessibleName(l.DvdVolumeLabel);
+        label.MaxLength = 30;
+        label.HorizontalAlignment = HorizontalAlignment.Stretch;
+        iso.Children.Add(Row(l.DvdVolumeLabel, label));
+        panel.Children.Add(iso);
         AddChoice(l.DvdStandard, vm.DvdStandards, nameof(vm.DvdStandard));
         AddChoice(l.DvdAspect, vm.DvdAspects, nameof(vm.DvdAspect));
         AddChoice(l.DvdSize, vm.DvdSizes, nameof(vm.DvdSize));

@@ -7,7 +7,8 @@ namespace Nikse.SubtitleEdit.Core.VobSub
 {
     public sealed partial class DvdVideoWriter
     {
-        private const int SectorsPerFile = 1024 * 1024 * 1024 / SectorSize;
+        // A UDF short allocation descriptor must fit in 30 bits. Split on a DVD ECC block.
+        private const int SectorsPerFile = 1024 * 1024 * 1024 / SectorSize - 16;
         private const int Pci = 45;
         private const int Dsi = 1031;
         private const int Search = Dsi + 234;

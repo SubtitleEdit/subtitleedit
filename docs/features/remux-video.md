@@ -1,6 +1,6 @@
 # Remux Video
 
-Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare an M2V stream or [create a single-title DVD-Video folder](#create-a-dvd-video-folder).
+Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare an M2V stream or [create a DVD-Video folder or ISO image](#create-a-dvd-video-folder-or-iso-image).
 
 - **Menu:** Video → More → Remux video...
 - **Shortcut:** None (menu only)
@@ -68,15 +68,17 @@ Subtitle Edit writes the CEA-608 pairs into each MPEG-2 group of pictures (GOP).
 
 To finish a disc, use **DVD-Video** below with **Copy DVD-ready MPEG-2 video** selected, or import the stream into an external authoring program that preserves GOP captions and sets the Line 21 flags. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
 
-## Create a DVD-Video folder
+<a id="create-a-dvd-video-folder"></a>
 
-Choose **DVD-Video** to create a single title that starts without a menu. Subtitle Edit writes a `VIDEO_TS` folder containing the video files (VOB), navigation information (IFO) and backups (BUP). You can start from an ordinary video and an SCC file in one operation.
+## Create a DVD-Video folder or ISO image
 
-![Creating a single-title NTSC DVD with Line 21 captions](../screenshots/remux-video-author-dvd.png)
+Choose **DVD-Video** to create a single title that starts without a menu. Choose a `VIDEO_TS` folder, an ISO disc image or both. Each contains the video files (VOB), navigation information (IFO) and backups (BUP). You can start from an ordinary video and an SCC file in one operation.
+
+![Creating an NTSC DVD folder and ISO image with Line 21 captions](../screenshots/remux-video-author-dvd.png)
 
 ### Requirements
 
-FFmpeg is the only external tool required. Subtitle Edit creates the DVD navigation data, chapters and backup files itself. Titles larger than 1 GiB are split across sequential VOB files. Allow temporary space for the video, multiplexed stream and finished DVD on the destination drive.
+FFmpeg is the only external tool required. Subtitle Edit creates the DVD navigation data, chapters and backup files itself. The writer splits large titles into sequential VOB files just under 1 GiB each. Allow temporary space for the video and multiplexed stream on the destination drive. ISO creation needs space for both the authored folder and the image, even when you keep only the image.
 
 ### Authoring steps
 
@@ -86,9 +88,11 @@ FFmpeg is the only external tool required. Subtitle Edit creates the DVD navigat
 4. Select **Copy DVD-ready MPEG-2 video** only for a compliant source matching the selected resolution, standard and aspect ratio. This skips video encoding and preserves existing DVD Line 21 data. If converting other video, add captions as a separate file.
 5. For **NTSC**, add one SCC file for CC1 and an optional second for CC3. Check **Caption offset** for broadcast timecodes. Added captions replace existing caption packets. Subtitle Edit sets the corresponding Line 21 flags in the DVD navigation files. For **PAL**, remove subtitle files. This mode does not create graphical subtitle tracks.
 6. Choose the audio tracks to include. Each is converted to 48 kHz stereo AC-3. Use **Mix audio into one track** to combine them, or clear the audio list for a silent title.
-7. Choose the **Output folder** that will contain `VIDEO_TS` and click **Create DVD**. An existing `VIDEO_TS` is never overwritten. When authoring finishes, open the output folder with the folder button.
+7. Select **Output type**. **VIDEO_TS** (default) saves the folder. **ISO image** saves a single disc image. **VIDEO_TS + ISO** saves both side by side.
+8. For an image, enter an **ISO filename** ending in `.iso` without a folder path. The **Volume label** is the disc name shown when mounted. Subtitle Edit suggests both from the video filename. The label uses up to 30 uppercase letters A–Z, digits and underscores. Other characters become underscores, leading and trailing underscores are removed, and an empty label defaults to `DVD_VIDEO`.
+9. Choose the **Output folder** and click **Create DVD**. For example, with both outputs selected, the folder will contain `Island.iso` and `VIDEO_TS`. Existing outputs are never overwritten.
 
-Open the folder in a DVD player application to check playback and chapters. To make a physical disc, use DVD-Video burning software. ISO creation, burning and menus are outside this workflow.
+The ISO uses UDF 1.02 and ISO 9660 and preserves the same chapters, audio tracks and Line 21 captions. Open the image in a DVD player application or mount it to inspect the files. To make a physical disc, use the **Burn disc image** option in your burning software. Subtitle Edit does not burn discs or create menus.
 
 ## Caption files and timing in MP4, MPG, M2V and DVD-Video
 
@@ -112,7 +116,7 @@ ffmpeg first writes the MPEG program stream, then Subtitle Edit adds the caption
 - Outside MP4 caption mode, MPG, M2V and DVD-Video output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
 - Multiple separate audio tracks require MKV, MOV, MPG or DVD-Video. For MP4, use **Mix audio into one track** to combine them.
 - Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4, MPG, M2V or DVD-Video.
-- **DVD-Video** uses an **Output folder** instead of a filename. It defaults to the video name with `_DVD` appended, next to the input video.
+- **DVD-Video** saves the selected outputs in an **Output folder**. It defaults to the video name with `_DVD` appended, next to the input video.
 - **Output file** defaults to the video name with `_remuxed` appended, next to the video; a number is added if that file exists. It cannot be one of the input files
 
 The window remembers its size and position.

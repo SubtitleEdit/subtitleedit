@@ -441,6 +441,18 @@ public class RemuxVideoViewModelTests
             vm.SelectedOutputFormat = RemuxVideoViewModel.DvdFormat;
             Assert.True(vm.IsAuthoringDvd);
             Assert.EndsWith("_DVD", vm.DvdFolder);
+            Assert.False(vm.ShowDvdIso);
+            vm.DvdOutputType = vm.DvdOutputs[1];
+            Assert.True(vm.ShowDvdIso);
+            Assert.Equal(Path.GetFileNameWithoutExtension(video) + ".iso", vm.DvdIsoFileName);
+            Assert.NotEmpty(vm.DvdVolumeLabel);
+            vm.DvdIsoFileName = "../test.iso";
+            Assert.False(vm.CanRemux);
+            vm.DvdOutputType = vm.DvdOutputs[0];
+            Assert.True(vm.CanRemux);
+            vm.DvdOutputType = vm.DvdOutputs[2];
+            Assert.False(vm.CanRemux);
+            vm.DvdIsoFileName = "test.iso";
             Assert.Equal(original, vm.OutputFileName);
             Assert.True(vm.CanRemux);
             vm.SubtitleFiles.Add(new RemuxFileItem(caption));
