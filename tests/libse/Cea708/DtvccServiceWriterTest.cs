@@ -39,6 +39,23 @@ public class DtvccServiceWriterTest
         Assert.InRange(cue.EndTime.TotalMilliseconds, 3000, 3010);
     }
 
+    [Theory]
+    [InlineData("1420 142e 1470 4869 142f")]
+    [InlineData("1c20 1c2e 1c70 4869 1c2f")]
+    public void LastCaptionWithoutEraseStaysVisibleUntilVideoEnds(string words)
+    {
+        var pairs = SccBytePairs.FromSccLines(new[] { "00:00:01:00\t" + words });
+        var decoder = new DtvccServiceDecoder();
+        foreach (var triplet in DtvccServiceWriter.FromField1(pairs))
+        {
+            decoder.Add(triplet.Type, triplet.Data1, triplet.Data2, triplet.Milliseconds);
+        }
+
+        var cue = Assert.Single(decoder.Finish(6000)[1]);
+        Assert.Equal("Hi", cue.Text);
+        Assert.Equal(6000, cue.EndTime.TotalMilliseconds);
+    }
+
     [Fact]
     public void NoTextProducesNoService()
     {

@@ -12,9 +12,11 @@ namespace Nikse.SubtitleEdit.Core.Cea708
         public static List<ClosedCaptionBytes.DtvccTriplet> FromField1(IEnumerable<SccBytePairs.TimedPair> pairs)
         {
             var decoder = new ClosedCaptionDecoder();
+            long lastPairTime = 0;
             foreach (var pair in pairs)
             {
                 var time = (long)Math.Round(pair.Slot * SccBytePairs.SlotMilliseconds);
+                lastPairTime = Math.Max(lastPairTime, time);
                 decoder.AddFrame(time, new[] { new Cea608.CcData(0, pair.Data1, pair.Data2) });
             }
 
@@ -60,9 +62,14 @@ namespace Nikse.SubtitleEdit.Core.Cea708
 
                 Add(new byte[] { (byte)DisplayWindows.Id, 1 });
                 Flush(start);
-                block.Add((byte)DeleteWindows.Id);
-                block.Add(1);
-                Flush(caption.EndTime.TotalMilliseconds);
+                // Finish synthesizes an erase one frame beyond the last pair. With no
+                // actual erase in the SCC, leave the last window up until the video ends.
+                if (caption.EndTime.TotalMilliseconds <= lastPairTime)
+                {
+                    block.Add((byte)DeleteWindows.Id);
+                    block.Add(1);
+                    Flush(caption.EndTime.TotalMilliseconds);
+                }
 
                 // Never split a command or a two-byte extended character across service blocks.
                 void Add(byte[] command)
@@ -82,6 +89,9 @@ namespace Nikse.SubtitleEdit.Core.Cea708
             // byte pairs. A trailing null service header pads an odd-sized block.
             void Flush(double time)
             {
+                // The decoder works in whole milliseconds. Restore the SCC slot so rounding
+                // down cannot move a command into the preceding video frame.
+                time = Math.Round(time / SccBytePairs.SlotMilliseconds) * SccBytePairs.SlotMilliseconds;
                 var size = 1 + (block.Count + 1) / 2;
                 var header = (byte)((sequence << 6) | size);
                 sequence = (sequence + 1) % 4;
