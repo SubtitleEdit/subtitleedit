@@ -5,6 +5,35 @@ namespace LibSETests.SubtitleFormats;
 
 public class WebVttTest
 {
+    [Fact]
+    public void ExportItunesRgbaSpanToWebVtt()
+    {
+        const string itt = """
+            <tt xmlns="http://www.w3.org/ns/ttml" xmlns:tts="http://www.w3.org/ns/ttml#styling" xml:lang="en">
+              <body><div><p begin="00:00:01.000" end="00:00:03.000"><span tts:color="rgba(205,205,205,255)">Gray</span> plain</p></div></body>
+            </tt>
+            """;
+        var subtitle = new Subtitle();
+        new ItunesTimedText().LoadSubtitle(subtitle, itt.SplitToLines(), "sample.itt");
+
+        Assert.EndsWith("<c.colorCDCDCD>Gray</c> plain", new WebVTT().ToText(subtitle, string.Empty));
+    }
+
+    [Theory]
+    [InlineData("rgb(255, 0, 0)", "<c.red>")]
+    [InlineData("rgba(12, 34, 56, 0.5)", "<c.color0C2238>")]
+    [InlineData("rgba(255,0,0,0)", "<c>")]
+    [InlineData("rgb(300,0,0)", "<c>")]
+    [InlineData("#CDCDCD", "<c.colorCDCDCD>")]
+    public void ExportFontColorsKeepsEachSpanSeparate(string color, string openingTag)
+    {
+        var subtitle = new Subtitle();
+        var text = $"<font color=\"{color}\">One</font> <font color=blue>Two</font> plain";
+        subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000));
+
+        Assert.EndsWith($"{openingTag}One</c> <c.blue>Two</c> plain", new WebVTT().ToText(subtitle, string.Empty));
+    }
+
     private static Subtitle LoadWebVttSubtitle(string vttContent, bool numbered = false)
     {
         var subtitle = new Subtitle();
