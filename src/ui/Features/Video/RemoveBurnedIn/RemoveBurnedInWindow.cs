@@ -283,8 +283,8 @@ public class RemoveBurnedInWindow : Window
             Header = Se.Language.General.Show,
             CellTheme = UiUtil.TableViewCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
-            Binding = new Binding("Line.StartTime") { Converter = timeConverter },
-            Width = new GridLength(96),
+            Binding = new Binding("TimedLine.StartTime") { Converter = timeConverter, FallbackValue = l.EntireVideo },
+            Width = new GridLength(106),
         });
         table.Columns.Add(new SeTableViewColumn
         {
@@ -325,12 +325,21 @@ public class RemoveBurnedInWindow : Window
                 e.Handled = true;
             }
         };
+        var entireVideo = new CheckBox
+        {
+            Content = l.EntireVideo,
+            Margin = new Thickness(8, 0, 0, 0),
+            [!Visual.IsVisibleProperty] = new Binding(nameof(vm.IsRectangleSelected)),
+        };
+        entireVideo.Bind(CheckBox.IsCheckedProperty, new Binding("SelectedLine.IsEntireVideo") { Mode = BindingMode.TwoWay });
+        entireVideo.WithBindEnabled(nameof(vm.IsRunning), InverseBooleanConverter.Instance);
+
         var toolbar = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 4,
             Margin = new Thickness(0, 6, 0, 0),
-            Children = { insert, delete },
+            Children = { insert, delete, entireVideo },
         };
 
         var content = new DockPanel { LastChildFill = true };

@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Nikse.SubtitleEdit.Features.Video.RemoveBurnedIn;
 using Nikse.SubtitleEdit.Features.Video.VideoOcr;
 using Nikse.SubtitleEdit.Logic;
@@ -117,6 +118,46 @@ public class RemoveBurnedInWindowTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(20), vm.SelectedLine!.Line.StartTime);
         Assert.Equal(TimeSpan.FromSeconds(23.5), vm.SelectedLine.Line.EndTime);
         Assert.Equal(2, vm.SelectedLine.Number);
+    }
+
+    [AvaloniaFact]
+    public void EntireVideo_CoversAllFrames_WithoutChangingTimelineTimings()
+    {
+        var vm = new RemoveBurnedInViewModel(new WindowService(new NullServiceProvider()), new FileHelper(), new FolderHelper());
+        vm.Initialize("/videos/movie.mp4", 1920, 1080, 60, 0, 720, 1920, 360, 200, 5, new[]
+        {
+            new VideoOcrLineItem { StartTime = TimeSpan.FromSeconds(1), EndTime = TimeSpan.FromSeconds(2), Text = "First" },
+            new VideoOcrLineItem { StartTime = TimeSpan.FromSeconds(10), EndTime = TimeSpan.FromSeconds(12), Text = "Second" },
+        });
+        var window = new RemoveBurnedInWindow(vm);
+        _windows.Add(window);
+        window.Show();
+        var checkBox = window.GetLogicalDescendants().OfType<CheckBox>().Single(c => Equals(c.Content, "Entire video"));
+        Assert.False(checkBox.IsVisible);
+
+        vm.InsertRectangleAt(TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(6));
+        var rectangle = vm.Lines[1];
+        Assert.True(checkBox.IsVisible);
+        Assert.False(checkBox.IsChecked);
+        checkBox.IsChecked = true;
+        Assert.True(rectangle.IsEntireVideo);
+        Assert.Equal(new[] { vm.Lines[0].Line, vm.Lines[2].Line }, vm.TimelineLines);
+        var options = vm.MakeRunOptions(vm.Lines);
+        Assert.Equal(2, options.Lines.Count);
+        var box = Assert.Single(BurnedInSubtitleRemover.GetRectangleBoxes(options));
+        Assert.Equal(0L, box.StartFrame);
+        Assert.Equal((long)(60 * options.FrameRate) - 1, box.EndFrame);
+
+        vm.SelectedLine = vm.Lines[2];
+        Assert.False(checkBox.IsVisible);
+        vm.SelectedLine = rectangle;
+        Assert.True(checkBox.IsChecked);
+        Assert.Equal(11, vm.PositionSeconds);
+        checkBox.IsChecked = false;
+        Assert.Contains(rectangle.Line, vm.TimelineLines);
+        var restored = Assert.Single(vm.MakeRunOptions(vm.Lines).Rectangles);
+        Assert.Equal(TimeSpan.FromSeconds(4), restored.Start);
+        Assert.Equal(TimeSpan.FromSeconds(6), restored.End);
     }
 
     [AvaloniaFact]

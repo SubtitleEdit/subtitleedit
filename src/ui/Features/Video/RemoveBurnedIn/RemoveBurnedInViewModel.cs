@@ -234,7 +234,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
     {
         item.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(RemoveBurnedInLineItem.IsIncluded))
+            if (e.PropertyName is nameof(RemoveBurnedInLineItem.IsIncluded) or nameof(RemoveBurnedInLineItem.IsEntireVideo))
             {
                 UpdateLinesSummary();
                 OnPropertyChanged(nameof(CanStart));
@@ -334,13 +334,21 @@ public partial class RemoveBurnedInViewModel : ObservableObject
         }
     }
 
+    internal IEnumerable<SubtitleLineViewModel> TimelineLines =>
+        Lines.Where(l => l.IsIncluded).Select(l => l.TimedLine).OfType<SubtitleLineViewModel>().OrderBy(l => l.StartTime);
+
     private void OnTimerTick()
     {
         var av = AudioVisualizer;
         if (av != null)
         {
-            var included = Lines.Where(l => l.IsIncluded).Select(l => l.Line).OrderBy(l => l.StartTime).ToList();
-            var selected = new List<SubtitleLineViewModel> { SelectedLine?.Line ?? new SubtitleLineViewModel() };
+            var included = TimelineLines.ToList();
+            var selected = new List<SubtitleLineViewModel>();
+            if (SelectedLine is { IsIncluded: true, TimedLine: { } line })
+            {
+                selected.Add(line);
+            }
+
             av.CurrentVideoPositionSeconds = PositionSeconds;
             var outside = PositionSeconds > av.EndPositionSeconds || PositionSeconds < av.StartPositionSeconds;
             if (_waveformDirty || (!av.IsScrolling && outside))
@@ -348,7 +356,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
                 var start = outside
                     ? Math.Max(0, PositionSeconds - (av.EndPositionSeconds - av.StartPositionSeconds) / 3)
                     : av.StartPositionSeconds;
-                av.SetPosition(start, included, PositionSeconds, 0, selected);
+                av.SetPosition(start, included, PositionSeconds, -1, selected);
                 _waveformDirty = false;
             }
             else
@@ -459,7 +467,11 @@ public partial class RemoveBurnedInViewModel : ObservableObject
             _loadingRectangle = false;
         }
 
-        PositionSeconds = (value.Line.StartTime.TotalSeconds + value.Line.EndTime.TotalSeconds) / 2.0;
+        if (!value.IsEntireVideo)
+        {
+            PositionSeconds = (value.Line.StartTime.TotalSeconds + value.Line.EndTime.TotalSeconds) / 2.0;
+        }
+
         _waveformDirty = true;
     }
 
@@ -638,7 +650,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
         var seconds = PositionSeconds;
         var ffmpegSeconds = WaveFileExtractor.ToFfmpegSeconds(_videoFileName, seconds); // frame numbers count from ffmpeg's zero (#16966)
         var showResult = ShowResult && CanShowResult;
-        var options = MakeOptions(new List<(TimeSpan, TimeSpan)>());
+        var options = MakeOptions([], Lines.Where(l => l.IsIncluded && l.IsRectangle));
         const double margin = 1.5; // same apply margin as the run (BurnedInSubtitleRemover.MakeMaskBuilder)
         var candidates = Lines
             .Where(l => l.IsIncluded && !l.IsRectangle &&
@@ -646,8 +658,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
                         seconds <= l.Line.EndTime.TotalSeconds + margin)
             .ToList();
         var frameIndex = (long)Math.Floor(ffmpegSeconds * options.FrameRate + 0.001);
-        var rectangleBoxes = BurnedInSubtitleRemover.GetRectangleBoxes(MakeOptions(new List<(TimeSpan, TimeSpan)>(),
-                Lines.Where(l => l.IsIncluded && l.IsRectangle).Select(l => l.ToRectangle()).ToList()))
+        var rectangleBoxes = BurnedInSubtitleRemover.GetRectangleBoxes(options)
             .Where(b => frameIndex >= b.StartFrame && frameIndex <= b.EndFrame)
             .ToList();
 
@@ -795,15 +806,15 @@ public partial class RemoveBurnedInViewModel : ObservableObject
     // ── run ──────────────────────────────────────────────────────────
 
     /// <summary>Options for a run over the included lines: OCR lines and drawn rectangles.</summary>
-    private BurnedInRemovalOptions MakeRunOptions(IEnumerable<RemoveBurnedInLineItem> included)
+    internal BurnedInRemovalOptions MakeRunOptions(IEnumerable<RemoveBurnedInLineItem> included)
     {
         var items = included.ToList();
         return MakeOptions(
             items.Where(l => !l.IsRectangle).Select(l => (l.Line.StartTime, l.Line.EndTime)).ToList(),
-            items.Where(l => l.IsRectangle).Select(l => l.ToRectangle()).ToList());
+            items.Where(l => l.IsRectangle));
     }
 
-    private BurnedInRemovalOptions MakeOptions(IReadOnlyList<(TimeSpan, TimeSpan)> lines, IReadOnlyList<BurnedInRectangle>? rectangles = null) => new()
+    private BurnedInRemovalOptions MakeOptions(IReadOnlyList<(TimeSpan, TimeSpan)> lines, IEnumerable<RemoveBurnedInLineItem>? rectangles = null) => new()
     {
         VideoFileName = _videoFileName,
         OutputFileName = OutputFileName,
@@ -818,8 +829,7 @@ public partial class RemoveBurnedInViewModel : ObservableObject
         // Line and rectangle times are on the player's timeline; the removal counts frames from
         // ffmpeg's zero, which is the video's timeline offset later (#16966).
         Lines = lines.Select(l => (ToFfmpegTime(l.Item1), ToFfmpegTime(l.Item2))).ToList(),
-        Rectangles = (rectangles ?? Array.Empty<BurnedInRectangle>())
-            .Select(r => r with { Start = ToFfmpegTime(r.Start), End = ToFfmpegTime(r.End) }).ToList(),
+        Rectangles = rectangles?.Select(ToRemovalRectangle).ToList() ?? [],
         OcrFramesPerSecond = _ocrFramesPerSecond,
         BrightnessMinimum = BrightnessMinimum,
         RequireOutline = RequireOutline,
@@ -834,6 +844,15 @@ public partial class RemoveBurnedInViewModel : ObservableObject
         CrispEmbedExecutable = CrispEmbedEngine.GetCliExecutable(),
         ModelFileName = GetModelFileName(),
     };
+
+    private BurnedInRectangle ToRemovalRectangle(RemoveBurnedInLineItem item)
+    {
+        var rectangle = item.ToRectangle();
+        // Full-video masks use the media duration directly, independent of the player offset.
+        return item.IsEntireVideo
+            ? rectangle with { Start = TimeSpan.Zero, End = TimeSpan.FromSeconds(_durationSeconds) }
+            : rectangle with { Start = ToFfmpegTime(rectangle.Start), End = ToFfmpegTime(rectangle.End) };
+    }
 
     private TimeSpan ToFfmpegTime(TimeSpan playerTime) =>
         TimeSpan.FromSeconds(WaveFileExtractor.ToFfmpegSeconds(_videoFileName, playerTime.TotalSeconds));
