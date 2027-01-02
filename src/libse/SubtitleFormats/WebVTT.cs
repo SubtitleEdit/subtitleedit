@@ -1220,96 +1220,39 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return res;
         }
 
-#if NET7_0_OR_GREATER
-        [GeneratedRegex("<font color=\"[a-z]*\">")]
-        private static partial Regex RegexHtmlColorGen();
-        private static readonly Regex RegexHtmlColor = RegexHtmlColorGen();
-
-        [GeneratedRegex("<font color=[a-z]*>")]
-        private static partial Regex RegexHtmlColor2Gen();
-        private static readonly Regex RegexHtmlColor2 = RegexHtmlColor2Gen();
-
-        [GeneratedRegex("<font color=\"#[ABCDEFabcdef\\d]*\">")]
-        private static partial Regex RegexHtmlColor3Gen();
-        private static readonly Regex RegexHtmlColor3 = RegexHtmlColor3Gen();
-
-        [GeneratedRegex("<font color=\"[A-Za-z]*\">")]
-        private static partial Regex RegexHtmlColor4Gen();
-        private static readonly Regex RegexHtmlColor4 = RegexHtmlColor4Gen();
-#else
-        private static readonly Regex RegexHtmlColor = new Regex("<font color=\"[a-z]*\">", RegexOptions.Compiled);
-        private static readonly Regex RegexHtmlColor2 = new Regex("<font color=[a-z]*>", RegexOptions.Compiled);
-        private static readonly Regex RegexHtmlColor3 = new Regex("<font color=\"#[ABCDEFabcdef\\d]*\">", RegexOptions.Compiled);
-        private static readonly Regex RegexHtmlColor4 = new Regex("<font color=\"[A-Za-z]*\">", RegexOptions.Compiled);
-#endif
-
         private static string ColorHtmlToWebVtt(string text)
         {
-            var res = text.Replace("</font>", "</c>");
-            if (res.IndexOf("<font", StringComparison.Ordinal) < 0)
+            return HtmlUtil.ConvertFontColors(text, WebVttColorTag, "</c>");
+        }
+
+        private static string WebVttColorTag(string value)
+        {
+            // iTT can supply rgba(r,g,b,255). Use the same classes as for explicit hex colors.
+            var color = ToFontColor(value.RemoveChar(' '));
+            if (string.IsNullOrEmpty(color))
             {
-                return res;
+                // Keep the span balanced even when the color is transparent or unsupported.
+                return "<c>";
             }
 
-            for (var i = 0; i < 2; i++)
+            if (color[0] == '#')
             {
-                var match = RegexHtmlColor.Match(res);
-                while (match.Success)
-                {
-                    var fontString = "<c." + match.Value.Substring(13, match.Value.Length - 15) + ">";
-                    fontString = fontString.Trim('"').Trim('\'');
-                    res = res.Remove(match.Index, match.Length).Insert(match.Index, fontString);
-                    // Continue after the replacement - restarting at 0 rescanned the whole cue per tag.
-                    match = RegexHtmlColor.Match(res, match.Index + fontString.Length);
-                }
-
-                match = RegexHtmlColor2.Match(res);
-                while (match.Success)
-                {
-                    var fontString = "<c." + match.Value.Substring(12, match.Value.Length - 13) + ">";
-                    fontString = fontString.Trim('"').Trim('\'');
-                    res = res.Remove(match.Index, match.Length).Insert(match.Index, fontString);
-                    // Continue after the replacement - restarting at 0 rescanned the whole cue per tag.
-                    match = RegexHtmlColor2.Match(res, match.Index + fontString.Length);
-                }
-
-                match = RegexHtmlColor3.Match(res);
-                while (match.Success)
-                {
-                    var tag = match.Value.Substring(14, match.Value.Length - 16);
-                    var fontString = "<c.color" + tag + ">";
-                    var closeColor = GetCloseColor(tag);
-                    if (closeColor != null)
-                    {
-                        fontString = "<c." + closeColor + ">";
-                    }
-                    fontString = fontString.Trim('"').Trim('\'');
-                    res = res.Remove(match.Index, match.Length).Insert(match.Index, fontString);
-                    // Continue after the replacement - restarting at 0 rescanned the whole cue per tag.
-                    match = RegexHtmlColor3.Match(res, match.Index + fontString.Length);
-                }
-
-                match = RegexHtmlColor4.Match(res);
-                while (match.Success)
-                {
-                    var colorName = match.Value.Substring(13, match.Value.Length - 15);
-                    var color = HtmlUtil.GetColorFromString(colorName);
-
-                    var tag = "." + Utilities.ColorToHexWithTransparency(color).TrimStart('#');
-                    var fontString = "<c" + tag + ">";
-                    var closeColor = GetCloseColor(tag);
-                    if (closeColor != null)
-                    {
-                        fontString = "<c." + closeColor + ">";
-                    }
-                    fontString = fontString.Trim('"').Trim('\'');
-                    res = res.Remove(match.Index, match.Length).Insert(match.Index, fontString);
-                    // Continue after the replacement - restarting at 0 rescanned the whole cue per tag.
-                    match = RegexHtmlColor4.Match(res, match.Index + fontString.Length);
-                }
+                var hex = color.Substring(1);
+                return hex.Length > 0 && Utilities.IsHex(hex) ? "<c." + (GetCloseColor(hex) ?? "color" + hex) + ">" : "<c>";
             }
 
-            return res;
+            if (!color.All(CharUtils.IsAsciiLetter))
+            {
+                return "<c>";
+            }
+
+            if (color == color.ToLowerInvariant())
+            {
+                return "<c." + color + ">";
+            }
+
+            var tag = Utilities.ColorToHexWithTransparency(HtmlUtil.GetColorFromString(color)).TrimStart('#');
+            return "<c." + (GetCloseColor(tag) ?? tag) + ">";
         }
 
         private static string GetCloseColor(string tag)
