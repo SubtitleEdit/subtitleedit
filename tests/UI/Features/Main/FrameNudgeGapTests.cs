@@ -26,6 +26,7 @@ public class FrameNudgeGapTests : IDisposable
     private const double OneFrameMs = 1000.0 / Fps;
 
     private readonly List<Window> _windows = new();
+    private readonly bool _exact = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes;
     private readonly bool _allowOverlap = Se.Settings.Waveform.AllowOverlap;
     private readonly double _frameRate = Se.Settings.General.CurrentFrameRate;
     private readonly double _coreFrameRate = Configuration.Settings.General.CurrentFrameRate;
@@ -37,6 +38,7 @@ public class FrameNudgeGapTests : IDisposable
 
     public void Dispose()
     {
+        Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes = _exact;
         Se.Settings.Waveform.AllowOverlap = _allowOverlap;
         Se.Settings.General.CurrentFrameRate = _frameRate;
         Configuration.Settings.General.CurrentFrameRate = _coreFrameRate;
@@ -488,6 +490,24 @@ public class FrameNudgeGapTests : IDisposable
         Assert.Equal(2001, vm.Subtitles[0].StartTime.TotalMilliseconds);
         Assert.Equal(5002, vm.Subtitles[0].EndTime.TotalMilliseconds);
         Assert.Equal(6001, vm.Subtitles[1].StartTime.TotalMilliseconds);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void VariableFrameNudge_StopsOnLastFrameThatFitsTheGap()
+    {
+        var (window, vm) = TwoLines(150);
+        Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes = true;
+        vm.SetVideoFrameTimes([0, 1, 3, 3.0417, 3.1, 3.15, 6]);
+        vm.SelectedSubtitle = vm.Subtitles[0];
+        Dispatcher.UIThread.RunJobs();
+        vm.MoveEndOneFrameForwardCommand.Execute(null);
+        Assert.Equal(3042, vm.Subtitles[0].EndTime.TotalMilliseconds);
+        vm.MoveEndOneFrameForwardCommand.Execute(null);
+        vm.MoveEndOneFrameForwardCommand.Execute(null);
+        Assert.Equal(3100, vm.Subtitles[0].EndTime.TotalMilliseconds);
+        vm.MoveEndOneFrameBackCommand.Execute(null);
+        Assert.Equal(3042, vm.Subtitles[0].EndTime.TotalMilliseconds);
         window.Close();
     }
 }

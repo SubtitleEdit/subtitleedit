@@ -165,6 +165,7 @@ public class InitWaveform
 
             vm.AudioVisualizer.GetIsVideoPlaying = () => vm.GetVideoPlayerControl()?.IsPlaying == true;
             vm.AudioVisualizer.GetFrameGridOffsetSeconds = () => vm.FrameGridOffsetSeconds;
+            vm.AudioVisualizer.GetExactFrameGrid = () => vm.ExactFrameGrid;
             vm.AudioVisualizer.OnNewSelectionInsert += vm.AudioVisualizerOnNewSelectionInsert;
             vm.AudioVisualizer.OnVideoPositionChanged += vm.AudioVisualizerOnVideoPositionChanged;
             vm.AudioVisualizer.OnDragEnded += vm.AudioVisualizerOnDragEnded;

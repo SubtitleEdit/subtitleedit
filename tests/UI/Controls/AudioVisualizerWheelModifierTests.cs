@@ -267,4 +267,30 @@ public class AudioVisualizerWheelModifierTests : IDisposable
             Assert.Equal(1, seeks);
         });
     }
+
+    [AvaloniaFact]
+    public void FrameWheel_UsesAdjacentPresentationTimesInBothDirections()
+    {
+        WithWheelSetsVideoPosition(true, () =>
+        {
+            var oldStep = Se.Settings.Waveform.MouseWheelVideoPositionStepMs;
+            try
+            {
+                Se.Settings.Waveform.MouseWheelVideoPositionStepMs = 0;
+                var (window, av) = Open();
+                var grid = new VariableFrameGrid([0, 100, 100.0417, 100.125125, 100.1665]);
+                av.GetExactFrameGrid = () => grid;
+                av.InvertMouseWheel = false;
+                av.CurrentVideoPositionSeconds = 100;
+                window.MouseWheel(WheelPoint, new Vector(0, 2), RawInputModifiers.None);
+                Assert.Equal(100.125125, av.CurrentVideoPositionSeconds, 9);
+                window.MouseWheel(WheelPoint, new Vector(0, -1), RawInputModifiers.None);
+                Assert.Equal(100.0417, av.CurrentVideoPositionSeconds, 9);
+            }
+            finally
+            {
+                Se.Settings.Waveform.MouseWheelVideoPositionStepMs = oldStep;
+            }
+        });
+    }
 }

@@ -29,6 +29,7 @@ using Nikse.SubtitleEdit.Features.Video.BurnIn;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Media;
+using Nikse.SubtitleEdit.Logic.VideoPlayers.Ffmpeg;
 using Nikse.SubtitleEdit.Logic.VideoPlayers.LibMpvDynamic;
 using Nikse.SubtitleEdit.UiLogic.Export;
 using Nikse.SubtitleEdit.UiLogic.Ocr;
@@ -617,32 +618,54 @@ public partial class BinaryEditViewModel : ObservableObject
         MoveVideoPositionMs(100);
     }
 
+    private VariableFrameGrid? _frameGrid;
+    private int _videoVersion;
+
     [RelayCommand]
-    private void VideoOneFrameBack()
+    private void VideoOneFrameBack() => StepVideoFrame(-1);
+
+    [RelayCommand]
+    private void VideoOneFrameForward() => StepVideoFrame(1);
+
+    private void StepVideoFrame(int direction)
     {
         var vp = GetVideoPlayerControl();
-        if (vp != null && vp.VideoPlayer is LibMpvDynamicPlayer mpv)
+        if (vp?.VideoPlayer is LibMpvDynamicPlayer mpv)
         {
-            mpv.StepOneFrameBack();
+            if (direction > 0)
+            {
+                mpv.StepOneFrameForward();
+            }
+            else
+            {
+                mpv.StepOneFrameBack();
+            }
+
+            return;
+        }
+
+        if (vp?.VideoPlayer is FfmpegPlayer { HasVideo: true } ffmpeg)
+        {
+            if (direction > 0)
+            {
+                ffmpeg.StepOneFrameForward();
+            }
+            else
+            {
+                ffmpeg.StepOneFrameBack();
+            }
+
+            return;
+        }
+
+        if (vp != null && _frameGrid != null)
+        {
+            MoveVideoPositionMs((_frameGrid.Step(vp.Position, direction) - vp.Position) * 1000);
             return;
         }
 
         var fps = Se.Settings.General.CurrentFrameRate;
-        MoveVideoPositionMs(-1000.0 * FrameGrid.DurationSeconds(fps >= 1 ? fps : 25));
-    }
-
-    [RelayCommand]
-    private void VideoOneFrameForward()
-    {
-        var vp = GetVideoPlayerControl();
-        if (vp != null && vp.VideoPlayer is LibMpvDynamicPlayer mpv)
-        {
-            mpv.StepOneFrameForward();
-            return;
-        }
-
-        var fps = Se.Settings.General.CurrentFrameRate;
-        MoveVideoPositionMs(1000.0 * FrameGrid.DurationSeconds(fps >= 1 ? fps : 25));
+        MoveVideoPositionMs(direction * 1000.0 * FrameGrid.DurationSeconds(fps >= 1 ? fps : 25));
     }
 
     private VideoPlayerControl? GetVideoPlayerControl()
@@ -768,8 +791,7 @@ public partial class BinaryEditViewModel : ObservableObject
         var videoFileName = TryGetVideoFileName(fileName);
         if (ShouldAutoOpenMatchingVideo(Se.Settings.Video.AutoOpen, videoFileName) && VideoPlayerControl != null)
         {
-            await VideoPlayerControl.Open(videoFileName!);
-            await OfferVideoFrameRate(videoFileName!);
+            await OpenVideoAndReadFrameRate(videoFileName!);
         }
     }
 
@@ -2288,9 +2310,17 @@ public partial class BinaryEditViewModel : ObservableObject
     /// After a video is opened: use its frame rate, asking first when the current one came from
     /// the subtitle file or the user and differs (issue #15549).
     /// </summary>
-    private async Task OfferVideoFrameRate(string videoFileName)
+    private async Task OpenVideoAndReadFrameRate(string videoFileName)
     {
-        if (Window == null || string.IsNullOrEmpty(videoFileName))
+        if (VideoPlayerControl == null || string.IsNullOrEmpty(videoFileName))
+        {
+            return;
+        }
+
+        var version = ++_videoVersion;
+        _frameGrid = null;
+        await VideoPlayerControl.Open(videoFileName);
+        if (Window == null || version != _videoVersion)
         {
             return;
         }
@@ -2298,7 +2328,18 @@ public partial class BinaryEditViewModel : ObservableObject
         double videoFrameRate;
         try
         {
-            videoFrameRate = await Task.Run(() => (double)FfmpegMediaInfo2.Parse(videoFileName).FramesRate);
+            var result = await Task.Run(() =>
+            {
+                var info = FfmpegMediaInfo2.Parse(videoFileName);
+                return (Rate: (double)info.FramesRate, Grid: TimeCodesHelper.LoadGrid(videoFileName, info.Duration?.TotalSeconds ?? 0));
+            });
+            if (version != _videoVersion)
+            {
+                return;
+            }
+
+            _frameGrid = result.Grid;
+            videoFrameRate = result.Rate;
         }
         catch
         {
@@ -2315,7 +2356,7 @@ public partial class BinaryEditViewModel : ObservableObject
             action = answer == MessageBoxResult.Yes ? VideoFrameRateAction.Use : VideoFrameRateAction.Keep;
         }
 
-        if (action == VideoFrameRateAction.Use)
+        if (version == _videoVersion && action == VideoFrameRateAction.Use)
         {
             SetFrameRate(videoFrameRate, BinaryEditFrameRateSource.Video);
         }
@@ -2497,6 +2538,8 @@ public partial class BinaryEditViewModel : ObservableObject
         var currentVideoFileName = VideoPlayerControl.VideoPlayer.FileName;
         if (!string.IsNullOrEmpty(currentVideoFileName))
         {
+            _videoVersion++;
+            _frameGrid = null;
             VideoPlayerControl.VideoPlayer.CloseFile();
         }
 
@@ -2507,8 +2550,7 @@ public partial class BinaryEditViewModel : ObservableObject
             return;
         }
 
-        await VideoPlayerControl.Open(videoFileName);
-        await OfferVideoFrameRate(videoFileName);
+        await OpenVideoAndReadFrameRate(videoFileName);
     }
 
     internal void VideoPlayerAreaPointerPressed()
@@ -2524,6 +2566,8 @@ public partial class BinaryEditViewModel : ObservableObject
     [RelayCommand]
     private void CloseVideo()
     {
+        _frameGrid = null;
+        _videoVersion++;
         VideoPlayerControl?.Close();
     }
 

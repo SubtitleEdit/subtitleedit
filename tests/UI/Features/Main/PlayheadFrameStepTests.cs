@@ -24,6 +24,7 @@ namespace UITests.Features.Main;
 public class PlayheadFrameStepTests : IDisposable
 {
     private const double FrameSeconds = 1001.0 / 24000;
+    private readonly bool _originalExact = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes;
     private readonly bool _originalSnap = Se.Settings.Waveform.SnapToFrames;
 
     // Tests that drive commands through GetVideoPlayerControl() must not leave their test-built
@@ -43,6 +44,7 @@ public class PlayheadFrameStepTests : IDisposable
 
         Se.Settings.General.CurrentFrameRate = _originalFrameRate;
         Se.Settings.Waveform.SnapToFrames = _originalSnap;
+        Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes = _originalExact;
     }
 
     private sealed class FakeVideoPlayer : IVideoPlayer
@@ -358,5 +360,39 @@ public class PlayheadFrameStepTests : IDisposable
         }
 
         Assert.Equal(2.001, player.Position, 9);
+    }
+
+    [AvaloniaFact]
+    public void VariableFrameSteps_UseActualBoundariesUntilCacheIsCleared()
+    {
+        var (vm, vp, player) = MakeViewModelWithPlayer(0.520);
+        vp.Duration = 60;
+        Se.Settings.Waveform.SnapToFrames = true;
+        Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes = true;
+        SetField(vm, "<FrameGridOffsetSeconds>k__BackingField", 0.02);
+        vm.SetVideoFrameTimes([0, 0.5005, 0.6, 0.63, 0.71]);
+
+        vm.VideoOneFrameForwardCommand.Execute(null);
+        Assert.Equal(0.62, player.Position, 9);
+        vm.VideoOneFrameForwardCommand.Execute(null);
+        Assert.Equal(0.65, player.Position, 9);
+        vm.VideoOneFrameBackCommand.Execute(null);
+        Assert.Equal(0.62, player.Position, 9);
+
+        vm.SetVideoFrameTimes(null);
+        vm.VideoOneFrameForwardCommand.Execute(null);
+        Assert.Equal(0.02 + 15 * FrameSeconds, player.Position, 9);
+    }
+
+    [AvaloniaFact]
+    public void VariableFrameWithPlay_StopsAtTheFollowingFrame()
+    {
+        var (vm, vp, player) = MakeViewModelWithPlayer(1);
+        vp.Duration = 60;
+        Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes = true;
+        vm.SetVideoFrameTimes([0, 1, 1.0417, 1.125125, 1.1665]);
+        StepOneFrameWithPlay(vm, forward: true);
+        Assert.Equal(1.0417, player.Position, 9);
+        Assert.Equal(1.125125, GetField<double>(vm, "_frameStepPlayStopSeconds"), 9);
     }
 }

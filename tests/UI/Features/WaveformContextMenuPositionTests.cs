@@ -182,4 +182,20 @@ public class WaveformContextMenuPositionTests : IDisposable
         Assert.Equal(0.5205, Assert.Single(h.Seeks), 9);
         Assert.Equal(0.5205, Assert.Single(h.MenuPositions), 9);
     }
+
+    [AvaloniaFact]
+    public void RightClick_UsesUnroundedVariableFrameTimestamp()
+    {
+        var h = WithSettings(true, () =>
+        {
+            var harness = Build(2.0);
+            var grid = new VariableFrameGrid([0, 0.41, 0.5005, 0.61], 0.02);
+            harness.Av.GetExactFrameGrid = () => grid;
+            RightClick(harness, 53);
+            return harness;
+        });
+
+        Assert.Equal(0.5205, Assert.Single(h.Seeks), 9);
+        Assert.Equal(0.5205, Assert.Single(h.MenuPositions), 9);
+    }
 }

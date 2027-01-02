@@ -60,6 +60,7 @@ public partial class VisualSyncViewModel : ObservableObject
     private readonly IVideoPreviewSubtitle _previewSubtitleRight;
 
     private string? _videoFileName;
+    private VariableFrameGrid? _frameGrid;
     private string? _subtitleFileName;
     private string? _wavePeaksVideoFileName;
     private bool _closed; // set by OnClosing; stops the posted half of Initialize from starting a pump on a disposed player
@@ -103,14 +104,17 @@ public partial class VisualSyncViewModel : ObservableObject
         VideoPlayerControlRight.SurfacePointerPressed += (_, __) => VideoPlayerControlRight.TogglePlayPause();
     }
 
+    private double SnapPosition(double seconds) =>
+        Se.Settings.Waveform.SnapToFrames && _frameGrid != null ? _frameGrid.Snap(seconds) : seconds;
+
     public void AudioVisualizerLeft_OnPrimarySingleClicked(object sender, ParagraphNullableEventArgs e)
     {
-        VideoPlayerControlLeft.Position = e.Seconds;
+        VideoPlayerControlLeft.Position = SnapPosition(e.Seconds);
     }
 
     public void AudioVisualizerRight_OnPrimarySingleClicked(object sender, ParagraphNullableEventArgs e)
     {
-        VideoPlayerControlRight.Position = e.Seconds;
+        VideoPlayerControlRight.Position = SnapPosition(e.Seconds);
     }
 
     public void Initialize(
@@ -133,9 +137,9 @@ public partial class VisualSyncViewModel : ObservableObject
             videoFileName = foundVideoFileName;
         }
 
-        SetVideoInFo(videoFileName);
         Paragraphs = new ObservableCollection<SubtitleDisplayItem>(paragraphs.Select(p => new SubtitleDisplayItem(p)));
         _videoFileName = videoFileName;
+        SetVideoInFo(videoFileName);
         _subtitleFileName = subtitleFileName;
         _subtitleLines = paragraphs;
         _sortedLines = null;
@@ -193,6 +197,8 @@ public partial class VisualSyncViewModel : ObservableObject
 
     private void SetVideoInFo(string? videoFileName)
     {
+        _frameGrid = null;
+        AudioVisualizerLeft.GetExactFrameGrid = AudioVisualizerRight.GetExactFrameGrid = () => _frameGrid;
         if (string.IsNullOrEmpty(videoFileName))
         {
             VideoInfo = Se.Language.General.NoVideoLoaded;
@@ -202,17 +208,28 @@ public partial class VisualSyncViewModel : ObservableObject
         _ = Task.Run(() =>
         {
             var mediaInfo = FfmpegMediaInfo2.Parse(videoFileName);
-            if (mediaInfo?.Dimension is { Width: > 0, Height: > 0 } && mediaInfo.Duration != null)
+            var grid = TimeCodesHelper.LoadGrid(videoFileName, mediaInfo?.Duration?.TotalSeconds ?? 0);
+            Dispatcher.UIThread.Post(() =>
             {
-                VideoInfo = string.Format(Se.Language.General.FileNameX, videoFileName) + Environment.NewLine +
-                            string.Format(Se.Language.Sync.ResolutionXDurationYFrameRateZ,
-                                $"{mediaInfo.Dimension.Width}x{mediaInfo.Dimension.Height}",
-                                mediaInfo.Duration.ToShortDisplayString(),
-                                mediaInfo.FramesRateNonNormalized);
-                return;
-            }
+                if (_closed || _videoFileName != videoFileName)
+                {
+                    return;
+                }
 
-            VideoInfo = Se.Language.General.NoVideoLoaded;
+                _frameGrid = grid;
+                _updateAudioVisualizer = true;
+                if (mediaInfo?.Dimension is { Width: > 0, Height: > 0 } && mediaInfo.Duration != null)
+                {
+                    VideoInfo = string.Format(Se.Language.General.FileNameX, videoFileName) + Environment.NewLine +
+                                string.Format(Se.Language.Sync.ResolutionXDurationYFrameRateZ,
+                                    $"{mediaInfo.Dimension.Width}x{mediaInfo.Dimension.Height}",
+                                    mediaInfo.Duration.ToShortDisplayString(),
+                                    mediaInfo.FramesRateNonNormalized);
+                    return;
+                }
+
+                VideoInfo = Se.Language.General.NoVideoLoaded;
+            });
         });
 
     }
@@ -745,7 +762,7 @@ public partial class VisualSyncViewModel : ObservableObject
             return;
         }
 
-        var seekSeconds = GetSeekSeconds(e);
+        var seekSeconds = GetSeekSeconds(e, _frameGrid, videoPlayer.Position);
         if (seekSeconds.HasValue)
         {
             e.Handled = true;
@@ -772,7 +789,7 @@ public partial class VisualSyncViewModel : ObservableObject
     /// built-in arrow steps are SE 4's: Ctrl = 100 ms, Alt = 500 ms, Ctrl+Shift = 1 s.
     /// A user binding wins over a built-in step.
     /// </summary>
-    internal static double? GetSeekSeconds(KeyEventArgs e)
+    internal static double? GetSeekSeconds(KeyEventArgs e, VariableFrameGrid? grid = null, double position = 0)
     {
         var stepSeconds = Math.Max(1, Se.Settings.General.MoveStartEndStepMs) / 1000.0;
         if (MainShortcutKeys.Matches(e, nameof(MainViewModel.MoveStartXMsBackCommand), []) ||
@@ -791,6 +808,11 @@ public partial class VisualSyncViewModel : ObservableObject
         {
             if (MainShortcutKeys.Matches(e, actionName, defaultKeys))
             {
+                if (grid != null && actionName is nameof(MainViewModel.VideoOneFrameBackCommand) or nameof(MainViewModel.VideoOneFrameForwardCommand))
+                {
+                    return grid.Step(position, Math.Sign(seconds)) - position;
+                }
+
                 return seconds;
             }
         }

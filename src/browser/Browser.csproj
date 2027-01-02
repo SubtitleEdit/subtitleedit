@@ -31,6 +31,7 @@
     <Compile Include="../ui/Logic/UiUtil.TableView.cs" Link="List/UiUtil.TableView.cs" />
     <Compile Include="../ui/Controls/AudioVisualizerControl/OriginalTimeCodeDrag.Timing.cs" Link="Waveform/OriginalTimeCodeDrag.Timing.cs" />
     <Compile Include="../ui/Logic/Media/WavePeak2.cs" Link="Waveform/WavePeak2.cs" />
+    <Compile Include="../ui/Logic/Media/VariableFrameGrid.cs" Link="Waveform/VariableFrameGrid.cs" />
     <Compile Include="../ui/Controls/AudioVisualizerControl/SkiaWaveformFrame.cs" Link="Waveform/SkiaWaveformFrame.cs" />
     <Compile Include="../ui/Controls/AudioVisualizerControl/SkiaWaveformRenderer.cs" Link="Waveform/SkiaWaveformRenderer.cs" />
     <Compile Include="../ui/Controls/AudioVisualizerControl/SkiaBidiRuns.cs" Link="Waveform/SkiaBidiRuns.cs" />

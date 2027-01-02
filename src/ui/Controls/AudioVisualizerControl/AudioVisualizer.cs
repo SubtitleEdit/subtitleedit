@@ -439,6 +439,8 @@ public partial class AudioVisualizer : Control
     /// grid starting at 0.
     /// </summary>
     public Func<double>? GetFrameGridOffsetSeconds { get; set; }
+    internal Func<VariableFrameGrid?>? GetExactFrameGrid { get; set; }
+    private protected VariableFrameGrid? ExactFrameGrid => GetExactFrameGrid?.Invoke();
 
     private protected double FrameGridOffsetSeconds => FrameGrid.NormalizeOffset(GetFrameGridOffsetSeconds?.Invoke() ?? 0);
 
@@ -1379,7 +1381,11 @@ public partial class AudioVisualizer : Control
 
             double newVideoPosition;
             var fps = Se.Settings.General.CurrentFrameRate;
-            if (stepMs <= 0 && fps >= 1)
+            if (stepMs <= 0 && ExactFrameGrid is { } grid)
+            {
+                newVideoPosition = grid.Step(CurrentVideoPositionSeconds, (int)notches);
+            }
+            else if (stepMs <= 0 && fps >= 1)
             {
                 // Frame step: quantize to the frame grid and move whole frames.
                 newVideoPosition = FrameGrid.Step(CurrentVideoPositionSeconds, (int)notches, fps, FrameGridOffsetSeconds);
@@ -2513,6 +2519,23 @@ public partial class AudioVisualizer : Control
 
         // SE 4 parity: scrub the video to the edge being dragged so the user sees the
         // exact frame at the new start/end while resizing (whole-paragraph moves are excluded unless Ctrl+Shift is held).
+        // A stored cue can be rounded down by half a millisecond. Seek to its exact
+        // timestamp for preview, without moving an unsnapped edge or a shot change.
+        double PreviewTime(TimeSpan edge)
+        {
+            var seconds = edge.TotalSeconds;
+            if (Se.Settings.Waveform.SnapToFrames && ExactFrameGrid is { } grid)
+            {
+                var snapped = grid.Snap(seconds);
+                if (Math.Abs(seconds - snapped) <= 0.000500001)
+                {
+                    return snapped;
+                }
+            }
+
+            return seconds;
+        }
+
         var isCtrlShift = _isCtrlDown && _isShiftDown;
         if ((isCtrlShift || Se.Settings.Waveform.SetVideoPositionOnMoveStartEnd) && OnVideoPositionChanged != null && _activeParagraph != null)
         {
@@ -2520,7 +2543,7 @@ public partial class AudioVisualizer : Control
             {
                 case InteractionMode.ResizingLeft:
                 case InteractionMode.ResizeLeftAnd:
-                    OnVideoPositionChanged.Invoke(this, new PositionEventArgs { PositionInSeconds = _activeParagraph.StartTime.TotalSeconds, IsCtrlShift = isCtrlShift });
+                    OnVideoPositionChanged.Invoke(this, new PositionEventArgs { PositionInSeconds = PreviewTime(_activeParagraph.StartTime), IsCtrlShift = isCtrlShift });
                     break;
                 case InteractionMode.Moving:
                 case InteractionMode.MovingSelection:
@@ -2528,12 +2551,12 @@ public partial class AudioVisualizer : Control
                     // from the SetVideoPositionOnMoveStartEnd setting alone.
                     if (isCtrlShift)
                     {
-                        OnVideoPositionChanged.Invoke(this, new PositionEventArgs { PositionInSeconds = _activeParagraph.StartTime.TotalSeconds, IsCtrlShift = true });
+                        OnVideoPositionChanged.Invoke(this, new PositionEventArgs { PositionInSeconds = PreviewTime(_activeParagraph.StartTime), IsCtrlShift = true });
                     }
                     break;
                 case InteractionMode.ResizingRight:
                 case InteractionMode.ResizeRightAnd:
-                    OnVideoPositionChanged.Invoke(this, new PositionEventArgs { PositionInSeconds = _activeParagraph.EndTime.TotalSeconds, IsCtrlShift = isCtrlShift });
+                    OnVideoPositionChanged.Invoke(this, new PositionEventArgs { PositionInSeconds = PreviewTime(_activeParagraph.EndTime), IsCtrlShift = isCtrlShift });
                     break;
             }
         }
@@ -2545,20 +2568,25 @@ public partial class AudioVisualizer : Control
     private double SnapPlayhead(double seconds)
     {
         var fps = Se.Settings.General.CurrentFrameRate;
-        return Se.Settings.Waveform.SnapToFrames && fps >= 1
-            ? FrameGrid.Snap(seconds, FrameGrid.DurationSeconds(fps), FrameGridOffsetSeconds)
-            : seconds;
+        if (!Se.Settings.Waveform.SnapToFrames)
+        {
+            return seconds;
+        }
+
+        return ExactFrameGrid?.Snap(seconds) ??
+               (fps >= 1 ? FrameGrid.Snap(seconds, FrameGrid.DurationSeconds(fps), FrameGridOffsetSeconds) : seconds);
     }
 
     private double SnapToFrame(double seconds)
     {
         var fps = Se.Settings.General.CurrentFrameRate;
-        if (!Se.Settings.Waveform.SnapToFrames || fps < 1)
+        if (!Se.Settings.Waveform.SnapToFrames || (fps < 1 && ExactFrameGrid == null))
         {
             return seconds;
         }
 
-        return FrameGridSnap.Snap(seconds * TimeCode.BaseUnit, fps, FrameGridOffsetSeconds * TimeCode.BaseUnit) / TimeCode.BaseUnit;
+        var ms = seconds * TimeCode.BaseUnit;
+        return (ExactFrameGrid?.SnapMilliseconds(ms) ?? FrameGridSnap.Snap(ms, fps, FrameGridOffsetSeconds * TimeCode.BaseUnit)) / TimeCode.BaseUnit;
     }
 
     private double SnapToFrameCeil(double seconds) => SnapToFrameBound(seconds, minimum: true);
@@ -2568,13 +2596,14 @@ public partial class AudioVisualizer : Control
     private double SnapToFrameBound(double seconds, bool minimum)
     {
         var fps = Se.Settings.General.CurrentFrameRate;
-        if (!Se.Settings.Waveform.SnapToFrames || fps < 1)
+        if (!Se.Settings.Waveform.SnapToFrames || (fps < 1 && ExactFrameGrid == null))
         {
             return seconds;
         }
 
         var boundMs = Math.Round(seconds * TimeCode.BaseUnit, MidpointRounding.AwayFromZero);
-        return FrameGridSnap.SnapBound(boundMs, fps, FrameGridOffsetSeconds * TimeCode.BaseUnit, minimum) / TimeCode.BaseUnit;
+        return (ExactFrameGrid?.SnapMilliseconds(boundMs, minimum) ??
+                FrameGridSnap.SnapBound(boundMs, fps, FrameGridOffsetSeconds * TimeCode.BaseUnit, minimum)) / TimeCode.BaseUnit;
     }
 
     /// <summary>
@@ -3373,7 +3402,8 @@ public partial class AudioVisualizer : Control
         int SampleRate,
         bool FrameMode,
         double FrameRate,
-        double OffsetSeconds);
+        double OffsetSeconds,
+        VariableFrameGrid? ExactGrid);
 
     private void DrawAllGridLines(DrawingContext context, ref RenderContext renderCtx)
     {
@@ -3401,7 +3431,7 @@ public partial class AudioVisualizer : Control
             renderCtx.SampleRate,
             Se.Settings.General.UseFrameMode,
             SubtitleFormat.GetTimeCodeFrameRate(Se.Settings.General.CurrentFrameRate),
-            FrameGridOffsetSeconds);
+            FrameGridOffsetSeconds, ExactFrameGrid);
 
         if (_gridLinesGeometry != null && _gridLinesCacheKey.Equals(cacheKey))
         {
@@ -3450,29 +3480,39 @@ public partial class AudioVisualizer : Control
             var framesPerStep = PickFramesPerStep(pixelsPerFrame, minPixelGap: 8);
             stepPixels = framesPerStep * pixelsPerFrame;
 
-            // First frame boundary (absolute frame index) at-or-before the visible start.
-            // Compute the start frame in integer space — Math.Floor in double space can land
-            // on the wrong side of a boundary when StartPositionSeconds * fps rounds to
-            // 24.9999... instead of exactly 25.0, which would offset every gridline by a step.
-            var startFrame = FloorWithEpsilon((buildStartSeconds - cacheKey.OffsetSeconds) * fps);
-            if (startFrame < 0)
+            if (cacheKey.ExactGrid is { } grid)
             {
-                startFrame = 0;
-            }
-
-            var firstAbsFrame = startFrame - startFrame % framesPerStep;
-            for (var absFrame = firstAbsFrame; ; absFrame += framesPerStep)
-            {
-                var relSeconds = cacheKey.OffsetSeconds + absFrame / fps - buildStartSeconds;
-                var xPosition = SecondsToXPositionOptimized(relSeconds, renderCtx.SampleRate, renderCtx.ZoomFactor);
-                if (xPosition >= width)
+                foreach (var time in grid.GridLines(buildStartSeconds, buildStartSeconds + width / pixelsPerSecond, framesPerStep))
                 {
-                    break;
+                    xPositions.Add(SecondsToXPositionOptimized(time - buildStartSeconds, renderCtx.SampleRate, renderCtx.ZoomFactor));
+                }
+            }
+            else
+            {
+                // First frame boundary (absolute frame index) at-or-before the visible start.
+                // Compute the start frame in integer space — Math.Floor in double space can land
+                // on the wrong side of a boundary when StartPositionSeconds * fps rounds to
+                // 24.9999... instead of exactly 25.0, which would offset every gridline by a step.
+                var startFrame = FloorWithEpsilon((buildStartSeconds - cacheKey.OffsetSeconds) * fps);
+                if (startFrame < 0)
+                {
+                    startFrame = 0;
                 }
 
-                if (xPosition >= 0)
+                var firstAbsFrame = startFrame - startFrame % framesPerStep;
+                for (var absFrame = firstAbsFrame; ; absFrame += framesPerStep)
                 {
-                    xPositions.Add(xPosition);
+                    var relSeconds = cacheKey.OffsetSeconds + absFrame / fps - buildStartSeconds;
+                    var xPosition = SecondsToXPositionOptimized(relSeconds, renderCtx.SampleRate, renderCtx.ZoomFactor);
+                    if (xPosition >= width)
+                    {
+                        break;
+                    }
+
+                    if (xPosition >= 0)
+                    {
+                        xPositions.Add(xPosition);
+                    }
                 }
             }
         }

@@ -153,4 +153,24 @@ public class FrameModeTimeSnapperTests : IDisposable
 
         Assert.Equal(118918, FrameModeTimeSnapper.Snap(TimeSpan.FromMilliseconds(118918)).TotalMilliseconds);
     }
+
+    [Fact]
+    public void ChangeDetection_PreservesAnExactWaveformEdit()
+    {
+        var grid = new Nikse.SubtitleEdit.Logic.Media.VariableFrameGrid([0, 0.067, 0.167, 0.233], 0.02);
+        var line = MakeLine(87, 187);
+        Assert.Equal(0, FrameModeTimeSnapper.SnapChangedLines([line], [], grid));
+    }
+
+    [Fact]
+    public void ChangeDetection_LeavesTheUneditedEdgeAlone()
+    {
+        var grid = new Nikse.SubtitleEdit.Logic.Media.VariableFrameGrid([0, 0.067, 0.167, 0.233], 0.02);
+        var line = MakeLine(81, 180);
+        var recorded = new SubtitleLineViewModel(line);
+        line.EndTime = TimeSpan.FromMilliseconds(185);
+        Assert.Equal(1, FrameModeTimeSnapper.SnapChangedLines([line], [recorded], grid));
+        Assert.Equal(81, line.StartTime.TotalMilliseconds);
+        Assert.Equal(187, line.EndTime.TotalMilliseconds);
+    }
 }

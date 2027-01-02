@@ -10999,17 +10999,15 @@ public partial class MainViewModel :
 
         // Frames count from the video's first frame, like waveform snapping and Beautify (#17149).
         var offsetMs = Math.Round(FrameGridOffsetSeconds * TimeCode.BaseUnit);
-        var frameTimes = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes
-            ? TimeCodesHelper.LoadUsable(_videoFileName, _mediaInfo?.Duration?.TotalSeconds ?? 0)
-            : null;
+        var grid = ExactFrameGrid;
         var changed = 0;
         RunWithoutChangeDetection(() =>
         {
             foreach (var s in Subtitles)
             {
                 // The same frame grid as Beautify time codes; times already on a frame stay put.
-                var (newStartMs, newEndMs) = FrameGridSnap.SnapCue(
-                    s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds, frameRate, offsetMs, frameTimes);
+                var (newStartMs, newEndMs) = grid?.SnapCue(s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds)
+                    ?? FrameGridSnap.SnapCue(s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds, frameRate, offsetMs);
 
                 if (Math.Abs(newStartMs - s.StartTime.TotalMilliseconds) >= 0.5)
                 {
@@ -12539,7 +12537,7 @@ public partial class MainViewModel :
         // Park on the line's last visible frame. mpv hides the line at its end time (#13429).
         var fps = Se.Settings.General.CurrentFrameRate;
         var frameSeconds = fps >= 1 ? FrameGrid.DurationSeconds(fps) : 0.04;
-        var stopSeconds = Math.Max(startSeconds, endSeconds - frameSeconds);
+        var stopSeconds = Math.Max(startSeconds, ExactFrameGrid?.Step(endSeconds, -1) ?? endSeconds - frameSeconds);
         SeekVideoPlayer(vp, stopSeconds);
         PinPlayheadTo(stopSeconds);
 
@@ -13468,6 +13466,7 @@ public partial class MainViewModel :
     /// </summary>
     partial void OnIsSmpteTimingEnabledChanged(bool value)
     {
+        SetVideoFrameTimes(_videoFrameTimes);
         Se.Settings.General.CurrentVideoIsSmpte = value;
         Configuration.Settings.General.CurrentVideoIsSmpte = value;
 
@@ -15303,7 +15302,12 @@ public partial class MainViewModel :
     }
 
     [RelayCommand]
-    private void MoveAllShotChangeOneFrameBack()
+    private void MoveAllShotChangeOneFrameBack() => MoveAllShotChangesByFrame(-1);
+
+    [RelayCommand]
+    private void MoveAllShotChangeOneFrameForward() => MoveAllShotChangesByFrame(1);
+
+    private void MoveAllShotChangesByFrame(int direction)
     {
         if (AudioVisualizer == null || AudioVisualizer.ShotChanges.Count == 0)
         {
@@ -15313,61 +15317,28 @@ public partial class MainViewModel :
         // A non-null _mediaInfo can still carry a rate of 0 (ffmpeg missing, or audio-only media
         // whose log has no fps line), so the null check alone protected nothing: "seconds" became
         // Infinity and every shot change was pushed out of range - silently emptying the user's
-        // whole shot-change list. The sibling command above already guards it this way.
+        // whole shot-change list.
+        var grid = ExactFrameGrid;
         var frameRate = _mediaInfo != null && _mediaInfo.FramesRateNonNormalized > 0
             ? (double)_mediaInfo.FramesRateNonNormalized
             : Se.Settings.General.CurrentFrameRate;
-        if (frameRate < 1)
+        if (grid == null && frameRate < 1)
         {
             return;
         }
 
-        var seconds = FrameGrid.DurationSeconds(frameRate);
+        var seconds = grid == null ? direction * FrameGrid.DurationSeconds(frameRate) : 0;
 
         var newShotChanges = new List<double>();
         foreach (var shotChange in AudioVisualizer.ShotChanges)
         {
-            var newTime = shotChange - seconds;
-            if (newTime < 0)
+            var newTime = grid?.Step(shotChange, direction) ?? shotChange + seconds;
+            // Adjacent cuts can land on the same boundary at the ends of the video.
+            if (newTime < 0 || (grid != null && newShotChanges.Count > 0 && newShotChanges[^1] == newTime))
             {
                 continue;
             }
 
-            newShotChanges.Add(newTime);
-        }
-
-        AudioVisualizer.ShotChanges = newShotChanges;
-        SaveShotChangesToDisk(newShotChanges);
-
-        _updateAudioVisualizer = true;
-    }
-
-    [RelayCommand]
-    private void MoveAllShotChangeOneFrameForward()
-    {
-        if (AudioVisualizer == null || AudioVisualizer.ShotChanges.Count == 0)
-        {
-            return;
-        }
-
-        // A non-null _mediaInfo can still carry a rate of 0 (ffmpeg missing, or audio-only media
-        // whose log has no fps line), so the null check alone protected nothing: "seconds" became
-        // Infinity and every shot change was pushed out of range - silently emptying the user's
-        // whole shot-change list. The sibling command above already guards it this way.
-        var frameRate = _mediaInfo != null && _mediaInfo.FramesRateNonNormalized > 0
-            ? (double)_mediaInfo.FramesRateNonNormalized
-            : Se.Settings.General.CurrentFrameRate;
-        if (frameRate < 1)
-        {
-            return;
-        }
-
-        var seconds = FrameGrid.DurationSeconds(frameRate);
-
-        var newShotChanges = new List<double>();
-        foreach (var shotChange in AudioVisualizer.ShotChanges)
-        {
-            var newTime = shotChange + seconds;
             newShotChanges.Add(newTime);
         }
 
@@ -16304,6 +16275,12 @@ public partial class MainViewModel :
         var viewModel = await ShowDialogAsync<BeautifyTimeCodesWindow, BeautifyTimeCodesViewModel>(
             vm => { vm.Initialize(lines, AudioVisualizer, _videoFileName, _audioTrack?.FfIndex ?? -1); });
 
+        // Extraction can finish even when the dialog's subtitle edits are cancelled.
+        if (viewModel.FrameTimesFor(_videoFileName) is { } times)
+        {
+            SetVideoFrameTimes(times);
+        }
+
         if (!viewModel.OkPressed)
         {
             return;
@@ -16418,6 +16395,12 @@ public partial class MainViewModel :
         var toolApply = BeginToolApply(Se.Language.Main.Menu.BeautifyTimeCodes);
         var viewModel = await ShowDialogAsync<BeautifyTimeCodesWindow, BeautifyTimeCodesViewModel>(
             vm => { vm.Initialize(selectedItems, AudioVisualizer, _videoFileName, _audioTrack?.FfIndex ?? -1); });
+
+        // Extraction can finish even when the dialog's subtitle edits are cancelled.
+        if (viewModel.FrameTimesFor(_videoFileName) is { } times)
+        {
+            SetVideoFrameTimes(times);
+        }
 
         if (!viewModel.OkPressed)
         {
@@ -18953,8 +18936,9 @@ public partial class MainViewModel :
     private int FrameStepMilliseconds(TimeSpan time, int frames)
     {
         var rate = Se.Settings.General.CurrentFrameRate;
-        return FrameGridSnap.StepMilliseconds(time.TotalMilliseconds, frames, rate >= 1 ? rate : 25,
-            Math.Round(FrameGridOffsetSeconds * TimeCode.BaseUnit));
+        return ExactFrameGrid?.StepMilliseconds(time.TotalMilliseconds, frames)
+            ?? FrameGridSnap.StepMilliseconds(time.TotalMilliseconds, frames, rate >= 1 ? rate : 25,
+                Math.Round(FrameGridOffsetSeconds * TimeCode.BaseUnit));
     }
 
     internal void MoveLinesByMs(int ms, MoveLinesScope scope)
@@ -19129,9 +19113,9 @@ public partial class MainViewModel :
         gapToNeighbourMs < minGapMs + FramesToMilliseconds(1) - 0.5;
 
     private void MoveStartByFrames(int frames, bool keepGapPrevIfClose) =>
-        MoveStartByMs(FrameStepMilliseconds(SelectedSubtitle?.StartTime ?? TimeSpan.Zero, frames), keepGapPrevIfClose);
+        MoveStartByMs(FrameStepMilliseconds(SelectedSubtitle?.StartTime ?? TimeSpan.Zero, frames), keepGapPrevIfClose, frameStep: true);
 
-    private void MoveStartByMs(int deltaMs, bool keepGapPrevIfClose, bool pushPrevOnCollision = false)
+    private void MoveStartByMs(int deltaMs, bool keepGapPrevIfClose, bool pushPrevOnCollision = false, bool frameStep = false)
     {
         var s = SelectedSubtitle;
         if (s == null || AreTimeCodesLocked)
@@ -19218,7 +19202,9 @@ public partial class MainViewModel :
                     return;
                 }
 
-                newStartMs = floorMs;
+                newStartMs = frameStep && ExactFrameGrid is { } grid
+                    ? Math.Min(s.StartTime.TotalMilliseconds, grid.SnapMilliseconds(floorMs, minimum: true))
+                    : floorMs;
             }
         }
 
@@ -19249,9 +19235,9 @@ public partial class MainViewModel :
     }
 
     private void MoveEndByFrames(int frames, bool keepGapNextIfClose) =>
-        MoveEndByMs(FrameStepMilliseconds(SelectedSubtitle?.EndTime ?? TimeSpan.Zero, frames), keepGapNextIfClose);
+        MoveEndByMs(FrameStepMilliseconds(SelectedSubtitle?.EndTime ?? TimeSpan.Zero, frames), keepGapNextIfClose, frameStep: true);
 
-    private void MoveEndByMs(int deltaMs, bool keepGapNextIfClose, bool pushNextOnCollision = false)
+    private void MoveEndByMs(int deltaMs, bool keepGapNextIfClose, bool pushNextOnCollision = false, bool frameStep = false)
     {
         var s = SelectedSubtitle;
         if (s == null || AreTimeCodesLocked)
@@ -19324,7 +19310,9 @@ public partial class MainViewModel :
                     return;
                 }
 
-                newEndMs = ceilingMs;
+                newEndMs = frameStep && ExactFrameGrid is { } grid
+                    ? Math.Max(s.EndTime.TotalMilliseconds, grid.SnapMilliseconds(ceilingMs, minimum: false))
+                    : ceilingMs;
             }
         }
 
@@ -19371,7 +19359,7 @@ public partial class MainViewModel :
             return seconds;
         }
 
-        return FrameGrid.Snap(seconds, FrameGrid.DurationSeconds(frameRate), FrameGridOffsetSeconds);
+        return ExactFrameGrid?.Snap(seconds) ?? FrameGrid.Snap(seconds, FrameGrid.DurationSeconds(frameRate), FrameGridOffsetSeconds);
     }
 
     [RelayCommand]
@@ -25388,13 +25376,15 @@ public partial class MainViewModel :
         // one to four frames per press. Every other position change drops the anchor
         // (CancelFrameStepPlayBlip); the distance check is a net for the ones that don't, exactly
         // as the relative-seek tracker in MoveVideoPositionMs does it.
-        var from = _frameStepPlayAnchorSeconds is { } anchor && Math.Abs(anchor - vp.Position) < 0.5
+        var grid = ExactFrameGrid;
+        var from = _frameStepPlayAnchorSeconds is { } anchor &&
+                   (Math.Abs(anchor - vp.Position) < 0.5 || (grid != null && _frameStepPlayBlipping))
             ? anchor
             : vp.Position;
 
-        var target = Se.Settings.Waveform.SnapToFrames && fps >= 1
+        var target = grid?.Step(from, forward ? 1 : -1) ?? (Se.Settings.Waveform.SnapToFrames && fps >= 1
             ? FrameGrid.Step(from, forward ? 1 : -1, fps, FrameGridOffsetSeconds)
-            : Math.Max(0, from + (forward ? frameSeconds : -frameSeconds));
+            : Math.Max(0, from + (forward ? frameSeconds : -frameSeconds)));
         if (vp.Duration > 0 && target > vp.Duration)
         {
             target = vp.Duration;
@@ -25407,7 +25397,13 @@ public partial class MainViewModel :
         PlayVideo(vp);
 
         // After PlayVideo: it cancels a pending pause freeze, which also cancels a blip.
-        BeginFrameStepPlayBlip(target, target + frameSeconds);
+        var next = grid?.Step(target, 1) ?? target + frameSeconds;
+        if (next <= target)
+        {
+            next = vp.Duration > target ? vp.Duration : target + frameSeconds;
+        }
+
+        BeginFrameStepPlayBlip(target, next);
     }
 
     /// <summary>
@@ -25456,7 +25452,14 @@ public partial class MainViewModel :
             : elapsedMs > FrameStepPlaySeekWaitMs;
 
         var frameIsPlayedOut = seekLanded && playerPosition >= _frameStepPlayStopSeconds;
-        if (!frameIsPlayedOut && elapsedMs < FrameStepPlayMaxMs)
+        // A held VFR picture may itself last longer than the normal seek timeout.
+        var timeoutMs = FrameStepPlayMaxMs;
+        if (ExactFrameGrid != null && _frameStepPlayAnchorSeconds is { } start)
+        {
+            timeoutMs += Math.Max(0, _frameStepPlayStopSeconds - start) * 1000;
+        }
+
+        if (!frameIsPlayedOut && elapsedMs < timeoutMs)
         {
             return;
         }
@@ -25531,32 +25534,28 @@ public partial class MainViewModel :
     }
 
     /// <summary>
-    /// When "Snap to frames" is on, steps the playhead to the previous/next frame boundary on the
-    /// project frame grid (so stepping stays frame-aligned even from an off-grid position). Returns
-    /// false when snapping is off or no usable frame rate is available, leaving the default
-    /// (player-native) frame step in charge.
+    /// Step to a frame boundary when snapping is on. With snapping off, prefer native
+    /// stepping and use presentation timestamps for players that can only seek by time.
     /// </summary>
     private bool TryStepVideoFrameSnapped(bool forward)
     {
-        if (!Se.Settings.Waveform.SnapToFrames)
-        {
-            return false;
-        }
-
-        var fps = Se.Settings.General.CurrentFrameRate;
-        if (fps < 1)
-        {
-            return false;
-        }
-
         var vp = GetVideoPlayerControl();
         if (vp == null || string.IsNullOrEmpty(_videoFileName))
         {
             return false;
         }
 
+        var grid = ExactFrameGrid;
+        var fps = Se.Settings.General.CurrentFrameRate;
+        if ((!Se.Settings.Waveform.SnapToFrames && (grid == null || vp.VideoPlayer is LibMpvDynamicPlayer)) ||
+            (grid == null && fps < 1))
+        {
+            return false;
+        }
+
         PauseBeforeFrameStep();
-        SetVideoPositionSeconds(FrameGrid.Step(vp.Position, forward ? 1 : -1, fps, FrameGridOffsetSeconds));
+        var frames = forward ? 1 : -1;
+        SetVideoPositionSeconds(grid?.Step(vp.Position, frames) ?? FrameGrid.Step(vp.Position, frames, fps, FrameGridOffsetSeconds));
         return true;
     }
 
@@ -32796,6 +32795,7 @@ public partial class MainViewModel :
         ApplyFrontCenterAudio(); // off while loading - the new file may be stereo (#17233)
         ClearSubtitleEndPreview();
         _mediaInfo = null;
+        SetVideoFrameTimes(null);
         await vp.Open(videoFileName, startPositionSeconds, token);
         if (token.IsCancellationRequested)
         {
@@ -33383,6 +33383,10 @@ public partial class MainViewModel :
             return;
         }
 
+        var times = !token.IsCancellationRequested && Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes
+            ? TimeCodesHelper.LoadUsable(videoFileName, info.Duration?.TotalSeconds ?? 0)
+            : null;
+
         // Publish the result on the UI thread, where opens and closes cancel their
         // predecessors. The same path may have been reopened while FFmpeg ran.
         Dispatcher.UIThread.Post(() =>
@@ -33393,6 +33397,10 @@ public partial class MainViewModel :
             }
 
             _mediaInfo = info;
+            if (_videoFrameTimes == null && times is { Count: > 1 })
+            {
+                SetVideoFrameTimes(times);
+            }
             var videoFrameRate = (double)info.FramesRate;
             if (videoFrameRate > 0)
             {
@@ -34275,6 +34283,20 @@ public partial class MainViewModel :
     /// </summary>
     internal double FrameGridOffsetSeconds { get; private set; }
 
+    private List<double>? _videoFrameTimes;
+    private VariableFrameGrid? _exactFrameGrid;
+    internal VariableFrameGrid? ExactFrameGrid => Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes ? _exactFrameGrid : null;
+
+    internal void SetVideoFrameTimes(List<double>? times)
+    {
+        _videoFrameTimes = times;
+        _exactFrameGrid = times is { Count: > 1 }
+            ? new VariableFrameGrid(times, FrameGridOffsetSeconds, IsSmpteTimingEnabled)
+            : null;
+        _updateAudioVisualizer = true;
+        AudioVisualizer?.InvalidateVisual();
+    }
+
     /// <summary>
     /// Frame snapping counts frames from the video's first frame, which sits at the file's start
     /// time on the player's timeline (#17149). Looking it up runs ffmpeg, so it is done off the UI thread.
@@ -34290,6 +34312,7 @@ public partial class MainViewModel :
                 if (string.Equals(_videoFileName, videoFileName, StringComparison.Ordinal))
                 {
                     FrameGridOffsetSeconds = FrameGrid.NormalizeOffset(offsetSeconds);
+                    SetVideoFrameTimes(_videoFrameTimes);
                 }
             });
         });
@@ -34354,6 +34377,7 @@ public partial class MainViewModel :
         GetVideoPlayerControl()?.Close();
         _videoFileName = string.Empty;
         FrameGridOffsetSeconds = 0;
+        SetVideoFrameTimes(null);
         IsVideoLoaded = false;
         _mediaInfo = null;
         ApplyFrontCenterAudio(); // _videoFileName is empty, so this turns it off (#17233)
@@ -34414,7 +34438,7 @@ public partial class MainViewModel :
             return;
         }
 
-        if (FrameModeTimeSnapper.SnapChangedLines(Subtitles, lastRecorded.Subtitles) > 0)
+        if (FrameModeTimeSnapper.SnapChangedLines(Subtitles, lastRecorded.Subtitles, ExactFrameGrid) > 0)
         {
             _updateAudioVisualizer = true;
         }

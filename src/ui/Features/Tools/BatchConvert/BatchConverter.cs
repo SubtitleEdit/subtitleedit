@@ -3373,11 +3373,12 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var frameTimes = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes
             ? TimeCodesHelper.LoadUsable(videoFileName, durationSeconds)
             : null;
+        var grid = frameTimes is { Count: > 1 } ? new VariableFrameGrid(frameTimes, offsetMs / 1000.0) : null;
         foreach (var p in subtitle.Paragraphs)
         {
             // The same frame grid as Beautify time codes; times already on a frame stay put.
-            var (newStartMs, newEndMs) = FrameGridSnap.SnapCue(
-                p.StartTime.TotalMilliseconds, p.EndTime.TotalMilliseconds, frameRate, offsetMs, frameTimes);
+            var (newStartMs, newEndMs) = grid?.SnapCue(p.StartTime.TotalMilliseconds, p.EndTime.TotalMilliseconds)
+                ?? FrameGridSnap.SnapCue(p.StartTime.TotalMilliseconds, p.EndTime.TotalMilliseconds, frameRate, offsetMs);
 
             p.StartTime.TotalMilliseconds = newStartMs;
             p.EndTime.TotalMilliseconds = newEndMs;

@@ -87,11 +87,15 @@ public static class FrameModeTimeSnapper
     /// never changes it. A line never collapses to zero frames by snapping.
     /// </summary>
     /// <returns>The number of lines changed.</returns>
-    public static int SnapChangedLines(IReadOnlyList<SubtitleLineViewModel> lines, IReadOnlyList<SubtitleLineViewModel> recorded)
+    public static int SnapChangedLines(IReadOnlyList<SubtitleLineViewModel> lines, IReadOnlyList<SubtitleLineViewModel> recorded) =>
+        SnapChangedLines(lines, recorded, null);
+
+    internal static int SnapChangedLines(IReadOnlyList<SubtitleLineViewModel> lines,
+        IReadOnlyList<SubtitleLineViewModel> recorded, Media.VariableFrameGrid? grid)
     {
         // The display (and so Snap) uses the libse frame rate; the toolbar keeps it in sync.
         var frameRate = Configuration.Settings.General.CurrentFrameRate;
-        if (frameRate < 1)
+        if (grid == null && frameRate < 1)
         {
             return 0;
         }
@@ -110,17 +114,34 @@ public static class FrameModeTimeSnapper
         var changed = 0;
         foreach (var line in lines)
         {
-            if (line.IsReferenceOnly ||
-                (recordedTimes.TryGetValue(line.Id, out var old) && old.Start == line.StartTime && old.End == line.EndTime))
+            var existing = recordedTimes.TryGetValue(line.Id, out var old);
+            if (line.IsReferenceOnly || (existing && old.Start == line.StartTime && old.End == line.EndTime))
             {
                 continue;
             }
 
-            var start = Snap(line.StartTime + offset) - offset;
-            var end = Snap(line.EndTime + offset) - offset;
-            if (end <= start && line.EndTime > line.StartTime)
+            TimeSpan start;
+            TimeSpan end;
+            if (grid != null && line.StartTime >= TimeSpan.Zero && !line.EndTime.IsMaxTime())
             {
-                end = Snap(start + offset + TimeSpan.FromSeconds(Media.FrameGrid.DurationSeconds(frameRate))) - offset;
+                // Rows already use the player timeline. Applying the display offset or
+                // the nominal fps again here would undo a waveform drag on a real frame.
+                var snapped = grid.SnapCue(line.StartTime.TotalMilliseconds, line.EndTime.TotalMilliseconds);
+                start = existing && old.Start == line.StartTime ? old.Start : TimeSpan.FromMilliseconds(snapped.StartMs);
+                end = existing && old.End == line.EndTime ? old.End : TimeSpan.FromMilliseconds(snapped.EndMs);
+                if (end <= start)
+                {
+                    continue;
+                }
+            }
+            else
+            {
+                start = Snap(line.StartTime + offset) - offset;
+                end = Snap(line.EndTime + offset) - offset;
+                if (end <= start && line.EndTime > line.StartTime)
+                {
+                    end = Snap(start + offset + TimeSpan.FromSeconds(Media.FrameGrid.DurationSeconds(frameRate))) - offset;
+                }
             }
 
             if (start != line.StartTime || end != line.EndTime)
