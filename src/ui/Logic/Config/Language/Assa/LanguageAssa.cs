@@ -381,6 +381,8 @@ public class LanguageAssa
     public string Timer { get; set; }
     public string OriginalScript { get; set; }
     public string Graphics { get; set; }
+    public string CopyFormatting { get; set; }
+    public string PasteFormatting { get; set; }
     public string CopyToStorageStyles { get; set; }
     public string CopyToFileStyles { get; set; }
     public string StyleXAlreadyExistsInStorage { get; set; }
@@ -951,6 +953,8 @@ public class LanguageAssa
         Timer = "Timer";
         OriginalScript = "Original script";
         Graphics = "Graphics";
+        CopyFormatting = "Copy formatting";
+        PasteFormatting = "Paste formatting";
         CopyToStorageStyles = "Copy to style library";
         CopyToFileStyles = "Copy to file styles";
         StyleXAlreadyExistsInStorage = "A style named \"{0}\" already exists in storage.\n\nOverwrite it, or keep both (the copy gets a new name)?";

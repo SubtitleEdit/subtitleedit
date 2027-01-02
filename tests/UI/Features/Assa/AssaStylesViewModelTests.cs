@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nikse.SubtitleEdit;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Assa;
+using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 
 namespace UITests.Features.Assa;
@@ -541,5 +542,57 @@ public class AssaStylesViewModelTests
         Assert.Equal(3, target.OutlineWidth);
         Assert.Equal("Arial", target.FontName);
         Assert.Equal("8", target.GetAlignment());
+    }
+
+    [AvaloniaFact]
+    public void FormattingCommands_CopySnapshotAndPasteToSelectedStylesInEitherList()
+    {
+        var vm = MakeInitializedVm(out _);
+        try
+        {
+            var file = vm.FileStyleGrid = TableViewExtras.MakeTableView();
+            file.ItemsSource = vm.FileStyles;
+            var library = vm.StorageStyleGrid = TableViewExtras.MakeTableView();
+            var first = new StyleDisplay { Name = "Title", Category = "A", IsDefault = true };
+            var second = new StyleDisplay { Name = "Dialogue" };
+            var untouched = new StyleDisplay { Name = "Other", FontSize = 12 };
+            library.ItemsSource = new[] { first, second, untouched };
+            var source = vm.FileStyles[0];
+            source.FontSize = 42;
+            source.BorderStyle = vm.BorderTypes[1];
+            file.SelectedItem = source;
+            library.SelectedItem = first;
+            library.SelectedItems!.Add(second);
+            vm.CurrentStyle = first;
+
+            Assert.False(vm.PasteFormattingCommand.CanExecute(library));
+            Assert.True(vm.CopyFormattingCommand.CanExecute(file));
+            Assert.False(vm.CopyFormattingCommand.CanExecute(library));
+            vm.CopyFormattingCommand.Execute(file);
+            source.FontSize = 24;
+            Assert.True(vm.PasteFormattingCommand.CanExecute(library));
+            vm.PasteFormattingCommand.Execute(library);
+
+            Assert.Equal(42, first.FontSize);
+            Assert.Equal(42, second.FontSize);
+            Assert.Equal(12, untouched.FontSize);
+            Assert.Equal("Title", first.Name);
+            Assert.Equal("A", first.Category);
+            Assert.True(first.IsDefault);
+            Assert.Same(vm.BorderTypes[1], vm.SelectedBorderType);
+
+            library.SelectedItems.Remove(second);
+            first.FontSize = 30;
+            vm.CopyFormattingCommand.Execute(library);
+            file.SelectedItems!.Add(vm.FileStyles[1]);
+            vm.PasteFormattingCommand.Execute(file);
+            Assert.All(vm.FileStyles, style => Assert.Equal(30, style.FontSize));
+            Assert.Equal(2, source.UsageCount);
+            Assert.Equal("Top", vm.ResultSubtitle.Paragraphs[2].Extra);
+        }
+        finally
+        {
+            vm.OnClosingCleanup();
+        }
     }
 }

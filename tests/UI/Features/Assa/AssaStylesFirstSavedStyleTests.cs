@@ -61,6 +61,60 @@ public class AssaStylesFirstSavedStyleTests
     }
 
     [AvaloniaFact]
+    public void DuplicateShortcut_UsesTheFocusedListAndItsContextMenuCommand()
+    {
+        var vm = new AssaStylesViewModel(new FileHelper(), new StubWindowService());
+        vm.Initialize(new Subtitle { Header = AdvancedSubStationAlpha.DefaultHeader }, new AdvancedSubStationAlpha(), "a.ass", "Default", null);
+        vm.StorageStyles.Clear();
+        vm.StorageStyles.Add(new StyleDisplay(new SsaStyle { Name = "Title" }) { Category = "Project" });
+        vm.StorageStyles.Add(new StyleDisplay(new SsaStyle { Name = "Sign" }) { Category = "Project" });
+        var window = new AssaStylesWindow(vm);
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var modifier = OperatingSystem.IsMacOS() ? RawInputModifiers.Meta : RawInputModifiers.Control;
+            var file = vm.FileStyleGrid;
+            var library = vm.StorageStyleGrid;
+            void ClickFirstRow(TableView grid)
+            {
+                var row = Assert.IsAssignableFrom<Visual>(grid.ContainerFromIndex(0));
+                var point = row.TranslatePoint(new Point(20, row.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Left);
+                window.MouseUp(point, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+                Assert.True(grid.IsKeyboardFocusWithin);
+            }
+
+            var fileCount = vm.FileStyles.Count;
+            ClickFirstRow(file);
+            window.KeyPressQwerty(PhysicalKey.D, modifier);
+            Assert.Equal(fileCount + 1, vm.FileStyles.Count);
+            Assert.Equal(2, vm.StorageStyles.Count);
+
+            ClickFirstRow(library);
+            library.SelectedItems!.Add(vm.StorageStyles[1]);
+            window.KeyPressQwerty(PhysicalKey.D, modifier);
+            Assert.Equal(4, vm.StorageStyles.Count);
+            Assert.All(vm.StorageStyles, style => Assert.Equal("Project", style.Category));
+            Assert.Equal(fileCount + 1, vm.FileStyles.Count);
+
+            foreach (var grid in new[] { file, library })
+            {
+                var menu = Assert.IsType<MenuFlyout>(grid.ContextFlyout);
+                var duplicate = Assert.Single(menu.Items.OfType<MenuItem>(), item => Equals(item.Header, Se.Language.General.Duplicate));
+                Assert.Same(grid == file ? vm.FilesDuplicateCommand : vm.StorageDuplicateCommand, duplicate.Command);
+                Assert.Equal(Key.D, duplicate.InputGesture?.Key);
+            }
+        }
+        finally
+        {
+            window.Close();
+            vm.OnClosingCleanup();
+        }
+    }
+
+    [AvaloniaFact]
     public void NarrowLibrary_ShowsImportAndLeavesRoomForStyles()
     {
         var previousWidth = Se.Settings.Assa.StylesListsWidth;
