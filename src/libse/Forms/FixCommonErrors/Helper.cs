@@ -691,7 +691,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             return pre + text;
         }
 
-        private static readonly char[] NoShortLineList = { '.', '?', '!', ':', ';', '…', '♪', '♫' };
+        private static readonly char[] NoShortLineList = { '.', '?', '؟', '!', ':', ';', '؛', '…', '♪', '♫' };
 
         public static string FixShortLines(string text, string language)
         {
@@ -703,7 +703,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             var s = HtmlUtil.RemoveHtmlTags(text, true);
             if (s.Contains(Environment.NewLine) && s.Replace(Environment.NewLine, " ").Replace("  ", " ").CountCharacters(false) < Configuration.Settings.General.MergeLinesShorterThan)
             {
-                s = s.TrimEnd().TrimEnd('.', '?', '!', ':', ';');
+                s = s.TrimEnd().TrimEnd('.', '?', '؟', '!', ':', ';', '؛');
                 s = s.TrimStart('-');
                 if (!s.Contains(NoShortLineList) &&
                     !s.Contains(Environment.NewLine + "-") &&

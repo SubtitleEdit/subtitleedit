@@ -19,7 +19,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
         // FixSpaceAfter asks "is this character in that little set?" for every occurrence of the
         // fix character in the file. Both sets used to be probed with
         // `"...".Contains(text[i].ToString())`, which allocates a one-character string per probe.
-        private const string SpaceAfterSkipChars = " \r\n\":;()[]<>.؟!\u060C";
+        private const string SpaceAfterSkipChars = " \r\n\":;()[]<>.؟!\u060C»”’";
 #if NET8_0_OR_GREATER
         private static readonly SearchValues<char> SpaceAfterSkipSearch = SearchValues.Create(SpaceAfterSkipChars);
 #endif
@@ -439,7 +439,7 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                     }
                 }
 
-                if (!skip && !IsSpaceAfterSkipChar(text[idx + 1]))
+                if (!skip && NeedsSpaceBefore(text, idx + 1))
                 {
                     text = text.Insert(idx + 1, " ");
                 }
@@ -448,6 +448,36 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
             }
 
             return text;
+        }
+
+        private static bool NeedsSpaceBefore(string text, int index)
+        {
+            // Look past ASS overrides so trailing tags stay attached, but a formatted
+            // word still gets its space before the first tag.
+            while (index + 1 < text.Length && text[index] == '{' && text[index + 1] == '\\')
+            {
+                var end = text.IndexOf('}', index + 2);
+                if (end < 0)
+                {
+                    break;
+                }
+
+                index = end + 1;
+            }
+
+            if (index == text.Length || IsSpaceAfterSkipChar(text[index]))
+            {
+                return false;
+            }
+
+            // “ can close „…“ or open a quote that starts with punctuation, e.g. “…نعم”.
+            if (text[index] == '“')
+            {
+                return index + 1 < text.Length && !char.IsWhiteSpace(text[index + 1]) &&
+                       (!char.IsPunctuation(text[index + 1]) || text.IndexOf('”', index + 1) >= 0);
+            }
+
+            return true;
         }
 
         private static bool IsSpaceAfterSkipChar(char c)
