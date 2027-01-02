@@ -94,6 +94,8 @@ FFmpeg is the only external tool required. Subtitle Edit creates the DVD navigat
 
 After creation, the **DVD created** window shows the title duration, chapters, audio tracks, disc usage and file sizes. If you save both outputs, disc usage reflects the ISO size. Select **Open output folder** to find the finished DVD.
 
+![DVD creation summary](../screenshots/remux-video-dvd-created.png)
+
 The ISO uses UDF 1.02 and ISO 9660 and preserves the same chapters, audio tracks and Line 21 captions. Open the image in a DVD player application or mount it to inspect the files. To make a physical disc, use the **Burn disc image** option in your burning software. Subtitle Edit does not burn discs or create menus.
 
 ## Caption files and timing in MP4, MPG, M2V and DVD-Video
