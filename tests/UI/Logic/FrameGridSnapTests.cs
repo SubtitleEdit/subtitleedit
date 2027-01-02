@@ -163,4 +163,12 @@ public class FrameGridSnapTests
 
         Assert.Equal(3603600 + offset, time);
     }
+
+    [Fact]
+    public void SnapCue_UsesPresentationTimesAndKeepsTheEndOfTheLastFrame()
+    {
+        List<double> times = [0, 0.067, 0.167, 0.233, 0.333];
+        Assert.Equal((87d, 187d), FrameGridSnap.SnapCue(84, 89, 25, 20, times));
+        Assert.Equal((253d, 420d), FrameGridSnap.SnapCue(255, 420, 25, 20, times));
+    }
 }

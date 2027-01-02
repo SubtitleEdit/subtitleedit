@@ -30,7 +30,7 @@ public static class TimeCodesGenerator
     /// <param name="videoFileName">Video to read frame time codes from.</param>
     /// <param name="durationSeconds">Video length, used for the progress percentage. 0 if unknown.</param>
     /// <param name="progress">Receives 0-100 while decoding. Called on a background thread.</param>
-    /// <param name="cancellationToken">Kills ffmpeg and returns what was gathered so far.</param>
+    /// <param name="cancellationToken">Kills ffmpeg and discards any partial frame list.</param>
     public static async Task<List<double>> ExtractAsync(
         string videoFileName,
         double durationSeconds,
@@ -38,6 +38,8 @@ public static class TimeCodesGenerator
         CancellationToken cancellationToken)
     {
         var timeCodes = new List<double>();
+        var timestamps = new ShowInfoTimeParser();
+        var missingTimestamp = false;
         var tracker = durationSeconds > 0 ? new FfmpegProgressTracker(durationSeconds) : null;
 
         // "-map 0:v:0 -an -sn -dn": only the first video stream is decoded; audio/subtitle/data
@@ -61,9 +63,13 @@ public static class TimeCodesGenerator
                 return;
             }
 
-            if (TryParsePtsTime(line, out var seconds))
+            if (timestamps.TryRead(line, out var seconds))
             {
                 timeCodes.Add(seconds);
+            }
+            else if (line.Contains(PtsTimeKey, StringComparison.Ordinal))
+            {
+                missingTimestamp = true;
             }
         }
 
@@ -88,13 +94,16 @@ public static class TimeCodesGenerator
         catch (OperationCanceledException)
         {
             KillQuietly(process);
+            return [];
         }
         finally
         {
             process.Dispose();
         }
 
-        return TimeCodesHelper.Normalize(timeCodes);
+        var normalized = TimeCodesHelper.Normalize(timeCodes);
+        // Missing or duplicate PTS values make the remaining list unsafe to index by frame.
+        return missingTimestamp || normalized.Count != timeCodes.Count ? [] : normalized;
     }
 
     /// <summary>
@@ -114,22 +123,19 @@ public static class TimeCodesGenerator
         }
 
         start += PtsTimeKey.Length;
-        var end = start;
-        while (end < line.Length && (char.IsAsciiDigit(line[end]) || line[end] == '.' || line[end] == '-'))
+        var value = line.AsSpan(start).TrimStart();
+        var end = value.IndexOfAny(' ', '\t');
+        if (end >= 0)
         {
-            end++;
+            value = value[..end];
         }
 
-        if (end == start)
+        if (value.IndexOfAny(',', '٫', '⠨') >= 0)
         {
-            return false; // "pts_time:N/A" - the frame carries no usable time stamp
+            value = value.ToString().Replace(',', '.').Replace('٫', '.').Replace('⠨', '.');
         }
 
-        return double.TryParse(
-            line.AsSpan(start, end - start),
-            NumberStyles.Float,
-            CultureInfo.InvariantCulture,
-            out seconds);
+        return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out seconds) && double.IsFinite(seconds);
     }
 
     private static void KillQuietly(Process process)

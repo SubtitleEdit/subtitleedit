@@ -3252,7 +3252,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var maxMs = _config.BridgeGaps.BridgeGapsSmallerThanMsOrFrames;
         if (_config.BridgeGaps.UseFrames)
         {
-            var frameRate = ResolveFrameRate(null, false, 0);
+            var frameRate = ResolveFrameRate(null, false, 0, out _);
             minMsBetweenLines = SubtitleFormat.FramesToMilliseconds(minMsBetweenLines, frameRate);
             maxMs = SubtitleFormat.FramesToMilliseconds(maxMs, frameRate);
         }
@@ -3315,7 +3315,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var frameRate = ResolveFrameRate(
             hasVideoFile ? videoFileName : null,
             _config.BeautifyTimeCodes.UseFixedFrameRate,
-            _config.BeautifyTimeCodes.FixedFrameRate);
+            _config.BeautifyTimeCodes.FixedFrameRate, out var durationSeconds);
 
         var shotChanges = new List<double>();
 
@@ -3335,20 +3335,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         // Exact frame time codes, when a previous extraction cached them for this video. Batch
         // never extracts on its own - that decodes the whole video per file.
-        var timeCodes = new List<double>();
-        if (hasVideoFile && Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes)
-        {
-            try
-            {
-                timeCodes = TimeCodesHelper.FromDisk(videoFileName);
-            }
-            catch
-            {
-                // unreadable/corrupt time-codes cache - beautify without them rather
-                // than aborting the rest of the batch
-                timeCodes = new List<double>();
-            }
-        }
+        var timeCodes = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes
+            ? TimeCodesHelper.LoadUsable(videoFileName, durationSeconds)
+            : new List<double>();
 
         // The video's frames (and its cached shot changes) start at the container start time.
         var timelineOffsetMs = hasVideoFile ? WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName) : 0;
@@ -3373,7 +3362,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
         var frameRate = ResolveFrameRate(
             videoFileName,
             _config.SnapTimeCodesToFrames.UseFixedFrameRate,
-            _config.SnapTimeCodesToFrames.FixedFrameRate);
+            _config.SnapTimeCodesToFrames.FixedFrameRate, out var durationSeconds);
         if (frameRate < 1)
         {
             return subtitle;
@@ -3381,11 +3370,14 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         // The video's frames start at its container start time on the player's timeline (#17149).
         var offsetMs = string.IsNullOrEmpty(videoFileName) ? 0 : WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName);
+        var frameTimes = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes
+            ? TimeCodesHelper.LoadUsable(videoFileName, durationSeconds)
+            : null;
         foreach (var p in subtitle.Paragraphs)
         {
             // The same frame grid as Beautify time codes; times already on a frame stay put.
             var (newStartMs, newEndMs) = FrameGridSnap.SnapCue(
-                p.StartTime.TotalMilliseconds, p.EndTime.TotalMilliseconds, frameRate, offsetMs);
+                p.StartTime.TotalMilliseconds, p.EndTime.TotalMilliseconds, frameRate, offsetMs, frameTimes);
 
             p.StartTime.TotalMilliseconds = newStartMs;
             p.EndTime.TotalMilliseconds = newEndMs;
@@ -3404,8 +3396,9 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
     /// otherwise the project frame rate. Configuration.Settings.General.DefaultFrameRate is not
     /// usable here - nothing in the UI ever assigns it, so it is always libse's built-in 23.976.
     /// </summary>
-    private double ResolveFrameRate(string? videoFileName, bool useFixedFrameRate, double fixedFrameRate)
+    private double ResolveFrameRate(string? videoFileName, bool useFixedFrameRate, double fixedFrameRate, out double durationSeconds)
     {
+        durationSeconds = 0;
         if (useFixedFrameRate)
         {
             if (fixedFrameRate > 0)
@@ -3418,6 +3411,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             try
             {
                 var mediaInfo = FfmpegMediaInfo2.Parse(videoFileName);
+                durationSeconds = mediaInfo.Duration?.TotalSeconds ?? 0;
                 if (mediaInfo.FramesRate > 0)
                 {
                     return (double)mediaInfo.FramesRate;

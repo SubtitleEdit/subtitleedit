@@ -151,8 +151,8 @@ public class FfmpegMediaInfo2
     /// <summary>
     /// Reads the first "timecode : HH:MM:SS:FF" line of an ffmpeg log. The frames are converted
     /// with the video's frame rate (the fallback when the log has none) - the same way a typed
-    /// "HH:MM:SS:FF" offset is - so 10:00:00:12 at 25 fps is 10 hours and 480 ms. A drop-frame
-    /// label (";") already tracks the clock, so it converts the same way.
+    /// "HH:MM:SS:FF" offset is - so 10:00:00:12 at 25 fps is 10 hours and 480 ms. Drop-frame labels
+    /// count skipped numbers from the beginning of the timeline.
     /// </summary>
     internal static StartTimeCode? ParseStartTimeCode(string log, double fallbackFrameRate)
     {
@@ -180,6 +180,14 @@ public class FfmpegMediaInfo2
         if (frames >= Math.Ceiling(frameRate))
         {
             return null; // not a frame number at this rate - better nothing than a wrong offset
+        }
+
+        var label = match.Groups["tc"].Value;
+        var nominal = DropFrameTimeCode.NominalRate(frameRate);
+        if (nominal != 0 && label.Contains(';'))
+        {
+            var mediaMs = DropFrameTimeCode.ToMilliseconds(label, nominal, mediaTime: true);
+            return new StartTimeCode(label, TimeSpan.FromMilliseconds(Math.Round(mediaMs, MidpointRounding.AwayFromZero)));
         }
 
         var ms = hours * 3_600_000L + minutes * 60_000L + seconds * 1000L +

@@ -819,8 +819,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         /// </summary>
         public static double SnapToFrame(int frame, double frameRate, double originalMs, double offsetMs = 0)
         {
-            const double tolerance = 0.5 + 1e-6; // Allow for floating-point error at half milliseconds.
             var exactMs = frame * TimeCode.BaseUnit / GetTimeCodeFrameRate(frameRate) + offsetMs;
+            return SnapToFrameTime(exactMs, originalMs);
+        }
+
+        public static double SnapToFrameTime(double exactMs, double originalMs)
+        {
+            const double tolerance = 0.5 + 1e-6; // Allow for floating-point error at half milliseconds.
             if (Math.Abs(originalMs - exactMs) <= tolerance)
             {
                 return originalMs;

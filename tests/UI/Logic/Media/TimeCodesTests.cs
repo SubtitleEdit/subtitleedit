@@ -113,4 +113,67 @@ public class TimeCodesTests
         Assert.Equal(240, nominalOnly[0].StartTime.TotalMilliseconds, 0);
         Assert.Equal(880, nominalOnly[0].EndTime.TotalMilliseconds, 0);
     }
+
+    [Fact]
+    public void ShowInfo_UsesIntegerPtsEvenWhenPrintedSecondsCollapseDistinctFrames()
+    {
+        var parser = new ShowInfoTimeParser();
+        Assert.False(parser.TryRead("[Parsed_showinfo_0] config in time_base: 1/90000, frame_rate: 0/0", out _));
+        Assert.False(parser.TryRead("[Parsed_showinfo_0] config out time_base: 0/0, frame_rate: 0/0", out _));
+        Assert.True(parser.TryRead(" n: 1 pts: 900000000 pts_time:10000", out var first));
+        Assert.True(parser.TryRead(" n: 2 pts: 900003003 pts_time:10000", out var next));
+        Assert.Equal(10000, first);
+        Assert.Equal(1001.0 / 30000, next - first, 10);
+        Assert.False(parser.TryRead("config in time_base: 1001/30000, frame_rate: 30/1", out _));
+        Assert.True(parser.TryRead(" n: 3 pts: 100000 pts_time:3336.67", out var changed));
+        Assert.Equal(100000 * 1001.0 / 30000, changed, 10);
+    }
+
+    [Theory]
+    [InlineData("pts_time:1.25e-05", 0.0000125)]
+    [InlineData("pts_time: 12,25 pos:0", 12.25)]
+    public void ShowInfo_FallbackReadsTheWholeValue(string line, double expected)
+    {
+        Assert.True(new ShowInfoTimeParser().TryRead(line, out var actual));
+        Assert.Equal(expected, actual, 10);
+    }
+
+    [Theory]
+    [InlineData(500, 500)]
+    [InlineData(501, 501)]
+    [InlineData(498, 500)]
+    [InlineData(503, 501)]
+    public void ExactTimeCodes_SnapToTheNearestValidWholeMillisecond(int start, int expected)
+    {
+        var rows = new List<SubtitleLineViewModel> { new(new Paragraph("Hi", start, 1500), new SubRip()) };
+        BeautifyTimeCodesViewModel.CommitBeautifiedTimes(rows, 25, [], [0, 0.41, 0.4805, 0.55, 1.48], 20);
+        Assert.Equal(expected, rows[0].StartTime.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void ExactTimeCodes_KeepTheLastFrameVisible()
+    {
+        var rows = new List<SubtitleLineViewModel> { new(new Paragraph("Hi", 230, 1000), new SubRip()) };
+        BeautifyTimeCodesViewModel.CommitBeautifiedTimes(rows, 25, [], [0, 0.167, 0.233, 0.5, 0.967]);
+        Assert.Equal(233, rows[0].StartTime.TotalMilliseconds);
+        Assert.Equal(1000, rows[0].EndTime.TotalMilliseconds);
+    }
+
+    [Fact]
+    public void Cache_KeepsLegacyAndCountedFrameLists()
+    {
+        double[] expected = [0, 0.04170833333333333, 0.125125];
+        Assert.Equal(expected, TimeCodesHelper.ParseCache(["0", "0.04170833333333333", "0.125125"]));
+        Assert.Equal(expected, TimeCodesHelper.ParseCache(["# frames=3", "0", "0.04170833333333333", "0.125125"]));
+    }
+
+    [Theory]
+    [InlineData("# frames=4", "0", "0.04", "0.08")]
+    [InlineData("# frames=3", "0", "0.04", "0.04")]
+    [InlineData("0", "0.04", "bad", "0.16")]
+    [InlineData("0", "0.04", "NaN", "0.16")]
+    public void Cache_RejectsDamageInsteadOfChangingFrameNumbers(params string[] lines)
+    {
+        Assert.Empty(TimeCodesHelper.ParseCache(lines));
+    }
 }

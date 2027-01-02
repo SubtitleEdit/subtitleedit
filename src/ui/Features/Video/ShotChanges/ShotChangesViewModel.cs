@@ -18,7 +18,6 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
@@ -48,7 +47,6 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
     public bool OkPressed { get; private set; }
     private StringBuilder Log { get; set; } = new StringBuilder();
     public TableView FfmpegLinesGrid { get; set; }
-    public static readonly Regex TimeRegex = new Regex(@"pts_time:\d+[.,]*\d*", RegexOptions.Compiled);
 
     private string _videoFileName = string.Empty;
     private double _timelineOffsetSeconds;
@@ -182,7 +180,8 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
 
         ProgressValue = 0;
         ProgressText = Se.Language.General.StartingDotDotDot;
-        _ffmpegProcess = FfmpegGenerator.GetProcess(arguments, OutputHandler);
+        var timestamps = new ShowInfoTimeParser();
+        _ffmpegProcess = FfmpegGenerator.GetProcess(arguments, (_, line) => OutputHandler(timestamps, line));
 #pragma warning disable CA1416 // Validate platform compatibility
         _ffmpegProcess.Start();
 #pragma warning restore CA1416 // Validate platform compatibility
@@ -192,7 +191,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
         _timerGenerate.Start();
     }
 
-    private void OutputHandler(object sendingProcess, DataReceivedEventArgs outLine)
+    private void OutputHandler(ShowInfoTimeParser timestamps, DataReceivedEventArgs outLine)
     {
         if (string.IsNullOrWhiteSpace(outLine.Data))
         {
@@ -222,32 +221,27 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
         }
 
         Log.AppendLine(outLine.Data);
-        var match = TimeRegex.Match(outLine.Data);
-        if (match.Success)
+        if (timestamps.TryRead(outLine.Data, out var seconds) && seconds > 0.2)
         {
-            var timeCode = match.Value.Replace("pts_time:", string.Empty).Replace(",", ".").Replace("٫", ".").Replace("⠨", ".");
-            if (double.TryParse(timeCode, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds) && seconds > 0.2)
+            lock (TimeCodesLock)
             {
-                lock (TimeCodesLock)
+                Dispatcher.UIThread.Invoke(() =>
                 {
-                    Dispatcher.UIThread.Invoke(() =>
-                    {
-                        var item = new TimeItem(seconds + _timelineOffsetSeconds, FfmpegLines.Count);
-                        FfmpegLines.Add(item);
-                        FfmpegLinesGrid.ScrollIntoView(item);
+                    var item = new TimeItem(seconds + _timelineOffsetSeconds, FfmpegLines.Count);
+                    FfmpegLines.Add(item);
+                    FfmpegLinesGrid.ScrollIntoView(item);
 
-                        // Fallback only: with the progress tracker active, "out_time_us" drives a
-                        // smooth percentage; detected-cut times would make it jump around.
-                        if (tracker == null && _duration != null)
-                        {
-                            var pct = seconds / _duration.TotalSeconds * 100;
-                            ProgressValue = pct;
-                            ProgressText = $"{pct:0}%";
-                        }
-                    });
-                }
-                LastSeconds = seconds;
+                    // Fallback only: with the progress tracker active, "out_time_us" drives a
+                    // smooth percentage; detected-cut times would make it jump around.
+                    if (tracker == null && _duration != null)
+                    {
+                        var pct = seconds / _duration.TotalSeconds * 100;
+                        ProgressValue = pct;
+                        ProgressText = $"{pct:0}%";
+                    }
+                });
             }
+            LastSeconds = seconds;
         }
     }
 
@@ -268,9 +262,14 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
     {
         // Only frame numbers are relative to the first video frame. Explicit timestamps
         // already use the player timeline. A fast import can finish before ffmpeg probes it.
+        List<double>? frameTimes = null;
         if (TimeCodeFrames && !string.IsNullOrWhiteSpace(ImportText))
         {
             await _videoInfoReady;
+            if (!_closed && Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes && _duration is { TotalSeconds: > 0 })
+            {
+                frameTimes = await Task.Run(() => TimeCodesHelper.LoadUsable(_videoFileName, _duration.TotalSeconds));
+            }
         }
 
         if (_closed)
@@ -302,7 +301,7 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
                 {
                     if (TimeCodeFrames)
                     {
-                        FfmpegLines.Add(new TimeItem(FrameToSeconds(d, _frameRate, _timelineOffsetSeconds), FfmpegLines.Count));
+                        FfmpegLines.Add(new TimeItem(FrameToSeconds(d, _frameRate, _timelineOffsetSeconds, frameTimes), FfmpegLines.Count));
                     }
                     else if (TimeCodeSeconds)
                     {
@@ -592,8 +591,13 @@ public partial class ShotChangesViewModel : ObservableObject, IClosingCleanup
 
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/shot-changes");
 
-    internal static double FrameToSeconds(double frame, double frameRate, double offsetSeconds)
+    internal static double FrameToSeconds(double frame, double frameRate, double offsetSeconds, IReadOnlyList<double>? frameTimes = null)
     {
+        if (frameTimes != null && frame >= 0 && frame < frameTimes.Count && frame == Math.Truncate(frame))
+        {
+            return frameTimes[(int)frame] + offsetSeconds;
+        }
+
         // Keep milliseconds as a double. Long timelines can exceed Int32.MaxValue ms.
         var frameMs = TimeCode.BaseUnit / SubtitleFormat.GetTimeCodeFrameRate(frameRate);
         return Math.Round(frame * frameMs, MidpointRounding.AwayFromZero) / TimeCode.BaseUnit + offsetSeconds;

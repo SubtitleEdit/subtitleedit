@@ -10999,6 +10999,9 @@ public partial class MainViewModel :
 
         // Frames count from the video's first frame, like waveform snapping and Beautify (#17149).
         var offsetMs = Math.Round(FrameGridOffsetSeconds * TimeCode.BaseUnit);
+        var frameTimes = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes
+            ? TimeCodesHelper.LoadUsable(_videoFileName, _mediaInfo?.Duration?.TotalSeconds ?? 0)
+            : null;
         var changed = 0;
         RunWithoutChangeDetection(() =>
         {
@@ -11006,7 +11009,7 @@ public partial class MainViewModel :
             {
                 // The same frame grid as Beautify time codes; times already on a frame stay put.
                 var (newStartMs, newEndMs) = FrameGridSnap.SnapCue(
-                    s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds, frameRate, offsetMs);
+                    s.StartTime.TotalMilliseconds, s.EndTime.TotalMilliseconds, frameRate, offsetMs, frameTimes);
 
                 if (Math.Abs(newStartMs - s.StartTime.TotalMilliseconds) >= 0.5)
                 {
@@ -34129,6 +34132,7 @@ public partial class MainViewModel :
         // render mid-grow. Per run: a late callback from a superseded extraction lands in
         // its own dead list, not in the next video's.
         var collected = new List<double>();
+        var timestamps = new ShowInfoTimeParser();
         DataReceivedEventHandler onFfmpegOutput = (_, outLine) =>
         {
             if (string.IsNullOrWhiteSpace(outLine.Data))
@@ -34136,16 +34140,11 @@ public partial class MainViewModel :
                 return;
             }
 
-            var match = ShotChangesViewModel.TimeRegex.Match(outLine.Data);
-            if (match.Success)
+            if (timestamps.TryRead(outLine.Data, out var seconds) && seconds > 0.2)
             {
-                var timeCode = match.Value.Replace("pts_time:", string.Empty).Replace(",", ".").Replace("٫", ".").Replace("⠨", ".");
-                if (double.TryParse(timeCode, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var seconds) && seconds > 0.2)
+                lock (collected)
                 {
-                    lock (collected)
-                    {
-                        collected.Add(seconds + timelineOffsetSeconds);
-                    }
+                    collected.Add(seconds + timelineOffsetSeconds);
                 }
             }
         };

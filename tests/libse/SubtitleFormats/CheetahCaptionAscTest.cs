@@ -3,8 +3,24 @@ using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.SubtitleFormats;
 
-public class CheetahCaptionAscTest
+[Collection("NonParallelTests")]
+public class CheetahCaptionAscTest : IDisposable
 {
+    private readonly double _oldRate = Configuration.Settings.General.CurrentFrameRate;
+    private readonly bool _oldSmpte = Configuration.Settings.General.CurrentVideoIsSmpte;
+
+    public CheetahCaptionAscTest()
+    {
+        Configuration.Settings.General.CurrentFrameRate = 29.97;
+        Configuration.Settings.General.CurrentVideoIsSmpte = false;
+    }
+
+    public void Dispose()
+    {
+        Configuration.Settings.General.CurrentFrameRate = _oldRate;
+        Configuration.Settings.General.CurrentVideoIsSmpte = _oldSmpte;
+    }
+
     private const string Sample =
         "*DropFrame\r\n" +
         "*WIDTH 32\r\n" +
@@ -46,8 +62,8 @@ public class CheetahCaptionAscTest
 
         Assert.Equal(3, subtitle.Paragraphs.Count);
         Assert.Equal("[SCREAM]", subtitle.Paragraphs[0].Text);
-        Assert.Equal(new TimeCode(1, 0, 14, SubtitleFormat.FramesToMillisecondsMax999(13)).TotalMilliseconds, subtitle.Paragraphs[0].StartTime.TotalMilliseconds);
-        Assert.Equal(new TimeCode(1, 0, 16, SubtitleFormat.FramesToMillisecondsMax999(13)).TotalMilliseconds, subtitle.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.Equal(3_614_444, subtitle.Paragraphs[0].StartTime.TotalMilliseconds);
+        Assert.Equal(3_616_446, subtitle.Paragraphs[0].EndTime.TotalMilliseconds);
         Assert.Equal("IN PURSUIT" + System.Environment.NewLine + "OF A RUNAWAY VEHICLE.", subtitle.Paragraphs[1].Text);
         Assert.Equal("AGH!", subtitle.Paragraphs[2].Text);
     }
@@ -63,9 +79,12 @@ public class CheetahCaptionAscTest
         Assert.Equal(expectedEnd, subtitle.Paragraphs[1].EndTime.TotalMilliseconds);
     }
 
-    [Fact]
-    public void RoundTripKeepsTextAndTimes()
+    [Theory]
+    [InlineData(25, 3_600_000, 3_602_000)]
+    [InlineData(29.97, 3_599_996, 3_601_998)] // consecutive frames 107892 and 107952
+    public void RoundTripKeepsTextAndTimes(double rate, int expectedStart, int expectedEnd)
     {
+        Configuration.Settings.General.CurrentFrameRate = rate;
         var format = new CheetahCaptionAsc();
         var subtitle = new Subtitle();
         subtitle.Paragraphs.Add(new Paragraph("Hello" + System.Environment.NewLine + "<i>world</i>", 3_600_000, 3_602_000));
@@ -76,8 +95,8 @@ public class CheetahCaptionAscTest
 
         Assert.Equal(2, reloaded.Paragraphs.Count);
         Assert.Equal("Hello" + System.Environment.NewLine + "world", reloaded.Paragraphs[0].Text);
-        Assert.Equal(3_600_000, reloaded.Paragraphs[0].StartTime.TotalMilliseconds);
-        Assert.Equal(3_602_000, reloaded.Paragraphs[0].EndTime.TotalMilliseconds);
+        Assert.Equal(expectedStart, reloaded.Paragraphs[0].StartTime.TotalMilliseconds);
+        Assert.Equal(expectedEnd, reloaded.Paragraphs[0].EndTime.TotalMilliseconds);
         Assert.Equal("Bye", reloaded.Paragraphs[1].Text);
     }
 

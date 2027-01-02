@@ -213,7 +213,8 @@ public partial class CutVideoViewModel : ObservableObject
         _subtitleFormat = subtitleFormat;
         IsCutSubtitleVisible = subtitle.Paragraphs.Count > 0;
 
-        _ffmpegListKeyFramesProcess = FfmpegGenerator.ListKeyFrames(videoFileName, OutputHandlerKeyFrames);
+        var timestamps = new ShowInfoTimeParser();
+        _ffmpegListKeyFramesProcess = FfmpegGenerator.ListKeyFrames(videoFileName, (_, line) => OutputHandlerKeyFrames(timestamps, line));
 
 #pragma warning disable CA1416 // Validate platform compatibility
         var startResult = _ffmpegListKeyFramesProcess.Start();
@@ -333,47 +334,38 @@ public partial class CutVideoViewModel : ObservableObject
         }
     }
 
-    private void OutputHandlerKeyFrames(object sendingProcess, DataReceivedEventArgs outLine)
+    private void OutputHandlerKeyFrames(ShowInfoTimeParser timestamps, DataReceivedEventArgs outLine)
     {
         if (string.IsNullOrWhiteSpace(outLine.Data))
         {
             return;
         }
 
-        const string marker = "pts_time:";
-        var idx = outLine.Data.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-        if (idx >= 0)
+        if (timestamps.TryRead(outLine.Data, out var seconds))
         {
-            var afterMarker = outLine.Data.Substring(idx + marker.Length);
-            var endIdx = afterMarker.IndexOf(' ');
-            var ptsValue = endIdx > 0 ? afterMarker.Substring(0, endIdx) : afterMarker;
-
-            if (double.TryParse(ptsValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds))
+            lock (_keyFrameSeconds)
             {
-                lock (_keyFrameSeconds)
+                _keyFrameSeconds.Add(FromVideoSeconds(seconds));
+                if (_keyFramePublishPending)
                 {
-                    _keyFrameSeconds.Add(FromVideoSeconds(seconds));
-                    if (_keyFramePublishPending)
-                    {
-                        return;
-                    }
-
-                    _keyFramePublishPending = true;
+                    return;
                 }
 
-                Dispatcher.UIThread.Post(() =>
-                {
-                    List<double> snapshot;
-                    lock (_keyFrameSeconds)
-                    {
-                        _keyFramePublishPending = false;
-                        snapshot = new List<double>(_keyFrameSeconds);
-                    }
-
-                    AudioVisualizer.ShotChanges = snapshot;
-                    _updateAudioVisualizer = true;
-                }, DispatcherPriority.Background);
+                _keyFramePublishPending = true;
             }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                List<double> snapshot;
+                lock (_keyFrameSeconds)
+                {
+                    _keyFramePublishPending = false;
+                    snapshot = new List<double>(_keyFrameSeconds);
+                }
+
+                AudioVisualizer.ShotChanges = snapshot;
+                _updateAudioVisualizer = true;
+            }, DispatcherPriority.Background);
         }
     }
 

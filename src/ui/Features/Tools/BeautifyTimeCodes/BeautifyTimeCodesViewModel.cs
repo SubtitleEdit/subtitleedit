@@ -561,21 +561,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         }
 
         // Extracting time codes means decoding the whole video, so a previous run is reused.
-        _timeCodes = new List<double>();
-        try
-        {
-            _timeCodes = Logic.Media.TimeCodesHelper.FromDisk(_videoFileName);
-        }
-        catch (Exception exception)
-        {
-            Se.LogError(exception, "Reading cached video time codes failed");
-        }
-
-        if (!Logic.Media.TimeCodesHelper.IsUsableFor(_timeCodes, _videoDurationSeconds))
-        {
-            _timeCodes = new List<double>();
-        }
-
+        _timeCodes = TimeCodesHelper.LoadUsable(_videoFileName, _videoDurationSeconds);
         UseExactTimeCodes = Se.Settings.BeautifyTimeCodes.ExtractExactTimeCodes && _timeCodes.Count > 0;
         UpdateTimeCodesStatus();
         UpdateStatsLine();
@@ -701,7 +687,6 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         }
 
         CanExtractTimeCodes = !IsExtractingTimeCodes &&
-                              _timeCodes.Count == 0 &&
                               !string.IsNullOrEmpty(_videoFileName);
 
         UpdateStatsLine();
@@ -757,7 +742,7 @@ public partial class BeautifyTimeCodesViewModel : ObservableObject, IDisposable
         // A short list is worse than none: the beautifier maps frame number to list index, so cues
         // past the end of a partial extraction would snap to the wrong frames rather than fall
         // back to n/fps. Cancelling mid-way lands here too.
-        if (TimeCodesHelper.IsUsableFor(extracted, _videoDurationSeconds))
+        if (!cancelled && TimeCodesHelper.IsUsableFor(extracted, _videoDurationSeconds))
         {
             _timeCodes = extracted;
             try

@@ -1,5 +1,6 @@
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Logic.Config;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -18,7 +19,29 @@ namespace Nikse.SubtitleEdit.Logic.Media;
 /// </summary>
 public static class TimeCodesHelper
 {
+    private const string CountPrefix = "# frames=";
     private const string Extension = ".timecodes";
+
+    internal static List<double> LoadUsable(string? videoFileName, double durationSeconds)
+    {
+        if (durationSeconds > 0 && !string.IsNullOrEmpty(videoFileName) && File.Exists(videoFileName))
+        {
+            try
+            {
+                var times = FromDisk(videoFileName);
+                if (IsUsableFor(times, durationSeconds))
+                {
+                    return times;
+                }
+            }
+            catch (System.Exception exception)
+            {
+                Se.LogError(exception, "Reading cached video time codes failed");
+            }
+        }
+
+        return [];
+    }
 
     /// <summary>
     /// Load cached time codes for a video file. Returns an empty list when nothing is cached, so
@@ -37,31 +60,59 @@ public static class TimeCodesHelper
             return new List<double>();
         }
 
-        var list = new List<double>();
-        foreach (var line in File.ReadLines(fileName))
+        return ParseCache(File.ReadLines(fileName));
+    }
+
+    internal static List<double> ParseCache(IEnumerable<string> lines)
+    {
+        var times = new List<double>();
+        var expectedCount = -1; // Older caches have one timestamp per line and no header.
+        foreach (var line in lines)
         {
-            if (!string.IsNullOrWhiteSpace(line) &&
-                double.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
+            if (times.Count == 0 && expectedCount < 0 && line.StartsWith(CountPrefix, StringComparison.Ordinal))
             {
-                list.Add(seconds);
+                if (!int.TryParse(line.AsSpan(CountPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out expectedCount))
+                {
+                    return [];
+                }
+
+                continue;
             }
+
+            // Skipping even one bad timestamp shifts every subsequent frame number.
+            if (!double.TryParse(line, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) ||
+                !double.IsFinite(seconds) || seconds < 0 || (times.Count > 0 && seconds <= times[^1]))
+            {
+                return [];
+            }
+
+            times.Add(seconds);
         }
 
-        // A cache file can be truncated by a crash or a full disk, so it gets the same treatment
-        // as freshly extracted values rather than being trusted on sight.
-        return Normalize(list);
+        return expectedCount < 0 || expectedCount == times.Count ? times : [];
     }
 
     /// <summary>Saves time codes (in seconds) for a video file.</summary>
     public static void Save(string videoFileName, IReadOnlyList<double> timeCodes)
     {
         var sb = new StringBuilder();
+        sb.Append(CountPrefix).AppendLine(timeCodes.Count.ToString(CultureInfo.InvariantCulture));
         foreach (var seconds in timeCodes)
         {
-            sb.AppendLine(seconds.ToString("0.######", CultureInfo.InvariantCulture));
+            sb.AppendLine(seconds.ToString("R", CultureInfo.InvariantCulture));
         }
 
-        File.WriteAllText(GetTimeCodesFileName(videoFileName), sb.ToString().TrimEnd());
+        var path = GetTimeCodesFileName(videoFileName);
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, sb.ToString());
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporary);
+        }
     }
 
     /// <summary>Deletes the cached time codes for a video file, if any.</summary>

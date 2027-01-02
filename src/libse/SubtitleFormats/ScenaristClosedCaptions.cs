@@ -711,22 +711,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return totalSeconds * TimeCodeFramesPerSecond + Math.Min(frame, TimeCodeFramesPerSecond - 1);
         }
 
-        // Schedule in consecutive frames. Only labels skip numbers: each ten-minute block
-        // has one 1800-frame minute followed by nine 1798-frame minutes starting at ;02.
-        private static long DropFrameLabelNumber(long frame)
-        {
-            const int block = 1800 + 9 * 1798;
-            var remainder = frame % block;
-            var shortMinutes = remainder < 1800 ? 0 : 1 + (remainder - 1800) / 1798;
-            return frame + 18 * (frame / block) + 2 * shortMinutes;
-        }
-
         private string FrameToTimeCode(long frame)
         {
             var framesPerSecond = DropFrame ? 30 : TimeCodeFramesPerSecond;
             if (DropFrame)
             {
-                frame = DropFrameLabelNumber(frame);
+                frame = DropFrameTimeCode.LabelNumber(frame, 30);
             }
 
             var totalSeconds = frame / framesPerSecond;
@@ -1778,19 +1768,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return alignment + HtmlUtil.FixInvalidItalicTags(res);
         }
 
-        internal static long DropFrameNumber(int hours, int minutes, int seconds, int frames)
-        {
-            var totalMinutes = hours * 60L + minutes;
-            // Older files can name a skipped ;00 or ;01. Move forward to ;02 before
-            // applying the offset so the command never lands in the previous minute.
-            if (totalMinutes % 10 != 0 && seconds == 0)
-            {
-                frames = Math.Max(2, frames);
-            }
-
-            var skipped = 2 * (totalMinutes - totalMinutes / 10);
-            return (totalMinutes * 60 + seconds) * 30 + frames - skipped;
-        }
+        internal static long DropFrameNumber(int hours, int minutes, int seconds, int frames) =>
+            DropFrameTimeCode.FrameNumber(hours, minutes, seconds, frames, 30);
 
         /// <summary>
         /// Time of the byte pair <paramref name="frameOffset"/> frames after the line timecode.

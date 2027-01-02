@@ -208,4 +208,12 @@ public class ShotChangesViewModelTests : IDisposable
     {
         Assert.Equal(2_400_000.02, ShotChangesViewModel.FrameToSeconds(60_000_000, 25, 0.02), 6);
     }
+
+    [Fact]
+    public void FrameImport_UsesCachedPresentationTimesWithOneTimelineOffset()
+    {
+        double[] times = [0, 0.0417, 0.125125, 0.167];
+        Assert.Equal(0.145125, ShotChangesViewModel.FrameToSeconds(2, 25, 0.02, times), 9);
+        Assert.Equal(0.42, ShotChangesViewModel.FrameToSeconds(10, 25, 0.02, times), 9);
+    }
 }

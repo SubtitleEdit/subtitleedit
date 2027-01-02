@@ -89,8 +89,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
 
                     // Drop-frame time codes only exist for 29.97 and 59.94
-                    var nominal = (int)Math.Round(fr);
-                    if (fr % 1 != 0 && (nominal == 30 || nominal == 60) &&
+                    var nominal = DropFrameTimeCode.NominalRate(frameRate);
+                    if (nominal != 0 &&
                         string.Equals(frameRateElement.Attributes["DropFrame"]?.InnerText, "true", StringComparison.OrdinalIgnoreCase))
                     {
                         dropFrameBase = nominal;
@@ -164,22 +164,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         /// </summary>
         internal static double DecodeDropFrameTimeCode(string timeCode, int nominalFps)
         {
-            var parts = timeCode.Split(':', ';', '.');
-            if (parts.Length != 4)
-            {
-                throw new FormatException("Invalid drop-frame time code: " + timeCode);
-            }
-
-            var hours = int.Parse(parts[0], CultureInfo.InvariantCulture);
-            var minutes = int.Parse(parts[1], CultureInfo.InvariantCulture);
-            var seconds = int.Parse(parts[2], CultureInfo.InvariantCulture);
-            var frames = int.Parse(parts[3], CultureInfo.InvariantCulture);
-
-            var droppedPerMinute = nominalFps / 15;
-            var totalMinutes = hours * 60L + minutes;
-            var frameNumber = (hours * 3600L + minutes * 60L + seconds) * nominalFps + frames
-                              - droppedPerMinute * (totalMinutes - totalMinutes / 10);
-            return frameNumber * 1001.0 / nominalFps;
+            return DropFrameTimeCode.ToMilliseconds(timeCode, nominalFps);
         }
 
         /// <summary>

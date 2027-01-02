@@ -1,5 +1,7 @@
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using System;
+using System.Collections.Generic;
 
 namespace Nikse.SubtitleEdit.Logic;
 
@@ -80,9 +82,20 @@ internal static class FrameGridSnap
     /// Snaps both ends of a cue. Snapping can collapse start and end to the same frame (or invert
     /// them) for sub-frame durations; the cue is then kept one frame long.
     /// </summary>
-    public static (double StartMs, double EndMs) SnapCue(double startMs, double endMs, double frameRate, double offsetMs = 0)
+    public static (double StartMs, double EndMs) SnapCue(double startMs, double endMs, double frameRate, double offsetMs = 0, List<double>? frameTimes = null)
     {
         var offset = NormalizeOffset(offsetMs);
+        if (frameTimes is { Count: > 1 })
+        {
+            var startIndex = frameTimes.ClosestIndexTo((startMs - offset) / 1000);
+            var endIndex = Math.Max(startIndex + 1, frameTimes.ClosestIndexTo((endMs - offset) / 1000));
+            // The cache contains frame starts, so a cue ending at EOF can extend beyond it.
+            var lastMs = frameTimes[^1] * 1000 + offset;
+            var start = startMs > lastMs ? startMs : SubtitleFormat.SnapToFrameTime(frameTimes[startIndex] * 1000 + offset, startMs);
+            var end = endIndex >= frameTimes.Count || endMs > lastMs ? endMs : SubtitleFormat.SnapToFrameTime(frameTimes[endIndex] * 1000 + offset, endMs);
+            return end > start ? (start, end) : (startMs, endMs);
+        }
+
         var startFrame = FrameOf(startMs, frameRate, offset);
         var endFrame = Math.Max(startFrame + 1, FrameOf(endMs, frameRate, offset));
         return (SubtitleFormat.SnapToFrame(startFrame, frameRate, startMs, offset),

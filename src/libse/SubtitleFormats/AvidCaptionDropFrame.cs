@@ -63,7 +63,12 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             _errorCount = 0;
             bool beginFound = false;
             bool endFound = false;
+            var nominal = DropFrameTimeCode.NominalRate(LoadFrameRate);
             var splitChars = new char[] { ':', ';' };
+            TimeCode Decode(string value) => nominal == 0
+                ? DecodeTimeCodeFramesFourParts(value.Split(splitChars), LoadFrameRate)
+                : new TimeCode(TimeCode.ParseHHMMSSFFToMilliseconds(value, LoadFrameRate));
+
             foreach (var line in lines)
             {
                 var trimmedLine = line.Trim();
@@ -83,13 +88,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     var start = temp.Substring(0, 11);
                     var end = temp.Substring(12, 11);
 
-                   var startParts = start.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
-                   var endParts = end.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
-                    if (startParts.Length == 4 && endParts.Length == 4)
-                    {
-                        p = new Paragraph(DecodeTimeCodeFramesFourParts(startParts), DecodeTimeCodeFramesFourParts(endParts), string.Empty);
-                        subtitle.Paragraphs.Add(p);
-                    }
+                    p = new Paragraph(Decode(start), Decode(end), string.Empty);
+                    subtitle.Paragraphs.Add(p);
                 }
                 else if (trimmedLine.Length == 0 || trimmedLine[0] == '@')
                 {
