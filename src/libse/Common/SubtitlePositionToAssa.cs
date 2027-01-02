@@ -111,11 +111,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 if (!usePositions ||
                     !double.TryParse(marginV.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out var percentage))
                 {
-                    p.Margin.Vertical = null;
+                    p.Margin = p.Margin.WithVertical(null);
                     continue;
                 }
 
-                p.Margin.Vertical = ToMargin(percentage, playResY);
+                p.Margin = p.Margin.WithVertical(ToMargin(percentage, playResY));
                 applied = true;
             }
 
@@ -170,7 +170,7 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 // A row number is not a pixel margin - leaving one behind would nudge the line by
                 // a near random amount.
-                p.Margin.Vertical = null;
+                p.Margin = p.Margin.WithVertical(null);
 
                 if (!usePositions)
                 {
@@ -215,15 +215,15 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 if (IsTopAlignment(alignment))
                 {
-                    p.Margin.Vertical = ToMargin((row - 1) * 100.0 / rows, playResY);
+                    p.Margin = p.Margin.WithVertical(ToMargin((row - 1) * 100.0 / rows, playResY));
                 }
                 else if (IsBottomAlignment(alignment))
                 {
-                    p.Margin.Vertical = ToMargin(Math.Max(0, rows - lastRow) * 100.0 / rows, playResY);
+                    p.Margin = p.Margin.WithVertical(ToMargin(Math.Max(0, rows - lastRow) * 100.0 / rows, playResY));
                 }
                 else
                 {
-                    p.Margin.Vertical = null; // libass centers the line, the margin says nothing
+                    p.Margin = p.Margin.WithVertical(null); // libass centers the line, the margin says nothing
                 }
 
                 applied = true;
@@ -316,23 +316,23 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 if (IsTopAlignment(alignment) && top.HasValue)
                 {
-                    p.Margin.Vertical = ToMargin(top.Value, playResY);
+                    p.Margin = p.Margin.WithVertical(ToMargin(top.Value, playResY));
                 }
                 else if (IsBottomAlignment(alignment) && top.HasValue && height.HasValue)
                 {
-                    p.Margin.Vertical = ToMargin(100.0 - (top.Value + height.Value), playResY);
+                    p.Margin = p.Margin.WithVertical(ToMargin(100.0 - (top.Value + height.Value), playResY));
                 }
                 else
                 {
-                    p.Margin.Vertical = null;
+                    p.Margin = p.Margin.WithVertical(null);
                 }
 
                 if (left.HasValue)
                 {
-                    p.Margin.Left = ToMargin(left.Value, playResX);
+                    p.Margin = p.Margin.WithLeft(ToMargin(left.Value, playResX));
                     if (width.HasValue)
                     {
-                        p.Margin.Right = ToMargin(100.0 - (left.Value + width.Value), playResX);
+                        p.Margin = p.Margin.WithRight(ToMargin(100.0 - (left.Value + width.Value), playResX));
                     }
                 }
 

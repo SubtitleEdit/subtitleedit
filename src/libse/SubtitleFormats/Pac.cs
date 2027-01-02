@@ -2194,7 +2194,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         p.Text = "{\\an8}" + p.Text;
                     }
 
-                    p.Margin.Vertical = verticalAlignment < 2 ? null : (verticalAlignment * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
+                    p.Margin = p.Margin.WithVertical(verticalAlignment < 2 ? null : (verticalAlignment * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%");
                 }
                 else if (verticalAlignment < 9)
                 {
@@ -2212,7 +2212,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
 
                     var linesAfter = 12 - verticalAlignment - Math.Max(1, Utilities.GetNumberOfLines(p.Text));
-                    p.Margin.Vertical = linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
+                    p.Margin = p.Margin.WithVertical(linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%");
                 }
                 else
                 {
@@ -2226,7 +2226,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
 
                     var linesAfter = 12 - verticalAlignment - Math.Max(1, Utilities.GetNumberOfLines(p.Text));
-                    p.Margin.Vertical = linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
+                    p.Margin = p.Margin.WithVertical(linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%");
                 }
 
                 // Remove position tags

@@ -62,7 +62,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             foreach (var p in subtitle.Paragraphs)
             {
-                p.Margin.Vertical = null;
+                p.Margin = p.Margin.WithVertical(null);
             }
         }
 

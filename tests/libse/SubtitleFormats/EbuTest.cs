@@ -307,8 +307,8 @@ public class EbuTest
     public void RemoveNativeFormatting_DropsBoxTagsAndTeletextRows()
     {
         var subtitle = new Subtitle();
-        subtitle.Paragraphs.Add(new Paragraph("<box>Hello world</box>", 1000, 3000) { Margin = { Vertical = "20" } });
-        subtitle.Paragraphs.Add(new Paragraph("<i>Second line</i>", 4000, 6000) { Margin = { Vertical = "18" } });
+        subtitle.Paragraphs.Add(new Paragraph("<box>Hello world</box>", 1000, 3000) { Margin = new Margin(vertical: "20") });
+        subtitle.Paragraphs.Add(new Paragraph("<i>Second line</i>", 4000, 6000) { Margin = new Margin(vertical: "18") });
 
         new Ebu().RemoveNativeFormatting(subtitle, new SubRip());
 

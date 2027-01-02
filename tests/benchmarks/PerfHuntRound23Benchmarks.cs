@@ -711,7 +711,7 @@ public class ToParagraphBenchmarks
             Region = l.Region,
             Effect = l.Effect,
             IsComment = l.IsComment,
-            Margin = { Left = l.MarginL, Right = l.MarginR, Vertical = l.MarginV },
+            Margin = new Margin(l.MarginL, l.MarginR, l.MarginV),
             NewSection = l.NewSection,
             Forced = l.Forced,
             Layer = l.Layer,

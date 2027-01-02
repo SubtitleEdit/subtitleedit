@@ -178,7 +178,7 @@ public static class PluginRequestHelper
             Region = p.Region,
             Effect = p.Effect,
             Extra = p.Extra,
-            Margin = { Left = p.MarginL, Right = p.MarginR, Vertical = p.MarginV },
+            Margin = new Margin(p.MarginL, p.MarginR, p.MarginV),
             Layer = p.Layer,
             IsComment = p.IsComment,
             Forced = p.Forced,

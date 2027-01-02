@@ -106,7 +106,6 @@ namespace Nikse.SubtitleEdit.Core.Common
             StartTime = startTime;
             EndTime = endTime;
             Text = text;
-            Margin = new Margin();
             Id = GenerateId();
         }
 
@@ -123,7 +122,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             Region = paragraph.Region;
             ImscImportedAlignment = paragraph.ImscImportedAlignment;
             NVivoHasExplicitEndTime = paragraph.NVivoHasExplicitEndTime;
-            Margin = new Margin(paragraph.Margin);
+            Margin = paragraph.Margin;
             Effect = paragraph.Effect;
             Layer = paragraph.Layer;
             Id = generateNewId ? GenerateId() : paragraph.Id;

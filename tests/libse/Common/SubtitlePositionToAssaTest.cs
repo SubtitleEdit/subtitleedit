@@ -159,7 +159,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void PacPercentageBecomesAMargin()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "16.6666666666667%" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = new Margin(vertical: "16.6666666666667%") });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, null));
 
@@ -169,7 +169,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void PacPercentageIsRemovedWhenPositionsAreOff()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "50%" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = new Margin(vertical: "50%") });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, null, false));
 
@@ -179,7 +179,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void EbuTeletextRowNearTheBottomLeavesTheRowsBelowItFree()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { Margin = { Vertical = "20" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { Margin = new Margin(vertical: "20") });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, MakeEbuHeader()));
 
@@ -191,7 +191,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void EbuTeletextRowNearTheTopIsMeasuredFromTheTop()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "3" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = new Margin(vertical: "3") });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, MakeEbuHeader()));
 
@@ -204,7 +204,7 @@ public class SubtitlePositionToAssaTest
     public void EbuTeletextRowIsNotLeftBehindAsAPixelMargin()
     {
         // A row number means nothing to libass - it used to move every line by a near random amount.
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "20" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = new Margin(vertical: "20") });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, MakeEbuHeader(), false));
 
@@ -214,7 +214,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void DvbTeletextRowNearTheBottomLeavesTheRowsBelowItFree()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { Margin = { Vertical = "20" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { Margin = new Margin(vertical: "20") });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, DvbTeletext.CreateHeader(888, "eng")));
 
@@ -260,7 +260,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void DvbTeletextRowIsNotLeftBehindAsAPixelMargin()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "20" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = new Margin(vertical: "20") });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, DvbTeletext.CreateHeader(888, "eng"), false));
 
@@ -270,7 +270,7 @@ public class SubtitlePositionToAssaTest
     [Fact]
     public void AssaMarginsAreLeftAlone()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "60" } });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = new Margin(vertical: "60") });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, AdvancedSubStationAlphaHeader));
 

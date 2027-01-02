@@ -37,7 +37,7 @@ public class SubtitlePositionEbuJustificationTest
             settings.EbuStlNewLineRows = 2;
             var header = MakeStlHeader();
             var subtitle = new Subtitle { Header = header };
-            subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000) { Margin = { Vertical = teletextRow } });
+            subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000) { Margin = new Margin(vertical: teletextRow) });
 
             SubtitlePositionToAssa.ApplyPositions(subtitle, header, usePositions);
 

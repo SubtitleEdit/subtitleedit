@@ -1956,17 +1956,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
 
                             if (!string.IsNullOrEmpty(marginL))
                             {
-                                p.Margin.Left = marginL;
+                                p.Margin = p.Margin.WithLeft(marginL);
                             }
 
                             if (!string.IsNullOrEmpty(marginR))
                             {
-                                p.Margin.Right = marginR;
+                                p.Margin = p.Margin.WithRight(marginR);
                             }
 
                             if (!string.IsNullOrEmpty(marginV))
                             {
-                                p.Margin.Vertical = marginV;
+                                p.Margin = p.Margin.WithVertical(marginV);
                             }
 
                             if (!string.IsNullOrEmpty(effect))

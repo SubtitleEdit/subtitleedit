@@ -1391,7 +1391,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 if (!keepRows)
                 {
-                    p.Margin.Vertical = null;
+                    p.Margin = p.Margin.WithVertical(null);
                 }
             }
         }
@@ -1423,7 +1423,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         Text = tti.TextField,
                         StartTime = new TimeCode(tti.TimeCodeInHours, tti.TimeCodeInMinutes, tti.TimeCodeInSeconds, tti.TimeCodeInMilliseconds),
                         EndTime = new TimeCode(tti.TimeCodeOutHours, tti.TimeCodeOutMinutes, tti.TimeCodeOutSeconds, tti.TimeCodeOutMilliseconds),
-                        Margin = { Vertical = tti.VerticalPosition.ToString(CultureInfo.InvariantCulture) }
+                        Margin = new Margin(vertical: tti.VerticalPosition.ToString(CultureInfo.InvariantCulture))
                     };
 
                     if (Math.Abs(p.StartTime.TotalMilliseconds) < 0.01 && Math.Abs(p.EndTime.TotalMilliseconds) < 0.01)

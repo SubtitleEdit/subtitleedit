@@ -100,7 +100,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     p.Text = p.Text.Replace("<box>", string.Empty).Replace("</box>", string.Empty);
                 }
 
-                p.Margin.Vertical = null;
+                p.Margin = p.Margin.WithVertical(null);
                 p.Region = null;
             }
         }
@@ -1192,7 +1192,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var paragraph = new Paragraph(begin, end, text);
                 if (row >= 1)
                 {
-                    paragraph.Margin.Vertical = row.ToString(CultureInfo.InvariantCulture);
+                    paragraph.Margin = paragraph.Margin.WithVertical(row.ToString(CultureInfo.InvariantCulture));
                 }
 
                 if (regionId != null)

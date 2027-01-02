@@ -181,7 +181,7 @@ public class ManzanitaTeletextTest
         var subtitle = MakeSubtitle(
             new Paragraph("First line" + Environment.NewLine + "Second line", 1000, 3000)
             {
-                Margin = { Vertical = "5" },
+                Margin = new Margin(vertical: "5"),
             });
 
         var paragraphs = WriteAndRead(subtitle)[888];
@@ -198,7 +198,7 @@ public class ManzanitaTeletextTest
         var subtitle = MakeSubtitle(
             new Paragraph("First line" + Environment.NewLine + "Second line", 1000, 3000)
             {
-                Margin = { Vertical = "1" },
+                Margin = new Margin(vertical: "1"),
             });
 
         var paragraphs = WriteAndRead(subtitle)[888];
@@ -214,7 +214,7 @@ public class ManzanitaTeletextTest
         var subtitle = MakeSubtitle(
             new Paragraph("First line" + Environment.NewLine + "Second line", 1000, 3000)
             {
-                Margin = { Vertical = "23" },
+                Margin = new Margin(vertical: "23"),
             });
 
         var paragraphs = WriteAndRead(subtitle)[888];

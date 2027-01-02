@@ -17,18 +17,36 @@ public class ParagraphMarginTest
     [Fact]
     public void CopyHasItsOwnMargins()
     {
-        var original = new Paragraph("Hi", 0, 1000) { Margin = { Left = "1", Right = "2", Vertical = "3" } };
+        var original = new Paragraph("Hi", 0, 1000) { Margin = new Margin("1", "2", "3") };
 
         var copy = new Paragraph(original);
-        Assert.Equal("1", copy.Margin.Left);
-        Assert.Equal("2", copy.Margin.Right);
-        Assert.Equal("3", copy.Margin.Vertical);
+        Assert.Equal(original.Margin, copy.Margin);
 
-        copy.Margin.Left = "10";
-        copy.Margin.Right = "20";
-        copy.Margin.Vertical = "30";
-        Assert.Equal("1", original.Margin.Left);
-        Assert.Equal("2", original.Margin.Right);
-        Assert.Equal("3", original.Margin.Vertical);
+        copy.Margin = copy.Margin.WithVertical("30");
+        Assert.Equal(new Margin("1", "2", "30"), copy.Margin);
+        Assert.Equal(new Margin("1", "2", "3"), original.Margin);
+    }
+
+    [Fact]
+    public void WithMethodsChangeOnlyTheirOwnMargin()
+    {
+        var margin = new Margin("1", "2", "3");
+
+        Assert.Equal(new Margin("10", "2", "3"), margin.WithLeft("10"));
+        Assert.Equal(new Margin("1", "20", "3"), margin.WithRight("20"));
+        Assert.Equal(new Margin("1", "2", "30"), margin.WithVertical("30"));
+        Assert.Equal(new Margin("1", "2"), margin.WithVertical(null));
+    }
+
+    [Fact]
+    public void EqualityComparesAllMargins()
+    {
+        var margin = new Margin("1", "2", "3");
+
+        Assert.True(margin == new Margin("1", "2", "3"));
+        Assert.Equal(margin.GetHashCode(), new Margin("1", "2", "3").GetHashCode());
+        Assert.True(margin != margin.WithLeft("0"));
+        Assert.True(margin != margin.WithRight("0"));
+        Assert.True(margin != margin.WithVertical("0"));
     }
 }

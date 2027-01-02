@@ -207,7 +207,7 @@ public sealed class PluginToolLifecycleTests : IDisposable
         _vm = (MainViewModel)view.DataContext!;
         _vm.SelectedSubtitleFormat = _vm.SubtitleFormats.First(f => f is Ebu);
         _vm.Subtitles.Clear();
-        _vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph("Before", 36_000_000, 36_000_209) { Margin = { Vertical = "22" } }, null!) { Number = 1 });
+        _vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph("Before", 36_000_000, 36_000_209) { Margin = new Margin(vertical: "22") }, null!) { Number = 1 });
         var subtitle = (Subtitle)typeof(MainViewModel).GetField("_subtitle", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_vm)!;
         subtitle.Header = Header;
         Se.Settings.General.UseFrameMode = true;

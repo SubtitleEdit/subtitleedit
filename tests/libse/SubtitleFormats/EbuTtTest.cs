@@ -102,7 +102,7 @@ public class EbuTtTest
             Configuration.Settings.SubtitleSettings.EbuStlTeletextUseDoubleHeight = true;
 
             var sub = new Subtitle { Header = TeletextStlHeader() };
-            sub.Paragraphs.Add(new Paragraph("Row twenty line", 0, 3000) { Margin = { Vertical = "20" } });
+            sub.Paragraphs.Add(new Paragraph("Row twenty line", 0, 3000) { Margin = new Margin(vertical: "20") });
 
             var format = new EbuTt();
             var raw = sub.ToText(format);
@@ -307,7 +307,7 @@ public class EbuTtTest
     {
         // Converting EBU STL -> EBU-TT must not strip what EBU-TT can carry.
         var sub = new Subtitle { Header = TeletextStlHeader() };
-        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { Margin = { Vertical = "18" } });
+        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { Margin = new Margin(vertical: "18") });
 
         new Ebu().RemoveNativeFormatting(sub, new EbuTt());
 
@@ -447,7 +447,7 @@ public class EbuTtTest
     public void EbuTtToOtherFormatStripsTeletextExtras()
     {
         var sub = new Subtitle();
-        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { Margin = { Vertical = "18" }, Region = "rowRegion18" });
+        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { Margin = new Margin(vertical: "18"), Region = "rowRegion18" });
 
         new EbuTt().RemoveNativeFormatting(sub, new Ebu());
         Assert.Equal("<box>Boxed</box>", sub.Paragraphs[0].Text);
