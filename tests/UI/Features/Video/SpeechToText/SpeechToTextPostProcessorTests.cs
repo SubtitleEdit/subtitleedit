@@ -378,4 +378,17 @@ public class SpeechToTextQualityReportTests
     }
 
     private static string Flatten(string text) => text.Replace(System.Environment.NewLine, " ");
+
+    [Theory]
+    [InlineData("Thank you for watching.", true)]
+    [InlineData("Thank you for watching!\nPlease subscribe!", true)]
+    [InlineData("Subtitles by Amara.org community", true)]
+    [InlineData("Transcript by Rev.com", true)]
+    [InlineData("Transcript shows he lied under oath.", false)]
+    [InlineData("Subtitles by default are off.", false)]
+    public void IsKnownHallucinationMatchesExpected(string text, bool expected)
+    {
+        Assert.Equal(expected, SpeechToTextQualityReport.IsKnownHallucination(text));
+        Assert.False(SpeechToTextQualityReport.IsNonSpeechLine(text));
+    }
 }

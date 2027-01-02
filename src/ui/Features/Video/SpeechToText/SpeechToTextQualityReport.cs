@@ -78,6 +78,8 @@ public class SpeechToTextQualityReport
     // whitespace. A bracketed speaker tag followed by real speech is kept.
     private static readonly Regex NonSpeechRegex = new(@"^\s*(?:(?:\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|<[^>]*>|[♪♫♬¶]+)[\s.,!?\-–—…]*)+$", RegexOptions.Compiled);
 
+    private static readonly Regex KnownHallucinationRegex = new(@"^(?:thanks?\s+you\b\s+for\s+watching[.!?\s]*|please\s+subscribe[.!?\s]*|(?:(?:subtitles?|transcript|transcribed)\s+by\s+(?:amara(?:\.org)?|opensubtitles(?:\.org)?|subscene|addic7ed|yify|rev(?:\.com)?)\b[^\r\n]{0,40})|amara\.org\b[^\r\n]{0,40})+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
     public static bool IsNonSpeechLine(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
@@ -92,6 +94,17 @@ public class SpeechToTextQualityReport
         }
 
         return NonSpeechRegex.IsMatch(noHtml);
+    }
+
+    public static bool IsKnownHallucination(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var noHtml = HtmlUtil.RemoveHtmlTags(text, true).Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ").Trim();
+        return KnownHallucinationRegex.IsMatch(noHtml);
     }
 
     public static string NormalizeForRepeat(string text)
