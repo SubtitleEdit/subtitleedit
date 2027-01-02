@@ -199,6 +199,7 @@ public partial class VisualSyncViewModel : ObservableObject
     {
         _frameGrid = null;
         AudioVisualizerLeft.GetExactFrameGrid = AudioVisualizerRight.GetExactFrameGrid = () => _frameGrid;
+        VideoPlayerControlLeft.GetExactFrameGrid = VideoPlayerControlRight.GetExactFrameGrid = () => _frameGrid;
         if (string.IsNullOrEmpty(videoFileName))
         {
             VideoInfo = Se.Language.General.NoVideoLoaded;

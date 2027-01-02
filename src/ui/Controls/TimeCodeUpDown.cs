@@ -20,6 +20,9 @@ namespace Nikse.SubtitleEdit.Controls
 {
     public class TimeCodeUpDown : TemplatedControl
     {
+        internal Func<Logic.Media.VariableFrameGrid?>? GetExactFrameGrid { get; init; }
+        internal bool PreciseFramePosition { get; init; }
+        private double VideoOffsetMs => UseVideoOffset ? Se.Settings.General.CurrentVideoOffsetInMs : 0;
         public bool UseVideoOffset { get; set; } = false;
 
         internal bool IsCompact { get; init; }
@@ -463,10 +466,10 @@ namespace Nikse.SubtitleEdit.Controls
             _textBox.CaretIndex = caret;
 
             // Empty or a lone minus is half-typed: keep the value until there is a number.
-            if (FrameNumbers.TryParse(_textBuffer, out var frameTime))
+            if (FrameNumbers.TryParse(_textBuffer, GetExactFrameGrid?.Invoke(), out var frameTime, PreciseFramePosition, VideoOffsetMs))
             {
                 _isUpdatingFromValue = true;
-                SetValue(ValueProperty, RemoveVideoOffset(frameTime));
+                SetValue(ValueProperty, frameTime);
                 _isUpdatingFromValue = false;
             }
         }
@@ -556,9 +559,14 @@ namespace Nikse.SubtitleEdit.Controls
             }
 
             // In frame numbers mode a bare number is a frame number, as shown.
-            if (Se.Settings.General.UseFrameNumbers && FrameNumbers.TryParse(text, out var frameTime))
+            if (Se.Settings.General.UseFrameNumbers && (text.All(char.IsAsciiDigit) || text.StartsWith('+')))
             {
-                value = RemoveVideoOffset(isNegative ? frameTime.Negate() : frameTime);
+                if (!FrameNumbers.TryParse(isNegative ? "-" + text : text, GetExactFrameGrid?.Invoke(), out var frameTime, PreciseFramePosition, VideoOffsetMs))
+                {
+                    return false;
+                }
+
+                value = frameTime;
                 return true;
             }
 
@@ -763,8 +771,29 @@ namespace Nikse.SubtitleEdit.Controls
             if (Se.Settings.General.UseFrameNumbers)
             {
                 // One frame per step, wherever the caret is.
-                var frame = FrameNumbers.FromMilliseconds(newVal.TotalMilliseconds);
-                newVal = TimeSpan.FromMilliseconds(FrameNumbers.ToMilliseconds(frame + delta));
+                if (GetExactFrameGrid?.Invoke() is { } grid && newVal >= TimeSpan.Zero)
+                {
+                    if (PreciseFramePosition)
+                    {
+                        newVal = TimeSpan.FromSeconds(grid.Step(newVal.TotalSeconds, delta));
+                    }
+                    else
+                    {
+                        var frame = FrameNumbers.FromMilliseconds(newVal.TotalMilliseconds, grid);
+                        var last = grid.EndSeconds.HasValue ? grid.Count : grid.Count - 1;
+                        if (frame + delta < 0 || frame + delta > last)
+                        {
+                            return;
+                        }
+
+                        newVal = FrameNumbers.FrameTime(grid, frame + delta);
+                    }
+                }
+                else
+                {
+                    var frame = FrameNumbers.FromMilliseconds(newVal.TotalMilliseconds);
+                    newVal = TimeSpan.FromMilliseconds(FrameNumbers.ToMilliseconds(frame + delta));
+                }
             }
             else if (PartIndexAt(caret) == 0)
             {
@@ -856,14 +885,17 @@ namespace Nikse.SubtitleEdit.Controls
 
         private string FormatTime(TimeSpan time)
         {
-            if (UseVideoOffset && Se.Settings.General.CurrentVideoOffsetInMs != 0)
-            {
-                time = TimeSpan.FromMilliseconds(time.TotalMilliseconds + Se.Settings.General.CurrentVideoOffsetInMs);
-            }
-
             if (Se.Settings.General.UseFrameNumbers)
             {
-                return FrameNumbers.Format(time);
+                var grid = GetExactFrameGrid?.Invoke();
+                return PreciseFramePosition
+                    ? FrameNumbers.FormatPosition(time.TotalSeconds, grid, VideoOffsetMs)
+                    : FrameNumbers.Format(time.TotalMilliseconds, grid, VideoOffsetMs);
+            }
+
+            if (VideoOffsetMs != 0)
+            {
+                time = TimeSpan.FromMilliseconds(time.TotalMilliseconds + VideoOffsetMs);
             }
 
             // A negative time span has negative parts throughout, which TimeCode renders as a single

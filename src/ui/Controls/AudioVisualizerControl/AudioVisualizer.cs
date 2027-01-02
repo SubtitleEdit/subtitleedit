@@ -604,7 +604,7 @@ public partial class AudioVisualizer : Control
     /// <summary>
     /// The peaks on the SMPTE drop frame time line (every 1001st peak dropped). For peaks that
     /// replace the ones on show while SMPTE timing is on - <see cref="UseSmpteDropFrameTime"/>
-    /// would compress the shot changes and the spectrogram a second time.
+    /// would compress the spectrogram a second time.
     /// </summary>
     public static WavePeakData2 ToSmpteDropFrameTime(WavePeakData2 wavePeaks)
     {
@@ -630,11 +630,6 @@ public partial class AudioVisualizer : Control
         if (WavePeaks != null)
         {
             WavePeaks = ToSmpteDropFrameTime(WavePeaks);
-
-            if (_shotChanges?.Count > 0)
-            {
-                _shotChanges = _shotChanges.Select(sc => Math.Round(sc /= 1.001, 3, MidpointRounding.AwayFromZero)).ToList();
-            }
 
             // The spectrogram is drawn from StartPositionSeconds / SampleDuration, and
             // StartPositionSeconds is now SMPTE-compressed - so compress the column duration
@@ -3222,7 +3217,8 @@ public partial class AudioVisualizer : Control
         double ZoomFactor,
         int SampleRate,
         double VideoOffsetMs,
-        double FrameNumbersFrameRate);
+        double FrameNumbersFrameRate,
+        VariableFrameGrid? Grid);
 
     // Zero unless the ruler shows frame numbers; else the frame rate they are counted at, so a
     // mode or frame rate change rebuilds the cached labels.
@@ -3256,7 +3252,7 @@ public partial class AudioVisualizer : Control
             renderCtx.ZoomFactor,
             renderCtx.SampleRate,
             Se.Settings.General.CurrentVideoOffsetInMs,
-            TimeLabelFrameNumbersFrameRate);
+            TimeLabelFrameNumbersFrameRate, ExactFrameGrid);
 
         if (!_timeLineCacheValid || !_timeLineCacheKey.Equals(cacheKey))
         {
@@ -3328,18 +3324,16 @@ public partial class AudioVisualizer : Control
 
     private readonly Pen _paintTimeLine = new Pen(Brushes.Gray, 1);
 
-    private protected static string GetDisplayTime(double seconds)
+    internal string GetDisplayTime(double seconds)
     {
-        if (Math.Abs(Se.Settings.General.CurrentVideoOffsetInMs) > 0.00001)
-        {
-            seconds = seconds + Se.Settings.General.CurrentVideoOffsetInMs / 1000.0;
-        }
-
         // The ticks stay on whole seconds; each is labeled with the frame it falls on (#15603).
+        var offsetMs = Se.Settings.General.CurrentVideoOffsetInMs;
         if (Se.Settings.General.UseFrameNumbers)
         {
-            return FrameNumbers.Format(seconds * 1000.0);
+            return FrameNumbers.FormatPosition(seconds, ExactFrameGrid, offsetMs);
         }
+
+        seconds += offsetMs / 1000.0;
 
         // SE 4 parity: zero-pad minutes/hours so the labels keep a stable width across the
         // ruler (e.g. "02:05" instead of "2:05", "01:23:45" instead of "1:23:45").
@@ -4446,6 +4440,11 @@ public partial class AudioVisualizer : Control
             ? FrameNumbers.Format(milliseconds)
             : new TimeCode(milliseconds).ToShortDisplayString();
     }
+    internal string FormatSelectionDuration(TimeSpan start, TimeSpan end) =>
+        Se.Settings.General.UseFrameNumbers && ExactFrameGrid is { } grid
+            ? FrameNumbers.Count(start, end, grid).ToString(CultureInfo.InvariantCulture)
+            : FormatDurationLabel((end - start).TotalMilliseconds);
+
     private readonly Dictionary<double, string> _footerCpsCache = new(256);
 
     private protected string GetCachedNumberAndDurationLabel(SubtitleLineViewModel paragraph)
@@ -4454,6 +4453,11 @@ public partial class AudioVisualizer : Control
         // via Configuration.Settings.General.CurrentFrameRate, so the same duration maps to a
         // different label after the user changes the project frame rate.
         var frameMode = Se.Settings.General.UseFrameMode;
+        if (Se.Settings.General.UseFrameNumbers && ExactFrameGrid is { } grid)
+        {
+            return $"#{paragraph.Number}  {FrameNumbers.Count(paragraph.StartTime, paragraph.EndTime, grid)}";
+        }
+
         var key = (paragraph.Number,
                    (long)paragraph.Duration.TotalMilliseconds,
                    frameMode,
@@ -5150,7 +5154,7 @@ public partial class AudioVisualizer : Control
         }
 
         // Same time code mode formatting as the paragraph footer (see DrawParagraphFooter).
-        var durationText = GetCachedParagraphText(FormatDurationLabel(durationMs));
+        var durationText = GetCachedParagraphText(FormatSelectionDuration(NewSelectionParagraph.StartTime, NewSelectionParagraph.EndTime));
         if (durationText.Width >= currentRegionWidth - 4)
         {
             return;

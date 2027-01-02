@@ -13466,6 +13466,12 @@ public partial class MainViewModel :
     /// </summary>
     partial void OnIsSmpteTimingEnabledChanged(bool value)
     {
+        // Change the clock once, independently of when the audio peaks arrive.
+        if (AudioVisualizer is { ShotChanges.Count: > 0 } waveform)
+        {
+            waveform.ShotChanges = value ? ToEditorShotChanges(waveform.ShotChanges) : ToMediaShotChanges(waveform.ShotChanges);
+        }
+
         SetVideoFrameTimes(_videoFrameTimes);
         Se.Settings.General.CurrentVideoIsSmpte = value;
         Configuration.Settings.General.CurrentVideoIsSmpte = value;
@@ -13544,7 +13550,7 @@ public partial class MainViewModel :
 
             InitializeWaveformDisplayMode();
 
-            AudioVisualizer.ShotChanges = ShotChangesHelper.FromDisk(_videoFileName, _audioTrack?.FfIndex ?? -1);
+            AudioVisualizer.ShotChanges = ToEditorShotChanges(ShotChangesHelper.FromDisk(_videoFileName, _audioTrack?.FfIndex ?? -1));
             UpdateShotChangesListMenuItem();
             if (AudioVisualizer.ShotChanges.Count == 0)
             {
@@ -14763,7 +14769,7 @@ public partial class MainViewModel :
             return;
         }
 
-        var result = await ShowDialogAsync<ShotChangesWindow, ShotChangesViewModel>(vm => { vm.Initialize(_videoFileName); });
+        var result = await ShowDialogAsync<ShotChangesWindow, ShotChangesViewModel>(vm => vm.Initialize(_videoFileName, () => ExactFrameGrid, IsSmpteTimingEnabled));
 
         if (result.OkPressed && result.FfmpegLines.Count > 0)
         {
@@ -14791,7 +14797,7 @@ public partial class MainViewModel :
             return;
         }
 
-        var result = await ShowDialogAsync<ShotChangeListWindow, ShotChangeListViewModel>(vm => { vm.Initialize(AudioVisualizer?.ShotChanges ?? new List<double>(), _videoFileName); });
+        var result = await ShowDialogAsync<ShotChangeListWindow, ShotChangeListViewModel>(vm => { vm.Initialize(AudioVisualizer?.ShotChanges ?? new List<double>(), _videoFileName, ExactFrameGrid); });
 
         if (result.OKProssed && AudioVisualizer != null)
         {
@@ -22654,6 +22660,7 @@ public partial class MainViewModel :
         var parent = (Control)control.Parent!;
 
         _fullScreenVideoPlayerControl = InitVideoPlayer.MakeVideoPlayer();
+        _fullScreenVideoPlayerControl.GetExactFrameGrid = () => ExactFrameGrid;
         _fullScreenVideoPlayerControl.VideoFileNameSuffix = GetVideoFileNameSuffix;
         _fullScreenVideoPlayerControl.IsFullScreen = true;
         _fullScreenVideoPlayerControl.PreviousSubtitleCommand = PlayPreviousCommand;
@@ -29528,6 +29535,13 @@ public partial class MainViewModel :
         });
     }
 
+    // Disk timestamps are shared by both clock modes and always use media seconds.
+    private static List<double> ToMediaShotChanges(List<double> seconds) =>
+        seconds.ConvertAll(t => t * SmpteTiming.Factor);
+
+    private List<double> ToEditorShotChanges(List<double> seconds) =>
+        IsSmpteTimingEnabled ? seconds.ConvertAll(t => t / SmpteTiming.Factor) : seconds;
+
     /// <summary>
     /// Shot changes are kept per video on disk and reloaded with it, so every edit must be written
     /// back - otherwise it is silently lost the next time the video is opened.
@@ -29550,7 +29564,8 @@ public partial class MainViewModel :
             }
             else
             {
-                ShotChangesHelper.SaveShotChanges(_videoFileName, shotChanges, _audioTrack?.FfIndex ?? -1);
+                var mediaTimes = IsSmpteTimingEnabled ? ToMediaShotChanges(shotChanges) : shotChanges;
+                ShotChangesHelper.SaveShotChanges(_videoFileName, mediaTimes, _audioTrack?.FfIndex ?? -1);
             }
         }
     }
@@ -33001,7 +33016,7 @@ public partial class MainViewModel :
             // while the same video's edited shot changes remain valid (#17790).
             if (AudioVisualizer != null && CanUpdateShotChanges(request))
             {
-                AudioVisualizer.ShotChanges = cached.ShotChanges;
+                AudioVisualizer.ShotChanges = ToEditorShotChanges(cached.ShotChanges);
                 UpdateShotChangesListMenuItem();
                 _updateAudioVisualizer = true;
             }
@@ -33054,7 +33069,7 @@ public partial class MainViewModel :
 
             if (CanUpdateShotChanges(request))
             {
-                AudioVisualizer.ShotChanges = cached.ShotChanges;
+                AudioVisualizer.ShotChanges = ToEditorShotChanges(cached.ShotChanges);
                 UpdateShotChangesListMenuItem();
                 if (AudioVisualizer.ShotChanges.Count == 0)
                 {
@@ -34252,7 +34267,7 @@ public partial class MainViewModel :
         {
             if (CanUpdateShotChanges(request) && AudioVisualizer != null)
             {
-                AudioVisualizer.ShotChanges = snapshot;
+                AudioVisualizer.ShotChanges = ToEditorShotChanges(snapshot);
                 _updateAudioVisualizer = true;
             }
 
@@ -34289,10 +34304,16 @@ public partial class MainViewModel :
 
     internal void SetVideoFrameTimes(List<double>? times)
     {
+        var previous = _exactFrameGrid;
         _videoFrameTimes = times;
         _exactFrameGrid = times is { Count: > 1 }
-            ? new VariableFrameGrid(times, FrameGridOffsetSeconds, IsSmpteTimingEnabled)
+            ? new VariableFrameGrid(times, FrameGridOffsetSeconds, IsSmpteTimingEnabled, _mediaInfo?.Duration?.TotalSeconds ?? 0)
             : null;
+        if (previous != _exactFrameGrid && Se.Settings.General.UseFrameNumbers)
+        {
+            RefreshTimeFields();
+        }
+
         _updateAudioVisualizer = true;
         AudioVisualizer?.InvalidateVisual();
     }
@@ -39479,7 +39500,7 @@ public partial class MainViewModel :
         try
         {
             _timingRefresh.Refresh(Subtitles, string.IsNullOrEmpty(_videoFileName) ? null : AudioVisualizer?.ShotChanges,
-                ShowColumnShotIn, ShowColumnShotOut, Se.Settings.Assa.HideLayersFromSubtitleGrid ? _visibleLayers : null);
+                ShowColumnShotIn, ShowColumnShotOut, Se.Settings.Assa.HideLayersFromSubtitleGrid ? _visibleLayers : null, ExactFrameGrid);
         }
         catch
         {
@@ -41040,11 +41061,8 @@ public partial class MainViewModel :
     /// Re-renders every time code after the time code mode changed (time, frames or frame
     /// numbers) - the grid rows, the edit boxes and the waveform only re-format on a value change.
     /// </summary>
-    private void RefreshTimeCodeDisplay()
+    private void RefreshTimeFields()
     {
-        var general = Se.Settings.General;
-        Configuration.Settings.General.UseTimeFormatHHMMSSFF = general.UseFrameMode;
-
         foreach (var s in Subtitles)
         {
             s.RefreshTimeCodes();
@@ -41053,6 +41071,14 @@ public partial class MainViewModel :
         EditBoxStartTimeUpDown?.RefreshDisplayFormat();
         EditBoxEndTimeUpDown?.RefreshDisplayFormat();
         EditBoxDurationUpDown?.RefreshDisplayFormat();
+    }
+
+    private void RefreshTimeCodeDisplay()
+    {
+        var general = Se.Settings.General;
+        Configuration.Settings.General.UseTimeFormatHHMMSSFF = general.UseFrameMode;
+
+        RefreshTimeFields();
         RefreshVideoSeekAmounts();
         AutoFitColumns();
         UpdateTimeCodeModeText();

@@ -73,6 +73,30 @@ public class MainWaveformLoadTests
     }
 
     [AvaloniaFact]
+    public void SmpteShotChanges_PreservePrecisionAcrossClockChangesAndPeakLoads()
+    {
+        var (window, vm) = CreateMainViewModel();
+        try
+        {
+            var av = vm.AudioVisualizer!;
+            av.ShotChanges = [3603.725125];
+            vm.IsSmpteTimingEnabled = true;
+            Assert.Equal(3600.125, Assert.Single(av.ShotChanges), 9);
+            av.WavePeaks = new WavePeakData2(100, []);
+            av.UseSmpteDropFrameTime();
+            Assert.Equal(3600.125, Assert.Single(av.ShotChanges), 9);
+            vm.IsSmpteTimingEnabled = false;
+            Assert.Equal(3603.725125, Assert.Single(av.ShotChanges), 9);
+        }
+        finally
+        {
+            vm.IsSmpteTimingEnabled = false;
+            window.SuppressSaveChangesPromptOnClose(vm);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task MissingWaveform_RestoresSavedShotChangesOnFirstOpen()
     {
         using var settings = new SettingsScope("Waveform.WaveformAutoGenerate");

@@ -62,6 +62,7 @@ public static class InitVideoPlayer
         mainGrid.AddHandler(DragDrop.DropEvent, vm.VideoOnDrop, RoutingStrategies.Bubble);
 
         var control = MakeVideoPlayer();
+        control.GetExactFrameGrid = () => vm.ExactFrameGrid;
         control.VideoFileNameSuffix = vm.GetVideoFileNameSuffix;
         control.IsFullScreenChanged += isFullScreen =>
         {

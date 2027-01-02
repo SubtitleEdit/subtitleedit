@@ -87,7 +87,7 @@ internal sealed class SubtitleTimingRefresh
     }
 
     public void Refresh(ObservableCollection<SubtitleLineViewModel> rows, List<double>? cuts,
-        bool showIn, bool showOut, HashSet<int>? layers)
+        bool showIn, bool showOut, HashSet<int>? layers, VariableFrameGrid? grid = null)
     {
         if (_refreshing)
         {
@@ -95,7 +95,7 @@ internal sealed class SubtitleTimingRefresh
             return;
         }
 
-        var inputs = Inputs.Capture(cuts, showIn, showOut, layers);
+        var inputs = Inputs.Capture(cuts, showIn, showOut, layers, grid);
         var full = _full || inputs != _previous;
         if (!full && _count == 0)
         {
@@ -181,7 +181,7 @@ internal sealed class SubtitleTimingRefresh
     private readonly record struct Inputs(List<double>? Cuts, int CutCount, HashSet<int>? Layers,
         bool Smpte, Zone? In, Zone? Out)
     {
-        public static Inputs Capture(List<double>? cuts, bool showIn, bool showOut, HashSet<int>? layers)
+        public static Inputs Capture(List<double>? cuts, bool showIn, bool showOut, HashSet<int>? layers, VariableFrameGrid? grid = null)
         {
             if (!showIn && !showOut)
             {
@@ -192,9 +192,9 @@ internal sealed class SubtitleTimingRefresh
             var p = settings.BeautifyTimeCodes.Profile;
             var fps = settings.General.CurrentFrameRate;
             return new(cuts, cuts?.Count ?? 0, layers, settings.General.CurrentVideoIsSmpte,
-                showIn ? new Zone(fps, p.InCuesGap, p.InCuesLeftGreenZone, p.InCuesLeftRedZone,
+                showIn ? new Zone(grid, fps, p.InCuesGap, p.InCuesLeftGreenZone, p.InCuesLeftRedZone,
                     p.InCuesRightRedZone, p.InCuesRightGreenZone) : null,
-                showOut ? new Zone(fps, -p.OutCuesGap, p.OutCuesLeftGreenZone, p.OutCuesLeftRedZone,
+                showOut ? new Zone(grid, fps, -p.OutCuesGap, p.OutCuesLeftGreenZone, p.OutCuesLeftRedZone,
                     p.OutCuesRightRedZone, p.OutCuesRightGreenZone) : null);
         }
 
@@ -212,7 +212,7 @@ internal sealed class SubtitleTimingRefresh
         }
     }
 
-    private readonly record struct Zone(double Fps, int Gap, int LeftGreen, int LeftRed, int RightRed, int RightGreen)
+    private readonly record struct Zone(VariableFrameGrid? Grid, double Fps, int Gap, int LeftGreen, int LeftRed, int RightRed, int RightGreen)
     {
         // Display at least one second either side, even for narrow warning zones.
         public int MaxFrames { get; } = Math.Max((int)Math.Ceiling(Fps), Math.Max(
@@ -252,7 +252,7 @@ internal sealed class SubtitleTimingRefresh
                 i--;
             }
 
-            if (!ShotChangesHelper.TryGetOffsetFromCut(_cuts[i], ms, z.Fps, z.MaxFrames, out var offset, out var frames))
+            if (!ShotChangesHelper.TryGetOffsetFromCut(_cuts[i], ms, z.Fps, z.MaxFrames, out var offset, out var frames, z.Grid))
             {
                 return (double.NaN, 0, false);
             }

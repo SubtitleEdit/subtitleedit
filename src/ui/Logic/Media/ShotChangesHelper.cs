@@ -604,13 +604,14 @@ public class ShotChangesHelper
     }
 
     internal static bool TryGetOffsetFromCut(double cutSeconds, double cueMs, double frameRate,
-        int maxDistanceFrames, out double offsetMs, out int offsetFrames)
+        int maxDistanceFrames, out double offsetMs, out int offsetFrames, VariableFrameGrid? grid = null)
     {
         offsetMs = 0;
         offsetFrames = 0;
         var shotChangeMs = cutSeconds * 1000.0;
-        var frames = SubtitleFormat.MillisecondsToFrames(cueMs, frameRate) -
-                     SubtitleFormat.MillisecondsToFrames(shotChangeMs, frameRate);
+        var frames = grid != null
+            ? FrameNumbers.FromMilliseconds(cueMs, grid) - grid.Nearest(cutSeconds)
+            : SubtitleFormat.MillisecondsToFrames(cueMs, frameRate) - SubtitleFormat.MillisecondsToFrames(shotChangeMs, frameRate);
         if (Math.Abs(frames) > maxDistanceFrames)
         {
             return false;

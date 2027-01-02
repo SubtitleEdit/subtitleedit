@@ -808,7 +808,7 @@ public class BinaryEditWindow : Window
             Header = Se.Language.General.Show,
             Width = new GridLength(120), // was Auto; TableView treats Auto as star
             MinWidth = 100,
-            Binding = new Binding(nameof(BinarySubtitleItem.StartTime)) { Converter = new TimeSpanToDisplayFullConverter() },
+            Binding = new Binding(nameof(BinarySubtitleItem.StartTime)) { Converter = new TimeSpanToDisplayFullConverter { GetExactFrameGrid = () => vm.ExactFrameGrid } },
             CellTheme = UiUtil.TableViewCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
         });
@@ -818,7 +818,8 @@ public class BinaryEditWindow : Window
             Header = Se.Language.General.Duration,
             Width = new GridLength(90), // was Auto; TableView treats Auto as star
             MinWidth = 60,
-            Binding = new Binding(nameof(BinarySubtitleItem.Duration)) { Converter = new TimeSpanToDisplayShortConverter() },
+            Binding = TimeSpanToDisplayShortConverter.IntervalBinding(nameof(BinarySubtitleItem.StartTime),
+                nameof(BinarySubtitleItem.Duration), new TimeSpanToDisplayShortConverter(), () => vm.ExactFrameGrid),
             CellTheme = UiUtil.TableViewCellTheme,
             HeaderTheme = UiUtil.TableViewColumnHeaderTheme,
         });
@@ -885,6 +886,8 @@ public class BinaryEditWindow : Window
 
         var startTimeUpDown = new TimeCodeUpDown
         {
+            GetExactFrameGrid = () => vm.ExactFrameGrid,
+            UseVideoOffset = true,
             VerticalAlignment = VerticalAlignment.Center,
             DataContext = vm,
             [!TimeCodeUpDown.ValueProperty] = new Binding($"{nameof(vm.SelectedSubtitle)}.{nameof(BinarySubtitleItem.StartTime)}") { Mode = BindingMode.TwoWay },
@@ -892,9 +895,17 @@ public class BinaryEditWindow : Window
 
         var durationUpDown = new SecondsUpDown
         {
+            GetExactFrameGrid = () => vm.ExactFrameGrid,
+            [!SecondsUpDown.FrameStartProperty] = new Binding($"{nameof(vm.SelectedSubtitle)}.{nameof(BinarySubtitleItem.StartTime)}"),
             VerticalAlignment = VerticalAlignment.Center,
             DataContext = vm,
             [!SecondsUpDown.ValueProperty] = new Binding($"{nameof(vm.SelectedSubtitle)}.{nameof(BinarySubtitleItem.Duration)}") { Mode = BindingMode.TwoWay },
+        };
+
+        vm.FrameGridChanged += () =>
+        {
+            startTimeUpDown.RefreshDisplayFormat();
+            durationUpDown.RefreshDisplayFormat();
         };
 
         grid.Add(MakeControlGroup(Se.Language.General.Timing,
@@ -1048,6 +1059,7 @@ public class BinaryEditWindow : Window
         videoGrid.Children.Add(overlayImage);
 
         // Store references
+        vp.GetExactFrameGrid = () => vm.ExactFrameGrid;
         vm.VideoPlayerControl = vp;
         vm.SubtitleOverlayImage = overlayImage;
 

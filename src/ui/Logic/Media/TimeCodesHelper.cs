@@ -31,7 +31,7 @@ public static class TimeCodesHelper
 
         var times = LoadUsable(videoFileName, durationSeconds);
         return times.Count > 1
-            ? new VariableFrameGrid(times, WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName) / 1000.0)
+            ? new VariableFrameGrid(times, WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName) / 1000.0, durationSeconds: durationSeconds)
             : null;
     }
 

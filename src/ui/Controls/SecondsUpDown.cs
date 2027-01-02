@@ -21,6 +21,13 @@ public class SecondsUpDown : TemplatedControl
     private TextBox? _textBox;
     private ButtonSpinner? _spinner;
 
+    internal Func<Logic.Media.VariableFrameGrid?>? GetExactFrameGrid { get; init; }
+    internal static readonly StyledProperty<TimeSpan> FrameStartProperty =
+        AvaloniaProperty.Register<SecondsUpDown, TimeSpan>("FrameStart");
+
+    private TimeSpan FrameStart => GetValue(FrameStartProperty);
+    private Logic.Media.VariableFrameGrid? FrameGrid => Se.Settings.General.UseFrameNumbers ? GetExactFrameGrid?.Invoke() : null;
+
     public static readonly StyledProperty<TimeSpan> ValueProperty =
     AvaloniaProperty.Register<SecondsUpDown, TimeSpan>(
        nameof(Value),
@@ -55,6 +62,10 @@ public class SecondsUpDown : TemplatedControl
             {
                 ValueChanged?.Invoke(this, newValue);
             }
+        }
+        else if (change.Property == FrameStartProperty && FrameGrid != null)
+        {
+            UpdateText();
         }
         else if (change.Property == BackgroundProperty)
         {
@@ -217,7 +228,24 @@ public class SecondsUpDown : TemplatedControl
             return;
         }
 
-        var parsed = ParseTime(_textBox.Text ?? string.Empty);
+        var text = _textBox.Text ?? string.Empty;
+        TimeSpan parsed;
+        if (FrameGrid is { } grid)
+        {
+            if (!int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var frames) ||
+                frames == FrameNumbers.Count(FrameStart, FrameStart + Value, grid))
+            {
+                UpdateText();
+                return;
+            }
+
+            parsed = DurationForFrames(grid, frames);
+        }
+        else
+        {
+            parsed = ParseTime(text);
+        }
+
         if (parsed != Value)
         {
             Value = parsed;
@@ -228,11 +256,31 @@ public class SecondsUpDown : TemplatedControl
         }
     }
 
+    private TimeSpan DurationForFrames(Logic.Media.VariableFrameGrid grid, int count)
+    {
+        var index = grid.Nearest(FrameStart.TotalSeconds);
+        if (count <= 0)
+        {
+            return TimeSpan.Zero;
+        }
+
+        if (count > grid.Count - index || (count == grid.Count - index && grid.EndSeconds == null))
+        {
+            return Value;
+        }
+
+        return FrameNumbers.FrameTime(grid, index + count) - FrameStart;
+    }
+
     private void ChangeValue(int delta)
     {
         var val = Value;
 
-        if (Se.Settings.General.UseFrameMode)
+        if (FrameGrid is { } grid)
+        {
+            val = DurationForFrames(grid, FrameNumbers.Count(FrameStart, FrameStart + val, grid) + delta);
+        }
+        else if (Se.Settings.General.UseFrameMode)
         {
             // Step by whole frames via the total frame count, so an unaligned value is
             // aligned to the nearest frame first - just adding one frame duration in ms
@@ -358,11 +406,13 @@ public class SecondsUpDown : TemplatedControl
         return true;
     }
 
-    private static string FormatTime(TimeSpan ts)
+    private string FormatTime(TimeSpan ts)
     {
         if (Se.Settings.General.UseFrameNumbers)
         {
-            return FrameNumbers.Format(ts);
+            return FrameGrid is { } grid
+                ? FrameNumbers.Count(FrameStart, FrameStart + ts, grid).ToString(CultureInfo.InvariantCulture)
+                : FrameNumbers.Format(ts);
         }
 
         if (Se.Settings.General.UseFrameMode)

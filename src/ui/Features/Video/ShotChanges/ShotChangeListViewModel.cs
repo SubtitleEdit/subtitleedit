@@ -172,12 +172,18 @@ public partial class ShotChangeListViewModel : ObservableObject
 
     internal void OnKeyDown(KeyEventArgs e) => UiUtil.CloseOnEscapeOrShowHelp(e, Window, "features/shot-changes");
 
-    internal void Initialize(List<double> shotChanges, string? videoFileName = null)
+    internal void Initialize(List<double> shotChanges, string? videoFileName = null, VariableFrameGrid? grid = null)
     {
         _videoFileName = videoFileName ?? string.Empty;
         foreach (var time in shotChanges)
         {
-            ShotChanges.Add(new ShotChangeItem(ShotChanges.Count, time));
+            var item = new ShotChangeItem(ShotChanges.Count, time);
+            if (Se.Settings.General.UseFrameNumbers)
+            {
+                item.TimeText = FrameNumbers.Format(time * 1000, grid);
+            }
+
+            ShotChanges.Add(item);
         }
     }
 
