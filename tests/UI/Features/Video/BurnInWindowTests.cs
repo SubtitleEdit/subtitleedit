@@ -4,6 +4,8 @@ using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
 using Nikse.SubtitleEdit.Features.Video.BurnIn;
+using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Media;
 
@@ -56,6 +58,32 @@ public class BurnInWindowTests : IDisposable
 
     private static double Bottom(Visual visual, Visual relativeTo) =>
         visual.TranslatePoint(new Point(0, visual.Bounds.Height), relativeTo)?.Y ?? double.MaxValue;
+
+    [AvaloniaTheory]
+    [InlineData(true, 3603600, 3605602, "1:00:03.60,1:00:05.60")]
+    [InlineData(false, 3600000, 3602000, "1:00:00.00,1:00:02.00")]
+    public void BurnInUsesTheSameClockForCuesAndSelectedClip(bool enabled, int start, int end, string assTimes)
+    {
+        var settings = Configuration.Settings.General;
+        var previous = (settings.CurrentFrameRate, settings.CurrentVideoIsSmpte);
+        try
+        {
+            settings.CurrentFrameRate = 29.97;
+            settings.CurrentVideoIsSmpte = enabled;
+            var rows = new Subtitle();
+            rows.Paragraphs.Add(new Paragraph("Test", 3600000, 3602000));
+            var vm = Assert.IsType<BurnInViewModel>(BuildWindow().DataContext);
+            vm.InitializeSelectedLines(string.Empty, rows, new ItunesTimedText());
+            Assert.Equal(TimeSpan.FromMilliseconds(start), vm.CutFrom);
+            Assert.Equal(TimeSpan.FromMilliseconds(end), vm.CutTo);
+            Assert.Contains(assTimes, vm.GeneratePreviewAssaText());
+            Assert.Equal(3600000, rows.Paragraphs[0].StartTime.TotalMilliseconds);
+        }
+        finally
+        {
+            (settings.CurrentFrameRate, settings.CurrentVideoIsSmpte) = previous;
+        }
+    }
 
     [AvaloniaFact]
     public void Window_Constructs()

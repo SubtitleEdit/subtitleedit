@@ -116,21 +116,9 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         // Carries the region of every cue, and the regions themselves in the header.
         public override bool HasPositionSupport => true;
 
-        internal static string FormatCueTime(TimeCode time, bool smpte)
-        {
-            // WebVTT stores elapsed media time. Round the scaled total before splitting it
-            // into fields so a carry into the next second is preserved (#18340).
-            if (smpte)
-            {
-                time = new TimeCode(Math.Round(time.TotalMilliseconds * 1001 / 1000, MidpointRounding.AwayFromZero));
-            }
-
-            return string.Format("{0:00}:{1:00}:{2:00}.{3:000}", time.Hours, time.Minutes, time.Seconds, time.Milliseconds);
-        }
-
         public override string ToText(Subtitle subtitle, string title)
         {
-            var smpte = !BatchMode && IsSmpteTimeCodeClock(Configuration.Settings.General.CurrentFrameRate);
+            const string timeCodeFormatHours = "{0:00}:{1:00}:{2:00}.{3:000}"; // hh:mm:ss.mmm
             const string paragraphWriteFormat = "{0} --> {1}{2}{5}{3}{4}{5}";
 
             var sb = new StringBuilder();
@@ -147,8 +135,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             foreach (var p in subtitle.Paragraphs)
             {
-                var start = FormatCueTime(p.StartTime, smpte);
-                var end = FormatCueTime(p.EndTime, smpte);
+                var start = string.Format(timeCodeFormatHours, p.StartTime.Hours, p.StartTime.Minutes, p.StartTime.Seconds, p.StartTime.Milliseconds);
+                var end = string.Format(timeCodeFormatHours, p.EndTime.Hours, p.EndTime.Minutes, p.EndTime.Seconds, p.EndTime.Milliseconds);
                 var positionInfo = GetPositionInfoFromAssTag(p);
 
                 var style = string.Empty;

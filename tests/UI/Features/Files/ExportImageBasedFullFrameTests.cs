@@ -62,6 +62,33 @@ public class ExportImageBasedFullFrameTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void SmpteImageExportScalesOnlyElapsedTimeDestinations()
+    {
+        var settings = Nikse.SubtitleEdit.Core.Common.Configuration.Settings.General;
+        var previous = (settings.CurrentFrameRate, settings.CurrentVideoIsSmpte);
+        try
+        {
+            settings.CurrentFrameRate = 29.97;
+            settings.CurrentVideoIsSmpte = true;
+            foreach (var handler in new IExportHandler[] { new ExportHandlerBluRaySup(), new ExportHandlerDvdSup(),
+                         new ExportHandlerVobSub(), new ExportHandlerImscImage(), new ExportHandlerWebVttThumbnail() })
+            {
+                var vm = BuildViewModel(handler);
+                var output = vm.GetImageParameter(0);
+                Assert.Equal(1001, output.StartTime.TotalMilliseconds);
+                Assert.Equal(3003, output.EndTime.TotalMilliseconds);
+                Assert.Equal(1000, vm.Subtitles[0].StartTime.TotalMilliseconds);
+            }
+
+            Assert.Equal(1000, BuildViewModel(new ExportHandlerBdnXml()).GetImageParameter(0).StartTime.TotalMilliseconds);
+        }
+        finally
+        {
+            (settings.CurrentFrameRate, settings.CurrentVideoIsSmpte) = previous;
+        }
+    }
+
+    [AvaloniaFact]
     public void SmpteExportsStartWithCurrentReelPropertiesAndNoFont()
     {
         var settings = Nikse.SubtitleEdit.Core.Common.Configuration.Settings.SubtitleSettings;

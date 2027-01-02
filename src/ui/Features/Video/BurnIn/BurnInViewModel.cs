@@ -293,7 +293,7 @@ public partial class BurnInViewModel : ObservableObject
     public void Initialize(string videoFileName, Subtitle subtitle, SubtitleFormat subtitleFormat, int audioTrackFfIndex = -1)
     {
         _preferredAudioStreamIndex = audioTrackFfIndex;
-        _subtitle = new Subtitle(subtitle, false);
+        _subtitle = SmpteTiming.CopyForVideo(subtitle);
         _subtitleFormat = subtitleFormat;
         _previewDirty = true;
         SetVideo(videoFileName);
@@ -307,13 +307,13 @@ public partial class BurnInViewModel : ObservableObject
     public void InitializeSelectedLines(string videoFileName, Subtitle subtitle, SubtitleFormat subtitleFormat, int audioTrackFfIndex = -1)
     {
         Initialize(videoFileName, subtitle, subtitleFormat, audioTrackFfIndex);
-        if (subtitle.Paragraphs.Count == 0)
+        if (_subtitle.Paragraphs.Count == 0)
         {
             return;
         }
 
-        CutFrom = TimeSpan.FromMilliseconds(Math.Max(0, subtitle.Paragraphs.Min(p => p.StartTime.TotalMilliseconds)));
-        CutTo = TimeSpan.FromMilliseconds(subtitle.Paragraphs.Max(p => p.EndTime.TotalMilliseconds));
+        CutFrom = TimeSpan.FromMilliseconds(Math.Max(0, _subtitle.Paragraphs.Min(p => p.StartTime.TotalMilliseconds)));
+        CutTo = TimeSpan.FromMilliseconds(_subtitle.Paragraphs.Max(p => p.EndTime.TotalMilliseconds));
         IsCutActive = CutTo > CutFrom;
     }
 
@@ -3014,7 +3014,7 @@ public partial class BurnInViewModel : ObservableObject
     /// This mirrors <see cref="MakeAssa"/> but is independent of the burn-in job pipeline
     /// so it can run while the user is still tweaking settings.
     /// </summary>
-    private string? GeneratePreviewAssaText()
+    internal string? GeneratePreviewAssaText()
     {
         if (_subtitle.Paragraphs.Count == 0)
         {

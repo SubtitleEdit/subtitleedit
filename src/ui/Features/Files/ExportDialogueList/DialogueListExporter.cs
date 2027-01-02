@@ -155,6 +155,11 @@ public static class DialogueListExporter
 
     public static object FormatTime(TimeSpan time, DialogueListTimeCodeFormat format, double frameRate)
     {
+        if (format != DialogueListTimeCodeFormat.Frames && SubtitleFormat.IsSmpteTimeCodeClock(frameRate))
+        {
+            time = TimeSpan.FromMilliseconds(SmpteTiming.ToMediaMilliseconds(time.TotalMilliseconds));
+        }
+
         var sign = time < TimeSpan.Zero ? "-" : string.Empty;
         var t = time.Duration();
         switch (format)

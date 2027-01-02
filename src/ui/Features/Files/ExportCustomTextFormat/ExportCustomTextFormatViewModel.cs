@@ -3,6 +3,7 @@ using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
 using Nikse.SubtitleEdit.Logic;
@@ -239,7 +240,9 @@ public partial class ExportCustomTextFormatViewModel : ObservableObject
 
     private void GenerateText(CustomFormatItem customFormatItem)
     {
-        PreviewText = CustomTextFormatter.GenerateCustomText(customFormatItem.ToTemplate(), _paragraphs, _title, _videoFileName ?? string.Empty);
+        var template = customFormatItem.ToTemplate();
+        var rows = IsSaveButtonVisible ? SmpteTiming.ForTextExport(_paragraphs, template.FormatTimeCode) : _paragraphs;
+        PreviewText = CustomTextFormatter.GenerateCustomText(template, rows, _title, _videoFileName ?? string.Empty);
     }
 
     internal async Task GridKeyDown(KeyEventArgs e)
