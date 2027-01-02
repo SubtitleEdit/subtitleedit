@@ -126,6 +126,16 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 : DefaultTickRate;
         }
 
+        // Frame offsets (108000f) count frames from zero. On the media clock they
+        // use the effective rate even when the editor displays non-drop time codes.
+        private static double FrameOffsetClockRate(XmlDocument xml, double rate)
+        {
+            var timeBase = xml?.DocumentElement?.GetAttribute("timeBase", TtmlParameterNamespace);
+            return xml == null || timeBase == "smpte" || timeBase == "clock"
+                ? GetTimeCodeFrameRate(rate)
+                : GetFrameForCalculation(rate);
+        }
+
         private static double GetFrameOffsetRate(XmlDocument xml)
         {
             var root = xml.DocumentElement;
@@ -211,7 +221,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 case "milliseconds":
                     return string.Format(CultureInfo.InvariantCulture, "{0}ms", time.TotalMilliseconds);
                 case "frames":
-                    var frames = MillisecondsToFrames(time.TotalMilliseconds, GetFrameOffsetRate(xml));
+                    var rate = FrameOffsetClockRate(xml, GetFrameOffsetRate(xml));
+                    var frames = (int)Math.Round(time.TotalMilliseconds / (TimeCode.BaseUnit / rate), MidpointRounding.AwayFromZero);
                     return frames.ToString(CultureInfo.InvariantCulture) + "f";
                 case "ticks":
                     // At low tick rates rounding to whole ticks can collapse a short cue.
@@ -1057,7 +1068,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             begin = new TimeCode();
             if (beginAttr.Length > 0)
             {
-                begin = GetTimeCode(beginAttr, IsFrames(beginAttr), frameRate, tickRate);
+                begin = GetTimeCode(beginAttr, IsFrames(beginAttr), frameRate, tickRate, paragraph.OwnerDocument);
             }
             else if (subtitle.Paragraphs.Count > 0)
             {
@@ -1067,11 +1078,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             end = new TimeCode(begin.TotalMilliseconds + 3000);
             if (endAttr.Length > 0)
             {
-                end = GetTimeCode(endAttr, IsFrames(endAttr), frameRate, tickRate);
+                end = GetTimeCode(endAttr, IsFrames(endAttr), frameRate, tickRate, paragraph.OwnerDocument);
             }
             else if (durAttr.Length > 0)
             {
-                end = new TimeCode(GetTimeCode(durAttr, IsFrames(durAttr), frameRate, tickRate).TotalMilliseconds + begin.TotalMilliseconds);
+                end = new TimeCode(GetTimeCode(durAttr, IsFrames(durAttr), frameRate, tickRate, paragraph.OwnerDocument).TotalMilliseconds + begin.TotalMilliseconds);
             }
         }
 
@@ -1534,7 +1545,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return GetTimeCode(input, frames, frameRate, DefaultTickRate);
         }
 
-        internal static TimeCode GetTimeCode(string input, bool frames, double frameRate, long tickRate)
+        internal static TimeCode GetTimeCode(string input, bool frames, double frameRate, long tickRate, XmlDocument xml = null)
         {
             var s = input;
             if (s.EndsWith("ms", StringComparison.Ordinal))
@@ -1572,7 +1583,8 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 Configuration.Settings.SubtitleSettings.TimedText10TimeCodeFormatSource = "frames";
                 s = s.TrimEnd('f');
                 var totalFrames = long.Parse(s, CultureInfo.InvariantCulture);
-                return new TimeCode(FramesToMilliseconds(totalFrames, frameRate));
+                var rate = FrameOffsetClockRate(xml, frameRate);
+                return new TimeCode(Math.Round(totalFrames * (TimeCode.BaseUnit / rate), MidpointRounding.AwayFromZero));
             }
 
             var parts = s.Split(':', '.', ',', ';');

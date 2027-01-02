@@ -157,6 +157,7 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
     private readonly Lock _generateLock;
     private bool _isCtrlDown;
     private IExportHandler? _exportImageHandler;
+    private bool _useMediaTime;
     private string? _dialogLanguage;
     private string? _subtitleFileName;
     private CancellationTokenSource _cancellationTokenSource;
@@ -651,6 +652,10 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
     internal ImageParameter GetImageParameter(int i)
     {
         var subtitle = Subtitles[i];
+        TimeSpan OutputTime(TimeSpan time) => _useMediaTime
+            ? TimeSpan.FromMilliseconds(SmpteTiming.ToMediaMilliseconds(time.TotalMilliseconds))
+            : time;
+
         var imageParameter = new ImageParameter
         {
             Alignment = ExportTextTags.GetAlignment(subtitle.Text, SelectedAlignment.Alignment),
@@ -666,8 +671,8 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
             Text = ExportTextTags.ToRenderableText(_removeAssaCommentBlocks
                 ? AdvancedSubStationAlpha.RemoveCommentBlocks(subtitle.Text)
                 : subtitle.Text, UseAssaStyles ? _assaStyles : null, subtitle.Style),
-            StartTime = subtitle.StartTime,
-            EndTime = subtitle.EndTime,
+            StartTime = OutputTime(subtitle.StartTime),
+            EndTime = OutputTime(subtitle.EndTime),
             // Carry the forced flag through: BDN XML writes it as Forced="..." and the
             // Blu-ray sup writer puts it in the display set, so dropping it here silently
             // un-forces every cue of a forced-caption track on export.
@@ -824,6 +829,12 @@ public partial class ExportImageBasedViewModel : ObservableObject, IClosingClean
         _removeAssaCommentBlocks = removeAssaCommentBlocks;
         IsExportButtonVisible = !hideExportButton;
         _exportImageHandler = exportHandler;
+        // Frame-based handlers (BDN, FCP, DOST and SMPTE D-Cinema) do their own frame math.
+        _useMediaTime = !hideExportButton && SmpteTiming.IsActive &&
+            (exportHandler is ExportHandlerDCinemaInteropPng || exportHandler.ExportImageType is
+                ExportImageType.BluRaySup or ExportImageType.DvdSup or ExportImageType.VobSub or ExportImageType.ImscImage
+                or ExportImageType.WebVttThumbnail or ExportImageType.ImagesWithTimeCode or ExportImageType.HtmlIndex);
+
         ShowSmpteProperties = !hideExportButton && exportHandler is ExportHandlerDCinemaSmpte2014Png;
         if (ShowSmpteProperties && exportHandler is ExportHandlerDCinemaSmpte2014Png png)
         {

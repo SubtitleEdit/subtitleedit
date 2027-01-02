@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Features.Shared;
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 using Nikse.SubtitleEdit.Features.Main;
 using Nikse.SubtitleEdit.Features.Shared.PromptFileSaved;
 using Nikse.SubtitleEdit.Logic;
@@ -182,7 +183,8 @@ public partial class ExportPlainTextViewModel : ObservableObject, IClosingCleanu
 
     private string GetExportText()
     {
-        return PlainTextFormatter.Generate(_paragraphs, MakeSettings().ToOptions());
+        var rows = IsBatchMode ? _paragraphs : SmpteTiming.ForTextExport(_paragraphs, SelectedTimeCodeFormat);
+        return PlainTextFormatter.Generate(rows, MakeSettings().ToOptions());
     }
 
     [RelayCommand]

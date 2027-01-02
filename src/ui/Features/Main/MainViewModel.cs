@@ -2901,7 +2901,8 @@ public partial class MainViewModel :
 
         try
         {
-            var subtitleText = new WebVTT().ToText(GetUpdateSubtitle(), "preview");
+            var format = new WebVTT();
+            var subtitleText = format.ToText(SmpteTiming.ForSave(GetUpdateSubtitle(), format), "preview");
             var html = WebVttBrowserPreview.GenerateHtml(subtitleText, _videoFileName);
             var htmlFileName = Path.Combine(Path.GetTempPath(), $"WebVttPreview_{Guid.NewGuid()}.html");
             File.WriteAllText(htmlFileName, html, Encoding.UTF8);
@@ -5327,10 +5328,10 @@ public partial class MainViewModel :
         }
 
         Se.Settings.General.CurrentVideoOffsetInMs = recentFile.VideoOffsetInMs;
-        // WebVTT was read in media time before the remembered SMPTE mode was restored.
+        // Media timestamps were read before the remembered SMPTE mode was restored.
         // Undo the export scaling before removing the offset, or each save stretches it again.
-        var restoreWebVtt = SmptePreviewStretch.NeedsWebVttTimeConversion(SelectedSubtitleFormat);
-        if ((restoreWebVtt || recentFile.VideoOffsetInMs != 0) && Subtitles.Count > 0)
+        var restoreMediaTime = SmpteTiming.NeedsMediaTime(SelectedSubtitleFormat, _subtitle.Header);
+        if ((restoreMediaTime || recentFile.VideoOffsetInMs != 0) && Subtitles.Count > 0)
         {
             // The file was saved with the offset in its time codes (GetSaveSubtitle), so the rows
             // just loaded from it are grid times; the video-relative rows are those minus the
@@ -5342,7 +5343,7 @@ public partial class MainViewModel :
             {
                 foreach (var s in Subtitles)
                 {
-                    if (restoreWebVtt)
+                    if (restoreMediaTime)
                     {
                         s.SetTimes(s.StartTime / SmptePreviewStretch.Factor - offset,
                             s.EndTime / SmptePreviewStretch.Factor - offset);
@@ -6549,7 +6550,7 @@ public partial class MainViewModel :
     /// </summary>
     internal byte[] GetDvbTeletextExportBytes(ManzanitaTeletextWriter writer)
     {
-        return writer.GetBytes(GetExportSubtitle());
+        return writer.GetBytes(SmpteTiming.ForSave(GetExportSubtitle(), new DvbTeletext()));
     }
 
     [RelayCommand]
@@ -16660,7 +16661,7 @@ public partial class MainViewModel :
         }
 
         subtitle.Renumber();
-        subtitle = AddVideoOffset(subtitle); // what the grid shows is what the file gets, as in a save
+        subtitle = SmpteTiming.ForSave(AddVideoOffset(subtitle), format);
 
         // Untitled: GetNewFileName is empty and a bare ".forced" would be a poor suggestion.
         var suggestedFileName = GetNewFileName();
@@ -31444,17 +31445,18 @@ public partial class MainViewModel :
     /// </summary>
     public Subtitle GetSaveSubtitle()
     {
-        return AddVideoOffset(GetUpdateSubtitle());
+        return SmpteTiming.ForSave(AddVideoOffset(GetUpdateSubtitle()), SelectedSubtitleFormat);
     }
 
     /// <summary>
-    /// The subtitle a File > Export writes: <see cref="GetSaveSubtitle"/>, and for ASSA/SSA
+    /// The rows for File > Export, with video offset and still on the editor clock. For ASSA/SSA
     /// without the {comment} blocks - renderers never draw those, but the export formats would
     /// write them as text (#15584). The override tags stay for the exporter to convert.
     /// </summary>
     internal Subtitle GetExportSubtitle()
     {
-        var subtitle = GetSaveSubtitle();
+        // File > Export has its own destination, independent of the format in the grid.
+        var subtitle = AddVideoOffset(GetUpdateSubtitle());
         if (!IsFormatAssaOrSsa)
         {
             return subtitle;
@@ -31505,7 +31507,7 @@ public partial class MainViewModel :
             subtitle.Renumber();
         }
 
-        return AddVideoOffset(subtitle);
+        return SmpteTiming.ForSave(AddVideoOffset(subtitle), _subtitleOriginal?.OriginalFormat ?? SelectedSubtitleFormat);
     }
 
     /// <summary>

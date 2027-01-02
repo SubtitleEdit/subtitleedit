@@ -198,7 +198,7 @@ public partial class TransparentSubtitlesViewModel : ObservableObject
     {
         VideoFileName = videoFileName;
         _inputVideoFileName = videoFileName;
-        _subtitle = new Subtitle(subtitle, false);
+        _subtitle = SmpteTiming.CopyForVideo(subtitle);
         _subtitleFormat = subtitleFormat;
         _previewDirty = true;
 

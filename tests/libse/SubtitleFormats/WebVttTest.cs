@@ -27,14 +27,14 @@ public class WebVttTest
 
             foreach (var format in new SubtitleFormat[] { new WebVTT(), new WebVTTFileWithLineNumber() })
             {
-                var text = format.ToText(subtitle, string.Empty);
+                var text = SmpteTiming.ForSave(subtitle, format).ToText(format);
                 Assert.Contains(expected, text);
-                Assert.Equal(text, format.ToText(subtitle, string.Empty));
+                Assert.Equal(text, SmpteTiming.ForSave(subtitle, format).ToText(format));
                 Assert.Equal(3600000, cue.StartTime.TotalMilliseconds);
                 Assert.Equal(3602000, cue.EndTime.TotalMilliseconds);
 
                 format.BatchMode = true;
-                Assert.Contains("01:00:00.000 --> 01:00:02.000", format.ToText(subtitle, string.Empty));
+                Assert.Contains("01:00:00.000 --> 01:00:02.000", SmpteTiming.ForSave(subtitle, format).ToText(format));
             }
         }
         finally

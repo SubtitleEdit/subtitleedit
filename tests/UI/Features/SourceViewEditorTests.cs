@@ -234,8 +234,10 @@ public class SourceViewEditorTests : IDisposable
         return vm;
     }
 
-    [AvaloniaFact]
-    public async Task EditingWebVttSourceInSmpteModePreservesCueTimes()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EditingSourceInSmpteModePreservesCueTimes(bool webVtt)
     {
         var settings = Configuration.Settings.General;
         var oldRate = settings.CurrentFrameRate;
@@ -246,16 +248,18 @@ public class SourceViewEditorTests : IDisposable
             settings.CurrentVideoIsSmpte = true;
             var subtitle = new Subtitle();
             subtitle.Paragraphs.Add(new Paragraph("Before", 3600000, 3602000));
-            var format = new WebVTT();
-            var source = subtitle.ToText(format);
+            SubtitleFormat format = webVtt ? new WebVTT() : new SubRip();
+            var output = SmpteTiming.ForSave(subtitle, format);
+            var source = output.ToText(format);
             var vm = new SourceViewViewModel(new NoWindowService());
-            vm.Initialize("Source view", source, format, subtitle, 0);
+            vm.Initialize("Source view", source, format, output, 0);
             ShowInWindow(vm);
             ViewOf(vm).ReplaceAllText(source.Replace("Before", "After"));
             await vm.OkCommand.ExecuteAsync(null);
 
             Assert.True(vm.OkPressed);
-            Assert.Equal(source.Replace("Before", "After"), vm.Subtitle.ToText(format));
+            Assert.Equal(3600000, vm.Subtitle.Paragraphs[0].StartTime.TotalMilliseconds, 5);
+            Assert.Equal(source.Replace("Before", "After"), SmpteTiming.ForSave(vm.Subtitle, format).ToText(format));
         }
         finally
         {

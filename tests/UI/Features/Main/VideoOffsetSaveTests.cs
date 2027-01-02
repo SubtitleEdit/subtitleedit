@@ -312,12 +312,40 @@ public class VideoOffsetSaveTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task ReopeningWebVttWithSmpteTiming_DoesNotStretchAgainOnSave()
+    public async Task SmpteSubRipSaveScalesOnlyTheFileAndDoesNotAffectFrameExports()
+    {
+        var (vm, fileName) = await OpenAsync("01:00:00,000", "01:00:02,000");
+        var settings = Configuration.Settings.General;
+        var oldRate = settings.CurrentFrameRate;
+        try
+        {
+            settings.CurrentFrameRate = 29.97;
+            vm.IsSmpteTimingEnabled = true;
+            var saved = await (Task<bool>)typeof(MainViewModel)
+                .GetMethod("SaveSubtitle", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .Invoke(vm, new object[] { false })!;
+
+            Assert.True(saved);
+            Assert.Contains("01:00:03,600 --> 01:00:05,602", await File.ReadAllTextAsync(fileName));
+            Assert.Equal(OneHour, FirstRowStart(vm));
+            Assert.Equal(3600000, vm.GetExportSubtitle().Paragraphs[0].StartTime.TotalMilliseconds);
+            Assert.False(vm.HasChanges());
+        }
+        finally
+        {
+            vm.IsSmpteTimingEnabled = false;
+            settings.CurrentFrameRate = oldRate;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("media.vtt", "WEBVTT\n\n", "01:00:03.600 --> 01:00:05.602")]
+    [InlineData("media.srt", "1\n", "01:00:03,600 --> 01:00:05,602")]
+    public async Task ReopeningMediaTimeWithSmpteTiming_DoesNotStretchAgainOnSave(string name, string header, string timing)
     {
         var (_, vm) = ShowEmptyMainWindow();
-        var fileName = Path.Combine(_tempDirectory, "media.vtt");
-        const string timing = "01:00:03.600 --> 01:00:05.602";
-        File.WriteAllText(fileName, $"WEBVTT\n\n{timing}\nTest\n");
+        var fileName = Path.Combine(_tempDirectory, name);
+        File.WriteAllText(fileName, $"{header}{timing}\nTest\n");
         await vm.SubtitleOpen(fileName, skipLoadVideo: true);
         var settings = Configuration.Settings.General;
         var oldRate = settings.CurrentFrameRate;

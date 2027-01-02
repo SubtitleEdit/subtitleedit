@@ -12,7 +12,6 @@ using Nikse.SubtitleEdit.Features.Shared.GoToLineNumber;
 using Nikse.SubtitleEdit.Features.Shared.TextBoxUtils;
 using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
-using Nikse.SubtitleEdit.Logic.Media;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -755,12 +754,12 @@ public partial class SourceViewViewModel : ObservableObject, IClosingCleanup
         FooterRemoved = parsedWithCurrentFormat && _hadFooter && string.IsNullOrWhiteSpace(parsed.Footer);
 
         Subtitle.Paragraphs.Clear();
-        if (parsedWithCurrentFormat && SmptePreviewStretch.NeedsWebVttTimeConversion(_subtitleFormat))
+        if (parsedWithCurrentFormat && SmpteTiming.NeedsMediaTime(_subtitleFormat, parsed.Header))
         {
             foreach (var cue in parsed.Paragraphs)
             {
-                cue.StartTime.TotalMilliseconds /= SmptePreviewStretch.Factor;
-                cue.EndTime.TotalMilliseconds /= SmptePreviewStretch.Factor;
+                cue.StartTime.TotalMilliseconds /= SmpteTiming.Factor;
+                cue.EndTime.TotalMilliseconds /= SmpteTiming.Factor;
             }
         }
 
