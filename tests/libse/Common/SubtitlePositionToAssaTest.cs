@@ -37,9 +37,9 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal(@"{\an2}Hi there!", p.Text);
-        Assert.Equal("14", p.MarginV); // 100% - (80% + 15%) of 288
-        Assert.Equal("38", p.MarginL); // 10% of 384
-        Assert.Equal("38", p.MarginR);
+        Assert.Equal("14", p.Margin.Vertical); // 100% - (80% + 15%) of 288
+        Assert.Equal("38", p.Margin.Left); // 10% of 384
+        Assert.Equal("38", p.Margin.Right);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal(@"{\an7}Hi there!", p.Text); // before + start
-        Assert.Equal("29", p.MarginV); // 10% of 288
+        Assert.Equal("29", p.Margin.Vertical); // 10% of 288
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal(@"{\an8}Hi there!", p.Text);
-        Assert.Equal("29", p.MarginV); // 108 of 1080 = 10% of 288
+        Assert.Equal("29", p.Margin.Vertical); // 108 of 1080 = 10% of 288
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal(@"{\an9}Hi there!", p.Text);
-        Assert.Equal("14", p.MarginV); // 5% of 288
+        Assert.Equal("14", p.Margin.Vertical); // 5% of 288
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal(@"{\an8}Hi there!", p.Text);
-        Assert.Equal("230", p.MarginV); // top of the region, 80% of 288
+        Assert.Equal("230", p.Margin.Vertical); // top of the region, 80% of 288
     }
 
     [Theory]
@@ -113,7 +113,7 @@ public class SubtitlePositionToAssaTest
 
         var p = Assert.Single(subtitle.Paragraphs);
         Assert.Equal(expectedText, p.Text);
-        Assert.Equal(expectedMargin, p.MarginV);
+        Assert.Equal(expectedMargin, p.Margin.Vertical);
     }
 
     [Theory]
@@ -125,7 +125,7 @@ public class SubtitlePositionToAssaTest
         var subtitle = SubtitleWith(ParagraphWithRegion(@"{\an8}Hello", region));
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, header, formatType, true));
-        Assert.Equal("230", Assert.Single(subtitle.Paragraphs).MarginV);
+        Assert.Equal("230", Assert.Single(subtitle.Paragraphs).Margin.Vertical);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal("Hi there!", p.Text);
-        Assert.Null(p.MarginV);
+        Assert.Null(p.Margin.Vertical);
     }
 
     // The header of the file a subtitle was read from stays on it when the format is switched in
@@ -152,75 +152,75 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.Equal("Hi there!", p.Text);
-        Assert.Null(p.MarginV);
-        Assert.Null(p.MarginL);
+        Assert.Null(p.Margin.Vertical);
+        Assert.Null(p.Margin.Left);
     }
 
     [Fact]
     public void PacPercentageBecomesAMargin()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { MarginV = "16.6666666666667%" });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "16.6666666666667%" } });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, null));
 
-        Assert.Equal("48", subtitle.Paragraphs[0].MarginV); // 1/6 of 288
+        Assert.Equal("48", subtitle.Paragraphs[0].Margin.Vertical); // 1/6 of 288
     }
 
     [Fact]
     public void PacPercentageIsRemovedWhenPositionsAreOff()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { MarginV = "50%" });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "50%" } });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, null, false));
 
-        Assert.Null(subtitle.Paragraphs[0].MarginV);
+        Assert.Null(subtitle.Paragraphs[0].Margin.Vertical);
     }
 
     [Fact]
     public void EbuTeletextRowNearTheBottomLeavesTheRowsBelowItFree()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { MarginV = "20" });
+        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { Margin = { Vertical = "20" } });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, MakeEbuHeader()));
 
         var p = subtitle.Paragraphs[0];
         Assert.StartsWith(@"{\an2}", p.Text, StringComparison.Ordinal);
-        Assert.Equal("13", p.MarginV); // one row of 23 left below the two lines (rows 20 and 22)
+        Assert.Equal("13", p.Margin.Vertical); // one row of 23 left below the two lines (rows 20 and 22)
     }
 
     [Fact]
     public void EbuTeletextRowNearTheTopIsMeasuredFromTheTop()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { MarginV = "3" });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "3" } });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, MakeEbuHeader()));
 
         var p = subtitle.Paragraphs[0];
         Assert.StartsWith(@"{\an8}", p.Text, StringComparison.Ordinal);
-        Assert.Equal("25", p.MarginV); // 2 of 23 rows
+        Assert.Equal("25", p.Margin.Vertical); // 2 of 23 rows
     }
 
     [Fact]
     public void EbuTeletextRowIsNotLeftBehindAsAPixelMargin()
     {
         // A row number means nothing to libass - it used to move every line by a near random amount.
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { MarginV = "20" });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "20" } });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, MakeEbuHeader(), false));
 
-        Assert.Null(subtitle.Paragraphs[0].MarginV);
+        Assert.Null(subtitle.Paragraphs[0].Margin.Vertical);
     }
 
     [Fact]
     public void DvbTeletextRowNearTheBottomLeavesTheRowsBelowItFree()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { MarginV = "20" });
+        var subtitle = SubtitleWith(new Paragraph("Hi" + Environment.NewLine + "there!", 1000, 3000) { Margin = { Vertical = "20" } });
 
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, DvbTeletext.CreateHeader(888, "eng")));
 
         var p = subtitle.Paragraphs[0];
         Assert.StartsWith(@"{\an2}", p.Text, StringComparison.Ordinal);
-        Assert.Equal("13", p.MarginV); // one row of 23 left below the two lines (rows 20 and 22)
+        Assert.Equal("13", p.Margin.Vertical); // one row of 23 left below the two lines (rows 20 and 22)
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public class SubtitlePositionToAssaTest
         foreach (var p in subtitle.Paragraphs)
         {
             Assert.StartsWith(@"{\an2}", p.Text, StringComparison.Ordinal);
-            Assert.Equal("38", p.MarginV); // rows 13 (and 11+13) of 15, two rows left below - as Ebu.Save writes it
+            Assert.Equal("38", p.Margin.Vertical); // rows 13 (and 11+13) of 15, two rows left below - as Ebu.Save writes it
         }
     }
 
@@ -254,27 +254,27 @@ public class SubtitlePositionToAssaTest
 
         var p = subtitle.Paragraphs[0];
         Assert.StartsWith(@"{\an2}", p.Text, StringComparison.Ordinal);
-        Assert.Equal("13", p.MarginV); // row 22 of 23, one row left below
+        Assert.Equal("13", p.Margin.Vertical); // row 22 of 23, one row left below
     }
 
     [Fact]
     public void DvbTeletextRowIsNotLeftBehindAsAPixelMargin()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { MarginV = "20" });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "20" } });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, DvbTeletext.CreateHeader(888, "eng"), false));
 
-        Assert.Null(subtitle.Paragraphs[0].MarginV);
+        Assert.Null(subtitle.Paragraphs[0].Margin.Vertical);
     }
 
     [Fact]
     public void AssaMarginsAreLeftAlone()
     {
-        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { MarginV = "60" });
+        var subtitle = SubtitleWith(new Paragraph("Hi there!", 1000, 3000) { Margin = { Vertical = "60" } });
 
         Assert.False(SubtitlePositionToAssa.ApplyPositions(subtitle, AdvancedSubStationAlphaHeader));
 
-        Assert.Equal("60", subtitle.Paragraphs[0].MarginV);
+        Assert.Equal("60", subtitle.Paragraphs[0].Margin.Vertical);
     }
 
     [Fact]
@@ -300,9 +300,9 @@ public class SubtitlePositionToAssaTest
         Assert.True(SubtitlePositionToAssa.ApplyPositions(subtitle, subtitle.Header));
 
         Assert.Equal(@"{\an2}Down here at the bottom.", subtitle.Paragraphs[0].Text);
-        Assert.Equal("14", subtitle.Paragraphs[0].MarginV); // 5% left below the region
+        Assert.Equal("14", subtitle.Paragraphs[0].Margin.Vertical); // 5% left below the region
         Assert.Equal(@"{\an8}Up here, out of the way.", subtitle.Paragraphs[1].Text);
-        Assert.Equal("29", subtitle.Paragraphs[1].MarginV); // region starts 10% down
+        Assert.Equal("29", subtitle.Paragraphs[1].Margin.Vertical); // region starts 10% down
     }
 
     [Fact]
@@ -328,7 +328,7 @@ public class SubtitlePositionToAssaTest
 
         // The region bottom is at 90%, where the reader-snapped-to-thirds alignment tag alone
         // would have left the line at the preview margin.
-        Assert.Equal("29", subtitle.Paragraphs[0].MarginV);
+        Assert.Equal("29", subtitle.Paragraphs[0].Margin.Vertical);
     }
 
     private const string AdvancedSubStationAlphaHeader = @"[Script Info]

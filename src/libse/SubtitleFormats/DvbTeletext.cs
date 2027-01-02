@@ -27,7 +27,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override bool IsTextBased => false;
 
-        // The alignment picker stores the teletext row a line starts on in MarginV (1-23), and
+        // The alignment picker stores the teletext row a line starts on in Margin.Vertical (1-23), and
         // the writer places the line there - so the video preview should too.
         public override bool HasPositionSupport => true;
 
@@ -49,7 +49,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         public bool HearingImpaired { get; set; }
 
         /// <summary>
-        /// Drops what only teletext can carry when converting away: the teletext row in MarginV,
+        /// Drops what only teletext can carry when converting away: the teletext row in Margin.Vertical,
         /// which any other format would read as a pixel margin or a percentage. EBU STL and
         /// EBU-TT place lines by the same rows, so converting to them keeps the positions.
         /// </summary>
@@ -62,7 +62,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
             foreach (var p in subtitle.Paragraphs)
             {
-                p.MarginV = null;
+                p.Margin.Vertical = null;
             }
         }
 

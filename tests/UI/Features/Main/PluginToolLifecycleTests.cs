@@ -53,7 +53,7 @@ public sealed class PluginToolLifecycleTests : IDisposable
         Assert.Equal("Corrected text", vm.Subtitles[1].Text);
         Assert.Equal(36_001_000, vm.Subtitles[1].StartTime.TotalMilliseconds);
         Assert.Equal(36_002_000, vm.Subtitles[1].EndTime.TotalMilliseconds);
-        Assert.Equal("20", vm.GetUpdateSubtitle().Paragraphs[1].MarginV);
+        Assert.Equal("20", vm.GetUpdateSubtitle().Paragraphs[1].Margin.Vertical);
         Assert.Equal(response.Subtitle.Header, vm.GetUpdateSubtitle().Header);
 
         var request = (PluginRequest)typeof(MainViewModel).GetMethod("BuildPluginRequest", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -186,11 +186,11 @@ public sealed class PluginToolLifecycleTests : IDisposable
         Assert.True(await Apply(vm, response));
         _undo!.CheckForChanges(null);
         Assert.Equal(2, _undo.UndoCount);
-        Assert.Equal("20", vm.GetUpdateSubtitle().Paragraphs[0].MarginV);
+        Assert.Equal("20", vm.GetUpdateSubtitle().Paragraphs[0].Margin.Vertical);
         vm.UndoCommand.Execute(null);
-        Assert.Equal("22", vm.GetUpdateSubtitle().Paragraphs[0].MarginV);
+        Assert.Equal("22", vm.GetUpdateSubtitle().Paragraphs[0].Margin.Vertical);
         vm.RedoCommand.Execute(null);
-        Assert.Equal("20", vm.GetUpdateSubtitle().Paragraphs[0].MarginV);
+        Assert.Equal("20", vm.GetUpdateSubtitle().Paragraphs[0].Margin.Vertical);
     }
 
     private MainViewModel Create()
@@ -207,7 +207,7 @@ public sealed class PluginToolLifecycleTests : IDisposable
         _vm = (MainViewModel)view.DataContext!;
         _vm.SelectedSubtitleFormat = _vm.SubtitleFormats.First(f => f is Ebu);
         _vm.Subtitles.Clear();
-        _vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph("Before", 36_000_000, 36_000_209) { MarginV = "22" }, null!) { Number = 1 });
+        _vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph("Before", 36_000_000, 36_000_209) { Margin = { Vertical = "22" } }, null!) { Number = 1 });
         var subtitle = (Subtitle)typeof(MainViewModel).GetField("_subtitle", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_vm)!;
         subtitle.Header = Header;
         Se.Settings.General.UseFrameMode = true;

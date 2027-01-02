@@ -348,9 +348,9 @@ public partial class SubtitleLineViewModel : ObservableObject
         NVivoHasExplicitEndTime = paragraph.NVivoHasExplicitEndTime;
         Effect = paragraph.Effect;
         IsComment = paragraph.IsComment;
-        MarginL = paragraph.MarginL;
-        MarginR = paragraph.MarginR;
-        MarginV = paragraph.MarginV;
+        MarginL = paragraph.Margin.Left;
+        MarginR = paragraph.Margin.Right;
+        MarginV = paragraph.Margin.Vertical;
         NewSection = paragraph.NewSection;
         Forced = paragraph.Forced;
         Style = paragraph.Style;
@@ -390,9 +390,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             NVivoHasExplicitEndTime = NVivoHasExplicitEndTime,
             Effect = Effect,
             IsComment = IsComment,
-            MarginL = MarginL,
-            MarginR = MarginR,
-            MarginV = MarginV,
+            Margin = { Left = MarginL, Right = MarginR, Vertical = MarginV },
             NewSection = NewSection,
             Forced = Forced,
             Layer = Layer,
@@ -421,9 +419,7 @@ public partial class SubtitleLineViewModel : ObservableObject
             NVivoHasExplicitEndTime = NVivoHasExplicitEndTime,
             Effect = Effect,
             IsComment = IsComment,
-            MarginL = MarginL,
-            MarginR = MarginR,
-            MarginV = MarginV,
+            Margin = { Left = MarginL, Right = MarginR, Vertical = MarginV },
             NewSection = NewSection,
             Forced = Forced,
             Layer = Layer,
@@ -1610,9 +1606,9 @@ public partial class SubtitleLineViewModel : ObservableObject
         NVivoHasExplicitEndTime = p.NVivoHasExplicitEndTime;
         Effect = p.Effect;
         IsComment = p.IsComment;
-        MarginL = p.MarginL;
-        MarginR = p.MarginR;
-        MarginV = p.MarginV;
+        MarginL = p.Margin.Left;
+        MarginR = p.Margin.Right;
+        MarginV = p.Margin.Vertical;
         NewSection = p.NewSection;
         Forced = p.Forced;
         Bookmark = p.Bookmark;

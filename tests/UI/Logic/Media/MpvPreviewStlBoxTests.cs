@@ -52,7 +52,7 @@ public class MpvPreviewStlBoxTests
             Se.Settings.Video.MpvPreviewFontSize = 33;
 
             var subtitle = new Subtitle { Header = MakeStlHeader(displayStandardCode) };
-            subtitle.Paragraphs.Add(new Paragraph("Hello world", 1000, 3000) { MarginV = "20" });
+            subtitle.Paragraphs.Add(new Paragraph("Hello world", 1000, 3000) { Margin = { Vertical = "20" } });
 
             var format = (SubtitleFormat)Activator.CreateInstance(uiFormatType ?? typeof(Ebu))!;
             var reloader = new MpvReloader();

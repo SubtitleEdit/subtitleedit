@@ -102,7 +102,7 @@ public class EbuTtTest
             Configuration.Settings.SubtitleSettings.EbuStlTeletextUseDoubleHeight = true;
 
             var sub = new Subtitle { Header = TeletextStlHeader() };
-            sub.Paragraphs.Add(new Paragraph("Row twenty line", 0, 3000) { MarginV = "20" });
+            sub.Paragraphs.Add(new Paragraph("Row twenty line", 0, 3000) { Margin = { Vertical = "20" } });
 
             var format = new EbuTt();
             var raw = sub.ToText(format);
@@ -121,7 +121,7 @@ public class EbuTtTest
             format.LoadSubtitle(result, raw.SplitToLines(), null);
 
             Assert.Single(result.Paragraphs);
-            Assert.Equal("20", result.Paragraphs[0].MarginV);
+            Assert.Equal("20", result.Paragraphs[0].Margin.Vertical);
             Assert.Equal("rowRegion20", result.Paragraphs[0].Region);
             Assert.Equal("Row twenty line", result.Paragraphs[0].Text);
             Assert.True(Configuration.Settings.SubtitleSettings.EbuStlTeletextUseBox);
@@ -298,7 +298,7 @@ public class EbuTtTest
         Assert.Single(sub.Paragraphs);
         Assert.Equal(5480, sub.Paragraphs[0].StartTime.TotalMilliseconds); // 12 frames at 25 fps
         Assert.Equal(7000, sub.Paragraphs[0].EndTime.TotalMilliseconds);
-        Assert.Equal("20", sub.Paragraphs[0].MarginV);
+        Assert.Equal("20", sub.Paragraphs[0].Margin.Vertical);
         Assert.Equal("<font color=\"Yellow\">Gelbe Zeile</font>", sub.Paragraphs[0].Text);
     }
 
@@ -307,17 +307,17 @@ public class EbuTtTest
     {
         // Converting EBU STL -> EBU-TT must not strip what EBU-TT can carry.
         var sub = new Subtitle { Header = TeletextStlHeader() };
-        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { MarginV = "18" });
+        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { Margin = { Vertical = "18" } });
 
         new Ebu().RemoveNativeFormatting(sub, new EbuTt());
 
         Assert.Equal("<box>Boxed</box>", sub.Paragraphs[0].Text);
-        Assert.Equal("18", sub.Paragraphs[0].MarginV);
+        Assert.Equal("18", sub.Paragraphs[0].Margin.Vertical);
 
         // ...while converting to a non teletext format still strips both.
         new Ebu().RemoveNativeFormatting(sub, new SubRip());
         Assert.Equal("Boxed", sub.Paragraphs[0].Text);
-        Assert.Null(sub.Paragraphs[0].MarginV);
+        Assert.Null(sub.Paragraphs[0].Margin.Vertical);
     }
 
     [Fact]
@@ -447,15 +447,15 @@ public class EbuTtTest
     public void EbuTtToOtherFormatStripsTeletextExtras()
     {
         var sub = new Subtitle();
-        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { MarginV = "18", Region = "rowRegion18" });
+        sub.Paragraphs.Add(new Paragraph("<box>Boxed</box>", 0, 2000) { Margin = { Vertical = "18" }, Region = "rowRegion18" });
 
         new EbuTt().RemoveNativeFormatting(sub, new Ebu());
         Assert.Equal("<box>Boxed</box>", sub.Paragraphs[0].Text);
-        Assert.Equal("18", sub.Paragraphs[0].MarginV);
+        Assert.Equal("18", sub.Paragraphs[0].Margin.Vertical);
 
         new EbuTt().RemoveNativeFormatting(sub, new SubRip());
         Assert.Equal("Boxed", sub.Paragraphs[0].Text);
-        Assert.Null(sub.Paragraphs[0].MarginV);
+        Assert.Null(sub.Paragraphs[0].Margin.Vertical);
         Assert.Null(sub.Paragraphs[0].Region);
     }
 }

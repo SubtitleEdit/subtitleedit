@@ -1247,7 +1247,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string Name => NameOfFormat;
 
-        // Carries the vertical position as a percentage in MarginV.
+        // Carries the vertical position as a percentage in Margin.Vertical.
         public override bool HasPositionSupport => true;
 
         private static readonly byte[] MarkerStartOfUnicode = { 0x1f, 0xef, 0xbb, 0xbf };
@@ -2194,7 +2194,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         p.Text = "{\\an8}" + p.Text;
                     }
 
-                    p.MarginV = verticalAlignment < 2 ? null : (verticalAlignment * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
+                    p.Margin.Vertical = verticalAlignment < 2 ? null : (verticalAlignment * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
                 }
                 else if (verticalAlignment < 9)
                 {
@@ -2212,7 +2212,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
 
                     var linesAfter = 12 - verticalAlignment - Math.Max(1, Utilities.GetNumberOfLines(p.Text));
-                    p.MarginV = linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
+                    p.Margin.Vertical = linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
                 }
                 else
                 {
@@ -2226,7 +2226,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     }
 
                     var linesAfter = 12 - verticalAlignment - Math.Max(1, Utilities.GetNumberOfLines(p.Text));
-                    p.MarginV = linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
+                    p.Margin.Vertical = linesAfter <= 0 ? null : (linesAfter * 100 / 12.0).ToString(CultureInfo.InvariantCulture) + "%";
                 }
 
                 // Remove position tags

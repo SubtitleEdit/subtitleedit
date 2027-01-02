@@ -27,7 +27,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         // (which lists them as well) when a .ttml/.dfxp file is opened.
         public override List<string> AlternateExtensions => new List<string> { ".ttml", ".dfxp" };
 
-        // The reader stores the teletext row a subtitle starts on in MarginV and the region id in
+        // The reader stores the teletext row a subtitle starts on in Margin.Vertical and the region id in
         // Paragraph.Region - the video preview positions from them like it does for an STL.
         public override bool HasPositionSupport => true;
 
@@ -83,7 +83,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         /// <summary>
         /// Drops what only the teletext formats understand when converting away: the box tags, the
-        /// teletext row in MarginV and the region id. EBU STL and DVB teletext keep all of it -
+        /// teletext row in Margin.Vertical and the region id. EBU STL and DVB teletext keep all of it -
         /// exchanging a subtitle between the three teletext capable formats is the point of EBU-TT.
         /// </summary>
         public override void RemoveNativeFormatting(Subtitle subtitle, SubtitleFormat newFormat)
@@ -100,7 +100,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                     p.Text = p.Text.Replace("<box>", string.Empty).Replace("</box>", string.Empty);
                 }
 
-                p.MarginV = null;
+                p.Margin.Vertical = null;
                 p.Region = null;
             }
         }
@@ -493,7 +493,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         }
 
         /// <summary>
-        /// True when the subtitle came from a format whose MarginV is a teletext row and whose
+        /// True when the subtitle came from a format whose Margin.Vertical is a teletext row and whose
         /// box/double height flags were seeded into the settings: an EBU STL saved for teletext,
         /// a DVB teletext dump, or an EBU-TT document.
         /// </summary>
@@ -648,11 +648,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         private static string GetRegion(WriteContext context, Paragraph p, Alignment alignment)
         {
-            // MarginV only holds a teletext row when the subtitle came from a teletext format -
+            // Margin.Vertical only holds a teletext row when the subtitle came from a teletext format -
             // every other source writes its own meaning into it (an ASSA pixel margin, a PAC
             // percentage), which must not become a row.
             if (context.TeletextSource &&
-                int.TryParse(p.MarginV, NumberStyles.Integer, CultureInfo.InvariantCulture, out var row) &&
+                int.TryParse(p.Margin.Vertical, NumberStyles.Integer, CultureInfo.InvariantCulture, out var row) &&
                 row >= 1 && row < CellRows)
             {
                 var id = $"rowRegion{row}";
@@ -1192,7 +1192,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var paragraph = new Paragraph(begin, end, text);
                 if (row >= 1)
                 {
-                    paragraph.MarginV = row.ToString(CultureInfo.InvariantCulture);
+                    paragraph.Margin.Vertical = row.ToString(CultureInfo.InvariantCulture);
                 }
 
                 if (regionId != null)

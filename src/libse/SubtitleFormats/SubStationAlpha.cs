@@ -171,21 +171,21 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 }
 
                 var marginL = "0000";
-                if (!string.IsNullOrEmpty(p.MarginL) && Utilities.IsInteger(p.MarginL))
+                if (!string.IsNullOrEmpty(p.Margin.Left) && Utilities.IsInteger(p.Margin.Left))
                 {
-                    marginL = p.MarginL.PadLeft(4, '0');
+                    marginL = p.Margin.Left.PadLeft(4, '0');
                 }
 
                 var marginR = "0000";
-                if (!string.IsNullOrEmpty(p.MarginR) && Utilities.IsInteger(p.MarginR))
+                if (!string.IsNullOrEmpty(p.Margin.Right) && Utilities.IsInteger(p.Margin.Right))
                 {
-                    marginR = p.MarginR.PadLeft(4, '0');
+                    marginR = p.Margin.Right.PadLeft(4, '0');
                 }
 
                 var marginV = "0000";
-                if (!string.IsNullOrEmpty(p.MarginV) && Utilities.IsInteger(p.MarginV))
+                if (!string.IsNullOrEmpty(p.Margin.Vertical) && Utilities.IsInteger(p.Margin.Vertical))
                 {
-                    marginV = p.MarginV.PadLeft(4, '0');
+                    marginV = p.Margin.Vertical.PadLeft(4, '0');
                 }
 
                 var effect = string.Empty;
@@ -702,17 +702,17 @@ Format: Marked, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
                             if (!string.IsNullOrEmpty(marginL))
                             {
-                                p.MarginL = marginL;
+                                p.Margin.Left = marginL;
                             }
 
                             if (!string.IsNullOrEmpty(marginR))
                             {
-                                p.MarginR = marginR;
+                                p.Margin.Right = marginR;
                             }
 
                             if (!string.IsNullOrEmpty(marginV))
                             {
-                                p.MarginV = marginV;
+                                p.Margin.Vertical = marginV;
                             }
 
                             if (!string.IsNullOrEmpty(effect))

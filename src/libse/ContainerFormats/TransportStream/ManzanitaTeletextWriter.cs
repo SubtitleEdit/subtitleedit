@@ -373,7 +373,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.TransportStream
                 return result;
             }
 
-            var rows = GetRowNumbers(lines.Count, paragraph.MarginV, topAligned, out var doubleHeight);
+            var rows = GetRowNumbers(lines.Count, paragraph.Margin.Vertical, topAligned, out var doubleHeight);
             var enhancements = new List<Enhancement>();
             var rowData = new List<byte[]>();
             for (var i = 0; i < lines.Count; i++)
@@ -493,7 +493,7 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.TransportStream
         }
 
         /// <summary>
-        /// The row of each line, counted down from the row the block starts on - MarginV when the
+        /// The row of each line, counted down from the row the block starts on - Margin.Vertical when the
         /// subtitle carries one, otherwise bottom anchored on <see cref="DefaultBottomRow"/>. Or
         /// the top of the screen for {\an7}-{\an9}. A double height row occupies the row below it
         /// too, hence the gap of two.
@@ -542,12 +542,12 @@ namespace Nikse.SubtitleEdit.Core.ContainerFormats.TransportStream
         }
 
         /// <summary>
-        /// The row the *first* line goes on. MarginV is the EBU STL vertical position: the row the
+        /// The row the *first* line goes on. Margin.Vertical is the EBU STL vertical position: the row the
         /// line starts on, with the rest of the block below it - the same meaning Ebu.Save,
         /// TeletextRowHelper (the alignment picker and the TT column) and SubtitlePositionToAssa
         /// (the video preview) all use. Reading it as the bottom row instead put every multi-line
         /// subtitle two rows too high and one row out of step with the preview.
-        /// Without a MarginV the block is bottom anchored so its last row lands on
+        /// Without a Margin.Vertical the block is bottom anchored so its last row lands on
         /// <see cref="DefaultBottomRow"/>.
         /// </summary>
         private static int GetStartRow(int lineCount, string marginV, int spacing)

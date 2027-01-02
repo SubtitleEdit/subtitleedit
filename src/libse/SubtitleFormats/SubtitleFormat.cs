@@ -850,7 +850,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         /// <summary>
         /// True when the format says where a line sits on the video - TTML regions, EBU STL teletext
         /// rows or PAC's vertical percentage - and keeps it on the paragraphs (Region, Effect or
-        /// MarginV) and in the header.
+        /// Margin.Vertical) and in the header.
         /// </summary>
         /// <remarks>
         /// The video preview asks before it turns any of that into ASSA alignment and margins (see

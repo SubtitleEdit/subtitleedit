@@ -1027,9 +1027,9 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 // The margins move the line on the video (SubtitlePositionToAssa turns a teletext row
                 // or a TTML region into them), so a changed margin has to invalidate the preview too.
-                hash.Add(p.MarginL, StringComparer.Ordinal);
-                hash.Add(p.MarginR, StringComparer.Ordinal);
-                hash.Add(p.MarginV, StringComparer.Ordinal);
+                hash.Add(p.Margin.Left, StringComparer.Ordinal);
+                hash.Add(p.Margin.Right, StringComparer.Ordinal);
+                hash.Add(p.Margin.Vertical, StringComparer.Ordinal);
             }
 
             return hash.ToHashCode();

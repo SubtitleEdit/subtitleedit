@@ -31,9 +31,10 @@ namespace Nikse.SubtitleEdit.Core.Common
         public string ImscImportedAlignment { get; set; }
         public bool NVivoHasExplicitEndTime { get; set; }
 
-        public string MarginL { get; set; }
-        public string MarginR { get; set; }
-        public string MarginV { get; set; }
+        /// <summary>
+        /// Margins of this paragraph. The unit depends on the format it was read from, see <see cref="Common.Margin"/>.
+        /// </summary>
+        public Margin Margin { get; set; }
 
         public string Effect { get; set; }
 
@@ -105,6 +106,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             StartTime = startTime;
             EndTime = endTime;
             Text = text;
+            Margin = new Margin();
             Id = GenerateId();
         }
 
@@ -121,9 +123,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             Region = paragraph.Region;
             ImscImportedAlignment = paragraph.ImscImportedAlignment;
             NVivoHasExplicitEndTime = paragraph.NVivoHasExplicitEndTime;
-            MarginL = paragraph.MarginL;
-            MarginR = paragraph.MarginR;
-            MarginV = paragraph.MarginV;
+            Margin = new Margin(paragraph.Margin);
             Effect = paragraph.Effect;
             Layer = paragraph.Layer;
             Id = generateNewId ? GenerateId() : paragraph.Id;

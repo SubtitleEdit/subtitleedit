@@ -40,7 +40,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         /// <param name="subtitle">Preview copy of the subtitle - modified in place.</param>
         /// <param name="sourceHeader">Header as read from the source file (TTML xml, EBU STL GSI block...).</param>
         /// <param name="usePositions">
-        /// False only maps the format specific margins away: MarginV holds a teletext row or a percentage
+        /// False only maps the format specific margins away: Margin.Vertical holds a teletext row or a percentage
         /// for those formats, and neither means anything as an ASSA pixel margin.
         /// </param>
         /// <returns>True if any paragraph was positioned.</returns>
@@ -94,7 +94,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         /// <summary>
-        /// PAC stores the vertical position as a percentage in MarginV - measured from the top for the
+        /// PAC stores the vertical position as a percentage in Margin.Vertical - measured from the top for the
         /// top alignments and from the bottom for the rest, which is exactly what an ASSA margin means.
         /// </summary>
         private static bool ApplyPercentageMargins(Subtitle subtitle, int playResY, bool usePositions)
@@ -102,7 +102,7 @@ namespace Nikse.SubtitleEdit.Core.Common
             var applied = false;
             foreach (var p in subtitle.Paragraphs)
             {
-                var marginV = p.MarginV;
+                var marginV = p.Margin.Vertical;
                 if (string.IsNullOrEmpty(marginV) || marginV[marginV.Length - 1] != '%')
                 {
                     continue;
@@ -111,11 +111,11 @@ namespace Nikse.SubtitleEdit.Core.Common
                 if (!usePositions ||
                     !double.TryParse(marginV.TrimEnd('%'), NumberStyles.Float, CultureInfo.InvariantCulture, out var percentage))
                 {
-                    p.MarginV = null;
+                    p.Margin.Vertical = null;
                     continue;
                 }
 
-                p.MarginV = ToMargin(percentage, playResY);
+                p.Margin.Vertical = ToMargin(percentage, playResY);
                 applied = true;
             }
 
@@ -132,7 +132,7 @@ namespace Nikse.SubtitleEdit.Core.Common
         }
 
         /// <summary>
-        /// EBU STL stores the teletext row the first line is displayed on in MarginV (1 based).
+        /// EBU STL stores the teletext row the first line is displayed on in Margin.Vertical (1 based).
         /// </summary>
         private static bool ApplyEbuTeletextRows(Subtitle subtitle, string header, int playResY, bool usePositions)
         {
@@ -164,13 +164,13 @@ namespace Nikse.SubtitleEdit.Core.Common
 
             foreach (var p in subtitle.Paragraphs)
             {
-                var hasRow = int.TryParse(p.MarginV, NumberStyles.Integer, CultureInfo.InvariantCulture, out var row) &&
+                var hasRow = int.TryParse(p.Margin.Vertical, NumberStyles.Integer, CultureInfo.InvariantCulture, out var row) &&
                              row >= 1 &&
                              row <= rows;
 
                 // A row number is not a pixel margin - leaving one behind would nudge the line by
                 // a near random amount.
-                p.MarginV = null;
+                p.Margin.Vertical = null;
 
                 if (!usePositions)
                 {
@@ -215,15 +215,15 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 if (IsTopAlignment(alignment))
                 {
-                    p.MarginV = ToMargin((row - 1) * 100.0 / rows, playResY);
+                    p.Margin.Vertical = ToMargin((row - 1) * 100.0 / rows, playResY);
                 }
                 else if (IsBottomAlignment(alignment))
                 {
-                    p.MarginV = ToMargin(Math.Max(0, rows - lastRow) * 100.0 / rows, playResY);
+                    p.Margin.Vertical = ToMargin(Math.Max(0, rows - lastRow) * 100.0 / rows, playResY);
                 }
                 else
                 {
-                    p.MarginV = null; // libass centers the line, the margin says nothing
+                    p.Margin.Vertical = null; // libass centers the line, the margin says nothing
                 }
 
                 applied = true;
@@ -316,23 +316,23 @@ namespace Nikse.SubtitleEdit.Core.Common
 
                 if (IsTopAlignment(alignment) && top.HasValue)
                 {
-                    p.MarginV = ToMargin(top.Value, playResY);
+                    p.Margin.Vertical = ToMargin(top.Value, playResY);
                 }
                 else if (IsBottomAlignment(alignment) && top.HasValue && height.HasValue)
                 {
-                    p.MarginV = ToMargin(100.0 - (top.Value + height.Value), playResY);
+                    p.Margin.Vertical = ToMargin(100.0 - (top.Value + height.Value), playResY);
                 }
                 else
                 {
-                    p.MarginV = null;
+                    p.Margin.Vertical = null;
                 }
 
                 if (left.HasValue)
                 {
-                    p.MarginL = ToMargin(left.Value, playResX);
+                    p.Margin.Left = ToMargin(left.Value, playResX);
                     if (width.HasValue)
                     {
-                        p.MarginR = ToMargin(100.0 - (left.Value + width.Value), playResX);
+                        p.Margin.Right = ToMargin(100.0 - (left.Value + width.Value), playResX);
                     }
                 }
 

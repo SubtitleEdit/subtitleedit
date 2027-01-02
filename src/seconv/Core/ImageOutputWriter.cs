@@ -389,7 +389,7 @@ internal static class ImageOutputWriter
         };
 
         // The line's own style first, so the override tags below win over it.
-        assaStyles?.Apply(imageParameter, p.Extra, text, p.MarginL, p.MarginR, p.MarginV);
+        assaStyles?.Apply(imageParameter, p.Extra, text, p.Margin.Left, p.Margin.Right, p.Margin.Vertical);
 
         // "{\3c..}"/"{\4c..}"/"{\bord..}"/"{\shad..}", "{\fad(..)}" and "{\alpha&H..&}"
         // change what is drawn, so they have to be read before the bitmap is rendered -

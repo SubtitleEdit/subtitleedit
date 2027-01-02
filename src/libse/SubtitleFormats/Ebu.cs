@@ -924,7 +924,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
         public override string Name => NameOfFormat;
 
-        // Carries the teletext row the line starts on (MarginV) and the row count in the GSI block.
+        // Carries the teletext row the line starts on (Margin.Vertical) and the row count in the GSI block.
         public override bool HasPositionSupport => true;
 
         internal struct SpecialCharacter
@@ -1065,13 +1065,13 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 return false;
             }
 
-            // Paragraph.MarginV only holds a teletext row when the subtitle was read from an EBU
+            // Paragraph.Margin.Vertical only holds a teletext row when the subtitle was read from an EBU
             // STL file (see LoadSubtitle). Every other format writes its own meaning into it -
             // ASSA dialogue lines always carry one - so the vertical position below may only be
-            // taken from MarginV when this is true.
+            // taken from Margin.Vertical when this is true.
             var isEbuSource = IsStlHeader(subtitle.Header);
 
-            // EBU-TT and DVB teletext write the same teletext row into MarginV as the STL reader
+            // EBU-TT and DVB teletext write the same teletext row into Margin.Vertical as the STL reader
             // does, so a subtitle exchanged through them keeps its exact rows too.
             var isTeletextRowSource = isEbuSource ||
                                       EbuTt.IsEbuTtHeader(subtitle.Header) ||
@@ -1134,7 +1134,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 var hasTeletextPosition =
                     isTeletextRowSource &&
                     isTeletext &&
-                    int.TryParse(p.MarginV, out teletextPosition) &&
+                    int.TryParse(p.Margin.Vertical, out teletextPosition) &&
                     teletextPosition >= 1 &&
                     teletextPosition <= rows;
 
@@ -1364,7 +1364,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
         }
 
         /// <summary>
-        /// Drops what only an STL can carry: the teletext box tags and the teletext row in MarginV.
+        /// Drops what only an STL can carry: the teletext box tags and the teletext row in Margin.Vertical.
         /// </summary>
         /// <remarks>
         /// No other format knows either of them - the box tags used to end up as visible text in the
@@ -1391,7 +1391,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
 
                 if (!keepRows)
                 {
-                    p.MarginV = null;
+                    p.Margin.Vertical = null;
                 }
             }
         }
@@ -1423,7 +1423,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                         Text = tti.TextField,
                         StartTime = new TimeCode(tti.TimeCodeInHours, tti.TimeCodeInMinutes, tti.TimeCodeInSeconds, tti.TimeCodeInMilliseconds),
                         EndTime = new TimeCode(tti.TimeCodeOutHours, tti.TimeCodeOutMinutes, tti.TimeCodeOutSeconds, tti.TimeCodeOutMilliseconds),
-                        MarginV = tti.VerticalPosition.ToString(CultureInfo.InvariantCulture)
+                        Margin = { Vertical = tti.VerticalPosition.ToString(CultureInfo.InvariantCulture) }
                     };
 
                     if (Math.Abs(p.StartTime.TotalMilliseconds) < 0.01 && Math.Abs(p.EndTime.TotalMilliseconds) < 0.01)

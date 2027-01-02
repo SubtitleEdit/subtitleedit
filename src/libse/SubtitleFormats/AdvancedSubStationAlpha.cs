@@ -292,21 +292,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
                 }
 
                 var marginL = "0";
-                if (!string.IsNullOrEmpty(p.MarginL) && Utilities.IsInteger(p.MarginL))
+                if (!string.IsNullOrEmpty(p.Margin.Left) && Utilities.IsInteger(p.Margin.Left))
                 {
-                    marginL = p.MarginL;
+                    marginL = p.Margin.Left;
                 }
 
                 var marginR = "0";
-                if (!string.IsNullOrEmpty(p.MarginR) && Utilities.IsInteger(p.MarginR))
+                if (!string.IsNullOrEmpty(p.Margin.Right) && Utilities.IsInteger(p.Margin.Right))
                 {
-                    marginR = p.MarginR;
+                    marginR = p.Margin.Right;
                 }
 
                 var marginV = "0";
-                if (!string.IsNullOrEmpty(p.MarginV) && Utilities.IsInteger(p.MarginV))
+                if (!string.IsNullOrEmpty(p.Margin.Vertical) && Utilities.IsInteger(p.Margin.Vertical))
                 {
-                    marginV = p.MarginV;
+                    marginV = p.Margin.Vertical;
                 }
 
                 var effect = string.Empty;
@@ -1956,17 +1956,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
 
                             if (!string.IsNullOrEmpty(marginL))
                             {
-                                p.MarginL = marginL;
+                                p.Margin.Left = marginL;
                             }
 
                             if (!string.IsNullOrEmpty(marginR))
                             {
-                                p.MarginR = marginR;
+                                p.Margin.Right = marginR;
                             }
 
                             if (!string.IsNullOrEmpty(marginV))
                             {
-                                p.MarginV = marginV;
+                                p.Margin.Vertical = marginV;
                             }
 
                             if (!string.IsNullOrEmpty(effect))

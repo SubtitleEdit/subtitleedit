@@ -2533,7 +2533,7 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
             };
 
             // The style first, so the override tags below win over it.
-            assaStyles?.Apply(imageParameter, subtitle.Extra, subtitle.Text, subtitle.MarginL, subtitle.MarginR, subtitle.MarginV);
+            assaStyles?.Apply(imageParameter, subtitle.Extra, subtitle.Text, subtitle.Margin.Left, subtitle.Margin.Right, subtitle.Margin.Vertical);
 
             // "{\3c..}"/"{\4c..}"/"{\bord..}"/"{\shad..}", "{\fad(..)}" and "{\alpha&H..&}"
             // change what is drawn - read before rendering, overrides before the

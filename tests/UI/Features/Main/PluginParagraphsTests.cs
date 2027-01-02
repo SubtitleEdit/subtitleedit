@@ -261,7 +261,7 @@ public class PluginParagraphsTests : IDisposable
 
     private static void AddLine(MainViewModel vm, string text, int startMs, int endMs, string marginV)
     {
-        vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph(text, startMs, endMs) { MarginV = marginV }, null!)
+        vm.Subtitles.Add(new SubtitleLineViewModel(new Paragraph(text, startMs, endMs) { Margin = { Vertical = marginV } }, null!)
         {
             Number = vm.Subtitles.Count + 1,
         });

@@ -37,7 +37,7 @@ public class SubtitlePositionEbuJustificationTest
             settings.EbuStlNewLineRows = 2;
             var header = MakeStlHeader();
             var subtitle = new Subtitle { Header = header };
-            subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000) { MarginV = teletextRow });
+            subtitle.Paragraphs.Add(new Paragraph(text, 1000, 3000) { Margin = { Vertical = teletextRow } });
 
             SubtitlePositionToAssa.ApplyPositions(subtitle, header, usePositions);
 
@@ -119,20 +119,20 @@ public class SubtitlePositionEbuJustificationTest
     public void WithoutATeletextRowTheLineSitsAtTheBottomMargin()
     {
         // 2 rows up from the bottom of the 23 teletext rows, in the 288 high libass script.
-        Assert.Equal("25", Positioned(2, null).MarginV);
+        Assert.Equal("25", Positioned(2, null).Margin.Vertical);
     }
 
     [Fact]
     public void WithoutATeletextRowTheSecondLineStillFitsAboveTheBottomMargin()
     {
         // Two lines at 2 rows each start higher up, but the last one keeps the same bottom margin.
-        Assert.Equal("25", Positioned(2, null, "Hello" + Environment.NewLine + "world").MarginV);
+        Assert.Equal("25", Positioned(2, null, "Hello" + Environment.NewLine + "world").Margin.Vertical);
     }
 
     [Fact]
     public void ATeletextRowFromTheFileStillWins()
     {
-        Assert.Equal("38", Positioned(2, "20").MarginV); // 3 rows up from the bottom of 23, in 288
+        Assert.Equal("38", Positioned(2, "20").Margin.Vertical); // 3 rows up from the bottom of 23, in 288
     }
 
     [Fact]
@@ -141,6 +141,6 @@ public class SubtitlePositionEbuJustificationTest
         var p = Positioned(1, null, usePositions: false);
 
         Assert.Equal("Hello world", p.Text);
-        Assert.Null(p.MarginV);
+        Assert.Null(p.Margin.Vertical);
     }
 }
