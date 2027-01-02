@@ -1131,6 +1131,14 @@ namespace Nikse.SubtitleEdit.Core.Forms
                     }
                 }
 
+                // Keep a trailing speaker separator with its cue so the second
+                // RemoveColon pass cannot mistake the remaining dialogue for a name.
+                if (Settings.RemoveTextBetweenParentheses && stripped.Post.StartsWith(':') && stripped.StrippedText.EndsWith('）'))
+                {
+                    stripped.StrippedText += ":";
+                    stripped.Post = stripped.Post.Substring(1);
+                }
+
                 return stripped;
             }
 

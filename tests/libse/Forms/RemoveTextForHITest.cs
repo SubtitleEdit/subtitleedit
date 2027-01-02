@@ -25,6 +25,7 @@ public class RemoveTextForHITest
     [InlineData("（太郎）：行こう", "行こう")]
     [InlineData("（太郎: 大声）行こう", "行こう")]
     [InlineData("行こう（次郎（小声））: おい", "行こう おい")]
+    [InlineData("行こう（次郎）:", "行こう")]
     [InlineData("行こう（次郎）: おい", "行こう おい")]
     public void FullwidthParentheses_PreservesDialogueWithColonRemoval(string input, string expected)
     {
