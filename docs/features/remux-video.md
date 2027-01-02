@@ -1,17 +1,17 @@
 # Remux Video
 
-Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare a video-only M2V file with DVD Line 21 captions.
+Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare an M2V stream or [create a single-title DVD-Video folder](#create-a-dvd-video-folder).
 
 - **Menu:** Video → More → Remux video...
 - **Shortcut:** None (menu only)
 
 ![Remux Video](../screenshots/remux-video.png)
 
-Remuxing normally copies the video without re-encoding it. MPG and M2V output can require video conversion. Use it to attach a dubbed or translated audio track (for example from [Text to Speech](text-to-speech.md)), to add subtitle tracks that can be switched on and off in the player, to embed CEA-608 and CEA-708 closed captions, or to convert between MP4, MKV, MOV and MPG. To draw the subtitle into the picture instead, see [Burn-In Subtitles](burn-in.md).
+Remuxing normally copies the video without re-encoding it. MPG and M2V output can require video conversion. DVD-Video converts the video by default. Use it to attach a dubbed or translated audio track (for example from [Text to Speech](text-to-speech.md)), to add subtitle tracks that can be switched on and off in the player, to embed CEA-608 and CEA-708 closed captions, or to convert between MP4, MKV, MOV and MPG. To draw the subtitle into the picture instead, see [Burn-In Subtitles](burn-in.md).
 
 The **More** submenu is shown while a video is loaded, and ffmpeg is required (you are offered to download it when it is missing).
 
-## How to Use
+## How to remux a file
 
 1. Open **Video → More → Remux video...**
 2. **Input video** is filled with the loaded video, and its own audio is placed first in the audio list (with several audio tracks you are asked which one to use)
@@ -30,7 +30,7 @@ When the video can't be stored in the chosen output format without re-encoding -
 
 ## Audio Files
 
-Accepted formats: `.mp3`, `.aac`, `.ac3`, `.m4a`, `.wav`, `.mka`, and the video containers listed above except `.m2v`. Audio is optional for MPG with DVD Line 21 selected. M2V omits audio and disables the audio list. All other modes require at least one audio source. A file that has no audio track is refused with a message.
+Accepted formats: `.mp3`, `.aac`, `.ac3`, `.m4a`, `.wav`, `.mka`, and the video containers listed above except `.m2v`. Audio is optional for MPG with DVD Line 21 selected. M2V omits audio and disables the audio list. DVD-Video can be silent or include up to eight audio tracks. All other modes require at least one audio source. A file that has no audio track is refused with a message.
 
 - With **Mix audio into one track** off, each file becomes one audio track, in list order - use **Move up** / **Move down** (Ctrl+Up / Ctrl+Down) to change the order, **Remove** (Delete) or **Clear** to drop entries
 - A file with several audio tracks asks which track to use when it is added; **Select audio track...** in the list's right-click menu changes it later
@@ -66,9 +66,31 @@ Use this option to prepare captioned video for an NTSC DVD authoring application
 
 Subtitle Edit writes the CEA-608 pairs into each MPEG-2 group of pictures (GOP). SCC positioning, italics and caption modes are preserved. DVD Line 21 uses only the 608 data from an MCC file. Choose ATSC A/53 to keep 708 data.
 
-**Finishing the DVD** requires a DVD authoring application. Import the captioned stream without re-encoding it, preserve the GOP caption data and enable Line 21 for field 1 (and field 2 for CC3). Subtitle Edit does not create a VIDEO_TS folder, set IFO flags or check every DVD compliance rule. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
+To finish a disc, use **DVD-Video** below with **Copy DVD-ready MPEG-2 video** selected, or import the stream into an external authoring program that preserves GOP captions and sets the Line 21 flags. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
 
-### Caption files and timing in MP4, MPG and M2V
+## Create a DVD-Video folder
+
+Choose **DVD-Video** to create a single title that starts without a menu. Subtitle Edit writes a `VIDEO_TS` folder containing the video files (VOB), navigation information (IFO) and backups (BUP). You can start from an ordinary video and an SCC file in one operation.
+
+![Creating a single-title NTSC DVD with Line 21 captions](../screenshots/remux-video-author-dvd.png)
+
+### Requirements
+
+Install FFmpeg and [dvdauthor](https://dvdauthor.sourceforge.net/). Put the dvdauthor executable on your PATH or beside FFmpeg, then restart Subtitle Edit. On macOS you can use `brew install dvdauthor`. On Debian or Ubuntu use `sudo apt install dvdauthor`. Allow temporary space for the video, multiplexed stream and finished DVD on the destination drive.
+
+### Authoring steps
+
+1. Open **Video → More → Remux video** and set **Output format** to **DVD-Video**.
+2. Select **NTSC** (720×480 at 29.97 fps) or **PAL** (720×576 at 25 fps), and choose **16:9** or **4:3**. The default conversion fits the picture inside that frame with padding as needed.
+3. Choose **DVD-5** or **DVD-9**. The encoder estimates the video bitrate from the running time and audio tracks. The finished title must fit the selected capacity. Keep **Add chapters every 5 minutes** enabled for chapter navigation, or turn it off for one continuous chapter.
+4. Select **Copy DVD-ready MPEG-2 video** only for a compliant source matching the selected resolution, standard and aspect ratio. This skips video encoding and preserves existing DVD Line 21 data. If converting other video, add captions as a separate file.
+5. For **NTSC**, add one SCC file for CC1 and an optional second for CC3. Check **Caption offset** for broadcast timecodes. Added captions replace existing caption packets. Subtitle Edit sets the corresponding Line 21 flags in the DVD navigation files. For **PAL**, remove subtitle files. This mode does not create graphical subtitle tracks.
+6. Choose the audio tracks to include. Each is converted to 48 kHz stereo AC-3. Use **Mix audio into one track** to combine them, or clear the audio list for a silent title.
+7. Choose the **Output folder** that will contain `VIDEO_TS` and click **Create DVD**. An existing `VIDEO_TS` is never overwritten. When authoring finishes, open the output folder with the folder button.
+
+Open the folder in a DVD player application to check playback and chapters. To make a physical disc, use DVD-Video burning software. ISO creation, burning and menus are outside this workflow.
+
+## Caption files and timing in MP4, MPG, M2V and DVD-Video
 
 - Adding captions replaces any existing closed captions in the video.
 - The first file supplies field 1 (CC1). An MCC file can also supply field 2 and CEA-708. An optional second file replaces field 2 (CC3). You can add at most two files.
@@ -87,9 +109,10 @@ ffmpeg first writes the MPEG program stream, then Subtitle Edit adds the caption
 ## Output Format and File
 
 - **Output format** defaults to the input extension for MP4, MKV, MOV, MPG and M2V. MPEG and VOB default to MPG. Other inputs default to MP4.
-- Outside MP4 caption mode, MPG and M2V output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
-- Multiple separate audio tracks require MKV, MOV or MPG. For MP4, use **Mix audio into one track** to combine them.
-- Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4, MPG or M2V.
+- Outside MP4 caption mode, MPG, M2V and DVD-Video output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
+- Multiple separate audio tracks require MKV, MOV, MPG or DVD-Video. For MP4, use **Mix audio into one track** to combine them.
+- Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4, MPG, M2V or DVD-Video.
+- **DVD-Video** uses an **Output folder** instead of a filename. It defaults to the video name with `_DVD` appended, next to the input video.
 - **Output file** defaults to the video name with `_remuxed` appended, next to the video; a number is added if that file exists. It cannot be one of the input files
 
 The window remembers its size and position.

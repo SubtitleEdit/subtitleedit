@@ -47,6 +47,16 @@ public class LanguageVideo
     public string RemuxVideoAssRequiresMkv { get; set; }
     public string RemuxVideoSccRequiresMov { get; set; }
     public string RemuxVideoSccNotWithWebM { get; set; }
+    public string DvdStandard { get; set; }
+    public string DvdAspect { get; set; }
+    public string DvdSize { get; set; }
+    public string DvdChapters { get; set; }
+    public string DvdCopyVideo { get; set; }
+    public string DvdNtscHint { get; set; }
+    public string DvdPalHint { get; set; }
+    public string CreateDvd { get; set; }
+    public string DvdCreated { get; set; }
+    public string DvdAuthorMissing { get; set; }
     public string RemuxVideoDvdHint { get; set; }
     public string RemuxVideoMpgMaxTwoCaptionTracks { get; set; }
     public string RemuxVideoMccRequiresMpg { get; set; }
@@ -275,6 +285,16 @@ public class LanguageVideo
         RemuxVideoAssRequiresMkv = "ASS/SSA subtitles require the MKV container to preserve all formatting and styles.";
         RemuxVideoSccRequiresMov = "Output switched to .mov for a QuickTime CEA-608 track. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the SCC file.";
         RemuxVideoSccNotWithWebM = "Scenarist (.scc) closed captions need the MOV container, which cannot hold the VP9/AV1 video of a .webm file. Remove the .scc file or convert it to another subtitle format.";
+        DvdStandard = "Video standard";
+        DvdAspect = "Aspect ratio";
+        DvdSize = "Disc capacity";
+        DvdChapters = "Add chapters every 5 minutes";
+        DvdCopyVideo = "Copy DVD-ready MPEG-2 video";
+        DvdNtscHint = "Creates a single title in VIDEO_TS. Add up to two subtitle files for Line 21 (CC1 and CC3). Audio is converted to stereo AC-3.";
+        DvdPalHint = "Creates a single title in VIDEO_TS with stereo AC-3 audio. Remove subtitle files for PAL or select NTSC for Line 21 captions.";
+        CreateDvd = "Create DVD";
+        DvdCreated = "DVD created. Open the output folder to view VIDEO_TS.";
+        DvdAuthorMissing = "Install dvdauthor and place it on PATH or next to FFmpeg, then restart Subtitle Edit.";
         RemuxVideoDvdHint = "DVD Line 21 embeds CEA-608 in NTSC MPEG-2 video (29.97 fps). M2V is video only. Enable the caption fields when authoring the DVD.";
         RemuxVideoMpgMaxTwoCaptionTracks = "MPEG-2 video holds at most two closed caption tracks (CC1 and CC3) - remove subtitle files so that one or two are left.";
         RemuxVideoMccRequiresMpg = "Output switched to .mpg for MPEG-2 closed captions. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the MCC file.";

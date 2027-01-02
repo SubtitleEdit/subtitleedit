@@ -132,7 +132,7 @@ public partial class RemuxVideoViewModel : ObservableObject
         _fileHelper = fileHelper;
         _folderHelper = folderHelper;
         _windowService = windowService;
-        OutputFormats = new ObservableCollection<string> { ".mp4", ".mkv", ".mov", ".mpg", ".m2v" };
+        OutputFormats = new ObservableCollection<string> { ".mp4", ".mkv", ".mov", ".mpg", ".m2v", DvdFormat };
         SelectedOutputFormat = OutputFormats[0];
         SelectedMpgCaption = MpgCaptionOptions[0];
         FastStart = Se.Settings.Video.RemuxFastStart;
@@ -221,7 +221,7 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// </summary>
     private string? RequiredOutputFormat(out string reason)
     {
-        if (IsMpg(SelectedOutputFormat) || IsM2v)
+        if (IsMpg(SelectedOutputFormat) || IsM2v || IsAuthoringDvd)
         {
             reason = string.Empty;
             return null;
@@ -319,12 +319,14 @@ public partial class RemuxVideoViewModel : ObservableObject
                          File.Exists(VideoFileName) &&
                          AllowedVideoExtensions.Contains(Path.GetExtension(VideoFileName));
 
-        var audioValid = IsM2v || (AudioFiles.Count > 0 || IsDvdLine21) &&
+        var audioValid = IsM2v || (AudioFiles.Count > 0 || IsDvdLine21 || IsAuthoringDvd) &&
                          AudioFiles.All(f => File.Exists(f.FileName) && AllowedAudioExtensions.Contains(Path.GetExtension(f.FileName)));
 
         var subValid = SubtitleFiles.All(f => File.Exists(f.FileName) && AllowedSubtitleExtensions.Contains(Path.GetExtension(f.FileName)));
 
-        CanRemux = videoValid && audioValid && subValid && !IsRemuxing;
+        var dvdValid = !IsAuthoringDvd || (!string.IsNullOrWhiteSpace(DvdFolder) &&
+            SubtitleFiles.Count <= (DvdPal ? 0 : 2) && (AudioFiles.Count <= 8 || IsMixing));
+        CanRemux = videoValid && audioValid && subValid && dvdValid && !IsRemuxing;
     }
 
     private void EnforceMkvIfRequired()
@@ -380,6 +382,7 @@ public partial class RemuxVideoViewModel : ObservableObject
     {
         IsCompleted = false;
         UpdateMixState();
+        UpdateCanRemux();
         EnforceMkvIfRequired();
     }
 
@@ -442,7 +445,11 @@ public partial class RemuxVideoViewModel : ObservableObject
     {
         _videoDuration = null;
         UpdateVideoInfo();
-        if (string.IsNullOrWhiteSpace(OutputFileName) && !string.IsNullOrWhiteSpace(value))
+        if (IsAuthoringDvd)
+        {
+            SuggestDvdFolder();
+        }
+        else if (string.IsNullOrWhiteSpace(OutputFileName) && !string.IsNullOrWhiteSpace(value))
         {
             OutputFileName = MakeOutputFileName(value, SelectedOutputFormat);
         }
@@ -459,6 +466,12 @@ public partial class RemuxVideoViewModel : ObservableObject
         var onlyVideoAudio = AudioFiles.Count == 0 ||
                              (AudioFiles.Count == 1 && string.Equals(AudioFiles[0].FileName, _lastVideoAudioFileName, StringComparison.OrdinalIgnoreCase));
         _lastVideoAudioFileName = value;
+        if (onlyVideoAudio && AudioFiles.Count > 0)
+        {
+            // A silent input (especially M2V) must not inherit the previous video's audio.
+            AudioFiles.Clear();
+            SelectedAudioFile = null;
+        }
 
         try
         {
@@ -475,7 +488,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
             UseOutputFormatForVideoCodec(mediaInfo.Tracks.FirstOrDefault(t => t.TrackType == FfmpegTrackType.Video)?.TrackInfo);
 
-            if (!onlyVideoAudio)
+            if (!onlyVideoAudio || AudioFiles.Count > 0)
             {
                 return;
             }
@@ -492,12 +505,11 @@ public partial class RemuxVideoViewModel : ObservableObject
                 selectedTrack = await PromptSelectAudioTrack(value, audioTracks, Se.Language.Video.RemuxVideoVideoFile) ?? audioTracks[0];
             }
 
-            if (value != VideoFileName)
+            if (value != VideoFileName || AudioFiles.Count > 0)
             {
                 return;
             }
 
-            AudioFiles.Clear();
             var item = new RemuxFileItem(value);
             if (mediaInfo.Duration != null && mediaInfo.Duration.TotalMilliseconds > 0)
             {
@@ -530,8 +542,20 @@ public partial class RemuxVideoViewModel : ObservableObject
 
     partial void OnSelectedOutputFormatChanged(string value)
     {
+        IsAuthoringDvd = value == DvdFormat;
+        if (IsAuthoringDvd)
+        {
+            SuggestDvdFolder();
+        }
+
         IsFastStartVisible = IsMovFamily(value);
         UpdateSubtitlesAsState();
+        if (IsAuthoringDvd)
+        {
+            IsCompleted = false;
+            return;
+        }
+
         var required = RequiredOutputFormat(out var reason);
         if (required != null && !string.Equals(value, required, StringComparison.OrdinalIgnoreCase))
         {
@@ -634,7 +658,7 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// <summary>
     /// True when the subtitle files become closed captions in the video - CC1 and CC3.
     /// </summary>
-    private bool IsCaptionOutput => IsM2v || IsMpg(SelectedOutputFormat) || IsMp4WithCaptions;
+    private bool IsCaptionOutput => (IsAuthoringDvd && !DvdPal) || IsM2v || IsMpg(SelectedOutputFormat) || IsMp4WithCaptions;
 
     partial void OnSelectedMpgCaptionChanged(string value)
     {
@@ -657,6 +681,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
     private void UpdateSubtitlesAsState()
     {
+        DvdHelp = DvdPal ? Se.Language.Video.DvdPalHint : Se.Language.Video.DvdNtscHint;
         IsM2v = string.Equals(SelectedOutputFormat, ".m2v", StringComparison.OrdinalIgnoreCase);
         IsMpgCaptionVisible = IsMpg(SelectedOutputFormat);
         IsDvdLine21 = IsM2v || IsMpgCaptionVisible && SelectedMpgCaption == MpgCaptionOptions[1];
@@ -792,13 +817,13 @@ public partial class RemuxVideoViewModel : ObservableObject
 
         if (!string.IsNullOrWhiteSpace(selectedFile) && File.Exists(selectedFile))
         {
-            if (string.Equals(Path.GetExtension(selectedFile), ".m2v", StringComparison.OrdinalIgnoreCase))
+            if (!IsAuthoringDvd && string.Equals(Path.GetExtension(selectedFile), ".m2v", StringComparison.OrdinalIgnoreCase))
             {
                 SelectedOutputFormat = ".m2v";
             }
 
             VideoFileName = selectedFile;
-            OutputFileName = MakeOutputFileName(VideoFileName, SelectedOutputFormat);
+            OutputFileName = MakeOutputFileName(VideoFileName, IsAuthoringDvd ? DefaultOutputFormat(Path.GetExtension(selectedFile)) : SelectedOutputFormat);
             IsCompleted = false;
         }
     }
@@ -1076,7 +1101,11 @@ public partial class RemuxVideoViewModel : ObservableObject
     [RelayCommand]
     private async Task OpenFolder()
     {
-        if (Window != null && !string.IsNullOrWhiteSpace(OutputFileName) && File.Exists(OutputFileName))
+        if (Window != null && IsAuthoringDvd)
+        {
+            await _folderHelper.OpenFolder(Window, DvdFolder);
+        }
+        else if (Window != null && !string.IsNullOrWhiteSpace(OutputFileName) && File.Exists(OutputFileName))
         {
             await _folderHelper.OpenFolderWithFileSelected(Window, OutputFileName);
         }
@@ -1161,7 +1190,7 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// </summary>
     internal bool ShouldLoadOutputOnClose(string? currentVideoFileName)
     {
-        if (!OkPressed || !IsCompleted || string.IsNullOrWhiteSpace(OutputFileName) || !File.Exists(OutputFileName))
+        if (IsAuthoringDvd || !OkPressed || !IsCompleted || string.IsNullOrWhiteSpace(OutputFileName) || !File.Exists(OutputFileName))
         {
             return false;
         }
@@ -1173,6 +1202,12 @@ public partial class RemuxVideoViewModel : ObservableObject
     [RelayCommand]
     private async Task Remux()
     {
+        if (IsAuthoringDvd)
+        {
+            await AuthorDvd();
+            return;
+        }
+
         if (Window == null)
         {
             return;
@@ -1856,6 +1891,12 @@ public partial class RemuxVideoViewModel : ObservableObject
 
     private void AbortRemux()
     {
+        if (_dvdCancellation != null)
+        {
+            _dvdCancellation.Cancel();
+            return;
+        }
+
         _isCancelled = true;
         try
         {

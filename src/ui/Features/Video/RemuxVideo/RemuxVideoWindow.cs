@@ -15,6 +15,7 @@ using Nikse.SubtitleEdit.Logic;
 using Nikse.SubtitleEdit.Logic.Config;
 using Nikse.SubtitleEdit.Logic.Platform.Progress;
 using Nikse.SubtitleEdit.Logic.ValueConverters;
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 
 namespace Nikse.SubtitleEdit.Features.Video.RemuxVideo;
@@ -314,18 +315,59 @@ public class RemuxVideoWindow : Window
 
         var outputRows = new StackPanel { Spacing = 8 };
         outputRows.Children.Add(Row(Caption(l.RemuxVideoOutputFormat), comboBoxFormat));
+        outputRows.Children.Add(MakeDvdSettings(vm));
         outputRows.Children.Add(subtitlesAsRow);
         outputRows.Children.Add(mpgRow);
         outputRows.Children.Add(dvdHint);
         outputRows.Children.Add(captionsHint);
         outputRows.Children.Add(generateCea708);
         outputRows.Children.Add(captionOffsetRows);
-        outputRows.Children.Add(PathRow(textBoxOutput, buttonBrowseOutput));
+        var outputPath = PathRow(textBoxOutput, buttonBrowseOutput);
+        outputPath.Bind(IsVisibleProperty, new Binding(nameof(vm.IsAuthoringDvd)) { Converter = InverseBooleanConverter.Instance });
+        outputRows.Children.Add(outputPath);
+        var folder = UiUtil.MakeTextBox(double.NaN, vm, nameof(vm.DvdFolder)).WithAccessibleName(Se.Language.General.OutputFolder);
+        folder.Classes.Add("path");
+        folder.KeepLeftToRight();
+        folder.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var browse = EditorChrome.CreateToolButton("fa-solid fa-folder-open", Se.Language.General.PickOutputFolder, vm.BrowseDvdFolderCommand, 28);
+        var folderPanel = new StackPanel { Spacing = 4 };
+        folderPanel.Children.Add(EditorChrome.MakeDimLabel(Se.Language.General.OutputFolder, new Thickness(0)));
+        folderPanel.Children.Add(PathRow(folder, browse));
+        folderPanel.Bind(IsVisibleProperty, new Binding(nameof(vm.IsAuthoringDvd)));
+        folderPanel.Bind(IsEnabledProperty, NotRemuxing(vm));
+        outputRows.Children.Add(folderPanel);
         outputRows.Children.Add(fastStartRow);
 
         var panel = new StackPanel();
         panel.Children.Add(EditorChrome.MakeEditorSection(Caption(l.RemuxVideoInputVideo), videoRows, first: true));
-        panel.Children.Add(EditorChrome.MakeEditorSection(Caption(l.RemuxVideoOutputFile), outputRows));
+        panel.Children.Add(EditorChrome.MakeEditorSection(Caption(Se.Language.General.Output), outputRows));
+        return panel;
+    }
+
+    private static StackPanel MakeDvdSettings(RemuxVideoViewModel vm)
+    {
+        var l = Se.Language.Video;
+        var panel = new StackPanel { Spacing = 6 };
+        panel.Bind(IsVisibleProperty, new Binding(nameof(vm.IsAuthoringDvd)));
+        panel.Bind(IsEnabledProperty, NotRemuxing(vm));
+
+        void AddChoice(string label, ObservableCollection<string> options, string property)
+        {
+            var choice = UiUtil.MakeComboBox(options, vm, property);
+            choice.HorizontalAlignment = HorizontalAlignment.Stretch;
+            choice.Width = double.NaN;
+            AutomationProperties.SetName(choice, label);
+            panel.Children.Add(Row(label, choice));
+        }
+
+        AddChoice(l.DvdStandard, vm.DvdStandards, nameof(vm.DvdStandard));
+        AddChoice(l.DvdAspect, vm.DvdAspects, nameof(vm.DvdAspect));
+        AddChoice(l.DvdSize, vm.DvdSizes, nameof(vm.DvdSize));
+        panel.Children.Add(UiUtil.MakeCheckBox(l.DvdChapters, vm, nameof(vm.DvdChapters)));
+        panel.Children.Add(UiUtil.MakeCheckBox(l.DvdCopyVideo, vm, nameof(vm.DvdCopyVideo)));
+        var help = EditorChrome.MakeBoundHint(nameof(vm.DvdHelp));
+        help.TextWrapping = TextWrapping.Wrap;
+        panel.Children.Add(help);
         return panel;
     }
 
@@ -722,6 +764,12 @@ public class RemuxVideoWindow : Window
         buttonRemux.Bind(SplitButton.IsEnabledProperty, new Binding(nameof(vm.CanRemux)));
         AutomationProperties.SetName(buttonRemux, l.RemuxVideoTitle);
 
+        buttonRemux.Bind(IsVisibleProperty, new Binding(nameof(vm.IsAuthoringDvd)) { Converter = InverseBooleanConverter.Instance });
+        var createDvd = UiUtil.MakeButton(l.CreateDvd, vm.RemuxCommand);
+        createDvd.Classes.Add("primary");
+        createDvd.Bind(IsVisibleProperty, new Binding(nameof(vm.IsAuthoringDvd)));
+        createDvd.Bind(IsEnabledProperty, new Binding(nameof(vm.CanRemux)));
+
         var buttonDone = UiUtil.MakeButtonDone(vm.DoneCommand);
         buttonDone.Bind(Button.IsEnabledProperty, NotRemuxing(vm));
         var buttonCancel = UiUtil.MakeButtonCancel(vm.CancelCommand);
@@ -730,6 +778,7 @@ public class RemuxVideoWindow : Window
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonCancel));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonDone));
         buttons.Children.Add(EditorChrome.WithoutMargin(buttonRemux));
+        buttons.Children.Add(EditorChrome.WithoutMargin(createDvd));
         EditorChrome.WithPlatformButtonOrder(buttons); // added as Cancel, ..., primary
 
         var bar = new DockPanel();
