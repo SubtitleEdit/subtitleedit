@@ -1370,6 +1370,15 @@ public static partial class InitListViewAndEditBox
         boldMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsSubtitleGridDataMenuVisible)));
         flyout.Items.Add(boldMenuItem);
 
+        var underlineMenuItem = new MenuItem
+        {
+            Header = Se.Language.General.Underline,
+            Command = vm.ToggleLinesUnderlineCommand,
+            DataContext = vm,
+        };
+        underlineMenuItem.Bind(Visual.IsVisibleProperty, new Binding(nameof(vm.IsSubtitleGridDataMenuVisible)));
+        flyout.Items.Add(underlineMenuItem);
+
         // EBU STL only (teletext boxing) - hidden for every other format, as in SE4.
         var boxMenuItem = new MenuItem
         {
