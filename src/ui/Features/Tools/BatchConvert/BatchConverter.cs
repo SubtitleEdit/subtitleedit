@@ -3390,18 +3390,11 @@ public class BatchConverter : IBatchConverter, IFixCallbacks
 
         // The video's frames start at its container start time on the player's timeline (#17149).
         var offsetMs = string.IsNullOrEmpty(videoFileName) ? 0 : WaveFileExtractor.GetTimelineOffsetMilliseconds(videoFileName);
-        var frameDurationMs = TimeCode.BaseUnit / frameRate;
         foreach (var p in subtitle.Paragraphs)
         {
-            var newStartMs = FrameGrid.Snap(p.StartTime.TotalMilliseconds, frameDurationMs, offsetMs);
-            var newEndMs = FrameGrid.Snap(p.EndTime.TotalMilliseconds, frameDurationMs, offsetMs);
-
-            // Snapping can collapse start and end to the same frame (or invert them) for
-            // sub-frame durations; keep the cue at least one frame long.
-            if (newEndMs <= newStartMs)
-            {
-                newEndMs = newStartMs + frameDurationMs;
-            }
+            // The same frame grid as Beautify time codes; times already on a frame stay put.
+            var (newStartMs, newEndMs) = FrameGridSnap.SnapCue(
+                p.StartTime.TotalMilliseconds, p.EndTime.TotalMilliseconds, frameRate, offsetMs);
 
             p.StartTime.TotalMilliseconds = newStartMs;
             p.EndTime.TotalMilliseconds = newEndMs;

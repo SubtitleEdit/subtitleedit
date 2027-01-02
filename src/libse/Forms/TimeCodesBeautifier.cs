@@ -1108,8 +1108,11 @@ namespace Nikse.SubtitleEdit.Core.Forms
 
         private void AlignAndSetCue(Paragraph paragraph, bool isInCue, int newFrame)
         {
-            double newTime = FramesToMilliseconds(newFrame);
-                        
+            var current = isInCue ? paragraph.StartTime.TotalMilliseconds : paragraph.EndTime.TotalMilliseconds;
+            var newTime = _timeCodes.Count == 0
+                ? SubtitleFormat.SnapToFrame(newFrame, _frameRate, current, _timelineOffsetMs)
+                : FramesToMilliseconds(newFrame);
+
             // Finally, update time
             if (isInCue)
             {

@@ -806,6 +806,23 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             return (int)Math.Round(frames * (TimeCode.BaseUnit / GetTimeCodeFrameRate(frameRate)), MidpointRounding.AwayFromZero);
         }
 
+        /// <summary>
+        /// Choose the timestamp nearest the original time when snapping to a given frame.
+        /// At 23.976 fps frame 12 is 500.5 ms. Both 500 and 501 are valid, so earlier
+        /// times must snap to 500 and later times to 501 to keep adjacent cues in order.
+        /// </summary>
+        public static double SnapToFrame(int frame, double frameRate, double originalMs, double offsetMs = 0)
+        {
+            const double tolerance = 0.5 + 1e-6; // Allow for floating-point error at half milliseconds.
+            var exactMs = frame * TimeCode.BaseUnit / GetTimeCodeFrameRate(frameRate) + offsetMs;
+            if (Math.Abs(originalMs - exactMs) <= tolerance)
+            {
+                return originalMs;
+            }
+
+            return originalMs < exactMs ? Math.Ceiling(exactMs - tolerance) : Math.Floor(exactMs + tolerance);
+        }
+
         public static int FramesToMillisecondsMax999(double frames)
         {
             return FramesToMillisecondsMax999(frames, Configuration.Settings.General.CurrentFrameRate);
