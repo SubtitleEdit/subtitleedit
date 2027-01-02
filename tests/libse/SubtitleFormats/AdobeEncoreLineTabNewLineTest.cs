@@ -104,6 +104,40 @@ public class AdobeEncoreLineTabNewLineTest
         Assert.Equal("<i>" + Environment.NewLine + new string('a', 191) + "</i>" + Environment.NewLine + "Tail", text);
     }
 
+    [Theory]
+    [InlineData("@Italic@Third", "<i>Third</i>")]
+    [InlineData("Third@Italic@", "Third")]
+    public void UnmatchedContinuationMarkerPreservesEarlierSpans(string continuation, string expected)
+    {
+        var lines = new List<string>
+        {
+            "0001 00:00:01:00 00:00:03:00\t@Italic@One@Italic@ and @Italic@Two@Italic@",
+            "\t\t\t\t" + continuation
+        };
+        var subtitle = new Subtitle();
+
+        new AdobeEncoreLineTabNewLine().LoadSubtitle(subtitle, lines, "test.txt");
+
+        Assert.Equal("<i>One</i> and <i>Two</i>" + Environment.NewLine + expected, Assert.Single(subtitle.Paragraphs).Text);
+    }
+
+    [Theory]
+    [InlineData("@Italic@One", "Two", "<i>One</i>\nTwo")]
+    [InlineData("One", "@Italic@", "One")]
+    public void UnmatchedMarkerStaysOnItsOwnLine(string first, string second, string expected)
+    {
+        var lines = new List<string>
+        {
+            "0001 00:00:01:00 00:00:03:00\t" + first,
+            "\t\t\t\t" + second
+        };
+        var subtitle = new Subtitle();
+
+        new AdobeEncoreLineTabNewLine().LoadSubtitle(subtitle, lines, "test.txt");
+
+        Assert.Equal(expected.Replace("\n", Environment.NewLine), Assert.Single(subtitle.Paragraphs).Text);
+    }
+
     [Fact]
     public void BalancedSpansOnTheFirstLineStayIntact()
     {

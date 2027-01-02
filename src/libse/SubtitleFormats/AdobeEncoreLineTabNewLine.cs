@@ -147,8 +147,25 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 italicOn = !italicOn;
                 return italicOn ? "<i>" : "</i>";
             });
-            // Repair unmatched markers, but leave balanced multiline spans alone.
-            return firstLine || italicOn ? HtmlUtil.FixInvalidItalicTags(text) : text;
+            if (firstLine)
+            {
+                return HtmlUtil.FixInvalidItalicTags(text);
+            }
+
+            if (!italicOn)
+            {
+                return text;
+            }
+
+            // Only the last opening marker is unmatched. Keep the repair on its line.
+            var start = text.LastIndexOf("<i>", StringComparison.Ordinal);
+            var end = text.IndexOf(Environment.NewLine, start, StringComparison.Ordinal);
+            if (end < 0)
+            {
+                end = text.Length;
+            }
+
+            return end == start + 3 ? text.Remove(start, 3).Trim() : text.Insert(end, "</i>");
         }
 
     }
