@@ -5327,7 +5327,10 @@ public partial class MainViewModel :
         }
 
         Se.Settings.General.CurrentVideoOffsetInMs = recentFile.VideoOffsetInMs;
-        if (recentFile.VideoOffsetInMs != 0 && Subtitles.Count > 0)
+        // WebVTT was read in media time before the remembered SMPTE mode was restored.
+        // Undo the export scaling before removing the offset, or each save stretches it again.
+        var restoreWebVtt = SmptePreviewStretch.NeedsWebVttTimeConversion(SelectedSubtitleFormat);
+        if ((restoreWebVtt || recentFile.VideoOffsetInMs != 0) && Subtitles.Count > 0)
         {
             // The file was saved with the offset in its time codes (GetSaveSubtitle), so the rows
             // just loaded from it are grid times; the video-relative rows are those minus the
@@ -5339,8 +5342,16 @@ public partial class MainViewModel :
             {
                 foreach (var s in Subtitles)
                 {
-                    s.StartTime -= offset;
-                    s.EndTime -= offset;
+                    if (restoreWebVtt)
+                    {
+                        s.SetTimes(s.StartTime / SmptePreviewStretch.Factor - offset,
+                            s.EndTime / SmptePreviewStretch.Factor - offset);
+                    }
+                    else
+                    {
+                        s.StartTime -= offset;
+                        s.EndTime -= offset;
+                    }
                 }
             });
 

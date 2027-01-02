@@ -1,4 +1,5 @@
 using Nikse.SubtitleEdit.Core.Common;
+using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace Nikse.SubtitleEdit.Logic.Media;
 
@@ -11,6 +12,12 @@ namespace Nikse.SubtitleEdit.Logic.Media;
 public static class SmptePreviewStretch
 {
     public const double Factor = 1.001;
+
+    // A freshly opened WebVTT is already in media time. Convert back to the row clock
+    // only when restoring an SMPTE session or accepting edits to its serialized source.
+    public static bool NeedsWebVttTimeConversion(SubtitleFormat? format) =>
+        format is WebVTT or WebVTTFileWithLineNumber &&
+        SubtitleFormat.IsSmpteTimeCodeClock(Configuration.Settings.General.CurrentFrameRate);
 
     /// <summary>
     /// Stretches every paragraph in place. Only for a preview copy - the caller's live

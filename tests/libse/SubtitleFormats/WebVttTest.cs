@@ -3,8 +3,47 @@ using Nikse.SubtitleEdit.Core.SubtitleFormats;
 
 namespace LibSETests.SubtitleFormats;
 
+[Collection("NonParallelTests")]
 public class WebVttTest
 {
+    [Theory]
+    [InlineData(true, 29.97, "01:00:03.600 --> 01:00:05.602")]
+    [InlineData(true, 23.976, "01:00:03.600 --> 01:00:05.602")]
+    [InlineData(true, 59.94, "01:00:03.600 --> 01:00:05.602")]
+    [InlineData(false, 29.97, "01:00:00.000 --> 01:00:02.000")]
+    [InlineData(true, 30, "01:00:00.000 --> 01:00:02.000")]
+    public void ExportSmpteCuesUsesMediaTimeWithoutChangingRows(bool smpte, double fps, string expected)
+    {
+        var settings = Configuration.Settings.General;
+        var oldRate = settings.CurrentFrameRate;
+        var oldSmpte = settings.CurrentVideoIsSmpte;
+        try
+        {
+            settings.CurrentFrameRate = fps;
+            settings.CurrentVideoIsSmpte = smpte;
+            var subtitle = new Subtitle();
+            var cue = new Paragraph("Test", 3600000, 3602000);
+            subtitle.Paragraphs.Add(cue);
+
+            foreach (var format in new SubtitleFormat[] { new WebVTT(), new WebVTTFileWithLineNumber() })
+            {
+                var text = format.ToText(subtitle, string.Empty);
+                Assert.Contains(expected, text);
+                Assert.Equal(text, format.ToText(subtitle, string.Empty));
+                Assert.Equal(3600000, cue.StartTime.TotalMilliseconds);
+                Assert.Equal(3602000, cue.EndTime.TotalMilliseconds);
+
+                format.BatchMode = true;
+                Assert.Contains("01:00:00.000 --> 01:00:02.000", format.ToText(subtitle, string.Empty));
+            }
+        }
+        finally
+        {
+            settings.CurrentFrameRate = oldRate;
+            settings.CurrentVideoIsSmpte = oldSmpte;
+        }
+    }
+
     [Fact]
     public void ExportItunesRgbaSpanToWebVtt()
     {
