@@ -67,6 +67,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             //0002       00:01:48:22       00:01:52:17      - I need those samples, fast!
             //                                              - Yes, professor.
             Paragraph p = null;
+            string continuationText = string.Empty;
             subtitle.Paragraphs.Clear();
             _errorCount = 0;
             foreach (string line in lines)
@@ -92,24 +93,10 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                                     text = text.Replace("//", Environment.NewLine);
                                 }
 
-                                if (text.Contains("@Italic@"))
-                                {
-                                    bool italicOn = false;
-                                    while (text.Contains("@Italic@"))
-                                    {
-                                        var index = text.IndexOf("@Italic@", StringComparison.Ordinal);
-                                        string italicTag = "<i>";
-                                        if (italicOn)
-                                        {
-                                            italicTag = "</i>";
-                                        }
-
-                                        text = text.Remove(index, "@Italic@".Length).Insert(index, italicTag);
-                                        italicOn = !italicOn;
-                                    }
-                                    text = HtmlUtil.FixInvalidItalicTags(text);
-                                }
                                 p = new Paragraph(DecodeTimeCodeFramesFourParts(startParts), DecodeTimeCodeFramesFourParts(endParts), text);
+                                // The continuation limit historically counts the decoded first line
+                                // and the raw text of any subsequent lines.
+                                continuationText = DecodeItalicTags(text, true);
                                 subtitle.Paragraphs.Add(p);
                             }
                             catch (Exception exception)
@@ -126,9 +113,11 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
                 else if (line.StartsWith("\t\t\t\t", StringComparison.Ordinal) && p != null)
                 {
-                    if (p.Text.Length < 200)
+                    if (continuationText.Length < 200)
                     {
-                        p.Text = (p.Text + Environment.NewLine + line.Trim()).Trim();
+                        var continuation = Environment.NewLine + line.Trim();
+                        continuationText = (continuationText + continuation).Trim();
+                        p.Text = (p.Text + continuation).Trim();
                     }
                 }
                 else if (!string.IsNullOrWhiteSpace(line) && p != null)
@@ -137,7 +126,46 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
                 }
             }
 
+            // The closing marker can be on a continuation line.
+            foreach (var paragraph in subtitle.Paragraphs)
+            {
+                paragraph.Text = DecodeItalicTags(paragraph.Text, false);
+            }
             subtitle.Renumber();
+        }
+
+        private static string DecodeItalicTags(string text, bool firstLine)
+        {
+            if (!text.Contains("@Italic@"))
+            {
+                return text;
+            }
+
+            bool italicOn = false;
+            text = Regex.Replace(text, "@Italic@", _ =>
+            {
+                italicOn = !italicOn;
+                return italicOn ? "<i>" : "</i>";
+            });
+            if (firstLine)
+            {
+                return HtmlUtil.FixInvalidItalicTags(text);
+            }
+
+            if (!italicOn)
+            {
+                return text;
+            }
+
+            // Only the last opening marker is unmatched. Keep the repair on its line.
+            var start = text.LastIndexOf("<i>", StringComparison.Ordinal);
+            var end = text.IndexOf(Environment.NewLine, start, StringComparison.Ordinal);
+            if (end < 0)
+            {
+                end = text.Length;
+            }
+
+            return end == start + 3 ? text.Remove(start, 3).Trim() : text.Insert(end, "</i>");
         }
 
     }
