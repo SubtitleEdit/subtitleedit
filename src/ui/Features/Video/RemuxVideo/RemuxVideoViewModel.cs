@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Nikse.SubtitleEdit.Core.Cea608;
+using Nikse.SubtitleEdit.Core.Cea708;
 using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Core.ContainerFormats.Mp4;
 using Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream;
@@ -94,6 +95,8 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// </summary>
     [ObservableProperty] private TimeSpan _captionOffset;
     [ObservableProperty] private bool _isCaptionOffsetVisible;
+    [ObservableProperty] private bool _isGenerateCea708Visible;
+    [ObservableProperty] private bool _generateCea708;
     private bool _isCaptionOffsetSuggested = true;
     private bool _isSettingCaptionOffset;
 
@@ -220,8 +223,7 @@ public partial class RemuxVideoViewModel : ObservableObject
             return RequiresMkv(out reason) ? ".mkv" : null;
         }
 
-        // MacCaption (.mcc) carries CEA-608 and CEA-708 caption packets, which only the .mpg
-        // output embeds (ffmpeg has no MCC reader to mux it anywhere else).
+        // Outside MP4 caption mode, an MCC file needs the MPEG-2 caption writer.
         if (SubtitleFiles.Any(IsMcc))
         {
             reason = Se.Language.Video.RemuxVideoMccRequiresMpg;
@@ -653,6 +655,12 @@ public partial class RemuxVideoViewModel : ObservableObject
     private void UpdateCaptionOffset()
     {
         IsCaptionOffsetVisible = IsCaptionOutput && SubtitleFiles.Count > 0;
+        IsGenerateCea708Visible = IsMp4WithCaptions && SubtitleFiles.Count == 1 && IsScc(SubtitleFiles[0]);
+        if (!IsGenerateCea708Visible)
+        {
+            GenerateCea708 = false;
+        }
+
         if (!_isCaptionOffsetSuggested)
         {
             return;
@@ -1497,11 +1505,12 @@ public partial class RemuxVideoViewModel : ObservableObject
         var outputFileName = OutputFileName;
         var isMpg = IsMpg(SelectedOutputFormat);
         var captionOffset = CaptionOffset;
+        var generateCea708 = IsGenerateCea708Visible && GenerateCea708;
         try
         {
             await Task.Run(() =>
             {
-                var captions = GetClosedCaptionBytes(captionFiles, captionOffset);
+                var captions = GetClosedCaptionBytes(captionFiles, captionOffset, generateCea708);
                 Action<double> progress = fraction =>
                 {
                     if (_isCancelled)
@@ -1841,12 +1850,16 @@ public partial class RemuxVideoViewModel : ObservableObject
     /// taken off every caption time - the start-of-program timecode of a broadcast file (#16220).
     /// Captions that would come before the video are dropped.
     /// </summary>
-    internal static ClosedCaptionBytes GetClosedCaptionBytes(List<RemuxFileItem> captionFiles, TimeSpan offset)
+    internal static ClosedCaptionBytes GetClosedCaptionBytes(List<RemuxFileItem> captionFiles, TimeSpan offset, bool generateCea708 = false)
     {
         var captions = ClosedCaptionBytes.FromFile(captionFiles[0].FileName, offset);
         if (captionFiles.Count > 1)
         {
             captions.Field2 = ClosedCaptionBytes.FromFile(captionFiles[1].FileName, offset).Field1;
+        }
+        else if (generateCea708 && IsScc(captionFiles[0]) && !captions.HasCea708)
+        {
+            captions.Dtvcc = DtvccServiceWriter.FromField1(captions.Field1);
         }
 
         return captions;
