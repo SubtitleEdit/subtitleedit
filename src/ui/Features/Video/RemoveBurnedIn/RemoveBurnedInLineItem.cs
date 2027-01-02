@@ -13,6 +13,9 @@ namespace Nikse.SubtitleEdit.Features.Video.RemoveBurnedIn;
 public partial class RemoveBurnedInLineItem : ObservableObject
 {
     [ObservableProperty] private bool _isIncluded = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TimedLine))]
+    private bool _isEntireVideo;
     [ObservableProperty] private int _rectX;
     [ObservableProperty] private int _rectY;
     [ObservableProperty] private int _rectWidth;
@@ -21,6 +24,9 @@ public partial class RemoveBurnedInLineItem : ObservableObject
     public SubtitleLineViewModel Line { get; }
 
     public bool IsRectangle { get; }
+
+    // Retain the original span so disabling Entire video restores the previous timing.
+    public SubtitleLineViewModel? TimedLine => IsEntireVideo ? null : Line;
 
     public string Text => Line.Text;
 

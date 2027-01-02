@@ -3483,6 +3483,7 @@
       "noTextFound": "No subtitle text was found in the scan area while the OCR lines are shown. Try a lower text brightness minimum, or turn off \"Text has a dark outline\".",
       "abortTitle": "Abort?",
       "abortMessage": "Stop removing burned-in subtitles?",
+      "entireVideo": "Entire video",
       "insertRectangle": "Insert rectangle",
       "insertRectangleHint": "Insert a rectangle at the current position: everything inside it is removed while it is shown - for a logo, a sign or a line OCR missed (Insert)",
       "rectangleXY": "Rectangle {0}x{1}",
