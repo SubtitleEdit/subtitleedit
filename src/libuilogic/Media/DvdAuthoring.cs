@@ -31,7 +31,7 @@ public sealed record DvdProject(string Video, string Folder, IReadOnlyList<DvdAu
     public long Capacity => DualLayer ? 8_500_000_000L : 4_700_000_000L;
 }
 
-/// <summary>One auto-playing title. Only publish VIDEO_TS after both authoring passes succeed.</summary>
+/// <summary>One auto-playing title. Stage the requested outputs before publishing them.</summary>
 public static class DvdAuthoring
 {
     public static bool IsIsoFileName(string name) =>
@@ -207,21 +207,21 @@ public static class DvdAuthoring
             }
 
             token.ThrowIfCancellationRequested();
-            if (saveFolder)
+            if (saveIso)
             {
-                Directory.Move(videoTs, target);
+                File.Move(stagedIso, isoTarget!);
             }
 
-            if (saveIso)
+            if (saveFolder)
             {
                 try
                 {
-                    File.Move(stagedIso, isoTarget!);
+                    Directory.Move(videoTs, target);
                 }
-                catch when (saveFolder)
+                catch when (saveIso)
                 {
-                    // A conflicting image may have appeared during encoding.
-                    Directory.Move(target, videoTs);
+                    // Roll back only our image if VIDEO_TS appeared while encoding.
+                    File.Move(isoTarget!, stagedIso);
                     throw;
                 }
             }

@@ -187,19 +187,15 @@ namespace Nikse.SubtitleEdit.Core.VobSub
             Le32(data, 108, 1);
             Entity(data, 128, Implementation);
             Le32(data, 160, id);
-            var attributes = directory ? 0 : 132;
+            const int attributes = 132;
             Le32(data, 168, attributes);
             Le32(data, 172, 8);
-            if (!directory)
-            {
-                var ea = data.Slice(176, attributes);
-                Le32(ea, 16, 24);
-                Le32(ea, 20, attributes);
-                Tag(ea, 262, entry, 24);
-                Attribute(ea.Slice(24), "*UDF FreeEASpace", 52);
-                Attribute(ea.Slice(76), "*UDF DVD CGMS Info", 56);
-            }
-
+            var ea = data.Slice(176, attributes);
+            Le32(ea, 16, 24);
+            Le32(ea, 20, attributes);
+            Tag(ea, 262, entry, 24);
+            Attribute(ea.Slice(24), "*UDF FreeEASpace", 52);
+            Attribute(ea.Slice(76), "*UDF DVD CGMS Info", 56);
             Extent(data, 176 + attributes, length, location);
             Tag(data, 261, entry, 184 + attributes);
         }

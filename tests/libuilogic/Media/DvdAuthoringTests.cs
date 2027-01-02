@@ -85,6 +85,27 @@ public class DvdAuthoringTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_folder, project.IsoFileName)));
     }
 
+    [Fact]
+    public async Task CombinedOutputRollsBackImageWhenFolderAppearsDuringEncoding()
+    {
+        var ffmpeg = Environment.GetEnvironmentVariable("SE_DVD_FFMPEG");
+        Assert.SkipWhen(string.IsNullOrEmpty(ffmpeg), "Set SE_DVD_FFMPEG for integration testing.");
+        var source = Path.GetFullPath("../../../../libse/Files/sample_mp4_h264_no_captions.mp4", AppContext.BaseDirectory);
+        var project = new DvdProject(source, _folder, []) { Output = DvdOutput.Both };
+        var target = Path.Combine(_folder, "VIDEO_TS");
+        var marker = Path.Combine(target, "keep");
+        await Assert.ThrowsAsync<IOException>(() => DvdAuthoring.CreateAsync(project, ffmpeg, p =>
+        {
+            if (p == 99)
+            {
+                Directory.CreateDirectory(target);
+                File.WriteAllText(marker, "untouched");
+            }
+        }, TestContext.Current.CancellationToken));
+        Assert.Equal("untouched", File.ReadAllText(marker));
+        Assert.Single(Directory.GetFileSystemEntries(_folder));
+    }
+
     // Set SE_DVD_FFMPEG to the FFmpeg executable to exercise the complete workflow locally.
     [Theory]
     [InlineData(false, true, false)]

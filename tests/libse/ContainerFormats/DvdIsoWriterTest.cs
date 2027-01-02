@@ -89,6 +89,7 @@ public sealed class DvdIsoWriterTest : IDisposable
         int Data(int entry)
         {
             var start = (partition + entry) * Block;
+            Assert.Equal(132, Int(b, start + 168));
             return partition + Int(b, start + 180 + Int(b, start + 168));
         }
 
@@ -112,6 +113,15 @@ public sealed class DvdIsoWriterTest : IDisposable
         {
             Assert.Equal(iso[name], Data(Child(udfVideo, name)));
         }
+    }
+
+    [Fact]
+    public void RejectsNonEmptyOutputBeforeWriting()
+    {
+        var writer = new DvdIsoWriter(_folder, "Disc");
+        using var output = new MemoryStream(new byte[] { 42 });
+        Assert.Throws<ArgumentException>(() => writer.Write(output, null, TestContext.Current.CancellationToken));
+        Assert.Equal(42, output.ReadByte());
     }
 
     [Fact]

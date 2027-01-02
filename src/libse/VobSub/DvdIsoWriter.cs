@@ -106,6 +106,11 @@ namespace Nikse.SubtitleEdit.Core.VobSub
         public void Write(Stream destination, Action<double> progress, CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
+            if (destination.CanSeek && (destination.Position != 0 || destination.Length != 0))
+            {
+                throw new ArgumentException("ISO output requires an empty stream.", nameof(destination));
+            }
+
             var header = new byte[Manager * Block];
             WriteIso(header);
             WriteUdf(header);

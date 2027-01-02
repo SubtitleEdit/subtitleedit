@@ -1,6 +1,6 @@
 # Remux Video
 
-Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare an M2V stream or [create a DVD-Video folder or ISO image](#create-a-dvd-video-folder).
+Repackage the video with new audio tracks and optional subtitle tracks or closed captions in an MP4, MKV, MOV or MPG file. You can also prepare an M2V stream or [create a DVD-Video folder or ISO image](#create-a-dvd-video-folder-or-iso-image).
 
 - **Menu:** Video → More → Remux video...
 - **Shortcut:** None (menu only)
@@ -68,7 +68,9 @@ Subtitle Edit writes the CEA-608 pairs into each MPEG-2 group of pictures (GOP).
 
 To finish a disc, use **DVD-Video** below with **Copy DVD-ready MPEG-2 video** selected, or import the stream into an external authoring program that preserves GOP captions and sets the Line 21 flags. For analog playback, use a compatible player’s NTSC composite output and select CC1 or CC3 on the TV.
 
-## Create a DVD-Video folder
+<a id="create-a-dvd-video-folder"></a>
+
+## Create a DVD-Video folder or ISO image
 
 Choose **DVD-Video** to create a single title that starts without a menu. Choose a `VIDEO_TS` folder, an ISO disc image or both. Each contains the video files (VOB), navigation information (IFO) and backups (BUP). You can start from an ordinary video and an SCC file in one operation.
 
