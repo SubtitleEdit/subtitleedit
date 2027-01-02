@@ -400,6 +400,34 @@ public class RemuxVideoViewModelTests
     }
 
     [AvaloniaFact]
+    public void DvdFollowsNewInputUnlessFolderOrAudioWasChosen()
+    {
+        var first = WriteTempFile();
+        var next = first + ".m2v";
+        try
+        {
+            File.WriteAllBytes(next, [1, 2, 3]);
+            var vm = BuildViewModel();
+            vm.Initialize(first);
+            vm.SelectedOutputFormat = RemuxVideoViewModel.DvdFormat;
+            vm.AudioFiles.Add(new RemuxFileItem(first));
+            vm.VideoFileName = next;
+            Assert.Empty(vm.AudioFiles);
+            Assert.Equal(Path.ChangeExtension(next, null) + "_DVD", vm.DvdFolder);
+            vm.DvdFolder = "custom";
+            vm.AudioFiles.Add(new RemuxFileItem("sound.ac3"));
+            vm.VideoFileName = first;
+            Assert.Equal("custom", vm.DvdFolder);
+            Assert.Equal("sound.ac3", Assert.Single(vm.AudioFiles).FileName);
+        }
+        finally
+        {
+            File.Delete(first);
+            File.Delete(next);
+        }
+    }
+
+    [AvaloniaFact]
     public void DvdUsesSeparateFolderAndOnlyAllowsLine21WithNtsc()
     {
         var video = WriteTempFile();

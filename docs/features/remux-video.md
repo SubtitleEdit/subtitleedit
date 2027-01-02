@@ -7,11 +7,11 @@ Repackage the video with new audio tracks and optional subtitle tracks or closed
 
 ![Remux Video](../screenshots/remux-video.png)
 
-Remuxing normally copies the video without re-encoding it. MPG and M2V output can require video conversion. Use it to attach a dubbed or translated audio track (for example from [Text to Speech](text-to-speech.md)), to add subtitle tracks that can be switched on and off in the player, to embed CEA-608 and CEA-708 closed captions, or to convert between MP4, MKV, MOV and MPG. To draw the subtitle into the picture instead, see [Burn-In Subtitles](burn-in.md).
+Remuxing normally copies the video without re-encoding it. MPG and M2V output can require video conversion. DVD-Video converts the video by default. Use it to attach a dubbed or translated audio track (for example from [Text to Speech](text-to-speech.md)), to add subtitle tracks that can be switched on and off in the player, to embed CEA-608 and CEA-708 closed captions, or to convert between MP4, MKV, MOV and MPG. To draw the subtitle into the picture instead, see [Burn-In Subtitles](burn-in.md).
 
 The **More** submenu is shown while a video is loaded, and ffmpeg is required (you are offered to download it when it is missing).
 
-## How to Use
+## How to remux a file
 
 1. Open **Video → More → Remux video...**
 2. **Input video** is filled with the loaded video, and its own audio is placed first in the audio list (with several audio tracks you are asked which one to use)
@@ -90,7 +90,7 @@ Install FFmpeg and [dvdauthor](https://dvdauthor.sourceforge.net/). Put the dvda
 
 Open the folder in a DVD player application to check playback and chapters. To make a physical disc, use DVD-Video burning software. ISO creation, burning and menus are outside this workflow.
 
-## Caption files and timing in MP4, MPG and M2V
+## Caption files and timing in MP4, MPG, M2V and DVD-Video
 
 - Adding captions replaces any existing closed captions in the video.
 - The first file supplies field 1 (CC1). An MCC file can also supply field 2 and CEA-708. An optional second file replaces field 2 (CC3). You can add at most two files.
@@ -109,9 +109,10 @@ ffmpeg first writes the MPEG program stream, then Subtitle Edit adds the caption
 ## Output Format and File
 
 - **Output format** defaults to the input extension for MP4, MKV, MOV, MPG and M2V. MPEG and VOB default to MPG. Other inputs default to MP4.
-- Outside MP4 caption mode, MPG and M2V output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
-- Multiple separate audio tracks require MKV, MOV or MPG. For MP4, use **Mix audio into one track** to combine them.
-- Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4, MPG or M2V.
+- Outside MP4 caption mode, MPG, M2V and DVD-Video output, adding an SCC file switches the output to MOV and adding an MCC file switches it to MPG.
+- Multiple separate audio tracks require MKV, MOV, MPG or DVD-Video. For MP4, use **Mix audio into one track** to combine them.
+- Multiple subtitle tracks can trigger a switch to MKV, as can ASS/SSA tracks to preserve styling. These rules do not apply to captions embedded in MP4, MPG, M2V or DVD-Video.
+- **DVD-Video** uses an **Output folder** instead of a filename. It defaults to the video name with `_DVD` appended, next to the input video.
 - **Output file** defaults to the video name with `_remuxed` appended, next to the video; a number is added if that file exists. It cannot be one of the input files
 
 The window remembers its size and position.

@@ -50,11 +50,15 @@ public partial class RemuxVideoViewModel
     partial void OnDvdCopyVideoChanged(bool value) => IsCompleted = false;
     partial void OnDvdChaptersChanged(bool value) => IsCompleted = false;
 
+    private string? _suggestedDvdFolder;
+
     private void SuggestDvdFolder()
     {
-        if (!string.IsNullOrWhiteSpace(VideoFileName) && string.IsNullOrWhiteSpace(DvdFolder))
+        if (!string.IsNullOrWhiteSpace(VideoFileName) &&
+            (string.IsNullOrWhiteSpace(DvdFolder) || DvdFolder == _suggestedDvdFolder))
         {
-            DvdFolder = Path.Combine(Path.GetDirectoryName(VideoFileName) ?? "", Path.GetFileNameWithoutExtension(VideoFileName) + "_DVD");
+            _suggestedDvdFolder = Path.Combine(Path.GetDirectoryName(VideoFileName) ?? "", Path.GetFileNameWithoutExtension(VideoFileName) + "_DVD");
+            DvdFolder = _suggestedDvdFolder;
         }
     }
 

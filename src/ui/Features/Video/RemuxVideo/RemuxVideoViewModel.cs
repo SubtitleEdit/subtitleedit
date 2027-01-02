@@ -466,6 +466,12 @@ public partial class RemuxVideoViewModel : ObservableObject
         var onlyVideoAudio = AudioFiles.Count == 0 ||
                              (AudioFiles.Count == 1 && string.Equals(AudioFiles[0].FileName, _lastVideoAudioFileName, StringComparison.OrdinalIgnoreCase));
         _lastVideoAudioFileName = value;
+        if (onlyVideoAudio && AudioFiles.Count > 0)
+        {
+            // A silent input (especially M2V) must not inherit the previous video's audio.
+            AudioFiles.Clear();
+            SelectedAudioFile = null;
+        }
 
         try
         {
@@ -482,7 +488,7 @@ public partial class RemuxVideoViewModel : ObservableObject
 
             UseOutputFormatForVideoCodec(mediaInfo.Tracks.FirstOrDefault(t => t.TrackType == FfmpegTrackType.Video)?.TrackInfo);
 
-            if (!onlyVideoAudio)
+            if (!onlyVideoAudio || AudioFiles.Count > 0)
             {
                 return;
             }
@@ -499,12 +505,11 @@ public partial class RemuxVideoViewModel : ObservableObject
                 selectedTrack = await PromptSelectAudioTrack(value, audioTracks, Se.Language.Video.RemuxVideoVideoFile) ?? audioTracks[0];
             }
 
-            if (value != VideoFileName)
+            if (value != VideoFileName || AudioFiles.Count > 0)
             {
                 return;
             }
 
-            AudioFiles.Clear();
             var item = new RemuxFileItem(value);
             if (mediaInfo.Duration != null && mediaInfo.Duration.TotalMilliseconds > 0)
             {

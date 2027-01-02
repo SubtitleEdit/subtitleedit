@@ -191,7 +191,9 @@ public static class DvdAuthoring
             // Build the video manager from the final title attributes, including both CC flags.
             await Run(author, ["-T", "-o", "disc"], 95, 99, 0);
             var titles = DvdTitle.Find(Path.Combine(videoTs, "VIDEO_TS.IFO"));
-            if (titles.Count != 1 || !titles[0].IsComplete)
+            if (titles.Count != 1 || !titles[0].IsComplete ||
+                Math.Abs((titles[0].ProgramChain.Duration - info.Duration).TotalSeconds) > 1 ||
+                titles[0].Ifo.AudioStreams.Count != (project.MixAudio && project.Audio.Count > 0 ? 1 : project.Audio.Count))
             {
                 throw new InvalidDataException("The generated DVD title is incomplete.");
             }
@@ -235,6 +237,7 @@ public static class DvdAuthoring
             {
                 try { process.Kill(true); }
                 catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) when (process.HasExited) { }
             });
             var error = process.StandardError.ReadToEndAsync();
             while (await process.StandardOutput.ReadLineAsync() is { } line)

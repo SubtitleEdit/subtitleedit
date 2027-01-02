@@ -54,10 +54,11 @@ public class DvdAuthoringTests : IDisposable
 
     // Set SE_DVD_FFMPEG to the FFmpeg executable to exercise both external tools locally.
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    public async Task AuthorsPlayableTitleAndPreservesFields(bool pal, bool second)
+    [InlineData(false, true, false)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, false)]
+    public async Task AuthorsPlayableTitleAndPreservesFields(bool pal, bool primary, bool second)
     {
         var ffmpeg = Environment.GetEnvironmentVariable("SE_DVD_FFMPEG");
         Assert.SkipWhen(string.IsNullOrEmpty(ffmpeg), "Set SE_DVD_FFMPEG and install dvdauthor for integration testing.");
@@ -71,6 +72,11 @@ public class DvdAuthoringTests : IDisposable
         if (second)
         {
             captions.Field2 = captions.Field1;
+        }
+
+        if (!primary)
+        {
+            captions.Field1 = [];
         }
 
         var project = new DvdProject(source, _folder, [new(source, 0)])
@@ -88,7 +94,7 @@ public class DvdAuthoringTests : IDisposable
         Assert.InRange(title.ProgramChain.Duration.TotalSeconds, 5.8, 6.2);
         var ifo = File.ReadAllBytes(title.IfoFileName);
         Assert.Equal(ifo, File.ReadAllBytes(Path.ChangeExtension(title.IfoFileName, ".BUP")));
-        var flags = pal ? 0 : second ? 0xC0 : 0x80;
+        var flags = (primary ? 0x80 : 0) | (second ? 0x40 : 0);
         Assert.Equal(flags, ifo[0x201] & 0xC0);
         var vmg = File.ReadAllBytes(manager);
         var table = BinaryPrimitives.ReadInt32BigEndian(vmg.AsSpan(0xD0)) * 2048;
@@ -101,8 +107,9 @@ public class DvdAuthoringTests : IDisposable
         }
         else
         {
-            Assert.Equal("Hi", Assert.Single(tracks[1]).Text);
+            Assert.Equal(primary, tracks.ContainsKey(1));
             Assert.Equal(second, tracks.ContainsKey(3));
+            Assert.Equal("Hi", Assert.Single(tracks[primary ? 1 : 3]).Text);
 
             // Author the already-captioned stream without a sidecar or an audio source.
             var copy = new DvdProject(title.VobFileNames.Single(), Path.Combine(_folder, "copy"), [])
