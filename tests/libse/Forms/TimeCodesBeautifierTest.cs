@@ -20,6 +20,19 @@ public class TimeCodesBeautifierTest
         Assert.Equal(startMs, subtitle.Paragraphs[0].StartTime.TotalMilliseconds);
     }
 
+    [Theory]
+    [InlineData(499, 500)]
+    [InlineData(502, 501)]
+    public void Beautify_HalfMillisecondFrame_ChoosesCloserTimestamp(double startMs, double expected)
+    {
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph("Hello", startMs, startMs + 2000));
+
+        new TimeCodesBeautifier(subtitle, 23.976, new List<double>(), new List<double>()).Beautify();
+
+        Assert.Equal(expected, subtitle.Paragraphs[0].StartTime.TotalMilliseconds);
+    }
+
     /// <summary>
     /// With a video starting at 0.02 s the 25 fps frames are at 20, 60, 100... ms (#17149). A time on
     /// the 0-based grid (1000 ms) is half a frame off that grid and must still be moved.

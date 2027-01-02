@@ -65,6 +65,33 @@ public class FrameGridSnapTests
         Assert.Equal(SubtitleFormat.FramesToMilliseconds(startFrame + 1, Ntsc24), end);
     }
 
+    [Theory]
+    [InlineData(500, 501, 0)]
+    [InlineData(481, 501, 0)]
+    [InlineData(542, 543, 42)]
+    public void SnapCue_BothEndsOnFrame12_ExtendsToFrame13(double start, double end, double offset)
+    {
+        var snapped = FrameGridSnap.SnapCue(start, end, Ntsc24, offset);
+
+        Assert.Equal((500 + offset, 542 + offset), snapped);
+        Assert.Equal(snapped, FrameGridSnap.SnapCue(snapped.StartMs, snapped.EndMs, Ntsc24, offset));
+    }
+
+    [Theory]
+    [InlineData(499, 500, 500, 500)]
+    [InlineData(501, 502, 501, 501)]
+    [InlineData(499, 502, 500, 501)]
+    public void SnapCue_HalfMillisecondBoundary_KeepsAdjacentCuesInOrder(
+        double end, double start, double expectedEnd, double expectedStart)
+    {
+        var left = FrameGridSnap.SnapCue(100, end, Ntsc24);
+        var right = FrameGridSnap.SnapCue(start, 900, Ntsc24);
+
+        Assert.Equal(expectedEnd, left.EndMs);
+        Assert.Equal(expectedStart, right.StartMs);
+        Assert.True(left.EndMs <= right.StartMs);
+    }
+
     /// <summary>
     /// A video starting at 0.02 s has its 25 fps frames at 20, 60, 100... ms on the player's
     /// timeline (#17149): the grid starts at the offset, and nothing goes before the first frame.
