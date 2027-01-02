@@ -37,6 +37,24 @@ public class SpeechToTextPostProcessorTests
         Assert.False(SpeechToTextPostProcessor.IsNonStandardLineTerminationLanguage("da"));
     }
 
+    [Theory]
+    [InlineData("zh-TW", "zh")]
+    [InlineData("ja-JP", "ja")]
+    [InlineData("yue-HK", "yue")]
+    public void MergeShortLines_RegionalCodesRespectSmallerProfile(string locale, string language)
+    {
+        var processor = new SpeechToTextPostProcessor(locale) { ParagraphMaxChars = 20 };
+        var subtitle = new Subtitle();
+        subtitle.Paragraphs.Add(new Paragraph(new string('字', 19), 0, 2000));
+        subtitle.Paragraphs.Add(new Paragraph("你好", 2001, 2500));
+        subtitle.Paragraphs.Add(new Paragraph("再見", 3500, 4500));
+
+        var result = processor.MergeShortLines(subtitle, processor.TwoLetterLanguageCode);
+
+        Assert.Equal(language, processor.TwoLetterLanguageCode);
+        Assert.Equal(3, result.Paragraphs.Count);
+    }
+
     // The merge step used to only know the Vosk codes, so Whisper/Crisp ASR
     // transcripts merged Japanese and Chinese up to the 86-char Latin cap
     // (issue #13548).

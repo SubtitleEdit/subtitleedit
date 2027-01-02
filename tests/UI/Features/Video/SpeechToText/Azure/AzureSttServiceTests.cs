@@ -1,3 +1,4 @@
+using Nikse.SubtitleEdit.Core.Common;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,39 @@ public class AzureSttServiceTests
     public void GetBaseUrl_AcceptsRegionOrEndpoint(string? value, string expected)
     {
         Assert.Equal(expected, AzureSttService.GetBaseUrl(value));
+    }
+
+    [Fact]
+    public void ParseTranscriptionResult_ChineseUsesProfileAndTimedSentenceBoundaries()
+    {
+        var general = Configuration.Settings.General;
+        var oldLength = general.SubtitleLineMaximumLength;
+        var oldLines = general.MaxNumberOfLines;
+        try
+        {
+            general.SubtitleLineMaximumLength = 20;
+            general.MaxNumberOfLines = 2;
+            var sentence = new string('字', 29) + "。";
+            var text = string.Concat(Enumerable.Repeat(sentence, 3));
+            var words = text.Select((c, i) => new { text = c.ToString(), offsetMilliseconds = i * 87, durationMilliseconds = 86 });
+            var json = JsonSerializer.Serialize(new { phrases = new[] { new { text, locale = "zh-TW", words } } });
+
+            var segments = AzureSttService.ParseTranscriptionResult(json).Segments!;
+
+            Assert.Equal(3, segments.Count);
+            for (var i = 0; i < segments.Count; i++)
+            {
+                Assert.Equal(i, segments[i].Id);
+                Assert.Equal(sentence, segments[i].Text);
+                Assert.Equal(i * 2.61, segments[i].Start, 6);
+                Assert.Equal((i + 1) * 2.61 - 0.001, segments[i].End, 6);
+            }
+        }
+        finally
+        {
+            general.SubtitleLineMaximumLength = oldLength;
+            general.MaxNumberOfLines = oldLines;
+        }
     }
 
     [Fact]

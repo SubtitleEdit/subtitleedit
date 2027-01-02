@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using Nikse.SubtitleEdit.Core.Common;
 using Nikse.SubtitleEdit.Features.Video.SpeechToText.OpenAiCompatible;
 
 namespace UITests.Features.Video.SpeechToText.OpenAiCompatible;
@@ -174,6 +175,37 @@ public class OpenAiSttServiceTests
 
         Assert.Single(segments);
         Assert.Equal("大家好，今天测试Subtitle Edit 5.5的RC1版本。", segments[0].Text);
+    }
+
+    [Theory]
+    [InlineData("今天？|明天，|後天|再見", "今天？", "明天，後天再見")]
+    [InlineData("あ|、|いう|、|えお|かき", "あ、いう、", "えおかき")]
+    [InlineData("一二三|四五六|七八九", "一二三四五六", "七八九")]
+    [InlineData("一二三四五六七|八|。|九", "一二三四五六七", "八。九")]
+    [InlineData("中|ABC|DEFG|文", "中ABC", "DEFG文")]
+    [InlineData("一二三四五六七八九|十", "一二三四五六七八九", "十")]
+    [InlineData("hello|world", "hello world", null)]
+    [InlineData("안녕하세요|여러분", "안녕하세요 여러분", null)]
+    public void BuildSegmentsFromWords_ProfileAppliesToUnspacedScripts(string input, string first, string? second)
+    {
+        var general = Configuration.Settings.General;
+        var oldLength = general.SubtitleLineMaximumLength;
+        var oldLines = general.MaxNumberOfLines;
+        try
+        {
+            general.SubtitleLineMaximumLength = 8;
+            general.MaxNumberOfLines = 1;
+            var words = input.Split('|').Select((t, i) => new OpenAiCompatibleWord { Text = t, Start = i, End = i + 0.9 }).ToList();
+
+            var segments = OpenAiSttService.BuildSegmentsFromWords(words);
+
+            Assert.Equal(second == null ? new[] { first } : new[] { first, second }, segments.Select(s => s.Text));
+        }
+        finally
+        {
+            general.SubtitleLineMaximumLength = oldLength;
+            general.MaxNumberOfLines = oldLines;
+        }
     }
 
     [Fact]

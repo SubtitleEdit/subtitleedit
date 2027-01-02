@@ -66,6 +66,12 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
 
         public SpeechToTextPostProcessor(string twoLetterLanguageCode)
         {
+            var primary = twoLetterLanguageCode.Split('-', '_')[0].ToLowerInvariant();
+            if (IsNonStandardLineTerminationLanguage(primary))
+            {
+                twoLetterLanguageCode = primary;
+            }
+
             TwoLetterLanguageCode = twoLetterLanguageCode == "no" ? "nb" : twoLetterLanguageCode;
 
             ParagraphMaxChars = AudioToTextLineMaxChars;
@@ -447,12 +453,12 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
             // (issue #13548).
             if (language is "jp" or "ja")
             {
-                ParagraphMaxChars = AudioToTextLineMaxCharsJp;
+                ParagraphMaxChars = Math.Min(ParagraphMaxChars, AudioToTextLineMaxCharsJp);
             }
 
             if (language is "cn" or "zh" or "yue")
             {
-                ParagraphMaxChars = AudioToTextLineMaxCharsCn;
+                ParagraphMaxChars = Math.Min(ParagraphMaxChars, AudioToTextLineMaxCharsCn);
             }
 
             var mergedSubtitle = new Subtitle();
@@ -475,38 +481,36 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
                         MergeNextIntoP(language, p, next);
                         lastMerged = true;
                     }
-                    else if (IsNextCloseAndAlone(p, next, nextNext, maxMillisecondsBetweenLines, onlyContinuousLines))
+                    else if (!IsNonStandardLineTerminationLanguage(language) &&
+                             IsNextCloseAndAlone(p, next, nextNext, maxMillisecondsBetweenLines, onlyContinuousLines))
                     {
                         var splitDone = false;
-                        if (!IsNonStandardLineTerminationLanguage(language))
+                        var pNew = new Paragraph(p);
+                        MergeNextIntoP(language, pNew, next);
+                        var textNoHtml = HtmlUtil.RemoveHtmlTags(pNew.Text, true);
+                        var arr = textNoHtml.SplitToLines();
+                        var tooManyLines = arr.Count > Math.Max(1, Configuration.Settings.General.MaxNumberOfLines);
+                        foreach (var line in arr)
                         {
-                            var pNew = new Paragraph(p);
-                            MergeNextIntoP(language, pNew, next);
-                            var textNoHtml = HtmlUtil.RemoveHtmlTags(pNew.Text, true);
-                            var arr = textNoHtml.SplitToLines();
-                            var tooManyLines = arr.Count > Math.Max(1, Configuration.Settings.General.MaxNumberOfLines);
-                            foreach (var line in arr)
+                            if (tooManyLines || line.Length > Configuration.Settings.General.SubtitleLineMaximumLength)
                             {
-                                if (tooManyLines || line.Length > Configuration.Settings.General.SubtitleLineMaximumLength)
+                                var text = Utilities.AutoBreakLine(pNew.Text, language);
+                                arr = text.SplitToLines();
+                                if (arr.Count == 2)
                                 {
-                                    var text = Utilities.AutoBreakLine(pNew.Text, language);
-                                    arr = text.SplitToLines();
-                                    if (arr.Count == 2)
-                                    {
-                                        var oldP = new Paragraph(p);
+                                    var oldP = new Paragraph(p);
 
-                                        p.Text = Utilities.AutoBreakLine(arr[0], language);
-                                        next.Text = Utilities.AutoBreakLine(arr[1], language);
+                                    p.Text = Utilities.AutoBreakLine(arr[0], language);
+                                    next.Text = Utilities.AutoBreakLine(arr[1], language);
 
-                                        var durationToMove = TextSplit.CalcDurationToMove(oldP, p, next);
-                                        p.EndTime.TotalMilliseconds += durationToMove;
-                                        next.StartTime.TotalMilliseconds += durationToMove;
+                                    var durationToMove = TextSplit.CalcDurationToMove(oldP, p, next);
+                                    p.EndTime.TotalMilliseconds += durationToMove;
+                                    next.StartTime.TotalMilliseconds += durationToMove;
 
-                                        splitDone = true;
-                                    }
-
-                                    break;
+                                    splitDone = true;
                                 }
+
+                                break;
                             }
                         }
 
