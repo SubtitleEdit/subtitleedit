@@ -26,7 +26,7 @@ namespace Nikse.SubtitleEdit.Core.SubtitleFormats
             }
             sb.AppendLine("],");
 
-            sb.Append("{\"end\": [");
+            sb.Append("\"end\": [");
             for (int i = 0; i < subtitle.Paragraphs.Count; i++)
             {
                 Paragraph p = subtitle.Paragraphs[i];
