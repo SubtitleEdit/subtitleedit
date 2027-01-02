@@ -470,9 +470,14 @@ namespace Nikse.SubtitleEdit.Core.Forms.FixCommonErrors
                 return false;
             }
 
-            // “ can open “…” or close „…“.
-            return text[index] != '“' ||
-                   (index + 1 < text.Length && !char.IsWhiteSpace(text[index + 1]) && !char.IsPunctuation(text[index + 1]));
+            // “ can close „…“ or open a quote that starts with punctuation, e.g. “…نعم”.
+            if (text[index] == '“')
+            {
+                return index + 1 < text.Length && !char.IsWhiteSpace(text[index + 1]) &&
+                       (!char.IsPunctuation(text[index + 1]) || text.IndexOf('”', index + 1) >= 0);
+            }
+
+            return true;
         }
 
         private static bool IsSpaceAfterSkipChar(char c)

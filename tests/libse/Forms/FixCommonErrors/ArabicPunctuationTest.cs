@@ -44,6 +44,7 @@ public class ArabicPunctuationTest
     [Theory]
     [InlineData("من أنت؟أنا هنا", "من أنت؟ أنا هنا")]
     [InlineData("قال،“نعم”", "قال، “نعم”")]
+    [InlineData("قال،“…نعم”", "قال، “…نعم”")]
     [InlineData("قال،«نعم»", "قال، «نعم»")]
     [InlineData(@"من أنت؟{\i1}أنا هنا", @"من أنت؟ {\i1}أنا هنا")]
     public void MissingSpaces_SeparateFollowingText(string text, string expected)
