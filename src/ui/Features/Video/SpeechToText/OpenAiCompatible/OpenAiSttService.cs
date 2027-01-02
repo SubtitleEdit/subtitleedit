@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -546,67 +547,78 @@ public class OpenAiSttService : ISttTranscriber
     }
 
     /// <summary>
-    /// Group word-level timings into subtitle-sized segments. Used when a
-    /// provider returns only a top-level <c>words</c> array and no
-    /// <c>segments</c> (e.g. xAI Grok at /v1/stt). Starts a new segment on a
-    /// gap larger than 0.5 s or once the line would exceed ~80 characters,
-    /// mirroring the word-grouping used for the Qwen3 ASR engine.
+    /// Group timed words within each pause-delimited run. For unspaced Chinese
+    /// and Japanese, choose breaks before discarding the word timings (#18351).
     /// </summary>
     internal static List<OpenAiCompatibleSegment> BuildSegmentsFromWords(List<OpenAiCompatibleWord> words)
     {
         var segments = new List<OpenAiCompatibleSegment>();
-        var currentText = new StringBuilder();
-        var startTime = 0.0;
-        var endTime = 0.0;
-        var first = true;
-        var id = 0;
-
-        foreach (var word in words)
+        var tokens = words.FindAll(w => !string.IsNullOrEmpty(w.EffectiveText));
+        var text = new StringBuilder();
+        var first = 0;
+        while (first < tokens.Count)
         {
-            var text = word.EffectiveText;
-            if (string.IsNullOrEmpty(text))
+            var limit = first + 1;
+            while (limit < tokens.Count && tokens[limit].Start - tokens[limit - 1].End <= 0.5)
             {
-                continue;
+                limit++;
             }
 
-            if (first)
+            var cjk = false;
+            for (var i = first; i < limit && !cjk; i++)
             {
-                startTime = word.Start;
-                first = false;
+                cjk = tokens[i].EffectiveText.Any(SttWordJoiner.IsUnspacedScript);
             }
 
-            if (currentText.Length > 0 && (word.Start - endTime > 0.5 || currentText.Length + text.Length > 80))
+            var maxChars = cjk ? SpeechToTextPostProcessor.GetParagraphMaxChars() : 80;
+            while (first < limit)
             {
+                text.Clear();
+                var end = first;
+                (int End, int Length)? sentence = null;
+                (int End, int Length)? clause = null;
+                while (end < limit)
+                {
+                    var word = tokens[end].EffectiveText;
+                    var space = text.Length > 0 && SttWordJoiner.NeedsSpace(text[^1], word[0]);
+                    // Keep a single oversized token intact. It has no internal timings.
+                    if (end > first && text.Length + word.Length + (cjk && space ? 1 : 0) > maxChars)
+                    {
+                        if ((sentence ?? clause) is { } cut)
+                        {
+                            end = cut.End;
+                            text.Length = cut.Length;
+                        }
+
+                        break;
+                    }
+
+                    if (space)
+                    {
+                        text.Append(' ');
+                    }
+
+                    text.Append(word);
+                    end++;
+                    if (cjk && "。！？".Contains(word[^1]))
+                    {
+                        sentence = (end, text.Length);
+                    }
+                    else if (cjk && "，、；：".Contains(word[^1]))
+                    {
+                        clause = (end, text.Length);
+                    }
+                }
+
                 segments.Add(new OpenAiCompatibleSegment
                 {
-                    Id = id++,
-                    Start = startTime,
-                    End = endTime,
-                    Text = currentText.ToString().Trim(),
+                    Id = segments.Count,
+                    Start = tokens[first].Start,
+                    End = tokens[end - 1].End,
+                    Text = text.ToString().Trim(),
                 });
-                currentText.Clear();
-                startTime = word.Start;
+                first = end;
             }
-
-            // No space inside Chinese/Japanese text or before closing punctuation (#17467).
-            if (currentText.Length > 0 && SttWordJoiner.NeedsSpace(currentText[currentText.Length - 1], text[0]))
-            {
-                currentText.Append(' ');
-            }
-
-            currentText.Append(text);
-            endTime = word.End;
-        }
-
-        if (currentText.Length > 0)
-        {
-            segments.Add(new OpenAiCompatibleSegment
-            {
-                Id = id,
-                Start = startTime,
-                End = endTime,
-                Text = currentText.ToString().Trim(),
-            });
         }
 
         return segments;

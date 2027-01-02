@@ -66,6 +66,12 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
 
         public SpeechToTextPostProcessor(string twoLetterLanguageCode)
         {
+            var primary = twoLetterLanguageCode.Split('-', '_')[0].ToLowerInvariant();
+            if (IsNonStandardLineTerminationLanguage(primary))
+            {
+                twoLetterLanguageCode = primary;
+            }
+
             TwoLetterLanguageCode = twoLetterLanguageCode == "no" ? "nb" : twoLetterLanguageCode;
 
             ParagraphMaxChars = AudioToTextLineMaxChars;
@@ -447,12 +453,12 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
             // (issue #13548).
             if (language is "jp" or "ja")
             {
-                ParagraphMaxChars = AudioToTextLineMaxCharsJp;
+                ParagraphMaxChars = Math.Min(ParagraphMaxChars, AudioToTextLineMaxCharsJp);
             }
 
             if (language is "cn" or "zh" or "yue")
             {
-                ParagraphMaxChars = AudioToTextLineMaxCharsCn;
+                ParagraphMaxChars = Math.Min(ParagraphMaxChars, AudioToTextLineMaxCharsCn);
             }
 
             var mergedSubtitle = new Subtitle();
@@ -475,7 +481,7 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
                         MergeNextIntoP(language, p, next);
                         lastMerged = true;
                     }
-                    else if (IsNextCloseAndAlone(p, next, nextNext, maxMillisecondsBetweenLines, onlyContinuousLines))
+                    else if (IsNextCloseAndAlone(p, next, nextNext, maxMillisecondsBetweenLines, onlyContinuousLines, language))
                     {
                         var splitDone = false;
                         if (!IsNonStandardLineTerminationLanguage(language))
@@ -615,14 +621,16 @@ namespace Nikse.SubtitleEdit.Features.Video.SpeechToText
             return s;
         }
 
-        private bool IsNextCloseAndAlone(Paragraph p, Paragraph next, Paragraph nextNext, int maxMillisecondsBetweenLines, bool onlyContinuousLines)
+        private bool IsNextCloseAndAlone(Paragraph p, Paragraph next, Paragraph nextNext, int maxMillisecondsBetweenLines, bool onlyContinuousLines, string language)
         {
             if (nextNext == null || next.Text.Length > 12)
             {
                 return false;
             }
 
-            if (!Utilities.QualifiesForMerge(p, next, maxMillisecondsBetweenLines, ParagraphMaxChars + 5, onlyContinuousLines))
+            // Only allow extra characters when the merged text can be rebalanced.
+            var maxChars = ParagraphMaxChars + (IsNonStandardLineTerminationLanguage(language) ? 0 : 5);
+            if (!Utilities.QualifiesForMerge(p, next, maxMillisecondsBetweenLines, maxChars, onlyContinuousLines))
             {
                 return false;
             }
