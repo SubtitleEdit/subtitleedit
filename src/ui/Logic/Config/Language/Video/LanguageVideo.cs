@@ -56,7 +56,6 @@ public class LanguageVideo
     public string DvdPalHint { get; set; }
     public string CreateDvd { get; set; }
     public string DvdCreated { get; set; }
-    public string DvdAuthorMissing { get; set; }
     public string RemuxVideoDvdHint { get; set; }
     public string RemuxVideoMpgMaxTwoCaptionTracks { get; set; }
     public string RemuxVideoMccRequiresMpg { get; set; }
@@ -294,7 +293,6 @@ public class LanguageVideo
         DvdPalHint = "Creates a single title in VIDEO_TS with stereo AC-3 audio. Remove subtitle files for PAL or select NTSC for Line 21 captions.";
         CreateDvd = "Create DVD";
         DvdCreated = "DVD created. Open the output folder to view VIDEO_TS.";
-        DvdAuthorMissing = "Install dvdauthor and place it on PATH or next to FFmpeg, then restart Subtitle Edit.";
         RemuxVideoDvdHint = "DVD Line 21 embeds CEA-608 in NTSC MPEG-2 video (29.97 fps). M2V is video only. Enable the caption fields when authoring the DVD.";
         RemuxVideoMpgMaxTwoCaptionTracks = "MPEG-2 video holds at most two closed caption tracks (CC1 and CC3) - remove subtitle files so that one or two are left.";
         RemuxVideoMccRequiresMpg = "Output switched to .mpg for MPEG-2 closed captions. To embed captions in MP4 instead, select .mp4 and choose CEA-608 in video (SEI) before adding the MCC file.";

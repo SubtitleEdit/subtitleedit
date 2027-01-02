@@ -13,12 +13,9 @@ public class DvdAuthoringTests : IDisposable
     public void Dispose() => Directory.Delete(_folder, true);
 
     [Fact]
-    public void ChaptersStopBeforeEndAndFitDisc()
+    public void VideoRateFitsDisc()
     {
         var project = new DvdProject("movie", _folder, [new("audio", 0)]) { Chapters = true, DurationSeconds = 7200 };
-        var xml = DvdAuthoring.ControlFile(project, TimeSpan.FromMinutes(15), true, false);
-        Assert.Equal("0,300,600", (string?)xml.Descendants("vob").Single().Attribute("chapters"));
-        Assert.Equal("field1", (string?)xml.Descendants("video").Single().Attribute("caption"));
         Assert.InRange(DvdAuthoring.VideoRate(project), 4500, 4900);
         Assert.Equal(6000, DvdAuthoring.VideoRate(project with { DualLayer = true }));
         Assert.Throws<InvalidDataException>(() => DvdAuthoring.VideoRate(project with { DurationSeconds = 60000 }));
@@ -42,7 +39,7 @@ public class DvdAuthoringTests : IDisposable
     public async Task RejectsPalCaptionsCancellationAndExistingDiscBeforeRunningTools()
     {
         var project = new DvdProject("movie", _folder, []);
-        Task Run(DvdProject p, CancellationToken token) => DvdAuthoring.CreateAsync(p, "missing", "missing", _ => { }, token);
+        Task Run(DvdProject p, CancellationToken token) => DvdAuthoring.CreateAsync(p, "missing", _ => { }, token);
         await Assert.ThrowsAsync<InvalidDataException>(() => Run(project with { Pal = true, Captions = new() }, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<OperationCanceledException>(() => Run(project, new CancellationToken(true)));
         var folder = Directory.CreateDirectory(Path.Combine(_folder, "VIDEO_TS"));
@@ -52,7 +49,7 @@ public class DvdAuthoringTests : IDisposable
         Assert.Equal("keep", File.ReadAllText(existing));
     }
 
-    // Set SE_DVD_FFMPEG to the FFmpeg executable to exercise both external tools locally.
+    // Set SE_DVD_FFMPEG to the FFmpeg executable to exercise the complete workflow locally.
     [Theory]
     [InlineData(false, true, false)]
     [InlineData(false, false, true)]
@@ -61,9 +58,7 @@ public class DvdAuthoringTests : IDisposable
     public async Task AuthorsPlayableTitleAndPreservesFields(bool pal, bool primary, bool second)
     {
         var ffmpeg = Environment.GetEnvironmentVariable("SE_DVD_FFMPEG");
-        Assert.SkipWhen(string.IsNullOrEmpty(ffmpeg), "Set SE_DVD_FFMPEG and install dvdauthor for integration testing.");
-        var author = DvdAuthoring.FindTool(ffmpeg);
-        Assert.NotNull(author);
+        Assert.SkipWhen(string.IsNullOrEmpty(ffmpeg), "Set SE_DVD_FFMPEG for integration testing.");
         var source = Path.GetFullPath("../../../../libse/Files/sample_mp4_h264_no_captions.mp4", AppContext.BaseDirectory);
         var captions = new ClosedCaptionBytes
         {
@@ -83,7 +78,7 @@ public class DvdAuthoringTests : IDisposable
         {
             Wide = !pal, Pal = pal, Captions = pal ? null : captions, Chapters = true,
         };
-        await DvdAuthoring.CreateAsync(project, ffmpeg, author, _ => { }, TestContext.Current.CancellationToken);
+        await DvdAuthoring.CreateAsync(project, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
         var folder = Path.Combine(_folder, "VIDEO_TS");
         var manager = Path.Combine(folder, "VIDEO_TS.IFO");
         var title = Assert.Single(DvdTitle.Find(manager));
@@ -116,7 +111,7 @@ public class DvdAuthoringTests : IDisposable
             {
                 CopyVideo = true, Wide = true,
             };
-            await DvdAuthoring.CreateAsync(copy, ffmpeg, author, _ => { }, TestContext.Current.CancellationToken);
+            await DvdAuthoring.CreateAsync(copy, ffmpeg, _ => { }, TestContext.Current.CancellationToken);
             var copied = Assert.Single(DvdTitle.Find(Path.Combine(copy.Folder, "VIDEO_TS", "VIDEO_TS.IFO")));
             Assert.Equal(flags, File.ReadAllBytes(copied.IfoFileName)[0x201] & 0xC0);
         }

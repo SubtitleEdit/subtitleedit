@@ -3,7 +3,6 @@ using Nikse.SubtitleEdit.Core.ContainerFormats.ProgramStream;
 using Nikse.SubtitleEdit.Core.VobSub;
 using System.Diagnostics;
 using System.Globalization;
-using System.Xml.Linq;
 
 namespace Nikse.SubtitleEdit.UiLogic.Media;
 
@@ -25,20 +24,6 @@ public sealed record DvdProject(string Video, string Folder, IReadOnlyList<DvdAu
 /// <summary>One auto-playing title. Only publish VIDEO_TS after both authoring passes succeed.</summary>
 public static class DvdAuthoring
 {
-    public static string? FindTool(string ffmpeg)
-    {
-        var name = OperatingSystem.IsWindows() ? "dvdauthor.exe" : "dvdauthor";
-        var folders = new List<string?> { Path.GetDirectoryName(ffmpeg), AppContext.BaseDirectory };
-        folders.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator));
-        if (OperatingSystem.IsMacOS())
-        {
-            folders.AddRange(["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"]);
-        }
-
-        return folders.Where(f => Path.IsPathFullyQualified(f ?? ""))
-            .Select(f => Path.Combine(f!, name)).FirstOrDefault(File.Exists);
-    }
-
     internal static int VideoRate(DvdProject project)
     {
         var tracks = project.MixAudio ? 1 : project.Audio.Count;
@@ -109,27 +94,7 @@ public static class DvdAuthoring
         return args;
     }
 
-    internal static XElement ControlFile(DvdProject project, TimeSpan duration, bool field1, bool field2)
-    {
-        var standard = project.Pal ? "pal" : "ntsc";
-        var video = new XElement("video", new XAttribute("format", standard), new XAttribute("aspect", project.Wide ? "16:9" : "4:3"));
-        if (field1 || field2)
-        {
-            video.SetAttributeValue("caption", field1 ? "field1" : "field2");
-        }
-
-        var vob = new XElement("vob", new XAttribute("file", "title.vob"));
-        if (project.Chapters)
-        {
-            var starts = Enumerable.Range(0, 99).Select(i => i * 300).TakeWhile(t => t < duration.TotalSeconds);
-            vob.SetAttributeValue("chapters", string.Join(",", starts));
-        }
-
-        return new XElement("dvdauthor", new XAttribute("dest", "disc"), new XAttribute("format", standard),
-            new XElement("titleset", new XElement("titles", video, new XElement("pgc", vob))));
-    }
-
-    public static async Task CreateAsync(DvdProject project, string ffmpeg, string author, Action<int> progress, CancellationToken token)
+    public static async Task CreateAsync(DvdProject project, string ffmpeg, Action<int> progress, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         if (project.Pal && project.Captions != null)
@@ -152,7 +117,7 @@ public static class DvdAuthoring
         var work = Directory.CreateDirectory(Path.Combine(project.Folder, ".se-dvd-" + Guid.NewGuid().ToString("N"))).FullName;
         try
         {
-            await Run(ffmpeg, VideoArguments(project), 0, 55, project.DurationSeconds);
+            await Run(VideoArguments(project), 0, 55, project.DurationSeconds);
             var video = Path.Combine(work, "video.m2v");
             if (project.Captions != null)
             {
@@ -178,22 +143,16 @@ public static class DvdAuthoring
                 throw new InvalidDataException("Line 21 captions require NTSC.");
             }
 
-            await Run(ffmpeg, MuxArguments(project, info.Duration.TotalSeconds), 65, 85, info.Duration.TotalSeconds);
+            await Run(MuxArguments(project, info.Duration.TotalSeconds), 65, 85, info.Duration.TotalSeconds);
             File.Delete(video);
-            ControlFile(project, info.Duration, info.Field1, info.Field2).Save(Path.Combine(work, "dvd.xml"));
-            await Run(author, ["-x", "dvd.xml"], 85, 95, 0);
-            var videoTs = Path.Combine(work, "disc", "VIDEO_TS");
-            if (info.Field1 && info.Field2)
-            {
-                EnableBothFields(videoTs);
-            }
-
-            // Build the video manager from the final title attributes, including both CC flags.
-            await Run(author, ["-T", "-o", "disc"], 95, 99, 0);
+            var videoTs = Path.Combine(work, "VIDEO_TS");
+            var tracks = project.MixAudio && project.Audio.Count > 0 ? 1 : project.Audio.Count;
+            var writer = new DvdVideoWriter(project.Pal, project.Wide, tracks, info.Field1, info.Field2, project.Chapters);
+            writer.Write(Path.Combine(work, "title.vob"), videoTs, info.Duration, fraction => Report(85 + (int)(14 * fraction)), token);
             var titles = DvdTitle.Find(Path.Combine(videoTs, "VIDEO_TS.IFO"));
             if (titles.Count != 1 || !titles[0].IsComplete ||
                 Math.Abs((titles[0].ProgramChain.Duration - info.Duration).TotalSeconds) > 1 ||
-                titles[0].Ifo.AudioStreams.Count != (project.MixAudio && project.Audio.Count > 0 ? 1 : project.Audio.Count))
+                titles[0].Ifo.AudioStreams.Count != tracks)
             {
                 throw new InvalidDataException("The generated DVD title is incomplete.");
             }
@@ -212,19 +171,15 @@ public static class DvdAuthoring
             Directory.Delete(work, true);
         }
 
-        async Task Run(string tool, List<string> args, int start, int end, double duration)
+        async Task Run(List<string> args, int start, int end, double duration)
         {
             token.ThrowIfCancellationRequested();
-            var psi = new ProcessStartInfo(tool)
+            var psi = new ProcessStartInfo(ffmpeg)
             {
                 WorkingDirectory = work, UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardError = true, RedirectStandardOutput = true,
             };
-            psi.Environment["VIDEO_FORMAT"] = project.Pal ? "PAL" : "NTSC";
-            if (tool == ffmpeg)
-            {
-                args.InsertRange(0, ["-nostdin", "-loglevel", "error", "-nostats", "-progress", "pipe:1"]);
-            }
+            args.InsertRange(0, ["-nostdin", "-loglevel", "error", "-nostats", "-progress", "pipe:1"]);
 
             foreach (var arg in args)
             {
@@ -232,7 +187,7 @@ public static class DvdAuthoring
             }
 
             Report(start);
-            using var process = Process.Start(psi) ?? throw new IOException($"Could not start {tool}");
+            using var process = Process.Start(psi) ?? throw new IOException($"Could not start {ffmpeg}");
             using var registration = token.Register(() =>
             {
                 try { process.Kill(true); }
@@ -253,7 +208,7 @@ public static class DvdAuthoring
             token.ThrowIfCancellationRequested();
             if (process.ExitCode != 0)
             {
-                throw new InvalidDataException($"{Path.GetFileName(tool)}: {log[Math.Max(0, log.Length - 1200)..]}");
+                throw new InvalidDataException($"{Path.GetFileName(ffmpeg)}: {log[Math.Max(0, log.Length - 1200)..]}");
             }
 
             Report(end);
@@ -267,21 +222,5 @@ public static class DvdAuthoring
                 progress(percent);
             }
         }
-    }
-
-    // dvdauthor 0.7.2 accepts only one caption field in XML. VTS_VIDEO_ATTR at 0x200
-    // stores the two Line 21 flags in the high bits of its second byte.
-    private static void EnableBothFields(string videoTs)
-    {
-        var path = Path.Combine(videoTs, "VTS_01_0.IFO");
-        var data = File.ReadAllBytes(path);
-        if (data.Length < 514 || !data.AsSpan().StartsWith("DVDVIDEO-VTS"u8) || (data[0x201] & 0x80) == 0)
-        {
-            throw new InvalidDataException("Cannot set the DVD field 2 caption flag.");
-        }
-
-        data[0x201] |= 0x40;
-        File.WriteAllBytes(path, data);
-        File.WriteAllBytes(Path.ChangeExtension(path, ".BUP"), data);
     }
 }
